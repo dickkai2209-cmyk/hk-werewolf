@@ -268,15 +268,16 @@ img{max-width:100%;display:block;}
 
 /* Profile oval + name, shared by exact home and painted top */
 .profile-chip{position:absolute;inset:0;pointer-events:none;z-index:4;}
+/* Photo sits inside the painted gold oval; no second ring or shadow. */
 .profile-oval{
   position:absolute;overflow:hidden;
   border-radius:50%;
-  background:#14101c;
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.45);
+  background:transparent;
+  box-shadow:none;
   display:flex;align-items:center;justify-content:center;
 }
 .profile-photo{
-  width:100%;height:100%;object-fit:cover;object-position:center 20%;
+  width:100%;height:100%;object-fit:cover;object-position:center 18%;
   display:block;border-radius:50%;
 }
 .profile-ph{
@@ -284,53 +285,176 @@ img{max-width:100%;display:block;}
   color:#c9b890;opacity:.85;
 }
 .profile-ph svg{width:100%;height:100%;display:block;}
+/* Name is engraved on the painted navy plaque — text only, no floating box. */
 .profile-name{
   position:absolute;
   display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(180deg,#30324a 0%,#24263c 55%,#1c1e32 100%);
+  background:transparent;
   color:#f3e0a0;
   font-family:var(--serif);
-  font-size:15px;font-size:4.15cqw;
-  letter-spacing:.14em;
-  text-shadow:0 1px 3px rgba(0,0,0,.85);
+  font-size:15px;font-size:3.7cqw;
+  letter-spacing:.16em;
+  text-shadow:0 1px 2px rgba(0,0,0,.9), 0 0 6px rgba(40,30,10,.45);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  border-radius:2px 14px 14px 2px;
-  padding:0 8px 0 6px;
-  box-shadow:inset 0 0 0 1px rgba(20,22,36,.6);
+  border-radius:0;
+  padding:0 6px;
+  box-shadow:none;
+  font-weight:600;
 }
-/* positions as % of the full 9:16 frame */
+/* Inner opening of the painted gold badge, as % of the 9:16 frame */
 .profile-chip-home .profile-oval{
-  left:3.33%;top:2.38%;width:13.33%;height:6.63%;
+  left:4.62%;top:3.03%;width:11.79%;height:6.63%;
+  z-index:1;
 }
 .profile-chip-home .profile-name{
-  left:16.7%;top:3.17%;width:28.2%;height:5.48%;
-  z-index:0;
+  left:18.6%;top:3.89%;width:24.7%;height:3.89%;
+  z-index:2;
 }
-.profile-chip-home .profile-oval{z-index:1;}
-/* positions as % of the 780×168 painted top bar */
+/* Same geometry, mapped onto the 780×168 painted top bar */
 .profile-chip-top .profile-oval{
-  left:3.33%;top:19.05%;width:13.33%;height:54.76%;
+  left:4.62%;top:25.0%;width:11.79%;height:54.76%;
+  z-index:1;
 }
 .profile-chip-top .profile-name{
-  left:16.7%;top:26.19%;width:28.2%;height:45.24%;
-  z-index:0;
+  left:18.6%;top:32.1%;width:24.7%;height:32.1%;
+  z-index:2;
 }
-.profile-chip-top .profile-oval{z-index:1;}
 
-/* Official card portraits on mode plates */
+/* Currency numerals on the painted capsules */
+.cur-nums{position:absolute;inset:0;pointer-events:none;z-index:4;}
+.cur-num{
+  position:absolute;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--serif);
+  font-weight:700;
+  color:#f8e9bc;
+  letter-spacing:.02em;
+  text-shadow:0 1px 2px rgba(0,0,0,.95), 0 0 6px rgba(212,175,55,.4);
+  -webkit-text-stroke:0.35px rgba(24,16,8,.7);
+  font-size:14px;font-size:3.9cqw;
+  line-height:1;
+  white-space:nowrap;
+}
+.cur-nums-home .cur-score{left:64.7%;top:3.05%;width:3.5%;height:5.5%;}
+.cur-nums-home .cur-coins{left:79.0%;top:3.05%;width:3.5%;height:5.5%;}
+.cur-nums-home .cur-items{left:96.6%;top:3.05%;width:3.6%;height:5.5%;}
+.cur-nums-top .cur-score{left:64.7%;top:25.5%;width:3.5%;height:45%;font-size:16px;}
+.cur-nums-top .cur-coins{left:79.0%;top:25.5%;width:3.5%;height:45%;font-size:16px;}
+.cur-nums-top .cur-items{left:96.6%;top:25.5%;width:3.6%;height:45%;font-size:16px;}
+
+/* Official cutouts fused into the painted plaque alcoves (no circular backdrop) */
 .mode-bust{
   position:absolute;z-index:3;pointer-events:none;overflow:hidden;
-  -webkit-mask-image:radial-gradient(ellipse 78% 82% at 55% 46%, #000 58%, transparent 100%);
-  mask-image:radial-gradient(ellipse 78% 82% at 55% 46%, #000 58%, transparent 100%);
+  -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 16%, #000 100%);
+  mask-image:linear-gradient(90deg, transparent 0%, #000 16%, #000 100%);
 }
 .mode-bust img{
-  width:100%;height:100%;object-fit:cover;object-position:50% 18%;
+  width:100%;height:100%;object-fit:contain;object-position:right bottom;
   display:block;max-width:none;pointer-events:none;user-select:none;
-  filter:drop-shadow(0 2px 4px rgba(0,0,0,.45));
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,.4));
 }
-.mb-newbie{left:76.4%;top:25.6%;width:21.0%;height:10.8%;}
-.mb-fun{left:77.8%;top:37.15%;width:19.4%;height:10.0%;}
-.mb-adv{left:78.6%;top:48.55%;width:18.6%;height:9.9%;}
+.mb-newbie{left:74.0%;top:25.9%;width:23.0%;height:11.4%;}
+.mb-fun{left:74.6%;top:36.7%;width:22.4%;height:11.2%;}
+.mb-adv{left:75.0%;top:47.5%;width:22.0%;height:11.2%;}
+
+/* Card enlarge overlay: figure on top, parchment info below */
+.card-show-mask{
+  position:absolute;inset:0;z-index:90;
+  display:flex;flex-direction:column;
+  background:
+    radial-gradient(ellipse 90% 50% at 50% 18%, rgba(48,40,72,.55), transparent 62%),
+    linear-gradient(180deg, #0c0a14 0%, #08070e 40%, #0a0908 100%);
+}
+.card-show-backdrop{
+  position:absolute;inset:0;border:0;padding:0;margin:0;
+  background:transparent;cursor:pointer;min-width:0;min-height:0;
+}
+.card-show-figure{
+  position:relative;z-index:1;
+  flex:1 1 54%;
+  min-height:0;
+  display:flex;align-items:flex-end;justify-content:center;
+  padding:8px 12px 0;
+  overflow:hidden;
+}
+.card-show-art{
+  height:100%;width:auto;max-width:92%;
+  display:flex;align-items:flex-end;justify-content:center;
+}
+.card-show-art .live-card.size-showcase{
+  height:100%;width:auto;
+  aspect-ratio:5/7;
+  max-height:100%;
+  max-width:92vw;
+}
+.card-show-still{
+  height:100%;width:auto;max-width:100%;
+  object-fit:contain;object-position:center 20%;
+  display:block;
+  filter:drop-shadow(0 8px 24px rgba(0,0,0,.55));
+}
+.card-show-panel{
+  position:relative;z-index:1;
+  flex:0 1 38%;
+  min-height:0;
+  margin:0 14px;
+  padding:16px 16px 10px;
+  overflow:auto;
+  color:#e8dcc0;
+  background:
+    linear-gradient(180deg, rgba(36,30,22,.97) 0%, rgba(16,13,10,.98) 100%);
+  border:1px solid rgba(212,175,55,.42);
+  box-shadow:
+    inset 0 1px 0 rgba(243,224,160,.12),
+    0 8px 28px rgba(0,0,0,.45);
+  clip-path:polygon(
+    2% 0, 98% 0.8%, 100% 3%, 99.2% 97%, 97% 100%, 3% 99.2%, 0 96%, 0.8% 3%
+  );
+}
+.card-show-panel h2{
+  margin:0 0 4px;
+  font-family:var(--serif);
+  color:#f3e0a0;
+  font-size:24px;
+  letter-spacing:.16em;
+  text-shadow:0 1px 3px rgba(0,0,0,.8);
+  text-align:center;
+}
+.card-show-camp{
+  text-align:center;
+  color:#c9b890;
+  font-size:12px;
+  letter-spacing:.1em;
+  margin-bottom:10px;
+}
+.card-show-sec{
+  margin:0 0 10px;
+}
+.card-show-sec h3{
+  margin:0 0 4px;
+  font-family:var(--serif);
+  color:#e0c25a;
+  font-size:14px;
+  letter-spacing:.14em;
+  font-weight:700;
+}
+.card-show-sec p{
+  margin:0;
+  font-size:13px;
+  line-height:1.55;
+  color:#e8dcc0;
+}
+.card-show-confirm{
+  position:relative;z-index:1;
+  flex:0 0 auto;
+  margin:8px 20px 16px;
+}
+.card-show-nav{
+  display:flex;gap:8px;align-items:center;
+  margin:8px 16px 16px;
+}
+.card-show-nav .btn{flex:0 0 48px;}
+.card-show-nav .btn.primary{flex:1;}
 
 /* Subtle HK skyline animation (left of mode cards, below title) */
 .sky-anim{
@@ -488,6 +612,23 @@ img{max-width:100%;display:block;}
 .tarot.wk .tarot-av img{object-position:center center;}
 .tarot.wk .tarot-face h3{margin:8px 0 0;font-size:14px;letter-spacing:.08em;}
 .tarot.wk .tarot-face .camp{margin-top:2px;}
+button.tarot{
+  appearance:none;-webkit-appearance:none;
+  width:100%;margin:0;color:inherit;font:inherit;text-align:center;
+  border-radius:10px;overflow:hidden;
+  border:1.5px solid #d4af37;
+  box-shadow:0 8px 20px rgba(0,0,0,.45),inset 0 0 0 1px rgba(80,60,20,.5);
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(80,60,20,.25),transparent 50%),
+    linear-gradient(180deg,#1c1830,#0c0a16 60%,#161022);
+  display:flex;flex-direction:column;align-items:center;
+  padding:8px 8px 10px;
+}
+button.tarot.wk .tarot-av{width:100%;height:auto;aspect-ratio:5/7;flex:none;margin:0;border-radius:10px;}
+button.tarot.wk .tarot-av img{object-position:center center;}
+button.tarot h3{margin:8px 0 0;font-family:var(--serif);font-size:14px;color:var(--gold-l);letter-spacing:.08em;}
+button.tarot .camp{margin-top:2px;font-size:11px;letter-spacing:.16em;color:var(--muted);}
+
 
 .tarot-face h3{margin:10px 0 2px;font-family:var(--serif);font-size:18px;color:var(--gold-l);letter-spacing:.12em;}
 .tarot-face .camp{font-size:11px;letter-spacing:.16em;color:var(--muted);}
@@ -1621,7 +1762,7 @@ var STORAGE_PREFIX = "hk-werewolf-";
 var CARD_INDEX = {"0":{"name":"牌背","file":"./cards/wk-0.webp"},"1":{"name":"狼人","file":"./cards/wk-1.webp"},"2":{"name":"平民","file":"./cards/wk-2.webp"},"3":{"name":"預言家","file":"./cards/wk-3.webp"},"4":{"name":"女巫","file":"./cards/wk-4.webp"},"5":{"name":"獵人","file":"./cards/wk-5.webp"},"6":{"name":"守衛","file":"./cards/wk-6.webp"},"7":{"name":"狼王","file":"./cards/wk-7.webp"},"8":{"name":"攝夢人","file":"./cards/wk-8.webp"},"9":{"name":"夢魘","file":"./cards/wk-9.webp"},"10":{"name":"石像鬼","file":"./cards/wk-10.webp"},"11":{"name":"守墓人","file":"./cards/wk-11.webp"},"12":{"name":"狼美人","file":"./cards/wk-12.webp"},"13":{"name":"騎士","file":"./cards/wk-13.webp"},"14":{"name":"白痴","file":"./cards/wk-14.webp"},"15":{"name":"血月使徒","file":"./cards/wk-15.webp"},"16":{"name":"獵魔人","file":"./cards/wk-16.webp"},"17":{"name":"魔術師","file":"./cards/wk-17.webp"},"18":{"name":"雪狼","file":"./cards/wk-18.webp"},"19":{"name":"機械狼","file":"./cards/wk-19.webp"},"20":{"name":"通靈師","file":"./cards/wk-20.webp"},"21":{"name":"惡靈騎士","file":"./cards/wk-21.webp"},"22":{"name":"審判官","file":"./cards/wk-22.webp"},"23":{"name":"靈鹿","file":"./cards/wk-23.webp"},"24":{"name":"混沌之魔","file":"./cards/wk-24.webp"},"25":{"name":"九天聖人","file":"./cards/wk-25.webp"},"26":{"name":"帝尊魔皇","file":"./cards/wk-26.webp"},"27":{"name":"盜賊","file":"./cards/wk-27.webp"},"28":{"name":"邱比特","file":"./cards/wk-28.webp"},"29":{"name":"狼兄","file":"./cards/wk-29.webp"},"30":{"name":"狼弟","file":"./cards/wk-30.webp"},"31":{"name":"子狐","file":"./cards/wk-31.webp"},"32":{"name":"白貓","file":"./cards/wk-32.webp"},"33":{"name":"河豚","file":"./cards/wk-33.webp"},"34":{"name":"羊駝","file":"./cards/wk-34.webp"},"35":{"name":"熊","file":"./cards/wk-35.webp"},"36":{"name":"大灰狼","file":"./cards/wk-36.webp"},"37":{"name":"占卜師","file":"./cards/wk-37.webp"},"38":{"name":"小·紅帽","file":"./cards/wk-38.webp"},"39":{"name":"狼外婆","file":"./cards/wk-39.webp"},"40":{"name":"狼鴉之爪","file":"./cards/wk-40.webp"},"41":{"name":"煉金魔女","file":"./cards/wk-41.webp"},"42":{"name":"孫悟空","file":"./cards/wk-42.webp"},"43":{"name":"白骨精","file":"./cards/wk-43.webp"},"44":{"name":"鬼魅新娘","file":"./cards/wk-44.webp"},"45":{"name":"寂夜導師","file":"./cards/wk-45.webp"},"46":{"name":"白晝學者","file":"./cards/wk-46.webp"},"47":{"name":"隱狼","file":"./cards/wk-47.webp"},"48":{"name":"影子","file":"./cards/wk-48.webp"},"49":{"name":"復仇者","file":"./cards/wk-49.webp"},"50":{"name":"黑蝙蝠","file":"./cards/wk-50.webp"},"51":{"name":"邪惡商人","file":"./cards/wk-51.webp"},"52":{"name":"南瓜鬼","file":"./cards/wk-52.webp"},"53":{"name":"超級盜賊","file":"./cards/wk-53.webp"},"54":{"name":"蝕日侍女","file":"./cards/wk-54.webp"},"55":{"name":"流光伯爵","file":"./cards/wk-55.webp"},"56":{"name":"奇蹟商人","file":"./cards/wk-56.webp"},"57":{"name":"超級黑商","file":"./cards/wk-57.webp"},"58":{"name":"聖誕老人","file":"./cards/wk-58.webp"},"59":{"name":"聖誕惡靈","file":"./cards/wk-59.webp"},"60":{"name":"烏鴉","file":"./cards/wk-60.webp"},"61":{"name":"企鵝","file":"./cards/wk-61.webp"},"62":{"name":"兔兔","file":"./cards/wk-62.webp"},"63":{"name":"美羊羊","file":"./cards/wk-63.webp"},"64":{"name":"紅太狼","file":"./cards/wk-64.webp"},"65":{"name":"覺醒預言家","file":"./cards/wk-65.webp"},"66":{"name":"尋香魅影","file":"./cards/wk-66.webp"},"67":{"name":"狼術師","file":"./cards/wk-67.webp"},"68":{"name":"覺醒混子","file":"./cards/wk-68.webp"},"69":{"name":"臥底","file":"./cards/wk-69.webp"},"70":{"name":"幕後黑手","file":"./cards/wk-70.webp"},"71":{"name":"覺醒女巫","file":"./cards/wk-71.webp"},"72":{"name":"假面","file":"./cards/wk-72.webp"},"73":{"name":"舞者","file":"./cards/wk-73.webp"},"74":{"name":"覺醒狼王","file":"./cards/wk-74.webp"},"75":{"name":"蝕時狼妃","file":"./cards/wk-75.webp"},"76":{"name":"定序王子","file":"./cards/wk-76.webp"},"77":{"name":"機械小·狼","file":"./cards/wk-77.webp"},"78":{"name":"大機","file":"./cards/wk-78.webp"},"79":{"name":"僵屍","file":"./cards/wk-79.webp"},"80":{"name":"狐仙","file":"./cards/wk-80.webp"},"81":{"name":"陰陽使者","file":"./cards/wk-81.webp"},"82":{"name":"潛行者","file":"./cards/wk-82.webp"},"83":{"name":"紅娘","file":"./cards/wk-83.webp"},"84":{"name":"黑寡婦","file":"./cards/wk-84.webp"},"85":{"name":"屍王","file":"./cards/wk-85.webp"},"86":{"name":"博士","file":"./cards/wk-86.webp"},"87":{"name":"雙生兒","file":"./cards/wk-87.webp"},"88":{"name":"雙生狼","file":"./cards/wk-88.webp"},"89":{"name":"混血兒","file":"./cards/wk-89.webp"},"90":{"name":"種狼","file":"./cards/wk-90.webp"},"91":{"name":"吹燈鬼","file":"./cards/wk-91.webp"},"92":{"name":"點燈人","file":"./cards/wk-92.webp"},"93":{"name":"典獄長","file":"./cards/wk-93.webp"},"94":{"name":"野孩子","file":"./cards/wk-94.webp"},"95":{"name":"白狼王","file":"./cards/wk-95.webp"},"96":{"name":"炸彈人","file":"./cards/wk-96.webp"},"97":{"name":"覺醒狼美人","file":"./cards/wk-97.webp"},"98":{"name":"覺醒獵人","file":"./cards/wk-98.webp"},"99":{"name":"大盜","file":"./cards/wk-99.webp"},"100":{"name":"小盜","file":"./cards/wk-100.webp"},"101":{"name":"狼父","file":"./cards/wk-101.webp"},"102":{"name":"狼女","file":"./cards/wk-102.webp"},"103":{"name":"聖徒","file":"./cards/wk-103.webp"},"104":{"name":"聖僧","file":"./cards/wk-104.webp"},"105":{"name":"夜之貴族","file":"./cards/wk-105.webp"},"106":{"name":"覺醒白痴","file":"./cards/wk-106.webp"},"107":{"name":"狼巫","file":"./cards/wk-107.webp"},"108":{"name":"純白之女","file":"./cards/wk-108.webp"},"109":{"name":"覺醒白狼王","file":"./cards/wk-109.webp"},"110":{"name":"魔法學徒","file":"./cards/wk-110.webp"},"111":{"name":"魔法偵探","file":"./cards/wk-111.webp"},"112":{"name":"九尾狐","file":"./cards/wk-112.webp"},"113":{"name":"覓心少女","file":"./cards/wk-113.webp"},"114":{"name":"守將","file":"./cards/wk-114.webp"},"115":{"name":"謀士狼","file":"./cards/wk-115.webp"},"116":{"name":"趙子狼","file":"./cards/wk-116.webp"},"117":{"name":"金剛狼","file":"./cards/wk-117.webp"},"118":{"name":"黑無常","file":"./cards/wk-118.webp"},"119":{"name":"白無常","file":"./cards/wk-119.webp"},"120":{"name":"桃樂絲","file":"./cards/wk-120.webp"},"121":{"name":"壞女巫","file":"./cards/wk-121.webp"},"122":{"name":"白牌","file":"./cards/wk-122.webp"},"123":{"name":"老鷹","file":"./cards/wk-123.webp"},"124":{"name":"白鴿","file":"./cards/wk-124.webp"},"125":{"name":"覺醒女巫","file":"./cards/wk-125.webp"},"126":{"name":"魔女","file":"./cards/wk-126.webp"},"127":{"name":"聖女","file":"./cards/wk-127.webp"},"128":{"name":"黑夜使者","file":"./cards/wk-128.webp"},"129":{"name":"白夜使者","file":"./cards/wk-129.webp"},"130":{"name":"綫人","file":"./cards/wk-130.webp"},"131":{"name":"國王","file":"./cards/wk-131.webp"},"132":{"name":"刺客","file":"./cards/wk-132.webp"},"133":{"name":"愛麗絲","file":"./cards/wk-133.webp"},"134":{"name":"紅心女王","file":"./cards/wk-134.webp"},"135":{"name":"狼繼母","file":"./cards/wk-135.webp"},"136":{"name":"灰姑娘","file":"./cards/wk-136.webp"},"137":{"name":"覺醒攝夢人","file":"./cards/wk-137.webp"},"138":{"name":"覺醒石像鬼","file":"./cards/wk-138.webp"},"139":{"name":"詭術師","file":"./cards/wk-139.webp"},"140":{"name":"賭鬼","file":"./cards/wk-140.webp"},"141":{"name":"盅惑師","file":"./cards/wk-141.webp"},"142":{"name":"瘋狂黑市","file":"./cards/wk-142.webp"},"143":{"name":"災厄使徒","file":"./cards/wk-143.webp"},"144":{"name":"奇蹟使徒","file":"./cards/wk-144.webp"},"145":{"name":"覺醒機械狼","file":"./cards/wk-145.webp"},"146":{"name":"幻影侍衛","file":"./cards/wk-146.webp"},"147":{"name":"白雪公主","file":"./cards/wk-147.webp"},"148":{"name":"皇后","file":"./cards/wk-148.webp"},"149":{"name":"秦始皇","file":"./cards/wk-149.webp"},"150":{"name":"項少龍","file":"./cards/wk-150.webp"},"151":{"name":"猩紅狼王","file":"./cards/wk-151.webp"},"152":{"name":"蜂之狂獵","file":"./cards/wk-152.webp"},"153":{"name":"覺醒守衛","file":"./cards/wk-153.webp"},"154":{"name":"覺醒騎士","file":"./cards/wk-154.webp"},"155":{"name":"狼女孩","file":"./cards/wk-155.webp"},"156":{"name":"毒師","file":"./cards/wk-156.webp"},"157":{"name":"盜寶大師","file":"./cards/wk-157.webp"},"158":{"name":"蒙面人","file":"./cards/wk-158.webp"},"159":{"name":"魔鏡少女","file":"./cards/wk-159.webp"},"160":{"name":"孤獨少女","file":"./cards/wk-160.webp"},"161":{"name":"神父","file":"./cards/wk-161.webp"},"162":{"name":"夜魘","file":"./cards/wk-162.webp"},"163":{"name":"覺醒隱狼","file":"./cards/wk-163.webp"},"164":{"name":"覺醒白癡","file":"./cards/wk-164.webp"},"165":{"name":"夜之貴族","file":"./cards/wk-165.webp"},"166":{"name":"飛將","file":"./cards/wk-166.webp"},"167":{"name":"謀士狼","file":"./cards/wk-167.webp"}};
 var CARD_BACK_URL = "./cards/wk-0.webp";
 var BUILTIN_HOME_SCENE = "./cards/home-scene-live.webp";
-var BUILTIN_CHROME_TOP = "data:image/webp;base64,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";
+var BUILTIN_CHROME_TOP = "./cards/chrome-top-live.webp";
 var BUILTIN_CHROME_NAV = "./cards/chrome-nav-strip-live.webp";
 var BUILTIN_AVATARS = {
   "judge": "data:image/webp;base64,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",
@@ -2732,7 +2873,8 @@ var S = {
     speakingSeat: null,
     voteFrom: null,
     timerEnds: 0,
-    livePreview: null
+    livePreview: null,
+    cardDetail: null
   }
 };
 
@@ -3024,23 +3166,109 @@ function liveCardHTML(opts) {
   }
   return '<div class="' + cls + '" data-live-num="' + num + '" data-live-camp="' + meta.camp + '"><div class="live-stage">' + inner + "</div></div>";
 }
-function livePreviewOverlay() {
-  var num = Number(S.ui.livePreview || 0);
-  var meta = liveOfficialMeta(num);
-  if (!meta) return "";
-  var campLab = meta.camp === "wolf" ? "狼人陣營" : (meta.camp === "god" ? "神職" : "平民");
-  return '<div class="id-card-mask live-preview-mask">' +
-    '<button class="id-backdrop" type="button" data-act="close-live-preview" aria-label="關閉"></button>' +
-    '<div class="id-card">' +
-      liveCardHTML({ num: num, size: "hero", flip: true }) +
-      "<h2>" + esc(meta.name) + "</h2>" +
-      "<p>官方卡 No." + num + " · " + campLab + "</p>" +
-      '<div class="btn-row" style="margin-top:12px">' +
-        '<button class="btn ghost" type="button" data-act="live-preview-nav" data-delta="-1" aria-label="上一張">‹</button>' +
-        '<button class="btn primary" type="button" data-act="close-live-preview">關閉</button>' +
-        '<button class="btn ghost" type="button" data-act="live-preview-nav" data-delta="1" aria-label="下一張">›</button>' +
-      "</div></div></div>";
+function officialCardInfo(num, roleId) {
+  num = Number(num || 0);
+  var idx = (typeof CARD_INDEX !== "undefined" && num && CARD_INDEX[String(num)]) || null;
+  var name = (idx && idx.name) || "";
+  var file = (idx && (idx.file || ("./cards/wk-" + num + ".webp"))) || (num ? ("./cards/wk-" + num + ".webp") : "");
+  var role = roleId ? findRole(roleId) : null;
+  if (!role && name) role = roleByName(name);
+  var live = num ? liveOfficialMeta(num) : null;
+  if (!name) name = (role && role.name) || (live && live.name) || "";
+  if (!file && role && role.avatarUrl) file = role.avatarUrl;
+  var camp = "";
+  if (role && role.camp && CAMP_LABEL[role.camp]) camp = CAMP_LABEL[role.camp];
+  else if (live && live.camp && CAMP_LABEL[live.camp]) camp = CAMP_LABEL[live.camp];
+  var hasText = !!(role && role.customSkillDesc);
+  return {
+    num: num,
+    name: name,
+    file: file,
+    role: role,
+    camp: camp,
+    goal: hasText ? (role.winCondition || "") : "",
+    skill: hasText ? role.customSkillDesc : "",
+    hasText: hasText
+  };
 }
+
+function openCardShowcase(opts) {
+  opts = opts || {};
+  S.ui.cardDetail = { num: Number(opts.num || 0), roleId: opts.roleId || "" };
+  S.ui.livePreview = null;
+  renderAll();
+}
+
+function closeCardShowcase() {
+  S.ui.cardDetail = null;
+  S.ui.livePreview = null;
+  renderAll();
+}
+
+function cardShowcaseFigureHTML(info) {
+  var liveN = 0;
+  if (info.num >= 1 && info.num <= 10) liveN = info.num;
+  else if (info.role) liveN = officialLiveNumForRole(info.role);
+  if (liveN) return liveCardHTML({ num: liveN, size: "showcase", flip: false });
+  if (info.file) {
+    return '<img class="card-show-still" alt="' + esc(info.name) + '" src="' + esc(info.file) + '" draggable="false">';
+  }
+  if (info.role) return avatarHTML(info.role);
+  return cardBackHTML();
+}
+
+function cardShowcasePanelHTML(info, extraLine) {
+  var meta = [];
+  if (info.camp) meta.push(info.camp);
+  if (info.num) meta.push("官方卡 No." + info.num);
+  if (extraLine) meta.push(extraLine);
+  var goal = info.hasText ? info.goal : "正式說明尚未錄入";
+  var skill = info.hasText ? info.skill : "正式說明尚未錄入";
+  return "<h2>" + esc(info.name || "角色") + "</h2>" +
+    (meta.length ? '<div class="card-show-camp">' + esc(meta.join(" · ")) + "</div>" : "") +
+    '<div class="card-show-sec"><h3>【目標】</h3><p>' + esc(goal) + "</p></div>" +
+    '<div class="card-show-sec"><h3>【能力】</h3><p>' + esc(skill) + "</p></div>";
+}
+
+function cardShowcaseOverlay() {
+  var nav = false;
+  var num = 0;
+  var roleId = "";
+  if (S.ui.cardDetail) {
+    num = Number(S.ui.cardDetail.num || 0);
+    roleId = S.ui.cardDetail.roleId || "";
+  } else if (S.ui.livePreview) {
+    num = Number(S.ui.livePreview || 0);
+    nav = true;
+  } else {
+    return "";
+  }
+  var info = officialCardInfo(num, roleId);
+  if (!info.name && !info.file) return "";
+  var closeAct = nav ? "close-live-preview" : "close-card";
+  var footer;
+  if (nav) {
+    footer = '<div class="card-show-nav">' +
+      '<button class="btn ghost" type="button" data-act="live-preview-nav" data-delta="-1" aria-label="上一張">‹</button>' +
+      '<button class="btn primary" type="button" data-act="' + closeAct + '">確認</button>' +
+      '<button class="btn ghost" type="button" data-act="live-preview-nav" data-delta="1" aria-label="下一張">›</button>' +
+      "</div>";
+  } else {
+    footer = '<button class="btn primary block card-show-confirm" type="button" data-act="close-card">確認</button>';
+  }
+  return '<div class="card-show-mask" role="dialog" aria-label="' + esc(info.name || "角色說明") + '">' +
+    '<button class="card-show-backdrop" type="button" data-act="' + closeAct + '" aria-label="關閉"></button>' +
+    '<div class="card-show-figure"><div class="card-show-art">' + cardShowcaseFigureHTML(info) + "</div></div>" +
+    '<div class="card-show-panel">' + cardShowcasePanelHTML(info) + "</div>" +
+    footer +
+    "</div>";
+}
+
+function livePreviewOverlay() {
+  return cardShowcaseOverlay();
+}
+
+
 function liveRailHTML() {
   var i, meta, html = "";
   for (i = 1; i <= 10; i++) {
@@ -3050,7 +3278,7 @@ function liveRailHTML() {
       '<span class="lab">' + esc(meta.name) + "</span></button>";
   }
   return '<div class="sec-title">動態卡</div>' +
-    '<p class="hint">有活畫嘅官方卡會見到角色自己眨眼、慢慢轉頭，頭髮同衣裝跟住郁。頭十張（狼人、平民、預言家、女巫、獵人、守衛、狼王、攝夢人、夢魘同石像鬼）而家全部都有活畫。橫列用靜態卡，以免一次開十條片。點卡片可放大翻開細睇。</p>' +
+    '<p class="hint">有活畫嘅官方卡會見到角色自己眨眼、慢慢轉頭，頭髮同衣裝跟住郁。頭十張（狼人、平民、預言家、女巫、獵人、守衛、狼王、攝夢人、夢魘同石像鬼）而家全部都有活畫。橫列用靜態卡，以免一次開十條片。點卡片會放大睇人物同說明。</p>' +
     '<div class="live-rail">' + html + "</div>";
 }
 function identityOverlay(room) {
@@ -3067,20 +3295,24 @@ function identityOverlay(room) {
   var canSee = identityVisible(room, s) || room.phase === "setup" || room.phase === "pass" || room.phase === "ended";
   if (!canSee && room.phase === "pass" && S.ui.passSeat === no) canSee = true;
   if (!canSee && S.ui.showJudgeCard) canSee = true;
-  var body, liveNum;
   if (!canSee) {
-    body = '<div class="av">' + cardBackHTML() + "</div><h2>" + no + "號</h2><p>身份仍然隱藏。</p>";
-  } else {
-    liveNum = officialLiveNumForRole(role);
-    body = (liveNum ? liveCardHTML({ num: liveNum, size: "hero", flip: true }) : ('<div class="av">' + (role ? avatarHTML(role) : cardBackHTML()) + "</div>")) +
-      "<h2>" + (role ? esc(role.name) : "") + "</h2>" +
-      "<p>" + no + "號 · " + (role ? CAMP_LABEL[role.camp] : "") + "</p>" +
-      (role && role.customSkillDesc ? '<p class="tiny">' + esc(role.customSkillDesc) + "</p>" : "");
+    return '<div class="card-show-mask" role="dialog" aria-label="身份仍然隱藏">' +
+      '<button class="card-show-backdrop" type="button" data-act="close-identity" aria-label="關閉"></button>' +
+      '<div class="card-show-figure"><div class="card-show-art">' + cardBackHTML() + "</div></div>" +
+      '<div class="card-show-panel"><h2>' + no + "號</h2>" +
+      '<div class="card-show-camp">身份仍然隱藏</div></div>' +
+      '<button class="btn primary block card-show-confirm" type="button" data-act="close-identity">確認</button></div>';
   }
-  return '<div class="id-card-mask">' +
-    '<button class="id-backdrop" type="button" data-act="close-identity" aria-label="關閉"></button>' +
-    '<div class="id-card">' + body +
-    '<button class="btn primary block" type="button" data-act="close-identity" style="margin-top:12px">關閉</button></div></div>';
+  var info = officialCardInfo(0, role ? role.id : "");
+  if (role && role.avatarUrl) {
+    var mm = String(role.avatarUrl).match(/wk-(\d+)\.webp/);
+    if (mm) info = officialCardInfo(Number(mm[1]), role.id);
+  }
+  return '<div class="card-show-mask" role="dialog" aria-label="' + esc((role && role.name) || "身份") + '">' +
+    '<button class="card-show-backdrop" type="button" data-act="close-identity" aria-label="關閉"></button>' +
+    '<div class="card-show-figure"><div class="card-show-art">' + cardShowcaseFigureHTML(info) + "</div></div>" +
+    '<div class="card-show-panel">' + cardShowcasePanelHTML(info, no + "號") + "</div>" +
+    '<button class="btn primary block card-show-confirm" type="button" data-act="close-identity">確認</button></div>';
 }
 
 function viewModePick() {
@@ -3124,8 +3356,16 @@ function renderAll() {
   renderOverlay();
   renderModal();
   renderToast();
+  renderCardShowcaseLayer();
   syncSkylineAnim();
   syncLiveCards();
+}
+
+function renderCardShowcaseLayer() {
+  if (S.screen === "console" && S.room) return;
+  var root = $("overlay-root");
+  if (!root) return;
+  root.innerHTML = cardShowcaseOverlay();
 }
 
 function renderUI() {
@@ -3161,8 +3401,7 @@ function renderUI() {
 
   $("ui").innerHTML = renderPaintedTop() +
     '<div class="scroll" id="main-scroll">' + playBanner() + body + "</div>" +
-    renderNav() +
-    livePreviewOverlay();
+    renderNav();
 }
 
 function svgSilhouette() {
@@ -3186,6 +3425,18 @@ function profileOverlayHTML(where) {
     '<div class="profile-oval">' + profileAvatarImg(p, "profile-photo") + "</div></div>";
 }
 
+function currencyOverlayHTML(where) {
+  var c = loadCurrency();
+  function num(cls, n, lab) {
+    return '<span class="cur-num ' + cls + '" aria-label="' + lab + ' ' + n + '">' + n + "</span>";
+  }
+  return '<div class="cur-nums cur-nums-' + where + '" aria-hidden="true">' +
+    num("cur-score", Number(c.score) || 0, "精分") +
+    num("cur-coins", Number(c.coins) || 0, "幣") +
+    num("cur-items", Number(c.items) || 0, "道具") +
+    "</div>";
+}
+
 function renderPaintedTop() {
   var src = (typeof BUILTIN_CHROME_TOP !== "undefined" && BUILTIN_CHROME_TOP) || "";
   var img = src ? '<img class="painted-top-img" alt="" src="' + src + '" draggable="false">' : "";
@@ -3199,7 +3450,7 @@ function renderPaintedTop() {
     hot("inc-cur", 'data-key="score"', "精分", 52, 16.3, 14, 66) +
     hot("inc-cur", 'data-key="coins"', "幣", 66.5, 16.3, 13, 66) +
     hot("inc-cur", 'data-key="items"', "道具", 80, 16.3, 18, 66);
-  return '<div class="painted-top">' + img + profileOverlayHTML("top") + hots + "</div>";
+  return '<div class="painted-top">' + img + profileOverlayHTML("top") + currencyOverlayHTML("top") + hots + "</div>";
 }
 
 function capBtn(key, ico, lab, n) {
@@ -3281,8 +3532,8 @@ function viewBoardsLobby() {
     : '<div class="home-fallback">HK狼人殺</div>';
   var busts =
     '<div class="mode-bust mb-newbie" aria-hidden="true"><img alt="" src="./cards/mode-bust-seer.webp" draggable="false" onerror="this.parentNode.style.display=\'none\'"></div>' +
-    '<div class="mode-bust mb-fun" aria-hidden="true"><img alt="" src="./cards/mode-bust-guard.webp" draggable="false" onerror="this.parentNode.style.display=\'none\'"></div>' +
-    '<div class="mode-bust mb-adv" aria-hidden="true"><img alt="" src="./cards/mode-bust-white.webp" draggable="false" onerror="this.parentNode.style.display=\'none\'"></div>';
+    '<div class="mode-bust mb-fun" aria-hidden="true"><img alt="" src="./cards/mode-bust-witch.webp" draggable="false" onerror="this.parentNode.style.display=\'none\'"></div>' +
+    '<div class="mode-bust mb-adv" aria-hidden="true"><img alt="" src="./cards/mode-bust-dreamer.webp" draggable="false" onerror="this.parentNode.style.display=\'none\'"></div>';
   var sky =
     '<div class="sky-anim" aria-hidden="true">' +
       '<div class="sky-moon"></div>' +
@@ -3291,7 +3542,7 @@ function viewBoardsLobby() {
       '<canvas class="sky-canvas"></canvas>' +
     "</div>";
   return '<div class="home-exact">' +
-    img + sky + busts + profileOverlayHTML("home") + hots +
+    img + sky + busts + profileOverlayHTML("home") + currencyOverlayHTML("home") + hots +
     (banner ? '<div class="home-play-wrap">' + banner + "</div>" : "") +
     "</div>";
 }
@@ -3363,18 +3614,17 @@ function viewRoles() {
     cards = ROLES_CONFIG.map(function (r) {
       var liveN = officialLiveNumForRole(r);
       var portrait = liveN ? liveCardHTML({ num: liveN, size: "catalog", flip: false }) : avatarHTML(r);
-      return '<div class="tarot wk" data-act="flip-tarot" id="tarot-' + r.id + '"><div class="tarot-inner">' +
-        '<div class="tarot-face">' +
+      var wk = officialLiveNumForRole(r) || 0;
+      if (!wk && r.avatarUrl) {
+        var mm = String(r.avatarUrl).match(/wk-(\d+)\.webp/);
+        if (mm) wk = Number(mm[1]);
+      }
+      return '<button class="tarot wk" type="button" data-act="open-card" data-num="' + wk + '" data-role="' + esc(r.id) + '" id="tarot-' + r.id + '">' +
           '<div class="tarot-av">' + portrait + "</div>" +
           "<h3>" + esc(r.name) + "</h3>" +
           '<div class="camp">' + CAMP_LABEL[r.camp] + (r.nightOrder ? " · 夜晚序 " + r.nightOrder : " · 無夜行") + "</div>" +
-          '<div class="tiny" style="margin-top:8px">點擊翻牌看技能</div>' +
-        "</div>" +
-        '<div class="tarot-face tarot-back">' +
-          "<h3>" + esc(r.name) + "</h3>" +
-          "<p>" + esc(r.customSkillDesc) + "</p>" +
-          "<p><b class='gold'>勝利條件</b><br>" + esc(r.winCondition) + "</p>" +
-        "</div></div></div>";
+          '<div class="tiny" style="margin-top:8px">點擊放大睇人物同說明</div>' +
+        "</button>";
     }).join("");
   } else {
     var list = officialCardList();
@@ -3386,33 +3636,26 @@ function viewRoles() {
       var img = (c.num >= 1 && c.num <= 10)
         ? liveCardHTML({ num: c.num, size: "catalog", flip: false })
         : '<img src="' + esc(c.file) + '" alt="' + esc(c.name) + '" loading="lazy" data-role="' + (c.role ? esc(c.role.id) : "") + '" onerror="avatarImgError(this)">';
-      return '<div class="tarot wk" data-act="flip-tarot" id="tarot-wk-' + c.num + '"><div class="tarot-inner">' +
-        '<div class="tarot-face">' +
+      return '<button class="tarot wk" type="button" data-act="open-card" data-num="' + c.num + '" data-role="' + (c.role ? esc(c.role.id) : "") + '" id="tarot-wk-' + c.num + '">' +
           '<div class="tarot-av">' + img + "</div>" +
           "<h3>" + esc(c.name) + "</h3>" +
           '<div class="camp">' + camp + "</div>" +
-          '<div class="tiny" style="margin-top:8px">點擊翻牌看說明</div>' +
-        "</div>" +
-        '<div class="tarot-face tarot-back">' +
-          "<h3>" + esc(c.name) + "</h3>" +
-          "<p>" + esc(skill) + "</p>" + win +
-        "</div></div></div>";
+          '<div class="tiny" style="margin-top:8px">點擊放大睇人物同說明</div>' +
+        "</button>";
     }).join("");
     if (f === "all" && !roleByName("吸血鬼")) {
       var v = findRole("vampire");
       if (v) {
-        cards += '<div class="tarot wk" data-act="flip-tarot" id="tarot-vampire"><div class="tarot-inner">' +
-          '<div class="tarot-face"><div class="tarot-av">' + avatarHTML(v) + "</div>" +
+        cards += '<button class="tarot wk" type="button" data-act="open-card" data-role="' + esc(v.id) + '" id="tarot-vampire">' +
+          '<div class="tarot-av">' + avatarHTML(v) + "</div>" +
           "<h3>" + esc(v.name) + "</h3>" +
           '<div class="camp">' + CAMP_LABEL[v.camp] + " · 官方卡冊未收錄</div>" +
-          '<div class="tiny" style="margin-top:8px">點擊翻牌看技能</div></div>' +
-          '<div class="tarot-face tarot-back"><h3>' + esc(v.name) + "</h3><p>" + esc(v.customSkillDesc) +
-          "</p><p><b class='gold'>勝利條件</b><br>" + esc(v.winCondition) + "</p></div></div></div>";
+          '<div class="tiny" style="margin-top:8px">點擊放大睇人物同說明</div></button>';
       }
     }
   }
   return '<div class="page-pad"><div class="sec-title">角色圖鑑</div>' +
-    '<p class="hint">官方卡冊共 167 張角色卡（加牌背）。已核對名稱嘅常用角色可睇技能；其餘只顯示卡面，唔會杜撰技能。</p>' +
+    '<p class="hint">官方卡冊共 167 張角色卡（加牌背）。點卡片會放大：上面係人物圖，下面係官方說明。未錄入嘅卡只顯示名稱同陣營，唔會杜撰技能。</p>' +
     liveRailHTML() +
     '<div class="chips">' + chips + "</div>" +
     '<div class="tarot-grid">' + cards + "</div></div>";
@@ -4234,7 +4477,13 @@ function handleAct(act, el) {
     case "badge-tear": badgeTear(); break;
     case "badge-swallow": badgeSwallow(); break;
     case "copy-recap": copyRecap(); break;
-    case "flip-tarot": el.classList.toggle("flip"); syncLivePortraitPlayback(); break;
+    case "flip-tarot":
+    case "open-card":
+      openCardShowcase({ num: ds.num, roleId: ds.role || "" });
+      break;
+    case "close-card":
+      closeCardShowcase();
+      break;
     case "role-filter": S.ui.roleFilter = ds.id; renderAll(); break;
     case "save-friend": saveFriendForm(); break;
     case "edit-friend": editFriend(ds.id); break;
