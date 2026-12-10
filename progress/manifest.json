@@ -1,0 +1,9 @@
+{
+  "name": "HK狼人殺",
+  "short_name": "HK狼人殺",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#100818",
+  "theme_color": "#161124",
+  "orientation": "portrait-primary"
+}

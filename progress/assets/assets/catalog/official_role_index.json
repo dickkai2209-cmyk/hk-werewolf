@@ -1,0 +1,1358 @@
+{
+  "order_source": "用戶 t44u「角色 匯入以下卡片(按順序)」No.1–No.142；t46u 追加 No.143–No.149",
+  "latest_overrides": "t45u「最新No.9 白痴 , No.22 攝夢人」；t47u「新 No.80 奇蹟使徒」；t48u「新的 No.60 弧仙」",
+  "imported_count": 149,
+  "missing_count": 0,
+  "roles": [
+    {
+      "no": 1,
+      "list_name": "狼人",
+      "status": "imported",
+      "file": "roles/official/001_狼人.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "bdda425f6f6c9b10123f415524bed0b7"
+    },
+    {
+      "no": 2,
+      "list_name": "平民",
+      "status": "imported",
+      "file": "roles/official/002_平民.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "7ffb522a777fd71de216ea10e74d6936"
+    },
+    {
+      "no": 3,
+      "list_name": "預言家",
+      "status": "imported",
+      "file": "roles/official/003_預言家.jpg",
+      "width": 1664,
+      "height": 2496,
+      "md5": "7782a0aecfd312b612f6581a535a37b3"
+    },
+    {
+      "no": 4,
+      "list_name": "女巫",
+      "status": "imported",
+      "file": "roles/official/004_女巫.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "aab91d85bdabf732ec48dd952840f73e"
+    },
+    {
+      "no": 5,
+      "list_name": "獵人",
+      "status": "imported",
+      "file": "roles/official/005_獵人.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "a871e7f895d01b8b8d12f55024098e7f"
+    },
+    {
+      "no": 6,
+      "list_name": "守衞",
+      "status": "imported",
+      "file": "roles/official/006_守衞.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "1501036e2e2f1953cb96dd0a438d67b8",
+      "note": "卡面文字為「守衛」"
+    },
+    {
+      "no": 7,
+      "list_name": "狼王",
+      "status": "imported",
+      "file": "roles/official/007_狼王.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "35079c72f8a0b051471a83953d0beff0"
+    },
+    {
+      "no": 8,
+      "list_name": "騎士",
+      "status": "imported",
+      "file": "roles/official/008_騎士.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "1dde20edc7f54eadb87a874510beb5f4"
+    },
+    {
+      "no": 9,
+      "list_name": "白痴",
+      "status": "imported",
+      "file": "roles/official/009_白痴.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "c7d6cf5c7e36b4b8eff36c465609d782",
+      "note": "採用最新版；舊版另存 roles/superseded"
+    },
+    {
+      "no": 10,
+      "list_name": "魔術師",
+      "status": "imported",
+      "file": "roles/official/010_魔術師.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "19ed7268f74c27747de3223281a856ae"
+    },
+    {
+      "no": 11,
+      "list_name": "惡靈騎士",
+      "status": "imported",
+      "file": "roles/official/011_惡靈騎士.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "0bd24e5144df8a6e82bfbc2ce996d68f"
+    },
+    {
+      "no": 12,
+      "list_name": "獵魔人",
+      "status": "imported",
+      "file": "roles/official/012_獵魔人.jpg",
+      "width": 1664,
+      "height": 2496,
+      "md5": "e6808fdb5d410914a18c2c5552bb4b6e"
+    },
+    {
+      "no": 13,
+      "list_name": "通靈師",
+      "status": "imported",
+      "file": "roles/official/013_通靈師.jpg",
+      "width": 1664,
+      "height": 2496,
+      "md5": "ec2812c8ab5e7d3f28bf0ad5acb27668"
+    },
+    {
+      "no": 14,
+      "list_name": "狼美人",
+      "status": "imported",
+      "file": "roles/official/014_狼美人.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "34725b1c79e8c1d6e5b8128896e8f4e4"
+    },
+    {
+      "no": 15,
+      "list_name": "血月使徒",
+      "status": "imported",
+      "file": "roles/official/015_血月使徒.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "001ec817e5fb69da29ad09ba9999cd14"
+    },
+    {
+      "no": 16,
+      "list_name": "雪狼",
+      "status": "imported",
+      "file": "roles/official/016_雪狼.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "95bfaaf22e4391db349c5bafa1c6eefd"
+    },
+    {
+      "no": 17,
+      "list_name": "機械狼",
+      "status": "imported",
+      "file": "roles/official/017_機械狼.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "9a7e4ce37fa9ed7cfd36689dac536967"
+    },
+    {
+      "no": 18,
+      "list_name": "白狼王",
+      "status": "imported",
+      "file": "roles/official/018_白狼王.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "7eca2057e61d989a13c6881662256d89"
+    },
+    {
+      "no": 19,
+      "list_name": "夢魘",
+      "status": "imported",
+      "file": "roles/official/019_夢魘.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "323654c29d2523397fdb7726384fe9ed"
+    },
+    {
+      "no": 20,
+      "list_name": "石像鬼",
+      "status": "imported",
+      "file": "roles/official/020_石像鬼.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "e12908403d646894e2f080bb0d1882fb"
+    },
+    {
+      "no": 21,
+      "list_name": "守墓人",
+      "status": "imported",
+      "file": "roles/official/021_守墓人.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "c90244e632f64bc5d59deebefd826814"
+    },
+    {
+      "no": 22,
+      "list_name": "攝夢人",
+      "status": "imported",
+      "file": "roles/official/022_攝夢人.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "42b4871fbbfe9400b1744cf24d3122aa",
+      "note": "採用最新版；舊版第二批原檔不在磁碟"
+    },
+    {
+      "no": 23,
+      "list_name": "九天聖人",
+      "status": "imported",
+      "file": "roles/official/023_九天聖人.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "d366ff32113afb5f8601d51ec5da80e0"
+    },
+    {
+      "no": 24,
+      "list_name": "帝尊魔皇",
+      "status": "imported",
+      "file": "roles/official/024_帝尊魔皇.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "cfb2669bb3410ebb9868391eb6af0b8e"
+    },
+    {
+      "no": 25,
+      "list_name": "狼兄",
+      "status": "imported",
+      "file": "roles/official/025_狼兄.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "3e867e6bd14ace31b7c87d06edfca1d0"
+    },
+    {
+      "no": 26,
+      "list_name": "狼弟",
+      "status": "imported",
+      "file": "roles/official/026_狼弟.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "75edeac326274d6abeb29b94f9734817"
+    },
+    {
+      "no": 27,
+      "list_name": "混沌之魔",
+      "status": "imported",
+      "file": "roles/official/027_混沌之魔.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "db0409f95479cdec8831ecfe46b3445b"
+    },
+    {
+      "no": 28,
+      "list_name": "靈鹿",
+      "status": "imported",
+      "file": "roles/official/028_靈鹿.jpg",
+      "width": 683,
+      "height": 1024,
+      "md5": "65561ba4c58e78f360a0fef489a9582f"
+    },
+    {
+      "no": 29,
+      "list_name": "審判官",
+      "status": "imported",
+      "file": "roles/official/029_審判官.jpg",
+      "width": 1664,
+      "height": 2496,
+      "md5": "b1021b16a50c137aefb25284cdea29f0"
+    },
+    {
+      "no": 30,
+      "list_name": "盜賊",
+      "status": "imported",
+      "file": "roles/official/030_盜賊.jpg",
+      "width": 683,
+      "height": 1024,
+      "md5": "f98c3ae66ea9ddf085940eb9427ceda9"
+    },
+    {
+      "no": 31,
+      "list_name": "邱比特",
+      "status": "imported",
+      "file": "roles/official/031_邱比特.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "09f5a9a98f15f36637a3466d5c9dac2c"
+    },
+    {
+      "no": 32,
+      "list_name": "熊",
+      "status": "imported",
+      "file": "roles/official/032_熊.jpg",
+      "width": 683,
+      "height": 1024,
+      "md5": "2861890e35ba529235379ae4ae08102d"
+    },
+    {
+      "no": 33,
+      "list_name": "占卜師",
+      "status": "imported",
+      "file": "roles/official/033_占卜師.jpg",
+      "width": 1664,
+      "height": 2496,
+      "md5": "d4131fd8a27c94b5ec11ae0f386ad108"
+    },
+    {
+      "no": 34,
+      "list_name": "大灰狼",
+      "status": "imported",
+      "file": "roles/official/034_大灰狼.jpg",
+      "width": 1664,
+      "height": 2496,
+      "md5": "b8cd705d94d873f508252c2f39d211f8"
+    },
+    {
+      "no": 35,
+      "list_name": "小紅帽",
+      "status": "imported",
+      "file": "roles/official/035_小紅帽.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "3a3c41036956178d287b386fb76acffa"
+    },
+    {
+      "no": 36,
+      "list_name": "狼外婆",
+      "status": "imported",
+      "file": "roles/official/036_狼外婆.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "4ce44574ca57b816360a1591b29ce5fa"
+    },
+    {
+      "no": 37,
+      "list_name": "孫悟空",
+      "status": "imported",
+      "file": "roles/official/037_孫悟空.jpg",
+      "width": 683,
+      "height": 1024,
+      "md5": "7bc09f0c7832149050c25a5732730327"
+    },
+    {
+      "no": 38,
+      "list_name": "白骨精",
+      "status": "imported",
+      "file": "roles/official/038_白骨精.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "03a2c402f4de5264381ad5e0a2ceb5b5"
+    },
+    {
+      "no": 39,
+      "list_name": "隱狼",
+      "status": "imported",
+      "file": "roles/official/039_隱狼.jpg",
+      "width": 1664,
+      "height": 2496,
+      "md5": "0b36447613589190b4d11d1a9c8c2410"
+    },
+    {
+      "no": 40,
+      "list_name": "影子",
+      "status": "imported",
+      "file": "roles/official/040_影子.jpg",
+      "width": 1664,
+      "height": 2496,
+      "md5": "07649d81212e47a9c70147c36217ac77"
+    },
+    {
+      "no": 41,
+      "list_name": "復仇者",
+      "status": "imported",
+      "file": "roles/official/041_復仇者.jpg",
+      "width": 1664,
+      "height": 2496,
+      "md5": "78a55df41f566891bf88b357e313c2d7"
+    },
+    {
+      "no": 42,
+      "list_name": "鬼魅新娘",
+      "status": "imported",
+      "file": "roles/official/042_鬼魅新娘.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "bb2dce62c699ba3070ee19afdf34eea5"
+    },
+    {
+      "no": 43,
+      "list_name": "邪惡商人",
+      "status": "imported",
+      "file": "roles/official/043_邪惡商人.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "bdac1955ea47cd35db3ee254fb0f661c"
+    },
+    {
+      "no": 44,
+      "list_name": "黑蝙蝠",
+      "status": "imported",
+      "file": "roles/official/044_黑蝙蝠.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "85449efb3893c28f4d4551180a5dc4c1"
+    },
+    {
+      "no": 45,
+      "list_name": "南瓜鬼",
+      "status": "imported",
+      "file": "roles/official/045_南瓜鬼.jpg",
+      "width": 683,
+      "height": 1024,
+      "md5": "e903e37bf72a6fbea346a6735a796711"
+    },
+    {
+      "no": 46,
+      "list_name": "超級守墓人",
+      "status": "imported",
+      "file": "roles/official/046_超級守墓人.jpg",
+      "width": 1664,
+      "height": 2496,
+      "md5": "54df536c6d3c35fb5c7a982cb89eb116"
+    },
+    {
+      "no": 47,
+      "list_name": "奇蹟商人",
+      "status": "imported",
+      "file": "roles/official/047_奇蹟商人.jpg",
+      "width": 1664,
+      "height": 2496,
+      "md5": "1d79671b8c73e0de770209e85c441fc2"
+    },
+    {
+      "no": 48,
+      "list_name": "超級黑商",
+      "status": "imported",
+      "file": "roles/official/048_超級黑商.jpg",
+      "width": 1664,
+      "height": 2496,
+      "md5": "be23dc4f784983af7b0a7e819d9ab2a9"
+    },
+    {
+      "no": 49,
+      "list_name": "聖誕老人",
+      "status": "imported",
+      "file": "roles/official/049_聖誕老人.jpg",
+      "width": 1664,
+      "height": 2496,
+      "md5": "91e162eb8b7b0b66df4d3fdce8510e23"
+    },
+    {
+      "no": 50,
+      "list_name": "聖誕惡靈",
+      "status": "imported",
+      "file": "roles/official/050_聖誕惡靈.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "c35e5c547395e3b3912cdfbf51dbae8d"
+    },
+    {
+      "no": 51,
+      "list_name": "鳥鴉",
+      "status": "imported",
+      "file": "roles/official/051_鳥鴉.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "1830540c828dd9497f1dfeb1d0a68e43",
+      "note": "卡面文字為「烏鴉」；匯入清單寫「鳥鴉」"
+    },
+    {
+      "no": 52,
+      "list_name": "美羊羊",
+      "status": "imported",
+      "file": "roles/official/052_美羊羊.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "9b67168d13755b255b596401df8afb59"
+    },
+    {
+      "no": 53,
+      "list_name": "紅太狼",
+      "status": "imported",
+      "file": "roles/official/053_紅太狼.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "af5f87166fb438e1a2f8616de556f3e1"
+    },
+    {
+      "no": 54,
+      "list_name": "狼術師",
+      "status": "imported",
+      "file": "roles/official/054_狼術師.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "2849c8fea6449213c05785ec110c9b4f"
+    },
+    {
+      "no": 55,
+      "list_name": "臥底",
+      "status": "imported",
+      "file": "roles/official/055_臥底.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "3883c5b790db3fd5c3c8c2ac35ac1380"
+    },
+    {
+      "no": 56,
+      "list_name": "幕後黑手",
+      "status": "imported",
+      "file": "roles/official/056_幕後黑手.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "ada3854ab329cc546065a4a316d77cf7"
+    },
+    {
+      "no": 57,
+      "list_name": "綫人",
+      "status": "imported",
+      "file": "roles/official/057_綫人.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "2e0bc1bca6df0620ac77bad46a2f7a49"
+    },
+    {
+      "no": 58,
+      "list_name": "假面",
+      "status": "imported",
+      "file": "roles/official/058_假面.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "7539b83b9d311b6ad2e00cecfa3c6ed6"
+    },
+    {
+      "no": 59,
+      "list_name": "舞者",
+      "status": "imported",
+      "file": "roles/official/059_舞者.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "57417091f3e70f2a285d2123973b3239"
+    },
+    {
+      "no": 60,
+      "list_name": "弧仙",
+      "status": "imported",
+      "file": "roles/official/060_弧仙.jpg",
+      "width": 1664,
+      "height": 2496,
+      "md5": "f54fc0e6c3a707b2b6a5b1892d51bcc5",
+      "note": "採用最新版 t48u「新的 No.60 弧仙」；舊版另存 roles/superseded/060_弧仙_舊版.png。卡面文字為「狐仙」；匯入清單寫「弧仙」"
+    },
+    {
+      "no": 61,
+      "list_name": "陰陽使者",
+      "status": "imported",
+      "file": "roles/official/061_陰陽使者.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "1aff3b1b41fab181adc9afba5681598f"
+    },
+    {
+      "no": 62,
+      "list_name": "紅娘",
+      "status": "imported",
+      "file": "roles/official/062_紅娘.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "c3f0b99efcb1c7719a9a1195b8e25f94"
+    },
+    {
+      "no": 63,
+      "list_name": "黑寡婦",
+      "status": "imported",
+      "file": "roles/official/063_黑寡婦.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "0e6ec7a51cf14f4a4d6048577517afa9"
+    },
+    {
+      "no": 64,
+      "list_name": "雙生狼",
+      "status": "imported",
+      "file": "roles/official/064_雙生狼.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "b9383c51b3ce5792ca08d497159a8b2b"
+    },
+    {
+      "no": 65,
+      "list_name": "雙生兒",
+      "status": "imported",
+      "file": "roles/official/065_雙生兒.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "ec42edd92e0a7506defb545ab0977f56"
+    },
+    {
+      "no": 66,
+      "list_name": "種狼",
+      "status": "imported",
+      "file": "roles/official/066_種狼.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "8e88be86693daf9bbf8e56e80f247b34"
+    },
+    {
+      "no": 67,
+      "list_name": "炸彈人",
+      "status": "imported",
+      "file": "roles/official/067_炸彈人.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "7cd81cf5361f2bcd3dcc5c5877385940"
+    },
+    {
+      "no": 68,
+      "list_name": "金剛狼",
+      "status": "imported",
+      "file": "roles/official/068_金剛狼.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "3e0d5293a4ef34e3d93febd0a5a6a10f"
+    },
+    {
+      "no": 69,
+      "list_name": "吹燈鬼",
+      "status": "imported",
+      "file": "roles/official/069_吹燈鬼.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "0649d0c4fafd1b0da113c7e0364fef2a"
+    },
+    {
+      "no": 70,
+      "list_name": "點燈人",
+      "status": "imported",
+      "file": "roles/official/070_點燈人.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "a6049baa2c02580c985e1e9859a146fa"
+    },
+    {
+      "no": 71,
+      "list_name": "聖女",
+      "status": "imported",
+      "file": "roles/official/071_聖女.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "2072f97299b3fdcc9413abf61f793188"
+    },
+    {
+      "no": 72,
+      "list_name": "魔女",
+      "status": "imported",
+      "file": "roles/official/072_魔女.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "633ea8a6f2ceeebe0c34b93e0e5d5717"
+    },
+    {
+      "no": 73,
+      "list_name": "黑夜使者",
+      "status": "imported",
+      "file": "roles/official/073_黑夜使者.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "f93deb5776f37caef23f94b8b21a538d"
+    },
+    {
+      "no": 74,
+      "list_name": "白夜使者",
+      "status": "imported",
+      "file": "roles/official/074_白夜使者.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "ce96cff18b8c438d96bc741a5d643ef2"
+    },
+    {
+      "no": 75,
+      "list_name": "國王",
+      "status": "imported",
+      "file": "roles/official/075_國王.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "4d9188c091718a528537f12911e0e372"
+    },
+    {
+      "no": 76,
+      "list_name": "刺客",
+      "status": "imported",
+      "file": "roles/official/076_刺客.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "099994eb7fa9717ec2cc4e066d6aa2c0"
+    },
+    {
+      "no": 77,
+      "list_name": "愛麗絲",
+      "status": "imported",
+      "file": "roles/official/077_愛麗絲.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "8a64ffde1e03c3c4acadc9d695d1ae81"
+    },
+    {
+      "no": 78,
+      "list_name": "紅心女王",
+      "status": "imported",
+      "file": "roles/official/078_紅心女王.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "70aaa9b4992996deb40d03d45c1e01ea"
+    },
+    {
+      "no": 79,
+      "list_name": "災厄使徒",
+      "status": "imported",
+      "file": "roles/official/079_災厄使徒.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "dcf504ce41e6913f39b5a24790fd3859"
+    },
+    {
+      "no": 80,
+      "list_name": "奇蹟使徒",
+      "status": "imported",
+      "file": "roles/official/080_奇蹟使徒.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "1487213588ad9ca021e94de39faad10c",
+      "note": "採用最新版 t47u「新 No.80 奇蹟使徒」；舊版另存 roles/superseded/080_奇蹟使徒_舊版.png"
+    },
+    {
+      "no": 81,
+      "list_name": "灰姑娘",
+      "status": "imported",
+      "file": "roles/official/081_灰姑娘.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "23af511debd665354fb6fbe92b7132eb"
+    },
+    {
+      "no": 82,
+      "list_name": "狼繼母",
+      "status": "imported",
+      "file": "roles/official/082_狼繼母.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "d7c31c98663f68c9734d16e5c8c4ff92"
+    },
+    {
+      "no": 83,
+      "list_name": "詭術師",
+      "status": "imported",
+      "file": "roles/official/083_詭術師.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "428b6810201cf2518529cb91075652ef"
+    },
+    {
+      "no": 84,
+      "list_name": "賭鬼",
+      "status": "imported",
+      "file": "roles/official/084_賭鬼.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "18a7f9261216468ff3cd44b8176da947"
+    },
+    {
+      "no": 85,
+      "list_name": "蠱惑師",
+      "status": "imported",
+      "file": "roles/official/085_蠱惑師.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "0cafe21bd31660cba0f6cd5966835e89"
+    },
+    {
+      "no": 86,
+      "list_name": "神父",
+      "status": "imported",
+      "file": "roles/official/086_神父.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "4b806442d2dc84d4b87edf5811c89637"
+    },
+    {
+      "no": 87,
+      "list_name": "夜魘",
+      "status": "imported",
+      "file": "roles/official/087_夜魘.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "4f787b5e775667e4ca5dc79a87418428"
+    },
+    {
+      "no": 88,
+      "list_name": "吸血鬼",
+      "status": "imported",
+      "file": "roles/official/088_吸血鬼.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "2e622e716108c11c1b05d9e2b5c77383"
+    },
+    {
+      "no": 89,
+      "list_name": "屍王",
+      "status": "imported",
+      "file": "roles/official/089_屍王.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "f0385d58814d83d4f469081dadbb62be"
+    },
+    {
+      "no": 90,
+      "list_name": "博士",
+      "status": "imported",
+      "file": "roles/official/090_博士.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "a8d460c47d797a74c93cb51335dbe0af"
+    },
+    {
+      "no": 91,
+      "list_name": "禁言長老",
+      "status": "imported",
+      "file": "roles/official/091_禁言長老.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "4f7d34a4e91242eac8096df58bf4ec39"
+    },
+    {
+      "no": 92,
+      "list_name": "潛行者",
+      "status": "imported",
+      "file": "roles/official/092_潛行者.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "29897ad45dcba60bea8e2f01ae9ad556"
+    },
+    {
+      "no": 93,
+      "list_name": "混子",
+      "status": "imported",
+      "file": "roles/official/093_混子.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "601549b83dafde78ae6355c30d876142",
+      "note": "卡面文字為「混血兒」；匯入清單寫「混子」"
+    },
+    {
+      "no": 94,
+      "list_name": "黑無常",
+      "status": "imported",
+      "file": "roles/official/094_黑無常.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "3aa28a0f692ea6a387c90058f69fb734"
+    },
+    {
+      "no": 95,
+      "list_name": "白無常",
+      "status": "imported",
+      "file": "roles/official/095_白無常.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "9d9f1e4dd17e492e681d3791b84eb606"
+    },
+    {
+      "no": 96,
+      "list_name": "野孩子",
+      "status": "imported",
+      "file": "roles/official/096_野孩子.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "d9b762d291725fe26cc6d97002bba3ab"
+    },
+    {
+      "no": 97,
+      "list_name": "大盜",
+      "status": "imported",
+      "file": "roles/official/097_大盜.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "905f6193e2cf2748ffe7761f02256e54"
+    },
+    {
+      "no": 98,
+      "list_name": "小盜",
+      "status": "imported",
+      "file": "roles/official/098_小盜.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "66390ebc7d52b2ee1f1e4f741b0ee4f5"
+    },
+    {
+      "no": 99,
+      "list_name": "狼父",
+      "status": "imported",
+      "file": "roles/official/099_狼父.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "31208082b800d5485675c365051746d0"
+    },
+    {
+      "no": 100,
+      "list_name": "狼女",
+      "status": "imported",
+      "file": "roles/official/100_狼女.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "fe671b1c54e9af431150da84c922f2ad"
+    },
+    {
+      "no": 101,
+      "list_name": "聖徒",
+      "status": "imported",
+      "file": "roles/official/101_聖徒.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "783cb802a0ec6f309d3649d27a491c3f"
+    },
+    {
+      "no": 102,
+      "list_name": "聖僧",
+      "status": "imported",
+      "file": "roles/official/102_聖僧.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "a9def0f36afa68f05ba936ba01cfd29a"
+    },
+    {
+      "no": 103,
+      "list_name": "桃樂斯",
+      "status": "imported",
+      "note": "卡面文字為「桃樂絲」；匯入清單寫「桃樂斯」",
+      "file": "roles/official/103_桃樂斯.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "793a4ab412fb60b34ecc799cb05c38d0"
+    },
+    {
+      "no": 104,
+      "list_name": "壞女巫",
+      "status": "imported",
+      "file": "roles/official/104_壞女巫.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "429706f9c95d039ecea847c6fbfdd606"
+    },
+    {
+      "no": 105,
+      "list_name": "白牌",
+      "status": "imported",
+      "file": "roles/official/105_白牌.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "ab5701af785e9633d074a719455fc684"
+    },
+    {
+      "no": 106,
+      "list_name": "殭屍",
+      "status": "imported",
+      "file": "roles/official/106_殭屍.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "74cd8457b492dce42de684558b26cc0e"
+    },
+    {
+      "no": 107,
+      "list_name": "諸葛狼",
+      "status": "imported",
+      "file": "roles/official/107_諸葛狼.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "d467f5f2c6304fbd0409fa71ee0084de"
+    },
+    {
+      "no": 108,
+      "list_name": "趙子狼",
+      "status": "imported",
+      "file": "roles/official/108_趙子狼.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "843d32f54c256c12d88fed80211ea7ac"
+    },
+    {
+      "no": 109,
+      "list_name": "守將",
+      "status": "imported",
+      "file": "roles/official/109_守將.jpg",
+      "width": 683,
+      "height": 1024,
+      "md5": "6bb7b31f97062081d3437f5ac2a5535a"
+    },
+    {
+      "no": 110,
+      "list_name": "王子",
+      "status": "imported",
+      "file": "roles/official/110_王子.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "44ca267610133dd4d2c33a5552fddf81"
+    },
+    {
+      "no": 111,
+      "list_name": "狼妃",
+      "status": "imported",
+      "file": "roles/official/111_狼妃.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "c312a9cd383984d6576a9b32d2511dd5"
+    },
+    {
+      "no": 112,
+      "list_name": "大機",
+      "status": "imported",
+      "file": "roles/official/112_大機.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "cae2cb7168c89e5816f85ee479831e6a"
+    },
+    {
+      "no": 113,
+      "list_name": "小機",
+      "status": "imported",
+      "file": "roles/official/113_小機.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "f20d1fef900379632bf4381dd64ccf17"
+    },
+    {
+      "no": 114,
+      "list_name": "覺醒機械狼",
+      "status": "imported",
+      "file": "roles/official/114_覺醒機械狼.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "493c0c1cd4f9f59df66aa4bff55b0ddb"
+    },
+    {
+      "no": 115,
+      "list_name": "幻影侍衞",
+      "status": "imported",
+      "note": "卡面文字為「幻影侍衛」；匯入清單寫「幻影侍衞」",
+      "file": "roles/official/115_幻影侍衞.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "298f4499685fffa9cfa7a44ad92f4bd1"
+    },
+    {
+      "no": 116,
+      "list_name": "緋紅狼王",
+      "status": "imported",
+      "file": "roles/official/116_緋紅狼王.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "1e6762de7bef99f08c22cf8598684cb1"
+    },
+    {
+      "no": 117,
+      "list_name": "蜜蜂",
+      "status": "imported",
+      "file": "roles/official/117_蜜蜂.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "81905356cbeb36f153e2624b69930301"
+    },
+    {
+      "no": 118,
+      "list_name": "超級狼王",
+      "status": "imported",
+      "file": "roles/official/118_超級狼王.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "0342675c703bfd865f9f492840f97e8e"
+    },
+    {
+      "no": 119,
+      "list_name": "超級預言家",
+      "status": "imported",
+      "file": "roles/official/119_超級預言家.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "b6b7d0f0a7d2e4aa535ed9e9ed5b6cfb"
+    },
+    {
+      "no": 120,
+      "list_name": "超級女巫",
+      "status": "imported",
+      "file": "roles/official/120_超級女巫.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "5933620aa1f6e24b48ca0461bb37bc9b"
+    },
+    {
+      "no": 121,
+      "list_name": "超級守衛",
+      "status": "imported",
+      "file": "roles/official/121_超級守衛.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "59cea1a21309a34a8d343346a73e90b6"
+    },
+    {
+      "no": 122,
+      "list_name": "超級獵人",
+      "status": "imported",
+      "file": "roles/official/122_超級獵人.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "05ac0a6b8ce39591d0f796b3d88628e8"
+    },
+    {
+      "no": 123,
+      "list_name": "超級騎士",
+      "status": "imported",
+      "file": "roles/official/123_超級騎士.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "447fcd1a6448481710be3fe724e16b52"
+    },
+    {
+      "no": 124,
+      "list_name": "超級白狼王",
+      "status": "imported",
+      "file": "roles/official/124_超級白狼王.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "48d3ba0502b203e814fef395dd4a492a"
+    },
+    {
+      "no": 125,
+      "list_name": "超級狼美人",
+      "status": "imported",
+      "file": "roles/official/125_超級狼美人.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "22df327219c5a2136c7b211b7854b62d"
+    },
+    {
+      "no": 126,
+      "list_name": "超級混子",
+      "status": "imported",
+      "file": "roles/official/126_超級混子.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "57d3bda7623315dbf8a79ef547336a82"
+    },
+    {
+      "no": 127,
+      "list_name": "超級白癡",
+      "status": "imported",
+      "file": "roles/official/127_超級白癡.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "84711b95a33937a19b31e7febd9d4a34"
+    },
+    {
+      "no": 128,
+      "list_name": "超級攝夢人",
+      "status": "imported",
+      "file": "roles/official/128_超級攝夢人.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "1cc76005409cbfca3afdc94a16bedd02"
+    },
+    {
+      "no": 129,
+      "list_name": "超級石像鬼",
+      "status": "imported",
+      "file": "roles/official/129_超級石像鬼.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "62812bd07c2f950401e53dfe0c0de78a"
+    },
+    {
+      "no": 130,
+      "list_name": "魅影",
+      "status": "imported",
+      "file": "roles/official/130_魅影.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "73977c777aaea272c6151c6868b9ec4b"
+    },
+    {
+      "no": 131,
+      "list_name": "九尾狐",
+      "status": "imported",
+      "file": "roles/official/131_九尾狐.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "53f439e3a9db0c9a0502ec207104dbb9"
+    },
+    {
+      "no": 132,
+      "list_name": "秦始皇",
+      "status": "imported",
+      "file": "roles/official/132_秦始皇.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "e27d5e2aa5a493856f16ccbaa77607a2"
+    },
+    {
+      "no": 133,
+      "list_name": "項少龍",
+      "status": "imported",
+      "file": "roles/official/133_項少龍.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "b90657764d2ffca5c2731a3be5c3ecd6"
+    },
+    {
+      "no": 134,
+      "list_name": "獅子",
+      "status": "imported",
+      "file": "roles/official/134_獅子.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "6a78074ae050a66c50e970a0158e54cd"
+    },
+    {
+      "no": 135,
+      "list_name": "熊貓",
+      "status": "imported",
+      "file": "roles/official/135_熊貓.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "278815b9a2d037049201843eed26efcf"
+    },
+    {
+      "no": 136,
+      "list_name": "白女巫",
+      "status": "imported",
+      "file": "roles/official/136_白女巫.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "f6a0af4c02255834201e4c4dd0a78eee"
+    },
+    {
+      "no": 137,
+      "list_name": "魔法學徒",
+      "status": "imported",
+      "file": "roles/official/137_魔法學徒.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "a0359fa94af7358db75e33af294a61b2"
+    },
+    {
+      "no": 138,
+      "list_name": "魔法偵探",
+      "status": "imported",
+      "file": "roles/official/138_魔法偵探.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "0a23e854e67609aa8f0e49cf8268d672"
+    },
+    {
+      "no": 139,
+      "list_name": "老鷹",
+      "status": "imported",
+      "file": "roles/official/139_老鷹.jpg",
+      "width": 683,
+      "height": 1024,
+      "md5": "c0707584e9ecff106c067678a27d4429"
+    },
+    {
+      "no": 140,
+      "list_name": "白鴿",
+      "status": "imported",
+      "file": "roles/official/140_白鴿.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "c81413bbbdee7ddc1707bfc018f64dc0"
+    },
+    {
+      "no": 141,
+      "list_name": "白貓",
+      "status": "imported",
+      "file": "roles/official/141_白貓.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "13d38e3b9cdfb345a35413a59809aad3"
+    },
+    {
+      "no": 142,
+      "list_name": "河豚",
+      "status": "imported",
+      "file": "roles/official/142_河豚.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "8fe8f72bb154ad0b02775d6231bef0cf"
+    },
+    {
+      "no": 143,
+      "list_name": "白雪公主",
+      "status": "imported",
+      "file": "roles/official/143_白雪公主.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "7be738693c4df632eaa98f702458b9b1"
+    },
+    {
+      "no": 144,
+      "list_name": "皇后",
+      "status": "imported",
+      "file": "roles/official/144_皇后.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "abbf258804ddc998e92f89845fb6695e"
+    },
+    {
+      "no": 145,
+      "list_name": "狼女孩",
+      "status": "imported",
+      "file": "roles/official/145_狼女孩.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "affbcd9aea11e7d3101535eecc78e226"
+    },
+    {
+      "no": 146,
+      "list_name": "毒師",
+      "status": "imported",
+      "file": "roles/official/146_毒師.jpg",
+      "width": 683,
+      "height": 1024,
+      "md5": "fb060c7cd438fb0f491bde6affc69b96"
+    },
+    {
+      "no": 147,
+      "list_name": "覓心少女",
+      "status": "imported",
+      "file": "roles/official/147_覓心少女.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "d0e7160ae9c1e9703172420fa3a1e1b2"
+    },
+    {
+      "no": 148,
+      "list_name": "瘋狂黑商",
+      "status": "imported",
+      "file": "roles/official/148_瘋狂黑商.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "9259a41efa23b84b89f1961ea61c73bf"
+    },
+    {
+      "no": 149,
+      "list_name": "典獄長",
+      "status": "imported",
+      "file": "roles/official/149_典獄長.png",
+      "width": 1664,
+      "height": 2496,
+      "md5": "e3428f68dc9ffc9fef012c517ea3a5e4"
+    }
+  ]
+}

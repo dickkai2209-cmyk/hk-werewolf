@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "enabled": false,
+  "baseUrl": null,
+  "version": null,
+  "note": "後期遠端資源更新槽。里程碑 1 只讀本地清單，不會下載。"
+}

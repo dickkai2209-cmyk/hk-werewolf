@@ -1,0 +1,1806 @@
+{
+  "schema": 1,
+  "note": "本地預載清單。bundled 係 false 嘅檔未打入套件，之後可以逐項補圖。",
+  "entries": [
+    {
+      "id": "bg_day_hk_victoria_harbour",
+      "stack": "bottom",
+      "layer": "background",
+      "path": "assets/layers/background/day/hk_victoria_harbour.png",
+      "label": "日間香港維多利亞港",
+      "preloadOrder": 0,
+      "bundled": false
+    },
+    {
+      "id": "bg_night_hk_victoria_harbour",
+      "stack": "bottom",
+      "layer": "background",
+      "path": "assets/layers/background/night/hk_victoria_harbour.png",
+      "label": "夜間香港維多利亞港",
+      "preloadOrder": 0,
+      "bundled": false
+    },
+    {
+      "id": "bg_day_mong_kok",
+      "stack": "bottom",
+      "layer": "background",
+      "path": "assets/layers/background/day/mong_kok.png",
+      "label": "日間旺角",
+      "preloadOrder": 0,
+      "bundled": false
+    },
+    {
+      "id": "bg_night_mong_kok",
+      "stack": "bottom",
+      "layer": "background",
+      "path": "assets/layers/background/night/mong_kok.png",
+      "label": "夜間旺角",
+      "preloadOrder": 0,
+      "bundled": false
+    },
+    {
+      "id": "bg_day_the_peak",
+      "stack": "bottom",
+      "layer": "background",
+      "path": "assets/layers/background/day/the_peak.png",
+      "label": "日間太平山頂",
+      "preloadOrder": 0,
+      "bundled": false
+    },
+    {
+      "id": "bg_night_the_peak",
+      "stack": "bottom",
+      "layer": "background",
+      "path": "assets/layers/background/night/the_peak.png",
+      "label": "夜間太平山頂",
+      "preloadOrder": 0,
+      "bundled": false
+    },
+    {
+      "id": "bg_day_jiufen",
+      "stack": "bottom",
+      "layer": "background",
+      "path": "assets/layers/background/day/jiufen.png",
+      "label": "日間九份",
+      "preloadOrder": 0,
+      "bundled": false
+    },
+    {
+      "id": "bg_night_jiufen",
+      "stack": "bottom",
+      "layer": "background",
+      "path": "assets/layers/background/night/jiufen.png",
+      "label": "夜間九份",
+      "preloadOrder": 0,
+      "bundled": false
+    },
+    {
+      "id": "bg_day_taipei_101",
+      "stack": "bottom",
+      "layer": "background",
+      "path": "assets/layers/background/day/taipei_101.png",
+      "label": "日間台北101",
+      "preloadOrder": 0,
+      "bundled": false
+    },
+    {
+      "id": "bg_night_taipei_101",
+      "stack": "bottom",
+      "layer": "background",
+      "path": "assets/layers/background/night/taipei_101.png",
+      "label": "夜間台北101",
+      "preloadOrder": 0,
+      "bundled": false
+    },
+    {
+      "id": "bg_day_kyoto_sakura_shrine",
+      "stack": "bottom",
+      "layer": "background",
+      "path": "assets/layers/background/day/kyoto_sakura_shrine.png",
+      "label": "日間京都櫻花神社",
+      "preloadOrder": 0,
+      "bundled": false
+    },
+    {
+      "id": "bg_night_kyoto_sakura_shrine",
+      "stack": "bottom",
+      "layer": "background",
+      "path": "assets/layers/background/night/kyoto_sakura_shrine.png",
+      "label": "夜間京都櫻花神社",
+      "preloadOrder": 0,
+      "bundled": false
+    },
+    {
+      "id": "bg_day_fuji_kawaguchiko",
+      "stack": "bottom",
+      "layer": "background",
+      "path": "assets/layers/background/day/fuji_kawaguchiko.png",
+      "label": "日間富士山河口湖",
+      "preloadOrder": 0,
+      "bundled": false
+    },
+    {
+      "id": "bg_night_fuji_kawaguchiko",
+      "stack": "bottom",
+      "layer": "background",
+      "path": "assets/layers/background/night/fuji_kawaguchiko.png",
+      "label": "夜間富士山河口湖",
+      "preloadOrder": 0,
+      "bundled": false
+    },
+    {
+      "id": "seat_base",
+      "stack": "middle",
+      "layer": "seat",
+      "path": "assets/layers/seats/seat_base.png",
+      "label": "空座位",
+      "preloadOrder": 1,
+      "bundled": false
+    },
+    {
+      "id": "seat_alive",
+      "stack": "middle",
+      "layer": "seat",
+      "path": "assets/layers/seats/seat_alive.png",
+      "label": "在場",
+      "preloadOrder": 1,
+      "bundled": false
+    },
+    {
+      "id": "seat_dead",
+      "stack": "middle",
+      "layer": "seat",
+      "path": "assets/layers/seats/seat_dead.png",
+      "label": "倒牌",
+      "preloadOrder": 1,
+      "bundled": false
+    },
+    {
+      "id": "seat_sheriff",
+      "stack": "middle",
+      "layer": "seat",
+      "path": "assets/layers/seats/seat_sheriff.png",
+      "label": "警長徽",
+      "preloadOrder": 1,
+      "bundled": false
+    },
+    {
+      "id": "seat_speaking",
+      "stack": "middle",
+      "layer": "seat",
+      "path": "assets/layers/seats/seat_speaking.png",
+      "label": "發言中",
+      "preloadOrder": 1,
+      "bundled": false
+    },
+    {
+      "id": "role_1",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/001_狼人.png",
+      "label": "狼人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_2",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/002_平民.png",
+      "label": "平民",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_3",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/003_預言家.jpg",
+      "label": "預言家",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_4",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/004_女巫.png",
+      "label": "女巫",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_5",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/005_獵人.png",
+      "label": "獵人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_6",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/006_守衞.png",
+      "label": "守衞",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_7",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/007_狼王.png",
+      "label": "狼王",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_8",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/008_騎士.png",
+      "label": "騎士",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_9",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/009_白痴.png",
+      "label": "白痴",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_10",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/010_魔術師.png",
+      "label": "魔術師",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_11",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/011_惡靈騎士.png",
+      "label": "惡靈騎士",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_12",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/012_獵魔人.jpg",
+      "label": "獵魔人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_13",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/013_通靈師.jpg",
+      "label": "通靈師",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_14",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/014_狼美人.png",
+      "label": "狼美人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_15",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/015_血月使徒.png",
+      "label": "血月使徒",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_16",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/016_雪狼.png",
+      "label": "雪狼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_17",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/017_機械狼.png",
+      "label": "機械狼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_18",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/018_白狼王.png",
+      "label": "白狼王",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_19",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/019_夢魘.png",
+      "label": "夢魘",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_20",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/020_石像鬼.png",
+      "label": "石像鬼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_21",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/021_守墓人.png",
+      "label": "守墓人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_22",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/022_攝夢人.png",
+      "label": "攝夢人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_23",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/023_九天聖人.png",
+      "label": "九天聖人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_24",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/024_帝尊魔皇.png",
+      "label": "帝尊魔皇",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_25",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/025_狼兄.png",
+      "label": "狼兄",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_26",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/026_狼弟.png",
+      "label": "狼弟",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_27",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/027_混沌之魔.png",
+      "label": "混沌之魔",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_28",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/028_靈鹿.jpg",
+      "label": "靈鹿",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_29",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/029_審判官.jpg",
+      "label": "審判官",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_30",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/030_盜賊.jpg",
+      "label": "盜賊",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_31",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/031_邱比特.png",
+      "label": "邱比特",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_32",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/032_熊.jpg",
+      "label": "熊",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_33",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/033_占卜師.jpg",
+      "label": "占卜師",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_34",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/034_大灰狼.jpg",
+      "label": "大灰狼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_35",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/035_小紅帽.png",
+      "label": "小紅帽",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_36",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/036_狼外婆.png",
+      "label": "狼外婆",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_37",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/037_孫悟空.jpg",
+      "label": "孫悟空",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_38",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/038_白骨精.png",
+      "label": "白骨精",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_39",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/039_隱狼.jpg",
+      "label": "隱狼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_40",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/040_影子.jpg",
+      "label": "影子",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_41",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/041_復仇者.jpg",
+      "label": "復仇者",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_42",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/042_鬼魅新娘.png",
+      "label": "鬼魅新娘",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_43",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/043_邪惡商人.png",
+      "label": "邪惡商人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_44",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/044_黑蝙蝠.png",
+      "label": "黑蝙蝠",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_45",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/045_南瓜鬼.jpg",
+      "label": "南瓜鬼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_46",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/046_超級守墓人.jpg",
+      "label": "超級守墓人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_47",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/047_奇蹟商人.jpg",
+      "label": "奇蹟商人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_48",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/048_超級黑商.jpg",
+      "label": "超級黑商",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_49",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/049_聖誕老人.jpg",
+      "label": "聖誕老人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_50",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/050_聖誕惡靈.png",
+      "label": "聖誕惡靈",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_51",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/051_鳥鴉.png",
+      "label": "鳥鴉",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_52",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/052_美羊羊.png",
+      "label": "美羊羊",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_53",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/053_紅太狼.png",
+      "label": "紅太狼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_54",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/054_狼術師.png",
+      "label": "狼術師",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_55",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/055_臥底.png",
+      "label": "臥底",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_56",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/056_幕後黑手.png",
+      "label": "幕後黑手",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_57",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/057_綫人.png",
+      "label": "綫人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_58",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/058_假面.png",
+      "label": "假面",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_59",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/059_舞者.png",
+      "label": "舞者",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_60",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/060_弧仙.jpg",
+      "label": "弧仙",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_61",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/061_陰陽使者.png",
+      "label": "陰陽使者",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_62",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/062_紅娘.png",
+      "label": "紅娘",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_63",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/063_黑寡婦.png",
+      "label": "黑寡婦",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_64",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/064_雙生狼.png",
+      "label": "雙生狼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_65",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/065_雙生兒.png",
+      "label": "雙生兒",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_66",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/066_種狼.png",
+      "label": "種狼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_67",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/067_炸彈人.png",
+      "label": "炸彈人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_68",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/068_金剛狼.png",
+      "label": "金剛狼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_69",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/069_吹燈鬼.png",
+      "label": "吹燈鬼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_70",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/070_點燈人.png",
+      "label": "點燈人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_71",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/071_聖女.png",
+      "label": "聖女",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_72",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/072_魔女.png",
+      "label": "魔女",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_73",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/073_黑夜使者.png",
+      "label": "黑夜使者",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_74",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/074_白夜使者.png",
+      "label": "白夜使者",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_75",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/075_國王.png",
+      "label": "國王",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_76",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/076_刺客.png",
+      "label": "刺客",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_77",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/077_愛麗絲.png",
+      "label": "愛麗絲",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_78",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/078_紅心女王.png",
+      "label": "紅心女王",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_79",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/079_災厄使徒.png",
+      "label": "災厄使徒",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_80",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/080_奇蹟使徒.png",
+      "label": "奇蹟使徒",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_81",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/081_灰姑娘.png",
+      "label": "灰姑娘",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_82",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/082_狼繼母.png",
+      "label": "狼繼母",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_83",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/083_詭術師.png",
+      "label": "詭術師",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_84",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/084_賭鬼.png",
+      "label": "賭鬼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_85",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/085_蠱惑師.png",
+      "label": "蠱惑師",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_86",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/086_神父.png",
+      "label": "神父",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_87",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/087_夜魘.png",
+      "label": "夜魘",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_88",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/088_吸血鬼.png",
+      "label": "吸血鬼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_89",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/089_屍王.png",
+      "label": "屍王",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_90",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/090_博士.png",
+      "label": "博士",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_91",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/091_禁言長老.png",
+      "label": "禁言長老",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_92",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/092_潛行者.png",
+      "label": "潛行者",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_93",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/093_混子.png",
+      "label": "混子",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_94",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/094_黑無常.png",
+      "label": "黑無常",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_95",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/095_白無常.png",
+      "label": "白無常",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_96",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/096_野孩子.png",
+      "label": "野孩子",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_97",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/097_大盜.png",
+      "label": "大盜",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_98",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/098_小盜.png",
+      "label": "小盜",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_99",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/099_狼父.png",
+      "label": "狼父",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_100",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/100_狼女.png",
+      "label": "狼女",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_101",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/101_聖徒.png",
+      "label": "聖徒",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_102",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/102_聖僧.png",
+      "label": "聖僧",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_103",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/103_桃樂斯.png",
+      "label": "桃樂斯",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_104",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/104_壞女巫.png",
+      "label": "壞女巫",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_105",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/105_白牌.png",
+      "label": "白牌",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_106",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/106_殭屍.png",
+      "label": "殭屍",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_107",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/107_諸葛狼.png",
+      "label": "諸葛狼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_108",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/108_趙子狼.png",
+      "label": "趙子狼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_109",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/109_守將.jpg",
+      "label": "守將",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_110",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/110_王子.png",
+      "label": "王子",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_111",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/111_狼妃.png",
+      "label": "狼妃",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_112",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/112_大機.png",
+      "label": "大機",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_113",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/113_小機.png",
+      "label": "小機",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_114",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/114_覺醒機械狼.png",
+      "label": "覺醒機械狼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_115",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/115_幻影侍衞.png",
+      "label": "幻影侍衞",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_116",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/116_緋紅狼王.png",
+      "label": "緋紅狼王",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_117",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/117_蜜蜂.png",
+      "label": "蜜蜂",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_118",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/118_超級狼王.png",
+      "label": "超級狼王",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_119",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/119_超級預言家.png",
+      "label": "超級預言家",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_120",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/120_超級女巫.png",
+      "label": "超級女巫",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_121",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/121_超級守衛.png",
+      "label": "超級守衛",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_122",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/122_超級獵人.png",
+      "label": "超級獵人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_123",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/123_超級騎士.png",
+      "label": "超級騎士",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_124",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/124_超級白狼王.png",
+      "label": "超級白狼王",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_125",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/125_超級狼美人.png",
+      "label": "超級狼美人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_126",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/126_超級混子.png",
+      "label": "超級混子",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_127",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/127_超級白癡.png",
+      "label": "超級白癡",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_128",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/128_超級攝夢人.png",
+      "label": "超級攝夢人",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_129",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/129_超級石像鬼.png",
+      "label": "超級石像鬼",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_130",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/130_魅影.png",
+      "label": "魅影",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_131",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/131_九尾狐.png",
+      "label": "九尾狐",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_132",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/132_秦始皇.png",
+      "label": "秦始皇",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_133",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/133_項少龍.png",
+      "label": "項少龍",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_134",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/134_獅子.png",
+      "label": "獅子",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_135",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/135_熊貓.png",
+      "label": "熊貓",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_136",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/136_白女巫.png",
+      "label": "白女巫",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_137",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/137_魔法學徒.png",
+      "label": "魔法學徒",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_138",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/138_魔法偵探.png",
+      "label": "魔法偵探",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_139",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/139_老鷹.jpg",
+      "label": "老鷹",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_140",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/140_白鴿.png",
+      "label": "白鴿",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_141",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/141_白貓.png",
+      "label": "白貓",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_142",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/142_河豚.png",
+      "label": "河豚",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_143",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/143_白雪公主.png",
+      "label": "白雪公主",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_144",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/144_皇后.png",
+      "label": "皇后",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_145",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/145_狼女孩.png",
+      "label": "狼女孩",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_146",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/146_毒師.jpg",
+      "label": "毒師",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_147",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/147_覓心少女.png",
+      "label": "覓心少女",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_148",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/148_瘋狂黑商.png",
+      "label": "瘋狂黑商",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "role_149",
+      "stack": "middle",
+      "layer": "roleCard",
+      "path": "assets/layers/roles/official/149_典獄長.png",
+      "label": "典獄長",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_yue_ying_lang_bao",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/yue_ying_lang_bao.png",
+      "label": "月影狼寶",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_xue_yue_lang_huang",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/xue_yue_lang_huang.png",
+      "label": "血月狼皇",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_huan_ye_du_jiao",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/huan_ye_du_jiao.png",
+      "label": "幻夜獨角",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_xue_yue_fu_zai",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/xue_yue_fu_zai.png",
+      "label": "血月蝠仔",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_zhan_xing_mao_tou_ying",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/zhan_xing_mao_tou_ying.png",
+      "label": "占星貓頭鷹",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_nv_wu_hei_mao",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/nv_wu_hei_mao.png",
+      "label": "女巫黑貓",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_fei_cui_xiao_lu",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/fei_cui_xiao_lu.png",
+      "label": "翡翠小鹿",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_huang_jin_you_shi",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/huang_jin_you_shi.png",
+      "label": "黃金幼獅",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_you_ling_xiao_hu",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/you_ling_xiao_hu.png",
+      "label": "幽靈小狐",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_ji_xie_lang_zai",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/ji_xie_lang_zai.png",
+      "label": "機械狼崽",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_mi_rong_rong",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/mi_rong_rong.png",
+      "label": "蜜絨絨",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_sheng_guang_bai_ge",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/sheng_guang_bai_ge.png",
+      "label": "聖光白鴿",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_xiong_mao",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/xiong_mao.png",
+      "label": "熊貓",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_qi_e",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/qi_e.png",
+      "label": "企鵝",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_an_ying_wu_ya",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/an_ying_wu_ya.png",
+      "label": "暗影烏鴉",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_yue_bing_tu_bao",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/yue_bing_tu_bao.png",
+      "label": "月餅兔寶",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_xiong_pi_pi",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/xiong_pi_pi.png",
+      "label": "熊啤啤",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "pet_zhao_cai_chai_quan",
+      "stack": "middle",
+      "layer": "pet",
+      "path": "assets/layers/pets/zhao_cai_chai_quan.png",
+      "label": "招財柴犬",
+      "preloadOrder": 2,
+      "bundled": false
+    },
+    {
+      "id": "ui_modal_scrim",
+      "stack": "top",
+      "layer": "ui",
+      "path": "assets/layers/ui/ui_modal_scrim.png",
+      "label": "彈窗遮罩",
+      "preloadOrder": 3,
+      "bundled": false
+    },
+    {
+      "id": "ui_modal_panel",
+      "stack": "top",
+      "layer": "ui",
+      "path": "assets/layers/ui/ui_modal_panel.png",
+      "label": "彈窗面板",
+      "preloadOrder": 3,
+      "bundled": false
+    },
+    {
+      "id": "ui_button_primary",
+      "stack": "top",
+      "layer": "ui",
+      "path": "assets/layers/ui/ui_button_primary.png",
+      "label": "主按鈕",
+      "preloadOrder": 3,
+      "bundled": false
+    },
+    {
+      "id": "ui_button_gold",
+      "stack": "top",
+      "layer": "ui",
+      "path": "assets/layers/ui/ui_button_gold.png",
+      "label": "描金按鈕",
+      "preloadOrder": 3,
+      "bundled": false
+    },
+    {
+      "id": "ui_resource_bar",
+      "stack": "top",
+      "layer": "ui",
+      "path": "assets/layers/ui/ui_resource_bar.png",
+      "label": "水晶金幣迴避卡列",
+      "preloadOrder": 3,
+      "bundled": false
+    },
+    {
+      "id": "ui_nameplate",
+      "stack": "top",
+      "layer": "ui",
+      "path": "assets/layers/ui/ui_nameplate.png",
+      "label": "玩家銘牌",
+      "preloadOrder": 3,
+      "bundled": false
+    },
+    {
+      "id": "sfx_night",
+      "stack": "top",
+      "layer": "sfx",
+      "path": "assets/layers/sfx/sfx_night.wav",
+      "label": "預留音效：入夜",
+      "preloadOrder": 4,
+      "bundled": false
+    },
+    {
+      "id": "sfx_day",
+      "stack": "top",
+      "layer": "sfx",
+      "path": "assets/layers/sfx/sfx_day.wav",
+      "label": "預留音效：天亮",
+      "preloadOrder": 4,
+      "bundled": false
+    },
+    {
+      "id": "sfx_vote",
+      "stack": "top",
+      "layer": "sfx",
+      "path": "assets/layers/sfx/sfx_vote.wav",
+      "label": "預留音效：投票",
+      "preloadOrder": 4,
+      "bundled": false
+    },
+    {
+      "id": "sfx_explode",
+      "stack": "top",
+      "layer": "sfx",
+      "path": "assets/layers/sfx/sfx_explode.wav",
+      "label": "預留音效：自爆",
+      "preloadOrder": 4,
+      "bundled": false
+    },
+    {
+      "id": "sfx_card",
+      "stack": "top",
+      "layer": "sfx",
+      "path": "assets/layers/sfx/sfx_card.wav",
+      "label": "預留音效：翻牌",
+      "preloadOrder": 4,
+      "bundled": false
+    },
+    {
+      "id": "sfx_sheriff",
+      "stack": "top",
+      "layer": "sfx",
+      "path": "assets/layers/sfx/sfx_sheriff.wav",
+      "label": "預留音效：上警",
+      "preloadOrder": 4,
+      "bundled": false
+    },
+    {
+      "id": "data_role_index",
+      "stack": "middle",
+      "layer": "data",
+      "path": "assets/catalog/official_role_index.json",
+      "label": "官方角色目錄",
+      "preloadOrder": 0,
+      "bundled": true
+    },
+    {
+      "id": "data_remote_slot",
+      "stack": "top",
+      "layer": "data",
+      "path": "assets/manifest/remote_slot.json",
+      "label": "遠端資源更新槽",
+      "preloadOrder": 0,
+      "bundled": true
+    }
+  ]
+}
