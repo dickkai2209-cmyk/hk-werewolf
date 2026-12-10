@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="/hk-werewolf/progress/">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="HK狼人殺">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="HK狼人殺">
+  <title>HK狼人殺</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #100818;
+    }
+    img, canvas, flt-scene {
+      image-rendering: -webkit-optimize-contrast;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    const retinaViewport = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover';
+    function lockRetinaViewport() {
+      const meta = document.querySelector('meta[name="viewport"]');
+      if (meta && meta.content !== retinaViewport) {
+        meta.setAttribute('content', retinaViewport);
+      }
+    }
+    lockRetinaViewport();
+    new MutationObserver(lockRetinaViewport).observe(document.head, {
+      subtree: true,
+      attributes: true,
+      childList: true,
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

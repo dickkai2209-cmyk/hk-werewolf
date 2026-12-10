@@ -1,42 +1,190 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-HK">
 <head>
-  <base href="/hk-werewolf/progress/">
-  <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="HK狼人殺">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="HK狼人殺">
-  <title>HK狼人殺</title>
-  <style>
-    html, body {
-      margin: 0;
-      height: 100%;
-      background: #100818;
-    }
-    img, canvas, flt-scene {
-      image-rendering: -webkit-optimize-contrast;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HK狼人殺</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden;}
+  body{display:flex;align-items:center;justify-content:center;}
+  #phone{position:relative;width:min(100vw, calc(100vh * 607 / 1080));height:min(100vh, calc(100vw * 1080 / 607));overflow:hidden;background:#000;}
+  #art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;-webkit-user-drag:none;user-select:none;pointer-events:none;}
+  button.hs{position:absolute;background:transparent;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;}
+  body.debug button.hs{outline:2px solid rgba(0,255,255,.9);background:rgba(0,255,255,.18);}
+  body.debug button.hs.none{outline:2px dashed rgba(255,80,80,.9);background:rgba(255,80,80,.12);}
+</style>
 </head>
 <body>
-  <script>
-    const retinaViewport = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover';
-    function lockRetinaViewport() {
-      const meta = document.querySelector('meta[name="viewport"]');
-      if (meta && meta.content !== retinaViewport) {
-        meta.setAttribute('content', retinaViewport);
-      }
-    }
-    lockRetinaViewport();
-    new MutationObserver(lockRetinaViewport).observe(document.head, {
-      subtree: true,
-      attributes: true,
-      childList: true,
+<div id="phone">
+  <img id="art" alt="" draggable="false">
+  <div id="spots"></div>
+</div>
+<script>
+/* Coordinates are source pixels on the 607x1080 provided JPGs.
+   go: navigate to a provided screen. back: previous provided screen (fallback).
+   none: painted button with no provided destination image -> stays on current image. */
+const SRC_W = 607, SRC_H = 1080;
+const NAV_TOP = 990;
+const navSpots = [
+  {x:0,   y:NAV_TOP, w:121, h:90, go:'home', name:'底欄 首頁'},
+  {x:121, y:NAV_TOP, w:122, h:90, none:true, name:'底欄 角色'},
+  {x:243, y:NAV_TOP, w:121, h:90, none:true, name:'底欄 板子'},
+  {x:364, y:NAV_TOP, w:122, h:90, none:true, name:'底欄 好友'},
+  {x:486, y:NAV_TOP, w:121, h:90, none:true, name:'底欄 我的'}
+];
+const SCREENS = {
+  home: {img:'screens/01-home.jpg', title:'首頁', spots:[
+    {x:126, y:4,   w:112, h:50, go:'crystal', name:'頂欄 水晶'},
+    {x:238, y:4,   w:110, h:50, none:true, name:'頂欄 幣'},
+    {x:350, y:4,   w:128, h:50, none:true, name:'頂欄 迴避卡'},
+    {x:478, y:4,   w:48,  h:50, none:true, name:'設定'},
+    {x:526, y:4,   w:46,  h:50, none:true, name:'郵件'},
+    {x:4,   y:4,   w:120, h:104, none:true, name:'頭像／個人資料'},
+    {x:444, y:88,  w:160, h:60, none:true, name:'商城'},
+    {x:444, y:150, w:160, h:66, none:true, name:'規則手冊'},
+    {x:336, y:224, w:268, h:138, none:true, name:'新手場'},
+    {x:336, y:364, w:268, h:130, none:true, name:'娛樂場'},
+    {x:336, y:496, w:268, h:128, none:true, name:'進階場'},
+    {x:464, y:626, w:140, h:74, go:'lobby', name:'開房'},
+    {x:464, y:702, w:140, h:72, go:'lobby', name:'跟房'},
+    {x:16,  y:690, w:290, h:296, go:'pets', name:'寵物 · 月影狼寶'},
+    {x:450, y:850, w:156, h:66, none:true, name:'公會'},
+    {x:450, y:918, w:156, h:70, none:true, name:'排名'}
+  ].concat(navSpots)},
+
+  lobby: {img:'screens/02-lobby.jpg', title:'待機大廳', spots:[
+    {x:488, y:24,  w:58, h:60, none:true, name:'設定'},
+    {x:546, y:24,  w:58, h:60, back:'home', name:'離開房間'},
+    {x:196, y:556, w:220, h:58, none:true, name:'邀請好友'},
+    {x:188, y:618, w:240, h:62, go:'minilobby', name:'邊等邊玩 · 小遊戲'},
+    {x:392, y:940, w:200, h:58, go:'night', name:'開始遊戲'},
+    {x:392, y:1000, w:200, h:66, none:true, name:'複製房號'}
+  ]},
+
+  night: {img:'screens/03-night.jpg', title:'第1夜 狼人睜眼', spots:[
+    {x:488, y:24,  w:58, h:60, none:true, name:'設定'},
+    {x:546, y:24,  w:58, h:60, back:'lobby', name:'離開'},
+    {x:396, y:940, w:198, h:58, go:'day', name:'確認落刀'},
+    {x:470, y:998, w:116, h:62, go:'day', name:'空刀'},
+  ]},
+
+  day: {img:'screens/04-day.jpg', title:'第1日 舉手上警', spots:[
+    {x:488, y:24,  w:58, h:60, none:true, name:'設定'},
+    {x:546, y:24,  w:58, h:60, back:'lobby', name:'離開'},
+    {x:396, y:940, w:198, h:58, none:true, name:'舉手上警'},
+    {x:396, y:1000, w:198, h:66, none:true, name:'放棄上警'},
+  ]},
+
+  share: {img:'screens/07-share.jpg', title:'分享戰績', spots:[
+    {x:4,   y:46,  w:130, h:62, back:'home', name:'返回'},
+    {x:408, y:52,  w:96,  h:52, none:true, name:'限動 9:16'},
+    {x:504, y:52,  w:100, h:52, none:true, name:'貼文 4:5'}
+  ]},
+
+  replay: {img:'screens/08-replay.jpg', title:'對局覆盤分享', spots:[
+    {x:4,   y:36,  w:120, h:68, back:'share', name:'返回'},
+    {x:478, y:36,  w:126, h:66, none:true, name:'公開覆盤'}
+  ]},
+
+  crystal: {img:'screens/09-crystal.jpg', title:'水晶儲值', spots:[
+    {x:4,   y:140, w:118, h:60, back:'home', name:'返回'},
+    {x:126, y:4,   w:112, h:50, none:true, name:'頂欄 水晶'},
+    {x:238, y:4,   w:110, h:50, none:true, name:'頂欄 幣'},
+    {x:350, y:4,   w:128, h:50, none:true, name:'頂欄 迴避卡'},
+    {x:478, y:4,   w:48,  h:50, none:true, name:'設定'},
+    {x:526, y:4,   w:46,  h:50, none:true, name:'郵件'},
+    {x:20,  y:235, w:568, h:145, none:true, name:'月卡 HK$38'},
+    {x:20,  y:385, w:280, h:195, none:true, name:'首充雙倍 HK$8'},
+    {x:306, y:385, w:284, h:195, none:true, name:'首充雙倍 HK$38'},
+    {x:20,  y:585, w:280, h:195, none:true, name:'首充雙倍 HK$78'},
+    {x:306, y:585, w:284, h:195, none:true, name:'首充雙倍 HK$158'},
+    {x:20,  y:782, w:280, h:200, none:true, name:'首充雙倍 HK$388'},
+    {x:306, y:782, w:284, h:200, none:true, name:'首充雙倍 HK$788'}
+  ].concat(navSpots)},
+
+  pets: {img:'screens/10-pets.jpg', title:'萌寵小窩', spots:[
+    {x:4,   y:128, w:124, h:60, back:'home', name:'返回'},
+    {x:476, y:126, w:128, h:62, go:'petdex', name:'圖鑑 6/18'},
+    {x:6,   y:396, w:132, h:130, go:'dispatch', name:'派遣任務'},
+    {x:468, y:396, w:136, h:130, go:'minilobby', name:'萌寵小遊戲'},
+    {x:6,   y:528, w:132, h:130, none:true, name:'餵食養成'},
+    {x:468, y:528, w:136, h:130, none:true, name:'派遣旅行'},
+    {x:76,  y:900, w:214, h:66, none:true, name:'更換出戰'},
+    {x:318, y:900, w:214, h:66, none:true, name:'盲盒抽寵'}
+  ].concat(navSpots)},
+
+  dispatch: {img:'screens/11-dispatch.jpg', title:'萌寵派遣任務', spots:[
+    {x:4,   y:52,  w:122, h:66, back:'pets', name:'返回'},
+    {x:484, y:52,  w:120, h:66, none:true, name:'掛機收益'}
+  ]},
+
+  petdex: {img:'screens/12-petdex.jpg', title:'寵物圖鑑', spots:[
+    {x:2,   y:76,  w:80,  h:66, back:'pets', name:'返回'},
+    {x:482, y:76,  w:122, h:66, none:true, name:'已收集 12/18'}
+  ]},
+
+  minilobby: {img:'screens/13-minilobby.jpg', title:'休閒小遊戲大廳', spots:[
+    {x:4,   y:48,  w:116, h:64, back:'home', name:'返回'},
+    {x:482, y:48,  w:122, h:64, none:true, name:'今日獎勵'},
+    {x:16,  y:238, w:576, h:178, go:'dice', name:'狼王大話骰'},
+    {x:16,  y:424, w:576, h:182, go:'race', name:'萌寵維港賽跑'},
+    {x:16,  y:616, w:576, h:180, go:'tarot', name:'塔羅記憶翻牌'},
+    {x:16,  y:804, w:576, h:184, go:'undercover', name:'誰是臥底 · 快局'},
+    {x:150, y:1000, w:310, h:66, none:true, name:'邀請好友開小遊戲房'}
+  ]},
+
+  dice: {img:'screens/14-dice.jpg', title:'狼王大話骰', spots:[
+    {x:4,   y:48,  w:116, h:64, back:'minilobby', name:'返回'}
+  ]},
+  race: {img:'screens/15-race.jpg', title:'萌寵維港賽跑', spots:[
+    {x:4,   y:48,  w:116, h:64, back:'minilobby', name:'返回'}
+  ]},
+  tarot: {img:'screens/16-tarot.jpg', title:'塔羅記憶翻牌', spots:[
+    {x:4,   y:48,  w:116, h:64, back:'minilobby', name:'返回'}
+  ]},
+  undercover: {img:'screens/17-undercover.jpg', title:'誰是臥底 · 快局', spots:[
+    {x:4,   y:48,  w:116, h:64, back:'minilobby', name:'返回'}
+  ]}
+};
+
+const art = document.getElementById('art');
+const spotsEl = document.getElementById('spots');
+const params = new URLSearchParams(location.search);
+if (params.get('debug') === '1') document.body.classList.add('debug');
+
+let current = 'home';
+const stack = [];
+
+function render(id){
+  const sc = SCREENS[id];
+  if (!sc) return;
+  current = id;
+  art.src = sc.img;
+  spotsEl.innerHTML = '';
+  sc.spots.forEach(s => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hs' + (s.none ? ' none' : '');
+    b.style.left = (s.x / SRC_W * 100) + '%';
+    b.style.top = (s.y / SRC_H * 100) + '%';
+    b.style.width = (s.w / SRC_W * 100) + '%';
+    b.style.height = (s.h / SRC_H * 100) + '%';
+    b.setAttribute('aria-label', s.name || '');
+    b.addEventListener('click', () => {
+      if (s.go) { if (s.go !== current) { stack.push(current); render(s.go); } }
+      else if (s.back) { const prev = stack.pop(); render(prev || s.back); }
+      /* none: no destination image exists; stay on the current image */
     });
-  </script>
-  <script src="flutter_bootstrap.js" async></script>
+    spotsEl.appendChild(b);
+  });
+}
+
+function fromHash(){
+  const h = decodeURIComponent(location.hash.replace(/^#/, ''));
+  return SCREENS[h] ? h : null;
+}
+window.addEventListener('hashchange', () => { const h = fromHash(); if (h && h !== current) { stack.length = 0; render(h); } });
+render(fromHash() || 'home');
+</script>
 </body>
 </html>
