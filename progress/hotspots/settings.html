@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 系統設定</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+a{color:#f5d76e;text-decoration:none}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none;position:relative}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar b{position:absolute;right:-4px;bottom:-4px;background:#c9a227;color:#241a05;font-size:10px;border-radius:999px;padding:1px 5px;z-index:2}
+.pname{font-size:14px;font-weight:700;color:#f5d76e;white-space:nowrap}
+.pills{margin-left:auto;display:flex;gap:6px;align-items:center}
+.pill{display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.5);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:3px 8px;font-size:12px;white-space:nowrap;color:#e8dcc0;text-decoration:none}
+.pill b{color:#f5d76e}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}
+.ic img{width:22px;height:22px;display:block}
+.titlebar{display:flex;align-items:center;gap:10px;padding:8px 14px 0}
+.titlebar .back{padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#f5d76e;font-size:13px;flex:none}
+.titlebar h1{flex:1;text-align:center;font-size:22px;letter-spacing:2px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent}
+.titlebar .sp{width:64px;flex:none}
+#scroll{flex:1;overflow-y:auto;padding:10px 16px 8px;-webkit-overflow-scrolling:touch}
+.sec{border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;background:rgba(16,8,24,.85);margin-bottom:12px;overflow:hidden}
+.sec h2{text-align:center;font-size:16px;color:#f5d76e;padding:10px;border-bottom:1px solid rgba(212,175,55,.35);background:rgba(245,215,110,.07)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border-bottom:1px solid rgba(212,175,55,.2);font-size:15px}
+.row:last-child{border-bottom:0}
+.row .val{color:#f5d76e;font-size:14px;text-align:right}
+.row button.val{background:none;border:0;cursor:pointer;font-size:14px}
+.sliderow{display:flex;align-items:center;gap:10px;flex:1}
+input[type=range]{flex:1;accent-color:#c9a227;cursor:pointer}
+.switch{position:relative;width:52px;height:28px;flex:none;cursor:pointer}
+.switch input{display:none}
+.switch .tr{position:absolute;inset:0;background:#444;border-radius:99px;border:1px solid #888;transition:.15s;display:flex;align-items:center;padding-left:6px;font-size:11px;color:#ddd}
+.switch .tr:after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#ddd;transition:.15s}
+.switch input:checked+.tr{background:#c9a227;border-color:#f5d76e;color:#241a05}
+.switch input:checked+.tr:after{right:27px;background:#fff}
+.switch input:checked+.tr .lab{opacity:0}
+.btnrow{display:flex;gap:10px;padding:2px 16px 10px}
+.bigbtn{flex:1;padding:13px 0;border:12px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 / 12px;border-image-repeat:stretch;cursor:pointer;font-size:16px;font-weight:700;background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05}
+.bigbtn.red{background:linear-gradient(180deg,#a33,#701d1d);color:#ffe9e9;border-color:#c05555}
+.bigbtn:active{transform:scale(.97)}
+  .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+  .bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
+  .bottomnav .navrow{display:flex}
+  .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:#b99c5e;text-decoration:none;font-size:17px;line-height:1.2}
+  .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+  .bottomnav .navrow a img{height:44px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+  .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+  .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal.show{display:flex}
+.sheet{width:100%;background:linear-gradient(180deg,#2a1845,#100818);border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;padding:18px 16px;text-align:center}
+.sheet h2{color:#f5d76e;font-size:18px;margin-bottom:8px}
+.sheet p{font-size:13px;line-height:1.8;color:#e8dcc0}
+.sheet .bigbtn{margin-top:12px;width:100%}
+.sheet .ghost{background:transparent;border:1px solid rgba(212,175,55,.6);color:#f5d76e}
+#toast{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
+#toast.show{display:block}
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<script src="assets/motion.js" defer></script>
+</head>
+<body>
+<div id="phone">
+  <div class="topbar">
+    <div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"><b>LV.1</b></div><span class="pname">阿傑</span>
+    <div class="pills">
+      <a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a>
+      <a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a>
+      <a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a>
+      <span class="sig" aria-label="訊號" style="display:flex;align-items:center"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><rect x="0" y="9" width="3" height="5" rx="1" fill="#f5d76e"/><rect x="5" y="6" width="3" height="8" rx="1" fill="#f5d76e"/><rect x="10" y="3" width="3" height="11" rx="1" fill="#f5d76e"/><rect x="15" y="0" width="3" height="14" rx="1" fill="#f5d76e"/></svg></span>
+      <a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a>
+      <a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a>
+    </div>
+  </div>
+  <div class="titlebar">
+    <a class="back" href="index.html" id="backBtn">‹ 返回</a>
+    <h1>系統設定</h1><span class="sp"></span>
+  </div>
+
+  <div id="scroll">
+    <section class="sec"><h2>音效與語音</h2>
+      <div class="row"><span>背景音樂</span>
+        <span class="sliderow"><input type="range" id="musicVol" min="0" max="100" value="70" aria-label="背景音樂音量"></span>
+        <label class="switch"><input type="checkbox" data-set="music" checked><span class="tr"><span class="lab">ON</span></span></label>
+      </div>
+      <div class="row"><span>遊戲音效</span>
+        <label class="switch"><input type="checkbox" data-set="sfx" checked><span class="tr"><span class="lab">ON</span></span></label>
+      </div>
+      <div class="row"><span>語音降噪</span>
+        <label class="switch"><input type="checkbox" data-set="denoise" checked><span class="tr"><span class="lab">ON</span></span></label>
+      </div>
+    </section>
+
+    <section class="sec"><h2>對局設定</h2>
+      <div class="row"><span>長按偷窺底牌</span>
+        <label class="switch"><input type="checkbox" data-set="peek" checked><span class="tr"><span class="lab">ON</span></span></label>
+      </div>
+      <div class="row"><span>語音轉文字</span>
+        <label class="switch"><input type="checkbox" data-set="stt" checked><span class="tr"><span class="lab">ON</span></span></label>
+      </div>
+      <div class="row"><span>介面語言</span><button class="val" id="langBtn" type="button">繁體中文（香港） ›</button></div>
+    </section>
+
+    <section class="sec"><h2>帳號與安全</h2>
+      <div class="row"><span>帳號綁定</span><button class="val" id="bindBtn" type="button">已綁定 ›</button></div>
+      <div class="row"><span>開局推送通知</span>
+        <label class="switch"><input type="checkbox" data-set="notify" checked><span class="tr"><span class="lab">ON</span></span></label>
+      </div>
+      <div class="row"><span>清除快取</span><button class="val" id="cacheBtn" type="button">24.8 MB</button></div>
+      <div class="row"><span>服務條款與私隱政策</span><a class="val" href="terms.html">查看 ›</a></div>
+    </section>
+
+    <div class="btnrow">
+      <button class="bigbtn" id="supportBtn" type="button">客服支援</button>
+      <button class="bigbtn red" id="logoutBtn" type="button">登出帳號</button>
+    </div>
+  </div>
+
+  <nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+
+  <div class="modal" id="logoutModal"><div class="sheet">
+    <h2>登出帳號？</h2>
+    <p>登出後要重新登入先可以繼續玩。<br>遊客帳號資料有機會遺失。</p>
+    <button class="bigbtn red" id="logoutYes" type="button">確認登出</button>
+    <button class="bigbtn ghost" id="logoutNo" type="button">取消</button>
+  </div></div>
+  <div id="toast"></div>
+</div>
+
+<script>
+/* 返回：有上一頁就返上一頁，冇就去首頁 */
+document.getElementById("backBtn").addEventListener("click", function (e) {
+  e.preventDefault();
+  if (window.history.length > 1) { window.history.back(); }
+  else { location.href = "index.html"; }
+});
+/* 設定存喺 localStorage，返入嚟會記住 */
+const KEY = "hk-settings";
+let settings = { music: true, sfx: true, denoise: true, peek: true, stt: true, notify: true, musicVol: 70 };
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+  settings = Object.assign(settings, saved);
+} catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) {} }
+function showToast(msg, ms) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, ms || 2600);
+}
+document.querySelectorAll("input[data-set]").forEach(function (el) {
+  const k = el.getAttribute("data-set");
+  el.checked = !!settings[k];
+  el.addEventListener("change", function () {
+    settings[k] = el.checked; save();
+    showToast(el.closest(".row").querySelector("span").textContent + "：已" + (el.checked ? "開啟" : "關閉") + "。");
+  });
+});
+const vol = document.getElementById("musicVol");
+vol.value = settings.musicVol;vol.addEventListener("input", function () { settings.musicVol = parseInt(vol.value, 10); save(); });
+vol.addEventListener("change", function () { showToast("背景音樂音量：" + settings.musicVol + "%。"); });
+document.getElementById("langBtn").addEventListener("click", function () {
+  showToast("暫時只提供繁體中文（香港）。");
+});
+document.getElementById("bindBtn").addEventListener("click", function () {
+  showToast("帳號已綁定。");
+});
+document.getElementById("cacheBtn").addEventListener("click", function () {
+  document.getElementById("cacheBtn").textContent = "0.0 MB";
+  showToast("快取已清除。");
+});
+document.getElementById("supportBtn").addEventListener("click", function () {
+  showToast("客服支援：請喺遊戲外聯絡營運團隊。");
+});
+document.getElementById("logoutBtn").addEventListener("click", function () {
+  document.getElementById("logoutModal").classList.add("show");
+});
+document.getElementById("logoutNo").addEventListener("click", function () {
+  document.getElementById("logoutModal").classList.remove("show");
+});
+document.getElementById("logoutYes").addEventListener("click", function () {
+  try { localStorage.removeItem("hk-guest"); } catch (e) {}
+  location.href = "login.html";
+});
+</script>
+</body>
+</html>

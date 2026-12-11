@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 覆盤結算・狼王守衛板</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}
+.ic img{width:22px;height:22px;display:block}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
+.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}.who .lv{font-size:11px;color:#241a05;background:#f5d76e;border-radius:999px;padding:1px 6px;font-weight:700;margin-left:2px}
+.pills{display:flex;gap:4px}
+.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
+.pill b{color:#f5d76e}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
+.titlebar{margin:6px 14px 0;padding:12px 48px;min-height:62px;display:flex;align-items:center;justify-content:center;background:url(assets/pack/plaque-bat-gothic.png) center/cover no-repeat;position:relative}
+.titlebar h1{font-size:20px;letter-spacing:2px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.titlebar .back{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#f5d76e;text-decoration:none;font-size:13px;background:rgba(0,0,0,.55);border-radius:8px;padding:5px 9px}
+main{flex:1;overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:touch}
+.goldbtn{display:inline-block;padding:12px 22px;border:0;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#2a1c04;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;text-align:center}
+.goldbtn:active{transform:scale(.96)}
+.ghostbtn{display:inline-block;padding:10px 18px;border-radius:10px;background:rgba(0,0,0,.55);color:#d8c690;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;text-align:center}
+.ghostbtn:active{transform:scale(.96)}
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav.navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:#b99c5e;text-decoration:none;font-size:17px;line-height:1.2}
+.bottomnav.navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:44px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav.navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
+.note{font-size:11px;color:#8a7d5a;line-height:1.7;text-align:center;padding:6px 14px}
+
+/* 覆盤結算 */
+.actrow{display:flex;justify-content:flex-end;gap:8px;margin:10px 14px 0}
+.actrow button{padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.55);background:rgba(0,0,0,.5);color:#d8c690;font-size:12px;font-weight:700;cursor:pointer}
+.actrow button:active{transform:scale(.96)}
+.winbanner{position:relative;margin:2px 0 10px;border-radius:10px;overflow:hidden}
+.winbanner img{width:100%;height:160px;object-fit:cover;object-position:50% 38%;display:block}
+.winbanner .wt{position:absolute;left:0;right:0;top:52%;transform:translateY(-50%);text-align:center;font-size:26px;font-weight:700;letter-spacing:5px;color:#f5d76e;text-shadow:0 2px 8px #000,0 0 18px rgba(0,0,0,.9);pointer-events:none}
+.secbanner{display:flex;justify-content:center;margin:4px 0 8px;position:relative}
+.secbanner.wolf{background:url(assets/pack/plaque-bat-gothic.png) center/100% 100% no-repeat;min-height:52px;align-items:center}
+.secbanner.wolf span{font-size:19px;font-weight:700;letter-spacing:3px;color:#ff9a9a;text-shadow:0 2px 6px #000}
+.secbanner.gold img{width:72%;max-width:420px;display:block}
+.secbanner.gold span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;letter-spacing:3px;color:#f5d76e;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.8);pointer-events:none}
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.scard{position:relative;border:10px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 10px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.9),rgba(16,8,24,.95));padding:5px;overflow:visible}
+.scard.wolf{background:linear-gradient(180deg,rgba(96,22,32,.88),rgba(32,8,16,.96))}
+.scard.mvp{box-shadow:0 0 18px rgba(245,215,110,.6)}
+.scard .seat{position:absolute;top:2px;left:2px;z-index:3;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8a2a35,#4a0f18);border:1.5px solid #f5d76e;color:#ffe9a8;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.scard.god .seat{background:radial-gradient(circle at 35% 30%,#2a4a8a,#0f1e4a)}
+.scard .score{position:absolute;top:7px;right:5px;z-index:3;font-size:11px;color:#f5d76e;font-weight:700;text-shadow:0 1px 3px #000}
+.scard .role{position:absolute;left:0;top:46px;z-index:3;writing-mode:vertical-rl;font-size:13px;font-weight:700;letter-spacing:2px;color:#fff;background:rgba(120,20,30,.88);padding:6px 2px;border-radius:0 6px 6px 0}
+.scard.god .role{background:rgba(28,58,118,.88)}
+.scard .art{width:100%;aspect-ratio:2/3;object-fit:cover;object-position:50% 0;display:block;border-radius:4px}
+.scard .tag{position:absolute;top:34px;right:4px;z-index:3;font-size:10px;color:#ffb84d;background:rgba(0,0,0,.65);border-radius:4px;padding:1px 4px}
+.scard .who{display:flex;align-items:center;gap:4px;margin-top:6px}
+.scard .who img{width:24px;height:24px;border-radius:50%;border:1.5px solid #d4af37;object-fit:cover;flex:none}
+.scard .who .nm{font-size:12px;font-weight:700;color:#f3e9c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scard .like{text-align:right;font-size:11px;color:#d8c690;margin-top:2px}
+.scard.like svg{vertical-align:-1px}
+.mvpbadge{position:absolute;top:52px;right:-6px;z-index:4;width:52px;text-align:center}
+.mvpbadge img{width:46px;height:46px;display:block;margin:0 auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
+.mvpbadge span{display:inline-block;margin-top:1px;font-size:10px;font-weight:700;color:#241a05;background:linear-gradient(180deg,#f5d76e,#c9a227);border-radius:999px;padding:1px 7px}
+.countdown{text-align:center;font-size:14px;color:#d8c690;margin:2px 0 10px}
+.countdown b{color:#f5d76e;font-size:16px}
+.btnrow{display:flex;gap:10px}
+.btnrow a,.btnrow button{flex:1}
+.btnrow .talk{flex:1.4}
+.talk.holding{filter:brightness(1.35);transform:scale(.97)}
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<script src="assets/motion.js" defer></script>
+</head>
+<body>
+<div id="phone">
+<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="who"><span class="nm">阿傑</span><span class="lv">LV.1</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+<div class="backrow"><a class="back" href="profile.html">‹ 返回</a></div>
+<div class="titlebar"><h1>覆盤結算・狼王守衛板</h1></div>
+<div class="actrow"><button id="reportBtn">舉報</button><button id="scoreBtn">評分詳情</button></div>
+<main>
+<div class="winbanner"><img src="assets/pack3/victory-banner.png" alt="勝利橫額"><span class="wt">神民陣營 勝利</span></div>
+
+<div class="secbanner wolf"><span>狼人陣營 失敗</span></div>
+<div class="sgrid">
+<div class="scard wolf"><div class="seat">3號</div><div class="score">評分 0</div><div class="role">狼人</div><img class="art" src="assets/roles/001.webp" alt="狼人"><div class="who"><img src="assets/pack3/avatar-03-neon-walker.png" alt="Lxhhh"><span class="nm">Lxhhh</span></div><div class="like"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg> 0</div></div>
+<div class="scard wolf"><div class="seat">7號</div><div class="score">評分 0</div><div class="role">狼人</div><div class="tag"></div><img class="art" src="assets/roles/001.webp" alt="狼人"><div class="who"><img src="assets/pack3/avatar-07-azure-mage.png" alt="阿飛"><span class="nm">阿飛</span></div><div class="like"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg> 0</div></div>
+<div class="scard wolf"><div class="seat">10號</div><div class="score">評分 0</div><div class="role">狼人</div><div class="tag"></div><img class="art" src="assets/roles/001.webp" alt="狼人"><div class="who"><img src="assets/pack3/avatar-10-moon-miko.png" alt="狼行天下"><span class="nm">狼行天下</span></div><div class="like"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg> 0</div></div>
+<div class="scard wolf"><div class="seat">11號</div><div class="score">評分 0</div><div class="role">狼王</div><div class="tag"></div><img class="art" src="assets/roles/007.webp" alt="狼王"><div class="who"><img src="assets/pack3/avatar-11-diviner-girl.png" alt="月影"><span class="nm">月影</span></div><div class="like"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg> 0</div></div>
+</div>
+
+<div class="secbanner gold"><img src="assets/crops/shop-ribbon-band.png" alt=""><span>最佳評選</span></div>
+<div class="sgrid">
+<div class="scard god"><div class="seat">1號</div><div class="score">評分 0</div><div class="role">女巫</div><img class="art" src="assets/roles/004.webp" alt="女巫"><div class="who"><img src="assets/pack3/avatar-01-blood-earl.png" alt="小希"><span class="nm">小希</span></div><div class="like"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg> 0</div></div>
+<div class="scard god"><div class="seat">2號</div><div class="score">評分 0</div><div class="role">平民</div><img class="art" src="assets/roles/002.webp" alt="平民"><div class="who"><img src="assets/pack3/avatar-02-star-diviner.png" alt="阿明"><span class="nm">阿明</span></div><div class="like"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg> 0</div></div>
+<div class="scard god mvp"><div class="seat">4號</div><div class="score">評分 +38</div><div class="role">預言家</div><div class="mvpbadge"><img src="assets/pack3/mvp-medal.png" alt="MVP 獎章"><span>MVP</span></div><img class="art" src="assets/roles/003.webp" alt="預言家"><div class="who"><img src="assets/crops/avatar-default.png" alt="阿傑"><span class="nm">阿傑（我）</span></div><div class="like"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg> 5</div></div>
+<div class="scard god"><div class="seat">5號</div><div class="score">評分 0</div><div class="role">平民</div><img class="art" src="assets/roles/002.webp" alt="平民"><div class="who"><img src="assets/pack3/avatar-05-silver-judge.png" alt="悠悠"><span class="nm">悠悠</span></div><div class="like"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg> 0</div></div>
+<div class="scard god"><div class="seat">6號</div><div class="score">評分 0</div><div class="role">獵人</div><img class="art" src="assets/roles/005.webp" alt="獵人"><div class="who"><img src="assets/pack3/avatar-06-jade-butterfly.png" alt="阿誠"><span class="nm">阿誠</span></div><div class="like"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg> 0</div></div>
+<div class="scard god"><div class="seat">8號</div><div class="score">評分 0</div><div class="role">守衛</div><img class="art" src="assets/roles/006.webp" alt="守衛"><div class="who"><img src="assets/pack3/avatar-08-black-rose.png" alt="阿海"><span class="nm">阿海</span></div><div class="like"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg> 0</div></div>
+<div class="scard god"><div class="seat">9號</div><div class="score">評分 0</div><div class="role">平民</div><img class="art" src="assets/roles/002.webp" alt="平民"><div class="who"><img src="assets/pack3/avatar-09-mech-wolf-hunter.png" alt="小風"><span class="nm">小風</span></div><div class="like"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg> 0</div></div>
+<div class="scard god"><div class="seat">12號</div><div class="score">評分 0</div><div class="role">平民</div><div class="tag"></div><img class="art" src="assets/roles/002.webp" alt="平民"><div class="who"><img src="assets/pack3/avatar-12-crown-wolf-king.png" alt="菜菜"><span class="nm">菜菜</span></div><div class="like"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg> 0</div></div>
+</div>
+
+<div class="countdown"><b id="cdNum">18</b> 秒後自動繼續</div>
+<div class="btnrow"><button class="goldbtn" id="shareBtn">分享</button><button class="goldbtn talk" id="talkBtn">按住發言</button><a class="ghostbtn" href="index.html">繼續</a></div>
+<p class="note">範例覆盤：呢場係設計圖嘅對局結果（狼王守衛板），唔係你嘅對局紀錄。</p>
+</main>
+<nav class="bottomnav">
+<img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+<div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html" class="on"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+</nav>
+<div class="toast" id="toast"></div>
+</div>
+<script>
+function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},2200);}
+document.getElementById("reportBtn").addEventListener("click", function(){ toast("已送出舉報，待審核。");});
+document.getElementById("scoreBtn").addEventListener("click", function(){ toast("評分 = 勝負＋發言＋表現；今場最高分 4號預言家阿傑 ＋38 分，獲 MVP。");});
+document.getElementById("shareBtn").addEventListener("click", function(){
+var url = location.href;
+function done(){ toast("已複製結算連結。");}
+if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(done, function(){ toast("複製唔到，請手動複製網址。");});}
+else { toast("複製唔到，請手動複製網址。");}
+});
+var talk = document.getElementById("talkBtn");
+function talkStart(e){ if(e) e.preventDefault(); talk.classList.add("holding"); talk.textContent = "錄音中…放開結束";}
+function talkEnd(){ if(!talk.classList.contains("holding")) return; talk.classList.remove("holding"); talk.textContent = "按住發言"; toast("語音功能待接通。");}
+talk.addEventListener("pointerdown", talkStart);
+talk.addEventListener("pointerup", talkEnd);
+talk.addEventListener("pointerleave", talkEnd);
+talk.addEventListener("pointercancel", talkEnd);
+var cd = 18;
+var cdEl = document.getElementById("cdNum");
+var cdTimer = setInterval(function(){
+cd--;
+if (cd <= 0) { clearInterval(cdTimer); location.href = "index.html"; return;}
+cdEl.textContent = cd;
+}, 1000);
+</script>
+</body>
+</html>

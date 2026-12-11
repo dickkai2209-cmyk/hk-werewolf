@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 我的任務</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}
+.pill .pic{height:16px;width:auto;display:block}
+.ic img{width:22px;height:22px;display:block}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
+.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}.who .rep{font-size:11px;color:#d8c690}
+.pills{display:flex;gap:4px}.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}.pill b{color:#f5d76e}
+.ic{text-decoration:none;display:flex;align-items:center}
+.titlebar{display:flex;align-items:center;gap:10px;padding:6px 14px}
+.back{padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#f5d76e;text-decoration:none;font-size:13px;white-space:nowrap}
+h1{flex:1;text-align:center;font-size:22px;letter-spacing:2px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tabs{display:flex;gap:6px;padding:10px 14px 0}
+.tabs button{flex:1;padding:9px 0;border-radius:10px;cursor:pointer;border:1px solid rgba(212,175,55,.45);background:rgba(0,0,0,.4);color:#d8c690;font-size:13px;font-weight:700;white-space:nowrap}
+.tabs button.on{background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;border-color:#f5d76e}
+main{flex:1;overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:touch}
+.sec{font-size:14px;color:#f5d76e;text-align:center;letter-spacing:3px;margin:14px 0 8px}
+.sec:first-child{margin-top:0}
+.card{border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.92));padding:12px;margin-bottom:10px}
+.gbtn{display:inline-block;padding:9px 18px;border-radius:999px;border:0;cursor:pointer;background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;font-weight:700;font-size:14px;text-decoration:none;text-align:center}
+.gbtn:disabled{opacity:.45;cursor:default}
+.gbtn.small{padding:7px 14px;font-size:13px}
+.task{display:flex;gap:10px;align-items:center}
+.task .tx{flex:1;line-height:1.6;font-size:14px}
+.task.rw{font-size:13px;color:#f5d76e}
+.pbar{height:10px;border-radius:999px;background:rgba(0,0,0,.5);border:1px solid rgba(212,175,55,.4);overflow:hidden;margin-top:8px}
+.pbar>i{display:block;height:100%;background:linear-gradient(90deg,#c9a227,#f5d76e)}
+.signin{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.signin.day{border:8px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 8px;border-image-repeat:stretch;background:rgba(0,0,0,.4);padding:6px 2px;font-size:11px;line-height:1.5;cursor:pointer}
+.signin.day.today{border-color:#f5d76e;box-shadow:0 0 10px rgba(245,215,110,.6);background:rgba(245,215,110,.15)}
+.signin.day.rw2{color:#f5d76e}.signin.day.done{opacity:.6}.signin.day.ck{color:#7be495;font-weight:700}
+footer{padding:6px 14px 10px;font-size:11px;color:#8a7d5a;line-height:1.6;text-align:center}
+    .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+    .bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
+    .bottomnav .navrow{display:flex}
+    .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:#b99c5e;text-decoration:none;font-size:17px;line-height:1.2}
+    .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+    .bottomnav .navrow a img{height:44px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+    .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+    .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+
+
+#toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;border-radius:10px;font-size:13px;line-height:1.6;text-align:center}
+#toast.show{display:block}
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<script src="assets/motion.js" defer></script>
+</head>
+<body>
+<div id="phone">
+<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="who"><div class="nm">阿傑 · Lv.1</div><div class="rep">信譽分 100</div></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a><span class="sig" aria-label="訊號" style="display:flex;align-items:center"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><rect x="0" y="9" width="3" height="5" rx="1" fill="#f5d76e"/><rect x="5" y="6" width="3" height="8" rx="1" fill="#f5d76e"/><rect x="10" y="3" width="3" height="11" rx="1" fill="#f5d76e"/><rect x="15" y="0" width="3" height="14" rx="1" fill="#f5d76e"/></svg></span></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+<div class="titlebar"><a class="back" href="profile.html">‹ 返回</a><h1>我的任務</h1></div>
+<main>
+<div id="resetLine" style="text-align:center;color:#d8c690;font-size:14px;margin-bottom:10px">每日 00:00 重置</div>
+<div class="card"><div class="sec">— 七日登入簽到 —</div><div class="signin">
+<div class="day today" data-signin="0">第1天<br><span class="rw2">300水晶</span><br><span class="ck" data-signin-label>[可領取]</span></div>
+<div class="day" data-signin="1">第2天<br><span class="rw2">300水晶</span><br><span class="ck"></span></div>
+<div class="day" data-signin="2">第3天<br><span class="rw2">雙倍卡+300幣</span><br><span class="ck"></span></div>
+<div class="day" data-signin="3">第4天<br><span class="rw2">迴避卡×2</span><br><span class="ck"></span></div>
+<div class="day" data-signin="4">第5天<br><span class="rw2">500水晶+金幣袋</span><br><span class="ck"></span></div>
+<div class="day" data-signin="5">第6天<br><span class="rw2">萌寵抽獎券×3</span><br><span class="ck"></span></div>
+<div class="day" data-signin="6">第7天<br><span class="rw2">880水晶+造型箱</span><br><span class="ck"></span></div>
+</div></div>
+<div class="tabs" style="padding:0"><button data-ttab="daily" class="on">每日任務</button><button data-ttab="weekly">每週挑戰</button><button data-ttab="newbie">新人任務</button><button data-ttab="achieve">成就</button></div>
+<div id="taskList" style="margin-top:10px"></div>
+</main>
+<footer>新帳號初始狀態：阿傑 Lv.1，全部任務進度由零開始。完成任務後，獎勵可喺呢度領取；已收集萌寵 0/18。</footer>
+<nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html" class="on"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+<div id="toast"></div>
+</div>
+<script>
+function toast(html, ms) {
+var t = document.getElementById('toast');
+t.innerHTML = html;
+t.classList.add('show');
+clearTimeout(t._h);
+t._h = setTimeout(function () { t.classList.remove('show');}, ms || 3000);
+}
+function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null? d: v;} catch (e) { return d;}}
+function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v));} catch (e) {}}
+var TASKS = {
+daily: ['每日 00:00 重置', [
+['每日上線簽到', '0/1', '100金幣', 'doing', ''],
+['完成 1 場 12 人進階場', '0/1', '30水晶 + 幸運金幣袋', 'doing', ''],
+['準確投票放逐狼人 3 次', '0/3', '身份迴避卡 ×1', 'go', 'lobby-12.html'],
+['累積獲得 3 次 MVP', '0/3', '限定造型 · 霓虹夜行者 + 80水晶', 'doing', '']
+]],
+weekly: ['每週一 00:00 重置', [
+['完成 10 場 12 人進階場', '0/10', '280水晶 + 幸運金幣袋', 'doing', ''],
+['累積獲得 5 次本局 MVP', '0/5', '萌寵抽獎券 ×2 + 500幣', 'doing', ''],
+['與公會好友組隊對局 5 場', '0/5', '身份迴避卡 ×2', 'go', 'guild.html'],
+['完成 3 次萌寵派遣任務', '0/3', '120水晶 + 突破水晶', 'doing', '']
+]],
+newbie: ['完成新人目標領限定造型', [
+['完成 1 場新手教學對局', '0/1', '500金幣 + 雙倍經驗卡', 'doing', ''],
+['首次裝備 1 隻出戰萌寵', '0/1', '200水晶 + 寵物糧食 ×5', 'doing', ''],
+['加入公會並添加 3 位好友', '0/3', '身份迴避卡 ×2 + 300幣', 'go', 'guild.html'],
+['完成全部新人指引', '0/8', '限定造型 · 緋紅女武神 + 500水晶', 'doing', '']
+]],
+achieve: ['成就總進度：0 / 30', [
+['【火眼金睛】預言家累計查殺 20 狼', '0/20', '300水晶 + 稱號「神探」', 'doing', ''],
+['【毒奶雙絕】女巫單局救人並毒狼', '0/1', '限定頭像框 · 秘藥星環', 'doing', ''],
+['【維港狼王】進階場累計勝 50 場', '0/50', '680水晶 + 稱號「榮耀狼王」', 'doing', ''],
+['【萌寵收藏家】解鎖全部 18 隻萌寵', '0/18', '880水晶 + 限定卡背', 'doing', '']
+]]
+};
+var claimed = loadJSON('hk-tasks-claimed', {});
+var current = 'daily';
+function renderTasks() {
+document.getElementById('resetLine').textContent = TASKS[current][0];
+var list = document.getElementById('taskList');
+list.innerHTML = '';
+TASKS[current][1].forEach(function (t, idx) {
+var id = current + '-' + idx;
+var card = document.createElement('div');
+card.className = 'card task';
+var pct = '';
+var parts = (id === 'daily-0' && signin1 ? '1/1' : t[1]).split('/');
+if (parts.length === 2) {
+var p = Math.round(parseInt(parts[0], 10) / parseInt(parts[1], 10) * 100);
+pct = '<div class="pbar"><i style="width:' + p + '%"></i></div>';
+}
+var dispProg = t[1], dispType = t[3];
+/* 領取狀態：每日上線簽到任務喺第 1 天簽到領取後變成 1/1，即可領取獎勵；
+   其他任務喺進度達標嗰陣同樣轉做領取狀態（claim），領取後寫入 localStorage。 */
+if (id === 'daily-0' && signin1) { dispProg = '1/1'; dispType = 'claim'; }
+else { var pp = dispProg.split('/'); if (pp.length === 2 && parseInt(pp[0], 10) >= parseInt(pp[1], 10) && parseInt(pp[1], 10) > 0) dispType = 'claim'; }
+var btnHtml;
+if (claimed[id]) btnHtml = '<button class="gbtn small" disabled>已領取</button>';
+else if (dispType === 'claim') btnHtml = '<button class="gbtn small" data-claim="' + id + '">領取</button>';
+else if (dispType === 'go') btnHtml = '<a class="gbtn small" href="' + t[4] + '">前往</a>';
+else btnHtml = '<button class="gbtn small" disabled>進行中</button>';
+card.innerHTML = '<div class="tx"><b>' + t[0] + ' (' + dispProg + ')</b><br><span class="rw">' + t[2] + '</span>' + pct + '</div>' + btnHtml;
+list.appendChild(card);
+});
+list.querySelectorAll('[data-claim]').forEach(function (btn) {
+btn.addEventListener('click', function () {
+claimed[btn.getAttribute('data-claim')] = true;
+saveJSON('hk-tasks-claimed', claimed);
+renderTasks();
+toast('已領取獎勵。');
+});
+});
+}
+document.querySelectorAll('[data-ttab]').forEach(function (btn) {
+btn.addEventListener('click', function () {
+current = btn.getAttribute('data-ttab');
+document.querySelectorAll('[data-ttab]').forEach(function (b) { b.classList.toggle('on', b === btn);});
+renderTasks();
+});
+});
+var signin1 = loadJSON('hk-signin1', false);
+function paintSignin() {
+var el = document.querySelector('[data-signin="0"]');
+if (!el) return;
+var lab = el.querySelector('[data-signin-label]');
+if (signin1) { el.classList.add('done'); el.classList.remove('today'); lab.textContent = '已領取';}
+}
+paintSignin();
+document.querySelector('[data-signin="0"]').addEventListener('click', function () {
+if (signin1) { toast('第 1 天獎勵已經領取咗。'); return;}
+signin1 = true; saveJSON('hk-signin1', true); paintSignin(); renderTasks();
+toast('已領取第 1 天簽到：300水晶。');
+});
+renderTasks();
+</script>
+</body>
+</html>

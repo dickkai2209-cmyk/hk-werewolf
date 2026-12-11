@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 商城</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:8px;padding:4px 10px 2px}
+.avatar{width:32px;height:32px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}
+.who .lv{font-size:11px;color:#241a05;background:#f5d76e;border-radius:999px;padding:1px 6px;font-weight:700;margin-left:2px;vertical-align:1px}.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}.pills{display:flex;gap:4px}.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}.pill b{color:#f5d76e}.pill .pic{height:14px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}.ic img{width:20px;height:20px;display:block}
+.titlebar{display:flex;align-items:center;gap:6px;padding:2px 12px}
+.back{padding:5px 10px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#f5d76e;text-decoration:none;font-size:12px;white-space:nowrap}
+.plaquebox{flex:0 0 68%;min-width:0;position:relative;text-align:center;height:88px}
+.plaque{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
+.plaque-t{position:absolute;left:0;right:0;top:60%;transform:translateY(-50%);text-align:center;font-size:26px;font-weight:700;letter-spacing:5px;color:#f5d76e;text-shadow:0 2px 6px #000,0 0 16px rgba(245,215,110,.5);pointer-events:none}
+.hbtn{padding:5px 9px;border-radius:6px;border:0;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55);font-weight:700;text-decoration:none;font-size:12px;white-space:nowrap}
+.tabs{display:flex;gap:5px;padding:5px 14px 0}
+.tabs button{flex:1;padding:7px 0;border-radius:999px;cursor:pointer;border:1.5px solid rgba(212,175,55,.6);background:rgba(20,10,40,.5);color:#d8c690;font-size:12px;font-weight:700;white-space:nowrap}
+.tabs button.on{background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;border-color:#f5d76e}
+main{flex:1;overflow-y:auto;padding:8px 14px 6px;-webkit-overflow-scrolling:touch}
+.sec{display:flex;justify-content:center;margin:3px 0 2px;position:relative}.sec img{width:70%;max-width:405px;display:block;aspect-ratio:20/1;object-fit:cover}.sec-t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#f5d76e;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.8);letter-spacing:3px;pointer-events:none}
+.sec:first-child{margin-top:0}
+.card{border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.92));padding:12px;margin-bottom:10px}
+.gbtn{display:inline-block;padding:9px 18px;border-radius:6px;border:0;cursor:pointer;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55);font-weight:700;font-size:14px;text-decoration:none;text-align:center}
+.gbtn:disabled{opacity:.45;cursor:default}
+.gbtn.ghost{background:rgba(0,0,0,.4);color:#d8c690;border:1px solid rgba(212,175,55,.5)}
+.gbtn.small{padding:7px 14px;font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.item{border:12px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 12px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.88),rgba(16,8,24,.94));padding:8px;text-align:center;overflow:hidden;position:relative;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.item .art.sq{aspect-ratio:1/1}.item .art.tall{aspect-ratio:3/4}.item .art.w43{aspect-ratio:4/3}.item.fit .art img{object-fit:contain}
+.item .art{position:relative;aspect-ratio:3/2;border-radius:6px;border:1px solid rgba(212,175,55,.5);overflow:hidden;margin:0 0 6px;background:radial-gradient(circle at 50% 28%,#3a2060 0%,#1c0f33 45%,#0e0618 100%),radial-gradient(circle at 82% 18%,rgba(255,255,255,.8) 0 1px,transparent 2px),radial-gradient(circle at 18% 68%,rgba(255,255,255,.6) 0 1px,transparent 2px)}
+.item .art::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.65));z-index:1;pointer-events:none}
+.item .art img{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
+.item .nm{font-size:13px;color:#f3e9c8;font-weight:700;line-height:1.4;min-height:18px;margin-bottom:4px}
+.item .pr{position:absolute;left:0;right:0;bottom:5px;z-index:2;display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;color:#f5d76e;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.9)}
+.item .pr .pic{height:16px;width:auto;display:block}
+.item .st{font-size:11px;color:#b9a86a;margin-top:4px}.item .st:empty{display:none}
+.item .buy{width:70%;margin:0 auto;display:block;padding:7px 0;font-size:13px}
+.note{font-size:12px;color:#b9a86a;line-height:1.7}
+.dntoggle{position:absolute;top:4px;right:4px;z-index:3;padding:3px 9px;border-radius:999px;border:1px solid rgba(212,175,55,.75);background:rgba(0,0,0,.68);color:#f5d76e;font-size:11px;font-weight:700;cursor:pointer}
+.dntoggle:active{transform:scale(.94)}
+.item .art.scene-art img{object-position:50% 40%}
+  .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+  .bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
+  .bottomnav .navrow{display:flex}
+  .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
+  .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+  .bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+  .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+  .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+
+
+#toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;border-radius:10px;font-size:13px;line-height:1.6;text-align:center}
+#toast.show{display:block}#toast a{color:#8ecbff}
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<script src="assets/motion.js" defer></script>
+</head>
+<body>
+<div id="phone">
+<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div>
+<div class="who"><div class="nm">阿傑 <span class="lv">LV.1</span></div></div>
+<div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+<div class="titlebar"><a class="back" href="index.html">‹ 返回</a><div class="plaquebox"><img class="plaque" src="assets/crops/shop-plaque-wide.png" alt="商城"><span class="plaque-t">商城</span></div><a class="hbtn" href="gacha.html">扭蛋</a></div>
+<div class="tabs"><button data-tab="char" class="on">人物</button><button data-tab="frame">頭像框</button><button data-tab="back">卡背</button><button data-tab="scene">場景</button><button data-tab="effect">特效</button><button data-tab="items">道具</button></div>
+<main>
+<div class="tabpane" id="pane-char">
+<div class="sec"><img src="assets/crops/shop-ribbon-band.png" alt=""><span class="sec-t">限定人物</span></div>
+<div class="grid2">
+<div class="item"><div class="nm">血月伯爵</div><div class="art"><img src="assets/crops/shop-blood-earl.png" alt="血月伯爵"><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 380 水晶</div></div><button class="gbtn buy" data-buy="血月伯爵" data-price="380">購買</button><div class="st"></div></div>
+<div class="item"><div class="nm">星辰占卜師</div><div class="art"><img src="assets/crops/shop-star-diviner.png" alt="星辰占卜師"><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 380 水晶</div></div><button class="gbtn buy" data-buy="星辰占卜師" data-price="380">購買</button><div class="st"></div></div>
+</div>
+<div class="sec"><img src="assets/crops/shop-ribbon-band.png" alt=""><span class="sec-t">人氣造型</span></div>
+<div class="grid3">
+<div class="item"><div class="nm">霓虹夜行者</div><div class="art"><img src="assets/crops/shop-neon-walker.png" alt="霓虹夜行者"><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 280 水晶</div></div><button class="gbtn buy" data-buy="霓虹夜行者" data-price="280">購買</button><div class="st"></div></div>
+<div class="item"><div class="nm">緋紅女武神</div><div class="art"><img src="assets/crops/shop-scarlet-valkyrie.png" alt="緋紅女武神"><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 320 水晶</div></div><button class="gbtn buy" data-buy="緋紅女武神" data-price="320">購買</button><div class="st"></div></div>
+<div class="item"><div class="nm">銀翼審判官</div><div class="art"><img src="assets/crops/shop-silver-judge.png" alt="銀翼審判官"><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 320 水晶</div></div><button class="gbtn buy" data-buy="銀翼審判官" data-price="320">購買</button><div class="st"></div></div>
+</div>
+<div class="sec"><img src="assets/crops/shop-ribbon-band.png" alt=""><span class="sec-t">精選造型</span></div>
+<div class="grid3">
+<div class="item"><div class="nm">翡翠蝶姬</div><div class="art"><img src="assets/crops/shop-jade-butterfly.png" alt="翡翠蝶姬"><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 280 水晶</div></div><button class="gbtn buy" data-buy="翡翠蝶姬" data-price="280">購買</button><div class="st"></div></div>
+<div class="item"><div class="nm">幽藍魔導士</div><div class="art"><img src="assets/crops/shop-azure-mage.png" alt="幽藍魔導士"><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 280 水晶</div></div><button class="gbtn buy" data-buy="幽藍魔導士" data-price="280">購買</button><div class="st"></div></div>
+<div class="item"><div class="nm">月見巫女</div><div class="art"><img src="assets/crops/shop-moon-miko.png" alt="月見巫女"><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 380 水晶</div></div><button class="gbtn buy" data-buy="月見巫女" data-price="380">購買</button><div class="st"></div></div>
+</div>
+</div>
+<div class="tabpane" id="pane-frame" style="display:none"><div class="sec"><img src="assets/crops/shop-ribbon-band.png" alt=""><span class="sec-t">頭像框</span></div><div class="grid3"><div class="item fit"><div class="nm">新月金</div><div class="art sq"><img src="assets/pack/shop_avatar_frames/avatar-frame-01-moon.png" alt="新月金"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="新月金">購買</button><div class="st">頭像框</div></div><div class="item fit"><div class="nm">血月玫瑰</div><div class="art sq"><img src="assets/pack/shop_avatar_frames/avatar-frame-02-bloodrose.png" alt="血月玫瑰"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="血月玫瑰">購買</button><div class="st">頭像框</div></div><div class="item fit"><div class="nm">星辰藍</div><div class="art sq"><img src="assets/pack/shop_avatar_frames/avatar-frame-03-celestial.png" alt="星辰藍"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="星辰藍">購買</button><div class="st">頭像框</div></div><div class="item fit"><div class="nm">翡翠藤</div><div class="art sq"><img src="assets/pack/shop_avatar_frames/avatar-frame-04-emerald.png" alt="翡翠藤"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="翡翠藤">購買</button><div class="st">頭像框</div></div><div class="item fit"><div class="nm">銀狼牙</div><div class="art sq"><img src="assets/pack/shop_avatar_frames/avatar-frame-05-silverwolf.png" alt="銀狼牙"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="銀狼牙">購買</button><div class="st">頭像框</div></div><div class="item fit"><div class="nm">皇冠鑽</div><div class="art sq"><img src="assets/pack/shop_avatar_frames/avatar-frame-06-royalcrown.png" alt="皇冠鑽"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="皇冠鑽">購買</button><div class="st">頭像框</div></div></div></div>
+<div class="tabpane" id="pane-back" style="display:none"><div class="sec"><img src="assets/crops/shop-ribbon-band.png" alt=""><span class="sec-t">卡背</span></div><div class="grid3"><div class="item fit"><div class="nm">星月</div><div class="art tall"><img src="assets/pack/shop_card_backs/card-back-01-moonstars.png" alt="星月"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="星月">購買</button><div class="st">卡背</div></div><div class="item fit"><div class="nm">血月狼</div><div class="art tall"><img src="assets/pack/shop_card_backs/card-back-02-bloodwolf.png" alt="血月狼"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="血月狼">購買</button><div class="st">卡背</div></div><div class="item fit"><div class="nm">金玫瑰</div><div class="art tall"><img src="assets/pack/shop_card_backs/card-back-03-goldrose.png" alt="金玫瑰"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="金玫瑰">購買</button><div class="st">卡背</div></div><div class="item fit"><div class="nm">紫水晶</div><div class="art tall"><img src="assets/pack/shop_card_backs/card-back-04-amethyst.png" alt="紫水晶"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="紫水晶">購買</button><div class="st">卡背</div></div><div class="item fit"><div class="nm">齒輪鐘錶</div><div class="art tall"><img src="assets/pack/shop_card_backs/card-back-05-clockwork.png" alt="齒輪鐘錶"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="齒輪鐘錶">購買</button><div class="st">卡背</div></div><div class="item fit"><div class="nm">十二宮星盤</div><div class="art tall"><img src="assets/pack/shop_card_backs/card-back-06-zodiac.png" alt="十二宮星盤"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="十二宮星盤">購買</button><div class="st">卡背</div></div></div></div>
+<div class="tabpane" id="pane-scene" style="display:none"><div class="sec"><img src="assets/crops/shop-ribbon-band.png" alt=""><span class="sec-t">場景</span></div><div class="grid3">
+<div class="item"><div class="nm">維多利亞港</div><div class="art w43 scene-art"><img src="assets/scenes/scene-victoria-night.webp" alt="維多利亞港 · 夜" data-day="assets/scenes/scene-victoria-day.webp" data-night="assets/scenes/scene-victoria-night.webp"><button class="dntoggle" type="button" title="切換日／夜">夜</button><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 免費</div></div><button class="gbtn buy" data-buy="維多利亞港">使用中</button><div class="st">使用中 · 預設場景</div></div>
+<div class="item"><div class="nm">太平山頂</div><div class="art w43 scene-art"><img src="assets/scenes/scene-peak-night.webp" alt="太平山頂 · 夜" data-day="assets/scenes/scene-peak-day.webp" data-night="assets/scenes/scene-peak-night.webp"><button class="dntoggle" type="button" title="切換日／夜">夜</button><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 280 水晶</div></div><button class="gbtn buy" data-buy="太平山頂" data-price="280">購買</button><div class="st"></div></div>
+<div class="item"><div class="nm">旺角夜市</div><div class="art w43 scene-art"><img src="assets/scenes/scene-mongkok-night.webp" alt="旺角夜市 · 夜" data-day="assets/scenes/scene-mongkok-day.webp" data-night="assets/scenes/scene-mongkok-night.webp"><button class="dntoggle" type="button" title="切換日／夜">夜</button><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 280 水晶</div></div><button class="gbtn buy" data-buy="旺角夜市" data-price="280">購買</button><div class="st"></div></div>
+<div class="item"><div class="nm">九份</div><div class="art w43 scene-art"><img src="assets/scenes/scene-jiufen-night.webp" alt="九份 · 夜" data-day="assets/scenes/scene-jiufen-day.webp" data-night="assets/scenes/scene-jiufen-night.webp"><button class="dntoggle" type="button" title="切換日／夜">夜</button><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 320 水晶</div></div><button class="gbtn buy" data-buy="九份" data-price="320">購買</button><div class="st"></div></div>
+<div class="item"><div class="nm">台北101</div><div class="art w43 scene-art"><img src="assets/scenes/scene-taipei101-night.webp" alt="台北101 · 夜" data-day="assets/scenes/scene-taipei101-day.webp" data-night="assets/scenes/scene-taipei101-night.webp"><button class="dntoggle" type="button" title="切換日／夜">夜</button><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 320 水晶</div></div><button class="gbtn buy" data-buy="台北101" data-price="320">購買</button><div class="st"></div></div>
+<div class="item"><div class="nm">京都櫻</div><div class="art w43 scene-art"><img src="assets/scenes/scene-kyoto-night.webp" alt="京都櫻 · 夜" data-day="assets/scenes/scene-kyoto-day.webp" data-night="assets/scenes/scene-kyoto-night.webp"><button class="dntoggle" type="button" title="切換日／夜">夜</button><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 380 水晶</div></div><button class="gbtn buy" data-buy="京都櫻" data-price="380">購買</button><div class="st"></div></div>
+<div class="item"><div class="nm">富士山</div><div class="art w43 scene-art"><img src="assets/scenes/scene-fuji-night.webp" alt="富士山 · 夜" data-day="assets/scenes/scene-fuji-day.webp" data-night="assets/scenes/scene-fuji-night.webp"><button class="dntoggle" type="button" title="切換日／夜">夜</button><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 380 水晶</div></div><button class="gbtn buy" data-buy="富士山" data-price="380">購買</button><div class="st"></div></div>
+</div></div>
+<div class="tabpane" id="pane-effect" style="display:none"><div class="sec"><img src="assets/crops/shop-ribbon-band.png" alt=""><span class="sec-t">特效</span></div><div class="grid3"><div class="item fit"><div class="nm">血月</div><div class="art "><img src="assets/pack/shop_effects/vfx-01-bloodmoon.png" alt="血月"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="血月">購買</button><div class="st">登場 / 發言特效</div></div><div class="item fit"><div class="nm">星辰</div><div class="art "><img src="assets/pack/shop_effects/vfx-02-galaxy.png" alt="星辰"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="星辰">購買</button><div class="st">登場 / 發言特效</div></div><div class="item fit"><div class="nm">金聲浪</div><div class="art "><img src="assets/pack/shop_effects/vfx-03-mic-gold.png" alt="金聲浪"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="金聲浪">購買</button><div class="st">登場 / 發言特效</div></div><div class="item fit"><div class="nm">紫晶</div><div class="art "><img src="assets/pack/shop_effects/vfx-04-mic-crystal.png" alt="紫晶"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="紫晶">購買</button><div class="st">登場 / 發言特效</div></div><div class="item fit"><div class="nm">暗影狼嘯</div><div class="art "><img src="assets/pack/shop_effects/vfx-05-shadow-wolf.png" alt="暗影狼嘯"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="暗影狼嘯">購買</button><div class="st">登場 / 發言特效</div></div><div class="item fit"><div class="nm">古金卷軸</div><div class="art "><img src="assets/pack/shop_effects/chatframe-01-scroll.png" alt="古金卷軸"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="古金卷軸">購買</button><div class="st">文字框</div></div><div class="item fit"><div class="nm">血月霓虹</div><div class="art "><img src="assets/pack/shop_effects/chatframe-02-bloodmoon.png" alt="血月霓虹"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="血月霓虹">購買</button><div class="st">文字框</div></div><div class="item fit"><div class="nm">星空流光</div><div class="art "><img src="assets/pack/shop_effects/chatframe-03-cosmos.png" alt="星空流光"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="星空流光">購買</button><div class="st">文字框</div></div></div></div>
+<div class="tabpane" id="pane-items" style="display:none"><div class="sec"><img src="assets/crops/shop-ribbon-band.png" alt=""><span class="sec-t">道具</span></div><div class="grid2"><div class="item fit"><div class="nm">迴避卡</div><div class="art w43"><img src="assets/pack/shop_items/item-01-escape-card.png" alt="迴避卡"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="迴避卡">購買</button><div class="st">道具</div></div><div class="item fit"><div class="nm">雙倍經驗卡</div><div class="art w43"><img src="assets/pack/shop_items/item-02-exp-x2.png" alt="雙倍經驗卡"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="雙倍經驗卡">購買</button><div class="st">道具</div></div><div class="item fit"><div class="nm">幸運金幣袋</div><div class="art w43"><img src="assets/pack/shop_items/item-03-coin-bag.png" alt="幸運金幣袋"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="幸運金幣袋">購買</button><div class="st">道具</div></div><div class="item fit"><div class="nm">超值道具禮包</div><div class="art w43"><img src="assets/pack/shop_items/item-04-bundle-chest.png" alt="超值道具禮包"><div class="pr">價格待確認</div></div><button class="gbtn buy" data-buy="超值道具禮包">購買</button><div class="st">道具</div></div></div><div style="text-align:center;margin-top:8px"><a class="gbtn" href="shop-items.html">去商城-道具 →</a></div></div>
+</main>
+<nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+<div id="toast"></div>
+</div>
+<script>
+function toast(html, ms) {
+var t = document.getElementById('toast');
+t.innerHTML = html;
+t.classList.add('show');
+clearTimeout(t._h);
+t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 3000);
+}
+function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }
+var DEFAULT_OWNED = ['維多利亞港'];
+function ownedList() {
+var extra = loadJSON('hk-owned-extra', []);
+var all = DEFAULT_OWNED.slice();
+extra.forEach(function (n) { if (all.indexOf(n) === -1) all.push(n); });
+return all;
+}
+function paintOwned() {
+document.querySelectorAll('[data-buy]').forEach(function (btn) {
+var name = btn.getAttribute('data-buy');
+if (ownedList().indexOf(name) !== -1) {
+btn.textContent = '已擁有'; btn.disabled = true;
+btn.closest('.item').querySelector('.st').textContent = '已擁有';
+}
+});
+}
+paintOwned();
+/* 維多利亞港係預設擁有場景：顯示「使用中」，唔係「已擁有」 */
+(function () {
+var v = document.querySelector('[data-buy="維多利亞港"]');
+if (v) {
+v.textContent = '使用中'; v.disabled = true;
+var st = v.closest('.item').querySelector('.st');
+if (st) st.textContent = '使用中 · 預設場景';
+}
+})();
+/* 場景日／夜切換：撳掣換圖，唔郁版式高度 */
+document.querySelectorAll('.dntoggle').forEach(function (btn) {
+btn.addEventListener('click', function () {
+var img = btn.closest('.art').querySelector('img');
+var night = btn.textContent === '夜';
+img.src = night ? img.getAttribute('data-day') : img.getAttribute('data-night');
+var nm = img.getAttribute('alt').replace(/ · [日夜]$/, '');
+img.setAttribute('alt', nm + (night ? ' · 日' : ' · 夜'));
+btn.textContent = night ? '日' : '夜';
+});
+});
+document.querySelectorAll('[data-buy]').forEach(function (btn) {
+btn.addEventListener('click', function () {
+var name = btn.getAttribute('data-buy');
+var price = btn.getAttribute('data-price');
+if (ownedList().indexOf(name) !== -1) { toast(name + ' 已經擁有。'); return; }
+if (!price) { toast('「' + name + '」價格待確認，未可以購買。<br>水晶 0。<br><a href="topup.html">去水晶儲值 →</a>'); return; }
+toast('水晶不足（水晶 0）<br>「' + name + '」要 ' + price + ' 水晶。<br><a href="topup.html">去水晶儲值 →</a>');
+});
+});
+function activateTab(tab) {
+var valid = ['char', 'frame', 'back', 'scene', 'effect', 'items'];
+if (valid.indexOf(tab) === -1) tab = 'char';
+document.querySelectorAll('[data-tab]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
+document.querySelectorAll('.tabpane').forEach(function (p) { p.style.display = (p.id === 'pane-' + tab) ? 'block' : 'none'; });
+}
+document.querySelectorAll('[data-tab]').forEach(function (btn) {
+btn.addEventListener('click', function () {
+activateTab(btn.getAttribute('data-tab'));
+try { history.replaceState(null, '', '?tab=' + btn.getAttribute('data-tab')); } catch (e) {}
+});
+});
+activateTab(new URLSearchParams(location.search).get('tab') || 'char');
+</script>
+</body>
+</html>
