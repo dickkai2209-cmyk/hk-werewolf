@@ -141,6 +141,20 @@ const DECKS = {
   "10-wolfking-guard": ["狼人","狼人","狼王","預言家","女巫","獵人","守衛","平民","平民","平民"],
   "10-knight-dreamer": ["狼人","狼人","狼王","預言家","女巫","騎士","攝夢人","平民","平民","平民"],
   "10-cupids": ["狼人","狼人","狼人","預言家","女巫","獵人","丘比特","平民","平民","平民"],
+  "6-rookie": ["狼人","狼人","預言家","獵人","平民","平民"],
+  "12-narnia": ["狼人","狼人","狼人","白女巫","預言家","女巫","獅子","熊貓","平民","平民","平民","平民"],
+  "12-oz": ["狼人","狼人","壞女巫","預言家","女巫","桃樂斯","平民","平民","平民","白牌","白牌","白牌"],
+  "12-doublemech": ["狼人","狼人","大機","小機","守衛","女巫","獵人","通靈師","平民","平民","平民","平民"],
+  "12-phantom": ["狼人","狼人","覺醒機械狼","石像鬼","幻影侍衞","女巫","獵人","通靈師","平民","平民","平民","平民"],
+  "12-supertrader": ["狼人","狼人","狼人","狼王","預言家","女巫","守衛","超級黑商","平民","平民","平民","平民"],
+  "12-qin": ["狼人","狼人","夢魘","秦始皇","預言家","女巫","攝夢人","項少龍","平民","平民","平民","平民"],
+  "12-bearking": ["狼人","狼人","狼王","預言家","女巫","獵人","攝夢人","熊","平民","平民","平民","平民"],
+  "12-trickster": ["狼人","狼人","狼人","詭術師","預言家","女巫","魔術師","王子","平民","平民","平民","平民"],
+  "12-darknight": ["狼人","狼人","夜魘","吸血鬼","預言家","女巫","守衛","神父","平民","平民","平民","平民"],
+  "12-masquerade": ["狼人","狼人","狼人","假面","預言家","女巫","白癡","舞者","平民","平民","平民","平民"],
+  "12-bride": ["狼人","狼人","狼王","預言家","女巫","守衛","獵人","平民","平民","平民","平民","鬼魅新娘"],
+  "12-shadow": ["狼人","狼人","狼人","預言家","女巫","守衛","平民","平民","平民","影子","復仇者","混子"],
+  "12-zombie": ["狼人","狼人","狼王","預言家","女巫","守衛","獵人","平民","平民","平民","殭屍"],
   "10-fool": ["狼人","狼人","狼人","預言家","女巫","獵人","平民","平民","平民","混子"],
 };
 const ROLE_ART = {
@@ -150,11 +164,21 @@ const ROLE_ART = {
   "血月使徒": [15, "血月使徒"], "獵魔人": [12, "獵魔人"], "夢魘": [19, "夢魘"], "機械狼": [17, "機械狼"],
   "通靈師": [13, "通靈師"], "狼妃": [111, "狼妃"], "王子": [110, "王子"], "平民": [2, "平民"], "混子": [93, "混子"],
   "丘比特": [31, "邱比特"],
+  "白女巫": [136, "白女巫"], "壞女巫": [104, "壞女巫"], "桃樂斯": [103, "桃樂斯"], "白牌": [105, "白牌"],
+  "大機": [112, "大機"], "小機": [113, "小機"], "覺醒機械狼": [114, "覺醒機械狼"], "幻影侍衞": [115, "幻影侍衞"],
+  "超級黑商": [48, "超級黑商"], "秦始皇": [132, "秦始皇"], "項少龍": [133, "項少龍"], "熊": [32, "熊"],
+  "詭術師": [83, "詭術師"], "魔術師": [10, "魔術師"], "夜魘": [87, "夜魘"], "吸血鬼": [88, "吸血鬼"],
+  "神父": [86, "神父"], "假面": [58, "假面"], "舞者": [59, "舞者"], "鬼魅新娘": [42, "鬼魅新娘"],
+  "影子": [40, "影子"], "復仇者": [41, "復仇者"], "殭屍": [106, "殭屍"], "獅子": [134, "獅子"], "熊貓": [135, "熊貓"],
 };
 const FACTION = {
   "狼人": ["狼人陣營", "wolf"], "狼王": ["狼人陣營", "wolf"], "石像鬼": ["狼人陣營", "wolf"],
   "狼美人": ["狼人陣營", "wolf"], "血月使徒": ["狼人陣營", "wolf"], "夢魘": ["狼人陣營", "wolf"],
   "機械狼": ["狼人陣營", "wolf"], "狼妃": ["狼人陣營", "wolf"], "混子": ["第三方陣營", "third"],
+  "白女巫": ["狼人陣營", "wolf"], "壞女巫": ["狼人陣營", "wolf"], "大機": ["狼人陣營", "wolf"], "小機": ["狼人陣營", "wolf"],
+  "覺醒機械狼": ["狼人陣營", "wolf"], "詭術師": ["狼人陣營", "wolf"], "秦始皇": ["狼人陣營", "wolf"], "夜魘": ["狼人陣營", "wolf"],
+  "吸血鬼": ["狼人陣營", "wolf"], "假面": ["狼人陣營", "wolf"],
+  "鬼魅新娘": ["第三方陣營", "third"], "影子": ["第三方陣營", "third"], "復仇者": ["第三方陣營", "third"], "殭屍": ["第三方陣營", "third"], "白牌": ["第三方陣營", "third"],
 };
 function factionOf(role) { return FACTION[role] || ["好人陣營", "good"]; }
 const REMOTE = "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/";
@@ -179,6 +203,7 @@ for (let i = deck.length - 1; i > 0; i--) {
 }
 const arc = document.getElementById("arc");
 let drawn = false;
+let drawnRole = "";
 deck.forEach(function (role, i) {
   /* 牌排成弧形：-55° 至 +55°，間距跟牌數走 */
   const angle = -55 + (110 * i) / (deck.length - 1);
@@ -198,6 +223,7 @@ deck.forEach(function (role, i) {
   card.addEventListener("click", function () {
     if (drawn) return;
     drawn = true;
+    drawnRole = role;
     const flash = document.getElementById("flash");
     flash.classList.remove("show"); void flash.offsetWidth; flash.classList.add("show");
     card.classList.add("picked");
@@ -244,10 +270,11 @@ function showToast(html, ms) {
 }
 document.getElementById("readyBtn").addEventListener("click", function () {
   var room = params.get("room") || "2408";
-  /* 警長規則跟返去大廳：?sheriff= 有就用佢，否則 8人 none / 10人 optional；12人唔帶 */
+  /* 抽完底牌入黑夜（night.html），帶埋阿傑抽到嘅角色；警長規則跟 ?sheriff= */
   var sheriff = params.get("sheriff") || (deck.length === 8 ? "none" : deck.length === 10 ? "optional" : "");
-  var href = lobbyFor(boardId, deck.length) + "?room=" + encodeURIComponent(room) + "&board=" + encodeURIComponent(boardId);
+  var href = "night.html?room=" + encodeURIComponent(room) + "&board=" + encodeURIComponent(boardId) + "&role=" + encodeURIComponent(drawnRole || "");
   if (sheriff) href += "&sheriff=" + encodeURIComponent(sheriff);
+  if (params.get("pw")) href += "&pw=" + encodeURIComponent(params.get("pw"));
   location.href = href;
 });
 </script>

@@ -50,11 +50,11 @@ main{flex:1;overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:to
 .note{font-size:12px;color:#b9a86a;line-height:1.7}
 footer{padding:6px 14px 10px;font-size:11px;color:#8a7d5a;line-height:1.6;text-align:center}
 .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
-.bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
+.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
 .bottomnav .navrow{display:flex}
-.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:#b99c5e;text-decoration:none;font-size:17px;line-height:1.2}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
 .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
-.bottomnav .navrow a img{height:44px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
 .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
 .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
 #toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;border-radius:10px;font-size:13px;line-height:1.6;text-align:center}
@@ -68,8 +68,9 @@ footer{padding:6px 14px 10px;font-size:11px;color:#8a7d5a;line-height:1.6;text-a
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><a class="avatar" href="profile.html" aria-label="玩家頭像／阿傑"><img src="assets/crops/avatar-default.png" alt="阿傑"></a><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+<div class="topbar"><a class="avatar" href="profile.html" aria-label="玩家頭像／阿傑"><img src="assets/crops/avatar-default.png" alt="阿傑"><span class="lv"><i>1</i></span></a><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="namerow"><span class="nm">阿傑 · Lv.1</span><span class="rep"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1l5 2v4c0 3.2-2.2 5.9-5 7-2.8-1.1-5-3.8-5-7V3l5-2z" fill="none" stroke="#f5d76e" stroke-width="1.2" stroke-linejoin="round"/></svg>信譽分 100</span></div>
+<div class="topdiv"></div>
 <div class="titlebar"><a class="back" href="profile.html">‹ 返回</a><h1>我的 · 更換人物</h1><a class="hbtn" href="tasks.html">我的任務<span class="bdg">3</span></a></div>
 <div class="tabs"><a href="profile-change.html" class="on">更換人物</a><a href="pet-nest.html">出戰萌寵</a><button data-frame2>頭像框</button><a href="profile.html">戰績紀錄</a></div>
 <main>
@@ -84,6 +85,9 @@ footer{padding:6px 14px 10px;font-size:11px;color:#8a7d5a;line-height:1.6;text-a
 <div class="item" data-char="翡翠蝶姬"><div class="mono"><img src="assets/crops/chg-jade-butterfly.png" alt="翡翠蝶姬"></div><div class="nm">翡翠蝶姬</div><div class="st">前往商城</div></div>
 <div class="item" data-char="月見巫女"><div class="mono"><img src="assets/crops/chg-moon-miko.png" alt="月見巫女"></div><div class="nm">月見巫女</div><div class="st">前往商城</div></div>
 <div class="item" data-char="星辰占卜師"><div class="mono"><img src="assets/crops/chg-star-diviner.png" alt="星辰占卜師"></div><div class="nm">星辰占卜師</div><div class="st">前往商城</div></div>
+<div class="item" data-char="緋紅女武神"><div class="mono"><img src="assets/crops/chg-crimson-valkyrie.png" alt="緋紅女武神"></div><div class="nm">緋紅女武神</div><div class="st">前往商城</div></div>
+<div class="item" data-char="銀翼審判官"><div class="mono"><img src="assets/crops/chg-silver-judge.png" alt="銀翼審判官"></div><div class="nm">銀翼審判官</div><div class="st">前往商城</div></div>
+<div class="item" data-char="幽藍魔導士"><div class="mono"><img src="assets/crops/chg-deep-mage.png" alt="幽藍魔導士"></div><div class="nm">幽藍魔導士</div><div class="st">前往商城</div></div>
 </div>
 </main>
 
@@ -119,7 +123,7 @@ return '預設造型';
 }
 function paint() {
 var eq = equipped(), owned = ownedList();
-var CHAR_IMG = {'預設造型':'assets/crops/avatar-default.png','暗夜爵士':'assets/crops/chg-dark-knight.png','霓虹夜行者':'assets/crops/chg-neon-walker.png','血月伯爵':'assets/crops/chg-blood-earl.png','翡翠蝶姬':'assets/crops/chg-jade-butterfly.png','月見巫女':'assets/crops/chg-moon-miko.png','星辰占卜師':'assets/crops/chg-star-diviner.png','緋紅女武神':'assets/crops/shop-scarlet-valkyrie.png','銀翼審判官':'assets/crops/shop-silver-judge.png','幽藍魔導士':'assets/crops/shop-azure-mage.png'};
+var CHAR_IMG = {'預設造型':'assets/crops/avatar-default.png','暗夜爵士':'assets/crops/chg-dark-knight.png','霓虹夜行者':'assets/crops/chg-neon-walker.png','血月伯爵':'assets/crops/chg-blood-earl.png','翡翠蝶姬':'assets/crops/chg-jade-butterfly.png','月見巫女':'assets/crops/chg-moon-miko.png','星辰占卜師':'assets/crops/chg-star-diviner.png','緋紅女武神':'assets/crops/chg-crimson-valkyrie.png','銀翼審判官':'assets/crops/chg-silver-judge.png','幽藍魔導士':'assets/crops/chg-deep-mage.png'};
 var hi = document.getElementById('heroImg');
 hi.src = CHAR_IMG[eq] || 'assets/crops/avatar-default.png';
 hi.alt = eq;
@@ -138,7 +142,7 @@ paint();
 document.querySelectorAll('#charGrid .item').forEach(function (el) {
 el.addEventListener('click', function () {
 var name = el.getAttribute('data-char');
-if (ownedList().indexOf(name) === -1) { location.href = 'shop.html'; return; }
+if (ownedList().indexOf(name) === -1) { location.href = (name === '暗夜爵士') ? 'shop.html#sec-featured' : 'shop.html'; return; }
 try { localStorage.setItem('hk-equipped', name); } catch (e) {}
 paint();
 toast('已更換出戰造型：' + name + '。');

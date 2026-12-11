@@ -57,11 +57,11 @@
   .choose { flex: none; height: 36px; min-height: 36px; padding: 0 14px; display: flex; align-items: center; white-space: nowrap; background: url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent; border: 0; color: #2a1c04; font-weight: 700; font-size: 14px; cursor: pointer; }
   .choose:active { transform: scale(.95); }
       .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
-    .bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
+    .bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
     .bottomnav .navrow{display:flex}
-    .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:#b99c5e;text-decoration:none;font-size:17px;line-height:1.2}
+    .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
     .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
-    .bottomnav .navrow a img{height:44px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+    .bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
     .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
     .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
   
@@ -154,7 +154,8 @@
 </head>
 <body>
 <div id="phone">
-  <div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="who"><span class="nm">阿傑</span><span class="lv">LV.1</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+  <div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"><span class="lv"><i>1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topdiv"></div>
 <div class="titlebar"><h1>板子配置</h1></div>
   <div style="padding:10px 14px 0"><input id="search" type="search" placeholder="搜尋板子 / 角色，例如：狼王、石像鬼、混子" aria-label="搜尋板子"></div>
 
@@ -399,6 +400,18 @@ function lobbyFor(b) {
   if (b.cat === "8" || b.cat === "10") return "lobby-fun.html";
   return "lobby-12.html";
 }
+/* 由大堂更換板子返嚟：揀板後返去同一個房間（保留房號／視角／權限／發言／密碼） */
+function lobbyReturnUrl(b) {
+  var q = new URLSearchParams(location.search);
+  var url = lobbyFor(b) + "?room=" + encodeURIComponent(q.get("room") || "2408") +
+    "&board=" + encodeURIComponent(b.id) +
+    "&view=" + encodeURIComponent(q.get("view") || "host");
+  if (q.get("perm")) url += "&perm=" + encodeURIComponent(q.get("perm"));
+  if (q.get("speak")) url += "&speak=" + encodeURIComponent(q.get("speak"));
+  if (b.sheriff) url += "&sheriff=" + encodeURIComponent(b.sheriff);
+  if (q.get("pw")) url += "&pw=" + encodeURIComponent(q.get("pw"));
+  return url;
+}
 function roleListHTML(title, list, cls) {
   if (!list.length) return "";
   return "<h3>" + title + "（" + sum(list) + "）</h3><div class=\"roles\">" +
@@ -410,6 +423,7 @@ function roleListHTML(title, list, cls) {
 let currentCat = "12";
 let currentSub = "12-adv";
 const fromCreate = new URLSearchParams(location.search).get("from") === "create";
+const fromLobby = new URLSearchParams(location.search).get("from") === "lobby";
 
 function render() {
   const note = document.getElementById("catnote");
@@ -491,6 +505,7 @@ function render() {
       e.stopPropagation();
       const b = BOARDS.find(function (x) { return x.id === btn.closest(".card").getAttribute("data-id"); });
       if (fromCreate) { location.href = "create-room.html?board=" + encodeURIComponent(b.id) + (b.sheriff ? "&sheriff=" + b.sheriff : ""); return; }
+      if (fromLobby) { location.href = lobbyReturnUrl(b); return; }
       btn.closest(".card").classList.toggle("open");
     });
   });
@@ -499,6 +514,7 @@ function render() {
       e.stopPropagation();
       const b = BOARDS.find(function (x) { return x.id === btn.getAttribute("data-play"); });
       if (fromCreate) { location.href = "create-room.html?board=" + encodeURIComponent(b.id) + (b.sheriff ? "&sheriff=" + b.sheriff : ""); return; }
+      if (fromLobby) { location.href = lobbyReturnUrl(b); return; }
       location.href = lobbyFor(b) + "?board=" + encodeURIComponent(b.id) + (b.sheriff ? "&sheriff=" + b.sheriff : "");
     });
   });

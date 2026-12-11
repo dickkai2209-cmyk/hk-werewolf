@@ -71,3 +71,115 @@ a.back:active{transform:scale(.96)}
    418.6px: fits at 430px (+11.4px) and 607px; at 390px the mail icon may still clip
    (~29px over) — known limit, tester mode only. Values shown (99,999) are unchanged. */
 html[data-tester="1"] .topbar .pill{font-size:10px !important;padding:2px 5px !important}
+
+/* ---------- 6. 底欄統一樣式（2026-12-11 底欄統一：全站跟首頁 v3／53 號圖） ----------
+   各頁內聯 .bottomnav 規則本來有兩套數值（首頁／商城／shop-dynamic：分隔條 16px、字 16px、
+   圖 40px；其餘 24 頁：分隔條 20px、字 17px、圖 44px），rendered 差別只剩字體 1px，
+   但來源唔一致。呢度鎖死成套底欄字體／顏色／active 金光／圖示透明度，單一標準。
+   尺寸（72px 總高／分隔條 14px／列 58px／圖示 32×32）繼續由上面 §2 鎖死。 */
+.bottomnav{background:linear-gradient(180deg,#181231,#0d0920) !important}
+.bottomnav .navrow a,.bottomnav.navrow a{flex:1 !important;display:flex !important;flex-direction:column !important;align-items:center !important;color:#ddb95f !important;text-decoration:none !important;font-size:16px !important;line-height:1.2 !important}
+.bottomnav .navrow a+a,.bottomnav.navrow a+a{border-left:1px solid rgba(212,175,55,.35) !important}
+.bottomnav .navrow a img,.bottomnav.navrow a img{opacity:1 !important;filter:brightness(1.1) drop-shadow(0 1px 2px rgba(0,0,0,.55)) !important}
+.bottomnav .navrow a.on,.bottomnav.navrow a.on{color:#f7dc8f !important;font-weight:700 !important;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%) !important}
+.bottomnav .navrow a.on img,.bottomnav.navrow a.on img{opacity:1 !important;filter:brightness(1.18) drop-shadow(0 0 4px rgba(255,210,110,.55)) !important}
+
+/* ---------- 7. 頂欄統一（2026-12-11：全站跟 54 號圖裁圖） ----------
+   量度（圖 1206×180，CSS px = 圖 px × 390/1206）：
+   頭像 54px 圓形金環（左右兩粒菱形釘）＋右下角 18px 菱形 LV 徽章「1」；
+   上行：3 膠囊＋齒輪 → 郵件 → 綠訊號；下行：阿傑（金字，18px）喺頭像右邊；
+   頂欄總高約 58px（54 + 上下 2px padding）；底下 2px 金線＋右側菱形。
+   結構：.topbar > .avatar（內含 .lv 徽章） + .who（.nm 阿傑） + .pills（3 膠囊）
+         + a.ic（齒輪） + a.ic（郵件） + .sig（綠訊號）。
+   圓形金環用 CSS 砌（assets 冇合適圓環：gold-frame.svg 係方形框，shop_avatar_frames
+   6 款係主題框，唔係素面金環）。§1 嘅 ≤480px 隱藏訊號格規則俾呢節推翻（圖入面有訊號）。
+   測試模式：訊號格全站隱藏（99,999 膠囊要位），其餘壓縮見 §5。 */
+.topbar{display:grid !important;grid-template-columns:54px minmax(0,1fr) auto auto auto !important;grid-template-rows:auto auto !important;column-gap:6px !important;row-gap:0 !important;align-items:center !important;padding:2px 12px !important;overflow:visible !important;position:relative !important}
+.topbar .avatar{grid-column:1 !important;grid-row:1 / span 2 !important;position:relative !important;width:54px !important;height:54px !important;border-radius:50% !important;border:2px solid #d4af37 !important;box-shadow:0 0 0 1px #7a5c14, inset 0 0 0 2px rgba(26,16,38,.9) !important;overflow:visible !important;flex:none !important;margin:0 !important}
+.topbar .avatar img{border-radius:50% !important}
+.topbar .avatar::before,.topbar .avatar::after{content:"" !important;position:absolute !important;top:50% !important;width:7px !important;height:7px !important;margin-top:-4px !important;background:linear-gradient(160deg,#ffe9a8,#c9a227) !important;transform:rotate(45deg) !important;border:1px solid #8a6d1f !important;z-index:2 !important}
+.topbar .avatar::before{left:-4px !important}
+.topbar .avatar::after{right:-4px !important}
+.topbar .avatar .lv{position:absolute !important;right:-3px !important;bottom:-3px !important;width:18px !important;height:18px !important;background:linear-gradient(160deg,#ffe9a8,#c9a227 60%,#a8842a) !important;border:1px solid #8a6d1f !important;transform:rotate(45deg) !important;display:flex !important;align-items:center !important;justify-content:center !important;z-index:3 !important;box-shadow:0 1px 4px rgba(0,0,0,.65) !important}
+.topbar .avatar .lv i{transform:rotate(-45deg) !important;font-style:normal !important;font-size:11px !important;font-weight:700 !important;color:#241a05 !important;line-height:1 !important}
+.topbar .who{grid-column:2 !important;grid-row:2 !important;min-width:0 !important;display:flex !important;align-items:center !important}
+.topbar .who .nm{font-size:18px !important;color:#f5d76e !important;font-weight:700 !important;white-space:nowrap !important}
+/* v6 名字框（2026-12-11：64 號圖直接裁出嘅絲帶，取代純金字阿傑；文字留喺 DOM，視覺隱藏）。
+   絲帶 278×71 → 90×23；左緣收喺頭像下面 8px（頭像 z-index:2 蓋住切口，絲帶 z-index:1）。 */
+.topbar .who{width:90px !important;height:23px !important;background:url(crops/nameplate-ribbon.png) left center/90px 23px no-repeat !important;margin-left:-8px !important;position:relative !important;z-index:1 !important}
+.topbar .who .nm{font-size:0 !important;line-height:0 !important;color:transparent !important}
+.topbar .avatar{z-index:2 !important}
+.topbar .pills{grid-column:2 !important;grid-row:1 !important;justify-self:start !important;display:flex !important;align-items:center !important;gap:4px !important;min-width:0 !important;margin-left:0 !important}
+.topbar .pill{display:flex !important;align-items:center !important;gap:4px !important;font-size:11px !important;color:#e8dcc0 !important;background:rgba(0,0,0,.45) !important;border:1px solid rgba(212,175,55,.5) !important;border-radius:999px !important;padding:2px 7px !important;white-space:nowrap !important;text-decoration:none !important}
+.topbar .pill b{color:#f5d76e !important}
+.topbar .sig{grid-column:5 !important;grid-row:1 !important;display:inline-flex !important;align-items:flex-end !important;gap:2px !important;height:16px !important;flex:none !important}
+.topbar .sig i{width:3px !important;display:block !important;background:#58d68d !important}
+.topbar .sig i:nth-child(1){height:5px !important}
+.topbar .sig i:nth-child(2){height:8px !important}
+.topbar .sig i:nth-child(3){height:11px !important}
+.topbar .sig i:nth-child(4){height:14px !important}
+.topbar .sig svg rect{fill:#58d68d !important}
+html[data-tester="1"] .topbar .sig{display:none !important}
+/* v6 測試模式膠囊壓縮（2026-12-11：首頁本身 inline 已經有呢套壓縮，角色／板子等 §7 頁冇，
+   99,999 膠囊會闊過 1fr 欄、齒輪壓住迴避卡掣尾；呢度將首頁同款數值搬去共用規則，
+   首頁本身更具體嘅 inline 規則贏，數值一樣所以首頁唔變）。 */
+html[data-tester="1"] .topbar .pills{gap:3px !important}
+html[data-tester="1"] .topbar .pill{padding:2px 4px !important}
+html[data-tester="1"] .topbar .pill .pic{height:14px !important}
+html[data-tester="1"] .topbar .ic img{width:20px !important;height:20px !important}
+.topdiv{position:relative !important;flex:none !important;height:2px !important;margin:0 !important;background:linear-gradient(90deg,transparent,#8a6d1f 8%,#c9a227 25%,#f5d76e 50%,#c9a227 75%,#8a6d1f 92%,transparent) !important}
+.topdiv::after{content:"" !important;position:absolute !important;right:10px !important;top:50% !important;width:6px !important;height:6px !important;margin-top:-3px !important;background:linear-gradient(160deg,#ffe9a8,#c9a227) !important;transform:rotate(45deg) !important;border:1px solid #8a6d1f !important}
+
+/* ---------- 8. 模式大廳／開房共用（2026-12-11：hall-6／hall-fun／hall-12／create-room，跟 56／57 號圖） ----------
+   頂欄單行版：頭像＋阿傑絲帶＋膠囊＋齒輪→郵件→訊號同一行（圖入面阿傑絲帶喺頭像右邊、
+   同膠囊行並排，唔係首頁 v3 嗰種獨立一行）。頭像／徽章／膠囊樣式跟 §7（圓形金環、
+   LV 菱形徽章），只係佈局改做 flex 單行；膠囊收窄（10px 字／14px 圖）先夠位。
+   測試模式：訊號格由 §7 隱藏，呢節再壓頭像／絲帶／間距，99,999 膠囊先唔會夾。 */
+.topbar.single{display:flex !important;align-items:center !important;gap:5px !important;padding:2px 10px !important;height:58px !important}
+.topbar.single .avatar{flex:none !important}
+.topbar.single .nmplate{flex:none !important;display:inline-flex !important;align-items:center !important;font-size:15px !important;font-weight:700 !important;color:#f5d76e !important;background:linear-gradient(180deg,rgba(52,28,86,.95),rgba(26,12,46,.95)) !important;border:1px solid rgba(212,175,55,.8) !important;border-radius:6px !important;padding:3px 9px !important;white-space:nowrap !important}
+.topbar.single .pills{flex:none !important;gap:3px !important}
+.topbar.single .pill{font-size:10px !important;padding:2px 5px !important}
+.topbar.single .pill .pic{width:14px !important;height:14px !important}
+.topbar.single .ic img{width:20px !important;height:20px !important}
+.topbar.single .sig{flex:none !important}
+html[data-tester="1"] .topbar.single{gap:4px !important;padding:2px 8px !important}
+html[data-tester="1"] .topbar.single .avatar{width:44px !important;height:44px !important}
+html[data-tester="1"] .topbar.single .nmplate{font-size:12px !important;padding:2px 5px !important}
+html[data-tester="1"] .topbar.single .pills{gap:2px !important}
+html[data-tester="1"] .topbar.single .pill{font-size:9px !important;padding:2px 4px !important}
+html[data-tester="1"] .topbar.single .ic img{width:18px !important;height:18px !important}
+/* 大廳頭：返回掣＋蝙蝠牌匾同一行（返回掣絕對定位喺牌匾左邊，垂直置中） */
+.hallhead{flex:none !important;padding:6px 14px 0 !important}
+.hallhead .titlebar{position:relative !important;display:flex !important;align-items:center !important;justify-content:center !important;min-height:52px !important;margin:0 !important;padding:10px 56px !important;background:url(pack/plaque-bat-gothic.png) center/100% 100% no-repeat !important}
+.hallhead .titlebar h1{font-size:21px !important;letter-spacing:3px !important;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227) !important;-webkit-background-clip:text !important;background-clip:text !important;color:transparent !important;white-space:nowrap !important}
+.hallhead .titlebar .back{position:absolute !important;left:10px !important;top:50% !important;transform:translateY(-50%) !important;flex:none !important}
+/* 介紹卡：9-slice 橫卡，左文右圖（立繪貼右貼底，頂出卡邊少少） */
+.introcard{position:relative !important;display:flex !important;flex-direction:column !important;justify-content:center !important;min-height:96px !important;flex:none !important;border:12px solid transparent !important;border-image:url(pack/frame-9slice-gothic.png) 140 fill / 12px !important;border-image-repeat:stretch !important;background:linear-gradient(180deg,rgba(42,24,69,.88),rgba(16,8,24,.94)) !important;padding:8px 92px 8px 10px !important;overflow:visible !important}
+.introcard h2{font-size:20px !important;font-weight:900 !important;letter-spacing:1px !important;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227) !important;-webkit-background-clip:text !important;background-clip:text !important;color:transparent !important;white-space:nowrap !important}
+.introcard .sub{font-size:12px !important;color:#d8c690 !important;margin-top:4px !important;line-height:1.5 !important}
+.introcard .online{font-size:12px !important;color:#f5d76e !important;margin-top:3px !important}
+.introcard img{position:absolute !important;right:0 !important;bottom:0 !important;height:102px !important;width:auto !important;object-fit:contain !important;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55)) !important;pointer-events:none !important}
+/* 分隔小標：金線＋字＋金線 */
+.seclabel{display:flex !important;align-items:center !important;gap:8px !important;flex:none !important}
+.seclabel::before,.seclabel::after{content:"" !important;flex:1 !important;height:1px !important;background:linear-gradient(90deg,transparent,rgba(212,175,55,.7)) !important}
+.seclabel::after{background:linear-gradient(90deg,rgba(212,175,55,.7),transparent) !important}
+.seclabel span{font-size:14px !important;font-weight:700 !important;color:#f5d76e !important;white-space:nowrap !important}
+/* 房間行：深色橫條＋金邊，左資訊右加入 */
+.roomrow{display:flex !important;align-items:center !important;gap:8px !important;flex:none !important;background:linear-gradient(180deg,rgba(42,24,69,.88),rgba(16,8,24,.94)) !important;border:1px solid rgba(212,175,55,.55) !important;border-radius:10px !important;padding:9px 10px !important}
+.roomrow .rinfo{flex:1 !important;min-width:0 !important;font-size:14px !important;font-weight:700 !important;color:#f3e9c8 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
+.roomrow .rinfo b{color:#f5d76e !important}
+.roomrow .join{flex:none !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;min-width:62px !important;height:30px !important;padding:0 14px !important;border:0 !important;background:url(pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent !important;color:#241a05 !important;font-weight:700 !important;font-size:14px !important;cursor:pointer !important;text-decoration:none !important;text-align:center !important;text-shadow:0 1px 0 rgba(255,240,190,.55) !important}
+.roomrow .join:active{transform:scale(.96)}
+.roomrow .join[aria-disabled="true"]{opacity:.45 !important;cursor:default !important}
+/* 底部雙掣：左金右暗 */
+.duobtn{display:flex !important;gap:10px !important;flex:none !important}
+.duobtn .goldbig{flex:1 !important;display:flex !important;align-items:center !important;justify-content:center !important;height:46px !important;border:0 !important;background:url(pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent !important;color:#241a05 !important;font-weight:700 !important;font-size:17px !important;cursor:pointer !important;text-decoration:none !important;text-shadow:0 1px 0 rgba(255,240,190,.55) !important}
+.duobtn .goldbig:active{transform:scale(.98)}
+.duobtn .darkbig{flex:1 !important;display:flex !important;align-items:center !important;justify-content:center !important;height:46px !important;border:1px solid rgba(212,175,55,.6) !important;border-radius:10px !important;background:linear-gradient(180deg,rgba(30,18,54,.92),rgba(14,8,26,.94)) !important;color:#f3e9c8 !important;font-weight:700 !important;font-size:17px !important;cursor:pointer !important;text-decoration:none !important}
+.duobtn .darkbig:active{transform:scale(.98)}
+/* 開房緊湊行：標籤左、控制右，同一行 */
+.crow{display:flex;align-items:center !important;gap:10px !important;flex:none !important;background:linear-gradient(180deg,rgba(42,24,69,.88),rgba(16,8,24,.94)) !important;border:1px solid rgba(212,175,55,.55) !important;border-radius:10px !important;padding:10px 12px !important}
+.crow .clab{flex:none !important;font-size:15px !important;font-weight:700 !important;color:#f5d76e !important;white-space:nowrap !important}
+.crow .cctl{flex:1 !important;min-width:0 !important;display:flex !important;align-items:center !important;justify-content:flex-end !important;gap:8px !important}
+.crow .cval{font-size:15px !important;color:#f3e9c8 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}

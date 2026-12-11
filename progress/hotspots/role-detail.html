@@ -25,11 +25,11 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .ic{text-decoration:none;display:flex;align-items:center}
 .ic img{width:22px;height:22px;display:block}
   .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
-  .bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
+  .bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
   .bottomnav .navrow{display:flex}
-  .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:#b99c5e;text-decoration:none;font-size:17px;line-height:1.2}
+  .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
   .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
-  .bottomnav .navrow a img{height:44px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+  .bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
   .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
   .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
 a{color:#f5d76e;text-decoration:none}
@@ -67,7 +67,8 @@ h1{font-size:26px;color:#f5d76e;margin-top:12px}
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="who"><span class="nm">阿傑</span><span class="lv">LV.1</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"><span class="lv"><i>1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topdiv"></div>
 <div class="titlebar"><a class="back" href="roles.html">‹ 返回圖鑑</a></div>
 <div id="scroll">
 <div class="cardart">
@@ -84,169 +85,169 @@ h1{font-size:26px;color:#f5d76e;margin-top:12px}
   </nav>
 </div>
 <script>
-/* 狼人卡文字 — 照設計圖 24-role-detail-werewolf.jpg 原文 */
-const WEREWOLF_HTML =
-"<h2>目標</h2>" +
-"<p>屠城：所有好人陣營出局即勝。<br>屠邊：屠神或屠民其中一邊即可（視板子設定）。</p>" +
-"<h2>能力</h2>" +
-"<p>每晚同狼隊一齊睜眼，商量刀死一名玩家。<br>白天可以選擇自爆，即時結束白天並進入夜晚。<br><span class=\"warn\">同一白天兩隻狼自爆會吞警徽，警徽唔可以再轉移。</span></p>" +
-"<p class=\"warn\" style=\"margin-top:8px\">即係話：雙爆會吞警徽，警徽唔可以再轉移。</p>";
-/* 149 角色完整對照（2026-12-11 由 complete/assets/roles.json＋roles.html 陣營生成；
+/* 角色卡而家只顯示「介紹」（Leung 2026-12-11：不要能力，目標）。
+   舊狼人目標+能力文（設計圖 24 原文，含雙爆吞警徽）已移除；雙爆吞警徽規則留喺 rules.html。 */
+/* 150 角色完整對照（2026-12-11 由 complete/assets/roles.json＋roles.html 陣營生成；
+   No.150 黑市商人由 Leung 2026-12-11 角色表新加（舊表 149 隻）；陣營係神職陣營（Leung 傳嚟嘅卡圖上面絲帶寫明，唔係按其他商人類推嘅第三方）；
+   卡圖用本地 assets/roles/150_黑市商人.jpg（Leung 2026-12-11 傳嚟嘅原圖 341×512；遙距 repo 未有 150_黑市商人.webp，用 local 欄位優先）。
+   每個角色加咗 desc（介紹）：12 隻用 Leung 原文（No.8 只留首句），其餘按《功能》寫 1–2 句風味描述，唔寫技能機制、唔寫勝利條件；
+   No.57 綫人／No.131 九尾狐介紹欄：Leung 2026-12-11 23:53 補《功能》原文，23:55 指示「呢個取代介紹嗰度」，已改做直接顯示《功能》原文；陣營按卡圖絲帶修正（綫人=平民陣營，九尾狐=神職陣營）。
    檔名用部署實名：守衛=守衞 No.6，白癡=白痴 No.9，丘比特=邱比特 No.31，烏鴉=鳥鴉 No.51。
    ?role= 傳嚟嘅可以係顯示名或檔名，resolveRole 會統一對返顯示名，再用檔名砌圖 URL。
    之前 bug：fetch 到部署索引之後將 "001_狼人" 當檔名再加 "001_" 前綴，變成
    "001_001_狼人.webp" 404，133 個非後備角色永遠顯示「角色卡圖片待同步」。
-   而家唔再 fetch 索引，直接用呢個內嵌對照砌 URL，全部 149 張即時載入。 */
+   而家唔再 fetch 索引，直接用呢個內嵌對照砌 URL，全部 150 張即時載入（No.150 用本地卡圖）。 */
 const ROLE_MAP = {
-"狼人":{no:1,file:"狼人",faction:"狼人陣營"},
-"平民":{no:2,file:"平民",faction:"平民陣營"},
-"預言家":{no:3,file:"預言家",faction:"神職陣營"},
-"女巫":{no:4,file:"女巫",faction:"神職陣營"},
-"獵人":{no:5,file:"獵人",faction:"神職陣營"},
-"守衛":{no:6,file:"守衞",faction:"神職陣營"},
-"狼王":{no:7,file:"狼王",faction:"狼人陣營"},
-"騎士":{no:8,file:"騎士",faction:"神職陣營"},
-"白癡":{no:9,file:"白痴",faction:"神職陣營"},
-"魔術師":{no:10,file:"魔術師",faction:"神職陣營"},
-"惡靈騎士":{no:11,file:"惡靈騎士",faction:"中立陣營"},
-"獵魔人":{no:12,file:"獵魔人",faction:"神職陣營"},
-"通靈師":{no:13,file:"通靈師",faction:"神職陣營"},
-"狼美人":{no:14,file:"狼美人",faction:"狼人陣營"},
-"血月使徒":{no:15,file:"血月使徒",faction:"狼人陣營"},
-"雪狼":{no:16,file:"雪狼",faction:"狼人陣營"},
-"機械狼":{no:17,file:"機械狼",faction:"狼人陣營"},
-"白狼王":{no:18,file:"白狼王",faction:"狼人陣營"},
-"夢魘":{no:19,file:"夢魘",faction:"狼人陣營"},
-"石像鬼":{no:20,file:"石像鬼",faction:"狼人陣營"},
-"守墓人":{no:21,file:"守墓人",faction:"神職陣營"},
-"攝夢人":{no:22,file:"攝夢人",faction:"神職陣營"},
-"九天聖人":{no:23,file:"九天聖人",faction:"神職陣營"},
-"帝尊魔皇":{no:24,file:"帝尊魔皇",faction:"狼人陣營"},
-"狼兄":{no:25,file:"狼兄",faction:"狼人陣營"},
-"狼弟":{no:26,file:"狼弟",faction:"狼人陣營"},
-"混沌之魔":{no:27,file:"混沌之魔",faction:"狼人陣營"},
-"靈鹿":{no:28,file:"靈鹿",faction:"神職陣營"},
-"審判官":{no:29,file:"審判官",faction:"神職陣營"},
-"盜賊":{no:30,file:"盜賊",faction:"中立陣營"},
-"丘比特":{no:31,file:"邱比特",faction:"中立陣營"},
-"熊":{no:32,file:"熊",faction:"神職陣營"},
-"占卜師":{no:33,file:"占卜師",faction:"神職陣營"},
-"大灰狼":{no:34,file:"大灰狼",faction:"狼人陣營"},
-"小紅帽":{no:35,file:"小紅帽",faction:"神職陣營"},
-"狼外婆":{no:36,file:"狼外婆",faction:"狼人陣營"},
-"孫悟空":{no:37,file:"孫悟空",faction:"神職陣營"},
-"白骨精":{no:38,file:"白骨精",faction:"狼人陣營"},
-"隱狼":{no:39,file:"隱狼",faction:"狼人陣營"},
-"影子":{no:40,file:"影子",faction:"第三方陣營"},
-"復仇者":{no:41,file:"復仇者",faction:"第三方陣營"},
-"鬼魅新娘":{no:42,file:"鬼魅新娘",faction:"第三方陣營"},
-"邪惡商人":{no:43,file:"邪惡商人",faction:"狼人陣營"},
-"黑蝙蝠":{no:44,file:"黑蝙蝠",faction:"狼人陣營"},
-"南瓜鬼":{no:45,file:"南瓜鬼",faction:"狼人陣營"},
-"超級守墓人":{no:46,file:"超級守墓人",faction:"神職陣營"},
-"奇蹟商人":{no:47,file:"奇蹟商人",faction:"第三方陣營"},
-"超級黑商":{no:48,file:"超級黑商",faction:"第三方陣營"},
-"聖誕老人":{no:49,file:"聖誕老人",faction:"神職陣營"},
-"聖誕惡靈":{no:50,file:"聖誕惡靈",faction:"狼人陣營"},
-"烏鴉":{no:51,file:"鳥鴉",faction:"中立陣營"},
-"美羊羊":{no:52,file:"美羊羊",faction:"神職陣營"},
-"紅太狼":{no:53,file:"紅太狼",faction:"狼人陣營"},
-"狼術師":{no:54,file:"狼術師",faction:"狼人陣營"},
-"臥底":{no:55,file:"臥底",faction:"狼人陣營"},
-"幕後黑手":{no:56,file:"幕後黑手",faction:"狼人陣營"},
-"綫人":{no:57,file:"綫人",faction:"中立陣營"},
-"假面":{no:58,file:"假面",faction:"狼人陣營"},
-"舞者":{no:59,file:"舞者",faction:"神職陣營"},
-"弧仙":{no:60,file:"弧仙",faction:"神職陣營"},
-"陰陽使者":{no:61,file:"陰陽使者",faction:"中立陣營"},
-"紅娘":{no:62,file:"紅娘",faction:"中立陣營"},
-"黑寡婦":{no:63,file:"黑寡婦",faction:"狼人陣營"},
-"雙生狼":{no:64,file:"雙生狼",faction:"狼人陣營"},
-"雙生兒":{no:65,file:"雙生兒",faction:"神職陣營"},
-"種狼":{no:66,file:"種狼",faction:"狼人陣營"},
-"炸彈人":{no:67,file:"炸彈人",faction:"中立陣營"},
-"金剛狼":{no:68,file:"金剛狼",faction:"狼人陣營"},
-"吹燈鬼":{no:69,file:"吹燈鬼",faction:"狼人陣營"},
-"點燈人":{no:70,file:"點燈人",faction:"神職陣營"},
-"聖女":{no:71,file:"聖女",faction:"神職陣營"},
-"魔女":{no:72,file:"魔女",faction:"狼人陣營"},
-"黑夜使者":{no:73,file:"黑夜使者",faction:"狼人陣營"},
-"白夜使者":{no:74,file:"白夜使者",faction:"神職陣營"},
-"國王":{no:75,file:"國王",faction:"神職陣營"},
-"刺客":{no:76,file:"刺客",faction:"狼人陣營"},
-"愛麗絲":{no:77,file:"愛麗絲",faction:"神職陣營"},
-"紅心女王":{no:78,file:"紅心女王",faction:"狼人陣營"},
-"災厄使徒":{no:79,file:"災厄使徒",faction:"狼人陣營"},
-"奇蹟使徒":{no:80,file:"奇蹟使徒",faction:"神職陣營"},
-"灰姑娘":{no:81,file:"灰姑娘",faction:"神職陣營"},
-"狼繼母":{no:82,file:"狼繼母",faction:"狼人陣營"},
-"詭術師":{no:83,file:"詭術師",faction:"狼人陣營"},
-"賭鬼":{no:84,file:"賭鬼",faction:"第三方陣營"},
-"蠱惑師":{no:85,file:"蠱惑師",faction:"中立陣營"},
-"神父":{no:86,file:"神父",faction:"神職陣營"},
-"夜魘":{no:87,file:"夜魘",faction:"狼人陣營"},
-"吸血鬼":{no:88,file:"吸血鬼",faction:"狼人陣營"},
-"屍王":{no:89,file:"屍王",faction:"狼人陣營"},
-"博士":{no:90,file:"博士",faction:"神職陣營"},
-"禁言長老":{no:91,file:"禁言長老",faction:"神職陣營"},
-"潛行者":{no:92,file:"潛行者",faction:"狼人陣營"},
-"混子":{no:93,file:"混子",faction:"中立陣營"},
-"黑無常":{no:94,file:"黑無常",faction:"狼人陣營"},
-"白無常":{no:95,file:"白無常",faction:"神職陣營"},
-"野孩子":{no:96,file:"野孩子",faction:"中立陣營"},
-"大盜":{no:97,file:"大盜",faction:"中立陣營"},
-"小盜":{no:98,file:"小盜",faction:"中立陣營"},
-"狼父":{no:99,file:"狼父",faction:"狼人陣營"},
-"狼女":{no:100,file:"狼女",faction:"狼人陣營"},
-"聖徒":{no:101,file:"聖徒",faction:"神職陣營"},
-"聖僧":{no:102,file:"聖僧",faction:"神職陣營"},
-"桃樂斯":{no:103,file:"桃樂斯",faction:"神職陣營"},
-"壞女巫":{no:104,file:"壞女巫",faction:"狼人陣營"},
-"白牌":{no:105,file:"白牌",faction:"平民陣營"},
-"殭屍":{no:106,file:"殭屍",faction:"第三方陣營"},
-"諸葛狼":{no:107,file:"諸葛狼",faction:"狼人陣營"},
-"趙子狼":{no:108,file:"趙子狼",faction:"狼人陣營"},
-"守將":{no:109,file:"守將",faction:"神職陣營"},
-"王子":{no:110,file:"王子",faction:"神職陣營"},
-"狼妃":{no:111,file:"狼妃",faction:"狼人陣營"},
-"大機":{no:112,file:"大機",faction:"狼人陣營"},
-"小機":{no:113,file:"小機",faction:"狼人陣營"},
-"覺醒機械狼":{no:114,file:"覺醒機械狼",faction:"狼人陣營"},
-"幻影侍衞":{no:115,file:"幻影侍衞",faction:"神職陣營"},
-"緋紅狼王":{no:116,file:"緋紅狼王",faction:"狼人陣營"},
-"蜜蜂":{no:117,file:"蜜蜂",faction:"中立陣營"},
-"超級狼王":{no:118,file:"超級狼王",faction:"狼人陣營"},
-"超級預言家":{no:119,file:"超級預言家",faction:"神職陣營"},
-"超級女巫":{no:120,file:"超級女巫",faction:"神職陣營"},
-"超級守衛":{no:121,file:"超級守衛",faction:"神職陣營"},
-"超級獵人":{no:122,file:"超級獵人",faction:"神職陣營"},
-"超級騎士":{no:123,file:"超級騎士",faction:"神職陣營"},
-"超級白狼王":{no:124,file:"超級白狼王",faction:"狼人陣營"},
-"超級狼美人":{no:125,file:"超級狼美人",faction:"狼人陣營"},
-"超級混子":{no:126,file:"超級混子",faction:"中立陣營"},
-"超級白癡":{no:127,file:"超級白癡",faction:"神職陣營"},
-"超級攝夢人":{no:128,file:"超級攝夢人",faction:"神職陣營"},
-"超級石像鬼":{no:129,file:"超級石像鬼",faction:"中立陣營"},
-"魅影":{no:130,file:"魅影",faction:"狼人陣營"},
-"九尾狐":{no:131,file:"九尾狐",faction:"第三方陣營"},
-"秦始皇":{no:132,file:"秦始皇",faction:"狼人陣營"},
-"項少龍":{no:133,file:"項少龍",faction:"神職陣營"},
-"獅子":{no:134,file:"獅子",faction:"神職陣營"},
-"熊貓":{no:135,file:"熊貓",faction:"神職陣營"},
-"白女巫":{no:136,file:"白女巫",faction:"狼人陣營"},
-"魔法學徒":{no:137,file:"魔法學徒",faction:"神職陣營"},
-"魔法偵探":{no:138,file:"魔法偵探",faction:"神職陣營"},
-"老鷹":{no:139,file:"老鷹",faction:"神職陣營"},
-"白鴿":{no:140,file:"白鴿",faction:"神職陣營"},
-"白貓":{no:141,file:"白貓",faction:"神職陣營"},
-"河豚":{no:142,file:"河豚",faction:"中立陣營"},
-"白雪公主":{no:143,file:"白雪公主",faction:"神職陣營"},
-"皇后":{no:144,file:"皇后",faction:"中立陣營"},
-"狼女孩":{no:145,file:"狼女孩",faction:"狼人陣營"},
-"毒師":{no:146,file:"毒師",faction:"第三方陣營"},
-"覓心少女":{no:147,file:"覓心少女",faction:"神職陣營"},
-"瘋狂黑商":{no:148,file:"瘋狂黑商",faction:"第三方陣營"},
-"典獄長":{no:149,file:"典獄長",faction:"神職陣營"}
+"狼人":{no:1,file:"狼人",faction:"狼人陣營",desc:"夜晚嘅主宰者，平日混喺人群入面扮好人，一到天黑就露出真面目。成個狼隊嘅勝負，就靠佢哋夜晚嘅默契同白天嘅演技。"},
+"平民":{no:2,file:"平民",faction:"平民陣營",desc:"唔好睇佢平平無奇，實際上屬於好人陣營重要角色之一，雖然沒有視角，但可以靠分析同表水，幫助其他神職及好人辨別其他玩家似狼發言。"},
+"預言家":{no:3,file:"預言家",faction:"神職陣營",desc:"預言家是狼人殺遊戲的領袖，大多數情況下預言家會上警爭取警徽，同時為防止單邊預狼人也會悍跳預言家騙取好人。"},
+"女巫":{no:4,file:"女巫",faction:"神職陣營",desc:"女巫是強神之一，擁有銀水(昨晚被狼刀的玩家資訊)，在狼槍板子毒中狼王能為好人追輪次，也可以在外置位選毒。"},
+"獵人":{no:5,file:"獵人",faction:"神職陣營",desc:"獵人為可以自證身分的神職角色，獵人發動技能時不能翻牌，因此身分較低。"},
+"守衛":{no:6,file:"守衞",faction:"神職陣營",desc:"如果同守同救(女巫的救藥)同一位玩家，會形成奶穿(該名玩家死亡)。守衛在首夜採取的主流策略是空守，希望女巫開啟救藥形成第一晚的平安夜，除非自己有把握守中女巫，防止天刀女巫，不然第一晚不要隨便守玩家。"},
+"狼王":{no:7,file:"狼王",faction:"狼人陣營",desc:"技能俗稱狼槍，開槍條件和獵人相同，自刀都可以發動技能，放逐也可以，如果被毒，自爆，殉情，騎士決鬥等都不可以發動技能。"},
+"騎士":{no:8,file:"騎士",faction:"神職陣營",desc:"騎士角色技能比較帶有爭議。"},
+"白癡":{no:9,file:"白痴",faction:"神職陣營",desc:"白痴這張牌屬於弱神牌，雖然他能自證身份，但是抗推出局身份暴露也是對好人及其不利的。"},
+"魔術師":{no:10,file:"魔術師",faction:"神職陣營",desc:"作為神牌魔術師將在夜間先手行動，即如果交換3、5身份預言家驗3號就是驗5號，狼人刀5號就是刀3號，女巫看見當晚被刀者還是5號。同理可推，該技能對任何角色有效。"},
+"惡靈騎士":{no:11,file:"惡靈騎士",faction:"中立陣營",desc:"惡靈騎士只能在日間被放逐投票時出局或被獵人日槍帶走，夜槍不能帶走惡靈騎士，因為惡靈騎士永遠不會死於夜裏。"},
+"獵魔人":{no:12,file:"獵魔人",faction:"神職陣營",desc:"一個獨來獨往嘅獵手，憑直覺鎖定目標，唔怕押錯注。佢嘅存在令狼隊每晚都要提心吊膽。"},
+"通靈師":{no:13,file:"通靈師",faction:"神職陣營",desc:"可以睇穿假面嘅通靈者，場上邊個講真話、邊個扮嘢，佢心入面有數。係好人陣營入面最難呃得過嘅一雙眼。"},
+"狼美人":{no:14,file:"狼美人",faction:"狼人陣營",desc:"狼隊入面最識玩弄人心嘅一張牌，美貌同魅力就係佢嘅武器。就算佢出咗局，都唔會一個人走。"},
+"血月使徒":{no:15,file:"血月使徒",faction:"狼人陣營",desc:"一個為咗狼隊可以犧牲自己嘅狂信徒，佢出現嗰陣，成個夜晚都會變色。佢係狼隊最後嘅底牌，唔到最後一刻都唔會亮出嚟。"},
+"雪狼":{no:16,file:"雪狼",faction:"狼人陣營",desc:"在被預言家查金水後，全場身份最高，可以帶節奏。"},
+"機械狼":{no:17,file:"機械狼",faction:"狼人陣營",desc:"一隻識得模仿其他人嘅狼，學邊個就似邊個，連自己人都未必認得出佢。佢係狼隊嘅變數，愈後期愈危險。"},
+"白狼王":{no:18,file:"白狼王",faction:"狼人陣營",desc:"若發動技能則會公開自己的身份牌，這種情況下沒有遺言，被白狼王帶走的目標玩家也沒有遺言。"},
+"夢魘":{no:19,file:"夢魘",faction:"狼人陣營",desc:"專門喺夢入面搞事嘅惡夢化身，俾佢盯上嘅人，嗰晚注定瞓唔好。狼隊最鍾意嘅開路先鋒，神職最憎見到嘅名。"},
+"石像鬼":{no:20,file:"石像鬼",faction:"狼人陣營",desc:"一個獨行嘅暗樁，表面上同狼隊無關，實際上心入面有本帳。佢等嘅只係一個時機，等到嗰陣就會接手成個夜晚。"},
+"守墓人":{no:21,file:"守墓人",faction:"神職陣營",desc:"靜靜企喺墓園邊睇住一切嘅人，邊個走得冤枉、邊個死得其所，佢最清楚。佢嘅說話唔多，但每一句都係線索。"},
+"攝夢人":{no:22,file:"攝夢人",faction:"神職陣營",desc:"可以將人帶入夢鄉嘅守夢者，夢入面係最安全嘅地方。佢守護邊個，邊個就安全；佢一倒低，夢就會一齊碎。"},
+"九天聖人":{no:23,file:"九天聖人",faction:"神職陣營",desc:"高高在上嘅聖者，身上帶住兩種截然不同嘅庇護。邊個值得守、邊個要擋，佢嘅選擇往往決定成晚嘅走向。"},
+"帝尊魔皇":{no:24,file:"帝尊魔皇",faction:"狼人陣營",desc:"唔入狼隊、但係又同狼隊藕斷絲連嘅魔皇，暗地裏知道狼隊嘅底細。佢企邊邊，邊邊就有優勢，係全場最難捉摸嘅存在。"},
+"狼兄":{no:25,file:"狼兄",faction:"狼人陣營",desc:"狼弟嘅守護者，兩兄弟之間有一條無形嘅線。佢喺場上嘅一日，狼弟就安全一日；佢一走，成件事就會變晒。"},
+"狼弟":{no:26,file:"狼弟",faction:"狼人陣營",desc:"一個未瞓醒嘅小狼，開頭仲係一張白紙，乜嘢都唔知。等佢醒嗰一日，全場先會發現佢原來係狼。"},
+"混沌之魔":{no:27,file:"混沌之魔",faction:"狼人陣營",desc:"專門製造混亂嘅魔物，佢一出手，邊個死、邊個活就再都分唔清。佢最鍾意嘅就係睇住全場喺迷霧入面互相猜疑。"},
+"靈鹿":{no:28,file:"靈鹿",faction:"神職陣營",desc:"森林入面最溫柔嘅守護者，可以為全場帶嚟一晚安寧。佢嘅心比鹿皮更硬，唔怕為咗守護而受傷。"},
+"審判官":{no:29,file:"審判官",faction:"神職陣營",desc:"一個唔講廢話嘅裁決者，認為邊個有罪，就直接拉佢上審判席。佢嘅會議室入面無得拗，只有生同死。"},
+"盜賊":{no:30,file:"盜賊",faction:"中立陣營",desc:"一個專門偷身份嘅大盜，可以喺命運派俾佢嘅牌入面揀一張做自己。佢揀嘅唔係一張牌，係成局遊戲嘅命運。"},
+"丘比特":{no:31,file:"邱比特",faction:"中立陣營",desc:"愛神手上嘅金箭唔係用嚟殺人，係用嚟將兩個人嘅命運綁埋一齊。邊個同邊個一齊，成局遊戲嘅走向就由佢話事。"},
+"熊":{no:32,file:"熊",faction:"神職陣營",desc:"一隻好安靜嘅熊，唔講嘢，唔表態，但係佢身邊有冇狼，佢嘅反應會話你知。信熊嘅人，從來都唔會行錯路。"},
+"占卜師":{no:33,file:"占卜師",faction:"神職陣營",desc:"一個可以預知狼人行蹤嘅占卜者，佢嘅標記就係狼隊今晚嘅活動範圍。狼隊最憎就係俾人睇穿行蹤，而佢就係嗰個睇穿嘅人。"},
+"大灰狼":{no:34,file:"大灰狼",faction:"狼人陣營",desc:"一隻唔跟大隊、自己單獨行動嘅大灰狼，佢有自己嘅目標同自己嘅節奏。狼隊唔知佢今晚想點，好人都唔知。"},
+"小紅帽":{no:35,file:"小紅帽",faction:"神職陣營",desc:"一個睇落弱不禁風嘅小女孩，但係佢早有準備，邊個想郁佢，都要付出代價。佢嘅籃入面裝嘅唔係食物，係一條後路。"},
+"狼外婆":{no:36,file:"狼外婆",faction:"狼人陣營",desc:"一個扮慈祥嘅外婆，笑騎騎咁坐喺度，冇人估到佢係狼。佢最叻就係匿埋，等人哋自己露出馬腳。"},
+"孫悟空":{no:37,file:"孫悟空",faction:"神職陣營",desc:"一個神通廣大嘅猴王，一個筋斗就可以將人帶去安全嘅地方。佢保護邊個，邊個就係嗰晚最安全嘅人。"},
+"白骨精":{no:38,file:"白骨精",faction:"狼人陣營",desc:"一副白骨修煉成精，最擅長就係將人哋嘅招數轉移到第二個人身上。神職對住佢，成日都唔知自己究竟打中咗邊個。"},
+"隱狼":{no:39,file:"隱狼",faction:"狼人陣營",desc:"狼隊入面嘅隱形人，連自己嘅隊友都唔知佢係邊個。佢可以安安穩穩咁扮好人，直至最後一刻先至現身。"},
+"影子":{no:40,file:"影子",faction:"第三方陣營",desc:"一個無自己身份嘅影子，要跟住一個主人先有意義。主人係邊個，佢就係邊個；主人行到邊，佢就跟到邊。"},
+"復仇者":{no:41,file:"復仇者",faction:"第三方陣營",desc:"一個為復仇而生嘅人，佢嘅立場取決於影子嘅主人。佢可以係好人最堅實嘅盟友，亦可以係狼隊最意想不到嘅敵人。"},
+"鬼魅新娘":{no:42,file:"鬼魅新娘",faction:"第三方陣營",desc:"一個穿住嫁衣嘅幽魂，喺度搵緊佢嘅新郎。搵到之後，佢哋就係一對與世隔絕嘅伴侶，唔再屬於任何一邊。"},
+"邪惡商人":{no:43,file:"邪惡商人",faction:"狼人陣營",desc:"一個同狼隊做生意嘅黑市商人，專門將危險嘅貨物交到狼人手上。佢唔直接殺人，但係佢賣出去嘅每一件貨都可以殺人。"},
+"黑蝙蝠":{no:44,file:"黑蝙蝠",faction:"狼人陣營",desc:"一隻匿喺黑暗入面嘅蝙蝠，專門庇護狼隊嘅同伴。邊個想郁佢保護嘅人，就要準備好付出代價。"},
+"南瓜鬼":{no:45,file:"南瓜鬼",faction:"狼人陣營",desc:"一個頂住南瓜頭嘅小鬼，笑得古怪，行蹤成謎。佢嘅真面目成日變嚟變去，邊個都估唔到佢下一刻會係邊個。"},
+"超級守墓人":{no:46,file:"超級守墓人",faction:"神職陣營",desc:"守墓人嘅升級版，真相唔會因為佢出局而消失。佢會將自己知道嘅嘢，交到下一個值得信任嘅人手上。"},
+"奇蹟商人":{no:47,file:"奇蹟商人",faction:"第三方陣營",desc:"一個周圍派禮物嘅神秘商人，佢送出去嘅唔係普通禮物，而係其他人嘅能力。收禮物嘅人開心，送禮物嘅人就要賭命。"},
+"超級黑商":{no:48,file:"超級黑商",faction:"第三方陣營",desc:"一個喺黑市入面呼風喚雨嘅大莊家，開局就將大禮派到周圍都係，成局嘅命運由佢第一晚嘅選擇話事。佢可以係神，亦可以係狼，連佢自己都唔知住。"},
+"聖誕老人":{no:49,file:"聖誕老人",faction:"神職陣營",desc:"一個笑騎騎派禮物嘅老人家，不過佢派嘅唔係玩具，係人哋手上嘅本事。聖誕夜收到咩，全憑運氣。"},
+"聖誕惡靈":{no:50,file:"聖誕惡靈",faction:"狼人陣營",desc:"聖誕老人嘅影子，專門喺聖誕夜搞破壞。佢派出去嘅黑布袋係成場最唔受歡迎嘅禮物，收到嘅人嗰晚就乜都唔使諗。"},
+"烏鴉":{no:51,file:"鳥鴉",faction:"中立陣營",desc:"一隻成日喺人頭頂盤旋嘅烏鴉，俾佢盯上嘅人，成日都覺得唔對路。佢唔殺人，但係佢嘅詛咒可以令一個人喺投票入面寸步難行。"},
+"美羊羊":{no:52,file:"美羊羊",faction:"神職陣營",desc:"羊村入面最靚嘅一隻羊，全村人都識佢。佢溫柔又重情義，為咗保護身邊嘅人，佢可以連命都唔要。"},
+"紅太狼":{no:53,file:"紅太狼",faction:"狼人陣營",desc:"一隻妒忌心極重嘅母狼，見唔到美羊羊好過佢。佢等咗好耐，先至等到一個可以報仇嘅機會，成敗就睇嗰一下。"},
+"狼術師":{no:54,file:"狼術師",faction:"狼人陣營",desc:"魔術師嘅狼隊版本，同樣鍾意調亂人哋嘅位置。佢調嘅唔係號碼牌咁簡單，係成局嘅命運。"},
+"臥底":{no:55,file:"臥底",faction:"狼人陣營",desc:"一個打入狼隊內部嘅臥底，連預言家都覺得佢係狼。佢嘅真正身份只有佢自己知，連狼隊都係佢嘅掩護。"},
+"幕後黑手":{no:56,file:"幕後黑手",faction:"狼人陣營",desc:"一個從來唔露面嘅黑手，匿喺幕後睇住狼隊行動。佢唔急，佢等緊一個可以一擊即中嘅機會。"},
+"綫人":{no:57,file:"綫人",faction:"平民陣營",desc:"知道臥底身份，並且在第二晚開始，每晚從臥底哪裏得知一個狼人號碼。"},
+"假面":{no:58,file:"假面",faction:"狼人陣營",desc:"一個戴住面具嘅舞者，冇人知佢面具下面係邊個。佢可以令舞池入面嘅人改變立場，真真假假，邊個分得清。"},
+"舞者":{no:59,file:"舞者",faction:"神職陣營",desc:"一個鍾意拉人跳舞嘅舞者，佢嘅舞池入面無分好人定狼人，只有同陣營同唔同陣營。跳錯舞嘅人，就要付出代價。"},
+"弧仙":{no:60,file:"弧仙",faction:"神職陣營",desc:"一個喺月光下面行走嘅仙，佢標記邊個，邊個就要小心。佢奪走嘅唔止係一條命，仲有嗰個人嘅聲音同能力。"},
+"陰陽使者":{no:61,file:"陰陽使者",faction:"中立陣營",desc:"一個行走喺陰陽之間嘅使者，可以將已經離開嘅人帶返嚟。不過返嚟嘅人，已經唔係以前嗰個人。"},
+"紅娘":{no:62,file:"紅娘",faction:"中立陣營",desc:"一個專門幫人牽紅線嘅媒人，佢牽嘅線可以成就一對璧人，亦可以拆散成個局面。佢嘅紅線好珍貴，唔可以亂牽。"},
+"黑寡婦":{no:63,file:"黑寡婦",faction:"狼人陣營",desc:"一隻劇毒嘅黑寡婦蜘蛛，靜靜咁織緊佢嘅網。佢唔急住殺人，佢等緊獵物自己行入網中央。"},
+"雙生狼":{no:64,file:"雙生狼",faction:"狼人陣營",desc:"一對雙生狼，兩個心連住同一個命運。佢哋要搵一個伴侶，將佢拉入狼群；佢哋嘅羈絆深到一個出事，另一個都唔會獨活。"},
+"雙生兒":{no:65,file:"雙生兒",faction:"神職陣營",desc:"一對心靈相通嘅雙生兒，一個出事，另一個都唔會留低。佢哋係好人陣營入面最脆弱、亦最令人心痛嘅一對。"},
+"種狼":{no:66,file:"種狼",faction:"狼人陣營",desc:"一隻可以將人變成同類嘅狼，佢嘅感染力比刀更可怕。俾佢盯上嘅人，轉頭就可能已經企喺對面。"},
+"炸彈人":{no:67,file:"炸彈人",faction:"中立陣營",desc:"一個行走嘅炸彈，邊個投票俾佢，邊個就要同佢一齊上路。佢唔怕俾人投出局，佢怕嘅係冇人理佢。"},
+"金剛狼":{no:68,file:"金剛狼",faction:"狼人陣營",desc:"一隻以鋼鐵之軀聞名嘅狼，喺狼隊入面係最硬淨嘅存在。佢唔需要匿埋，因為佢根本唔驚俾人針對。"},
+"吹燈鬼":{no:69,file:"吹燈鬼",faction:"狼人陣營",desc:"一個專門吹熄人哋盞燈嘅小鬼，俾佢吹中嘅人，嗰晚就咩都做唔到。佢最鍾意就係睇住人哋喺黑暗入面手足無措。"},
+"點燈人":{no:70,file:"點燈人",faction:"神職陣營",desc:"一個提住燈籠四圍行嘅點燈人，佢嘅燈可以令一個人嘅能力更上一層樓。佢點邊個，邊個就係嗰晚嘅主角。"},
+"聖女":{no:71,file:"聖女",faction:"神職陣營",desc:"一個聖潔嘅守護者，可以將人帶入聖殿接受淨化或者庇護。佢嘅聖殿可以救人，亦可以令狼人放下屠刀。"},
+"魔女":{no:72,file:"魔女",faction:"狼人陣營",desc:"一個匿喺狼隊背後嘅魔女，表面上唔屬於任何一邊，實際上心入面有一間屬於自己嘅小屋。邊個入去，邊個嘅命運就會被改寫。"},
+"黑夜使者":{no:73,file:"黑夜使者",faction:"狼人陣營",desc:"黑夜嘅守護者，專門喺狼人背後撐腰。佢保護邊隻狼，邊隻狼嗰晚就有恃無恐，邊個敢郁佢，邊個就要自己小心。"},
+"白夜使者":{no:74,file:"白夜使者",faction:"神職陣營",desc:"一個可以令時光倒流嘅使者，當局面去到無法挽回嗰陣，佢可以將一切撥返去前一晚。用唔用、用幾時，係成局最難嘅決定。"},
+"國王":{no:75,file:"國王",faction:"神職陣營",desc:"一個高高在上嘅國王，佢嘅投票從來都唔係一個人嘅事。佢一開口，成班平民嘅票都會跟住佢走。"},
+"刺客":{no:76,file:"刺客",faction:"狼人陣營",desc:"一個匿喺暗處嘅刺客，專門等國王落單。佢嘅目標只有一個，其他人喺佢眼入面根本唔存在。"},
+"愛麗絲":{no:77,file:"愛麗絲",faction:"神職陣營",desc:"一個跌入奇幻世界嘅小女孩，手上揸住幾張唔同花色嘅牌。紅心代表羈絆，黑桃代表守護，邊張牌落喺邊個人手上，成局就唔同晒。"},
+"紅心女王":{no:78,file:"紅心女王",faction:"狼人陣營",desc:"一個統治住紅心王國嘅女王，佢手上嘅牌同愛麗絲一樣，都係命運嘅一部分。佢唔急住出手，因為好戲永遠喺後頭。"},
+"災厄使徒":{no:79,file:"災厄使徒",faction:"狼人陣營",desc:"一個喺災難之後先至現身嘅使徒，專門接手死者留低嘅嘢。場上死嘅人愈多，佢就愈似一個無所不能嘅人。"},
+"奇蹟使徒":{no:80,file:"奇蹟使徒",faction:"神職陣營",desc:"一個相信奇蹟嘅使徒，同樣可以接手死者留低嘅能力。不過佢嘅機會好有限，揀錯咗就冇得返轉頭。"},
+"灰姑娘":{no:81,file:"灰姑娘",faction:"神職陣營",desc:"一個著住玻璃鞋嘅灰姑娘，表面上弱不禁風，實際上心入面有幾個願望可以揀。佢揀邊個，邊個嘅命運就唔同晒。"},
+"狼繼母":{no:82,file:"狼繼母",faction:"狼人陣營",desc:"灰姑娘嗰個惡毒繼母，同樣有自己嘅打算。佢同灰姑娘之間有一場無聲嘅較量，邊個行錯一步，邊個就要付出代價。"},
+"詭術師":{no:83,file:"詭術師",faction:"狼人陣營",desc:"一個鍾意玩弄位置嘅詭術師，佢調亂嘅唔係座位咁簡單，係成局嘅命運。白天投票嗰陣，邊個出局、邊個留低，可能早已經俾佢調咗包。"},
+"賭鬼":{no:84,file:"賭鬼",faction:"第三方陣營",desc:"一個爛賭嘅鬼，成晚都喺度估單雙。佢嘅運氣就係佢嘅命，贏就風光，輸就連命都冇。"},
+"蠱惑師":{no:85,file:"蠱惑師",faction:"中立陣營",desc:"一個識得蠱惑人心嘅術士，俾佢迷住嘅人，會唔知唔覺咁幫佢擋災。佢最叻就係令人哋為佢死，仲要死得心甘情願。"},
+"神父":{no:86,file:"神父",faction:"神職陣營",desc:"一個手持聖光嘅神父，專門對付夜晚嘅邪惡。佢嘅光可以驅散黑暗，亦可以令最頑強嘅邪惡都無所遁形。"},
+"夜魘":{no:87,file:"夜魘",faction:"狼人陣營",desc:"一個喺人哋夢入面附身嘅惡靈，俾佢纏上嘅人，嗰晚注定唔好過。神父係佢唯一嘅剋星，其他人見到佢都要行開。"},
+"吸血鬼":{no:88,file:"吸血鬼",faction:"狼人陣營",desc:"一個擁有不死傳說嘅吸血鬼，喺白天同夜晚之間來回，邊個都攞佢冇辦法。佢嘅弱點只有一個，而知道呢個弱點嘅人唔多。"},
+"屍王":{no:89,file:"屍王",faction:"狼人陣營",desc:"一個帶住病毒嘅屍王，行到邊，邊度就有人中招。佢唔需要親手殺人，死亡會自己傳開去。"},
+"博士":{no:90,file:"博士",faction:"神職陣營",desc:"一個專門研究屍王病毒嘅博士，手上有一支可以令人百毒不侵嘅血清。佢嘅針筒可以救人，亦可以直接了結屍王。"},
+"禁言長老":{no:91,file:"禁言長老",faction:"神職陣營",desc:"一個德高望重嘅長老，佢一句話就可以令人成個白天都講唔到嘢。喺狼人殺入面，冇得講嘢，就等於冇得自辯。"},
+"潛行者":{no:92,file:"潛行者",faction:"狼人陣營",desc:"一個匿喺人群入面嘅潛行者，白天默默記低自己投過邊個，夜晚就去收數。佢唔會亂出手，出手嗰陣就係最致命嗰陣。"},
+"混子":{no:93,file:"混子",faction:"中立陣營",desc:"一個冇自己立場嘅混子，要揀一個人做榜樣先至知自己係邊邊。佢跟邊個，佢就係邊邊嘅人，連佢自己都唔知自己跟咗邊個。"},
+"黑無常":{no:94,file:"黑無常",faction:"狼人陣營",desc:"黑白無常入面嘅黑無常，專門喺夜晚勾人魂魄。佢行事低調，連狼隊都唔知佢喺邊，直至佢出手嗰一刻。"},
+"白無常":{no:95,file:"白無常",faction:"神職陣營",desc:"黑白無常入面嘅白無常，專門喺夜晚將人帶返嚟。佢知道每晚邊個出咗事，係全場消息最靈通嘅人之一。"},
+"野孩子":{no:96,file:"野孩子",faction:"中立陣營",desc:"一個跟住榜樣長大嘅野孩子，榜樣喺邊，佢就喺邊。榜樣一日唔出事，佢就係一個普通嘅好人；榜樣一走，佢嘅世界就會完全唔同晒。"},
+"大盜":{no:97,file:"大盜",faction:"中立陣營",desc:"一個專門偷身份嘅大盜，可以喺幾張牌入面揀一張做自己。佢揀嘅唔係一張牌，係成局遊戲嘅命運。"},
+"小盜":{no:98,file:"小盜",faction:"中立陣營",desc:"大盜嘅細佬，同樣可以喺幾張牌入面揀一張。不過佢嘅選擇少啲，運氣成份多啲，成敗好多時都係一念之間。"},
+"狼父":{no:99,file:"狼父",faction:"狼人陣營",desc:"狼女嘅父親，一個用眼神就可以將兩個人綁埋一齊嘅大家長。佢唔需要自己出手，佢嘅目光所及，就係生死相連。"},
+"狼女":{no:100,file:"狼女",faction:"狼人陣營",desc:"狼父嘅女兒，一個繼承咗父親意志嘅狼女。父親一走，佢就會企出嚟，連同父親嗰份一齊算。"},
+"聖徒":{no:101,file:"聖徒",faction:"神職陣營",desc:"一個願意為人犧牲嘅聖徒，見到好人有危險，佢會毫不猶豫咁企出嚟擋。佢嘅死唔係終結，而係另一種形式嘅審判。"},
+"聖僧":{no:102,file:"聖僧",faction:"神職陣營",desc:"一個修行高深嘅聖僧，手上有盾亦有劍。佢可以守護身邊嘅人，亦可以喺適當時候作出裁決，係攻守兼備嘅一張牌。"},
+"桃樂斯":{no:103,file:"桃樂斯",faction:"神職陣營",desc:"一個鍾意將白紙變成神嘅造夢者，佢可以將一張空白嘅牌變成守護者、復仇者或者獵手。佢點石成金嘅本事，係全場獨一無二。"},
+"壞女巫":{no:104,file:"壞女巫",faction:"狼人陣營",desc:"一個同桃樂斯打對台嘅壞女巫，同樣鍾意將白紙變成自己人。佢哋兩個之間嘅較量，往往決定咗白牌最後歸邊邊。"},
+"白牌":{no:105,file:"白牌",faction:"平民陣營",desc:"一張乜都未寫嘅白牌，本身係一張白紙，命運完全掌握喺桃樂斯同壞女巫手上。佢可以變成神，亦可以變成狼，全睇人哋點寫佢。"},
+"殭屍":{no:106,file:"殭屍",faction:"第三方陣營",desc:"一個喺夜晚四圍感染人嘅殭屍，佢唔屬於好人，亦唔屬於狼人，佢只屬於自己。佢感染嘅人愈多，佢喺場上嘅影子就愈大。"},
+"諸葛狼":{no:107,file:"諸葛狼",faction:"狼人陣營",desc:"一隻識得用計謀嘅狼，孔明再世，佢嘅錦囊入面裝滿咗令人防不勝防嘅計。佢唔靠蠻力，靠腦。"},
+"趙子狼":{no:108,file:"趙子狼",faction:"狼人陣營",desc:"一隻似常山趙子龍嘅狼，七進七出，來去自如。佢最叻就係保護人，連自己都可以喺亂軍之中全身而退。"},
+"守將":{no:109,file:"守將",faction:"神職陣營",desc:"一個鎮守邊關嘅守將，手上有盾，必要時亦可以出擊。佢嘅職責就係企喺最前線，邊個都唔准行過。"},
+"王子":{no:110,file:"王子",faction:"神職陣營",desc:"一個可以令時光倒流嘅王子，當投票結果不如意，佢可以要求成場重新再嚟。任性係王子嘅特權，但係特權唔可以亂用。"},
+"狼妃":{no:111,file:"狼妃",faction:"狼人陣營",desc:"一個喺狼隊背後運籌帷幄嘅狼妃，佢可以將一個人藏入時空夾縫，令所有針對嗰個人嘅嘢全部彈返去施招者身上。想郁佢保護嘅人，先諗下自己頂唔頂得住。"},
+"大機":{no:112,file:"大機",faction:"狼人陣營",desc:"機械狼家族入面嘅大哥，鍾意學人哋嘅樣，學邊個就似邊個。佢同細佬唔會見面，但係心有靈犀，學嘅嘢一模一樣。"},
+"小機":{no:113,file:"小機",faction:"狼人陣營",desc:"機械狼家族入面嘅細佬，同大哥一樣鍾意模仿人。佢哋兩兄弟各自為戰，但係學到嘅本事，邊個都唔會輸蝕。"},
+"覺醒機械狼":{no:114,file:"覺醒機械狼",faction:"狼人陣營",desc:"一隻已經覺醒咗嘅機械狼，唔再需要模仿任何人，佢本身就係一部識得切換形態嘅機器。今晚係邊個身份，全睇佢自己揀。"},
+"幻影侍衞":{no:115,file:"幻影侍衞",faction:"神職陣營",desc:"一個擁有雙重身份嘅侍衞，時而係守護者，時而係獵手。佢嘅真面目只有佢自己知，連隊友都估唔到佢下一步會點。"},
+"緋紅狼王":{no:116,file:"緋紅狼王",faction:"狼人陣營",desc:"一個喺暗處散播猩紅印記嘅狼王，俾佢點中嘅人，身上就多咗一份揮之不去嘅陰影。佢一日唔出局，全場都要活喺佢嘅陰影之下。"},
+"蜜蜂":{no:117,file:"蜜蜂",faction:"中立陣營",desc:"一隻勤力嘅小蜜蜂，成晚喺度蜇人，蜇中狼就全場拍手，蜇錯咗就自己收皮。佢嘅針只有瞄準先至有用。"},
+"超級狼王":{no:118,file:"超級狼王",faction:"狼人陣營",desc:"狼王嘅強化版，佢嘅爪唔止屬於自己，仲可以交到隊友手上。佢係狼隊嘅王牌，成局嘅勝負好多時都係由佢話事。"},
+"超級預言家":{no:119,file:"超級預言家",faction:"神職陣營",desc:"預言家嘅強化版，視野比普通預言家闊得多，狼隊喺佢面前更加無所遁形。佢係好人陣營入面最重要嘅一雙眼。"},
+"超級女巫":{no:120,file:"超級女巫",faction:"神職陣營",desc:"女巫嘅強化版，手上嘅毒藥比普通女巫多得多。佢每一次出手都要搵人幫手，成敗唔係佢一個人話事。"},
+"超級守衛":{no:121,file:"超級守衛",faction:"神職陣營",desc:"守衛嘅強化版，佢嘅守護比任何人想像中都更絕對。佢守邊個，邊個嗰日就係全場最安全嘅人。"},
+"超級獵人":{no:122,file:"超級獵人",faction:"神職陣營",desc:"獵人嘅強化版，佢嘅槍唔係隨便開，係專門巡獵狼人。佢一出局，全場嘅狼都要即刻搵地方匿。"},
+"超級騎士":{no:123,file:"超級騎士",faction:"神職陣營",desc:"騎士嘅強化版，係白天最令人聞風喪膽嘅一張牌。佢一翻牌，全場就要即刻諗：呢一局，邊個敢同佢對賭？"},
+"超級白狼王":{no:124,file:"超級白狼王",faction:"狼人陣營",desc:"白狼王嘅強化版，成晚靜靜咁喺每個人身上留低記號。等到佢亮出真面目嗰一日，所有記號都會一齊發作。"},
+"超級狼美人":{no:125,file:"超級狼美人",faction:"狼人陣營",desc:"狼美人嘅強化版，佢魅惑嘅人唔止會為佢殉情，仲會心甘情願咁幫佢擋災。佢受傷嗰陣，痛嘅唔係佢，係另外一個人。"},
+"超級混子":{no:126,file:"超級混子",faction:"中立陣營",desc:"混子嘅強化版，佢嘅偶像就係佢嘅鏡，偶像點樣，佢就點樣。佢係全場最識得隨機應變嘅一張牌，邊個都估唔到佢下一秒會變成邊個。"},
+"超級白癡":{no:127,file:"超級白癡",faction:"神職陣營",desc:"白癡嘅強化版，身上有一層秘密嘅保護，令人好難真正將佢趕出局。佢仲可以用呢層保護去守護其他人，係一張愈打愈難纏嘅牌。"},
+"超級攝夢人":{no:128,file:"超級攝夢人",faction:"神職陣營",desc:"攝夢人嘅強化版，唔止可以令人發夢，仲可以睇穿夢入面嘅人有冇講大話。佢嘅夢境，比現實更加危險。"},
+"超級石像鬼":{no:129,file:"超級石像鬼",faction:"中立陣營",desc:"石像鬼嘅強化版，可以喺好人陣營入面埋下一粒種子。佢唔需要等，成局嘅陣營版圖好快就會變咗。"},
+"魅影":{no:130,file:"魅影",faction:"狼人陣營",desc:"一個無固定形態嘅魅影，開局唔屬於任何一邊，只係靜靜咁睇住。等到狼隊死得七七八八，佢先至會現身收拾殘局。"},
+"九尾狐":{no:131,file:"九尾狐",faction:"神職陣營",desc:"▪ 每晚最後一個開眼：法官話你知而家剩幾多條尾（已經計咗當晚會死嘅人）<br>▪ 起點：9 條尾巴<br>▪ 平民出局：-1 條尾<br>▪ 神職出局：-2 條尾<br>▪ 狼人出局：唔扣尾<br>▪ 尾數歸零：九尾妖狐自己死亡"},
+"秦始皇":{no:132,file:"秦始皇",faction:"狼人陣營",desc:"千古一帝，連死後都要統治天下。佢嘅手段一樣咁霸道：可以廢咗一個人嘅本事，亦可以保住自己人，係一張霸氣十足嘅牌。"},
+"項少龍":{no:133,file:"項少龍",faction:"神職陣營",desc:"一個穿越時空返嚟嘅人，見過未來，知道邊個係邊個。佢同秦始皇之間有一場跨越千年嘅恩怨，要喺呢局入面一次過解決。"},
+"獅子":{no:134,file:"獅子",faction:"神職陣營",desc:"森林之王，唔係靠爪牙，而係靠派禮物。收到佢禮物嘅人，成晚都會唔同晒。"},
+"熊貓":{no:135,file:"熊貓",faction:"神職陣營",desc:"一隻懶洋洋嘅熊貓，乜都唔爭，淨係等獅子同白女巫派剩嗰份禮物。佢收到咩，全憑緣份，但係緣份有時就係實力。"},
+"白女巫":{no:136,file:"白女巫",faction:"狼人陣營",desc:"一個同獅子打對台嘅白女巫，同樣鍾意派禮物，不過佢嘅心意只會送俾狼隊。佢同獅子之間，係一場睇唔見嘅較量。"},
+"魔法學徒":{no:137,file:"魔法學徒",faction:"神職陣營",desc:"一個跟住魔法偵探學嘢嘅學徒，本身只係一個平民，但係佢好學。佢學嘅唔止係魔法，仲有師父嗰份唔怕死嘅膽色。"},
+"魔法偵探":{no:138,file:"魔法偵探",faction:"神職陣營",desc:"一個用魔法查案嘅偵探，可以將兩個人連埋一齊守護。佢守護嘅唔止係命，仲有兩個人之間嘅羈絆。"},
+"老鷹":{no:139,file:"老鷹",faction:"神職陣營",desc:"一隻喺高空盤旋嘅老鷹，目光如炬，鍾意攞人哋嘅嘢據為己有。俾佢盯上嘅人，轉頭就會發現自己手上乜都冇晒。"},
+"白鴿":{no:140,file:"白鴿",faction:"神職陣營",desc:"一隻傳遞和平嘅白鴿，成日將一份禮物送到一個幸運兒手上。佢唔殺人，佢只係希望每個人手上都多一件保命嘅嘢。"},
+"白貓":{no:141,file:"白貓",faction:"神職陣營",desc:"一隻擁有九條命嘅白貓，傳聞話佢點樣都死唔去。佢唔怕死，因為佢知道，死唔係終點，只係一個逗號。"},
+"河豚":{no:142,file:"河豚",faction:"中立陣營",desc:"一隻脹起身就好危險嘅河豚，平時好溫和，但係俾人逼到埋牆角，佢就會爆炸，拖埋身邊嘅人一齊走。"},
+"白雪公主":{no:143,file:"白雪公主",faction:"神職陣營",desc:"一個人見人愛嘅白雪公主，身上有一個會不斷傳俾下一個人嘅頭銜。戴住頭銜嗰陣，佢係全場最受保護嘅人；冇咗佢，就要自己小心。"},
+"皇后":{no:144,file:"皇后",faction:"中立陣營",desc:"白雪公主嗰個惡毒皇后，手上有毒蘋果，專門用嚟對付戴住公主頭銜嘅人。佢最憎就係見到有人比佢更受歡迎。"},
+"狼女孩":{no:145,file:"狼女孩",faction:"狼人陣營",desc:"一個鍾意咗一個好人嘅狼女孩，佢嘅心意可以改變一個人嘅命運。愛情喺佢手上唔係浪漫，係一場賭博。"},
+"毒師":{no:146,file:"毒師",faction:"第三方陣營",desc:"一個取代咗女巫嘅毒師，佢唔救人，佢淨係識得令人消失。喺佢眼入面，每個人都只係一樽毒藥嘅距離。"},
+"覓心少女":{no:147,file:"覓心少女",faction:"神職陣營",desc:"一個鍾意寫信嘅少女，成日寄信俾兩個人。收到信嘅人會喺夜晚見面，分享秘密，嗰一刻佢哋之間嘅羈絆，比任何嘢都堅固。"},
+"瘋狂黑商":{no:148,file:"瘋狂黑商",faction:"第三方陣營",desc:"一個喺黑市入面癲到盡嘅商人，開局就將大禮派到周圍都係。派得愈多好人，佢就變得愈危險，隨時一夜之間由神變狼。"},
+"典獄長":{no:149,file:"典獄長",faction:"神職陣營",desc:"一個掌管監獄嘅典獄長，鍾意叫人出嚟做交易。喺佢嘅監獄入面，承諾就係法律，背叛就要付出代價。"},
+"黑市商人":{no:150,file:"黑市商人",faction:"神職陣營",local:"assets/roles/150_黑市商人.jpg",desc:"一個喺黑夜入面做買賣嘅商人，專門將保命嘅本事賣俾有緣人。佢唔知買家係好人定狼人，賣錯咗，佢自己就要賠命。"}
 };
 const FILE_TO_DISPLAY = {"守衞":"守衛","白痴":"白癡","邱比特":"丘比特","鳥鴉":"烏鴉"};
 function resolveRole(name){
@@ -256,8 +257,16 @@ function resolveRole(name){
 }
 const params = new URLSearchParams(location.search);
 const roleName = params.get("role") || "";
-function artURL(no, file) {
-return REMOTE + encodeURIComponent(String(no).padStart(3, "0") + "_" + file + ".webp");
+/* 角色卡圖部署位址（同 draw-card.html / boards.html 相同）。
+   注意：呢個常數之前喺由 fetch 索引改做內嵌 ROLE_MAP 嗰輪重寫入面漏咗，
+   令 artURL() 拋 ReferenceError、render() 中途停低：圖永遠停喺「載入角色卡…」、
+   說明框空白、連 okBtn 監聽都註冊唔到。 */
+const REMOTE = "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/";
+/* 本地卡圖優先（local 欄位）：Leung 直接傳嚟嘅新卡圖先放喺 assets/roles/ 入面，
+   遙距 repo 未同步之前都顯示到；其他角色繼續用遙距官方圖。 */
+function artURL(info) {
+if (info.local) return info.local;
+return REMOTE + encodeURIComponent(String(info.no).padStart(3, "0") + "_" + info.file + ".webp");
 }
 var artEl = document.getElementById("art");
 var loadEl = document.getElementById("artload");
@@ -272,24 +281,24 @@ if (!name) {
   document.getElementById("capName").textContent = "未指定角色";
   document.getElementById("capSub").textContent = "";
   loadEl.textContent = "請由角色圖鑑選擇角色。";
-  document.getElementById("doc").innerHTML = "<h2>目標</h2><p>目標待補</p><h2>能力</h2><p>能力待補 — 呢張卡嘅技能說明未有官方文字，唔會自創。</p>";
+  document.getElementById("doc").innerHTML = "<h2>介紹</h2><p>請由角色圖鑑選擇角色。</p>";
   return;
 }
 document.getElementById("capName").textContent = name;
 if (info) {
 document.getElementById("capSub").textContent = (info.faction || "") + " · 官方卡 No." + info.no;
-showArt(artURL(info.no, info.file), name);
+try { showArt(artURL(info), name); }
+catch (e) { loadEl.textContent = "角色卡圖片待同步"; artEl.style.display = "none"; loadEl.style.display = "flex"; }
 } else {
 document.getElementById("capSub").textContent = "官方卡編號待查";
 loadEl.textContent = "角色卡圖片待同步";
 }
-document.getElementById("doc").innerHTML = name === "狼人"
-? WEREWOLF_HTML
-: "<h2>目標</h2><p>目標待補</p><h2>能力</h2><p>能力待補 — 呢張卡嘅技能說明未有官方文字，唔會自創。</p>";
+document.getElementById("doc").innerHTML = "<h2>介紹</h2><p>" + (info && info.desc ? info.desc : "介紹未有資料。") + "</p>";
 }
+/* 確認掣先註冊：就算 render() 將來再出錯，掣都唔會死埋。 */
+document.getElementById("okBtn").addEventListener("click", function () { location.href = "roles.html";});
 render(roleName, resolveRole(roleName));
 /* 索引已內嵌喺上面 ROLE_MAP，唔再 fetch（免二次 render／雙重前綴 404）。 */
-document.getElementById("okBtn").addEventListener("click", function () { location.href = "roles.html";});
 </script>
 </body>
 </html>

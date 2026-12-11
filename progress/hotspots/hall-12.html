@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 12人進階大廳</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px 14px;overflow:hidden}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
+</head>
+<body>
+<div id="phone">
+<div class="topbar single"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"><span class="lv"><i>1</i></span></div><span class="nmplate">阿傑</span><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topdiv"></div>
+<div class="hallhead"><div class="titlebar"><a class="back" id="backBtn" href="index.html">‹ 返回</a><h1>12人進階大廳</h1></div></div>
+<main>
+  <div class="introcard">
+    <h2>12人進階場</h2>
+    <div class="sub">4狼到10人局·含特別板與第三方板</div>
+    <div class="online">在線人數 148人</div>
+    <img src="assets/pack3/mode-03-wolf-king.png" alt="皇冠狼王">
+  </div>
+  <div class="seclabel"><span>推薦房間</span></div>
+  <div class="roomrow"><div class="rinfo">#2408 · <b>狼王守衛</b> · 9/12人</div><a class="join" href="lobby-12.html?room=2408&amp;board=12-wolfking-guard&amp;view=player">加入</a></div>
+  <div class="roomrow"><div class="rinfo">#6618 · <b>石像鬼守墓人</b> · 10/12人</div><a class="join" href="lobby-12.html?room=6618&amp;board=12-gargoyle&amp;view=player">加入</a></div>
+  <div class="roomrow"><div class="rinfo">#7104 · <b>狼美人騎士</b> · 7/12人</div><a class="join" href="lobby-12.html?room=7104&amp;board=12-wolfbeauty&amp;view=player">加入</a></div>
+  <div style="flex:1;min-height:8px"></div>
+  <div class="duobtn"><button class="goldbig" id="quickMatch" type="button">快速配對</button><a class="darkbig" href="create-room.html?board=12-wolfking-guard">建立房間</a></div>
+</main>
+<nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html" class="on"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+<div class="toast" id="toast"></div>
+</div>
+<script>
+function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},2200);}
+/* 返回：有上一頁就返上一頁，冇就去首頁 */
+document.getElementById("backBtn").addEventListener("click", function (e) {
+  e.preventDefault();
+  if (window.history.length > 1) { window.history.back(); }
+  else { location.href = "index.html"; }
+});
+/* 快速配對：揀未滿人、人數最多嘅推薦房間 */
+var ROOMS = [
+  {room:"2408", board:"12-wolfking-guard", name:"狼王守衛", n:9, cap:12},
+  {room:"6618", board:"12-gargoyle", name:"石像鬼守墓人", n:10, cap:12},
+  {room:"7104", board:"12-wolfbeauty", name:"狼美人騎士", n:7, cap:12}
+];
+document.getElementById("quickMatch").addEventListener("click", function(){
+  var best = null;
+  ROOMS.forEach(function(r){ if (r.n < r.cap && (!best || r.n > best.n)) best = r; });
+  if (!best) { toast("暫無空房，請稍後再試"); return; }
+  toast("已為你配對 #" + best.room + "（" + best.name + "）");
+  setTimeout(function(){
+    location.href = "lobby-12.html?room=" + best.room + "&board=" + encodeURIComponent(best.board) + "&view=player";
+  }, 700);
+});
+</script>
+</body>
+</html>

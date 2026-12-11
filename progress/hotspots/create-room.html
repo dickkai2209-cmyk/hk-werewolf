@@ -12,57 +12,31 @@
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
 #phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
-.avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
-.pill .pic{height:16px;width:auto;display:block}
-.ic{text-decoration:none;display:flex;align-items:center}
-.ic img{width:22px;height:22px;display:block}
-.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
-.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
-.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}.who .lv{font-size:11px;color:#241a05;background:#f5d76e;border-radius:999px;padding:1px 6px;font-weight:700;margin-left:2px}
-.pills{display:flex;gap:4px}
-.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
-.pill b{color:#f5d76e}
-.icobtn{font-size:15px;color:#e8dcc0;text-decoration:none;padding:2px 3px}
-.titlebar{margin:6px 14px 0;padding:16px 40px;border:0;background:transparent url(assets/pack/plaque-bat-gothic.png) center/100% 100% no-repeat;text-align:center;position:relative}
-.titlebar h1{font-size:23px;letter-spacing:4px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent}
-.titlebar .back{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:#f5d76e;text-decoration:none;font-size:13px;border:1px solid rgba(212,175,55,.6);border-radius:8px;padding:4px 8px}
-.tabs{display:flex;gap:6px;padding:12px 14px 0;flex-wrap:wrap}
-.tabs button{flex:1;padding:9px 2px;border-radius:8px;cursor:pointer;border:1px solid rgba(212,175,55,.45);background:rgba(0,0,0,.4);color:#d8c690;font-size:14px;font-weight:700;white-space:nowrap}
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
+.note{font-size:11px;color:#8a7d5a;line-height:1.7;text-align:center;padding:2px 14px}
+input[type=text],input[type=search],input[type=tel]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(212,175,55,.5);background:rgba(0,0,0,.45);color:#f3e9c8;font-size:14px;outline:none;min-width:0}
+input::placeholder{color:#8a7d5a}
+.tabs{display:flex;gap:8px;padding:10px 14px 0;flex:none}
+.tabs button{flex:1;padding:10px 2px;border-radius:10px;cursor:pointer;border:1px solid rgba(212,175,55,.45);background:rgba(0,0,0,.4);color:#d8c690;font-size:15px;font-weight:700;white-space:nowrap}
 .tabs button.on{background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;border-color:#f5d76e}
 .tabs button:active{transform:scale(.96)}
-main{flex:1;overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:touch}
-.card{border:20px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 20px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.9));padding:12px;margin-bottom:10px}
-.goldbtn{display:inline-block;padding:12px 22px;border:0;background:transparent url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat;color:#241a05;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;text-align:center;text-shadow:0 1px 0 rgba(255,240,190,.55)}
-.goldbtn:active{transform:scale(.96)}
-.ghostbtn{display:inline-block;padding:10px 18px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:rgba(0,0,0,.4);color:#d8c690;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;text-align:center}
-.ghostbtn:active{transform:scale(.96)}
-    .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
-    .bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
-    .bottomnav .navrow{display:flex}
-    .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:#b99c5e;text-decoration:none;font-size:17px;line-height:1.2}
-    .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
-    .bottomnav .navrow a img{height:44px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
-    .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
-    .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
-
-
-
-.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
-.note{font-size:11px;color:#8a7d5a;line-height:1.7;text-align:center;padding:6px 14px}
-.f-wolf{color:#ff8a8a}.f-god{color:#8ecbff}.f-civ{color:#9ed69a}.f-neutral{color:#cfc4a0}.f-third{color:#d8a7ff}
-input[type=text],input[type=search],input[type=tel]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(212,175,55,.5);background:rgba(0,0,0,.45);color:#f3e9c8;font-size:14px;outline:none}
-input::placeholder{color:#8a7d5a}
-
-.seg{display:flex;border:1px solid rgba(212,175,55,.55);border-radius:999px;overflow:hidden}
-.seg button{flex:1;padding:10px 0;background:transparent;border:0;color:#d8c690;font-size:14px;font-weight:700;cursor:pointer}
+main{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px 12px;overflow:hidden}
+.panel{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.seg{display:flex;flex:1;max-width:210px;border:1px solid rgba(212,175,55,.55);border-radius:999px;overflow:hidden}
+.seg button{flex:1;padding:8px 0;background:transparent;border:0;color:#d8c690;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .seg button.on{background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05}
-.bigbtn{display:block;width:100%;padding:18px 0;border:0;background:transparent url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat;color:#241a05;font-size:18px;font-weight:700;cursor:pointer;margin-top:14px;text-shadow:0 1px 0 rgba(255,240,190,.55)}
+.mini-gold{flex:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border:0;background:transparent url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat;color:#241a05;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;text-align:center;text-shadow:0 1px 0 rgba(255,240,190,.55);white-space:nowrap}
+.mini-gold:active{transform:scale(.96)}
+.bigbtn{display:block;width:100%;padding:16px 0;border:0;background:transparent url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat;color:#241a05;font-size:18px;font-weight:700;cursor:pointer;margin-top:auto;text-shadow:0 1px 0 rgba(255,240,190,.55);flex:none}
 .bigbtn:active{transform:scale(.98)}
-.lab{font-size:15px;font-weight:700;color:#f5d76e;margin-bottom:6px}
-.sub{font-size:13px;color:#cfc4a0;line-height:1.7}
-.qrow{display:flex;align-items:center;gap:8px}
-.qrow .qi{flex:1}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
@@ -72,54 +46,45 @@ input::placeholder{color:#8a7d5a}
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="who"><span class="nm">阿傑</span><span class="lv">LV.1</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
-<div class="backrow"><a class="back" href="index.html">‹ 返回</a></div>
-<div class="titlebar"><h1>開房 / 跟房</h1></div>
-
-<div class="tabs" id="ctabs" style="padding:12px 14px 0">
+<div class="topbar single"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"><span class="lv"><i>1</i></span></div><span class="nmplate">阿傑</span><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topdiv"></div>
+<div class="hallhead"><div class="titlebar"><a class="back" id="backBtn" href="index.html">‹ 返回</a><h1>開房 / 跟房</h1></div></div>
+<div class="tabs" id="ctabs">
   <button data-t="create" class="on">建立房間</button>
   <button data-t="join">跟房加入</button>
 </div>
 <main>
-  <div id="panel-create">
-    <div class="card">
-      <div class="lab"><img src="assets/fullpack/icons/nav-profile.png" alt="" style="height:20px;width:auto;vertical-align:-4px;margin-right:4px">遊戲板子</div>
-      <div class="sub" id="boardLine" style="font-size:16px;color:#f3e9c8">12人　狼王守衛</div>
-      <div style="text-align:right;margin-top:8px"><a class="goldbtn" href="boards.html?from=create">更換</a></div>
-    </div>
-    <div class="card">
-      <div class="lab">房間權限</div>
-      <div class="seg" id="permSeg"><button data-v="public">公開</button><button data-v="private" class="on">密碼私房</button></div>
-      <div id="pwWrap" style="margin-top:10px"><input type="tel" id="pw" maxlength="4" inputmode="numeric" placeholder="房間密碼（4位數字，必填）"></div>
-    </div>
-    <div class="card">
-      <div class="lab">發言模式</div>
-      <div class="seg" id="speakSeg"><button data-v="turn" class="on">輪流發言</button><button data-v="free">自由麥</button></div>
-    </div>
-    <div class="card">
-      <div class="lab">輸入房號快速跟房</div>
-      <div style="display:flex;gap:8px"><input type="tel" id="quickRoom" maxlength="4" inputmode="numeric" placeholder="輸入 4 位數房號..."><button class="goldbtn" id="quickJoin" style="flex:none">加入</button></div>
-    </div>
+  <div id="panel-create" class="panel">
+    <div class="crow"><span class="clab">遊戲板子</span><div class="cctl"><span class="cval" id="boardLine">12人　狼王守衛</span><a class="mini-gold" href="boards.html?from=create">更換</a></div></div>
+    <div class="crow"><span class="clab">房間權限</span><div class="cctl"><div class="seg" id="permSeg"><button data-v="public" class="on">公開</button><button data-v="private">密碼私房</button></div></div></div>
+    <div class="crow" id="pwWrap" style="display:none"><span class="clab">房間密碼</span><div class="cctl"><input type="tel" id="pw" maxlength="4" inputmode="numeric" placeholder="請輸入 4 位數字"></div></div>
+    <div class="crow"><span class="clab">發言模式</span><div class="cctl"><div class="seg" id="speakSeg"><button data-v="turn" class="on">輪流發言</button><button data-v="free">自由麥</button></div></div></div>
+    <div class="crow"><span class="clab">輸入4號碼快速跟房</span><div class="cctl"><input type="tel" id="quickRoom" maxlength="4" inputmode="numeric" placeholder="輸入 4 位數房號..."><button class="mini-gold" id="quickJoin" type="button">加入</button></div></div>
     <button class="bigbtn" id="createBtn">立即建立房間</button>
   </div>
-  <div id="panel-join" style="display:none">
-    <div class="card">
-      <div class="lab">輸入房號跟房</div>
-      <input type="tel" id="joinRoom" maxlength="4" inputmode="numeric" placeholder="輸入 4 位數房號...">
-      <button class="bigbtn" id="joinBtn">加入房間</button>
-    </div>
+  <div id="panel-join" class="panel" style="display:none">
+    <div class="crow"><span class="clab">輸入房號跟房</span><div class="cctl"><input type="tel" id="joinRoom" maxlength="4" inputmode="numeric" placeholder="輸入 4 位數房號..."><button class="mini-gold" id="joinBtn" type="button">加入</button></div></div>
+    <div class="roomrow"><div class="rinfo">#2408 · <b>12人狼王守衛</b> · 準備中</div><a class="join" href="lobby-12.html?room=2408&amp;board=12-wolfking-guard&amp;view=player">加入</a></div>
+    <div class="roomrow"><div class="rinfo">#6618 · <b>狼王守衛</b> · 9/12人</div><a class="join" href="lobby-12.html?room=6618&amp;board=12-wolfking-guard&amp;view=player">加入</a></div>
+    <div class="roomrow"><div class="rinfo">#6625 · <b>石像鬼守墓人</b> · 6/12人</div><a class="join" href="lobby-12.html?room=6625&amp;board=12-gargoyle&amp;view=player">加入</a></div>
+    <div class="roomrow"><div class="rinfo">#8520 · <b>小琳遊戲中</b> · 遊戲中</div><span class="join" aria-disabled="true">遊戲中</span></div>
     <p class="note">或者去 <a href="join-room.html" style="color:#f5d76e">跟房頁面</a> 睇快速加入列表。</p>
   </div>
 </main>
-
 <nav class="bottomnav">
     <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
-    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+    <div class="navrow"><a href="index.html" class="on"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
   </nav>
 <div class="toast" id="toast"></div>
 </div>
 <script>
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},2200);}
+/* 返回：有上一頁就返上一頁，冇就去首頁 */
+document.getElementById("backBtn").addEventListener("click", function (e) {
+  e.preventDefault();
+  if (window.history.length > 1) { window.history.back(); }
+  else { location.href = "index.html"; }
+});
 
 var BOARDS = {"6-rookie": {"name": "新手局", "cat": "6"}, "8-standard": {"name": "預女獵（標準）", "cat": "8"}, "8-wolfking-guard": {"name": "狼王守衛", "cat": "8"}, "8-fool": {"name": "混血兒娛樂", "cat": "8"}, "8-idiot-fun": {"name": "白痴歡樂局", "cat": "8"}, "10-standard": {"name": "預女獵白（標準）", "cat": "10"}, "10-wolfking-guard": {"name": "狼王守衛", "cat": "10"}, "10-knight-dreamer": {"name": "騎士攝夢人", "cat": "10"}, "10-cupids": {"name": "丘比特情侶", "cat": "10"}, "10-fool": {"name": "混血兒局", "cat": "10"}, "12-standard": {"name": "標準場", "cat": "12-adv"}, "12-fool": {"name": "混子", "cat": "12-adv"}, "12-wolfking-guard": {"name": "狼王守衛", "cat": "12-adv"}, "12-wolfking-dreamer": {"name": "狼王攝夢人", "cat": "12-adv"}, "12-gargoyle": {"name": "石像鬼守墓人", "cat": "12-adv"}, "12-wolfbeauty": {"name": "狼美人騎士", "cat": "12-adv"}, "12-bloodmoon": {"name": "血月獵魔人", "cat": "12-adv"}, "12-nightmare": {"name": "夢魘攝夢", "cat": "12-adv"}, "12-mechwolf": {"name": "單機械狼", "cat": "12-adv"}, "12-wolflady": {"name": "狼妃王子", "cat": "12-adv"}, "12-narnia": {"name": "納尼亞傳奇", "cat": "12-special"}, "12-oz": {"name": "綠野仙蹤", "cat": "12-special"}, "12-doublemech": {"name": "雙機械狼", "cat": "12-special"}, "12-phantom": {"name": "雙重幻影", "cat": "12-special"}, "12-supertrader": {"name": "超級黑商", "cat": "12-special"}, "12-qin": {"name": "尋秦記", "cat": "12-special"}, "12-bearking": {"name": "百變狼王", "cat": "12-special"}, "12-trickster": {"name": "詭術師", "cat": "12-special"}, "12-darknight": {"name": "真黑夜傳說", "cat": "12-special"}, "12-masquerade": {"name": "假面舞會", "cat": "12-special"}, "12-bride": {"name": "鬼魅新娘", "cat": "12-third"}, "12-shadow": {"name": "影子復仇者", "cat": "12-third"}, "12-zombie": {"name": "殭屍", "cat": "12-third"}};
 var params = new URLSearchParams(location.search);
@@ -135,7 +100,7 @@ if (sheriff && SHERIFF_TEXT[sheriff]) {
   sn.textContent = SHERIFF_TEXT[sheriff];
   document.getElementById("boardLine").after(sn);
 }
-var perm = "private", speak = "turn";
+var perm = "public", speak = "turn";
 function segWire(id, fn){
   document.getElementById(id).addEventListener("click", function(e){
     var b = e.target.closest("button[data-v]"); if(!b) return;
@@ -143,7 +108,7 @@ function segWire(id, fn){
     fn(b.getAttribute("data-v"));
   });
 }
-segWire("permSeg", function(v){ perm = v; document.getElementById("pwWrap").style.display = (v === "private") ? "block" : "none"; });
+segWire("permSeg", function(v){ perm = v; document.getElementById("pwWrap").style.display = (v === "private") ? "flex" : "none"; });
 segWire("speakSeg", function(v){ speak = v; });
 function lobbyFor(cat){
   if (cat === "6") return "lobby-6.html";
@@ -152,7 +117,7 @@ function lobbyFor(cat){
 }
 function goRoom(room){
   if (!/^\d{4}$/.test(room)) { toast("請輸入 4 位數字房號"); return; }
-  location.href = lobbyFor(board.cat) + "?room=" + room + "&board=" + encodeURIComponent(boardId) + (sheriff ? "&sheriff=" + sheriff : "");
+  location.href = lobbyFor(board.cat) + "?room=" + room + "&board=" + encodeURIComponent(boardId) + (sheriff ? "&sheriff=" + sheriff : "") + "&view=player";
 }
 document.getElementById("quickJoin").addEventListener("click", function(){
   goRoom((document.getElementById("quickRoom").value || "").trim());
@@ -163,7 +128,7 @@ document.getElementById("joinBtn").addEventListener("click", function(){
 document.getElementById("createBtn").addEventListener("click", function(){
   var room = String(Math.floor(1000 + Math.random() * 9000));
   var url = lobbyFor(board.cat) + "?room=" + room + "&board=" + encodeURIComponent(boardId) +
-    "&perm=" + perm + "&speak=" + speak + (sheriff ? "&sheriff=" + sheriff : "");
+    "&perm=" + perm + "&speak=" + speak + (sheriff ? "&sheriff=" + sheriff : "") + "&view=host";
   if (perm === "private") {
     var pw = (document.getElementById("pw").value || "").trim();
     if (!/^\d{4}$/.test(pw)) { toast("請輸入 4 位數字房間密碼"); return; }
@@ -175,8 +140,8 @@ document.getElementById("ctabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-t]"); if(!b) return;
   var t = b.getAttribute("data-t");
   document.querySelectorAll("#ctabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
-  document.getElementById("panel-create").style.display = (t === "create") ? "block" : "none";
-  document.getElementById("panel-join").style.display = (t === "join") ? "block" : "none";
+  document.getElementById("panel-create").style.display = (t === "create") ? "flex" : "none";
+  document.getElementById("panel-join").style.display = (t === "join") ? "flex" : "none";
 });
 </script>
 </body>

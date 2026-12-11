@@ -11,11 +11,13 @@
    inline script 喺 parse 期間同步由 localStorage 讀出嚟畫；tester.js
    必須喺嗰啲 script 之前種好 hk-owned-extra，否則畫完先改就太遲。
    開啟時會種嘅嘢（只寫 localStorage，唔改任何頁面預設值）：
-     - hk-owned-extra：測試包 40 個名（8 人物＋6 框＋6 卡背＋7 場景＋
-       8 特效＋4 道具＋暗夜爵士）；原本嘅 list 會備份喺
+     - hk-owned-extra：測試包 40 個名（9 人物＝8 舊商城人物＋暗夜爵士
+       ［精選造型 380 水晶，2026-12-11 加入商城］＋6 框＋6 卡背＋7 場景＋
+       8 特效＋4 道具）；原本嘅 list 會備份喺
        hk-owned-extra-backup，熄機嗰陣還原。
-     - hk-equipped-pet：只喺經 ?tester=1 / 開關開啟嗰陣設為「月影狼寶」；
-       平時 load 唔會覆寫，等 Leung 喺測試模式入面換寵唔會俾洗走。
+     - hk-equipped-pet：測試模式預設出戰寵（月影狼寶）；只喺開啟嗰陣／
+       load 嗰陣未設過先會設為「月影狼寶」，平時 load 唔會覆寫已經換咗
+       嘅寵（首頁出戰寵物顯示同萌寵小窩都讀呢個 key）。
    保持不變（進度，唔係物品）：Lv.1、EXP 0/500、信譽分 100、任務／成就
    0/30、扭蛋保底 0/20 及 0/30、場次／勝率／MVP／連勝 0。
    DOM 方面（DOMContentLoaded，開咗先做）：頂欄水晶／幣 99,999、迴避卡 99；
@@ -30,7 +32,7 @@
   var BACKUP_KEY = "hk-owned-extra-backup";
   var PET_KEY = "hk-equipped-pet";
   var TESTER_PET = "月影狼寶";
-  /* 測試包：8 人物＋6 框＋6 卡背＋7 場景＋8 特效＋4 道具＋暗夜爵士（換角網格用） */
+  /* 測試包：9 人物（8 舊商城人物＋暗夜爵士，精選造型 380 水晶）＋6 框＋6 卡背＋7 場景＋8 特效＋4 道具＝40 名 */
   var TESTER_OWNED = [
     "血月伯爵", "星辰占卜師", "霓虹夜行者", "緋紅女武神",
     "銀翼審判官", "翡翠蝶姬", "幽藍魔導士", "月見巫女",
@@ -73,6 +75,7 @@
   if (on) {
     seedOwned();
     if (enabling) setLs(PET_KEY, TESTER_PET);
+    else if (ls(PET_KEY) === null) setLs(PET_KEY, TESTER_PET);
     try { document.documentElement.setAttribute("data-tester", "1"); } catch (e) {}
   } else {
     restoreOwned();
@@ -107,8 +110,9 @@
     /* 寵物圖鑑計數 18/18（pet-codex.html .counter；pet-nest.html #codexBadge） */
     var counter = document.querySelector(".counter");
     if (counter && counter.textContent.indexOf("已收集") !== -1) counter.textContent = "已收集 18 / 18";
-    var badge = document.getElementById("codexBadge");
-    if (badge) badge.textContent = "圖鑑 18/18";
+    var badgeNum = document.getElementById("codexBadgeNum");
+    if (badgeNum) badgeNum.textContent = "18/18";
+    else { var badge = document.getElementById("codexBadge"); if (badge) badge.textContent = "圖鑑 18/18"; }
     /* 換角頁出戰萌寵位：顯示月影狼寶（profile-change.html / -dynamic.html） */
     var heropet = document.querySelector(".heropet");
     if (heropet) {
