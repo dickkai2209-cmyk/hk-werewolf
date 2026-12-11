@@ -1,0 +1,36 @@
+/* ============================================================================
+   HK狼人殺 — 版式硬性防爆守則 (2026-12-11, Layout overflow hard-fix)
+   原因：新接入嘅高清 PNG（256px–2048px）本身比槽位大得多；頂欄／底欄
+   圖示同返回掣必須有硬性尺寸，唔可以靠圖片本身尺寸。settlement.html
+   另外有連串選擇器漏空格（.pill.pic / .titlebar.back / .bottomnav.navrow /
+   .scard.art 等），令成版規則失效，呢檔一併兜底。
+   用法：所有 33 頁喺 fonts.css 之後接入呢檔。!important 係刻意嘅——
+   各頁內聯 <style> 嘅舊尺寸規則唔可以凌駕呢啲硬性上限。
+   唔郁版式、字體、顏色、文字內容、零狀態數值。無新增外部資源。
+   ============================================================================ */
+
+/* ---------- 1. 頂欄 ---------- */
+.topbar{flex-wrap:nowrap !important;overflow:hidden !important}
+.topbar .avatar{width:40px !important;height:40px !important;border-radius:50% !important;flex:none !important}
+.topbar .avatar img{width:100% !important;height:100% !important;object-fit:cover !important;display:block !important}
+.topbar .who{min-width:0 !important;overflow:hidden !important}
+.topbar .who .nm{font-size:15px !important;color:#f5d76e !important;font-weight:700 !important;white-space:nowrap !important}
+.topbar .who .lv{white-space:nowrap !important}
+.topbar .pills{flex:none !important}
+.topbar .pill .pic,.topbar .pill.pic{width:18px !important;height:18px !important;object-fit:contain !important;flex-shrink:0 !important;display:block !important}
+.topbar .ic{flex:none !important}
+.topbar .ic img{width:22px !important;height:22px !important;object-fit:contain !important;display:block !important}
+
+/* ---------- 2. 底欄：分隔條 14px + 導覽列 58px = 總高 72px ---------- */
+.bottomnav{height:72px !important;flex:none !important;overflow:hidden !important;padding-bottom:0 !important}
+.bottomnav .navdiv,.bottomnav.navdiv{width:100% !important;height:14px !important;object-fit:cover !important;display:block !important}
+.bottomnav .navrow,.bottomnav.navrow{height:58px !important;display:flex !important;padding:0 !important}
+.bottomnav .navrow a,.bottomnav.navrow a{justify-content:center !important;padding:0 !important;gap:2px !important}
+.bottomnav .navrow a img,.bottomnav.navrow a img{width:32px !important;height:32px !important;object-fit:contain !important;display:block !important}
+
+/* ---------- 3. 返回掣：深紫金邊膠囊，永遠唔可以坐喺牌匾上面 ---------- */
+a.back{color:#f5d88c !important;text-decoration:none !important;background:rgba(24,10,40,.92) !important;border:1.5px solid rgba(212,175,55,.75) !important;border-radius:999px !important;padding:6px 13px !important;font-size:13px !important;font-weight:700 !important;white-space:nowrap !important;flex:none !important}
+a.back:active{transform:scale(.96)}
+.backrow{display:flex !important;align-items:center !important;padding:8px 14px 0 !important;flex:none !important}
+/* 殘留保險：返回掣唔可以再以 absolute 姿態坐喺牌匾上面 */
+.titlebar .back{position:static !important;transform:none !important}

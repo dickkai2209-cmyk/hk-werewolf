@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 我的 · 更換人物</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none;display:block}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}.who .rep{font-size:11px;color:#d8c690}
+.pills{display:flex;gap:4px}.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}.pill b{color:#f5d76e}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}.ic img{width:22px;height:22px;display:block}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
+.titlebar{display:flex;align-items:center;gap:10px;padding:6px 14px}
+.back{padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#f5d76e;text-decoration:none;font-size:13px;white-space:nowrap}
+h1{flex:1;text-align:center;font-size:22px;letter-spacing:2px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hbtn{padding:6px 10px;border-radius:999px;border:1px solid rgba(212,175,55,.6);background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;font-weight:700;text-decoration:none;font-size:12px;white-space:nowrap;position:relative}
+.hbtn .bdg{position:absolute;top:-8px;right:-6px;background:#e5484d;color:#fff;border-radius:999px;font-size:10px;padding:1px 5px}
+.tabs{display:flex;gap:6px;padding:10px 14px 0}
+.tabs button,.tabs a{flex:1;padding:9px 0;border-radius:10px;cursor:pointer;border:1px solid rgba(212,175,55,.45);background:rgba(0,0,0,.4);color:#d8c690;font-size:13px;font-weight:700;text-align:center;text-decoration:none;white-space:nowrap}
+.tabs button.on,.tabs a.on{background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;border-color:#f5d76e}
+main{flex:1;overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:touch}
+.sec{font-size:14px;color:#f5d76e;text-align:center;letter-spacing:3px;margin:14px 0 8px}
+.sec:first-child{margin-top:0}
+.card{border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.92));padding:12px;margin-bottom:10px}
+.gbtn{display:inline-block;padding:9px 18px;border-radius:999px;border:0;cursor:pointer;background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;font-weight:700;font-size:14px;text-decoration:none;text-align:center}
+.gbtn.small{padding:7px 14px;font-size:13px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.item{border:12px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 12px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.92));padding:10px 8px;text-align:center;cursor:pointer}
+.item .mono{height:84px;border-radius:8px;border:1px solid rgba(212,175,55,.5);overflow:hidden;margin:6px 0;background:#160b26}
+.item .mono img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:8px;display:block}
+.item .st{font-size:12px;color:#b9a86a;margin-top:6px}
+.item.equipped{border-color:#f5d76e;box-shadow:0 0 14px rgba(245,215,110,.5)}
+.hero{border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;background:radial-gradient(ellipse at 50% 20%,#3a2260,#160b26);padding:14px;text-align:center;margin-bottom:10px}
+.heroart{position:relative;height:280px;overflow:hidden;margin-bottom:8px;background:radial-gradient(ellipse at 50% 30%,#3a2060 0%,#1c0f33 55%,#0e0618 100%)}
+.heroart>img{width:100%;height:100%;object-fit:contain;display:block}
+.heropet{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(0,0,0,.55);border:1px dashed rgba(212,175,55,.6);border-radius:10px;padding:10px 12px}
+.heropet span{font-size:11px;color:#d8c690}
+.hero .cap{margin-top:8px;font-size:14px;color:#f3e9c8}
+.note{font-size:12px;color:#b9a86a;line-height:1.7}
+footer{padding:6px 14px 10px;font-size:11px;color:#8a7d5a;line-height:1.6;text-align:center}
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:#b99c5e;text-decoration:none;font-size:17px;line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:44px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+#toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;border-radius:10px;font-size:13px;line-height:1.6;text-align:center}
+#toast.show{display:block}
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<script src="assets/motion.js" defer></script>
+</head>
+<body>
+<div id="phone">
+<div class="topbar"><a class="avatar" href="profile.html" aria-label="玩家頭像／阿傑"><img src="assets/crops/avatar-default.png" alt="阿傑"></a><div class="who"><div class="nm">阿傑 · Lv.1</div><div class="rep">信譽分 100</div></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+<div class="titlebar"><a class="back" href="profile.html">‹ 返回</a><h1>我的 · 更換人物</h1><a class="hbtn" href="tasks.html">我的任務<span class="bdg">3</span></a></div>
+<div class="tabs"><a href="profile-change.html" class="on">更換人物</a><a href="pet-nest.html">出戰萌寵</a><button data-frame2>頭像框</button><a href="profile.html">戰績紀錄</a></div>
+<main>
+<div class="hero"><div class="heroart"><img id="heroImg" src="assets/crops/avatar-default.png" alt="預設造型"><div class="heropet"><span>未有出戰萌寵</span></div></div>
+<div class="cap" id="heroCap">目前出戰：預設造型</div>
+<div style="margin-top:10px"><button class="gbtn small" id="changeBtn">更換出戰造型</button></div></div>
+<div id="frameBox2" class="card" style="display:none"><div class="sec">— 頭像框 —</div><div class="grid3" id="frameGrid"></div><p class="note">頭像框要去商城購買，買咗之後喺呢度裝備。</p></div>
+<div class="grid3" id="charGrid">
+<div class="item equipped" data-char="預設造型"><div class="mono"><img src="assets/crops/avatar-default.png" alt="預設造型"></div><div class="nm">預設造型</div><div class="st">使用中 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align:-1px"><path d="M2 6.5 4.8 9 10 3" fill="none" stroke="#7be495" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+<div class="item" data-char="血月伯爵"><div class="mono"><img src="assets/crops/shop-blood-earl.png" alt="血月伯爵"></div><div class="nm">血月伯爵</div><div class="st">前往商城</div></div>
+<div class="item" data-char="星辰占卜師"><div class="mono"><img src="assets/crops/shop-star-diviner.png" alt="星辰占卜師"></div><div class="nm">星辰占卜師</div><div class="st">前往商城</div></div>
+<div class="item" data-char="霓虹夜行者"><div class="mono"><img src="assets/crops/shop-neon-walker.png" alt="霓虹夜行者"></div><div class="nm">霓虹夜行者</div><div class="st">前往商城</div></div>
+<div class="item" data-char="緋紅女武神"><div class="mono"><img src="assets/crops/shop-scarlet-valkyrie.png" alt="緋紅女武神"></div><div class="nm">緋紅女武神</div><div class="st">前往商城</div></div>
+<div class="item" data-char="銀翼審判官"><div class="mono"><img src="assets/crops/shop-silver-judge.png" alt="銀翼審判官"></div><div class="nm">銀翼審判官</div><div class="st">前往商城</div></div>
+<div class="item" data-char="翡翠蝶姬"><div class="mono"><img src="assets/crops/shop-jade-butterfly.png" alt="翡翠蝶姬"></div><div class="nm">翡翠蝶姬</div><div class="st">前往商城</div></div>
+<div class="item" data-char="幽藍魔導士"><div class="mono"><img src="assets/crops/shop-azure-mage.png" alt="幽藍魔導士"></div><div class="nm">幽藍魔導士</div><div class="st">前往商城</div></div>
+<div class="item" data-char="月見巫女"><div class="mono"><img src="assets/crops/shop-moon-miko.png" alt="月見巫女"></div><div class="nm">月見巫女</div><div class="st">前往商城</div></div>
+</div>
+</main>
+<footer>新號由零開始，只擁有免費預設造型（阿傑原貌），其餘造型要去商城購買；出戰萌寵未有（已收集 0/18，去扭蛋抽第一隻）。</footer>
+<nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html" class="on"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+<div id="toast"></div>
+</div>
+<script>
+function toast(html, ms) {
+var t = document.getElementById('toast');
+t.innerHTML = html;
+t.classList.add('show');
+clearTimeout(t._h);
+t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 3000);
+}
+function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }
+var DEFAULT_OWNED = ['預設造型'];
+var CHECK_SVG = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align:-1px"><path d="M2 6.5 4.8 9 10 3" fill="none" stroke="#7be495" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function ownedList() {
+var extra = loadJSON('hk-owned-extra', []);
+var all = DEFAULT_OWNED.slice();
+extra.forEach(function (n) { if (all.indexOf(n) === -1) all.push(n); });
+return all;
+}
+function equipped() {
+try {
+var v = localStorage.getItem('hk-equipped');
+if (v && ownedList().indexOf(v) !== -1) return v;
+} catch (e) {}
+return '預設造型';
+}
+function paint() {
+var eq = equipped(), owned = ownedList();
+var CHAR_IMG = {'預設造型':'assets/crops/avatar-default.png','血月伯爵':'assets/crops/shop-blood-earl.png','星辰占卜師':'assets/crops/shop-star-diviner.png','霓虹夜行者':'assets/crops/shop-neon-walker.png','緋紅女武神':'assets/crops/shop-scarlet-valkyrie.png','銀翼審判官':'assets/crops/shop-silver-judge.png','翡翠蝶姬':'assets/crops/shop-jade-butterfly.png','幽藍魔導士':'assets/crops/shop-azure-mage.png','月見巫女':'assets/crops/shop-moon-miko.png'};
+var hi = document.getElementById('heroImg');
+hi.src = CHAR_IMG[eq] || 'assets/crops/avatar-default.png';
+hi.alt = eq;
+document.getElementById('heroCap').textContent = '目前出戰：' + eq;
+document.querySelectorAll('#charGrid .item').forEach(function (el) {
+var name = el.getAttribute('data-char');
+var isOwned = owned.indexOf(name) !== -1;
+el.classList.toggle('equipped', name === eq);
+var st = el.querySelector('.st');
+if (name === eq) st.innerHTML = '使用中 ' + CHECK_SVG;
+else if (isOwned) st.textContent = '已擁有';
+else st.textContent = '前往商城';
+});
+}
+paint();
+document.querySelectorAll('#charGrid .item').forEach(function (el) {
+el.addEventListener('click', function () {
+var name = el.getAttribute('data-char');
+if (ownedList().indexOf(name) === -1) { location.href = 'shop.html'; return; }
+try { localStorage.setItem('hk-equipped', name); } catch (e) {}
+paint();
+toast('已更換出戰造型：' + name + '。');
+});
+});
+document.getElementById('changeBtn').addEventListener('click', function () {
+document.getElementById('charGrid').scrollIntoView({ behavior: 'smooth', block: 'center' });
+toast('撳下面任何一個已擁有嘅人物就可以換上。');
+});
+document.querySelector('[data-frame2]').addEventListener('click', function () {
+var b = document.getElementById('frameBox2');
+b.style.display = (b.style.display === 'none') ? 'block' : 'none';
+});
+/* 頭像框：由素材包 6 張框圖組成真實清單（P1-6） */
+var FRAMES = [
+{name:'新月頭像框', img:'assets/pack/shop_avatar_frames/avatar-frame-01-moon.png'},
+{name:'血玫瑰頭像框', img:'assets/pack/shop_avatar_frames/avatar-frame-02-bloodrose.png'},
+{name:'星穹頭像框', img:'assets/pack/shop_avatar_frames/avatar-frame-03-celestial.png'},
+{name:'翡翠頭像框', img:'assets/pack/shop_avatar_frames/avatar-frame-04-emerald.png'},
+{name:'銀狼頭像框', img:'assets/pack/shop_avatar_frames/avatar-frame-05-silverwolf.png'},
+{name:'皇冠頭像框', img:'assets/pack/shop_avatar_frames/avatar-frame-06-royalcrown.png'}
+];
+(function buildFrames() {
+var g = document.getElementById('frameGrid');
+if (!g) return;
+FRAMES.forEach(function (f) {
+var d = document.createElement('div');
+d.className = 'item';
+d.innerHTML = '<div class="mono"><img src="' + f.img + '" alt="' + f.name + '"></div><div class="nm">' + f.name + '</div><div class="st">前往商城</div>';
+d.addEventListener('click', function () { location.href = 'shop.html'; });
+g.appendChild(d);
+});
+})();
+/* 支援 ?tab=frames（由 profile.html / profile-change.html 頭像框分頁入嚟） */
+if (new URLSearchParams(location.search).get('tab') === 'frames') {
+var fb = document.getElementById('frameBox2');
+fb.style.display = 'block';
+fb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+</script>
+</body>
+</html>

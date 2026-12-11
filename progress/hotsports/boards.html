@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 板子配置</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  html { background: #000; }
+  body {
+    background: #000; overflow: hidden;
+    font-family: "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
+    height: 100vh; height: 100dvh;
+    display: flex; align-items: center; justify-content: center;
+    color: #f3e9c8;
+  }
+  #phone {
+    position: relative;
+    width: min(100vw, calc(100dvh * 607 / 1080));
+    width: min(100vw, calc(100vh * 607 / 1080));
+    height: min(100dvh, calc(100vw * 1080 / 607));
+    height: min(100vh, calc(100vw * 1080 / 607));
+    overflow: hidden;
+    background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    display: flex; flex-direction: column;
+  }
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}
+.ic img{width:22px;height:22px;display:block}
+  .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+  .avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
+  .who{flex:1;min-width:0}
+  .who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}
+  .who .lv { font-size: 11px; color: #241a05; background: #f5d76e; border-radius: 999px; padding: 1px 6px; font-weight: 700; margin-left: 2px; }
+  .pills{display:flex;gap:4px}
+  .pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
+  .pill b{color:#f5d76e}
+  .sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
+  .titlebar { margin: 6px 14px 0; padding: 12px 48px; min-height: 62px; display: flex; align-items: center; justify-content: center; background: url(assets/pack/plaque-bat-gothic.png) center/cover no-repeat; position: relative; }
+  .titlebar h1 { font-size: 23px; letter-spacing: 4px; background: linear-gradient(180deg, #fff3c4, #f5d76e 45%, #c9a227); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .rowmain { display: flex; align-items: center; gap: 10px; }
+  .rowtext { flex: 1; min-width: 0; }
+  .rowtext h2 { font-size: 17px; color: #f5d76e; }
+  .rowtext .short { font-size: 13px; color: #e8dcc0; margin-top: 3px; }
+  .rowillu { flex: none; display: flex; align-items: flex-start; }
+  .rowillu img { width: 120px; height: 176px; object-fit: cover; object-position: center 18%; background: #1a1026; -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 100%); mask-image: linear-gradient(180deg, #000 62%, transparent 100%); }
+  .rowillu img + img { margin-left: -36px; }
+  .rowillu .q { align-self: center; padding: 8px 10px; background: rgba(0,0,0,.5); color: #b9a86a; font-size: 12px; white-space: nowrap; }
+  .choose { flex: none; padding: 12px 18px; min-height: 44px; white-space: nowrap; background: url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent; border: 0; color: #2a1c04; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .choose:active { transform: scale(.95); }
+      .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+    .bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
+    .bottomnav .navrow{display:flex}
+    .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:#b99c5e;text-decoration:none;font-size:17px;line-height:1.2}
+    .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+    .bottomnav .navrow a img{height:44px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+    .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+    .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+  
+  
+  
+  #search {
+    width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid rgba(212,175,55,.5); background: rgba(0,0,0,.45);
+    color: #f3e9c8; font-size: 14px; outline: none;
+  }
+  #search::placeholder { color: #8a7d5a; }
+  .tabs { display: flex; gap: 6px; padding: 10px 16px 0; }
+  .tabs button {
+    flex: 1; padding: 10px 0; border-radius: 10px; cursor: pointer;
+    border: 1px solid rgba(212,175,55,.45); background: rgba(0,0,0,.4);
+    color: #d8c690; font-size: 14px; font-weight: 700;
+    transition: transform .12s ease, background-color .12s ease;
+  }
+  .tabs button:active { transform: scale(.96); }
+  .tabs button.on { background: linear-gradient(180deg, #f5d76e, #c9a227); color: #241a05; border-color: #f5d76e; }
+  .tabs button .n { display: block; font-size: 11px; font-weight: 400; opacity: .8; }
+  .subtabs { display: none; gap: 6px; padding: 8px 16px 0; }
+  .subtabs.show { display: flex; }
+  .subtabs button {
+    flex: 1; padding: 7px 0; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgba(212,175,55,.45); background: transparent;
+    color: #d8c690; font-size: 12px;
+  }
+  .subtabs button.on { background: rgba(245,215,110,.2); color: #f5d76e; border-color: #f5d76e; }
+  #list { flex: 1; overflow-y: auto; padding: 12px 16px 20px; -webkit-overflow-scrolling: touch; }
+  .card {
+    border: 16px solid transparent; border-image: url(assets/pack/frame-9slice-gothic.png) 140 fill / 16px; border-image-repeat: stretch;
+    background: linear-gradient(180deg, rgba(42,24,69,.85), rgba(16,8,24,.9));
+    padding: 12px; margin-bottom: 10px; cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0,0,0,.4);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .card:active { transform: scale(.98); box-shadow: 0 0 18px rgba(245,215,110,.45); }
+  .card .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card h2 { font-size: 17px; color: #f5d76e; }
+  .card .tag {
+    font-size: 11px; color: #241a05; background: #f5d76e; border-radius: 999px;
+    padding: 2px 8px; white-space: nowrap; font-weight: 700;
+  }
+  .card .tag.soft { background: transparent; color: #b9a86a; border: 1px solid rgba(212,175,55,.5); font-weight: 400; }
+  .card .counts { font-size: 13px; margin-top: 6px; line-height: 1.7; color: #e8dcc0; }
+  .card .counts b.wolf { color: #ff7a7a; }
+  .card .counts b.god { color: #8ecbff; }
+  .card .counts b.civ { color: #cfc4a0; }
+  .card .counts b.third { color: #d8a7ff; }
+  .badge-ok { color: #7be495; font-size: 12px; }
+  .badge-warn { color: #ffb84d; font-size: 12px; font-weight: 700; }
+  .card .desc { font-size: 12px; color: #b9a86a; margin-top: 4px; line-height: 1.6; }
+  .detail { display: none; margin-top: 10px; border-top: 1px dashed rgba(212,175,55,.4); padding-top: 10px; }
+  .card.open .detail { display: block; }
+  .detail h3 { font-size: 12px; color: #b9a86a; margin: 8px 0 6px; letter-spacing: 1px; }
+  .detail h3:first-child { margin-top: 0; }
+  .sheriffnote { font-size: 12px; color: #f5d76e; margin-top: 10px; line-height: 1.6; }
+  .roles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .role { width: 64px; text-align: center; }
+  .role img {
+    width: 56px; height: 56px; object-fit: cover; border-radius: 50%;
+    border: 2px solid #d4af37; background: #1a1026; display: block; margin: 0 auto 3px;
+  }
+  .role.wolf img { border-color: #ff5a5a; box-shadow: 0 0 10px rgba(255,90,90,.5); }
+  .role.third img { border-color: #c07dff; box-shadow: 0 0 10px rgba(192,125,255,.5); }
+  .role .rn { font-size: 11px; line-height: 1.3; }
+  .role .rc { font-size: 11px; color: #f5d76e; }
+  .play {
+    display: block; width: 100%; margin-top: 12px; padding: 14px 0;
+    border: 0; cursor: pointer; font-size: 15px; font-weight: 700;
+    background: url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent; color: #2a1c04;
+  }
+  .play:active { transform: scale(.97); }
+  .play:disabled { opacity: .5; cursor: default; }
+  .empty { text-align: center; color: #b9a86a; font-size: 13px; padding: 30px 0; line-height: 1.8; }
+  footer { padding: 8px 16px 14px; font-size: 11px; color: #8a7d5a; line-height: 1.6; text-align: center; }
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<script src="assets/motion.js" defer></script>
+</head>
+<body>
+<div id="phone">
+  <div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="who"><span class="nm">阿傑</span><span class="lv">LV.1</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+  <div class="backrow"><a class="back" href="index.html">‹ 返回</a></div>
+<div class="titlebar"><h1>板子配置</h1></div>
+  <div style="padding:10px 14px 0"><input id="search" type="search" placeholder="搜尋板子 / 角色，例如：狼王、石像鬼、混子" aria-label="搜尋板子"></div>
+
+  <nav class="tabs" id="tabs" aria-label="按人數">
+    <button data-cat="6">6人 新手</button>
+    <button data-cat="8">8人娛樂</button>
+    <button data-cat="10">10人娛樂</button>
+    <button data-cat="12" class="on">12人進階</button>
+  </nav>
+  <div id="catnote" style="display:none;text-align:center;font-size:12px;color:#f5d76e;padding:8px 16px 0"></div>
+
+  <nav class="subtabs show" id="subtabs12" aria-label="12 人分類">
+    <button data-sub="12-adv" class="on">基本板</button>
+    <button data-sub="12-special">特別板子</button>
+    <button data-sub="12-third">第三方板子</button>
+  </nav>
+
+  <main id="list"></main>
+
+  <nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html" class="on"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+</div>
+
+<script>
+/* ==================================================================
+   板子數據 — 全部照 Leung 2026-12-11 提供嘅清單，冇捏造角色。
+   角色圖：https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/{NNN}_{檔名}.webp
+   （雙層路徑，單次編碼；檔名用部署實名：守衛=守衞 No.6，白癡=白痴 No.9）
+   計數由程式自動加總驗證，唔啱數會標示警告。
+   覆盤結算圖（2026-12-11 上傳）已驗證「狼王守衛」板：
+   狼：3號狼人、7號狼人、10號狼人、11號狼王；
+   神：1號女巫、4號預言家、6號獵人、8號守衛；民：2、5、9、12號平民。
+   ================================================================== */
+const REMOTE = "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/";
+function R(no, file, count) { return { no: no, file: file, count: count || 1 }; }
+const ROLE = {
+  wolf:     R(1, "狼人"), civ: R(2, "平民"), seer: R(3, "預言家"), witch: R(4, "女巫"),
+  hunter:   R(5, "獵人"), guard: R(6, "守衞"), wolfking: R(7, "狼王"), knight: R(8, "騎士"),
+  idiot:    R(9, "白痴"), magician: R(10, "魔術師"), demonhunter: R(12, "獵魔人"),
+  psychic:  R(13, "通靈師"), wolfbeauty: R(14, "狼美人"), bloodmoon: R(15, "血月使徒"),
+  mechwolf: R(17, "機械狼"), nightmare: R(19, "夢魘"), gargoyle: R(20, "石像鬼"),
+  gravedigger: R(21, "守墓人"), dreamer: R(22, "攝夢人"), cupid: R(31, "邱比特"), bear: R(32, "熊"),
+  shadow:   R(40, "影子"), avenger: R(41, "復仇者"), bride: R(42, "鬼魅新娘"),
+  supertrader: R(48, "超級黑商"), trickster: R(83, "詭術師"), priest: R(86, "神父"),
+  nightmare2: R(87, "夜魘"), vampire: R(88, "吸血鬼"), fool: R(93, "混子"),
+  dorothy:  R(103, "桃樂斯"), badwitch: R(104, "壞女巫"), whitecard: R(105, "白牌"),
+  zombie:   R(106, "殭屍"), prince: R(110, "王子"), wolflady: R(111, "狼妃"),
+  bigmech:  R(112, "大機"), smallmech: R(113, "小機"), awakenedmech: R(114, "覺醒機械狼"),
+  phantom:  R(115, "幻影侍衞"), qin: R(132, "秦始皇"), xiang: R(133, "項少龍"),
+  lion:     R(134, "獅子"), panda: R(135, "熊貓"), whitewitch: R(136, "白女巫"),
+  mask:     R(58, "假面"), dancer: R(59, "舞者"),
+};
+function roleImg(r) {
+  return REMOTE + encodeURIComponent(String(r.no).padStart(3, "0") + "_" + r.file + ".webp");
+}
+const DISPLAY = { "守衞": "守衛", "白痴": "白癡", "邱比特": "丘比特" };
+function displayName(r) { return DISPLAY[r.file] || r.file; }
+function withCount(r, count) { return { no: r.no, file: r.file, count: count }; }
+function civ(n) { return withCount(ROLE.civ, n); }
+
+const BOARDS = [
+  { id: "6-rookie", name: "新手局", cat: "6", tag: "娛樂新手向", short: "2狼｜預獵｜2民",
+    desc: "6 人入門板，狼得 2 隻，神得 2 張，新手學流程最啱。",
+    wolves: [withCount(ROLE.wolf, 2)],
+    gods: [ROLE.seer, ROLE.hunter],
+    civs: [civ(2)], third: [] },
+
+  { id: "8-standard", name: "預女獵（標準）", cat: "8", tag: "娛樂", short: "2狼｜預女獵｜3民", sheriff: "none",
+    desc: "8 人標準板：2 狼對 3 神 3 民。預設不設警長，屠邊勝利。",
+    wolves: [withCount(ROLE.wolf, 2)],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter],
+    civs: [civ(3)], third: [] },
+  { id: "8-wolfking-guard", name: "狼王守衛", cat: "8", tag: "娛樂", short: "1狼狼王｜預獵守｜3民", sheriff: "none",
+    desc: "8 人狼王守衛板：1 狼加狼王，預言家、獵人、守衛入神隊。預設不設警長，屠邊勝利。",
+    wolves: [ROLE.wolf, ROLE.wolfking],
+    gods: [ROLE.seer, ROLE.hunter, ROLE.guard],
+    civs: [civ(3)], third: [] },
+  { id: "8-fool", name: "混血兒娛樂", cat: "8", tag: "娛樂", short: "2狼｜預女獵｜2民1混子", sheriff: "none",
+    desc: "8 人混血兒娛樂板：2 狼，預言家、女巫、獵人入神隊，另加 1 張混子。預設不設警長，屠邊勝利。",
+    wolves: [withCount(ROLE.wolf, 2)],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter],
+    civs: [civ(2)], third: [ROLE.fool] },
+  { id: "8-idiot-fun", name: "白痴歡樂局", cat: "8", tag: "娛樂", short: "2狼｜預女白｜3民", sheriff: "none",
+    desc: "8 人白痴歡樂局：2 狼，預言家、女巫、白癡入神隊。預設不設警長，屠邊勝利。",
+    wolves: [withCount(ROLE.wolf, 2)],
+    gods: [ROLE.seer, ROLE.witch, ROLE.idiot],
+    civs: [civ(3)], third: [] },
+
+  { id: "10-standard", name: "預女獵白（標準）", cat: "10", tag: "娛樂", short: "3狼｜預女獵白｜3民", sheriff: "optional",
+    desc: "10 人標準板：3 狼對 4 神 3 民。可選開警長，警長 1.5 票。",
+    wolves: [withCount(ROLE.wolf, 3)],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.idiot],
+    civs: [civ(3)], third: [] },
+  { id: "10-wolfking-guard", name: "狼王守衛", cat: "10", tag: "娛樂", short: "2狼狼王｜預女獵守｜3民", sheriff: "optional",
+    desc: "10 人狼王守衛板：2 狼加狼王，預言家、女巫、獵人、守衛入神隊。可選開警長，警長 1.5 票。",
+    wolves: [withCount(ROLE.wolf, 2), ROLE.wolfking],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.guard],
+    civs: [civ(3)], third: [] },
+  { id: "10-knight-dreamer", name: "騎士攝夢人", cat: "10", tag: "娛樂", short: "2狼狼王｜預女騎攝｜3民", sheriff: "optional",
+    desc: "10 人騎士攝夢人板：2 狼加狼王，預言家、女巫、騎士、攝夢人入神隊。可選開警長，警長 1.5 票。",
+    wolves: [withCount(ROLE.wolf, 2), ROLE.wolfking],
+    gods: [ROLE.seer, ROLE.witch, ROLE.knight, ROLE.dreamer],
+    civs: [civ(3)], third: [],
+    illu: [ROLE.knight, ROLE.dreamer] },
+  { id: "10-cupids", name: "丘比特情侶", cat: "10", tag: "娛樂", short: "3狼｜預女獵丘｜3民", sheriff: "optional",
+    desc: "10 人丘比特情侶板：3 狼，預言家、女巫、獵人、丘比特入神隊。可選開警長，警長 1.5 票。",
+    wolves: [withCount(ROLE.wolf, 3)],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.cupid],
+    civs: [civ(3)], third: [] },
+  { id: "10-fool", name: "混血兒局", cat: "10", tag: "娛樂", short: "3狼｜預女獵｜3民1混子", sheriff: "optional",
+    desc: "10 人混血兒局：3 狼，預言家、女巫、獵人入神隊，另加 1 張混子。可選開警長，警長 1.5 票。",
+    wolves: [withCount(ROLE.wolf, 3)],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter],
+    civs: [civ(3)], third: [ROLE.fool] },
+
+  { id: "12-standard", name: "標準場", cat: "12-adv", tag: "進階", short: "4狼｜預女獵白｜4民",
+    desc: "最經典嘅 12 人板：4 狼對 4 神 4 民。",
+    wolves: [withCount(ROLE.wolf, 4)],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.idiot],
+    civs: [civ(4)], third: [] },
+  { id: "12-fool", name: "混子", cat: "12-adv", tag: "進階", short: "4狼｜預女獵白｜3民1混子",
+    desc: "標準場加混子：平民減 1，混入 1 張混子。",
+    wolves: [withCount(ROLE.wolf, 4)],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.idiot],
+    civs: [civ(3)], third: [ROLE.fool] },
+  { id: "12-wolfking-guard", name: "狼王守衛", cat: "12-adv", tag: "進階", short: "3狼狼王｜預女獵守｜4民",
+    desc: "狼王入狼隊，守衛入神隊，狼得 3 隻加狼王。已用你上傳嘅覆盤結算圖驗證：狼 3/7/10號狼人 + 11號狼王；神 1號女巫、4號預言家、6號獵人、8號守衛；民 2/5/9/12號。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.wolfking],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.guard],
+    civs: [civ(4)], third: [] },
+  { id: "12-wolfking-dreamer", name: "狼王攝夢人", cat: "12-adv", tag: "進階", short: "3狼狼王｜預女獵攝｜4民",
+    desc: "狼王入狼隊，攝夢人入神隊。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.wolfking],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.dreamer],
+    civs: [civ(4)], third: [] },
+  { id: "12-gargoyle", name: "石像鬼守墓人", cat: "12-adv", tag: "進階", short: "3狼石像鬼｜預女獵墓｜4民",
+    desc: "石像鬼入狼隊，守墓人入神隊。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.gargoyle],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.gravedigger],
+    civs: [civ(4)], third: [] },
+  { id: "12-wolfbeauty", name: "狼美人騎士", cat: "12-adv", tag: "進階", short: "3狼狼美人｜預女騎守｜4民",
+    desc: "狼美人入狼隊，騎士、守衛入神隊。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.wolfbeauty],
+    gods: [ROLE.seer, ROLE.witch, ROLE.knight, ROLE.guard],
+    civs: [civ(4)], third: [] },
+  { id: "12-bloodmoon", name: "血月獵魔人", cat: "12-adv", tag: "進階", short: "3狼血月｜預女獵魔白｜4民",
+    desc: "血月使徒入狼隊，獵魔人、白癡入神隊。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.bloodmoon],
+    gods: [ROLE.seer, ROLE.witch, ROLE.demonhunter, ROLE.idiot],
+    civs: [civ(4)], third: [] },
+  { id: "12-nightmare", name: "夢魘攝夢", cat: "12-adv", tag: "進階", short: "3狼夢魘｜預女獵攝｜4民",
+    desc: "夢魘入狼隊，攝夢人入神隊。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.nightmare],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.dreamer],
+    civs: [civ(4)], third: [] },
+  { id: "12-mechwolf", name: "單機械狼", cat: "12-adv", tag: "進階", short: "3狼機械狼｜守女獵通｜4民",
+    desc: "機械狼入狼隊，通靈師入神隊。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.mechwolf],
+    gods: [ROLE.guard, ROLE.witch, ROLE.hunter, ROLE.psychic],
+    civs: [civ(4)], third: [] },
+  { id: "12-wolflady", name: "狼妃王子", cat: "12-adv", tag: "進階", short: "3狼狼妃｜預女守王子｜4民",
+    desc: "狼妃入狼隊，王子、守衛入神隊。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.wolflady],
+    gods: [ROLE.seer, ROLE.witch, ROLE.guard, ROLE.prince],
+    civs: [civ(4)], third: [] },
+
+  { id: "12-narnia", name: "納尼亞傳奇", cat: "12-special", tag: "特別板", short: "3狼白女巫｜預女獅熊｜4民",
+    desc: "白女巫入狼隊，獅子、熊貓入神隊。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.whitewitch],
+    gods: [ROLE.seer, ROLE.witch, ROLE.lion, ROLE.panda],
+    civs: [civ(4)], third: [] },
+  { id: "12-oz", name: "綠野仙蹤", cat: "12-special", tag: "特別板", short: "2狼壞女巫｜預女桃｜3民3白牌",
+    desc: "壞女巫入狼隊，桃樂斯入神隊，另加 3 張白牌。2026-12-11 Leung 更正：平民由 2 張加到 3 張，齊 12 人。",
+    wolves: [withCount(ROLE.wolf, 2), ROLE.badwitch],
+    gods: [ROLE.seer, ROLE.witch, ROLE.dorothy],
+    civs: [civ(3)], third: [withCount(ROLE.whitecard, 3)] },
+  { id: "12-doublemech", name: "雙機械狼", cat: "12-special", tag: "特別板", short: "2狼大小機｜守女獵通｜4民",
+    desc: "大機、小機入狼隊，通靈師入神隊。",
+    wolves: [withCount(ROLE.wolf, 2), ROLE.bigmech, ROLE.smallmech],
+    gods: [ROLE.guard, ROLE.witch, ROLE.hunter, ROLE.psychic],
+    civs: [civ(4)], third: [] },
+  { id: "12-phantom", name: "雙重幻影", cat: "12-special", tag: "特別板", short: "2狼覺醒機石像鬼｜幻女獵通｜4民",
+    desc: "覺醒機械狼、石像鬼入狼隊，幻影侍衞入神隊。",
+    wolves: [withCount(ROLE.wolf, 2), ROLE.awakenedmech, ROLE.gargoyle],
+    gods: [ROLE.phantom, ROLE.witch, ROLE.hunter, ROLE.psychic],
+    civs: [civ(4)], third: [] },
+  { id: "12-supertrader", name: "超級黑商", cat: "12-special", tag: "特別板", short: "3狼狼王｜預女守黑商｜4民",
+    desc: "狼王入狼隊，超級黑商入神隊。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.wolfking],
+    gods: [ROLE.seer, ROLE.witch, ROLE.guard, ROLE.supertrader],
+    civs: [civ(4)], third: [] },
+  { id: "12-qin", name: "尋秦記", cat: "12-special", tag: "特別板", short: "2狼夢魘秦始皇｜預女攝項｜4民",
+    desc: "夢魘、秦始皇入狼隊，項少龍入神隊。",
+    wolves: [withCount(ROLE.wolf, 2), ROLE.nightmare, ROLE.qin],
+    gods: [ROLE.seer, ROLE.witch, ROLE.dreamer, ROLE.xiang],
+    civs: [civ(4)], third: [] },
+  { id: "12-bearking", name: "百變狼王", cat: "12-special", tag: "特別板", short: "2狼狼王｜預女獵攝熊｜4民",
+    desc: "狼王入狼隊，熊入神隊（神隊共 5 張：預言家、女巫、獵人、攝夢人、熊）。",
+    wolves: [withCount(ROLE.wolf, 2), ROLE.wolfking],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.dreamer, ROLE.bear],
+    civs: [civ(4)], third: [] },
+  { id: "12-trickster", name: "詭術師", cat: "12-special", tag: "特別板", short: "3狼詭術｜預女魔王子｜4民",
+    desc: "詭術師入狼隊，魔術師、王子入神隊。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.trickster],
+    gods: [ROLE.seer, ROLE.witch, ROLE.magician, ROLE.prince],
+    civs: [civ(4)], third: [] },
+  { id: "12-darknight", name: "真黑夜傳說", cat: "12-special", tag: "特別板", short: "2狼夜魘吸血鬼｜預女守神父｜4民",
+    desc: "夜魘、吸血鬼入狼隊，神父入神隊。",
+    wolves: [withCount(ROLE.wolf, 2), ROLE.nightmare2, ROLE.vampire],
+    gods: [ROLE.seer, ROLE.witch, ROLE.guard, ROLE.priest],
+    civs: [civ(4)], third: [] },
+  { id: "12-masquerade", name: "假面舞會", cat: "12-special", tag: "特別板", short: "3狼假面｜預女白舞｜4民",
+    desc: "假面入狼隊，白癡、舞者入神隊。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.mask],
+    gods: [ROLE.seer, ROLE.witch, ROLE.idiot, ROLE.dancer],
+    civs: [civ(4)], third: [] },
+
+  { id: "12-bride", name: "鬼魅新娘", cat: "12-third", tag: "第三方", short: "2狼狼王｜預女守獵｜4民1新娘",
+    desc: "鬼魅新娘係第三方，獨立勝負。",
+    wolves: [withCount(ROLE.wolf, 2), ROLE.wolfking],
+    gods: [ROLE.seer, ROLE.witch, ROLE.guard, ROLE.hunter],
+    civs: [civ(4)], third: [ROLE.bride] },
+  { id: "12-shadow", name: "影子復仇者", cat: "12-third", tag: "第三方", short: "3狼｜預女守｜3民影復混",
+    desc: "影子、復仇者、混子係第三方。2026-12-11 Leung 更正：第三方加入混子，齊 12 人。",
+    wolves: [withCount(ROLE.wolf, 3)],
+    gods: [ROLE.seer, ROLE.witch, ROLE.guard],
+    civs: [civ(3)], third: [ROLE.shadow, ROLE.avenger, ROLE.fool] },
+  { id: "12-zombie", name: "殭屍", cat: "12-third", tag: "第三方", short: "3狼狼王｜預女守獵｜3民1殭屍",
+    desc: "殭屍係第三方，獨立勝負。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.wolfking],
+    gods: [ROLE.seer, ROLE.witch, ROLE.guard, ROLE.hunter],
+    civs: [civ(3)], third: [ROLE.zombie] },
+];
+
+function sum(list) { return list.reduce(function (s, r) { return s + (r.count || 1); }, 0); }
+function playersOf(b) { return sum(b.wolves) + sum(b.gods) + sum(b.civs) + sum(b.third); }
+function expectedOf(b) { return parseInt(b.cat, 10) || 12; }
+function lobbyFor(b) {
+  if (b.cat === "6") return "lobby-6.html";
+  if (b.cat === "8" || b.cat === "10") return "lobby-fun.html";
+  return "lobby-12.html";
+}
+function roleListHTML(title, list, cls) {
+  if (!list.length) return "";
+  return "<h3>" + title + "（" + sum(list) + "）</h3><div class=\"roles\">" +
+    list.map(function (r) {
+      return "<div class=\"role " + cls + "\"><img src=\"" + roleImg(r) + "\" alt=\"" + displayName(r) + "\" loading=\"lazy\" onerror=\"this.style.opacity=.25\"><div class=\"rn\">" + displayName(r) + "</div><div class=\"rc\">×" + (r.count || 1) + "</div></div>";
+    }).join("") + "</div>";
+}
+
+let currentCat = "12";
+let currentSub = "12-adv";
+const fromCreate = new URLSearchParams(location.search).get("from") === "create";
+
+function render() {
+  const note = document.getElementById("catnote");
+  if (currentCat === "8") { note.style.display = "block"; note.textContent = "8人娛樂：預設不設警長，屠邊勝利"; }
+  else if (currentCat === "10") { note.style.display = "block"; note.textContent = "10人娛樂：可選開警長，警長 1.5 票"; }
+  else { note.style.display = "none"; }
+  const q = (document.getElementById("search").value || "").trim();
+  const listEl = document.getElementById("list");
+  let boards = BOARDS.filter(function (b) {
+    if (currentCat === "12") return b.cat === currentSub;
+    return b.cat === currentCat;
+  });
+  if (q) {
+    boards = boards.filter(function (b) {
+      const hay = b.name + " " + b.desc + " " +
+        b.wolves.concat(b.gods, b.civs, b.third).map(displayName).join(" ");
+      return hay.indexOf(q) !== -1;
+    });
+  }
+  if (!boards.length) {
+    listEl.innerHTML = "<div class=\"empty\">搵唔到符合嘅板子。<br>試下搜其他板名或者角色名。</div>";
+    return;
+  }
+  listEl.innerHTML = boards.map(function (b, i) {
+    const total = playersOf(b), expected = expectedOf(b);
+    const ok = b.tbd ? null : total === expected;
+    const counts = b.tbd
+      ? "<span class=\"badge-warn\">配置待確認（唔捏造）</span>"
+      : "<b class=\"wolf\">狼 " + sum(b.wolves) + "</b>　<b class=\"god\">神 " + sum(b.gods) + "</b>　<b class=\"civ\">民 " + sum(b.civs) + "</b>" +
+        (sum(b.third) ? "　<b class=\"third\">第三方 " + sum(b.third) + "</b>" : "") +
+        "　" + (ok
+          ? "<span class=\"badge-ok\">共 " + total + "/" + expected + " 人</span>"
+          : "<span class=\"badge-warn\">共 " + total + "/" + expected + " 人，未夠數</span>");
+    const illuRoles = b.illu ? b.illu.slice() : [];
+    if (!illuRoles.length) {
+      if (b.wolves.length) illuRoles.push(b.wolves[0]);
+      if (b.gods.length) illuRoles.push(b.gods[0]);
+      else if (b.wolves.length > 1) illuRoles.push(b.wolves[1]);
+    }
+    const illu = illuRoles.length
+      ? illuRoles.map(function (r) {
+          return "<img src=\"" + roleImg(r) + "\" alt=\"" + displayName(r) + "\" loading=\"lazy\" onerror=\"this.style.opacity=.25\">";
+        }).join("")
+      : "<span class=\"q\">配置待確認</span>";
+    return "<article class=\"card\" data-id=\"" + b.id + "\">" +
+      "<div class=\"rowmain\">" +
+        "<div class=\"rowtext\"><h2>" + (i + 1) + ". " + b.name + "</h2>" +
+        "<div class=\"short\">" + (b.short || "") + "</div>" +
+        "<div class=\"counts\">" + counts + "</div></div>" +
+        "<div class=\"rowillu\">" + illu + "</div>" +
+        "<button class=\"choose\" type=\"button\">選擇</button>" +
+      "</div>" +
+      "<div class=\"detail\">" +
+        roleListHTML("狼隊", b.wolves, "wolf") +
+        roleListHTML("神職", b.gods, "god") +
+        roleListHTML("平民", b.civs, "civ") +
+        roleListHTML("第三方", b.third, "third") +
+        (b.sheriff === "none"
+          ? "<div class=\"sheriffnote\">警長規則：預設不設警長，屠邊勝利。</div>"
+          : b.sheriff === "optional"
+          ? "<div class=\"sheriffnote\">警長規則：可選開警長，警長 1.5 票。</div>"
+          : "") +
+        (b.tbd
+          ? "<button class=\"play\" disabled>配置待確認 — 等 Leung 補返配置，暫時未可以開房</button>"
+          : "<button class=\"play\" data-play=\"" + b.id + "\">用呢個板子開房 → " + expected + " 人局</button>") +
+      "</div>" +
+    "</article>";
+  }).join("");
+
+  listEl.querySelectorAll(".card").forEach(function (card) {
+    card.addEventListener("click", function (e) {
+      if (e.target.closest("[data-play]")) return;
+      if (e.target.closest(".choose")) return;
+      card.classList.toggle("open");
+    });
+  });
+  listEl.querySelectorAll(".choose").forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      const b = BOARDS.find(function (x) { return x.id === btn.closest(".card").getAttribute("data-id"); });
+      if (fromCreate) { location.href = "create-room.html?board=" + encodeURIComponent(b.id) + (b.sheriff ? "&sheriff=" + b.sheriff : ""); return; }
+      btn.closest(".card").classList.toggle("open");
+    });
+  });
+  listEl.querySelectorAll("[data-play]").forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      const b = BOARDS.find(function (x) { return x.id === btn.getAttribute("data-play"); });
+      if (fromCreate) { location.href = "create-room.html?board=" + encodeURIComponent(b.id) + (b.sheriff ? "&sheriff=" + b.sheriff : ""); return; }
+      location.href = lobbyFor(b) + "?board=" + encodeURIComponent(b.id) + (b.sheriff ? "&sheriff=" + b.sheriff : "");
+    });
+  });
+}
+
+document.getElementById("tabs").addEventListener("click", function (e) {
+  const btn = e.target.closest("button[data-cat]");
+  if (!btn) return;
+  currentCat = btn.getAttribute("data-cat");
+  document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.toggle("on", x === btn); });
+  document.getElementById("subtabs12").classList.toggle("show", currentCat === "12");
+  render();
+});
+document.getElementById("subtabs12").addEventListener("click", function (e) {
+  const btn = e.target.closest("button[data-sub]");
+  if (!btn) return;
+  currentSub = btn.getAttribute("data-sub");
+  document.querySelectorAll("#subtabs12 button").forEach(function (x) { x.classList.toggle("on", x === btn); });
+  render();
+});
+document.getElementById("search").addEventListener("input", render);
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+/* ============================================================================
+   HK狼人殺 — 共用動態系統 (B+C 計劃 · C 部分：遊戲感動態)
+   檔案：homepage-hotspots/assets/motion.css
+   原則：只做動態（transform / opacity），唔郁版式、尺寸、間距、顏色、
+   字體、圖片、文字內容同零狀態數值。無新增外部資源。
+   由 motion.js 配合：入場/離場、粒子畫布、音效（WebAudio 合成）。
+   ============================================================================ */
+
+/* ---------- 1. 入場：淡入 + 輕微放大（#phone 全頁） ---------- */
+#phone {
+  animation: hk-enter .45s ease-out;
+}
+@keyframes hk-enter {
+  from { opacity: 0; transform: scale(.985); }
+  to   { opacity: 1; transform: scale(1); }
+}
+/* 離場：motion.js 撳內部連結時喺 body 加 .hk-leaving，180ms 後跳頁 */
+body.hk-leaving #phone {
+  opacity: 0;
+  transform: scale(.985);
+  transition: opacity .18s ease, transform .18s ease;
+}
+
+/* ---------- 2. 金色光暈脈衝：主按掣 ---------- */
+/* 光暈用 ::after + box-shadow，本身透明，只做 opacity 動畫；
+   isolation 令光暈留喺掣後面，唔會遮住掣面文字。 */
+.goldbtn, .bigbtn, .gbtn.buy, .gbtn.small, .pull, .goldscroll, .choose, .rbtn {
+  position: relative;
+  isolation: isolate;
+}
+.goldbtn::after,
+.bigbtn:not(.red):not(.ghost)::after,
+.gbtn.buy::after,
+.gbtn.small::after,
+.pull::after,
+.goldscroll::after,
+.choose::after,
+.rbtn::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 12px;
+  box-shadow: 0 0 18px 4px rgba(245, 215, 110, .5);
+  opacity: 0;
+  z-index: -1;
+  pointer-events: none;
+  animation: hk-halo 3s ease-in-out infinite;
+}
+@keyframes hk-halo {
+  0%, 100% { opacity: 0; }
+  50%      { opacity: .45; }
+}
+/* 停用 / 不可用狀態：唔脈衝 */
+.goldbtn:disabled::after, .goldbtn[aria-disabled="true"]::after,
+.bigbtn:disabled::after, .bigbtn[aria-disabled="true"]::after,
+.gbtn:disabled::after, .gbtn[aria-disabled="true"]::after,
+.pull:disabled::after, .pull[aria-disabled="true"]::after,
+.goldscroll:disabled::after, .goldscroll[aria-disabled="true"]::after,
+.choose:disabled::after, .choose[aria-disabled="true"]::after,
+.rbtn:disabled::after, .rbtn[aria-disabled="true"]::after {
+  animation: none;
+  opacity: 0;
+}
+
+/* ---------- 3. 按掣回饋：撳落去縮細 + 光啲 ---------- */
+/* 已有 :active 規則嘅掣（.bigbtn/.choose/.rcard/.hs 等）用返佢哋自己嗰套，
+   呢度只補返未有回饋嘅掣。 */
+button:active,
+a.goldbtn:active,
+a.gbtn:active,
+a.bigbtn:active {
+  transform: scale(.96);
+  filter: brightness(1.15);
+}
+/* 卡片類可撳元素（寵物圖鑑格；角色格 .rcard 本身已有 :active） */
+.pcard:active {
+  transform: scale(.97);
+}
+
+/* ---------- 4. 粒子畫布（motion.js 建立，fixed 全屏，唔擋撳掣） ---------- */
+#hk-particles {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* ---------- 5. 抽牌：翻牌順滑啲 + 翻好咗有金光 ---------- */
+.card .inner {
+  transition: transform .7s cubic-bezier(.25, .8, .3, 1.15);
+}
+.card.flipped {
+  filter: drop-shadow(0 0 12px rgba(245, 215, 110, .5));
+}
+/* 全屏揭示：張卡彈入 */
+.reveal.show .rcard {
+  animation: hk-sheet-in .45s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.reveal.show .rart {
+  animation: hk-pop .5s cubic-bezier(.2, .9, .3, 1.35) .08s both;
+}
+
+/* ---------- 6. 彈窗 / 揭示：彈入 + 扭蛋結果逐格彈出 ---------- */
+.modal.show .sheet {
+  animation: hk-sheet-in .35s cubic-bezier(.2, .9, .3, 1.15) both;
+}
+#resultModal.show .res {
+  animation: hk-pop .45s cubic-bezier(.2, .9, .3, 1.35) both;
+}
+#resultModal.show .res:nth-child(1)  { animation-delay: .02s; }
+#resultModal.show .res:nth-child(2)  { animation-delay: .07s; }
+#resultModal.show .res:nth-child(3)  { animation-delay: .12s; }
+#resultModal.show .res:nth-child(4)  { animation-delay: .17s; }
+#resultModal.show .res:nth-child(5)  { animation-delay: .22s; }
+#resultModal.show .res:nth-child(6)  { animation-delay: .27s; }
+#resultModal.show .res:nth-child(7)  { animation-delay: .32s; }
+#resultModal.show .res:nth-child(8)  { animation-delay: .37s; }
+#resultModal.show .res:nth-child(9)  { animation-delay: .42s; }
+#resultModal.show .res:nth-child(10) { animation-delay: .47s; }
+
+@keyframes hk-sheet-in {
+  from { opacity: 0; transform: translateY(14px) scale(.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes hk-pop {
+  0%   { opacity: 0; transform: scale(.55); }
+  60%  { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* ---------- 7. Toast 滑入 ---------- */
+/* 兩種 toast 機制（#toast 用 .show 切換 display；.toast 用行內 style.display）
+   都係由 display:none 變可見嗰陣觸發呢個 animation，唔使改佢哋嘅 JS。 */
+#toast, .toast {
+  animation: hk-toast-in .3s ease-out;
+}
+@keyframes hk-toast-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* ---------- 8. 減動效偏好：全部動畫停用，粒子唔出 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  #hk-particles {
+    display: none !important;
+  }
+  body.hk-leaving #phone {
+    transition: none;
+  }
+}

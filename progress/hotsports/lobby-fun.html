@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 8/10人娛樂場大廳</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%} html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}
+.ic img{width:22px;height:22px;display:block}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
+.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}.who .lv{font-size:11px;color:#241a05;background:#f5d76e;border-radius:999px;padding:1px 6px;font-weight:700;margin-left:2px}
+.pills{display:flex;gap:4px}
+.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
+.pill b{color:#f5d76e}
+.titlebar{margin:6px 14px 0;padding:16px 40px;border:0;background:transparent url(assets/pack/plaque-bat-gothic.png) center/100% 100% no-repeat;text-align:center;position:relative}
+.titlebar h1{font-size:23px;letter-spacing:4px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent}
+.titlebar .back{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:#f5d76e;text-decoration:none;font-size:13px;border:1px solid rgba(212,175,55,.6);border-radius:8px;padding:4px 8px}
+main{flex:1;overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:touch}
+.card{border:20px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 20px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.9));padding:12px;margin-bottom:10px}
+.card h2{font-size:16px;color:#f5d76e;margin-bottom:6px}
+.card p{font-size:13px;color:#cfc4a0;line-height:1.8}
+.card .row{display:flex;justify-content:space-between;font-size:13px;color:#e8dcc0;line-height:1.9}
+.card .row b{color:#f5d76e}
+.boardlist{font-size:13px;color:#e8dcc0;line-height:2}
+.boardlist a{color:#f5d76e;text-decoration:none}
+.boardlist .tbd{color:#b9a86a;font-size:12px}
+.goldbtn{display:inline-block;padding:12px 22px;border:0;background:transparent url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat;color:#241a05;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;text-align:center;text-shadow:0 1px 0 rgba(255,240,190,.55)}
+.goldbtn:active{transform:scale(.96)}
+.btnrow{display:flex;gap:10px;margin-top:4px}
+.btnrow a{flex:1}
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:#b99c5e;text-decoration:none;font-size:17px;line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:44px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+.modehero{text-align:center;padding:10px 0 0;flex:none}
+.modehero img{height:170px;width:auto;max-width:88%;object-fit:contain;filter:drop-shadow(0 8px 16px rgba(0,0,0,.65))}
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<script src="assets/motion.js" defer></script>
+</head>
+<body>
+<div id="phone">
+<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="who"><span class="nm">阿傑</span><span class="lv">LV.1</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+<div class="backrow"><a class="back" href="index.html">‹ 返回</a></div>
+<div class="titlebar"><h1>8/10人娛樂場</h1></div>
+<div class="modehero"><img src="assets/pack3/mode-02-witch.png" alt="娛樂場 · 魔藥女巫"></div>
+<main>
+  <div class="card">
+    <h2>8/10人娛樂場</h2>
+    <p>8 人同 10 人快局，適合想輕鬆玩一局、唔想打足 12 人長局嘅玩家。</p>
+  </div>
+  <div class="card" id="roomCard">
+    <h2>房間資料</h2>
+    <div class="row"><span>房號</span><b id="roomNo">—</b></div>
+    <div class="row"><span>板子</span><b id="boardName">—</b></div>
+    <div class="row"><span>房間權限</span><b id="permText">—</b></div>
+    <div class="row"><span>發言模式</span><b id="speakText">—</b></div>
+    <div class="row"><span>警長規則</span><b id="sheriffText">—</b></div>
+  </div>
+  <div class="card">
+    <h2>呢個模式嘅板子</h2>
+    <div class="boardlist">
+      <a href="boards.html">8人 · 預女獵（標準）</a><br>
+      <a href="boards.html">8人 · 狼王守衛</a><br>
+      <a href="boards.html">8人 · 混血兒娛樂</a><br>
+      <a href="boards.html">8人 · 白痴歡樂局</a><br>
+      <a href="boards.html">10人 · 預女獵白（標準）</a><br>
+      <a href="boards.html">10人 · 狼王守衛</a><br>
+      <a href="boards.html">10人 · 騎士攝夢人</a><br>
+      <a href="boards.html">10人 · 丘比特情侶</a><br>
+      <a href="boards.html">10人 · 混血兒局</a>
+    </div>
+  </div>
+  <div class="btnrow"><a class="goldbtn" href="create-room.html">開房</a><a class="goldbtn" href="join-room.html">跟房</a><a class="goldbtn" id="drawBtn" href="#" style="display:none">開始抽底牌</a></div>
+</main>
+<nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+</div>
+<script>
+var BOARDS = {"8-standard": "8人 · 預女獵（標準）", "8-wolfking-guard": "8人 · 狼王守衛", "8-fool": "8人 · 混血兒娛樂", "8-idiot-fun": "8人 · 白痴歡樂局", "10-standard": "10人 · 預女獵白（標準）", "10-wolfking-guard": "10人 · 狼王守衛", "10-knight-dreamer": "10人 · 騎士攝夢人", "10-cupids": "10人 · 丘比特情侶", "10-fool": "10人 · 混血兒局"};
+var p = new URLSearchParams(location.search);
+var room = p.get("room");
+if (room) document.getElementById("roomNo").textContent = "#" + room;
+var b = p.get("board");
+if (b && BOARDS[b]) document.getElementById("boardName").textContent = BOARDS[b];
+var perm = p.get("perm");
+if (perm === "private") document.getElementById("permText").textContent = p.get("pw") ? "密碼私房（已設密碼）" : "密碼私房";
+else if (perm === "public") document.getElementById("permText").textContent = "公開房";
+var speak = p.get("speak");
+if (speak === "turn") document.getElementById("speakText").textContent = "輪流發言";
+else if (speak === "free") document.getElementById("speakText").textContent = "自由麥";
+var sheriff = p.get("sheriff");
+if (sheriff === "none") document.getElementById("sheriffText").textContent = "預設不設警長，屠邊勝利";
+else if (sheriff === "optional") document.getElementById("sheriffText").textContent = "可選開警長，警長 1.5 票";
+/* 開始抽底牌：只喺已知 8/10人板子先顯示；警長跟 ?sheriff=，否則 8人 none / 10人 optional */
+var drawBtn = document.getElementById("drawBtn");
+if (b && BOARDS[b]) {
+  var sh = sheriff || (b.indexOf("8-") === 0 ? "none" : "optional");
+  drawBtn.href = "draw-card.html?board=" + encodeURIComponent(b) + "&room=" + encodeURIComponent(room || "2408") + "&sheriff=" + sh;
+  drawBtn.style.display = "";
+}
+</script>
+</body>
+</html>

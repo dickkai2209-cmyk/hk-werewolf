@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 規則手冊</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}
+.ic img{width:22px;height:22px;display:block}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
+.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}.who .lv{font-size:11px;color:#241a05;background:#f5d76e;border-radius:999px;padding:1px 6px;font-weight:700;margin-left:2px}
+.pills{display:flex;gap:4px}
+.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
+.pill b{color:#f5d76e}
+.icobtn{font-size:15px;color:#e8dcc0;text-decoration:none;padding:2px 3px}
+.titlebar{margin:6px 14px 0;padding:16px 40px;border:0;background:transparent url(assets/pack/plaque-bat-gothic.png) center/100% 100% no-repeat;text-align:center;position:relative}
+.titlebar h1{font-size:23px;letter-spacing:4px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent}
+.titlebar .back{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:#f5d76e;text-decoration:none;font-size:13px;border:1px solid rgba(212,175,55,.6);border-radius:8px;padding:4px 8px}
+.tabs{display:flex;gap:6px;padding:12px 14px 0;flex-wrap:wrap}
+.tabs button{flex:1;padding:9px 2px;border-radius:8px;cursor:pointer;border:1px solid rgba(212,175,55,.45);background:rgba(0,0,0,.4);color:#d8c690;font-size:14px;font-weight:700;white-space:nowrap}
+.tabs button.on{background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;border-color:#f5d76e}
+.tabs button:active{transform:scale(.96)}
+main{flex:1;overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:touch}
+.card{border:20px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 20px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.9));padding:12px;margin-bottom:10px}
+.goldbtn{display:inline-block;padding:12px 22px;border:0;background:transparent url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat;color:#241a05;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;text-align:center;text-shadow:0 1px 0 rgba(255,240,190,.55)}
+.goldbtn:active{transform:scale(.96)}
+.ghostbtn{display:inline-block;padding:10px 18px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:rgba(0,0,0,.4);color:#d8c690;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;text-align:center}
+.ghostbtn:active{transform:scale(.96)}
+    .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+    .bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
+    .bottomnav .navrow{display:flex}
+    .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:#b99c5e;text-decoration:none;font-size:17px;line-height:1.2}
+    .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+    .bottomnav .navrow a img{height:44px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+    .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+    .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+
+
+
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
+.note{font-size:11px;color:#8a7d5a;line-height:1.7;text-align:center;padding:6px 14px}
+.f-wolf{color:#ff8a8a}.f-god{color:#8ecbff}.f-civ{color:#9ed69a}.f-neutral{color:#cfc4a0}.f-third{color:#d8a7ff}
+input[type=text],input[type=search],input[type=tel]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(212,175,55,.5);background:rgba(0,0,0,.45);color:#f3e9c8;font-size:14px;outline:none}
+input::placeholder{color:#8a7d5a}
+
+.rulecard{display:flex;gap:12px;align-items:flex-start}
+.rulecard .ric{width:44px;height:44px;object-fit:contain;flex:none;display:block}
+.rulecard h3{font-size:17px;color:#f5d76e;margin-bottom:4px}
+.rulecard p{font-size:13px;line-height:1.8;color:#e8dcc0}
+.gloss{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed rgba(212,175,55,.3)}
+.gloss .gt{flex:none;width:74px;font-weight:700;color:#f5d76e;font-size:14px}
+.gloss .gd{flex:1;font-size:13px;line-height:1.7;color:#e8dcc0}
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<script src="assets/motion.js" defer></script>
+</head>
+<body>
+<div id="phone">
+<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="who"><span class="nm">阿傑</span><span class="lv">LV.1</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a><span class="icobtn" aria-label="訊號" style="display:flex;align-items:center"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><rect x="0" y="9" width="3" height="5" rx="1" fill="#f5d76e"/><rect x="5" y="6" width="3" height="8" rx="1" fill="#f5d76e"/><rect x="10" y="3" width="3" height="11" rx="1" fill="#f5d76e"/><rect x="15" y="0" width="3" height="14" rx="1" fill="#f5d76e"/></svg></span></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+<div class="backrow"><a class="back" href="index.html">‹ 返回</a></div>
+<div class="titlebar"><h1>規則手冊</h1></div>
+
+<div class="tabs" id="rtabs">
+  <button data-t="flow" class="on">基本流程</button>
+  <button data-t="win">勝利條件</button>
+  <button data-t="sheriff">警長競選</button>
+  <button data-t="gloss">術語表</button>
+</div>
+<main id="rbody"></main>
+
+<nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+<div class="toast" id="toast"></div>
+</div>
+<script>
+function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},2200);}
+
+var PAGES = {
+  flow: "\n<div class=\"card rulecard\"><img class=\"ric\" src=\"assets/pack/ui_icons/icon-rule-night.png\" alt=\"夜晚階段\"><div><h3>1. 夜晚階段</h3><p>天黑請閉眼，狼人與各神職依序睜眼發動技能。</p></div></div>\n<div class=\"card rulecard\"><img class=\"ric\" src=\"assets/pack/ui_icons/icon-rule-sheriff.png\" alt=\"警長競選\"><div><h3>2. 警長競選</h3><p>首夜後可舉手上警，當選警長擁 1.5 票與歸票權。</p></div></div>\n<div class=\"card rulecard\"><img class=\"ric\" src=\"assets/pack/ui_icons/icon-rule-vote.png\" alt=\"發言與投票\"><div><h3>3. 發言與投票</h3><p>輪流發言推理，票數最高者出局並可留遺言。</p></div></div>\n<div class=\"card rulecard\"><img class=\"ric\" src=\"assets/pack/ui_icons/icon-rule-win.png\" alt=\"勝利條件\"><div><h3>4. 勝利條件</h3><p>好人放逐全部狼人；狼人屠邊或屠城即獲勝。</p></div></div>\n",
+  win: "\n<div class=\"card rulecard\"><img class=\"ric\" src=\"assets/pack/ui_icons/icon-rule-win.png\" alt=\"好人勝利\"><div><h3>好人陣營勝利</h3><p>放逐全部狼人，即獲勝。</p></div></div>\n<div class=\"card rulecard\"><img class=\"ric\" src=\"assets/pack/ui_icons/icon-rule-night.png\" alt=\"狼人勝利\"><div><h3>狼人陣營勝利</h3><p>屠邊（殺晒神職或者平民其中一邊）或屠城（殺晒所有好人）即獲勝。</p></div></div>\n<div class=\"card rulecard\"><img class=\"ric\" src=\"assets/pack/ui_icons/icon-rule-vote.png\" alt=\"第三方勝利\"><div><h3>第三方勝利</h3><p>各第三方角色勝利條件唔同，待補（呢度唔捏造）。</p></div></div>\n",
+  sheriff: "\n<div class=\"card rulecard\"><img class=\"ric\" src=\"assets/fullpack/hand-badge.png\" alt=\"舉手上警\"><div><h3>舉手上警</h3><p>首夜後開放舉手上警，想爭警長嘅玩家撳「舉手上警」。</p></div></div>\n<div class=\"card rulecard\"><img class=\"ric\" src=\"assets/pack/ui_icons/icon-rule-vote.png\" alt=\"警長投票\"><div><h3>警長投票</h3><p>警下玩家投票選警長；當選警長擁 1.5 票與歸票權。</p></div></div>\n<div class=\"card rulecard\"><img class=\"ric\" src=\"assets/pack/ui_icons/icon-rule-sheriff.png\" alt=\"警徽流\"><div><h3>警徽流（例子）</h3><p>預言家可以預先講定查驗順序，例如：首夜驗 9 號 → 次夜驗 2 號。就算預言家出局，後面嘅玩家都可以跟住呢個順序繼續驗。</p></div></div>\n<div class=\"card rulecard\"><img class=\"ric\" src=\"assets/pack/ui_icons/icon-rule-sheriff.png\" alt=\"警徽移交\"><div><h3>警徽移交</h3><p>警長出局時可以移交警徽畀另一位玩家。</p></div></div>\n<div class=\"card rulecard\"><img class=\"ric\" src=\"assets/pack/ui_icons/icon-rule-sheriff.png\" alt=\"騎士發動時機\"><div><h3>騎士發動時機</h3><p>整個警長競選階段（上警、警上發言、退水、警徽投票）禁止發動；僅限警徽落地後「白天放逐發言階段」投票開始前發動，每局 1 次。</p></div></div>\n<div class=\"card rulecard\"><img class=\"ric\" src=\"assets/pack/ui_icons/icon-rule-sheriff.png\" alt=\"雙爆吞警徽\"><div><h3>雙爆吞警徽</h3><p>同一白天兩隻狼自爆會吞警徽，警徽唔可以再轉移。</p></div></div>\n",
+  gloss: "<div class=\"card\"><div class=\"gloss\"><div class=\"gt\">金水</div><div class=\"gd\">預言家查驗出嚟係好人嘅玩家。</div></div><div class=\"gloss\"><div class=\"gt\">查殺</div><div class=\"gd\">預言家查驗出嚟係狼人嘅玩家。</div></div><div class=\"gloss\"><div class=\"gt\">警徽流</div><div class=\"gd\">預言家預先講定每晚查驗邊個，萬一出局，後面嘅玩家可以跟住個順序繼續驗。</div></div><div class=\"gloss\"><div class=\"gt\">遺言</div><div class=\"gd\">出局玩家最後一次發言，講完就離場。</div></div><div class=\"gloss\"><div class=\"gt\">放逐</div><div class=\"gd\">白天投票，票數最高嘅玩家出局。</div></div><div class=\"gloss\"><div class=\"gt\">自爆</div><div class=\"gd\">狼人喺白天主動認狼出局，跳過投票直接入夜。</div></div><div class=\"gloss\"><div class=\"gt\">屠邊</div><div class=\"gd\">狼人殺晒某一邊（神職或者平民），就算贏。</div></div><div class=\"gloss\"><div class=\"gt\">屠城</div><div class=\"gd\">狼人殺晒所有好人，就算贏。</div></div><div class=\"gloss\"><div class=\"gt\">退水</div><div class=\"gd\">警長競選期間退出，唔再爭警長。</div></div><div class=\"gloss\"><div class=\"gt\">上警</div><div class=\"gd\">舉手參加警長競選。</div></div><div class=\"gloss\"><div class=\"gt\">警下</div><div class=\"gd\">冇參加警長競選嘅玩家。</div></div></div>"
+};
+var curT = "flow";
+function render(){
+  document.getElementById("rbody").innerHTML = PAGES[curT];
+}
+document.getElementById("rtabs").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-t]"); if(!b) return;
+  curT = b.getAttribute("data-t");
+  document.querySelectorAll("#rtabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
+  render();
+});
+render();
+</script>
+</body>
+</html>

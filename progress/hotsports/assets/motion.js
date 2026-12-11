@@ -1,0 +1,261 @@
+/* ============================================================================
+   HK狼人殺 — 共用動態系統 (B+C 計劃 · C 部分：遊戲感動態)
+   檔案：homepage-hotspots/assets/motion.js
+   做嘅嘢：粒子畫布、頁面過場、按掣音效（WebAudio 合成，零檔案、零網絡）。
+   音效開關：讀 settings.html 嘅 localStorage "hk-settings" → sfx（預設開）。
+   所有聲音只喺用戶手勢（撳掣）之後先播，唔會自動播放。
+   減動效偏好（prefers-reduced-motion）：粒子唔出、過場唔延遲；音效唔受影響。
+   ============================================================================ */
+(function () {
+  "use strict";
+
+  var reduced = false;
+  try {
+    reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  } catch (e) { reduced = false; }
+
+  /* ================= 音效：WebAudio 合成 ================= */
+  var AC = null;
+
+  function sfxOn() {
+    try {
+      var s = JSON.parse(localStorage.getItem("hk-settings") || "{}");
+      return s.sfx !== false; /* settings.html 預設 sfx:true，未設定都當開 */
+    } catch (e) { return true; }
+  }
+
+  /* 懶建立 AudioContext；第一次手勢先建立，之後 resume（等延遲音效都播到） */
+  function audioCtx() {
+    if (!AC) {
+      var Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return null;
+      try { AC = new Ctor(); } catch (e) { return null; }
+    }
+    if (AC.state === "suspended") { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+
+  function tone(freq, dur, type, vol, delay, slideTo) {
+    var c = audioCtx();
+    if (!c) return;
+    var t0 = c.currentTime + (delay || 0);
+    var o = c.createOscillator();
+    var g = c.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g);
+    g.connect(c.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+  }
+
+  function noiseBurst(dur, vol, f0, f1, delay) {
+    var c = audioCtx();
+    if (!c) return;
+    var t0 = c.currentTime + (delay || 0);
+    var len = Math.max(1, Math.floor(c.sampleRate * dur));
+    var buf = c.createBuffer(1, len, c.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    var src = c.createBufferSource();
+    src.buffer = buf;
+    var f = c.createBiquadFilter();
+    f.type = "bandpass";
+    f.Q.value = 1.1;
+    f.frequency.setValueAtTime(f0, t0);
+    f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    var g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f);
+    f.connect(g);
+    g.connect(c.destination);
+    src.start(t0);
+    src.stop(t0 + dur + 0.05);
+  }
+
+  var HKAudio = {
+    /* 輕撳聲 */
+    tap: function () {
+      if (!sfxOn()) return;
+      tone(1250, 0.06, "sine", 0.07, 0, 880);
+    },
+    /* 成功：兩音和弦 */
+    success: function () {
+      if (!sfxOn()) return;
+      tone(523.25, 0.14, "sine", 0.10, 0);
+      tone(783.99, 0.20, "sine", 0.10, 0.09);
+    },
+    /* 翻牌 / 扭蛋機轉動：掃頻噪聲 */
+    flip: function () {
+      if (!sfxOn()) return;
+      noiseBurst(0.28, 0.09, 500, 2600, 0);
+    },
+    /* 扭蛋揭示：四音星光琶音 */
+    sparkle: function () {
+      if (!sfxOn()) return;
+      var notes = [1046.5, 1318.5, 1568, 2093];
+      for (var i = 0; i < notes.length; i++) tone(notes[i], 0.12, "sine", 0.07, i * 0.06);
+    }
+  };
+  window.HKAudio = HKAudio;
+
+  /* 第一次手勢預熱 AudioContext（等 1 秒後先出嘅揭示音都播到） */
+  var warmed = false;
+  document.addEventListener("pointerdown", function () {
+    if (warmed) return;
+    warmed = true;
+    if (sfxOn()) audioCtx();
+  }, { passive: true });
+
+  /* ================= 按掣音效（事件委派，全站通用） ================= */
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    /* 抽牌：牌堆入面嘅牌 → 翻牌聲 */
+    var card = t.closest(".arc .card");
+    if (card) { HKAudio.flip(); return; }
+
+    var el = t.closest("button, a");
+    if (!el) return;
+    if (el.disabled) return;
+    if (el.getAttribute("aria-disabled") === "true") return;
+
+    /* 扭蛋單抽 / 十連：轉動聲（唔播一般撳聲，唔重疊） */
+    if (el.id === "singleBtn" || el.id === "tenBtn") { HKAudio.flip(); return; }
+
+    /* 領取 / 簽到：成功聲（等 150ms，等個掣狀態轉好先響） */
+    if (el.hasAttribute("data-claim") || el.id === "checkin") {
+      setTimeout(function () { HKAudio.success(); }, 150);
+      return;
+    }
+
+    HKAudio.tap();
+  });
+
+  /* ================= 揭示音效：等 modal / 揭示層彈出先響 ================= */
+  function watchShow(id, fn) {
+    var el = document.getElementById(id);
+    if (!el || !window.MutationObserver) return;
+    var was = el.classList.contains("show");
+    var mo = new MutationObserver(function () {
+      var now = el.classList.contains("show");
+      if (now && !was) fn();
+      was = now;
+    });
+    mo.observe(el, { attributes: true, attributeFilter: ["class"] });
+  }
+  watchShow("resultModal", function () { HKAudio.sparkle(); }); /* gacha / gacha-star */
+  watchShow("reveal", function () { HKAudio.success(); });      /* draw-card 全屏揭示 */
+
+  /* ================= 粒子：金色餘燼 + 紫色星塵 ================= */
+  function startParticles() {
+    if (reduced) return;
+    var cv = document.createElement("canvas");
+    cv.id = "hk-particles";
+    cv.setAttribute("aria-hidden", "true");
+    document.body.appendChild(cv);
+    var cx = cv.getContext("2d");
+    if (!cx) return;
+
+    var W = 0, H = 0, parts = [], running = false, raf = 0;
+    var MAX = 40;
+
+    function resize() {
+      var DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      cv.width = Math.round(W * DPR);
+      cv.height = Math.round(H * DPR);
+      cv.style.width = W + "px";
+      cv.style.height = H + "px";
+      cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+
+    function make() {
+      return {
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 0.8 + Math.random() * 1.6,
+        vy: -(0.06 + Math.random() * 0.22),
+        vx: (Math.random() - 0.5) * 0.12,
+        a: 0.12 + Math.random() * 0.30,
+        tw: Math.random() * Math.PI * 2,
+        ts: 0.004 + Math.random() * 0.01,
+        gold: Math.random() < 0.7
+      };
+    }
+
+    function tick() {
+      if (!running) return;
+      cx.clearRect(0, 0, W, H);
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        p.y += p.vy;
+        p.x += p.vx;
+        p.tw += p.ts;
+        if (p.y < -4) { p.y = H + 4; p.x = Math.random() * W; }
+        if (p.x < -4) p.x = W + 4;
+        else if (p.x > W + 4) p.x = -4;
+        var al = p.a * (0.65 + 0.35 * Math.sin(p.tw));
+        cx.beginPath();
+        cx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        cx.fillStyle = p.gold
+          ? "rgba(245,215,110," + al.toFixed(3) + ")"
+          : "rgba(192,125,255," + al.toFixed(3) + ")";
+        cx.fill();
+      }
+      raf = requestAnimationFrame(tick);
+    }
+
+    function start() {
+      if (running || document.hidden) return;
+      running = true;
+      raf = requestAnimationFrame(tick);
+    }
+    function stop() {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    }
+
+    resize();
+    for (var i = 0; i < MAX; i++) parts.push(make());
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) stop(); else start();
+    });
+    start();
+  }
+  startParticles();
+
+  /* ================= 頁面過場：撳內部連結 → 淡出 180ms 再跳頁 ================= */
+  if (!reduced) {
+    var leaving = false;
+    document.addEventListener("click", function (e) {
+      if (leaving) return;
+      if (e.defaultPrevented) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var a = t.closest("a[href]");
+      if (!a) return;
+      if (a.hasAttribute("download") || a.target === "_blank") return;
+      var href = a.getAttribute("href");
+      if (!href) return;
+      if (/^(#|javascript:|mailto:|tel:)/i.test(href)) return;
+      if (href.indexOf("://") !== -1 || href.charAt(0) === "/") return;
+      if (!/\.html([?#]|$)/.test(href)) return;
+      e.preventDefault();
+      leaving = true;
+      document.body.classList.add("hk-leaving");
+      setTimeout(function () { window.location.href = href; }, 180);
+    });
+  }
+})();

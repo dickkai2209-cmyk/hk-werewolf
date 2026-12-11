@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 幻夜星願扭蛋</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.who{flex:1;min-width:0}
+.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}
+.ic img{width:22px;height:22px;display:block}
+  .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+  .bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
+  .bottomnav .navrow{display:flex}
+  .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:#b99c5e;text-decoration:none;font-size:17px;line-height:1.2}
+  .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+  .bottomnav .navrow a img{height:44px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+  .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+  .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+a{color:#f5d76e;text-decoration:none}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;flex:none;position:relative}
+.avatar b{position:absolute;right:-4px;bottom:-4px;background:#c9a227;color:#241a05;font-size:10px;border-radius:999px;padding:1px 5px}
+
+.who .lv{font-size:11px;color:#241a05;background:#f5d76e;border-radius:999px;padding:1px 6px;font-weight:700;margin-left:2px;vertical-align:1px}.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}.pills{display:flex;gap:4px}
+.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
+.pill b{color:#f5d76e}
+
+.icobtn:active{transform:scale(.92)}
+.titlebar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px 0}
+.titlebar h1{flex:1;min-height:54px;display:flex;align-items:center;justify-content:center;padding:8px 30px;position:relative;isolation:isolate}
+.titlebar h1::before{content:"";position:absolute;inset:0;background:url(assets/pack/plaque-bat-gothic.png) center/100% 100% no-repeat;z-index:-1}
+.titlebar .back{padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#f5d76e;font-size:13px}
+.titlebar h1{font-size:21px;letter-spacing:1px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
+.titlebar .rate{padding:6px 10px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#f5d76e;font-size:12px;background:none;cursor:pointer}
+.stage{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:6px;overflow:hidden}
+.machine{position:relative;width:78%;aspect-ratio:1/1.05;margin-top:2px;border:18px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 18px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.92));padding:6px}
+.arch{position:absolute;inset:0;border:3px solid #c9a227;border-radius:50% 50% 12px 12px;background:radial-gradient(ellipse at 50% 40%,rgba(120,80,200,.35),rgba(16,8,24,.2) 70%);box-shadow:0 0 30px rgba(180,120,255,.35),inset 0 0 30px rgba(180,120,255,.2)}
+.orb{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:46%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff8,#c9b0ff 18%,#8a4dff 55%,#2a1040 100%);box-shadow:0 0 40px rgba(150,90,255,.8),0 0 90px rgba(150,90,255,.4);display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff;text-shadow:0 0 12px #fff}
+.machine.spin .orb{animation:spin 1s ease-in-out}
+@keyframes spin{0%{transform:translate(-50%,-50%) rotate(0) scale(1)}50%{transform:translate(-50%,-50%) rotate(180deg) scale(1.15)}100%{transform:translate(-50%,-50%) rotate(360deg) scale(1)}}
+.ring{position:absolute;left:50%;bottom:-4%;transform:translateX(-50%);width:96%;height:14%;border:2px solid rgba(245,215,110,.7);border-radius:50%;background:radial-gradient(ellipse,rgba(245,215,110,.25),transparent 70%)}
+.bubble{position:absolute;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.5),rgba(150,120,255,.25) 60%,rgba(150,120,255,.1));border:1.5px solid rgba(255,255,255,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:float 3.2s ease-in-out infinite;z-index:2}
+.bubble .bubimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.bubble .nm{position:relative;z-index:1;margin-top:auto;padding-bottom:4px;text-shadow:0 1px 4px #000,0 0 6px #000}
+.bubble .ch{font-size:20px;font-weight:700;color:#fff;text-shadow:0 0 8px rgba(255,255,255,.8)}
+.bubble .nm{font-size:9px;color:#ffe9a8;white-space:nowrap}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.b1{left:2%;top:8%}.b2{right:2%;top:14%;animation-delay:.6s}.b3{left:4%;top:52%;animation-delay:1.2s}.b4{right:4%;top:56%;animation-delay:1.8s}
+.banner{margin-top:8px;background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;font-weight:700;font-size:14px;padding:6px 22px;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:10px 14px 0}
+.chip{border:1px solid rgba(212,175,55,.6);background:rgba(0,0,0,.45);border-radius:8px;padding:6px 9px;font-size:12px;color:#e8dcc0}
+.pity{margin:10px 16px 0;background:linear-gradient(90deg,#3a1a6e,#7b4dff);border:1px solid rgba(212,175,55,.6);border-radius:999px;padding:7px 12px;font-size:13px;text-align:center}
+.pity .bar{height:6px;background:rgba(0,0,0,.5);border-radius:99px;margin-top:5px;overflow:hidden}
+.pity .bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#f5d76e,#fff3c4)}
+.pullrow{display:flex;gap:10px;padding:10px 14px 4px}
+.pull{flex:1;border:0;border-radius:6px;padding:16px 6px;cursor:pointer;text-align:center;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55)}
+.pull.gold{background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55);border-color:#f5d76e;position:relative}
+.pull b{font-size:17px;display:block}
+.pull span{font-size:13px}
+.pull .tag9{position:absolute;top:-9px;right:-4px;background:#c0392b;color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;transform:rotate(8deg)}
+.pull:active{transform:scale(.97)}
+.pull:disabled{opacity:.55}
+.foot{padding:6px 14px 12px;font-size:11px;color:#8a7d5a;text-align:center;line-height:1.6}
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal.show{display:flex}
+.sheet{width:100%;max-height:82%;overflow-y:auto;background:linear-gradient(180deg,#2a1845,#100818);border:1.5px solid #d4af37;border-radius:16px;padding:18px 16px;text-align:center}
+.sheet h2{color:#f5d76e;font-size:19px;margin-bottom:6px}
+.sheet p{font-size:13px;line-height:1.8;color:#e8dcc0}
+.sheet .note{font-size:11px;color:#b9a86a;margin-top:8px;line-height:1.6}
+.results{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+.res{width:30%;border-radius:10px;padding:10px 4px;border:2px solid #888;background:#1a1026}
+.res.LEG{border-color:#f5d76e;box-shadow:0 0 14px rgba(245,215,110,.6)}
+.res.RARE{border-color:#c07dff;box-shadow:0 0 10px rgba(192,125,255,.5)}
+.res.COM{border-color:#8ecbff}
+.res .ch{font-size:22px;font-weight:700}
+.res .ch img{width:52px;height:52px;object-fit:cover;border-radius:8px;display:block;margin:0 auto}
+.res .nm{font-size:11px;margin-top:2px;line-height:1.3}
+.res .rt{font-size:11px;color:#f5d76e}
+.bigbtn{display:block;width:100%;margin-top:12px;padding:12px 0;border-radius:6px;border:0;cursor:pointer;font-size:15px;font-weight:700;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55)}
+.bigbtn.ghost{background:transparent;border:1px solid rgba(212,175,55,.6);color:#f5d76e}
+
+
+
+
+#toast{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
+#toast.show{display:block}
+#toast a{color:#f5d76e;text-decoration:underline}
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<script src="assets/motion.js" defer></script>
+</head>
+<body>
+<div id="phone">
+  <div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="who"><div class="nm">阿傑 <span class="lv">LV.1</span></div></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+
+  <div class="titlebar">
+    <a class="back" href="index.html">‹ 返回</a>
+    <h1>幻夜星願扭蛋</h1>
+    <button class="rate" id="ratesBtn" type="button">機率 ⓘ</button>
+  </div>
+
+  <div class="stage">
+    <div class="machine" id="machine">
+      <div class="arch"></div>
+      <div class="orb"></div>
+      <div class="ring"></div>
+      <div class="bubble b1"><img class="bubimg" src="assets/pack/shop_card_backs/card-back-02-bloodwolf.png" alt="傳說外觀"><span class="nm">傳說外觀</span></div>
+      <div class="bubble b2"><img class="bubimg" src="assets/pack/shop_avatar_frames/avatar-frame-01-moon.png" alt="頭像框"><span class="nm">頭像框</span></div>
+      <div class="bubble b3"><img class="bubimg" src="assets/pack/shop_card_backs/card-back-01-moonstars.png" alt="卡背"><span class="nm">卡背</span></div>
+      <div class="bubble b4"><img class="bubimg" src="assets/pack/shop_effects/vfx-01-bloodmoon.png" alt="特效"><span class="nm">特效</span></div>
+    </div>
+    <div class="banner">本期限定 · 血月狼皇系列</div>
+    <div class="chips">
+      <span class="chip">頭像框</span><span class="chip">卡背</span><span class="chip">場景</span><span class="chip">特效</span><span class="chip">道具</span>
+    </div>
+    <div class="pity">保底進度：<b id="pityText">0 / 30 抽</b>（必出傳說外觀）
+      <div class="bar"><i id="pityBar"></i></div>
+    </div>
+  </div>
+
+  <div class="pullrow">
+    <button class="pull" id="singleBtn" type="button"><b>單抽 ×1</b><span>◆ 80 水晶</span></button>
+    <button class="pull gold" id="tenBtn" type="button"><span class="tag9">9折</span><b>十連抽 ×10</b><span>◆ 720 水晶</span></button>
+  </div>
+  <div class="foot">水晶不足時請先去儲值。<br>機率：傳說 3.0% / 稀有 15.0% / 普通 82.0%（見「機率」）。</div>
+
+  <nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a class="on" href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+
+  <div class="modal" id="resultModal"><div class="sheet">
+    <h2 id="resultTitle">抽蛋結果</h2>
+    <p id="resultSub"></p>
+    <div class="results" id="results"></div>
+    <p class="note" id="resultNote"></p>
+    <button class="bigbtn" id="collectBtn" type="button">收好</button>
+    <button class="bigbtn ghost" id="toCodexBtn" type="button">去寵物圖鑑睇睇</button>
+  </div></div>
+
+  <div class="modal" id="ratesModal"><div class="sheet">
+    <h2>機率說明</h2>
+    <p>傳說外觀（SSR）：3.0%<br>稀有外觀（SR）：15.0%<br>普通道具（R）：82.0%</p>
+    <p class="note">以上係指令書公布嘅正式機率（SSR / SR / R 對應傳說 / 稀有 / 普通）。獎池包括頭像框、卡背、場景、特效、道具；傳說外觀係最高稀有度獎品。<br>保底：每 30 抽必出傳說外觀（而家進度 0 / 30）。</p>
+    <button class="bigbtn" id="ratesClose" type="button">知道喇</button>
+  </div></div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+/* 幻夜星願獎池（類別，唔自創傳說外觀名） */
+const CRYSTALS = 0;
+const POOL = [
+  { name: "傳說外觀", tier: "LEG", img: "assets/pack/shop_card_backs/card-back-02-bloodwolf.png" },
+  { name: "頭像框", tier: "RARE", img: "assets/pack/shop_avatar_frames/avatar-frame-01-moon.png" },
+  { name: "卡背", tier: "RARE", img: "assets/pack/shop_card_backs/card-back-01-moonstars.png" },
+  { name: "場景", tier: "RARE", img: "assets/01_HK_維多利亞港_夜.webp" },
+  { name: "特效", tier: "RARE", img: "assets/pack/shop_effects/vfx-01-bloodmoon.png" },
+  { name: "道具", tier: "COM", img: "assets/pack/shop_items/item-01-escape-card.png" },
+];
+let pity = 0; /* 保底進度：已抽 0 / 30（新號） */
+try { const s = localStorage.getItem("hk-gacha-star-pity"); if (s !== null) pity = parseInt(s, 10); } catch (e) {}
+function savePity() { try { localStorage.setItem("hk-gacha-star-pity", String(pity)); } catch (e) {} }
+function renderPity() {
+  document.getElementById("pityText").textContent = pity + " / 30 抽";
+  document.getElementById("pityBar").style.width = Math.min(100, pity / 30 * 100) + "%";
+}
+function pickOne() {
+  /* 指令書正式機率：傳說 3% / 稀有 15% / 普通 82%。保底：pity 到 30 必出傳說。 */
+  let item;
+  if (pity >= 30) { item = POOL[0]; }
+  else {
+    const r = Math.random();
+    if (r < 0.03) item = POOL[0];
+    else if (r < 0.18) item = POOL[1 + Math.floor(Math.random() * 4)];
+    else item = POOL[5];
+  }
+  if (item.tier === "LEG") pity = 0; else pity = Math.min(30, pity + 1);
+  savePity(); renderPity();
+  return item;
+}
+function showToast(html, ms) {
+  const t = document.getElementById("toast");
+  t.innerHTML = html; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, ms || 3200);
+}
+function doPull(n) {
+  const cost = n === 1 ? 80 : 720;
+  if (CRYSTALS < cost) {
+    showToast("水晶不足（水晶 0）<br>請先去 <a href=\"topup.html\">水晶儲值</a>。", 4500);
+    return;
+  }
+  const machine = document.getElementById("machine");
+  machine.classList.remove("spin"); void machine.offsetWidth; machine.classList.add("spin");
+  document.getElementById("singleBtn").disabled = true;
+  document.getElementById("tenBtn").disabled = true;
+  setTimeout(function () {
+    const results = [];
+    for (let i = 0; i < n; i++) results.push(pickOne());
+    if (n === 10 && !results.some(function (p) { return p.tier === "LEG" || p.tier === "RARE"; })) { /* 十連保底：至少一件 SR（稀有）或以上 */
+      const rares = POOL.filter(function (p) { return p.tier === "RARE"; });
+      results[results.length - 1] = rares[Math.floor(Math.random() * rares.length)];
+    }
+    const tierLabel = { LEG: "傳說", RARE: "稀有", COM: "普通" };
+    document.getElementById("resultTitle").textContent = n === 1 ? "單抽結果" : "十連抽結果";
+    document.getElementById("resultSub").textContent = n === 1 ? "恭喜獲得：" : "恭喜獲得以下 10 件獎品：";
+    document.getElementById("results").innerHTML = results.map(function (p) {
+      return "<div class=\"res " + p.tier + "\"><div class=\"ch\"><img src=\"" + p.img + "\" alt=\"" + p.name + "\"></div><div class=\"nm\">" + p.name + "</div><div class=\"rt\">" + tierLabel[p.tier] + "</div></div>";
+    }).join("");
+    document.getElementById("resultNote").textContent = "機率：傳說 3.0% / 稀有 15.0% / 普通 82.0%。";
+    document.getElementById("resultModal").classList.add("show");
+    document.getElementById("singleBtn").disabled = false;
+    document.getElementById("tenBtn").disabled = false;
+  }, 1000);
+}
+document.getElementById("singleBtn").addEventListener("click", function () { doPull(1); });
+document.getElementById("tenBtn").addEventListener("click", function () { doPull(10); });
+document.getElementById("collectBtn").addEventListener("click", function () {
+  document.getElementById("resultModal").classList.remove("show");
+});
+document.getElementById("toCodexBtn").addEventListener("click", function () { location.href = "pet-codex.html"; });
+document.getElementById("ratesBtn").addEventListener("click", function () {
+  document.getElementById("ratesModal").classList.add("show");
+});
+document.getElementById("ratesClose").addEventListener("click", function () {
+  document.getElementById("ratesModal").classList.remove("show");
+});
+renderPity();
+</script>
+</body>
+</html>

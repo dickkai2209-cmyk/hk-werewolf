@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 開局準備 · 抽取底牌</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.icons a img{width:22px;height:22px;vertical-align:middle}
+a{color:#f5d76e;text-decoration:none}
+/* 頂欄：房號 + 階段 + 計時 */
+.gamebar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid rgba(212,175,55,.4);background:rgba(0,0,0,.45)}
+.gamebar .room{font-size:13px;line-height:1.5;color:#e8dcc0}
+.gamebar .phase{text-align:center}
+.gamebar .phase b{font-size:14px;color:#f5d76e;display:block}
+.gamebar .phase span{font-size:22px;font-weight:700;letter-spacing:1px}
+.gamebar .phase span.low{color:#ff7a7a}
+.gamebar .icons{font-size:18px;white-space:nowrap}
+.gamebar .sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;vertical-align:middle;margin-left:6px}.gamebar .sig i{width:3px;background:#58d68d;display:block}.gamebar .sig i:nth-child(1){height:5px}.gamebar .sig i:nth-child(2){height:8px}.gamebar .sig i:nth-child(3){height:11px}.gamebar .sig i:nth-child(4){height:14px}
+.gamebar .who2{font-size:11px;color:#b9a86a;margin-top:2px}.gamebar .who2 b{color:#f5d76e}
+.gamebar .exit{font-size:13px;color:#f5d76e;padding:4px 8px;border:1px solid rgba(212,175,55,.6);border-radius:999px}
+.gamebar .icons a{margin-left:6px}
+/* 牌弧 */
+.stage{flex:1;position:relative;overflow:hidden}
+.magiccircle{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:88%;aspect-ratio:1;border-radius:50%;border:2px solid rgba(192,125,255,.55);box-shadow:0 0 40px rgba(150,90,255,.45),inset 0 0 40px rgba(150,90,255,.35);pointer-events:none;animation:circleSpin 40s linear infinite}
+.magiccircle::before{content:"";position:absolute;inset:12%;border-radius:50%;border:1.5px dashed rgba(245,215,110,.6)}
+.magiccircle::after{content:"";position:absolute;inset:26%;border-radius:50%;border:1.5px solid rgba(192,125,255,.4)}
+@keyframes circleSpin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+.moon{position:absolute;left:16%;top:3%;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#fffbe8,#e8e0c0 55%,#b8b090);box-shadow:0 0 30px rgba(255,250,220,.6)}
+.arc{position:absolute;left:50%;top:16%;width:0;height:0}
+.card{position:absolute;width:64px;height:92px;margin-left:-32px;margin-top:-46px;cursor:pointer;perspective:600px;transition:transform .25s ease}
+.card .inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s ease}
+.card.flipped .inner{transform:rotateY(180deg)}
+.card .face{position:absolute;inset:0;border-radius:8px;border:2px solid #c9a227;backface-visibility:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.card .back{background:linear-gradient(160deg,#2a1845,#100818);color:#f5d76e;font-size:26px;overflow:hidden;padding:0}
+.card .back img{width:100%;height:100%;object-fit:cover;display:block}
+.card .front{background:linear-gradient(180deg,#3a2456,#160b28);color:#f5d76e;transform:rotateY(180deg);padding:4px;text-align:center}
+.card .front b{font-size:15px}
+.card .front span{font-size:10px;color:#b9a86a;margin-top:2px}
+.card .front img{width:44px;height:44px;object-fit:cover;border-radius:50%;border:1.5px solid #d4af37}
+.card.picked{transform:translateY(-14px) scale(1.15)!important;z-index:5}
+.card.dim{opacity:.35;pointer-events:none}
+.card:active{transform:scale(1.05)}
+.hint{position:absolute;left:50%;top:52%;transform:translateX(-50%);font-size:16px;color:#f5d76e;text-shadow:0 0 10px rgba(245,215,110,.6);white-space:nowrap}
+/* 紫光法陣閃 */
+.flash{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:20;pointer-events:none}
+.flash.show{display:flex}
+.flash .ring{width:78%;aspect-ratio:1;border-radius:50%;border:3px solid rgba(192,125,255,.9);box-shadow:0 0 60px rgba(150,90,255,.9),inset 0 0 60px rgba(150,90,255,.6);animation:flashin .9s ease-out}
+@keyframes flashin{0%{transform:scale(.4);opacity:0}40%{transform:scale(1.05);opacity:1}100%{transform:scale(1.1);opacity:0}}
+/* 系統訊息 */
+.sys{margin:0 16px;border:1.5px solid rgba(212,175,55,.55);border-radius:12px;background:rgba(16,8,24,.88);padding:12px 14px;font-size:13px;line-height:1.8;color:#e8dcc0;text-align:center}
+.sys b{color:#c07dff}
+/* 底部：入座 + 準備 */
+.bottom{padding:12px 16px 16px;display:flex;align-items:center;gap:12px}
+.seat{display:flex;align-items:center;gap:8px}
+.seat .av{width:46px;height:46px;border-radius:50%;border:2px solid #d4af37;background:radial-gradient(circle at 35% 30%,#4a2a6e,#1a1026);overflow:hidden;flex:none}.seat .av img{width:100%;height:100%;object-fit:cover;display:block}
+.seat .t{font-size:13px;line-height:1.5}
+.seat .t b{color:#f5d76e}
+.ready{flex:1;padding:14px 6px;border-radius:12px;border:1.5px solid #d4af37;cursor:pointer;font-size:16px;font-weight:700;background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05}
+.ready:disabled{opacity:.45;cursor:default}
+.ready:active:not(:disabled){transform:scale(.97)}
+.reveal{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(5,2,12,.92);padding:22px}
+.reveal.show{display:flex}
+.reveal .rcard{width:100%;max-width:420px;text-align:center;border:18px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 18px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.96),rgba(16,8,24,.98));padding:20px 16px}
+.reveal .rart{width:100%;aspect-ratio:3/4;max-height:46vh;object-fit:cover;display:block;border:2px solid #c9a227;border-radius:8px;margin:0 auto}
+.reveal .rwrap{position:relative}
+.reveal .rframe{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;pointer-events:none}
+.reveal h2{font-size:30px;color:#f5d76e;letter-spacing:6px;margin-top:14px}
+.reveal .ribbon{display:inline-block;margin-top:10px;padding:8px 26px;font-size:15px;font-weight:700;letter-spacing:3px;color:#fff;border-radius:4px}
+.reveal .ribbon.wolf{background:linear-gradient(180deg,#d43d2a,#8a1a10)}
+.reveal .ribbon.good{background:linear-gradient(180deg,#c9a227,#7a5c10);color:#241a05}
+.reveal .ribbon.third{background:linear-gradient(180deg,#7b4dff,#3a1a6e)}
+.reveal .rsub{font-size:13px;color:#cfc4a0;margin-top:10px;line-height:1.7}
+.reveal .rbtn{display:block;width:100%;margin-top:16px;padding:14px 0;border:0;border-radius:6px;cursor:pointer;font-size:16px;font-weight:700;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05}
+#toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
+#toast.show{display:block}
+#toast a{color:#f5d76e;text-decoration:underline}
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<script src="assets/motion.js" defer></script>
+</head>
+<body>
+<div id="phone">
+  <div class="gamebar">
+    <div class="room">房號 2408 ·<br><span id="modeLabel">香港狼人殺</span><div class="who2">阿傑 · <b>Lv.1</b> · 信譽分 100</div></div>
+    <div class="phase"><b>開局準備 · 抽取底牌</b><span id="timer">00:15</span></div>
+    <div class="icons"><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><a href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="exit" href="index.html">退出</a></div>
+  </div>
+
+  <div class="stage">
+    <div class="moon"></div>
+    <div class="magiccircle" aria-hidden="true"></div>
+    <div class="arc" id="arc"></div>
+    <div class="hint" id="hint">點擊翻開底牌</div>
+    <div class="flash" id="flash"><div class="ring"></div></div>
+  </div>
+
+  <div class="sys"><b>[MC系統]</b> <span id="sysDeck">底牌已洗勻</span>，<br>請點擊抽取你嘅專屬身份牌，切勿俾人偷睇。</div>
+
+  <div class="bottom">
+    <div class="seat"><div class="av"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="t"><b>4號 · 阿傑</b><br><span id="seatCount">已入座 — / —</span></div></div>
+    <button class="ready" id="readyBtn" type="button" disabled>確認準備 · 進入黑夜</button>
+  </div>
+<div class="reveal" id="reveal"><div class="rcard">
+    <div class="rwrap"><img class="rart" id="revealArt" src="" alt="底牌角色"><img class="rframe" src="assets/fullpack/gothic-frame.png" alt="" aria-hidden="true"></div>
+    <h2 id="revealName"></h2>
+    <div><span class="ribbon" id="revealRibbon"></span></div>
+    <p class="rsub" id="revealSub">你嘅底牌，切勿俾人偷睇。</p>
+    <button class="rbtn" id="revealOk" type="button">我知道了</button>
+  </div></div>
+<div id="toast"></div>
+</div>
+
+<script>
+/* 板子牌堆：?board= 用 boards.html 嘅 id，預設 12人狼王守衛 */
+const DECKS = {
+  "12-wolfking-guard": ["狼人","狼人","狼人","狼王","預言家","女巫","獵人","守衛","平民","平民","平民","平民"],
+  "12-standard": ["狼人","狼人","狼人","狼人","預言家","女巫","獵人","白癡","平民","平民","平民","平民"],
+  "12-fool": ["狼人","狼人","狼人","狼人","預言家","女巫","獵人","白癡","平民","平民","平民","混子"],
+  "12-wolfking-dreamer": ["狼人","狼人","狼人","狼王","預言家","女巫","獵人","攝夢人","平民","平民","平民","平民"],
+  "12-gargoyle": ["狼人","狼人","狼人","石像鬼","預言家","女巫","獵人","守墓人","平民","平民","平民","平民"],
+  "12-wolfbeauty": ["狼人","狼人","狼人","狼美人","預言家","女巫","騎士","守衛","平民","平民","平民","平民"],
+  "12-bloodmoon": ["狼人","狼人","狼人","血月使徒","預言家","女巫","獵魔人","白癡","平民","平民","平民","平民"],
+  "12-nightmare": ["狼人","狼人","狼人","夢魘","預言家","女巫","獵人","攝夢人","平民","平民","平民","平民"],
+  "12-mechwolf": ["狼人","狼人","狼人","機械狼","守衛","女巫","獵人","通靈師","平民","平民","平民","平民"],
+  "12-wolflady": ["狼人","狼人","狼人","狼妃","預言家","女巫","守衛","王子","平民","平民","平民","平民"],
+  "8-standard": ["狼人","狼人","預言家","女巫","獵人","平民","平民","平民"],
+  "8-wolfking-guard": ["狼人","狼王","預言家","獵人","守衛","平民","平民","平民"],
+  "8-fool": ["狼人","狼人","預言家","女巫","獵人","平民","平民","混子"],
+  "8-idiot-fun": ["狼人","狼人","預言家","女巫","白癡","平民","平民","平民"],
+  "10-standard": ["狼人","狼人","狼人","預言家","女巫","獵人","白癡","平民","平民","平民"],
+  "10-wolfking-guard": ["狼人","狼人","狼王","預言家","女巫","獵人","守衛","平民","平民","平民"],
+  "10-knight-dreamer": ["狼人","狼人","狼王","預言家","女巫","騎士","攝夢人","平民","平民","平民"],
+  "10-cupids": ["狼人","狼人","狼人","預言家","女巫","獵人","丘比特","平民","平民","平民"],
+  "10-fool": ["狼人","狼人","狼人","預言家","女巫","獵人","平民","平民","平民","混子"],
+};
+const ROLE_ART = {
+  "狼人": [1, "狼人"], "狼王": [7, "狼王"], "預言家": [3, "預言家"], "女巫": [4, "女巫"],
+  "獵人": [5, "獵人"], "守衛": [6, "守衞"], "白癡": [9, "白痴"], "攝夢人": [22, "攝夢人"],
+  "石像鬼": [20, "石像鬼"], "守墓人": [21, "守墓人"], "狼美人": [14, "狼美人"], "騎士": [8, "騎士"],
+  "血月使徒": [15, "血月使徒"], "獵魔人": [12, "獵魔人"], "夢魘": [19, "夢魘"], "機械狼": [17, "機械狼"],
+  "通靈師": [13, "通靈師"], "狼妃": [111, "狼妃"], "王子": [110, "王子"], "平民": [2, "平民"], "混子": [93, "混子"],
+  "丘比特": [31, "邱比特"],
+};
+const FACTION = {
+  "狼人": ["狼人陣營", "wolf"], "狼王": ["狼人陣營", "wolf"], "石像鬼": ["狼人陣營", "wolf"],
+  "狼美人": ["狼人陣營", "wolf"], "血月使徒": ["狼人陣營", "wolf"], "夢魘": ["狼人陣營", "wolf"],
+  "機械狼": ["狼人陣營", "wolf"], "狼妃": ["狼人陣營", "wolf"], "混子": ["第三方陣營", "third"],
+};
+function factionOf(role) { return FACTION[role] || ["好人陣營", "good"]; }
+const REMOTE = "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/";
+function lobbyFor(boardId, count) {
+  if (count === 6 || boardId.indexOf("-6") !== -1) return "lobby-6.html";
+  if (count === 8 || count === 10) return "lobby-fun.html";
+  return "lobby-12.html";
+}
+const params = new URLSearchParams(location.search);
+const boardId = params.get("board") || "12-wolfking-guard";
+const boardKnown = !!DECKS[boardId];
+const deck = (DECKS[boardId] || DECKS["12-wolfking-guard"]).slice();
+/* 人數跟牌堆走，唔再寫死 12 人 */
+document.getElementById("modeLabel").textContent = deck.length + "人香港狼人殺";
+document.getElementById("sysDeck").textContent = deck.length + "張底牌已洗勻";
+document.getElementById("seatCount").textContent = "已入座 " + deck.length + " / " + deck.length;
+if (!boardKnown) showToast("未識別板子，已用預設 12人狼王守衛。");
+/* 洗牌 */
+for (let i = deck.length - 1; i > 0; i--) {
+  const j = Math.floor(Math.random() * (i + 1));
+  const t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+}
+const arc = document.getElementById("arc");
+let drawn = false;
+deck.forEach(function (role, i) {
+  /* 牌排成弧形：-55° 至 +55°，間距跟牌數走 */
+  const angle = -55 + (110 * i) / (deck.length - 1);
+  const rad = angle * Math.PI / 180;
+  const x = Math.sin(rad) * 150;
+  const y = -Math.cos(rad) * 60 + 60;
+  const card = document.createElement("div");
+  card.className = "card";
+  card.style.left = x + "px";
+  card.style.top = y + "px";
+  card.style.transform = "rotate(" + angle * 0.55 + "deg)";
+  const art = ROLE_ART[role] || [1, "狼人"];
+  card.innerHTML = "<div class=\"inner\">" +
+    "<div class=\"face back\"><img src=\"assets/fullpack/card-back.png\" alt=\"卡背\"></div>" +
+    "<div class=\"face front\"><img src=\"" + REMOTE + encodeURIComponent(String(art[0]).padStart(3, "0") + "_" + art[1] + ".webp") + "\" alt=\"" + role + "\" onerror=\"this.style.display='none'\"><b>" + role + "</b><span>你的底牌</span></div>" +
+    "</div>";
+  card.addEventListener("click", function () {
+    if (drawn) return;
+    drawn = true;
+    const flash = document.getElementById("flash");
+    flash.classList.remove("show"); void flash.offsetWidth; flash.classList.add("show");
+    card.classList.add("picked");
+    setTimeout(function () {
+      card.classList.add("flipped");
+      document.querySelectorAll(".card").forEach(function (c) { if (c !== card) c.classList.add("dim"); });
+      document.getElementById("hint").textContent = "你的身份係「" + role + "」，切勿俾人偷睇";
+      document.getElementById("readyBtn").disabled = false;
+      var f = factionOf(role);
+      document.getElementById("revealArt").src = REMOTE + encodeURIComponent(String(art[0]).padStart(3, "0") + "_" + art[1] + ".webp");
+      document.getElementById("revealArt").alt = role;
+      document.getElementById("revealName").textContent = role;
+      var rib = document.getElementById("revealRibbon");
+      rib.textContent = f[0];
+      rib.className = "ribbon " + f[1];
+      document.getElementById("reveal").classList.add("show");
+    }, 500);
+  });
+  arc.appendChild(card);
+});
+/* 計時 00:15，每秒跳一次，數到 00:00 停低並提示 */
+let secs = 15;
+const timerEl = document.getElementById("timer");
+const tick = setInterval(function () {
+  secs--;
+  if (secs <= 0) {
+    secs = 0;
+    clearInterval(tick);
+    timerEl.textContent = "00:00";
+    timerEl.classList.add("low");
+    if (!drawn) document.getElementById("hint").textContent = "時間到 — 請撳一張牌抽底牌";
+    return;
+  }
+  timerEl.textContent = "00:" + String(secs).padStart(2, "0");
+  if (secs <= 5) timerEl.classList.add("low");
+}, 1000);
+document.getElementById("revealOk").addEventListener("click", function () {
+  document.getElementById("reveal").classList.remove("show");
+});
+function showToast(html, ms) {
+  const t = document.getElementById("toast");
+  t.innerHTML = html; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, ms || 3500);
+}
+document.getElementById("readyBtn").addEventListener("click", function () {
+  var room = params.get("room") || "2408";
+  /* 警長規則跟返去大廳：?sheriff= 有就用佢，否則 8人 none / 10人 optional；12人唔帶 */
+  var sheriff = params.get("sheriff") || (deck.length === 8 ? "none" : deck.length === 10 ? "optional" : "");
+  var href = lobbyFor(boardId, deck.length) + "?room=" + encodeURIComponent(room) + "&board=" + encodeURIComponent(boardId);
+  if (sheriff) href += "&sheriff=" + encodeURIComponent(sheriff);
+  location.href = href;
+});
+</script>
+</body>
+</html>

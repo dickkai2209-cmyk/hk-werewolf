@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 角色卡詳情</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.titlebar{display:flex;align-items:center;gap:10px;padding:6px 14px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.who{flex:1;min-width:0}
+.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}.who .lv{font-size:11px;color:#241a05;background:#f5d76e;border-radius:999px;padding:1px 6px;font-weight:700;margin-left:2px}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
+.pills{display:flex;gap:4px}
+.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
+.pill b{color:#f5d76e}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}
+.ic img{width:22px;height:22px;display:block}
+  .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+  .bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
+  .bottomnav .navrow{display:flex}
+  .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:#b99c5e;text-decoration:none;font-size:17px;line-height:1.2}
+  .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+  .bottomnav .navrow a img{height:44px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+  .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+  .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+a{color:#f5d76e;text-decoration:none}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.back{padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#f5d76e;font-size:13px}
+.back:active{transform:scale(.96)}
+#scroll{flex:1;overflow-y:auto;padding:8px 20px 12px;text-align:center;-webkit-overflow-scrolling:touch}
+.cardart{width:62%;max-width:260px;margin:2px auto 0;border:2px solid #d4af37;border-radius:14px;overflow:hidden;box-shadow:0 0 26px rgba(245,215,110,.35);background:#1a1026}
+.artload{aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#2a1845,#1a1026);color:#b9a86a;font-size:13px;line-height:1.8;text-align:center;padding:16px}
+#art{display:none}
+.cardart img{width:100%;display:block;aspect-ratio:2/3;object-fit:cover}
+.cardart .cap{padding:8px;background:rgba(0,0,0,.6)}
+.cardart .cap b{font-size:20px;color:#f5d76e}
+.cardart .cap span{display:block;font-size:12px;color:#e8dcc0;margin-top:2px}
+h1{font-size:26px;color:#f5d76e;margin-top:12px}
+.sub{font-size:13px;color:#b9a86a;margin-top:2px}
+.doc{margin-top:10px;text-align:left;border:16px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 16px;border-image-repeat:stretch;background:rgba(16,8,24,.85);padding:14px}
+.doc h2{font-size:16px;color:#f5d76e;margin:10px 0 4px}
+.doc h2:first-child{margin-top:0}
+.doc p{font-size:14px;line-height:1.9;color:#e8dcc0}
+.doc.warn{color:#ffb84d}
+.bigbtn{display:block;width:100%;margin-top:10px;padding:13px 0;border-radius:999px;border:0;cursor:pointer;font-size:16px;font-weight:700;background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05}
+.bigbtn:active{transform:scale(.97)}
+.bigbtn.ghost{background:transparent;border:1px solid rgba(212,175,55,.6);color:#f5d76e}
+
+
+
+
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<script src="assets/motion.js" defer></script>
+</head>
+<body>
+<div id="phone">
+<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="who"><span class="nm">阿傑</span><span class="lv">LV.1</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+<div class="titlebar"><a class="back" href="roles.html">‹ 返回圖鑑</a></div>
+<div id="scroll">
+<div class="cardart">
+<div class="artload" id="artload">載入角色卡…</div>
+<img id="art" alt="角色卡">
+<div class="cap"><b id="capName">—</b><span id="capSub"></span></div>
+</div>
+<div class="doc" id="doc"></div>
+<button class="bigbtn" id="okBtn" type="button">確認</button>
+</div>
+<nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html" class="on"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+</div>
+<script>
+/* 狼人卡文字 — 照設計圖 24-role-detail-werewolf.jpg 原文 */
+const WEREWOLF_HTML =
+"<h2>目標</h2>" +
+"<p>屠城：所有好人陣營出局即勝。<br>屠邊：屠神或屠民其中一邊即可（視板子設定）。</p>" +
+"<h2>能力</h2>" +
+"<p>每晚同狼隊一齊睜眼，商量刀死一名玩家。<br>白天可以選擇自爆，即時結束白天並進入夜晚。<br><span class=\"warn\">同一白天兩隻狼自爆會吞警徽，警徽唔可以再轉移。</span></p>" +
+"<p class=\"warn\" style=\"margin-top:8px\">即係話：雙爆會吞警徽，警徽唔可以再轉移。</p>";
+/* 後備對照（離線都用到；正式編號以已部署角色索引為準） */
+const FALLBACK = {
+"狼人": { no: 1, file: "狼人", faction: "狼人陣營"},
+"平民": { no: 2, file: "平民", faction: "平民陣營"},
+"預言家": { no: 3, file: "預言家", faction: "神職陣營"},
+"女巫": { no: 4, file: "女巫", faction: "神職陣營"},
+"獵人": { no: 5, file: "獵人", faction: "神職陣營"},
+"守衛": { no: 6, file: "守衞", faction: "神職陣營"},
+"狼王": { no: 7, file: "狼王", faction: "狼人陣營"},
+"騎士": { no: 8, file: "騎士", faction: "神職陣營"},
+"白癡": { no: 9, file: "白痴", faction: "神職陣營"},
+"攝夢人": { no: 22, file: "攝夢人", faction: "神職陣營"},
+"夢魘": { no: 19, file: "夢魘", faction: "狼人陣營"},
+"石像鬼": { no: 20, file: "石像鬼", faction: "狼人陣營"},
+"守墓人": { no: 21, file: "守墓人", faction: "神職陣營"},
+"狼美人": { no: 14, file: "狼美人", faction: "狼人陣營"},
+"混子": { no: 93, file: "混子", faction: "中立陣營"},
+"烏鴉": { no: 51, file: "鳥鴉", faction: "中立陣營"},
+};
+const REMOTE = "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/";
+const NAME_ALIAS = { "烏鴉": "鳥鴉" };
+const INDEX_URL = "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/catalog/official_role_index.json";
+const params = new URLSearchParams(location.search);
+const roleName = params.get("role") || "";
+function artURL(no, file) {
+return REMOTE + encodeURIComponent(String(no).padStart(3, "0") + "_" + file + ".webp");
+}
+var artEl = document.getElementById("art");
+var loadEl = document.getElementById("artload");
+function showArt(src, alt) {
+  artEl.onload = function () { loadEl.style.display = "none"; artEl.style.display = "block"; };
+  artEl.onerror = function () { loadEl.textContent = "角色卡圖片待同步"; artEl.style.display = "none"; loadEl.style.display = "flex"; };
+  artEl.alt = alt;
+  artEl.src = src;
+}
+function render(name, info) {
+if (!name) {
+  document.getElementById("capName").textContent = "未指定角色";
+  document.getElementById("capSub").textContent = "";
+  loadEl.textContent = "請由角色圖鑑選擇角色。";
+  document.getElementById("doc").innerHTML = "<h2>目標</h2><p>目標待補</p><h2>能力</h2><p>能力待補 — 呢張卡嘅技能說明未有官方文字，唔會自創。</p>";
+  return;
+}
+document.getElementById("capName").textContent = name;
+if (info) {
+document.getElementById("capSub").textContent = (info.faction || "") + " · 官方卡 No." + info.no;
+showArt(artURL(info.no, info.file), name);
+} else {
+document.getElementById("capSub").textContent = "官方卡編號待查";
+loadEl.textContent = "角色卡圖片待同步";
+}
+document.getElementById("doc").innerHTML = name === "狼人"
+? WEREWOLF_HTML
+: "<h2>目標</h2><p>目標待補</p><h2>能力</h2><p>能力待補 — 呢張卡嘅技能說明未有官方文字，唔會自創。</p>";
+}
+render(roleName, FALLBACK[roleName] || null);
+/* 試吓攞已部署嘅角色索引，攞到就用正式編號/檔名覆核一次 */
+fetch(INDEX_URL).then(function (r) { return r.json();}).then(function (data) {
+const roles = data.roles || [];
+const hit = roles.find(function (x) { return x.list_name === roleName || x.list_name === (NAME_ALIAS[roleName] || "");});
+if (hit) {
+const file = hit.file.split("/").pop().replace(/\.(png|webp|jpg)$/i, "");
+render(roleName, { no: hit.no, file: file, faction: (FALLBACK[roleName] || {}).faction || ""});
+}
+}).catch(function () { /* 離線就用後備對照，唔影響顯示 */});
+document.getElementById("okBtn").addEventListener("click", function () { location.href = "roles.html";});
+</script>
+</body>
+</html>

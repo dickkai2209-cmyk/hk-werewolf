@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 好友列表</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}
+.ic img{width:22px;height:22px;display:block}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
+.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}.who .lv{font-size:11px;color:#241a05;background:#f5d76e;border-radius:999px;padding:1px 6px;font-weight:700;margin-left:2px}
+.pills{display:flex;gap:4px}
+.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
+.pill b{color:#f5d76e}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
+.titlebar{margin:6px 14px 0;padding:12px 48px;min-height:62px;display:flex;align-items:center;justify-content:center;background:url(assets/pack/plaque-bat-gothic.png) center/cover no-repeat;position:relative}
+.titlebar h1{font-size:23px;letter-spacing:4px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent}
+.titlebar .back{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#f5d76e;text-decoration:none;font-size:13px;background:rgba(0,0,0,.55);border-radius:8px;padding:5px 9px}
+.tabs{display:flex;gap:6px;padding:12px 14px 0;flex-wrap:wrap}
+.tabs button{flex:1;padding:9px 2px;border-radius:8px;cursor:pointer;border:1px solid rgba(212,175,55,.45);background:rgba(0,0,0,.4);color:#d8c690;font-size:14px;font-weight:700;white-space:nowrap}
+.tabs button.on{background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;border-color:#f5d76e}
+.tabs button:active{transform:scale(.96)}
+main{flex:1;overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:touch}
+.card{border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.9));padding:12px;margin-bottom:10px}
+.goldbtn{display:inline-block;padding:12px 22px;border:0;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#2a1c04;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;text-align:center}
+.goldbtn:active{transform:scale(.96)}
+.ghostbtn{display:inline-block;padding:10px 18px;border-radius:10px;background:rgba(0,0,0,.55);color:#d8c690;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;text-align:center}.fbtn img{width:20px;height:20px;display:block}
+.ghostbtn:active{transform:scale(.96)}
+    .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+    .bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
+    .bottomnav .navrow{display:flex}
+    .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:#b99c5e;text-decoration:none;font-size:17px;line-height:1.2}
+    .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+    .bottomnav .navrow a img{height:44px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+    .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+    .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+
+
+
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
+.note{font-size:11px;color:#8a7d5a;line-height:1.7;text-align:center;padding:6px 14px}
+.f-wolf{color:#ff8a8a}.f-god{color:#8ecbff}.f-civ{color:#9ed69a}.f-neutral{color:#cfc4a0}.f-third{color:#d8a7ff}
+input[type=text],input[type=search],input[type=tel]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(212,175,55,.5);background:rgba(0,0,0,.45);color:#f3e9c8;font-size:14px;outline:none}
+input::placeholder{color:#8a7d5a}
+
+.frow{display:flex;align-items:center;gap:10px}
+.fav{width:52px;height:52px;border-radius:50%;border:2px solid #d4af37;background:radial-gradient(circle at 35% 30%,#4a2a6b,#1a0f2e);display:flex;align-items:center;justify-content:center;font-size:20px;color:#f5d76e;font-weight:700;flex:none;overflow:hidden}
+.fav img{width:100%;height:100%;object-fit:cover;display:block}
+.finfo{flex:1;min-width:0}.fname{font-size:17px;font-weight:700;color:#f3e9c8}
+.fsub{font-size:12px;color:#cfc4a0;margin-top:2px}
+.dot{font-size:12px;margin-top:2px}
+.dot.gaming,.dot.online{color:#7be495}.dot.ready{color:#ffb84d}.dot.off{color:#8a7d5a}
+.fbtn{flex:none}
+.addform{display:none;margin-bottom:10px}
+.addform.open{display:block}
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<script src="assets/motion.js" defer></script>
+</head>
+<body>
+<div id="phone">
+<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="who"><span class="nm">阿傑</span><span class="lv">LV.1</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+<div class="titlebar"><h1>好友列表</h1></div>
+
+<div style="display:flex;gap:8px;padding:12px 14px 0">
+  <input type="search" id="fq" placeholder="搜尋玩家暱稱或ID..." aria-label="搜尋好友">
+  <button class="goldbtn" id="addBtn" style="flex:none">＋ 加好友</button>
+</div>
+<div class="addform card" id="addForm">
+  <input type="text" id="addName" placeholder="輸入玩家暱稱或 ID">
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <button class="goldbtn" id="sendReq" style="flex:1">送出申請</button>
+    <button class="ghostbtn" id="cancelAdd" style="flex:1">取消</button>
+  </div>
+</div>
+<div class="tabs" id="ftabs">
+  <button data-t="all" class="on">全部 (18)</button>
+  <button data-t="online">在線 (5)</button>
+  <button data-t="req">申請 (2)</button>
+  <button data-t="black">黑名單</button>
+</div>
+<main id="flist"></main>
+<p class="note">設計圖只顯示頭 6 位好友，其餘 12 位資料待同步。</p>
+
+<nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html" class="on"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+<div class="toast" id="toast"></div>
+</div>
+<script>
+function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},2200);}
+
+var FRIENDS = [{"name": "小琳", "lv": 24, "av": "assets/pack3/avatar-01-blood-earl.png", "line": "房間 #8520 遊戲中", "status": "gaming", "statusText": "遊戲中", "room": "8520", "btn": "join"}, {"name": "阿軒", "lv": 19, "av": "assets/pack3/avatar-02-star-diviner.png", "line": "在線中", "status": "online", "statusText": "在線中", "btn": "invite"}, {"name": "Kiki", "lv": 15, "av": "assets/pack3/avatar-03-neon-walker.png", "line": "在線中", "status": "online", "statusText": "在線中", "btn": "invite"}, {"name": "大雄", "lv": 31, "av": "assets/pack3/avatar-04-scarlet-valkyrie.png", "line": "房間 #2408 準備中", "status": "ready", "statusText": "準備中", "room": "2408", "btn": "join"}, {"name": "Shadow", "lv": 12, "av": "assets/pack3/avatar-05-silver-judge.png", "line": "2小時前在線", "status": "off", "statusText": "2小時前在線", "btn": "none"}, {"name": "小夜", "lv": 20, "av": "assets/pack3/avatar-06-jade-butterfly.png", "line": "在線中", "status": "online", "statusText": "在線中", "btn": "invite"}];
+var REQUESTS = [{"name": "新申請 — 資料待同步", "line": "申請人資料待同步"}, {"name": "新申請 — 資料待同步", "line": "申請人資料待同步"}];
+var curT = "all";
+function row(f){
+  var btn = "";
+  if (f.btn === "join") btn = '<a class="goldbtn fbtn" href="join-room.html?room=' + f.room + '">跟房</a>';
+  else if (f.btn === "invite") btn = '<button class="goldbtn fbtn" data-invite="' + f.name + '">邀局</button>';
+  return '<div class="card"><div class="frow">' +
+    '<div class="fav"><img src="' + f.av + '" alt="' + f.name + '"></div>' +
+    '<div class="finfo"><div class="fname">' + f.name + '</div>' +
+    '<div class="fsub">LV.' + f.lv + ' · ' + f.line + '</div>' +
+    '<div class="dot ' + f.status + '">● ' + f.statusText + '</div></div>' +
+    btn + '<a class="ghostbtn fbtn" href="mail.html" style="padding:10px 12px;display:inline-flex;align-items:center" aria-label="同 ' + f.name + ' 傾偈"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.9 2 11.8c0 2.9 1.6 5.4 4 7.1-.2 1.2-.9 2.6-2 3.4 2.3.1 4.6-.9 5.9-2 .7.1 1.4.2 2.1.2 5.5 0 10-3.9 10-8.7S17.5 3 12 3z" fill="none" stroke="#d8c690" stroke-width="1.8" stroke-linejoin="round"/></svg></a>' +
+    '</div></div>';
+}
+function render(){
+  var q = (document.getElementById("fq").value || "").trim();
+  var list = document.getElementById("flist");
+  if (curT === "req") {
+    list.innerHTML = REQUESTS.map(function(r){
+      return '<div class="card"><div class="frow"><div class="fav">？</div>' +
+        '<div class="finfo"><div class="fname">' + r.name + '</div>' +
+        '<div class="fsub">' + r.line + '</div></div>' +
+        '<button class="goldbtn fbtn" data-accept="1">接受</button>' +
+        '<button class="ghostbtn fbtn" data-reject="1">拒絕</button></div></div>';
+    }).join("");
+  } else if (curT === "black") {
+    list.innerHTML = '<div class="card" style="text-align:center;color:#b9a86a;line-height:1.8">黑名單暫時係空。<br>好友設定入面可以加入黑名單（待接）。</div>';
+  } else {
+    var rows = FRIENDS.filter(function(f){
+      if (curT === "online" && f.status === "off") return false;
+      if (q && f.name.indexOf(q) === -1) return false;
+      return true;
+    });
+    list.innerHTML = (rows.map(row).join("") ||
+      '<div class="card" style="text-align:center;color:#b9a86a">搵唔到符合嘅好友。</div>') +
+      (q ? '' : '<div class="card" style="text-align:center;color:#b9a86a;line-height:1.8">其餘 12 位好友資料待同步</div>');
+  }
+  list.querySelectorAll("[data-invite]").forEach(function(b){
+    b.addEventListener("click", function(){ toast("已邀請 " + b.getAttribute("data-invite") + " 加入遊戲"); });
+  });
+  list.querySelectorAll("[data-accept]").forEach(function(b){
+    b.addEventListener("click", function(){ toast("已接受好友申請"); render(); });
+  });
+  list.querySelectorAll("[data-reject]").forEach(function(b){
+    b.addEventListener("click", function(){ toast("已拒絕好友申請"); render(); });
+  });
+}
+document.getElementById("ftabs").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-t]"); if(!b) return;
+  curT = b.getAttribute("data-t");
+  document.querySelectorAll("#ftabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
+  render();
+});
+document.getElementById("fq").addEventListener("input", render);
+document.getElementById("addBtn").addEventListener("click", function(){
+  document.getElementById("addForm").classList.toggle("open");
+});
+document.getElementById("cancelAdd").addEventListener("click", function(){
+  document.getElementById("addForm").classList.remove("open");
+});
+document.getElementById("sendReq").addEventListener("click", function(){
+  var v = (document.getElementById("addName").value || "").trim();
+  if (!v) { toast("請輸入玩家暱稱或 ID"); return; }
+  toast("已送出好友申請畀 " + v);
+  document.getElementById("addName").value = "";
+  document.getElementById("addForm").classList.remove("open");
+});
+render();
+</script>
+</body>
+</html>
