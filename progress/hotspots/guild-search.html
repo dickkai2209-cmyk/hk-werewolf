@@ -63,6 +63,7 @@ input::placeholder{color:#8a7d5a}
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
 </head>
 <body>
 <div id="phone">
@@ -124,7 +125,7 @@ function render(){
       '<div class="gsub">LV.' + g.lv + ' · ' + g.members + ' 人 · ' + g.note + '</div></div>' + btn + '</div></div>';
   }).join("") || '<div class="card" style="text-align:center;color:#b9a86a">搵唔到符合嘅公會。</div>';
   if (curT === "active") el.insertAdjacentHTML("afterbegin",
-    '<p class="note">活躍排行按等級排序；各公會活躍數待同步。</p>');
+    '<p class="note">活躍排行按等級排序。</p>');
   el.querySelectorAll("[data-join]").forEach(function(b){
     b.addEventListener("click", function(){ toast("已加入 " + b.getAttribute("data-join")); });
   });

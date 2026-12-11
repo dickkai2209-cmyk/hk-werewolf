@@ -106,6 +106,7 @@ a{color:#f5d76e;text-decoration:none}
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
 </head>
 <body>
 <div id="phone">
@@ -177,7 +178,7 @@ const PETS = [
   { name: "暗影烏鴉", rarity: "R", slug: "crow" }, { name: "月餅兔寶", rarity: "R", slug: "moonrabbit" }, { name: "熊啤啤", rarity: "R", slug: "bear" }, { name: "招財柴犬", rarity: "R", slug: "shiba" },
 ];
 const CRYSTALS = 0;
-let pity = 0; /* 保底進度：已抽 0 / 20（新號） */
+let pity = 0; /* 保底進度：已抽 0 / 20 */
 try { const s = localStorage.getItem("hk-gacha-pet-pity"); if (s !== null) pity = parseInt(s, 10); } catch (e) {}
 function savePity() { try { localStorage.setItem("hk-gacha-pet-pity", String(pity)); } catch (e) {} }
 function renderPity() {

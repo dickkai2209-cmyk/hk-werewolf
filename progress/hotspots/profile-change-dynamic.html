@@ -34,13 +34,13 @@ main{flex:1;overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:to
 .gbtn.small{padding:7px 14px;font-size:13px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .item{border:12px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 12px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.92));padding:10px 8px;text-align:center;cursor:pointer}
-.item .mono{height:84px;border-radius:8px;border:1px solid rgba(212,175,55,.5);overflow:hidden;margin:6px 0;background:#160b26}
+.item .mono{height:76px;border-radius:8px;border:1px solid rgba(212,175,55,.5);overflow:hidden;margin:6px 0;background:#160b26}
 .item .mono img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:8px;display:block}
 .item .st{font-size:12px;color:#b9a86a;margin-top:6px}
 .item.equipped{border-color:#f5d76e;box-shadow:0 0 14px rgba(245,215,110,.5)}
 .hero{border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;background:radial-gradient(ellipse at 50% 20%,#3a2260,#160b26);padding:14px;text-align:center;margin-bottom:10px}
-.heroart{position:relative;height:280px;overflow:hidden;margin-bottom:8px;background:radial-gradient(ellipse at 50% 30%,#3a2060 0%,#1c0f33 55%,#0e0618 100%)}
-.heroart>img{width:100%;height:100%;object-fit:contain;display:block}
+.heroart{position:relative;height:240px;overflow:hidden;margin-bottom:8px;background:linear-gradient(rgba(8,4,16,.15),rgba(8,4,16,.35)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 30%,#3a2060 0%,#1c0f33 55%,#0e0618 100%)}
+.heroart>img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .heropet{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(0,0,0,.55);border:1px dashed rgba(212,175,55,.6);border-radius:10px;padding:10px 12px}
 .heropet span{font-size:11px;color:#d8c690}
 .hero .cap{margin-top:8px;font-size:14px;color:#f3e9c8}
@@ -63,10 +63,12 @@ footer{padding:6px 14px 10px;font-size:11px;color:#8a7d5a;line-height:1.6;text-a
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="who"><div class="nm">阿傑 · Lv.1</div><div class="rep">信譽分 100</div></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a><span class="sig" aria-label="訊號" style="display:flex;align-items:center"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><rect x="0" y="9" width="3" height="5" rx="1" fill="#f5d76e"/><rect x="5" y="6" width="3" height="8" rx="1" fill="#f5d76e"/><rect x="10" y="3" width="3" height="11" rx="1" fill="#f5d76e"/><rect x="15" y="0" width="3" height="14" rx="1" fill="#f5d76e"/></svg></span></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a><span class="sig" aria-label="訊號" style="display:flex;align-items:center"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><rect x="0" y="9" width="3" height="5" rx="1" fill="#f5d76e"/><rect x="5" y="6" width="3" height="8" rx="1" fill="#f5d76e"/><rect x="10" y="3" width="3" height="11" rx="1" fill="#f5d76e"/><rect x="15" y="0" width="3" height="14" rx="1" fill="#f5d76e"/></svg></span></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+<div class="namerow"><span class="nm">阿傑 · Lv.1</span><span class="rep"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1l5 2v4c0 3.2-2.2 5.9-5 7-2.8-1.1-5-3.8-5-7V3l5-2z" fill="none" stroke="#f5d76e" stroke-width="1.2" stroke-linejoin="round"/></svg>信譽分 100</span></div>
 <div class="titlebar"><a class="back" href="profile.html">‹ 返回</a><h1>我的 · 更換人物</h1><a class="hbtn" href="tasks.html">我的任務<span class="bdg">3</span></a></div>
 <div class="tabs"><a href="profile-change.html" class="on">更換人物</a><a href="pet-nest.html">出戰萌寵</a><button data-frame2>頭像框</button><a href="profile.html">戰績紀錄</a></div>
 <main>
@@ -75,18 +77,15 @@ footer{padding:6px 14px 10px;font-size:11px;color:#8a7d5a;line-height:1.6;text-a
 <div style="margin-top:10px"><button class="gbtn small" id="changeBtn">更換出戰造型</button></div></div>
 <div id="frameBox2" class="card" style="display:none"><div class="sec">— 頭像框 —</div><div class="grid3" id="frameGrid"></div><p class="note">頭像框要去商城購買，買咗之後喺呢度裝備。</p></div>
 <div class="grid3" id="charGrid">
-<div class="item equipped" data-char="預設造型"><div class="mono"><img src="assets/crops/avatar-default.png" alt="預設造型"></div><div class="nm">預設造型</div><div class="st">使用中 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align:-1px"><path d="M2 6.5 4.8 9 10 3" fill="none" stroke="#7be495" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
-<div class="item" data-char="血月伯爵"><div class="mono"><img src="assets/crops/shop-blood-earl.png" alt="血月伯爵"></div><div class="nm">血月伯爵</div><div class="st">前往商城</div></div>
-<div class="item" data-char="星辰占卜師"><div class="mono"><img src="assets/crops/shop-star-diviner.png" alt="星辰占卜師"></div><div class="nm">星辰占卜師</div><div class="st">前往商城</div></div>
-<div class="item" data-char="霓虹夜行者"><div class="mono"><img src="assets/crops/shop-neon-walker.png" alt="霓虹夜行者"></div><div class="nm">霓虹夜行者</div><div class="st">前往商城</div></div>
-<div class="item" data-char="緋紅女武神"><div class="mono"><img src="assets/crops/shop-scarlet-valkyrie.png" alt="緋紅女武神"></div><div class="nm">緋紅女武神</div><div class="st">前往商城</div></div>
-<div class="item" data-char="銀翼審判官"><div class="mono"><img src="assets/crops/shop-silver-judge.png" alt="銀翼審判官"></div><div class="nm">銀翼審判官</div><div class="st">前往商城</div></div>
-<div class="item" data-char="翡翠蝶姬"><div class="mono"><img src="assets/crops/shop-jade-butterfly.png" alt="翡翠蝶姬"></div><div class="nm">翡翠蝶姬</div><div class="st">前往商城</div></div>
-<div class="item" data-char="幽藍魔導士"><div class="mono"><img src="assets/crops/shop-azure-mage.png" alt="幽藍魔導士"></div><div class="nm">幽藍魔導士</div><div class="st">前往商城</div></div>
-<div class="item" data-char="月見巫女"><div class="mono"><img src="assets/crops/shop-moon-miko.png" alt="月見巫女"></div><div class="nm">月見巫女</div><div class="st">前往商城</div></div>
+<div class="item" data-char="暗夜爵士"><div class="mono"><img src="assets/crops/chg-dark-knight.png" alt="暗夜爵士"></div><div class="nm">暗夜爵士</div><div class="st">前往商城</div></div>
+<div class="item" data-char="霓虹夜行者"><div class="mono"><img src="assets/crops/chg-neon-walker.png" alt="霓虹夜行者"></div><div class="nm">霓虹夜行者</div><div class="st">前往商城</div></div>
+<div class="item" data-char="血月伯爵"><div class="mono"><img src="assets/crops/chg-blood-earl.png" alt="血月伯爵"></div><div class="nm">血月伯爵</div><div class="st">前往商城</div></div>
+<div class="item" data-char="翡翠蝶姬"><div class="mono"><img src="assets/crops/chg-jade-butterfly.png" alt="翡翠蝶姬"></div><div class="nm">翡翠蝶姬</div><div class="st">前往商城</div></div>
+<div class="item" data-char="月見巫女"><div class="mono"><img src="assets/crops/chg-moon-miko.png" alt="月見巫女"></div><div class="nm">月見巫女</div><div class="st">前往商城</div></div>
+<div class="item" data-char="星辰占卜師"><div class="mono"><img src="assets/crops/chg-star-diviner.png" alt="星辰占卜師"></div><div class="nm">星辰占卜師</div><div class="st">前往商城</div></div>
 </div>
 </main>
-<footer>新號由零開始，只擁有免費預設造型（阿傑原貌），其餘造型要去商城購買；出戰萌寵未有（已收集 0/18，去扭蛋抽第一隻）。</footer>
+
 <nav class="bottomnav">
     <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
     <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html" class="on"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
@@ -119,7 +118,7 @@ return '預設造型';
 }
 function paint() {
 var eq = equipped(), owned = ownedList();
-var CHAR_IMG = {'預設造型':'assets/crops/avatar-default.png','血月伯爵':'assets/crops/shop-blood-earl.png','星辰占卜師':'assets/crops/shop-star-diviner.png','霓虹夜行者':'assets/crops/shop-neon-walker.png','緋紅女武神':'assets/crops/shop-scarlet-valkyrie.png','銀翼審判官':'assets/crops/shop-silver-judge.png','翡翠蝶姬':'assets/crops/shop-jade-butterfly.png','幽藍魔導士':'assets/crops/shop-azure-mage.png','月見巫女':'assets/crops/shop-moon-miko.png'};
+var CHAR_IMG = {'預設造型':'assets/crops/avatar-default.png','暗夜爵士':'assets/crops/chg-dark-knight.png','霓虹夜行者':'assets/crops/chg-neon-walker.png','血月伯爵':'assets/crops/chg-blood-earl.png','翡翠蝶姬':'assets/crops/chg-jade-butterfly.png','月見巫女':'assets/crops/chg-moon-miko.png','星辰占卜師':'assets/crops/chg-star-diviner.png','緋紅女武神':'assets/crops/shop-scarlet-valkyrie.png','銀翼審判官':'assets/crops/shop-silver-judge.png','幽藍魔導士':'assets/crops/shop-azure-mage.png'};
 var hi = document.getElementById('heroImg');
 hi.src = CHAR_IMG[eq] || 'assets/crops/avatar-default.png';
 hi.alt = eq;

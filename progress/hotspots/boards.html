@@ -44,15 +44,17 @@
   .sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
   .titlebar { margin: 6px 14px 0; padding: 12px 48px; min-height: 62px; display: flex; align-items: center; justify-content: center; background: url(assets/pack/plaque-bat-gothic.png) center/cover no-repeat; position: relative; }
   .titlebar h1 { font-size: 23px; letter-spacing: 4px; background: linear-gradient(180deg, #fff3c4, #f5d76e 45%, #c9a227); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .rowmain { display: flex; align-items: center; gap: 10px; }
+  /* 板子列：收埋做橫向緊湊列（2026-12-11 按定稿圖 44）。行高 72px＋卡內邊距 16px＋邊框 2px = 90px（84–92px 內）。 */
+  .rowmain { display: flex; align-items: center; gap: 8px; height: 72px; overflow: hidden; }
   .rowtext { flex: 1; min-width: 0; }
-  .rowtext h2 { font-size: 17px; color: #f5d76e; }
-  .rowtext .short { font-size: 13px; color: #e8dcc0; margin-top: 3px; }
+  .rowtext h2 { font-size: 17px; color: #f5d76e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rowtext .short { font-size: 12px; color: #e8dcc0; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rowmain .counts { display: none; } /* 狼／神／民 breakdown 留返展開先睇，行入面唔重複 */
   .rowillu { flex: none; display: flex; align-items: flex-start; }
-  .rowillu img { width: 120px; height: 176px; object-fit: cover; object-position: center 18%; background: #1a1026; -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 100%); mask-image: linear-gradient(180deg, #000 62%, transparent 100%); }
-  .rowillu img + img { margin-left: -36px; }
+  .rowillu img { width: 70px; height: 100%; object-fit: cover; object-position: top; background: #1a1026; -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); }
+  .rowillu img + img { margin-left: -14px; }
   .rowillu .q { align-self: center; padding: 8px 10px; background: rgba(0,0,0,.5); color: #b9a86a; font-size: 12px; white-space: nowrap; }
-  .choose { flex: none; padding: 12px 18px; min-height: 44px; white-space: nowrap; background: url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent; border: 0; color: #2a1c04; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .choose { flex: none; height: 36px; min-height: 36px; padding: 0 14px; display: flex; align-items: center; white-space: nowrap; background: url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent; border: 0; color: #2a1c04; font-weight: 700; font-size: 14px; cursor: pointer; }
   .choose:active { transform: scale(.95); }
       .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
     .bottomnav .navdiv{display:block;width:100%;height:20px;object-fit:fill}
@@ -91,9 +93,9 @@
   .subtabs button.on { background: rgba(245,215,110,.2); color: #f5d76e; border-color: #f5d76e; }
   #list { flex: 1; overflow-y: auto; padding: 12px 16px 20px; -webkit-overflow-scrolling: touch; }
   .card {
-    border: 16px solid transparent; border-image: url(assets/pack/frame-9slice-gothic.png) 140 fill / 16px; border-image-repeat: stretch;
+    border: 1px solid rgba(212,175,55,.65); border-radius: 8px;
     background: linear-gradient(180deg, rgba(42,24,69,.85), rgba(16,8,24,.9));
-    padding: 12px; margin-bottom: 10px; cursor: pointer;
+    padding: 8px 10px; margin-bottom: 10px; cursor: pointer;
     box-shadow: 0 4px 16px rgba(0,0,0,.4);
     transition: transform .12s ease, box-shadow .12s ease;
   }
@@ -137,16 +139,22 @@
   .play:disabled { opacity: .5; cursor: default; }
   .empty { text-align: center; color: #b9a86a; font-size: 13px; padding: 30px 0; line-height: 1.8; }
   footer { padding: 8px 16px 14px; font-size: 11px; color: #8a7d5a; line-height: 1.6; text-align: center; }
+  @media (max-width: 480px) {
+    .rowillu img { width: 52px; }
+    .choose { padding: 0 12px; }
+    #list { padding: 12px 12px 20px; }
+    .card { padding: 8px; }
+  }
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
 </head>
 <body>
 <div id="phone">
   <div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="who"><span class="nm">阿傑</span><span class="lv">LV.1</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
-  <div class="backrow"><a class="back" href="index.html">‹ 返回</a></div>
 <div class="titlebar"><h1>板子配置</h1></div>
   <div style="padding:10px 14px 0"><input id="search" type="search" placeholder="搜尋板子 / 角色，例如：狼王、石像鬼、混子" aria-label="搜尋板子"></div>
 

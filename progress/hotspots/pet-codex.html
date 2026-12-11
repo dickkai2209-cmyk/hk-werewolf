@@ -16,7 +16,6 @@ a{color:#f5d76e;text-decoration:none}
 header{display:flex;align-items:center;gap:8px;padding:8px 14px 4px}
 header .back{flex:none;padding:6px 13px;border-radius:999px;border:1.5px solid rgba(212,175,55,.7);color:#f5d76e;font-size:15px;font-weight:700}
 .plaque{flex:1;min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:url(assets/pack/plaque-bat-gothic.png) center/100% 100% no-repeat;padding:6px 26px 8px}
-.plaque .over{font-size:11px;letter-spacing:4px;color:#d8c690}
 .plaque h1{font-size:24px;letter-spacing:3px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent}
 .counter{flex:none;font-size:12px;color:#f5d76e;background:rgba(0,0,0,.5);border:1.5px solid #d4af37;border-radius:6px;padding:6px 8px;font-weight:700;white-space:nowrap}
 .tabs{display:flex;gap:6px;padding:6px 14px 0}
@@ -24,16 +23,16 @@ header .back{flex:none;padding:6px 13px;border-radius:999px;border:1.5px solid r
 .tabs button.on{background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;border-color:#f5d76e}
 .tabs button:active{transform:scale(.96)}
 #grid{flex:1;min-height:0;overflow-y:auto;padding:10px 14px 12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start}
-.pet{aspect-ratio:4/3;border:10px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 10px;border-image-repeat:stretch;position:relative;cursor:pointer;overflow:hidden;background:#160b26;box-shadow:0 0 0 1px rgba(0,0,0,.6);transition:transform .12s ease;display:flex;flex-direction:column}
+.pet{aspect-ratio:6/5;border:10px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 10px;border-image-repeat:stretch;position:relative;cursor:pointer;overflow:hidden;background:#160b26;box-shadow:0 0 0 1px rgba(0,0,0,.6);transition:transform .12s ease;display:flex;flex-direction:column}
 .pet:active{transform:scale(.96)}
-.pet .rib{position:absolute;top:0;left:6px;width:20px;height:46px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;font-size:10px;font-weight:700;letter-spacing:1px;color:#fff;z-index:4;clip-path:polygon(0 0,100% 0,100% 100%,50% 88%,0 100%)}
+.pet .rib{position:absolute;top:6px;left:6px;min-width:34px;height:18px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;letter-spacing:1px;color:#fff;z-index:4;padding:0 6px;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%)}
 .pet.SSR .rib{background:linear-gradient(180deg,#d43d2a,#a81f10);color:#ffe9a8}.pet.SR .rib{background:#7b4dff}.pet.R .rib{background:#4a7fb5}
-.pet .art{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px}
-.pet .art img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
+.pet .art{position:absolute;inset:0;padding:0;display:flex;align-items:center;justify-content:center}
+.pet .art img{width:94%;height:94%;object-fit:contain;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
 .pet.SSR .art{background:radial-gradient(circle at 50% 28%,#8a2a1a 0%,#4a120c 45%,#1c0505 100%),radial-gradient(circle at 82% 18%,rgba(255,255,255,.85) 0 1px,transparent 2px),radial-gradient(circle at 18% 68%,rgba(255,255,255,.7) 0 1px,transparent 2px),radial-gradient(circle at 68% 78%,rgba(255,220,140,.9) 0 1px,transparent 2px)}
 .pet.SR .art{background:radial-gradient(circle at 50% 28%,#5a2a8a 0%,#2a1040 45%,#12061f 100%),radial-gradient(circle at 82% 18%,rgba(255,255,255,.85) 0 1px,transparent 2px),radial-gradient(circle at 18% 68%,rgba(255,255,255,.7) 0 1px,transparent 2px),radial-gradient(circle at 68% 78%,rgba(200,160,255,.9) 0 1px,transparent 2px)}
 .pet.R .art{background:radial-gradient(circle at 50% 28%,#2a4a6e 0%,#16324f 45%,#081826 100%),radial-gradient(circle at 82% 18%,rgba(255,255,255,.85) 0 1px,transparent 2px),radial-gradient(circle at 18% 68%,rgba(255,255,255,.7) 0 1px,transparent 2px),radial-gradient(circle at 68% 78%,rgba(160,200,255,.9) 0 1px,transparent 2px)}
-.pet .nm{flex:none;height:26px;font-size:12px;line-height:1.3;display:flex;align-items:center;justify-content:center;text-align:center;color:#f5d76e;background:rgba(8,4,16,.92);border-top:1px solid rgba(212,175,55,.6);padding:0 2px}
+.pet .nm{position:absolute;left:0;right:0;bottom:0;z-index:3;height:26px;font-size:12px;line-height:1.3;display:flex;align-items:center;justify-content:center;text-align:center;color:#f5d76e;background:rgba(8,4,16,.92);border-top:1px solid rgba(212,175,55,.6);padding:0 2px}
 .modal{position:absolute;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
 .modal.show{display:flex}
 .sheet{width:100%;max-height:82%;overflow-y:auto;background:linear-gradient(180deg,#2a1845,#100818);border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;padding:18px 16px;text-align:center}
@@ -54,12 +53,13 @@ header .back{flex:none;padding:6px 13px;border-radius:999px;border:1.5px solid r
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
 </head>
 <body>
 <div id="phone">
   <header>
     <a class="back" href="pet-nest.html" aria-label="返回">‹</a>
-    <div class="plaque"><div class="over">HK狼人殺</div><h1>寵物圖鑑</h1></div>
+    <div class="plaque"><h1>寵物圖鑑</h1></div>
     <span class="counter">已收集 0 / 18</span>
   </header>
   <nav class="tabs" id="tabs">

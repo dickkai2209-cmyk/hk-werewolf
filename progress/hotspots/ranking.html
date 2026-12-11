@@ -83,6 +83,7 @@ input::placeholder{color:#8a7d5a}
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
 </head>
 <body>
 <div id="phone">
@@ -98,7 +99,6 @@ input::placeholder{color:#8a7d5a}
 </div>
 <main id="rbody"></main>
 <div class="mebar"><span class="mn">未上榜</span><span style="font-size:16px;font-weight:700">阿傑 (LV.1)</span><span class="ms">0 分</span></div>
-<p class="note">勝率榜、公會榜、好友榜數據待同步。</p>
 
 <nav class="bottomnav">
     <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
@@ -139,12 +139,11 @@ function render(){
   if (curT === "ladder") {
     el.innerHTML = podiumHTML() + rowsHTML(RANK.slice(3));
   } else if (curT === "win") {
-    el.innerHTML = '<div class="card" style="text-align:center;color:#b9a86a;line-height:1.9;padding:26px 12px">勝率榜暫無資料。<br>勝率數據待同步，呢度唔會估算。</div>';
+    el.innerHTML = '<div class="card" style="text-align:center;color:#b9a86a;line-height:1.9;padding:26px 12px">勝率榜暫無資料。</div>';
   } else if (curT === "guild") {
-    el.innerHTML = '<div class="card"><div class="rankrow"><div class="rankno">1</div><div class="rinfo"><div class="rname">維港狼影會</div><div class="rguild">LV.5 · 成員 28/40</div></div><div class="rscore">活躍 4,820</div></div></div>' +
-      '<p class="note">其他公會排名待同步。</p>';
+    el.innerHTML = '<div class="card"><div class="rankrow"><div class="rankno">1</div><div class="rinfo"><div class="rname">維港狼影會</div><div class="rguild">LV.5 · 成員 28/40</div></div><div class="rscore">活躍 4,820</div></div></div>';
   } else {
-    el.innerHTML = '<p class="note">好友榜數據待同步；以下係你嘅好友（天梯分）。</p>' + rowsHTML([
+    el.innerHTML = '<p class="note">以下係你嘅好友（天梯分）。</p>' + rowsHTML([
       {rank: 2, name: "小琳", score: "2,810", guild: "", av: "assets/pack3/avatar-01-blood-earl.png"},
       {rank: 3, name: "大雄", score: "2,690", guild: "", av: "assets/pack3/avatar-04-scarlet-valkyrie.png"},
       {rank: 4, name: "阿軒", score: "2,540", guild: "維港狼影會", av: "assets/pack3/avatar-02-star-diviner.png"},

@@ -37,7 +37,7 @@ a{color:#f5d76e;text-decoration:none}
 .back{padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#f5d76e;font-size:13px}
 .back:active{transform:scale(.96)}
 #scroll{flex:1;overflow-y:auto;padding:8px 20px 12px;text-align:center;-webkit-overflow-scrolling:touch}
-.cardart{width:62%;max-width:260px;margin:2px auto 0;border:2px solid #d4af37;border-radius:14px;overflow:hidden;box-shadow:0 0 26px rgba(245,215,110,.35);background:#1a1026}
+.cardart{width:62%;max-width:260px;margin:2px auto 0;border:16px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 16px;border-image-repeat:stretch;overflow:hidden;box-shadow:0 0 26px rgba(245,215,110,.35);background:rgba(22,17,36,0.88)}
 .artload{aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#2a1845,#1a1026);color:#b9a86a;font-size:13px;line-height:1.8;text-align:center;padding:16px}
 #art{display:none}
 .cardart img{width:100%;display:block;aspect-ratio:2/3;object-fit:cover}
@@ -46,7 +46,7 @@ a{color:#f5d76e;text-decoration:none}
 .cardart .cap span{display:block;font-size:12px;color:#e8dcc0;margin-top:2px}
 h1{font-size:26px;color:#f5d76e;margin-top:12px}
 .sub{font-size:13px;color:#b9a86a;margin-top:2px}
-.doc{margin-top:10px;text-align:left;border:16px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 16px;border-image-repeat:stretch;background:rgba(16,8,24,.85);padding:14px}
+.doc{margin-top:10px;text-align:left;border:16px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 16px;border-image-repeat:stretch;background:rgba(22,17,36,0.88);padding:14px}
 .doc h2{font-size:16px;color:#f5d76e;margin:10px 0 4px}
 .doc h2:first-child{margin-top:0}
 .doc p{font-size:14px;line-height:1.9;color:#e8dcc0}
@@ -63,6 +63,7 @@ h1{font-size:26px;color:#f5d76e;margin-top:12px}
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
 </head>
 <body>
 <div id="phone">
@@ -90,28 +91,169 @@ const WEREWOLF_HTML =
 "<h2>能力</h2>" +
 "<p>每晚同狼隊一齊睜眼，商量刀死一名玩家。<br>白天可以選擇自爆，即時結束白天並進入夜晚。<br><span class=\"warn\">同一白天兩隻狼自爆會吞警徽，警徽唔可以再轉移。</span></p>" +
 "<p class=\"warn\" style=\"margin-top:8px\">即係話：雙爆會吞警徽，警徽唔可以再轉移。</p>";
-/* 後備對照（離線都用到；正式編號以已部署角色索引為準） */
-const FALLBACK = {
-"狼人": { no: 1, file: "狼人", faction: "狼人陣營"},
-"平民": { no: 2, file: "平民", faction: "平民陣營"},
-"預言家": { no: 3, file: "預言家", faction: "神職陣營"},
-"女巫": { no: 4, file: "女巫", faction: "神職陣營"},
-"獵人": { no: 5, file: "獵人", faction: "神職陣營"},
-"守衛": { no: 6, file: "守衞", faction: "神職陣營"},
-"狼王": { no: 7, file: "狼王", faction: "狼人陣營"},
-"騎士": { no: 8, file: "騎士", faction: "神職陣營"},
-"白癡": { no: 9, file: "白痴", faction: "神職陣營"},
-"攝夢人": { no: 22, file: "攝夢人", faction: "神職陣營"},
-"夢魘": { no: 19, file: "夢魘", faction: "狼人陣營"},
-"石像鬼": { no: 20, file: "石像鬼", faction: "狼人陣營"},
-"守墓人": { no: 21, file: "守墓人", faction: "神職陣營"},
-"狼美人": { no: 14, file: "狼美人", faction: "狼人陣營"},
-"混子": { no: 93, file: "混子", faction: "中立陣營"},
-"烏鴉": { no: 51, file: "鳥鴉", faction: "中立陣營"},
+/* 149 角色完整對照（2026-12-11 由 complete/assets/roles.json＋roles.html 陣營生成；
+   檔名用部署實名：守衛=守衞 No.6，白癡=白痴 No.9，丘比特=邱比特 No.31，烏鴉=鳥鴉 No.51。
+   ?role= 傳嚟嘅可以係顯示名或檔名，resolveRole 會統一對返顯示名，再用檔名砌圖 URL。
+   之前 bug：fetch 到部署索引之後將 "001_狼人" 當檔名再加 "001_" 前綴，變成
+   "001_001_狼人.webp" 404，133 個非後備角色永遠顯示「角色卡圖片待同步」。
+   而家唔再 fetch 索引，直接用呢個內嵌對照砌 URL，全部 149 張即時載入。 */
+const ROLE_MAP = {
+"狼人":{no:1,file:"狼人",faction:"狼人陣營"},
+"平民":{no:2,file:"平民",faction:"平民陣營"},
+"預言家":{no:3,file:"預言家",faction:"神職陣營"},
+"女巫":{no:4,file:"女巫",faction:"神職陣營"},
+"獵人":{no:5,file:"獵人",faction:"神職陣營"},
+"守衛":{no:6,file:"守衞",faction:"神職陣營"},
+"狼王":{no:7,file:"狼王",faction:"狼人陣營"},
+"騎士":{no:8,file:"騎士",faction:"神職陣營"},
+"白癡":{no:9,file:"白痴",faction:"神職陣營"},
+"魔術師":{no:10,file:"魔術師",faction:"神職陣營"},
+"惡靈騎士":{no:11,file:"惡靈騎士",faction:"中立陣營"},
+"獵魔人":{no:12,file:"獵魔人",faction:"神職陣營"},
+"通靈師":{no:13,file:"通靈師",faction:"神職陣營"},
+"狼美人":{no:14,file:"狼美人",faction:"狼人陣營"},
+"血月使徒":{no:15,file:"血月使徒",faction:"狼人陣營"},
+"雪狼":{no:16,file:"雪狼",faction:"狼人陣營"},
+"機械狼":{no:17,file:"機械狼",faction:"狼人陣營"},
+"白狼王":{no:18,file:"白狼王",faction:"狼人陣營"},
+"夢魘":{no:19,file:"夢魘",faction:"狼人陣營"},
+"石像鬼":{no:20,file:"石像鬼",faction:"狼人陣營"},
+"守墓人":{no:21,file:"守墓人",faction:"神職陣營"},
+"攝夢人":{no:22,file:"攝夢人",faction:"神職陣營"},
+"九天聖人":{no:23,file:"九天聖人",faction:"神職陣營"},
+"帝尊魔皇":{no:24,file:"帝尊魔皇",faction:"狼人陣營"},
+"狼兄":{no:25,file:"狼兄",faction:"狼人陣營"},
+"狼弟":{no:26,file:"狼弟",faction:"狼人陣營"},
+"混沌之魔":{no:27,file:"混沌之魔",faction:"狼人陣營"},
+"靈鹿":{no:28,file:"靈鹿",faction:"神職陣營"},
+"審判官":{no:29,file:"審判官",faction:"神職陣營"},
+"盜賊":{no:30,file:"盜賊",faction:"中立陣營"},
+"丘比特":{no:31,file:"邱比特",faction:"中立陣營"},
+"熊":{no:32,file:"熊",faction:"神職陣營"},
+"占卜師":{no:33,file:"占卜師",faction:"神職陣營"},
+"大灰狼":{no:34,file:"大灰狼",faction:"狼人陣營"},
+"小紅帽":{no:35,file:"小紅帽",faction:"神職陣營"},
+"狼外婆":{no:36,file:"狼外婆",faction:"狼人陣營"},
+"孫悟空":{no:37,file:"孫悟空",faction:"神職陣營"},
+"白骨精":{no:38,file:"白骨精",faction:"狼人陣營"},
+"隱狼":{no:39,file:"隱狼",faction:"狼人陣營"},
+"影子":{no:40,file:"影子",faction:"第三方陣營"},
+"復仇者":{no:41,file:"復仇者",faction:"第三方陣營"},
+"鬼魅新娘":{no:42,file:"鬼魅新娘",faction:"第三方陣營"},
+"邪惡商人":{no:43,file:"邪惡商人",faction:"狼人陣營"},
+"黑蝙蝠":{no:44,file:"黑蝙蝠",faction:"狼人陣營"},
+"南瓜鬼":{no:45,file:"南瓜鬼",faction:"狼人陣營"},
+"超級守墓人":{no:46,file:"超級守墓人",faction:"神職陣營"},
+"奇蹟商人":{no:47,file:"奇蹟商人",faction:"第三方陣營"},
+"超級黑商":{no:48,file:"超級黑商",faction:"第三方陣營"},
+"聖誕老人":{no:49,file:"聖誕老人",faction:"神職陣營"},
+"聖誕惡靈":{no:50,file:"聖誕惡靈",faction:"狼人陣營"},
+"烏鴉":{no:51,file:"鳥鴉",faction:"中立陣營"},
+"美羊羊":{no:52,file:"美羊羊",faction:"神職陣營"},
+"紅太狼":{no:53,file:"紅太狼",faction:"狼人陣營"},
+"狼術師":{no:54,file:"狼術師",faction:"狼人陣營"},
+"臥底":{no:55,file:"臥底",faction:"狼人陣營"},
+"幕後黑手":{no:56,file:"幕後黑手",faction:"狼人陣營"},
+"綫人":{no:57,file:"綫人",faction:"中立陣營"},
+"假面":{no:58,file:"假面",faction:"狼人陣營"},
+"舞者":{no:59,file:"舞者",faction:"神職陣營"},
+"弧仙":{no:60,file:"弧仙",faction:"神職陣營"},
+"陰陽使者":{no:61,file:"陰陽使者",faction:"中立陣營"},
+"紅娘":{no:62,file:"紅娘",faction:"中立陣營"},
+"黑寡婦":{no:63,file:"黑寡婦",faction:"狼人陣營"},
+"雙生狼":{no:64,file:"雙生狼",faction:"狼人陣營"},
+"雙生兒":{no:65,file:"雙生兒",faction:"神職陣營"},
+"種狼":{no:66,file:"種狼",faction:"狼人陣營"},
+"炸彈人":{no:67,file:"炸彈人",faction:"中立陣營"},
+"金剛狼":{no:68,file:"金剛狼",faction:"狼人陣營"},
+"吹燈鬼":{no:69,file:"吹燈鬼",faction:"狼人陣營"},
+"點燈人":{no:70,file:"點燈人",faction:"神職陣營"},
+"聖女":{no:71,file:"聖女",faction:"神職陣營"},
+"魔女":{no:72,file:"魔女",faction:"狼人陣營"},
+"黑夜使者":{no:73,file:"黑夜使者",faction:"狼人陣營"},
+"白夜使者":{no:74,file:"白夜使者",faction:"神職陣營"},
+"國王":{no:75,file:"國王",faction:"神職陣營"},
+"刺客":{no:76,file:"刺客",faction:"狼人陣營"},
+"愛麗絲":{no:77,file:"愛麗絲",faction:"神職陣營"},
+"紅心女王":{no:78,file:"紅心女王",faction:"狼人陣營"},
+"災厄使徒":{no:79,file:"災厄使徒",faction:"狼人陣營"},
+"奇蹟使徒":{no:80,file:"奇蹟使徒",faction:"神職陣營"},
+"灰姑娘":{no:81,file:"灰姑娘",faction:"神職陣營"},
+"狼繼母":{no:82,file:"狼繼母",faction:"狼人陣營"},
+"詭術師":{no:83,file:"詭術師",faction:"狼人陣營"},
+"賭鬼":{no:84,file:"賭鬼",faction:"第三方陣營"},
+"蠱惑師":{no:85,file:"蠱惑師",faction:"中立陣營"},
+"神父":{no:86,file:"神父",faction:"神職陣營"},
+"夜魘":{no:87,file:"夜魘",faction:"狼人陣營"},
+"吸血鬼":{no:88,file:"吸血鬼",faction:"狼人陣營"},
+"屍王":{no:89,file:"屍王",faction:"狼人陣營"},
+"博士":{no:90,file:"博士",faction:"神職陣營"},
+"禁言長老":{no:91,file:"禁言長老",faction:"神職陣營"},
+"潛行者":{no:92,file:"潛行者",faction:"狼人陣營"},
+"混子":{no:93,file:"混子",faction:"中立陣營"},
+"黑無常":{no:94,file:"黑無常",faction:"狼人陣營"},
+"白無常":{no:95,file:"白無常",faction:"神職陣營"},
+"野孩子":{no:96,file:"野孩子",faction:"中立陣營"},
+"大盜":{no:97,file:"大盜",faction:"中立陣營"},
+"小盜":{no:98,file:"小盜",faction:"中立陣營"},
+"狼父":{no:99,file:"狼父",faction:"狼人陣營"},
+"狼女":{no:100,file:"狼女",faction:"狼人陣營"},
+"聖徒":{no:101,file:"聖徒",faction:"神職陣營"},
+"聖僧":{no:102,file:"聖僧",faction:"神職陣營"},
+"桃樂斯":{no:103,file:"桃樂斯",faction:"神職陣營"},
+"壞女巫":{no:104,file:"壞女巫",faction:"狼人陣營"},
+"白牌":{no:105,file:"白牌",faction:"平民陣營"},
+"殭屍":{no:106,file:"殭屍",faction:"第三方陣營"},
+"諸葛狼":{no:107,file:"諸葛狼",faction:"狼人陣營"},
+"趙子狼":{no:108,file:"趙子狼",faction:"狼人陣營"},
+"守將":{no:109,file:"守將",faction:"神職陣營"},
+"王子":{no:110,file:"王子",faction:"神職陣營"},
+"狼妃":{no:111,file:"狼妃",faction:"狼人陣營"},
+"大機":{no:112,file:"大機",faction:"狼人陣營"},
+"小機":{no:113,file:"小機",faction:"狼人陣營"},
+"覺醒機械狼":{no:114,file:"覺醒機械狼",faction:"狼人陣營"},
+"幻影侍衞":{no:115,file:"幻影侍衞",faction:"神職陣營"},
+"緋紅狼王":{no:116,file:"緋紅狼王",faction:"狼人陣營"},
+"蜜蜂":{no:117,file:"蜜蜂",faction:"中立陣營"},
+"超級狼王":{no:118,file:"超級狼王",faction:"狼人陣營"},
+"超級預言家":{no:119,file:"超級預言家",faction:"神職陣營"},
+"超級女巫":{no:120,file:"超級女巫",faction:"神職陣營"},
+"超級守衛":{no:121,file:"超級守衛",faction:"神職陣營"},
+"超級獵人":{no:122,file:"超級獵人",faction:"神職陣營"},
+"超級騎士":{no:123,file:"超級騎士",faction:"神職陣營"},
+"超級白狼王":{no:124,file:"超級白狼王",faction:"狼人陣營"},
+"超級狼美人":{no:125,file:"超級狼美人",faction:"狼人陣營"},
+"超級混子":{no:126,file:"超級混子",faction:"中立陣營"},
+"超級白癡":{no:127,file:"超級白癡",faction:"神職陣營"},
+"超級攝夢人":{no:128,file:"超級攝夢人",faction:"神職陣營"},
+"超級石像鬼":{no:129,file:"超級石像鬼",faction:"中立陣營"},
+"魅影":{no:130,file:"魅影",faction:"狼人陣營"},
+"九尾狐":{no:131,file:"九尾狐",faction:"第三方陣營"},
+"秦始皇":{no:132,file:"秦始皇",faction:"狼人陣營"},
+"項少龍":{no:133,file:"項少龍",faction:"神職陣營"},
+"獅子":{no:134,file:"獅子",faction:"神職陣營"},
+"熊貓":{no:135,file:"熊貓",faction:"神職陣營"},
+"白女巫":{no:136,file:"白女巫",faction:"狼人陣營"},
+"魔法學徒":{no:137,file:"魔法學徒",faction:"神職陣營"},
+"魔法偵探":{no:138,file:"魔法偵探",faction:"神職陣營"},
+"老鷹":{no:139,file:"老鷹",faction:"神職陣營"},
+"白鴿":{no:140,file:"白鴿",faction:"神職陣營"},
+"白貓":{no:141,file:"白貓",faction:"神職陣營"},
+"河豚":{no:142,file:"河豚",faction:"中立陣營"},
+"白雪公主":{no:143,file:"白雪公主",faction:"神職陣營"},
+"皇后":{no:144,file:"皇后",faction:"中立陣營"},
+"狼女孩":{no:145,file:"狼女孩",faction:"狼人陣營"},
+"毒師":{no:146,file:"毒師",faction:"第三方陣營"},
+"覓心少女":{no:147,file:"覓心少女",faction:"神職陣營"},
+"瘋狂黑商":{no:148,file:"瘋狂黑商",faction:"第三方陣營"},
+"典獄長":{no:149,file:"典獄長",faction:"神職陣營"}
 };
-const REMOTE = "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/";
-const NAME_ALIAS = { "烏鴉": "鳥鴉" };
-const INDEX_URL = "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/catalog/official_role_index.json";
+const FILE_TO_DISPLAY = {"守衞":"守衛","白痴":"白癡","邱比特":"丘比特","鳥鴉":"烏鴉"};
+function resolveRole(name){
+  if(!name) return null;
+  var key = FILE_TO_DISPLAY[name] || name;
+  return ROLE_MAP[key] || null;
+}
 const params = new URLSearchParams(location.search);
 const roleName = params.get("role") || "";
 function artURL(no, file) {
@@ -145,16 +287,8 @@ document.getElementById("doc").innerHTML = name === "狼人"
 ? WEREWOLF_HTML
 : "<h2>目標</h2><p>目標待補</p><h2>能力</h2><p>能力待補 — 呢張卡嘅技能說明未有官方文字，唔會自創。</p>";
 }
-render(roleName, FALLBACK[roleName] || null);
-/* 試吓攞已部署嘅角色索引，攞到就用正式編號/檔名覆核一次 */
-fetch(INDEX_URL).then(function (r) { return r.json();}).then(function (data) {
-const roles = data.roles || [];
-const hit = roles.find(function (x) { return x.list_name === roleName || x.list_name === (NAME_ALIAS[roleName] || "");});
-if (hit) {
-const file = hit.file.split("/").pop().replace(/\.(png|webp|jpg)$/i, "");
-render(roleName, { no: hit.no, file: file, faction: (FALLBACK[roleName] || {}).faction || ""});
-}
-}).catch(function () { /* 離線就用後備對照，唔影響顯示 */});
+render(roleName, resolveRole(roleName));
+/* 索引已內嵌喺上面 ROLE_MAP，唔再 fetch（免二次 render／雙重前綴 404）。 */
 document.getElementById("okBtn").addEventListener("click", function () { location.href = "roles.html";});
 </script>
 </body>

@@ -100,6 +100,7 @@ a{color:#f5d76e;text-decoration:none}
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
 </head>
 <body>
 <div id="phone">
@@ -171,7 +172,7 @@ const POOL = [
   { name: "特效", tier: "RARE", img: "assets/pack/shop_effects/vfx-01-bloodmoon.png" },
   { name: "道具", tier: "COM", img: "assets/pack/shop_items/item-01-escape-card.png" },
 ];
-let pity = 0; /* 保底進度：已抽 0 / 30（新號） */
+let pity = 0; /* 保底進度：已抽 0 / 30 */
 try { const s = localStorage.getItem("hk-gacha-star-pity"); if (s !== null) pity = parseInt(s, 10); } catch (e) {}
 function savePity() { try { localStorage.setItem("hk-gacha-star-pity", String(pity)); } catch (e) {} }
 function renderPity() {

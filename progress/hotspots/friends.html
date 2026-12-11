@@ -53,10 +53,17 @@ main{flex:1;overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:to
 input[type=text],input[type=search],input[type=tel]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(212,175,55,.5);background:rgba(0,0,0,.45);color:#f3e9c8;font-size:14px;outline:none}
 input::placeholder{color:#8a7d5a}
 
+/* 好友列（2026-12-11 按定稿圖 48）：每行 64–72px，薄金框唔再用厚 9-slice 框 */
+#fq{height:38px;padding:8px 12px}
+#addBtn{height:38px;display:inline-flex;align-items:center;padding:0 18px}
+.frow-card{border:1px solid rgba(212,175,55,.65);border-radius:8px;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.9));padding:6px 10px;margin-bottom:8px}
+.frow-card .goldbtn{padding:9px 18px}
+.chatbtn{flex:none;background:transparent;border:0;padding:6px;display:inline-flex;align-items:center;cursor:pointer}
+.chatbtn svg{display:block}
 .frow{display:flex;align-items:center;gap:10px}
 .fav{width:52px;height:52px;border-radius:50%;border:2px solid #d4af37;background:radial-gradient(circle at 35% 30%,#4a2a6b,#1a0f2e);display:flex;align-items:center;justify-content:center;font-size:20px;color:#f5d76e;font-weight:700;flex:none;overflow:hidden}
 .fav img{width:100%;height:100%;object-fit:cover;display:block}
-.finfo{flex:1;min-width:0}.fname{font-size:17px;font-weight:700;color:#f3e9c8}
+.finfo{flex:1;min-width:0}.fname{font-size:16px;font-weight:700;color:#f3e9c8}
 .fsub{font-size:12px;color:#cfc4a0;margin-top:2px}
 .dot{font-size:12px;margin-top:2px}
 .dot.gaming,.dot.online{color:#7be495}.dot.ready{color:#ffb84d}.dot.off{color:#8a7d5a}
@@ -68,6 +75,7 @@ input::placeholder{color:#8a7d5a}
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
 </head>
 <body>
 <div id="phone">
@@ -92,7 +100,6 @@ input::placeholder{color:#8a7d5a}
   <button data-t="black">黑名單</button>
 </div>
 <main id="flist"></main>
-<p class="note">設計圖只顯示頭 6 位好友，其餘 12 位資料待同步。</p>
 
 <nav class="bottomnav">
     <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
@@ -110,12 +117,12 @@ function row(f){
   var btn = "";
   if (f.btn === "join") btn = '<a class="goldbtn fbtn" href="join-room.html?room=' + f.room + '">跟房</a>';
   else if (f.btn === "invite") btn = '<button class="goldbtn fbtn" data-invite="' + f.name + '">邀局</button>';
-  return '<div class="card"><div class="frow">' +
+  return '<div class="frow-card"><div class="frow">' +
     '<div class="fav"><img src="' + f.av + '" alt="' + f.name + '"></div>' +
     '<div class="finfo"><div class="fname">' + f.name + '</div>' +
     '<div class="fsub">LV.' + f.lv + ' · ' + f.line + '</div>' +
     '<div class="dot ' + f.status + '">● ' + f.statusText + '</div></div>' +
-    btn + '<a class="ghostbtn fbtn" href="mail.html" style="padding:10px 12px;display:inline-flex;align-items:center" aria-label="同 ' + f.name + ' 傾偈"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.9 2 11.8c0 2.9 1.6 5.4 4 7.1-.2 1.2-.9 2.6-2 3.4 2.3.1 4.6-.9 5.9-2 .7.1 1.4.2 2.1.2 5.5 0 10-3.9 10-8.7S17.5 3 12 3z" fill="none" stroke="#d8c690" stroke-width="1.8" stroke-linejoin="round"/></svg></a>' +
+    btn + '<a class="chatbtn" href="mail.html" aria-label="同 ' + f.name + ' 傾偈"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.9 2 11.8c0 2.9 1.6 5.4 4 7.1-.2 1.2-.9 2.6-2 3.4 2.3.1 4.6-.9 5.9-2 .7.1 1.4.2 2.1.2 5.5 0 10-3.9 10-8.7S17.5 3 12 3z" fill="none" stroke="#f5d76e" stroke-width="1.8" stroke-linejoin="round"/></svg></a>' +
     '</div></div>';
 }
 function render(){
@@ -123,7 +130,7 @@ function render(){
   var list = document.getElementById("flist");
   if (curT === "req") {
     list.innerHTML = REQUESTS.map(function(r){
-      return '<div class="card"><div class="frow"><div class="fav">？</div>' +
+      return '<div class="frow-card"><div class="frow"><div class="fav">？</div>' +
         '<div class="finfo"><div class="fname">' + r.name + '</div>' +
         '<div class="fsub">' + r.line + '</div></div>' +
         '<button class="goldbtn fbtn" data-accept="1">接受</button>' +

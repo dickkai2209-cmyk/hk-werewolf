@@ -26,7 +26,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .titlebar{margin:6px 14px 0;padding:12px 48px;min-height:62px;display:flex;align-items:center;justify-content:center;background:url(assets/pack/plaque-bat-gothic.png) center/cover no-repeat;position:relative}
 .titlebar h1{font-size:23px;letter-spacing:4px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent}
 .titlebar .back{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#f5d76e;text-decoration:none;font-size:13px;background:rgba(0,0,0,.55);border-radius:8px;padding:5px 9px}
-.tabs{display:flex;gap:6px;padding:12px 14px 0;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;padding:12px 14px 0;flex-wrap:nowrap}
 .tabs button{flex:1;padding:9px 2px;border-radius:8px;cursor:pointer;border:1px solid rgba(212,175,55,.45);background:rgba(0,0,0,.4);color:#d8c690;font-size:14px;font-weight:700;white-space:nowrap}
 .tabs button.on{background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;border-color:#f5d76e}
 .tabs button:active{transform:scale(.96)}
@@ -54,43 +54,41 @@ input[type=text],input[type=search],input[type=tel]{width:100%;padding:11px 12px
 input::placeholder{color:#8a7d5a}
 
 .rolegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.rcard{border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.9),rgba(16,8,24,.95));overflow:hidden;cursor:pointer;text-align:center;position:relative}
+/* 卡面本身已有金框＋名牌＋陣營絲帶，唔再加外層 9-slice 框（免雙重框） */
+.rcard{border:0;background:transparent;overflow:hidden;cursor:pointer;text-align:center;position:relative}
 .rcard:active{transform:scale(.97)}
 .rcard img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#1a1026}
-.rcard .no{position:absolute;top:6px;left:6px;width:32px;height:32px;transform:rotate(45deg);background:linear-gradient(135deg,#f5d76e,#c9a227);display:flex;align-items:center;justify-content:center;box-shadow:0 0 8px rgba(0,0,0,.6);z-index:2}
-.rcard .no i{transform:rotate(-45deg);font-style:normal;font-size:11px;font-weight:700;color:#241a05}
-.rcard .rf.wolf{background:linear-gradient(180deg,#e05555,#8e1f1f);color:#fff}
-.rcard .rf.god{background:linear-gradient(180deg,#5aa9e6,#1f4e79);color:#fff}
-.rcard .rf.civ{background:linear-gradient(180deg,#6fbf5a,#2e6b22);color:#fff}
-.rcard .rf.neutral{background:linear-gradient(180deg,#c9b896,#8a7d5a);color:#241a05}
-.rcard .rf.third{background:linear-gradient(180deg,#b678e0,#5e2a86);color:#fff}
-.rcard .rn{font-size:14px;font-weight:700;padding:6px 4px 2px;color:#f3e9c8}
-.rcard .rf{font-size:11px;font-weight:700;padding:5px 4px 7px;margin-top:2px;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%)}
+.rcard .no{position:absolute;top:6px;left:6px;transform:rotate(-6deg);padding:2px 7px;border:1px solid #d4af37;border-radius:3px;box-shadow:0 1px 6px rgba(0,0,0,.6);z-index:2;font-size:9px;font-weight:700;color:#241a05;white-space:nowrap;background:linear-gradient(135deg,#f5d76e,#c9a227)}
+.rcard .no.wolf{background:linear-gradient(180deg,#e05555,#8e1f1f);color:#fff}
+.rcard .no.god{background:linear-gradient(180deg,#5aa9e6,#1f4e79);color:#fff}
+.rcard .no.civ{background:linear-gradient(180deg,#6fbf5a,#2e6b22);color:#fff}
+.rcard .no.neutral{background:linear-gradient(180deg,#c9b896,#8a7d5a);color:#241a05}
+.rcard .no.third{background:linear-gradient(180deg,#b678e0,#5e2a86);color:#fff}
+/* .rn / .rf 已刪：名牌＋陣營絲帶喺卡面圖入面，唔再重複顯示 */
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
 </head>
 <body>
 <div id="phone">
 <div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="who"><span class="nm">阿傑</span><span class="lv">LV.1</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a></div>
-<div class="backrow"><a class="back" href="index.html">‹ 返回</a></div>
 <div class="titlebar"><h1>角色圖鑑</h1></div>
 
 <div class="tabs" id="ftabs">
-  <button data-f="all" class="on">全部 (149)</button>
-  <button data-f="god">神職 (59)</button>
-  <button data-f="wolf">狼人 (60)</button>
-  <button data-f="civ">平民 (2)</button>
-  <button data-f="neutral">中立 (18)</button>
-  <button data-f="third">第三方 (10)</button>
+  <button data-f="all" class="on">全部</button>
+  <button data-f="god">神職</button>
+  <button data-f="wolf">狼人</button>
+  <button data-f="civ">平民</button>
+  <button data-f="neutral">中立</button>
+  <button data-f="third">第三方</button>
 </div>
 <main>
   <div style="display:flex;gap:8px;margin-bottom:10px"><input type="search" id="q" placeholder="搜尋角色名，例如：狼王、預言家"></div>
   <div id="count" style="font-size:12px;color:#b9a86a;margin-bottom:8px"></div>
   <div class="rolegrid" id="grid"></div>
-  <p class="note">陣營標籤只供參考：冷門角色嘅陣營係暫定（詳情頁會標 *），有待確認。角色技能說明唔喺角色資料入面，呢度唔會捏造，標示為「技能說明待補」。</p>
 </main>
 
 <nav class="bottomnav">
@@ -115,10 +113,8 @@ function render(){
   });
   countEl.textContent = "顯示 " + list.length + " / 149 個角色";
   grid.innerHTML = list.map(function(r){
-    return '<div class="rcard" data-no="' + r.no + '"><span class="no"><i>' + r.no + '</i></span>' +
-      '<img src="' + r.img + '" alt="' + r.name + '" loading="lazy" onerror="this.style.opacity=.25">' +
-      '<div class="rn">' + r.name + '</div>' +
-      '<div class="rf ' + r.f + '">' + ({wolf:"狼人陣營",god:"神職陣營",civ:"平民陣營",neutral:"中立",third:"第三方陣營"})[r.f] + (r.prov ? " *" : "") + '</div></div>';
+    return '<div class="rcard" data-no="' + r.no + '"><span class="no ' + r.f + '">No.' + r.no + '</span>' +
+      '<img src="' + r.img + '" alt="' + r.name + '" loading="lazy" onerror="this.style.opacity=.25"></div>';
   }).join("") || '<p style="grid-column:1/-1;text-align:center;color:#b9a86a;padding:30px 0">搵唔到符合嘅角色。</p>';
 }
 grid.addEventListener("click", function(e){

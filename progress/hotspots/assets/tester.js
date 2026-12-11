@@ -1,0 +1,130 @@
+/* ============================================================================
+   HK狼人殺 — 測試帳號模式 tester.js (2026-12-11)
+   用途：Leung 嘅人物（阿傑）要有晒所有東西用作測試。OPT-IN，預設 OFF，
+   新號零狀態不變。開咗之後先會有測試包；熄咗就還原返零狀態。
+   用法：
+     - settings.html「測試帳號」開關（寫入 localStorage hk-tester）
+     - URL 參數 ?tester=1 開啟 / ?tester=0 關閉
+     - window.HKTester.enable() / .disable() / .isOn()
+   載入方式：同步 <script>（唔用 defer），放喺 <head> motion.js 之後。
+   原因：各頁嘅擁有狀態（shop-dynamic / shop.html / profile-change）係
+   inline script 喺 parse 期間同步由 localStorage 讀出嚟畫；tester.js
+   必須喺嗰啲 script 之前種好 hk-owned-extra，否則畫完先改就太遲。
+   開啟時會種嘅嘢（只寫 localStorage，唔改任何頁面預設值）：
+     - hk-owned-extra：測試包 40 個名（8 人物＋6 框＋6 卡背＋7 場景＋
+       8 特效＋4 道具＋暗夜爵士）；原本嘅 list 會備份喺
+       hk-owned-extra-backup，熄機嗰陣還原。
+     - hk-equipped-pet：只喺經 ?tester=1 / 開關開啟嗰陣設為「月影狼寶」；
+       平時 load 唔會覆寫，等 Leung 喺測試模式入面換寵唔會俾洗走。
+   保持不變（進度，唔係物品）：Lv.1、EXP 0/500、信譽分 100、任務／成就
+   0/30、扭蛋保底 0/20 及 0/30、場次／勝率／MVP／連勝 0。
+   DOM 方面（DOMContentLoaded，開咗先做）：頂欄水晶／幣 99,999、迴避卡 99；
+   寵物圖鑑計數 18/18；萌寵小窩圖鑑徽章 18/18；換角頁出戰萌寵位顯示
+   月影狼寶；右下角浮動「測試」徽章；有 paintOwned()/paint() 嘅頁會
+   再畫一次（防萬一）。搵唔到元素就靜靜跳過，唔會報錯。
+   無新增外部資源；唔改零狀態預設值。
+   ============================================================================ */
+(function () {
+  var FLAG = "hk-tester";
+  var OWNED_KEY = "hk-owned-extra";
+  var BACKUP_KEY = "hk-owned-extra-backup";
+  var PET_KEY = "hk-equipped-pet";
+  var TESTER_PET = "月影狼寶";
+  /* 測試包：8 人物＋6 框＋6 卡背＋7 場景＋8 特效＋4 道具＋暗夜爵士（換角網格用） */
+  var TESTER_OWNED = [
+    "血月伯爵", "星辰占卜師", "霓虹夜行者", "緋紅女武神",
+    "銀翼審判官", "翡翠蝶姬", "幽藍魔導士", "月見巫女",
+    "新月金", "血月玫瑰", "星辰藍", "翡翠藤", "銀狼牙", "皇冠鑽",
+    "星月", "血月狼", "金玫瑰", "紫水晶", "齒輪鐘錶", "十二宮星盤",
+    "維多利亞港", "太平山頂", "旺角夜市", "九份", "台北101", "京都櫻", "富士山",
+    "血月", "星辰", "金聲浪", "紫晶", "暗影狼嘯", "古金卷軸", "血月霓虹", "星空流光",
+    "迴避卡", "雙倍經驗卡", "幸運金幣袋", "超值道具禮包",
+    "暗夜爵士"
+  ];
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function setLs(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function delLs(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function loadArr(k) {
+    try { var v = JSON.parse(ls(k) || "[]"); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function seedOwned() {
+    if (ls(BACKUP_KEY) === null) setLs(BACKUP_KEY, JSON.stringify(loadArr(OWNED_KEY)));
+    var cur = loadArr(OWNED_KEY);
+    TESTER_OWNED.forEach(function (n) { if (cur.indexOf(n) === -1) cur.push(n); });
+    setLs(OWNED_KEY, JSON.stringify(cur));
+  }
+  function restoreOwned() {
+    var bak = ls(BACKUP_KEY);
+    if (bak !== null) { setLs(OWNED_KEY, bak); delLs(BACKUP_KEY); }
+    else {
+      var cur = loadArr(OWNED_KEY).filter(function (n) { return TESTER_OWNED.indexOf(n) === -1; });
+      setLs(OWNED_KEY, JSON.stringify(cur));
+    }
+  }
+  /* URL 參數 ?tester=1 / ?tester=0（喺頁面 parse 之前處理） */
+  var param = null;
+  try { param = new URLSearchParams(location.search).get("tester"); } catch (e) {}
+  var enabling = false;
+  if (param === "1") { setLs(FLAG, "1"); enabling = true; }
+  else if (param === "0") { delLs(FLAG); }
+  var on = ls(FLAG) === "1";
+  window.HK_TESTER = on;
+  if (on) {
+    seedOwned();
+    if (enabling) setLs(PET_KEY, TESTER_PET);
+    try { document.documentElement.setAttribute("data-tester", "1"); } catch (e) {}
+  } else {
+    restoreOwned();
+  }
+  window.HKTester = {
+    isOn: function () { return ls(FLAG) === "1"; },
+    enable: function () {
+      setLs(FLAG, "1");
+      seedOwned();
+      setLs(PET_KEY, TESTER_PET);
+      location.reload();
+    },
+    disable: function () {
+      delLs(FLAG);
+      restoreOwned();
+      location.reload();
+    }
+  };
+  /* DOM 覆寫：頁面 load 完先做（頂欄數字、計數、出戰萌寵位、測試徽章） */
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!window.HK_TESTER) return;
+    /* 頂欄資源：水晶 99,999／幣 99,999／迴避卡 99 */
+    var pills = document.querySelectorAll(".pill");
+    for (var i = 0; i < pills.length; i++) {
+      var p = pills[i], b = p.querySelector("b");
+      if (!b) continue;
+      var t = p.textContent || "";
+      if (t.indexOf("水晶") !== -1) b.textContent = "99,999";
+      else if (t.indexOf("迴避卡") !== -1) b.textContent = "99";
+      else if (t.indexOf("幣") !== -1) b.textContent = "99,999";
+    }
+    /* 寵物圖鑑計數 18/18（pet-codex.html .counter；pet-nest.html #codexBadge） */
+    var counter = document.querySelector(".counter");
+    if (counter && counter.textContent.indexOf("已收集") !== -1) counter.textContent = "已收集 18 / 18";
+    var badge = document.getElementById("codexBadge");
+    if (badge) badge.textContent = "圖鑑 18/18";
+    /* 換角頁出戰萌寵位：顯示月影狼寶（profile-change.html / -dynamic.html） */
+    var heropet = document.querySelector(".heropet");
+    if (heropet) {
+      heropet.innerHTML = "<img src=\"assets/crops/pet-moonwolf.png\" alt=\"月影狼寶\" style=\"width:64px;height:64px;object-fit:contain;display:block\">" +
+        "<span>月影狼寶 · 出戰中</span>";
+    }
+    /* 有 repaint 函數嘅頁再畫一次（防排序邊緣情況；本身冪等） */
+    try { if (typeof window.paintOwned === "function") window.paintOwned(); } catch (e) {}
+    try { if (typeof window.paint === "function") window.paint(); } catch (e) {}
+    /* 浮動「測試」徽章（右下角，底欄上面，唔阻撳掣） */
+    var phone = document.getElementById("phone");
+    if (phone && !document.querySelector(".tester-badge")) {
+      var tag = document.createElement("div");
+      tag.className = "tester-badge";
+      tag.textContent = "測試";
+      phone.appendChild(tag);
+    }
+  });
+})();

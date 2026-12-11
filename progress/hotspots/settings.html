@@ -70,6 +70,7 @@ input[type=range]{flex:1;accent-color:#c9a227;cursor:pointer}
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
 </head>
 <body>
 <div id="phone">
@@ -120,6 +121,13 @@ input[type=range]{flex:1;accent-color:#c9a227;cursor:pointer}
       </div>
       <div class="row"><span>清除快取</span><button class="val" id="cacheBtn" type="button">24.8 MB</button></div>
       <div class="row"><span>服務條款與私隱政策</span><a class="val" href="terms.html">查看 ›</a></div>
+    </section>
+
+    <section class="sec"><h2>測試帳號</h2>
+      <div class="row"><span>測試模式（阿傑有晒所有嘢）</span>
+        <label class="switch"><input type="checkbox" id="testerToggle"><span class="tr"><span class="lab">ON</span></span></label>
+      </div>
+      <div class="row" style="font-size:13px;color:#b9a86a;line-height:1.7">開咗之後：水晶／幣 99,999、迴避卡 99；商城 8 人物＋6 框＋6 卡背＋7 場景＋8 特效＋4 道具全部已擁有；寵物 18/18，萌寵小窩出戰月影狼寶；換角 6 套造型任換。等級／EXP／信譽分／任務／成就／保底／戰績保持 0，方便測試領取流程。熄返就還原零狀態。亦可以用 ?tester=1 / ?tester=0 快速開關。</div>
     </section>
 
     <div class="btnrow">
@@ -173,6 +181,16 @@ document.querySelectorAll("input[data-set]").forEach(function (el) {
 const vol = document.getElementById("musicVol");
 vol.value = settings.musicVol;vol.addEventListener("input", function () { settings.musicVol = parseInt(vol.value, 10); save(); });
 vol.addEventListener("change", function () { showToast("背景音樂音量：" + settings.musicVol + "%。"); });
+/* 測試帳號開關（tester.js 嘅 HKTester）：開咗阿傑就有晒所有嘢，熄返還原零狀態（會 reload 一次） */
+(function () {
+  var t = document.getElementById("testerToggle");
+  if (!t || !window.HKTester) return;
+  t.checked = window.HKTester.isOn();
+  t.addEventListener("change", function () {
+    if (t.checked) window.HKTester.enable();
+    else window.HKTester.disable();
+  });
+})();
 document.getElementById("langBtn").addEventListener("click", function () {
   showToast("暫時只提供繁體中文（香港）。");
 });

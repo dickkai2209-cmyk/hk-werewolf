@@ -67,6 +67,7 @@ input::placeholder{color:#8a7d5a}
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
 </head>
 <body>
 <div id="phone">
@@ -121,12 +122,10 @@ function render(){
   } else if (curT === "members") {
     el.innerHTML = '<div class="card"><div style="font-weight:700;color:#f5d76e;margin-bottom:6px">成員 28/40</div>' +
       '<div style="font-size:13px;line-height:2;color:#cfc4a0">阿傑 LV.1 · 會員（你）<br>' +
-      '阿軒 LV.19 · 會員（排行榜：維港狼影會）<br>' +
-      '其餘成員資料待同步。</div></div>';
+      '阿軒 LV.19 · 會員（排行榜：維港狼影會）</div></div>';
   } else if (curT === "rank") {
     el.innerHTML = '<div class="card"><div style="font-weight:700;color:#f5d76e;margin-bottom:6px">公會排行</div>' +
-      '<div style="font-size:13px;line-height:2;color:#cfc4a0">第 1 名 · 維港狼影會 · 活躍 4,820（排行榜公會榜）<br>' +
-      '其他公會排名待同步。</div></div>';
+      '<div style="font-size:13px;line-height:2;color:#cfc4a0">第 1 名 · 維港狼影會 · 活躍 4,820（排行榜公會榜）</div></div>';
   } else {
     el.innerHTML = '<div class="card" style="text-align:center;color:#b9a86a;line-height:1.8">公會戰暫未開啟。<br>（賽制、獎勵待公佈）</div>';
   }

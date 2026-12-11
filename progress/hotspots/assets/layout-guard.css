@@ -7,19 +7,46 @@
    用法：所有 33 頁喺 fonts.css 之後接入呢檔。!important 係刻意嘅——
    各頁內聯 <style> 嘅舊尺寸規則唔可以凌駕呢啲硬性上限。
    唔郁版式、字體、顏色、文字內容、零狀態數值。無新增外部資源。
+   ----------------------------------------------------------------------------
+   2026-12-11 頂欄防夾修訂（Item A + Item 1，Leung 16:44/16:45/16:54）：
+   LV.1 右邊俾 resource pills 逼到裁走。根治方法唔係逐頁加闊度，而係將
+   LV.1 由 .who 內聯文字改為貼喺頭像右下角嘅徽章（absolute，設計圖
+   42/43/44/45/47/48 都係咁畫：細徽章疊喺頭像右下角，阿傑留喺頭像右邊）。
+   咁 .who 只剩「阿傑」兩個字（約 31px），390px 都夠位。量度（Noto Sans TC
+   子集實測，2026-12-11 覆核）：阿傑 15px bold 30.9px；LV.1 徽章 10px 約 28.5px；
+   水晶／幣／迴避卡膠囊（11px 字＋2px 7px padding＋18px 圖示）分別約
+   72／61／83px，合共約 224.5px。390px 闊：padding 24＋頭像 40＋阿傑 31＋
+   膠囊 224.5＋齒輪／郵件 44＋gaps 24 ≈ 387.4px，剩約 2.6px（緊，PingFang
+   HK 闊少少可能再緊啲；430px 剩約 42.6px，607px 剩約 219.6px）。
+   訊號格（.sig）喺 ≤480px 隱藏（裝飾用，唔係內容）。
+   另外：profile／profile-change／tasks／terms 五頁嘅 .who 本來係兩行
+   （「阿傑 · Lv.1」＋「信譽分 100」），單行頂欄點都唔夠位，呢五頁改用
+   頂欄下低一條 .namerow 橫條（跟設計圖 45／49 第二行絲帶），全闊橫排，
+   唔會裁、唔會疊做直排。
    ============================================================================ */
 
 /* ---------- 1. 頂欄 ---------- */
-.topbar{flex-wrap:nowrap !important;overflow:hidden !important}
+.topbar{flex-wrap:nowrap !important;overflow:hidden !important;position:relative !important;gap:6px !important;padding:10px 12px 4px !important}
 .topbar .avatar{width:40px !important;height:40px !important;border-radius:50% !important;flex:none !important}
 .topbar .avatar img{width:100% !important;height:100% !important;object-fit:cover !important;display:block !important}
-.topbar .who{min-width:0 !important;overflow:hidden !important}
+.topbar .who{min-width:0 !important;overflow:visible !important;white-space:nowrap !important}
 .topbar .who .nm{font-size:15px !important;color:#f5d76e !important;font-weight:700 !important;white-space:nowrap !important}
-.topbar .who .lv{white-space:nowrap !important}
-.topbar .pills{flex:none !important}
+.topbar .who .rep{white-space:nowrap !important}
+.topbar .pname{white-space:nowrap !important}
+/* LV.1 徽章：貼喺頭像右下角（absolute，唔佔行內闊度）。頭像左緣 12px＋40px 闊，
+   徽章 left:26px 即係疊喺頭像右下角，右緣約 54.5px，離阿傑（約 58px 起）有空位。 */
+.topbar .who .lv{position:absolute !important;left:26px !important;bottom:2px !important;z-index:3 !important;font-size:10px !important;padding:1px 4px !important;margin-left:0 !important;flex:none !important;white-space:nowrap !important;border:1px solid #d4af37 !important;box-shadow:0 1px 4px rgba(0,0,0,.65) !important}
+.topbar .pills{flex:none !important;margin-left:auto !important}
+.topbar .pill{font-size:11px !important;padding:2px 7px !important}
 .topbar .pill .pic,.topbar .pill.pic{width:18px !important;height:18px !important;object-fit:contain !important;flex-shrink:0 !important;display:block !important}
 .topbar .ic{flex:none !important}
 .topbar .ic img{width:22px !important;height:22px !important;object-fit:contain !important;display:block !important}
+@media (max-width:480px){.topbar .sig{display:none !important}}
+/* 姓名＋信譽分橫條（profile／profile-change／tasks／terms 用，頂欄下低一行） */
+.namerow{display:flex !important;align-items:center;gap:10px;margin:2px 12px 0 !important;padding:5px 12px !important;background:rgba(0,0,0,.45) !important;border:1px solid rgba(212,175,55,.5) !important;border-radius:999px !important;white-space:nowrap !important;overflow:hidden !important;flex:none !important}
+.namerow .nm{font-size:14px !important;color:#f5d76e !important;font-weight:700 !important;white-space:nowrap !important;flex:none !important}
+.namerow .rep{font-size:11px !important;color:#d8c690 !important;white-space:nowrap !important;display:flex !important;align-items:center !important;gap:4px !important}
+.namerow .rep svg{flex:none !important}
 
 /* ---------- 2. 底欄：分隔條 14px + 導覽列 58px = 總高 72px ---------- */
 .bottomnav{height:72px !important;flex:none !important;overflow:hidden !important;padding-bottom:0 !important}
@@ -34,3 +61,13 @@ a.back:active{transform:scale(.96)}
 .backrow{display:flex !important;align-items:center !important;padding:8px 14px 0 !important;flex:none !important}
 /* 殘留保險：返回掣唔可以再以 absolute 姿態坐喺牌匾上面 */
 .titlebar .back{position:static !important;transform:none !important}
+
+/* ---------- 4. 測試模式徽章（tester.js 開咗先會加呢個掣） ---------- */
+.tester-badge{position:absolute !important;right:10px !important;bottom:80px !important;z-index:60 !important;pointer-events:none !important;font-size:11px !important;font-weight:700 !important;color:#ffe9a8 !important;background:rgba(120,20,20,.88) !important;border:1px solid #f5d76e !important;border-radius:999px !important;padding:3px 9px !important;box-shadow:0 2px 8px rgba(0,0,0,.6) !important}
+
+/* §5 tester mode only: compress resource pills so the 99,999 values fit the row.
+   Zero-state (0 values) row is 387.4px at 390px; tester values add ~57px, so without
+   this the mail icon clips at 430px (-14px). With 10px/2px 5px the tester row is
+   418.6px: fits at 430px (+11.4px) and 607px; at 390px the mail icon may still clip
+   (~29px over) — known limit, tester mode only. Values shown (99,999) are unchanged. */
+html[data-tester="1"] .topbar .pill{font-size:10px !important;padding:2px 5px !important}
