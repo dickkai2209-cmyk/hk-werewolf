@@ -201,6 +201,12 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
 .visit-backing{-webkit-mask-image:radial-gradient(ellipse 72% 78% at 50% 50%,#000 52%,transparent 96%);mask-image:radial-gradient(ellipse 72% 78% at 50% 50%,#000 52%,transparent 96%)}
 #view-visit .visit-pop-tx{left:84.5%;width:12%}
 
+
+/* 2026-12-13 Leung 萌寵小窩傳圖:寵物直接喺中央地毯顯示冇卡框,
+   右邊背包/商店/圖鑑圓掣,底三掣,頂旅行手賬(原有熱點保留) */
+.nest-carpet{position:absolute;left:5%;top:66%;width:76%;height:25%;border-radius:50%;background:radial-gradient(ellipse at center,#5e1d36 0 46%,#47152e 58%,#2e0f26 74%,rgba(46,15,38,0) 78%);border:2px solid rgba(212,175,55,.55);box-shadow:inset 0 0 0 8px rgba(90,26,58,.65),inset 0 0 0 10px rgba(212,175,55,.35);pointer-events:none}
+#view-room .pet-hot{z-index:3}
+#view-room .pet-hot img{filter:drop-shadow(0 5px 6px rgba(0,0,0,.5))}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
@@ -229,10 +235,11 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
     <a class="hot" href="shop-items.html" aria-label="背包" style="left:82.29%;top:13.45%;width:16.67%;height:12%"><img src="assets/crops/petnest151-medal-bag-alpha.png" alt="背包"></a>
     <a class="hot" href="shop.html" aria-label="商店" style="left:82.29%;top:26.41%;width:16.67%;height:11.76%"><img src="assets/crops/petnest151-medal-shop-alpha.png" alt="商店"></a>
     <a class="hot" href="pet-codex.html" aria-label="圖鑑" style="left:82.29%;top:38.18%;width:16.67%;height:11.28%"><img src="assets/crops/petnest151-medal-codex-alpha.png" alt="圖鑑"></a>
-    <button class="hot pet-hot" type="button" data-pet="月影狼寶" aria-label="月影狼寶" style="left:3%;top:68%;width:31%;height:21%"><img src="assets/crops/pet-moonwolf.png" alt=""></button>
-    <button class="hot pet-hot" type="button" data-pet="占星貓頭鷹" aria-label="占星貓頭鷹" style="left:57%;top:39.5%;width:23%;height:14.5%"><img src="assets/crops/pet-owl.png" alt=""></button>
-    <button class="hot pet-hot" type="button" data-pet="血月蝙仔" aria-label="血月蝙仔" style="left:5%;top:29%;width:27%;height:15%"><img src="assets/crops/pet-bat.png" alt=""></button>
-    <button class="hot pet-hot" type="button" data-pet="女巫黑貓" aria-label="女巫黑貓" style="left:66%;top:70%;width:30%;height:19%"><img src="assets/crops/pet-blackcat.png" alt=""></button>
+    <div class="nest-carpet" aria-hidden="true"></div>
+    <button class="hot pet-hot" type="button" data-pet="月影狼寶" aria-label="月影狼寶" style="left:20%;top:52%;width:36%;height:30%"><img src="assets/pet-standee/moonwolf.webp" onerror="this.onerror=null;this.src='assets/crops/pet-moonwolf.png'" alt=""></button>
+    <button class="hot pet-hot" type="button" data-pet="占星貓頭鷹" aria-label="占星貓頭鷹" style="left:55%;top:55%;width:29%;height:25%"><img src="assets/pet-standee/owl.webp" onerror="this.onerror=null;this.src='assets/crops/pet-owl.png'" alt=""></button>
+    <button class="hot pet-hot" type="button" data-pet="血月蝙仔" aria-label="血月蝙仔" style="left:10%;top:70%;width:30%;height:19%"><img src="assets/pet-standee/bat.webp" onerror="this.onerror=null;this.src='assets/crops/pet-bat.png'" alt=""></button>
+    <button class="hot pet-hot" type="button" data-pet="女巫黑貓" aria-label="女巫黑貓" style="left:52%;top:71%;width:33%;height:20%"><img src="assets/pet-standee/blackcat.webp" onerror="this.onerror=null;this.src='assets/crops/pet-blackcat.png'" alt=""></button>
     <div class="room-empty">
       <p>暫未有萌寵<br>抽到第一隻之後，佢就會住喺度。</p>
       <a class="go" href="gacha.html">去盲盒抽寵</a>

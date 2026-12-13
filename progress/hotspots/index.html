@@ -145,6 +145,33 @@ html[data-tester="1"] #phone .topbar .topdiv{top:39px !important}
 .bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
 .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
 .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+
+/* 2026-12-13 Leung 首頁寵物規格:透明寵物本身冇卡框,左下欄杆前高約20%,
+   哥德牌匾,陸行貼地呼吸+橢圓影,飛行懸空浮動聯動影,SSR旋轉月光環+星塵,
+   撳寵物廣東話氣泡+跳躍2.5秒淡出;未出戰留空(JS唔顯示) */
+#homePet{left:16px !important;bottom:66px !important;gap:2px !important}
+#homePet .petstage{position:relative;display:block;width:112px;height:146px}
+#homePet .petstage img{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);height:138px !important;width:auto;max-width:112px;object-fit:contain;border-radius:0 !important;transform-origin:50% 100%}
+#homePet .petshadow{position:absolute;left:50%;bottom:2px;width:82px;height:15px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.62),rgba(0,0,0,0) 70%)}
+#homePet.land .petstage img{animation:hk-pet-breathe 3.2s ease-in-out infinite}
+@keyframes hk-pet-breathe{0%,100%{transform:translateX(-50%) scaleY(1)}50%{transform:translateX(-50%) scaleY(1.03)}}
+#homePet.fly .petstage img{bottom:30px;animation:hk-pet-hover 2.8s ease-in-out infinite}
+#homePet.fly .petshadow{animation:hk-pet-shadowfly 2.8s ease-in-out infinite}
+@keyframes hk-pet-hover{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-8px)}}
+@keyframes hk-pet-shadowfly{0%,100%{transform:translateX(-50%) scale(1);opacity:.9}50%{transform:translateX(-50%) scale(.72);opacity:.5}}
+#homePet .petaura{display:none;position:absolute;left:50%;bottom:-4px;width:104px;height:30px;transform:translateX(-50%);border-radius:50%;pointer-events:none}
+#homePet.ssr .petaura{display:block;animation:hk-aura-spin 7s linear infinite}
+#homePet.ssr-gold .petaura{background:conic-gradient(from 0deg,transparent 0 12%,rgba(245,215,110,.85) 18%,transparent 26% 44%,rgba(245,215,110,.7) 52%,transparent 60% 78%,rgba(255,233,163,.9) 86%,transparent 94%);-webkit-mask:radial-gradient(ellipse at center,transparent 52%,#000 58%,#000 82%,transparent 92%);mask:radial-gradient(ellipse at center,transparent 52%,#000 58%,#000 82%,transparent 92%)}
+#homePet.ssr-blood .petaura{background:conic-gradient(from 0deg,transparent 0 12%,rgba(255,70,70,.9) 18%,transparent 26% 44%,rgba(200,30,50,.75) 52%,transparent 60% 78%,rgba(255,120,120,.9) 86%,transparent 94%);-webkit-mask:radial-gradient(ellipse at center,transparent 52%,#000 58%,#000 82%,transparent 92%);mask:radial-gradient(ellipse at center,transparent 52%,#000 58%,#000 82%,transparent 92%)}
+@keyframes hk-aura-spin{to{transform:translateX(-50%) rotate(360deg)}}
+#homePet .stardust{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffe9a3;pointer-events:none;animation:hk-dust 2.6s ease-in-out infinite}
+#homePet.ssr-blood .stardust{background:#ff9a9a}
+@keyframes hk-dust{0%,100%{transform:translateY(0);opacity:.25}50%{transform:translateY(-16px);opacity:1}}
+#homePet .petbubble{position:absolute;left:64px;bottom:158px;z-index:6;max-width:150px;padding:6px 10px;background:rgba(20,12,36,.95);border:1.5px solid #d4af37;border-radius:10px;color:#ffe9a3;font-size:12px;font-weight:900;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .35s}
+#homePet .petbubble.on{opacity:1}
+#homePet.jump .petstage img{animation:hk-pet-jump .55s ease-in-out}
+@keyframes hk-pet-jump{0%,100%{transform:translateX(-50%) translateY(0)}40%{transform:translateX(-50%) translateY(-18px) scaleY(1.04)}70%{transform:translateX(-50%) translateY(0) scaleY(.96)}}
+@media (prefers-reduced-motion:reduce){#homePet .petstage img,#homePet .petshadow,#homePet .petaura,#homePet .stardust{animation:none !important}}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
@@ -270,7 +297,7 @@ main{overflow:hidden !important;padding:2px 6px 6px 12px !important}
 <a class="sc-btn" href="ranking.html"><img src="assets/crops/shortcut-rank.png" alt="排名"></a>
 </div>
 </main>
-<a id="homePet" href="pet-nest.html" aria-label="出戰寵物，前往萌寵小窩"><img id="homePetImg" src="" alt=""><span class="petplate" id="homePetName"></span></a>
+<a id="homePet" href="pet-nest.html" aria-label="出戰寵物，前往萌寵小窩"><span class="petbubble" id="homePetBubble"></span><span class="petstage"><span class="petaura"></span><span class="petshadow"></span><img id="homePetImg" src="" alt=""></span><span class="petplate" id="homePetName"></span></a>
 <nav class="bottomnav">
     <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
     <div class="navrow"><a href="index.html" class="on"><img src="assets/crops/nav-wolf.png" alt="">首頁</a><a href="roles.html"><img src="assets/crops/nav-cards.png" alt="">角色</a><a href="boards.html"><img src="assets/crops/nav-castle.png" alt="">板子</a><a href="friends.html"><img src="assets/crops/nav-people.png" alt="">好友</a><a href="profile.html"><img src="assets/crops/nav-shield.png" alt="">我的</a></div>
@@ -324,10 +351,34 @@ main{overflow:hidden !important;padding:2px 6px 6px 12px !important}
   var el = document.getElementById("homePet");
   if (!el) return;
   var img = document.getElementById("homePetImg");
-  img.src = "assets/crops/pet-card-" + PETS[name] + ".jpg"; /* taskB: full pet card art, not old sprite */
+  /* 18隻分類:飛行懸空,其餘陸行;SSR金月/血月光環 */
+  var FLY = {"血月蝙仔":1,"占星貓頭鷹":1,"蜜絨絨":1,"聖光白鴿":1,"暗影烏鴉":1,"幽靈小狐":1};
+  var SSR = {"月影狼寶":"ssr-gold","幻夜獨角":"ssr-gold","血月狼皇":"ssr-blood"};
+  var LINES = {"月影狼寶":"今晚月色咁靚，一齊贏啦！","血月狼皇":"血月之下，邊個敢嚟？","幻夜獨角":"跟住星光，唔會迷路㗎。","血月蝙仔":"夜晚先係我嘅主場！","占星貓頭鷹":"我睇到今晚邊個係狼喇。","女巫黑貓":"噓…藥水就快煲好。","翡翠小鹿":"慢慢嚟，唔使急。","黃金幼獅":"吼！我大個咗好多㗎！","幽靈小狐":"你捉唔到我㗎～","機械狼崽":"系統正常，隨時出戰！","蜜絨絨":"嗡嗡～今日有冇花蜜呀？","聖光白鴿":"平安就係最好嘅消息。","熊貓":"食飽先有力玩㗎。","企鵝":"企定定，唔好跌親呀。","暗影烏鴉":"我喺暗處睇住晒。","月餅兔寶":"月餅要趁熱食呀！","熊啤啤":"攬攬先，唔好唔開心。","招財柴犬":"汪！今日運氣爆棚！"};
+  img.onerror = function () { img.onerror = null; img.src = "assets/crops/pet-" + PETS[name] + ".png"; };
+  img.src = "assets/pet-standee/" + PETS[name] + ".webp";
   img.alt = name;
-  document.getElementById("homePetName").textContent = "寵物 · " + name;
+  document.getElementById("homePetName").textContent = "寵物・" + name;
+  el.classList.add(FLY[name] ? "fly" : "land");
+  if (SSR[name]) {
+    el.classList.add("ssr", SSR[name]);
+    var stage = el.querySelector(".petstage");
+    [[14,26],[88,34],[24,8],[78,14],[52,4]].forEach(function (p, i) {
+      var d = document.createElement("span"); d.className = "stardust";
+      d.style.left = p[0] + "px"; d.style.bottom = p[1] + "px";
+      d.style.animationDelay = (-i * 0.5) + "s"; stage.appendChild(d);
+    });
+  }
   el.style.display = "flex";
+  var bubble = document.getElementById("homePetBubble"), bubbleTimer = null;
+  img.addEventListener("click", function (e) {
+    e.preventDefault(); e.stopPropagation();
+    bubble.textContent = LINES[name] || "一齊玩啦！";
+    bubble.classList.add("on");
+    el.classList.remove("jump"); void el.offsetWidth; el.classList.add("jump");
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(function () { bubble.classList.remove("on"); el.classList.remove("jump"); }, 2500);
+  });
 })();
 </script>
 <script>

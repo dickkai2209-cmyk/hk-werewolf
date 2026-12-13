@@ -353,3 +353,18 @@ html[data-hk-compact-pills="1"] .topbar .pill .pic{width:14px !important;height:
 .topbar .who .nm{font-size:16.5px !important;letter-spacing:2px !important}
 .topbar.single .nmplate{width:138px !important;height:35px !important;padding:0 30px 0 52px !important;font-size:16.5px !important}
 #phone .topbar .taskbtn-hp,.topbar .taskbtn{left:184px !important;top:52px !important}
+
+/* 15) 2026-12-13 頭像框6款唔同樣完整框:裝備後左上/大廳/遊戲中同步
+   (avatar-apply.js 讀 hk-equipped-frame 設定 html[data-hk-frame])。
+   框圖放頭像後面,完整框環喺頭像外圍顯示,唔遮樣、唔斷框。 */
+.avatar img{position:relative !important;z-index:1 !important}
+html[data-hk-frame] .avatar::before{z-index:0 !important;background-size:cover !important;background-position:center !important}
+html[data-hk-frame="1"] .avatar::before{background-image:url(crops/shop208-frame-1.png) !important}
+html[data-hk-frame="2"] .avatar::before{background-image:url(crops/shop208-frame-2.png) !important}
+html[data-hk-frame="3"] .avatar::before{background-image:url(crops/shop208-frame-3.png) !important}
+html[data-hk-frame="4"] .avatar::before{background-image:url(crops/shop208-frame-4.png) !important}
+html[data-hk-frame="5"] .avatar::before{background-image:url(crops/shop208-frame-5.png) !important}
+html[data-hk-frame="6"] .avatar::before{background-image:url(crops/shop208-frame-6.png) !important}
+.seat .av img.frameov{display:none !important}
+.seat.me .av{position:relative !important;z-index:2 !important}
+.hk-frameov{position:absolute;object-fit:cover;z-index:1;pointer-events:none}

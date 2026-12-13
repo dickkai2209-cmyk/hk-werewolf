@@ -135,7 +135,68 @@
     /* lobby dodge-card plaques read the same balance */
     document.querySelectorAll(".dodgeCount").forEach(function (el) { el.textContent = vals.dodge; });
   }
+
+  /* ---- 頭像框同步 (2026-12-13): 6款唔同完整框,裝備後左上頂欄
+     (layout-guard html[data-hk-frame]) + 大廳/遊戲中自己座位同步換。
+     名稱兼容 profile/lobby/shop 三套叫法。 ---- */
+  var FRAME_MAP = {
+    "皇冠頭像框":1,"皇冠鑽":1,"狼王金冠框":1,
+    "血玫瑰頭像框":2,"血玫瑰":2,"血月狼瞳框":2,
+    "星穹頭像框":3,"星辰藍":3,"星月法陣框":3,
+    "銀狼頭像框":4,"銀狼牙":4,"幻影羽翼框":4,
+    "翡翠頭像框":5,"翡翠藤":5,"翡翠秘境框":5,
+    "新月頭像框":6,"新月金":6,"經典銀月框":6
+  };
+  function frameNo() {
+    try {
+      return FRAME_MAP[localStorage.getItem("hk-equipped-frame")] ||
+             FRAME_MAP[localStorage.getItem("hk-equipped-shop-frame")] || 0;
+    } catch (e) { return 0; }
+  }
+  var frameBusy = false;
+  function applyFrame() {
+    if (frameBusy) return; frameBusy = true;
+    try {
+      var n = frameNo();
+      if (n) document.documentElement.setAttribute("data-hk-frame", n);
+      else document.documentElement.removeAttribute("data-hk-frame");
+      document.querySelectorAll(".seat.me").forEach(function (seat) {
+        var av = seat.querySelector(".av"); if (!av) return;
+        var ov = seat.querySelector(":scope > .hk-frameov");
+        if (!n) { if (ov) ov.remove(); return; }
+        var sr = seat.getBoundingClientRect(), ar = av.getBoundingClientRect();
+        if (!ar.width) return;
+        if (!ov) { ov = document.createElement("img"); ov.className = "hk-frameov"; ov.alt = ""; seat.appendChild(ov); }
+        var src = "assets/crops/shop208-frame-" + n + ".png";
+        if (ov.getAttribute("src") !== src) ov.src = src;
+        var size = ar.width * 1.34;
+        ov.style.width = size + "px"; ov.style.height = size + "px";
+        ov.style.left = (ar.left - sr.left + ar.width / 2 - size / 2) + "px";
+        ov.style.top = (ar.top - sr.top + ar.height / 2 - size / 2) + "px";
+      });
+      /* 大廳自己立繪實色:char10 alpha半透明,同圖疊層合成 */
+      document.querySelectorAll(".seat.me .av img.standee").forEach(function (img) {
+        var av = img.parentNode;
+        if (av.getAttribute("data-hk-solid") === img.getAttribute("src")) return;
+        av.setAttribute("data-hk-solid", img.getAttribute("src"));
+        av.querySelectorAll(".hk-solid-clone").forEach(function (c) { c.remove(); });
+        for (var i = 0; i < 2; i++) {
+          var c = img.cloneNode(); c.className = "standee hk-solid-clone"; c.alt = "";
+          c.style.position = "absolute"; c.style.left = "0"; c.style.top = "0";
+          av.insertBefore(c, img);
+        }
+      });
+    } finally { frameBusy = false; }
+  }
+  window.HKApplyFrame = applyFrame;
+  var frameTimer = null;
+  function queueFrame() { clearTimeout(frameTimer); frameTimer = setTimeout(applyFrame, 60); }
+  if (window.MutationObserver) {
+    new MutationObserver(queueFrame).observe(document.documentElement, { childList: true, subtree: true });
+  }
+  window.addEventListener("resize", queueFrame);
   function bind() {
+    applyFrame();
     apply();
     ensureTaskPlaque();
     paintBalances();

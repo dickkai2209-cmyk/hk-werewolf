@@ -207,7 +207,7 @@ body .tabs button,body .tabs a{padding:0 11px;letter-spacing:0;text-indent:0}
 <div class="titlebar"><a class="backchev" href="profile.html" aria-label="返回">‹ 返回</a><h1 class="std-title len6" id="stdTitle"><span id="stdTitleTx">我的 · 更換人物</span></h1></div>
 <div class="tabs"><a href="profile-change.html" id="tabChange" class="on">更換人物</a><a href="pet-nest.html">出戰萌寵</a><button data-frame2 id="tabFrame">頭像框</button><button data-records id="tabRecords">戰績紀錄</button></div>
 <main>
-<div class="scene" id="sceneBox"><img id="heroImg" class="hero-char" src="assets/crops/ajie-fullbody-1024.webp" alt="預設造型"><img id="scenePet" class="hero-pet" src="assets/crops/pet-moonwolf.png" alt="月影狼寶" style="display:none"></div>
+<div class="scene" id="sceneBox"><img class="hero-char hero-solid" src="assets/crops/ajie-fullbody-1024.webp" alt="" aria-hidden="true"><img class="hero-char hero-solid" src="assets/crops/ajie-fullbody-1024.webp" alt="" aria-hidden="true"><img id="heroImg" class="hero-char" src="assets/crops/ajie-fullbody-1024.webp" alt="預設造型"><img id="scenePet" class="hero-pet" src="assets/crops/pet-moonwolf.png" alt="月影狼寶" style="display:none"></div>
 <div class="equipwrap" id="equipWrap"><div class="equip-ribbon" id="equipRibbon">目前出戰：預設造型</div><button class="gplaque" id="changeBtn">更換出戰造型</button></div>
 <div id="frameBox2" style="display:none"><div class="grid3" id="frameGrid"></div><p class="note">頭像框要去商城購買，買咗之後喺呢度裝備。</p></div>
 <div class="grid3" id="charGrid">
@@ -279,6 +279,8 @@ function paint() {
 var eq = equipped(), owned = ownedList();
 var hi = document.getElementById('heroImg');
 hi.src = CHAR_IMG[eq] || 'assets/crops/ajie-fullbody-1024.webp';
+/* 人物實色:char10去底圖alpha半透明,同圖疊三層合成至實色(本地檔已同步修alpha) */
+document.querySelectorAll('.hero-solid').forEach(function(x){x.src=hi.src;});
 hi.alt = eq;
 /* 預設造型已換阿傑全身透明立繪，同其他造型一樣企喺場景，唔再用 bust 半身框 */
 var pet = equippedPet();
@@ -354,12 +356,12 @@ document.querySelector('[data-records]').addEventListener('click', showRecords);
 /* 頭像框：素材包 6 張框圖。測試模式有晒所有嘢（tester.js 種嘅框名同呢度唔同名，
    呢頁按 HK_TESTER 判斷已擁有，唔改共用 tester.js）。 */
 var FRAMES = [
-{name:'新月頭像框', img:'assets/crops/avatar-frame218.png'},
-{name:'血玫瑰頭像框', img:'assets/crops/avatar-frame218.png'},
-{name:'星穹頭像框', img:'assets/crops/avatar-frame218.png'},
-{name:'翡翠頭像框', img:'assets/crops/avatar-frame218.png'},
-{name:'銀狼頭像框', img:'assets/crops/avatar-frame218.png'},
-{name:'皇冠頭像框', img:'assets/crops/avatar-frame218.png'}
+{name:'新月頭像框', img:'assets/crops/shop208-frame-6.png'},
+{name:'血玫瑰頭像框', img:'assets/crops/shop208-frame-2.png'},
+{name:'星穹頭像框', img:'assets/crops/shop208-frame-3.png'},
+{name:'翡翠頭像框', img:'assets/crops/shop208-frame-5.png'},
+{name:'銀狼頭像框', img:'assets/crops/shop208-frame-4.png'},
+{name:'皇冠頭像框', img:'assets/crops/shop208-frame-1.png'}
 ];
 function frameOwned(name) { return !!window.HK_TESTER || ownedList().indexOf(name) !== -1; }
 function equippedFrame() { try { return localStorage.getItem('hk-equipped-frame') || ''; } catch (e) { return ''; } }
@@ -385,6 +387,7 @@ d.addEventListener('click', function () {
 if (!frameOwned(f.name)) { location.href = 'shop.html'; return; }
 try { localStorage.setItem('hk-equipped-frame', f.name); } catch (e) {}
 paintFrames();
+if (window.HKApplyFrame) HKApplyFrame();
 toast('已裝備頭像框：' + f.name + '。');
 });
 g.appendChild(d);
