@@ -347,6 +347,28 @@ class Game {
       this.maybeResolveVote();
     }
   }
+  /* Reconnect resync: current private prompt / public turn for one seat. */
+  promptFor(seat) {
+    const p = this.bySeat(seat);
+    if (!p || !p.alive) return null;
+    if (this.phase === "night" && this.nightStep && !this.pending[seat] &&
+        this.actorsFor(this.nightStep).some((q) => q.seat === seat)) {
+      const ev = { type: "night_prompt", day: this.day, step: this.nightStep, role: p.role };
+      if (this.nightStep === "witch") {
+        ev.wolfTarget = this.night.wolfTarget;
+        ev.saveLeft = this.witchSaveLeft;
+        ev.poisonLeft = this.witchPoisonLeft;
+      }
+      if (this.nightStep === "guard") ev.lastGuardTarget = this.lastGuardTarget;
+      return ev;
+    }
+    if (this.phase === "speech")
+      return { type: "speech_turn", day: this.day, seat: this.currentSpeaker() };
+    if (this.phase === "vote" && this.votes[seat] === undefined)
+      return { type: "vote_begin", day: this.day,
+        candidates: this.alive().map((q) => q.seat) };
+    return null;
+  }
   onReconnect(seat) {
     const p = this.bySeat(seat);
     if (p) p.botTakeover = false;

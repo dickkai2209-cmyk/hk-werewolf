@@ -56,7 +56,7 @@ class RoomManager {
       if (!this.rooms.has(code)) return code;
     }
   }
-  createRoom(board, hostName) {
+  createRoom(board, hostName, avatar) {
     if (!DECKS[board]) return { error: "unsupported_board" };
     const room = {
       code: this.newCode(),
@@ -68,14 +68,15 @@ class RoomManager {
       touchedAt: Date.now(),
     };
     this.rooms.set(room.code, room);
-    const host = this.addHuman(room, hostName, true);
+    const host = this.addHuman(room, hostName, true, avatar);
     return { room, player: host };
   }
-  addHuman(room, name, isHost) {
+  addHuman(room, name, isHost, avatar) {
     const seat = room.players.length + 1;
     const player = {
       seat,
       name: String(name || ("玩家" + seat)).slice(0, 24),
+      avatar: /^(ajie|a0[1-9]|a10)$/.test(String(avatar || "")) ? String(avatar) : null,
       isBot: false,
       connected: false,
       ready: !!isHost,
@@ -91,12 +92,12 @@ class RoomManager {
     room.touchedAt = Date.now();
     return player;
   }
-  joinRoom(code, name) {
+  joinRoom(code, name, avatar) {
     const room = this.rooms.get(String(code || "").toUpperCase());
     if (!room) return { error: "room_not_found" };
     if (room.started) return { error: "game_started" };
     if (room.players.length >= room.size) return { error: "room_full" };
-    return { room, player: this.addHuman(room, name, false) };
+    return { room, player: this.addHuman(room, name, false, avatar) };
   }
   reconnect(code, token) {
     const room = this.rooms.get(String(code || "").toUpperCase());
@@ -118,7 +119,7 @@ class RoomManager {
     }
   }
   publicPlayer(p) {
-    return { seat: p.seat, name: p.name, isBot: p.isBot, connected: p.connected,
+    return { seat: p.seat, name: p.name, avatar: p.avatar || null, isBot: p.isBot, connected: p.connected,
       ready: p.ready, host: p.host, alive: p.alive !== false,
       muted: !!p.muted, speaking: !!p.speaking, botTakeover: !!p.botTakeover };
   }
@@ -207,9 +208,13 @@ class RoomManager {
       p.conn = conn; p.connected = true;
       r.touchedAt = Date.now();
       if (r.game) r.game.onReconnect(p.seat);
+      if (p._takeoverTimer) { clearTimeout(p._takeoverTimer); p._takeoverTimer = null; }
       conn.send({ type: "room_joined", code: r.code, board: r.board, size: r.size,
         seat: p.seat, token: p.token, host: p.host });
       conn.send(this.stateFor(r, p.seat));
+      // Page navigation (lobby->night->day) reconnects: resend the
+      // current private night prompt / speech turn / vote to this seat.
+      if (r.game) { const ev = r.game.promptFor(p.seat); if (ev) conn.send(ev); }
       // Re-send private role on reconnect (owner only).
       if (r.started && p.role) {
         const ev = { type: "your_role", seat: p.seat, role: p.role };
@@ -238,7 +243,19 @@ class RoomManager {
       this.broadcast(room, { type: "presence", seat: me.seat, connected: false });
       this.broadcast(room, { type: "voice", kind: "leave", fromSeat: me.seat });
       if (room.started && room.game) {
-        room.game.onDisconnect(me.seat); // bot takeover flag + pending action
+        // Grace period before bot takeover so page navigation
+        // (lobby->night->day) reconnecting within seconds keeps the
+        // human's pending action instead of a bot playing it.
+        const grace = this.config.takeoverGraceMs == null ? 20000 : this.config.takeoverGraceMs;
+        const seat = me.seat, rm = room, pl = me;
+        if (grace <= 0) room.game.onDisconnect(seat);
+        else {
+          pl._takeoverTimer = setTimeout(() => {
+            pl._takeoverTimer = null;
+            if (!pl.connected && rm.game) { rm.game.onDisconnect(seat); this.broadcastState(rm); }
+          }, grace);
+          if (pl._takeoverTimer.unref) pl._takeoverTimer.unref();
+        }
       } else if (me.host) {
         // Lobby host left: hand host to next connected human.
         me.host = false;
@@ -255,14 +272,14 @@ class RoomManager {
       case "ping": conn.send({ type: "pong" }); return;
       case "create_room": {
         if (ctx.me) return err("already_in_room");
-        const r = this.createRoom(msg.board, msg.name);
+        const r = this.createRoom(msg.board, msg.name, msg.avatar);
         if (r.error) return err(r.error);
         ctx.bind(r.room, r.player);
         return;
       }
       case "join_room": {
         if (ctx.me) return err("already_in_room");
-        const r = this.joinRoom(msg.code, msg.name);
+        const r = this.joinRoom(msg.code, msg.name, msg.avatar);
         if (r.error) return err(r.error);
         ctx.bind(r.room, r.player);
         return;
