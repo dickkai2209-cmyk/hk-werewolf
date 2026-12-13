@@ -528,10 +528,9 @@ html body #phone .topbar .taskbtn,html body #phone .topbar .taskbtn-hp{display:n
 
 /* 26. 人物圖方形邊淡化融入背景(Leung 2026-12-13):左右+底部漸隱,頭部保留 */
 #homeCharImg,.standee .fig,.hero-char{
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%),linear-gradient(180deg,#000 0,#000 84%,transparent 100%);
-  -webkit-mask-composite:source-in;
-  mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%),linear-gradient(180deg,#000 0,#000 84%,transparent 100%);
-  mask-composite:intersect}
+  /* 腳部實色唔淡化(Leung 2026-12-14):只左右邊輕淡,底部完全實色 */
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%)}
 
 .hk-battery{font-size:9.5px;padding:1px 4px;gap:2px}.hk-battery .bat{width:16px}
 

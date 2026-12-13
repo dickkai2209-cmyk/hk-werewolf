@@ -217,10 +217,7 @@ document.getElementById("idImg").src = G.roleArt(me.role);
 // 設計 213：右下白貓頭鷹已喺背景原圖，唔再疊出戰萌寵 sprite
 (function(){var box=document.querySelector('.standee');if(box)box.style.display='none';})();
 function sfxOn() { try { var s = JSON.parse(localStorage.getItem("hk-settings") || "{}"); return s.sfx!== false;} catch (e) { return true;}}
-function speak(text) {
-if (!sfxOn() ||!("speechSynthesis" in window)) return;
-try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); u.lang = "zh-HK"; u.rate = 1.05; speechSynthesis.speak(u);} catch (e) {}
-}
+function speak(text) { if (window.HKJudge && HKJudge.speakText) HKJudge.speakText(text); }
 function skillFx(o){o.mySeat=g.mySeat;o.myRole=me.role;return window.HKSkillFX?HKSkillFX.play(o):Promise.resolve(false);}
 // 特殊白板角色 → 技能動畫模組（夜晚自己播 secret／狼隊 wolf-team；白天死亡公佈後 public）
 var SPECIAL_FX = {

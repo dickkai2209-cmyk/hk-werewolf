@@ -20,36 +20,36 @@
 (function () {
   "use strict";
   var LINES = {
-    deal_cards:      { n: 1,  file: "judge_01_deal_cards.mp3",      when: "開局抽底牌",            text: "各位玩家請注意，而家開始抽取身份底牌，千祈唔好俾人偷睇呀。" },
-    night_falls:     { n: 2,  file: "judge_02_night_falls.mp3",     when: "入夜",                  text: "天黑請閉眼。" },
-    cupid_open:      { n: 3,  file: "judge_03_cupid_open.mp3",      when: "邱比特（第1夜）",       text: "邱比特請睜眼，請揀選兩位玩家連成情侶。" },
-    cupid_close:     { n: 4,  file: "judge_04_cupid_close.mp3",     when: "邱比特結束",            text: "邱比特請閉眼。" },
-    guard_open:      { n: 5,  file: "judge_05_guard_open.mp3",      when: "守衛行動",              text: "守衛請睜眼，今晚你想守護邊一位玩家？" },
-    guard_close:     { n: 6,  file: "judge_06_guard_close.mp3",     when: "守衛結束",              text: "守衛請閉眼。" },
-    wolf_open:       { n: 7,  file: "judge_07_wolf_open.mp3",       when: "狼人睜眼",              text: "狼人請睜眼，請確認隊友並決定今晚嘅目標，或者選擇空刀。" },
-    wolf_close:      { n: 8,  file: "judge_08_wolf_close.mp3",      when: "狼人結束",              text: "狼人請閉眼。" },
-    witch_open:      { n: 9,  file: "judge_09_witch_open.mp3",      when: "女巫行動",              text: "女巫請睜眼，今晚呢位玩家倒牌，你要用解藥定毒藥？" },
-    witch_close:     { n: 10, file: "judge_10_witch_close.mp3",     when: "女巫結束",              text: "女巫請閉眼。" },
-    seer_open:       { n: 11, file: "judge_11_seer_open.mp3",      when: "預言家行動",            text: "預言家請睜眼，今晚你想查驗邊一位玩家嘅身份？" },
-    seer_good:       { n: 12, file: "judge_12_seer_good.mp3",       when: "驗出好人（僅本人聽）",  text: "佢係好人。" },
-    seer_wolf:       { n: 13, file: "judge_13_seer_wolf.mp3",       when: "驗出狼人（僅本人聽）",  text: "佢係狼人。" },
-    seer_close:      { n: 14, file: "judge_14_seer_close.mp3",      when: "預言家結束",            text: "預言家請閉眼。" },
-    dawn:            { n: 15, file: "judge_15_dawn.mp3",            when: "天亮",                  text: "天光啦，各位玩家請睜眼。" },
-    peace_night:     { n: 16, file: "judge_16_peace_night.mp3",     when: "昨夜平安夜",            text: "昨晚係平安夜，無人倒牌。" },
-    death_announce:  { n: 17, file: "judge_17_death_announce.mp3",  when: "昨夜有死訊",            text: "昨晚有玩家倒牌，請大家睇清楚死訊。" },
-    sheriff_run:     { n: 18, file: "judge_18_sheriff_run.mp3",     when: "舉手上警",              text: "而家開始警長競選，想上警嘅玩家請舉手。" },
-    sheriff_vote:    { n: 19, file: "judge_19_sheriff_vote.mp3",    when: "警長投票",              text: "請警下玩家投票選出今局警長。" },
-    sheriff_elected: { n: 20, file: "judge_20_sheriff_elected.mp3", when: "警長當選",              text: "恭喜新任警長誕生，請決定今日發言順序。" },
-    last_words:      { n: 21, file: "judge_21_last_words.mp3",      when: "遺言時間",              text: "請倒牌玩家發表遺言。" },
-    speak_start:     { n: 22, file: "judge_22_speak_start.mp3",     when: "輪流發言開始",          text: "請按順序輪流發言，每位一百二十秒。" },
-    time_warning:    { n: 23, file: "judge_23_time_warning.mp3",    when: "發言餘 15 秒",          text: "發言時間仲剩最後十五秒。" },
-    vote_start:      { n: 24, file: "judge_24_vote_start.mp3",      when: "放逐投票",              text: "發言結束，而家開始放逐投票，請揀選你認為係狼人嘅玩家。" },
-    vote_tie:        { n: 25, file: "judge_25_vote_tie.mp3",        when: "平票 PK",               text: "出現平票，請平票玩家輪流進行 PK 發言。" },
-    hunter_shot:     { n: 26, file: "judge_26_hunter_shot.mp3",     when: "獵人／狼王開槍",        text: "觸發開槍技能，請揀選一位玩家帶走。" },
-    knight_duel:     { n: 27, file: "judge_27_knight_duel.mp3",     when: "騎士決鬥",              text: "騎士發動決鬥！請大家睇清楚決鬥結果。" },
-    wolf_boom:       { n: 28, file: "judge_28_wolf_boom.mp3",       when: "狼人自爆",              text: "有狼人自爆，發言立即終止，直接進入黑夜！" },
-    good_win:        { n: 29, file: "judge_29_good_win.mp3",        when: "好人勝利",              text: "所有狼人已經出局，好人陣營獲勝！" },
-    wolf_win:        { n: 30, file: "judge_30_wolf_win.mp3",        when: "狼人勝利",              text: "達成屠邊條件，狼人陣營獲勝！" }
+    deal_cards:      { n: 1,  file: "judge_01_deal_cards.mp3",      when: "開局抽底牌",            text: "各位玩家留意喇，而家抽身份底牌，千祈唔好俾人偷睇呀。" },
+    night_falls:     { n: 2,  file: "judge_02_night_falls.mp3",     when: "入夜",                  text: "天黑喇，大家合埋對眼啦。" },
+    cupid_open:      { n: 3,  file: "judge_03_cupid_open.mp3",      when: "邱比特（第1夜）",       text: "丘比特，擘大對眼啦，揀兩位玩家連成情侶。" },
+    cupid_close:     { n: 4,  file: "judge_04_cupid_close.mp3",     when: "邱比特結束",            text: "丘比特，合埋對眼啦。" },
+    guard_open:      { n: 5,  file: "judge_05_guard_open.mp3",      when: "守衛行動",              text: "守衛，擘大對眼啦，今晚你想守護邊一位玩家呀？" },
+    guard_close:     { n: 6,  file: "judge_06_guard_close.mp3",     when: "守衛結束",              text: "守衛，合埋對眼啦。" },
+    wolf_open:       { n: 7,  file: "judge_07_wolf_open.mp3",       when: "狼人睜眼",              text: "狼人，擘大對眼啦，認清楚隊友，決定今晚落刀邊個，或者空刀都得。" },
+    wolf_close:      { n: 8,  file: "judge_08_wolf_close.mp3",      when: "狼人結束",              text: "狼人，合埋對眼啦。" },
+    witch_open:      { n: 9,  file: "judge_09_witch_open.mp3",      when: "女巫行動",              text: "女巫，擘大對眼啦，今晚呢位玩家倒牌，你用解藥定毒藥呀？" },
+    witch_close:     { n: 10, file: "judge_10_witch_close.mp3",     when: "女巫結束",              text: "女巫，合埋對眼啦。" },
+    seer_open:       { n: 11, file: "judge_11_seer_open.mp3",      when: "預言家行動",            text: "預言家，擘大對眼啦，今晚你想查邊一位玩家嘅身份呀？" },
+    seer_good:       { n: 12, file: "judge_12_seer_good.mp3",       when: "驗出好人（僅本人聽）",  text: "佢係好人嚟㗎。" },
+    seer_wolf:       { n: 13, file: "judge_13_seer_wolf.mp3",       when: "驗出狼人（僅本人聽）",  text: "佢係狼人嚟㗎。" },
+    seer_close:      { n: 14, file: "judge_14_seer_close.mp3",      when: "預言家結束",            text: "預言家，合埋對眼啦。" },
+    dawn:            { n: 15, file: "judge_15_dawn.mp3",            when: "天亮",                  text: "天光喇，大家擘大對眼啦。" },
+    peace_night:     { n: 16, file: "judge_16_peace_night.mp3",     when: "昨夜平安夜",            text: "尋晚係平安夜，冇人倒牌。" },
+    death_announce:  { n: 17, file: "judge_17_death_announce.mp3",  when: "昨夜有死訊",            text: "尋晚有人倒牌，大家睇清楚死訊啦。" },
+    sheriff_run:     { n: 18, file: "judge_18_sheriff_run.mp3",     when: "舉手上警",              text: "而家開始選警長，想上警嘅玩家舉手啦。" },
+    sheriff_vote:    { n: 19, file: "judge_19_sheriff_vote.mp3",    when: "警長投票",              text: "請警下玩家投票，揀出今局警長。" },
+    sheriff_elected: { n: 20, file: "judge_20_sheriff_elected.mp3", when: "警長當選",              text: "新警長誕生喇，請決定今日發言順序。" },
+    last_words:      { n: 21, file: "judge_21_last_words.mp3",      when: "遺言時間",              text: "請倒牌玩家講遺言啦。" },
+    speak_start:     { n: 22, file: "judge_22_speak_start.mp3",     when: "輪流發言開始",          text: "請跟住順序輪流發言，每人一百二十秒。" },
+    time_warning:    { n: 23, file: "judge_23_time_warning.mp3",    when: "發言餘 15 秒",          text: "發言時間仲剩十五秒咋。" },
+    vote_start:      { n: 24, file: "judge_24_vote_start.mp3",      when: "放逐投票",              text: "發言完喇，而家開始放逐投票，揀你覺得係狼人嘅玩家啦。" },
+    vote_tie:        { n: 25, file: "judge_25_vote_tie.mp3",        when: "平票 PK",               text: "平票喇，請平票玩家輪流ＰＫ發言。" },
+    hunter_shot:     { n: 26, file: "judge_26_hunter_shot.mp3",     when: "獵人／狼王開槍",        text: "開槍技能觸發喇，揀一位玩家帶走啦。" },
+    knight_duel:     { n: 27, file: "judge_27_knight_duel.mp3",     when: "騎士決鬥",              text: "騎士發動決鬥喇，大家睇清楚結果啦。" },
+    wolf_boom:       { n: 28, file: "judge_28_wolf_boom.mp3",       when: "狼人自爆",              text: "有狼人自爆，發言即刻停止，直接入黑夜！" },
+    good_win:        { n: 29, file: "judge_29_good_win.mp3",        when: "好人勝利",              text: "所有狼人出晒局，好人陣營贏咗喇！" },
+    wolf_win:        { n: 30, file: "judge_30_wolf_win.mp3",        when: "狼人勝利",              text: "屠邊成功，狼人陣營贏咗喇！" }
   };
 
   var TEXT_CMN = {
@@ -181,14 +181,50 @@
       /* 有對應語言 voice 就用，冇就交俾系統揀 */
       var vs = speechSynthesis.getVoices() || [];
       var re = lang === "en" ? /^en/i : (lang === "cmn" ? /zh[-_]CN|cmn/i : /yue|zh[-_]HK/i);
+      var found = false;
       for (var i = 0; i < vs.length; i++) {
-        if (re.test(vs[i].lang || "")) { u.voice = vs[i]; break; }
+        if (re.test(vs[i].lang || "")) { u.voice = vs[i]; found = true; break; }
       }
+      /* 粵語模式冇粵語 voice 就唔出聲，唔好用普通話讀粵語台詞 */
+      if (lang === "yue" && !found) return;
       speechSynthesis.speak(u);
     } catch (e) {}
   }
 
-  var audioEl = null;
+  var audioEl = null, yueLoading = null, playQueue = [], playing = false;
+  function loadYueAudio() {
+    if (window.HK_JUDGE_YUE_AUDIO) return Promise.resolve(window.HK_JUDGE_YUE_AUDIO);
+    if (yueLoading) return yueLoading;
+    yueLoading = new Promise(function (resolve) {
+      var sc = document.createElement("script");
+      var cur = document.querySelector('script[src*="judge-lines"]');
+      sc.src = cur ? cur.getAttribute("src").replace("judge-lines.js", "judge-audio-yue.js") : "assets/judge-audio-yue.js";
+      sc.onload = function () { resolve(window.HK_JUDGE_YUE_AUDIO || null); };
+      sc.onerror = function () { resolve(null); };
+      document.head.appendChild(sc);
+    });
+    return yueLoading;
+  }
+  function playSrc(src, fallbackText, done) {
+    try {
+      if (!audioEl) audioEl = new Audio();
+      audioEl.onended = function () { if (done) done(); };
+      audioEl.onerror = function () { if (fallbackText) tts(fallbackText); if (done) done(); };
+      audioEl.src = src;
+      var p = audioEl.play();
+      if (p && p.catch) p.catch(function () { if (fallbackText) tts(fallbackText); if (done) done(); });
+    } catch (e) { if (fallbackText) tts(fallbackText); if (done) done(); }
+  }
+  function playKeys(keys, fallbackText) {
+    playQueue = keys.slice(); playing = true;
+    (function next() {
+      var k = playQueue.shift();
+      if (!k) { playing = false; return; }
+      var src = window.HK_JUDGE_YUE_AUDIO && window.HK_JUDGE_YUE_AUDIO[k];
+      if (!src) { next(); return; }
+      playSrc(src, playQueue.length ? "" : fallbackText, next);
+    })();
+  }
   function playFile(file, fallbackText) {
     try {
       if (!audioEl) audioEl = new Audio();
@@ -221,11 +257,33 @@
       try { var _s = JSON.parse(localStorage.getItem("hk-settings") || "{}");
         if (_s.vibrate !== false && navigator.vibrate) navigator.vibrate(15); } catch (e) {}
       if (sfxOn() && opts.voice !== false) {
-        if (window.HK_JUDGE_AUDIO !== false && window.HKJudge.useAudio) playFile(linePath(id), text);
+        if (judgeLang() === "yue" && window.HK_JUDGE_AUDIO !== false && window.HKJudge.useAudio) {
+          loadYueAudio().then(function (a) {
+            if (a && a[id]) playKeys([id], text); else playFile(linePath(id), text);
+          });
+        } else if (window.HK_JUDGE_AUDIO !== false && window.HKJudge.useAudio) playFile(linePath(id), text);
         else tts(text);
       }
       return text;
     },
+    /* 動態法官句（座位號等）：粵語錄音碎片拼接，唔用裝置 TTS */
+    speakText: function (text) {
+      if (!sfxOn() || !text) return;
+      if (judgeLang() !== "yue") { tts(text); return; }
+      var keys = null, m;
+      if (/輪到你發言/.test(text)) keys = ["your_turn"];
+      else if (/平安日/.test(text)) keys = ["peace_day"];
+      else if (/平票.*無人當選|平票.*冇人當選/.test(text)) keys = ["sheriff_tie"];
+      else if (/正在行動|行動緊/.test(text)) keys = ["role_acting"];
+      else if ((m = text.match(/(獵人|狼王)開槍帶走\s*(\d+)號/))) keys = [(m[1] === "獵人" ? "hunter_shot_prefix" : "wolfking_shot_prefix"), "seat" + m[2]];
+      else if ((m = text.match(/(\d+)號放逐出局/))) keys = ["seat" + m[1], "exile_suffix"];
+      if (!keys) return; /* 冇粵語錄音嘅動態句寧願唔出聲，唔用普通話 */
+      loadYueAudio().then(function (a) { if (a) playKeys(keys, ""); });
+    },
     hide: function () { if (banner) banner.style.display = "none"; clearTimeout(hideTimer); }
   };
+  if (judgeLang() === "yue") {
+    if (window.requestIdleCallback) requestIdleCallback(function () { loadYueAudio(); }, { timeout: 3000 });
+    else setTimeout(loadYueAudio, 1200);
+  }
 })();
