@@ -472,3 +472,9 @@ html body #phone .bottomnav{height:70px !important}
 html body #phone .bottomnav .navrow{height:61px !important}
 html body #phone .bottomnav .navrow a{gap:1px !important;font-size:15px !important}
 html body #phone .bottomnav .navrow a img{width:34px !important;height:34px !important}
+
+/* ---------- 22. 名字框角/文字修復（2026-12-13 Leung標記 roles） ----------
+   120x28 拉伸 450x133 框圖令右上角卷草壓扁消失 -> 高32回復比例角完整；
+   名字漸變 background-clip:text 喺部分 Safari 令字消失 -> 實色金字。 */
+html body #phone .topbar .who{height:32px !important}
+html body #phone .topbar .who .nm{background:none !important;-webkit-background-clip:initial !important;background-clip:initial !important;color:#ffe9a8 !important;-webkit-text-fill-color:#ffe9a8 !important}
