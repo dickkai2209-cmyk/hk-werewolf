@@ -147,8 +147,8 @@ a{color:#f5d76e;text-decoration:none}
 </style>
 
 <style>/* unfinishedC 2026-12-13 dice/invite overlay (page-local, no shadow) */
-#diceSheet,#inviteSheet{position:absolute;inset:0;z-index:130;display:none;align-items:center;justify-content:center;background:rgba(5,3,14,.78)}
-#diceSheet.show,#inviteSheet.show{display:flex}
+#diceSheet,#inviteSheet,#tarotSheet,#spySheet{position:absolute;inset:0;z-index:130;display:none;align-items:center;justify-content:center;background:rgba(5,3,14,.78)}
+#diceSheet.show,#inviteSheet.show,#tarotSheet.show,#spySheet.show{display:flex}
 .mgsheet{width:calc(100% - 24px);max-width:366px;max-height:calc(100% - 40px);overflow-y:auto;padding:16px 16px 14px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:6px;font-family:"Noto Serif TC","Noto Sans TC",serif;text-align:center}
 .mgsheet h2{font-size:20px;font-weight:900;letter-spacing:2px;color:#f5d76e;margin-bottom:6px}
 .mgsheet .sub{font-size:12.5px;line-height:1.6;color:#d8c690}
@@ -179,7 +179,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
 .mg-reward{right:10px}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
-</head>
+<style>/* tarot+spy playable 2026-12-13 */
+.tarotgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.tcard{height:64px;border:1px solid #c9a227;border-radius:6px;background:linear-gradient(180deg,#3a2566,#1d1138);color:#f5d76e;font-size:28px;cursor:pointer}
+.tcard.open{background:linear-gradient(180deg,#5a3d12,#2b1b08)}
+.tcard.done{opacity:.55;border-color:#ffe9a3}
+#tarotLog,#spyLog{min-height:40px;margin-top:10px;padding:8px;border:1px solid rgba(212,175,55,.4);border-radius:4px;background:rgba(10,6,24,.65);font-size:14px;line-height:1.6;color:#f3e9c8}
+.spyvote{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.spyvote button{height:40px;border:1px solid #c9a227;border-radius:4px;background:transparent;color:#ffe9a8;font-weight:900;cursor:pointer}
+</style></head>
 <body>
 <div id="phone">
   <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
@@ -274,6 +282,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
 <div class="mgacts"><button class="ghost" id="inviteClose" type="button">關閉</button><button class="gold" id="inviteCopy" type="button">複製邀請</button></div>
 <div class="mgacts"><a class="ghost" href="friends.html">去好友頁</a><a class="gold" href="create-room.html">開房間</a></div>
 </div></div>
+<div id="tarotSheet" role="dialog" aria-modal="true" aria-label="塔羅記憶翻牌"><div class="mgsheet">
+<h2>塔羅記憶翻牌</h2><p class="sub">翻開兩張相同圖案配對，6 對全中即贏<br>贏一局 +50 幣（每日最多 5 次）</p>
+<div class="tarotgrid" id="tarotGrid"></div><div id="tarotLog">撳「開新局」開始。</div>
+<div class="mgacts"><button class="ghost" id="tarotClose" type="button">離開</button><button class="gold" id="tarotStart" type="button">開新局</button></div>
+</div></div>
+<div id="spySheet" role="dialog" aria-modal="true" aria-label="誰是臥底"><div class="mgsheet">
+<h2>誰是臥底·快局</h2><p class="sub" id="spyWord">你嘅詞：—</p>
+<div id="spyLog">撳「開新局」，睇三位玩家發言，投出臥底。</div>
+<div class="spyvote" id="spyVote"></div>
+<div class="mgacts"><button class="ghost" id="spyClose" type="button">離開</button><button class="gold" id="spyStart" type="button">開新局</button></div>
+</div></div>
 <div id="toast"></div>
 </div>
 <script>
@@ -322,8 +341,10 @@ try{var prof=JSON.parse(localStorage.getItem('hk-profile')||'{}');var an=prof.na
 document.addEventListener('DOMContentLoaded',renderTop);renderTop();
 Array.prototype.slice.call(document.querySelectorAll('button.gbtn')).forEach(function (btn) {
   btn.addEventListener('click', function () {
-    if(btn.getAttribute('data-game')==='狼王大話骰'){openDice();return;}
-    toast(btn.getAttribute('data-game') + '即將推出，敬請期待');
+    var g=btn.getAttribute('data-game');
+    if(g==='狼王大話骰'){openDice();return;}
+    if(g==='塔羅記憶翻牌'){document.getElementById('tarotSheet').classList.add('show');startTarot();return;}
+    if(g==='誰是臥底·快局'){document.getElementById('spySheet').classList.add('show');startSpy();return;}
   });
 });
 /* ---- 大話骰：2 人各 5 粒，1 點百搭（叫 1 唔百搭），叫價必須大過上一口 ---- */
@@ -416,6 +437,40 @@ var actual=countFace(dice.my.concat(dice.bot),dice.bid.face);
 endDice(actual<dice.bid.qty,'你開電腦！');
 });
 renderDice(false);
+
+/* ---- 塔羅記憶翻牌 + 誰是臥底（真玩法 2026-12-13） ---- */
+function mgReward(){var d=dailyReward();if(d.count<5){d.count++;try{localStorage.setItem('hk-minigame-daily',JSON.stringify(d));}catch(e){}setCoins(getCoins()+50);return '獎勵 +50 幣（今日 '+d.count+'/5）';}return '今日獎勵已領滿 5/5。';}
+var tarot={open:[],done:0,moves:0,lock:false};
+function startTarot(){var syms=['🌙','⭐','🔮','🗝️','🌹','🐺'];var deck=syms.concat(syms).sort(function(){return Math.random()-.5;});
+tarot={open:[],done:0,moves:0,lock:false};var grid=document.getElementById('tarotGrid');grid.innerHTML='';
+deck.forEach(function(s){var b=document.createElement('button');b.type='button';b.className='tcard';b.textContent='✦';b.dataset.sym=s;
+b.addEventListener('click',function(){if(tarot.lock||b.classList.contains('open'))return;b.classList.add('open');b.textContent=s;tarot.open.push(b);
+if(tarot.open.length===2){tarot.moves++;var a=tarot.open[0],c=tarot.open[1];tarot.open=[];
+if(a.dataset.sym===c.dataset.sym){a.classList.add('done');c.classList.add('done');tarot.done++;
+document.getElementById('tarotLog').innerHTML=tarot.done>=6?('全部配對成功！用咗 '+tarot.moves+' 步。<br><b>'+mgReward()+'</b>'):('配對成功 '+tarot.done+'/6 · '+tarot.moves+' 步');renderTop();}
+else{tarot.lock=true;setTimeout(function(){a.classList.remove('open');c.classList.remove('open');a.textContent='✦';c.textContent='✦';tarot.lock=false;},650);
+document.getElementById('tarotLog').textContent='唔同，再試下 · '+tarot.moves+' 步';}}});
+grid.appendChild(b);});
+document.getElementById('tarotLog').textContent='記住位置，配對 6 對。';}
+document.getElementById('tarotStart').addEventListener('click',startTarot);
+document.getElementById('tarotClose').addEventListener('click',function(){document.getElementById('tarotSheet').classList.remove('show');});
+var SPY_PAIRS=[
+{w:'月餅',s:'蛋黃酥',cw:['中秋先食','入面有餡','圓形嘅'],sw:['酥皮好香','細細件','入面有餡']},
+{w:'狼人',s:'吸血鬼',cw:['夜晚出嚟','怕銀器','月圓變身'],sw:['夜晚出嚟','怕陽光','鍾意飲血']},
+{w:'茶餐廳',s:'咖啡店',cw:['有奶茶','快靚正','朝早多人'],sw:['有咖啡香','慢慢坐','朝早多人']},
+{w:'預言家',s:'女巫',cw:['夜晚查人','知邊個係狼','好人陣營'],sw:['有兩支藥','夜晚救人','好人陣營']}];
+var spy={under:0,over:true};
+function startSpy(){var pair=SPY_PAIRS[Math.floor(Math.random()*SPY_PAIRS.length)];spy.under=Math.floor(Math.random()*3);spy.over=false;
+document.getElementById('spyWord').textContent='你嘅詞：'+pair.w+'（唔好講出口）';
+var names=['小琳','阿Ken','Mandy'];var lines=names.map(function(n,i){var clues=i===spy.under?pair.sw:pair.cw;return n+'：「'+clues[Math.floor(Math.random()*clues.length)]+'」';});
+document.getElementById('spyLog').innerHTML=lines.join('<br>')+'<br><b>邊個係臥底？</b>';
+var vote=document.getElementById('spyVote');vote.innerHTML='';
+names.forEach(function(n,i){var b=document.createElement('button');b.type='button';b.textContent='投 '+n;
+b.addEventListener('click',function(){if(spy.over)return;spy.over=true;
+document.getElementById('spyLog').innerHTML=(i===spy.under?('捉到臥底 '+n+'！佢嘅詞係「'+pair.s+'」。<br><b>'+mgReward()+'</b>'):('投錯咗，臥底係 '+names[spy.under]+'，佢嘅詞係「'+pair.s+'」。'));renderTop();});
+vote.appendChild(b);});}
+document.getElementById('spyStart').addEventListener('click',startSpy);
+document.getElementById('spyClose').addEventListener('click',function(){document.getElementById('spySheet').classList.remove('show');});
 /* ---- 邀請：本地邀請碼持久化 + 複製邀請文 ---- */
 function inviteCode(){
 var code=null;try{code=localStorage.getItem('hk-invite-code');}catch(e){}
