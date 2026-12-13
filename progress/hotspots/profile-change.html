@@ -201,17 +201,17 @@ body .topbar .repplaque{left:298px !important;padding:3px 7px}
 body .tabs button,body .tabs a{padding:0 11px;letter-spacing:0;text-indent:0}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
-</head>
+<style>.tabs a,.tabs button{font-size:12px !important;letter-spacing:0 !important;padding:0 2px !important}</style><style>.tabs a::before,.tabs a::after,.tabs button::before,.tabs button::after{display:none !important}.tabs a,.tabs button{font-size:11.5px !important;white-space:nowrap !important;overflow:hidden !important}</style></head>
 <body>
 <div id="phone">
 <div class="topbar"><a class="avatar" href="profile.html" aria-label="玩家頭像／阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><span class="repplaque"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1l5 2v4c0 3.2-2.2 5.9-5 7-2.8-1.1-5-3.8-5-7V3l5-2z" fill="#e8c25a" stroke="#8a6d1f" stroke-width="1" stroke-linejoin="round"/></svg>信譽分 100</span><a class="taskbtn" href="tasks.html"><img loading="lazy" decoding="async" class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">我的任務</a></div>
 <div class="titlebar"><a class="backchev" href="profile.html" aria-label="返回">‹ 返回</a><h1 class="std-title len6" id="stdTitle"><span id="stdTitleTx">我的 · 更換人物</span></h1></div>
-<div class="tabs"><a href="profile-change.html" id="tabChange" class="on">更換人物</a><a href="pet-nest.html">出戰萌寵</a><button data-frame2 id="tabFrame">頭像框</button><button data-records id="tabRecords">戰績紀錄</button></div>
+<div class="tabs"><a href="profile-change.html" id="tabChange" class="on">更換人物</a><a href="pet-nest.html">出戰萌寵</a><button data-frame2 id="tabFrame">頭像框</button><button data-equip="scene" id="tabScene">場景</button><button data-equip="effect" id="tabEffect">特效</button><button data-equip="back" id="tabBack">卡背</button><button data-records id="tabRecords">戰績</button></div>
 <main>
 <div class="scene" id="sceneBox"><img loading="lazy" decoding="async" class="hero-char hero-solid" src="assets/crops/ajie-fullbody-1024.webp" alt="" aria-hidden="true"><img loading="lazy" decoding="async" class="hero-char hero-solid" src="assets/crops/ajie-fullbody-1024.webp" alt="" aria-hidden="true"><img loading="lazy" decoding="async" id="heroImg" class="hero-char" src="assets/crops/ajie-fullbody-1024.webp" alt="預設造型"><img loading="lazy" decoding="async" id="scenePet" class="hero-pet" src="assets/crops/pet-moonwolf.png" alt="月影狼寶" style="display:none"></div>
 <!-- Leung 2026-12-13: 移除「更換出戰造型」掣,撳其他人物直接改變出戰造型 -->
 <div class="equipwrap" id="equipWrap"><div class="equip-ribbon" id="equipRibbon">目前出戰：預設造型</div></div>
-<div id="frameBox2" style="display:none"><div class="grid3" id="frameGrid"></div><p class="note">頭像框要去商城購買，買咗之後喺呢度裝備。</p></div>
+<div id="frameBox2" style="display:none"><div class="grid3" id="frameGrid"></div><p class="note">頭像框要去商城購買，買咗之後喺呢度裝備。</p></div><div id="equipBox" style="display:none"><div class="grid3" id="equipGrid"></div><p class="note" id="equipNote"></p></div>
 <div class="grid3" id="charGrid">
 <div class="item" data-char="血月伯爵"><img loading="lazy" decoding="async" class="cardart" src="assets/crops/char10-01-512.webp" alt="血月伯爵"><div class="cap"><div class="nm">血月伯爵</div><div class="st">前往商城</div></div></div>
 <div class="item" data-char="星辰占卜師"><img loading="lazy" decoding="async" class="cardart" src="assets/crops/char10-02-512.webp" alt="星辰占卜師"><div class="cap"><div class="nm">星辰占卜師</div><div class="st">前往商城</div></div></div>
@@ -325,6 +325,7 @@ function showChange() {
 view = 'change';
 document.getElementById('recordsBox').style.display = 'none';
 document.getElementById('frameBox2').style.display = 'none';
+document.getElementById('equipBox').style.display = 'none';
 document.getElementById('sceneBox').style.display = '';
 document.getElementById('equipWrap').style.display = '';
 document.getElementById('charGrid').style.display = '';
@@ -336,6 +337,7 @@ document.getElementById('recordsBox').style.display = 'none';
 document.getElementById('sceneBox').style.display = '';
 document.getElementById('equipWrap').style.display = '';
 document.getElementById('charGrid').style.display = 'none';
+document.getElementById('equipBox').style.display = 'none';
 document.getElementById('frameBox2').style.display = 'block';
 setTabs();
 }
@@ -345,6 +347,7 @@ document.getElementById('sceneBox').style.display = 'none';
 document.getElementById('equipWrap').style.display = 'none';
 document.getElementById('charGrid').style.display = 'none';
 document.getElementById('frameBox2').style.display = 'none';
+document.getElementById('equipBox').style.display = 'none';
 document.getElementById('recordsBox').style.display = 'block';
 setTabs();
 }
@@ -392,8 +395,58 @@ g.appendChild(d);
 });
 paintFrames();
 })();
+
+/* ---- 更換場景/特效/卡背(Leung 2026-12-13 我的頁入口):已擁有撳即裝備,未擁有去商城 ---- */
+var EQUIP_SETS = {
+scene:{label:'場景',key:'hk-equipped-scene',def:'維多利亞港',items:[
+['維多利亞港','assets/crops/qaB-cine-bg.webp'],['香港・山頂景','assets/crops/qaB-cine-bg.webp'],['香港・霓虹旺角','assets/crops/qaB-cine-bg.webp'],
+['台灣・九份山城','assets/crops/qaB-cine-bg.webp'],['台灣・台北101星空','assets/crops/qaB-cine-bg.webp'],['日本・京都鳥居','assets/crops/qaB-cine-bg.webp'],['日本・富士山月','assets/crops/qaB-cine-bg.webp']]},
+effect:{label:'特效',key:'hk-equipped-effect',def:'',items:[
+['血月登場特效','assets/crops/shop142-fx-bloodmoon.png'],['星辰降臨特效','assets/crops/shop142-fx-galaxy.png'],['金色聲浪','assets/crops/shop142-fx-speak-1.png'],
+['紫晶光環','assets/crops/shop142-fx-speak-2.png'],['暗影狼嘯','assets/crops/shop142-fx-speak-3.png'],['古金卷軸框','assets/crops/shop142-fx-chat-1.png'],
+['血月霓虹框','assets/crops/shop142-fx-chat-2.png'],['星空流光框','assets/crops/shop142-fx-chat-3.png']]},
+back:{label:'卡背',key:'hk-equipped-cardback',def:'original',items:[
+['原始卡背','assets/crops/cardback-original.webp','original'],['星夜維港卡背','assets/crops/shop208-cardback-1.png','starry-harbour'],
+['血月狼皇卡背','assets/crops/shop208-cardback-2.png','bloodmoon-wolfking'],['紫金法陣卡背','assets/crops/shop208-cardback-3.png','violet-gold-array'],
+['幻影羽翼卡背','assets/crops/shop208-cardback-4.png','phantom-wings'],['翡翠秘境卡背','assets/crops/shop208-cardback-5.png','jade-secret'],
+['經典暗紋卡背','assets/crops/shop208-cardback-6.png','classic-darkpattern'],['月亮星辰卡背','assets/crops/cardback-01-moonstars.png','moonstars'],
+['血月狼卡背','assets/crops/cardback-02-bloodwolf.png','bloodwolf'],['金玫瑰卡背','assets/crops/cardback-03-goldrose.png','goldrose'],
+['紫水晶卡背','assets/crops/cardback-04-amethyst.png','amethyst'],['齒輪時鐘卡背','assets/crops/cardback-05-clockwork.png','clockwork'],
+['星盤卡背','assets/crops/cardback-06-zodiac.png','zodiac']]}
+};
+function equipOwned(name){return !!window.HK_TESTER||name==='維多利亞港'||name==='原始卡背'||ownedList().indexOf(name)!==-1;}
+function showEquip(kind){
+var cfg=EQUIP_SETS[kind]; if(!cfg)return; view=kind;
+document.getElementById('recordsBox').style.display='none';
+document.getElementById('frameBox2').style.display='none';
+document.getElementById('charGrid').style.display='none';
+document.getElementById('sceneBox').style.display='';
+document.getElementById('equipWrap').style.display='';
+document.getElementById('equipBox').style.display='block';
+document.getElementById('equipNote').textContent=cfg.label+'要去商城購買，買咗之後喺呢度裝備。';
+var cur=''; try{cur=localStorage.getItem(cfg.key)||cfg.def;}catch(e){cur=cfg.def;}
+var g=document.getElementById('equipGrid'); g.innerHTML='';
+cfg.items.forEach(function(it){
+var name=it[0],val=it[2]||name,own=equipOwned(name),on=(cur===val);
+var d=document.createElement('div'); d.className='item'+(on?' equipped':'');
+d.innerHTML='<img loading="lazy" decoding="async" class="monoimg" src="'+it[1]+'" alt="'+name+'"><div class="cap"><div class="nm">'+name+'</div><div class="st">'+(on?'使用中':own?'已擁有':'前往商城')+'</div></div>';
+d.addEventListener('click',function(){
+if(!own){location.href='shop.html?tab='+(kind==='back'?'back':kind);return;}
+try{localStorage.setItem(cfg.key,val);}catch(e){}
+toast('已裝備'+cfg.label+'：'+name+'。'); showEquip(kind);
+});
+g.appendChild(d);
+});
+['tabScene','tabEffect','tabBack'].forEach(function(id){document.getElementById(id).classList.toggle('on',view===kind&&id==='tab'+kind.charAt(0).toUpperCase()+kind.slice(1));});
+document.getElementById('tabChange').classList.remove('on');
+document.getElementById('tabFrame').classList.remove('on');
+document.getElementById('tabRecords').classList.remove('on');
+var ti=document.getElementById('stdTitleTx'); ti.textContent='我的 · 更換'+cfg.label; document.title='HK狼人殺 — 更換'+cfg.label;
+}
+document.querySelectorAll('[data-equip]').forEach(function(b){b.addEventListener('click',function(){showEquip(b.getAttribute('data-equip'));});});
 var tabParam = new URLSearchParams(location.search).get('tab');
 if (tabParam === 'frames') showFrames();
+else if (tabParam === 'scene' || tabParam === 'effect' || tabParam === 'back') showEquip(tabParam);
 else if (tabParam === 'records') showRecords();
 /* ---- 戰績紀錄：只畫真實數據；新號/測試進度零＝誠實空狀態，設計圖數字係 demo 唔寫入 ---- */
 var REC_MEDAL = {'預言家':'assets/crops/profile141-medal-shield.png','女巫':'assets/crops/profile141-medal-witch.png','狼王':'assets/crops/profile141-medal-wolf.png','狼人':'assets/crops/profile141-medal-wolf.png','守墓人':'assets/crops/profile141-medal-tomb.png'};
