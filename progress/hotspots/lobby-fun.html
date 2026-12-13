@@ -277,6 +277,14 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 <style>/* proactive-verify-2026-12-13: 面板top跟舞台高度比例,375唔壓4/5號頭像 */
 #phone .panel{top:34.5% !important}
 </style>
+<style>/* lobby-marks-2026-12-13: Leung標記6處 文字縮細置中唔貼邊+迴避卡數量常駐 */
+#phone .gamebar .room{left:42px !important;top:29px !important;font-size:10.5px !important;line-height:1.45 !important;letter-spacing:0 !important;text-align:left !important;padding-left:0 !important}
+#phone .sidebtn{width:104px !important;height:34px !important;padding:0 14px !important;font-size:10.5px !important;letter-spacing:.5px !important;display:flex !important;align-items:center !important;justify-content:center !important;text-align:center !important;line-height:1 !important}
+#phone .sidebtn.danger{padding:0 14px !important}
+#phone .lobbybtn{width:140px !important;height:40px !important;padding:0 22px !important;font-size:14.5px !important;letter-spacing:1px !important;display:flex !important;align-items:center !important;justify-content:center !important;text-align:center !important;line-height:1 !important}
+#phone .dodge .cnt{display:flex !important;align-items:center;justify-content:center;top:auto !important;bottom:5px !important;right:5px !important;width:auto !important;min-width:26px;height:17px;padding:0 5px;border-radius:999px;background:rgba(20,10,36,.88) !important;border:1px solid rgba(212,175,55,.85) !important;font-size:10.5px !important;line-height:1 !important;color:#ffe9a8 !important;z-index:3}
+#phone .dodgeplaque .cnt{display:flex !important;align-items:center;justify-content:center;top:2px !important;right:6px !important;width:auto !important;min-width:24px;height:16px;padding:0 5px;border-radius:999px;background:rgba(20,10,36,.88) !important;border:1px solid rgba(212,175,55,.85) !important;font-size:10px !important;line-height:1 !important;color:#ffe9a8 !important;z-index:3}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -309,10 +317,10 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
         <button type="button" class="cap" id="capBoard"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-swap.png" alt="">更換板子</button>
         <button type="button" class="cap wide" id="capMicHost"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-mic.png" alt="">語音麥克風</button>
       </div>
-      <button type="button" class="dodge" id="dodgeBtnHost" aria-label="身份迴避卡"><span class="cnt dodgeCount">0</span></button>
+      <button type="button" class="dodge" id="dodgeBtnHost" aria-label="身份迴避卡"><span class="cnt dodgeCount">×0</span></button>
     </div>
     <div class="bl" id="blPlayer" style="display:none">
-      <button type="button" class="dodgeplaque" id="dodgeBtnPlayer" aria-label="身份迴避卡"><span class="cnt dodgeCount">0</span></button>
+      <button type="button" class="dodgeplaque" id="dodgeBtnPlayer" aria-label="身份迴避卡"><span class="cnt dodgeCount">×0</span></button>
       <button type="button" class="playerbtn" id="btnRules"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-help.png" alt="">查看規則</button>
       <button type="button" class="playerbtn" id="btnMicPlayer"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-chat.png" alt=""><span id="micLabel">開麥聊天</span></button>
     </div>
@@ -526,7 +534,7 @@ if (view === "host") {
   document.getElementById("blHost").style.display = "none";
   document.getElementById("blPlayer").style.display = "flex";
 }
-document.querySelectorAll(".dodgeCount").forEach(function (el) { var c = dodgeCount(); el.textContent = c; el.style.display = c > 0 ? "" : "none"; }); /* fix5: 0 唔顯示,同lobby-6/12一致 */
+document.querySelectorAll(".dodgeCount").forEach(function (el) { var c = dodgeCount(); el.textContent = "×" + c; el.style.display = ""; }); /* fix5: 0 唔顯示,同lobby-6/12一致 */
 function readyCount() { return view === "host" ? occupied : (occupied - (myReady ? 0 : 1)); }
 var isLocalRoom = params.get("local") === "1";
 try { var _lr = JSON.parse(localStorage.getItem("hk-local-room") || "null"); if (_lr && _lr.code === room) isLocalRoom = true; } catch (e) {}

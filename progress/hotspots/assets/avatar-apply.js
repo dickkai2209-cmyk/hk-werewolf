@@ -198,7 +198,7 @@
     /* lobby dodge-card plaques read the same balance */
     var _exp = parseInt(localStorage.getItem(window.HK_TESTER ? "hk-exp-tester" : "hk-exp") || "0", 10) || 0;
     document.querySelectorAll(".topbar .lv i").forEach(function (el) { el.textContent = "Lv." + (Math.floor(_exp / 500) + 1); });
-    document.querySelectorAll(".dodgeCount").forEach(function (el) { el.textContent = vals.dodge; });
+    document.querySelectorAll(".dodgeCount").forEach(function (el) { el.textContent = "\u00d7" + vals.dodge; el.style.display = ""; });
   }
 
   /* ---- 頭像框同步 (2026-12-13): 6款唔同完整框,裝備後左上頂欄
