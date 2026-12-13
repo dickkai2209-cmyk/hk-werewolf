@@ -1,0 +1,238 @@
+#!/usr/bin/env node
+/* HK狼人殺 Bot 平衡模擬 + 20 角色引擎自檢
+   用法：
+     node simulate-balance.js [局數=2000] [板子=12-standard] [起始seed=1]
+     node simulate-balance.js --selftest        只跑引擎規則斷言
+     node simulate-balance.js --all-boards 500  全部板子各跑 500 局
+   目標：12-standard 狼人勝率 48%–52%（規格書）。
+*/
+"use strict";
+const G = require("./assets/game.js");
+
+function simulate(board, n, seed0) {
+  let wolf = 0, good = 0, third = 0, days = 0;
+  const winDay = {};
+  for (let i = 0; i < n; i++) {
+    const g = G.simulateGame(board, seed0 + i * 7919);
+    if (g.winner === "wolf") wolf++;
+    else if (g.winner === "third") third++;
+    else good++;
+    days += g.day;
+    winDay[g.day] = (winDay[g.day] || 0) + 1;
+  }
+  return { board, n, wolf, good, third,
+    wolfPct: +(100 * wolf / n).toFixed(2),
+    goodPct: +(100 * good / n).toFixed(2),
+    thirdPct: +(100 * third / n).toFixed(2),
+    avgDays: +(days / n).toFixed(2), winDay };
+}
+
+/* ---------- 引擎規則自檢（固定座位，逐條驗規格） ---------- */
+function mkGame(rolesBySeat, board) {
+  const deck = Object.keys(rolesBySeat).sort((a, b) => a - b).map(s => rolesBySeat[s]);
+  const g = G.createGame(board || "12-standard", "2408", rolesBySeat[4],
+    { rnd: G.mulberry32(42), deck });
+  // createGame 會洗牌其餘座位；自檢要固定座位，逐個覆寫
+  g.players.forEach(p => { p.role = rolesBySeat[p.seat]; p.faction = G.factionOf(p.role); p.alive = true; });
+  g.myRole = rolesBySeat[g.mySeat];
+  g._ensured = 0; G.ensureState(g, G.mulberry32(7));
+  g.fakeSeerSeat = 0;
+  return g;
+}
+const STD = { 1: "狼人", 2: "狼人", 3: "狼人", 4: "預言家", 5: "女巫", 6: "獵人",
+  7: "白癡", 8: "平民", 9: "平民", 10: "平民", 11: "平民", 12: "狼人" };
+
+function selftest() {
+  let pass = 0, fail = 0;
+  const chk = (name, cond) => { if (cond) { pass++; console.log("  PASS", name); }
+    else { fail++; console.log("  FAIL", name); } };
+  const rnd = G.mulberry32(99);
+
+  // 同守同救奶穿
+  let g = mkGame({ ...STD, 7: "守衛" });
+  let r = G.nightResolve(g, { wolfVictim: 8, guardProtect: 8, witchSave: true }, rnd);
+  chk("同守同救奶穿：8號死、解藥消耗", !G.player(g, 8).alive && g.witchSaveUsed && r.milkThrough);
+  g = mkGame({ ...STD, 7: "守衛" });
+  G.nightResolve(g, { wolfVictim: 8, guardProtect: 8 }, rnd);
+  chk("守中無救：平安", G.player(g, 8).alive);
+  g = mkGame(STD);
+  G.nightResolve(g, { wolfVictim: 8, witchSave: true }, rnd);
+  chk("女巫救：平安+解藥消耗", G.player(g, 8).alive && g.witchSaveUsed);
+  g = mkGame(STD);
+  G.nightResolve(g, { wolfVictim: 5, witchSave: true }, rnd);
+  chk("首夜女巫唔自救", !G.player(g, 5).alive && !g.witchSaveUsed);
+  // 毒無視守護
+  g = mkGame({ ...STD, 7: "守衛" });
+  G.nightResolve(g, { wolfVictim: 9, guardProtect: 8, witchPoison: 8 }, rnd);
+  chk("毒無視守護", !G.player(g, 8).alive && !G.player(g, 9).alive);
+  // 魔術師交換轉嫁刀/驗
+  g = mkGame({ ...STD, 7: "魔術師" });
+  r = G.nightResolve(g, { magicianSwap: [8, 1], wolfVictim: 8, seerTarget: 8 }, rnd);
+  chk("魔術師交換：刀轉嫁1號、驗到1號查殺",
+    !G.player(g, 1).alive && G.player(g, 8).alive && g.seerKnown[1] === "查殺");
+  g.day = 2;
+  G.nightResolve(g, { magicianSwap: [8, 9], wolfVictim: 10 }, rnd);
+  chk("每人每局最多被換一次：8號第二次交換無效", g.magicianSwapped.filter(s => s === 8).length === 1);
+  // 攝夢人：免疫、連夢死、殉情
+  g = mkGame({ ...STD, 7: "攝夢人" });
+  G.nightResolve(g, { wolfVictim: 8, dreamTarget: 8 }, rnd);
+  chk("夢遊免疫狼刀", G.player(g, 8).alive);
+  g.day = 2;
+  G.nightResolve(g, { wolfVictim: 9, dreamTarget: 8 }, rnd);
+  chk("連續兩晚夢同一人：夢死", !G.player(g, 8).alive && G.player(g, 8).deathReason === "夢死");
+  g = mkGame({ ...STD, 7: "攝夢人" });
+  G.nightResolve(g, { wolfVictim: 7, dreamTarget: 8 }, rnd);
+  chk("攝夢人死：夢遊者殉情", !G.player(g, 7).alive && !G.player(g, 8).alive);
+  // 惡靈騎士：免疫刀、反傷預言家一次、毒反傷女巫
+  g = mkGame({ ...STD, 12: "惡靈騎士" });
+  G.nightResolve(g, { wolfVictim: 12, seerTarget: 12 }, rnd);
+  chk("惡靈騎士免疫狼刀+反傷預言家", G.player(g, 12).alive && !G.player(g, 4).alive && g.nightmareReflectUsed);
+  g = mkGame({ ...STD, 12: "惡靈騎士" });
+  G.nightResolve(g, { wolfVictim: 8, witchPoison: 12 }, rnd);
+  chk("毒惡靈騎士：女巫反傷死", G.player(g, 12).alive && !G.player(g, 5).alive);
+  // 獵人開槍條件
+  g = mkGame(STD);
+  r = G.nightResolve(g, { wolfVictim: 6 }, rnd);
+  chk("獵人被刀開槍帶一人", r.deaths.length === 2 && r.deaths[0] === 6);
+  g = mkGame(STD);
+  r = G.nightResolve(g, { wolfVictim: 8, witchPoison: 6 }, rnd);
+  chk("獵人被毒唔開槍", r.deaths.length === 2 && !G.player(g, 6).alive);
+  // 狼王開槍條件
+  g = mkGame({ ...STD, 12: "狼王" });
+  G.exileTally(g, { 4: 12, 5: 12, 6: 12, 7: 12, 8: 12, 9: 12 });
+  G.applyExile(g, rnd);
+  chk("狼王被放逐開槍", !G.player(g, 12).alive && g.lastExile.deaths.length === 2);
+  g = mkGame({ ...STD, 12: "狼王" });
+  G.nightResolve(g, { wolfVictim: 8, witchPoison: 12 }, rnd);
+  chk("狼王被毒唔開槍", !G.player(g, 12).alive && g.lastNight.deaths.length === 2);
+  // 白癡翻牌免死+無投票權
+  g = mkGame(STD);
+  let t = G.exileTally(g, { 4: 7, 5: 7, 6: 7, 8: 7, 9: 7 });
+  chk("白癡被投翻牌免死", t.idiotSaved && G.player(g, 7).alive && G.player(g, 7).idiotFlipped);
+  chk("白癡翻牌後無投票權", G.botVoteTarget(g, 7, rnd) === 0);
+  // 騎士決鬥
+  g = mkGame({ ...STD, 7: "騎士" });
+  let d = G.knightDuel(g, 7, 1, rnd);
+  chk("騎士決鬥中狼：狼死+立刻入夜", d.success && d.goNight && !G.player(g, 1).alive && G.player(g, 7).alive);
+  g = mkGame({ ...STD, 7: "騎士" });
+  d = G.knightDuel(g, 7, 8, rnd);
+  chk("騎士決鬥中好人：騎士死", !d.success && !G.player(g, 7).alive && G.player(g, 8).alive);
+  // 白狼王自爆帶人
+  g = mkGame({ ...STD, 12: "白狼王" });
+  let b = G.whiteWolfBoom(g, 12, 4, rnd);
+  chk("白狼王自爆帶走預言家+入夜", b && b.goNight && !G.player(g, 12).alive && !G.player(g, 4).alive);
+  // 狼美人魅惑殉情（放逐）
+  g = mkGame({ ...STD, 12: "狼美人" });
+  G.nightResolve(g, { wolfVictim: 9, wolfBeautyCharm: 8 }, rnd);
+  G.exileTally(g, { 4: 12, 5: 12, 6: 12, 7: 12, 10: 12 });
+  G.applyExile(g, rnd);
+  chk("狼美人被放逐：被魅惑者殉情", !G.player(g, 12).alive && !G.player(g, 8).alive);
+  // 石像鬼查驗+唔參與刀人（只剩石像鬼先繼承刀）
+  g = mkGame({ ...STD, 12: "石像鬼" });
+  G.nightResolve(g, { wolfVictim: 8, gargoyleTarget: 4 }, rnd);
+  chk("石像鬼查驗具體身份", g.gargoyleChecks[0].role === "預言家" && g.wolfKnownGods[4] === "預言家");
+  // 通靈師查驗具體身份
+  g = mkGame({ ...STD, 4: "通靈師", 7: "守衛" });
+  G.nightResolve(g, { wolfVictim: 8, psychicTarget: 1 }, rnd);
+  chk("通靈師查驗具體身份", g.psychicKnown[1] === "狼人");
+  // 守墓人資訊
+  g = mkGame({ ...STD, 7: "守墓人" });
+  G.exileTally(g, { 4: 1, 5: 1, 6: 1, 8: 1, 9: 1 });
+  G.applyExile(g, rnd);
+  chk("守墓人得知放逐者陣營", g.gravekeeperInfo[0].seat === 1 && g.gravekeeperInfo[0].faction === "wolf");
+  // 烏鴉 +1 票
+  g = mkGame({ ...STD, 7: "烏鴉" });
+  G.nightResolve(g, { wolfVictim: 9, crowTarget: 1 }, rnd);
+  t = G.exileTally(g, { 4: 1, 5: 1, 6: 8, 8: 8, 10: 8 });
+  chk("烏鴉誹謗額外+1票（1號3票>8號3票平票→改驗tally）", t.tally[1] === 3 && t.tally[8] === 3);
+  // 黑市商人：贈好人得道具、贈狼商人死
+  g = mkGame({ ...STD, 7: "黑市商人" });
+  G.nightResolve(g, { wolfVictim: 9, blackMarketTarget: 8, blackMarketItem: "免放逐" }, rnd);
+  chk("黑市商人贈道具畀好人", g.blackMarketGift && g.blackMarketGift.seat === 8);
+  t = G.exileTally(g, { 4: 8, 5: 8, 6: 8, 10: 8 });
+  chk("幸運兒免放逐道具生效", t.giftSaved && G.player(g, 8).alive);
+  g = mkGame({ ...STD, 7: "黑市商人" });
+  G.nightResolve(g, { wolfVictim: 9, blackMarketTarget: 1, blackMarketItem: "查驗" }, rnd);
+  chk("黑市商人贈狼：商人出局", !G.player(g, 7).alive && !g.blackMarketGift);
+  // 邱比特情侶殉情 + 人狼戀第三方
+  g = mkGame({ ...STD, 7: "丘比特" });
+  G.nightResolve(g, { wolfVictim: 8, cupidLovers: [8, 9] }, rnd);
+  chk("情侶殉情", !G.player(g, 8).alive && !G.player(g, 9).alive && !g.loverThird);
+  g = mkGame({ ...STD, 7: "丘比特" });
+  G.nightResolve(g, { wolfVictim: 9, cupidLovers: [1, 8] }, rnd);
+  chk("人狼戀轉第三方", g.loverThird === true);
+  // 混子跟榜樣
+  g = mkGame({ ...STD, 7: "混子" });
+  G.nightResolve(g, { wolfVictim: 9, hybridModel: 1 }, rnd);
+  chk("混子榜樣係狼→有效陣營狼", G.effectiveFaction(g, G.player(g, 7)) === "wolf");
+  // 機械狼學習獵人→死後開槍；學習預言家→查驗
+  g = mkGame({ ...STD, 12: "機械狼" });
+  G.nightResolve(g, { wolfVictim: 9, mechLearnTarget: 6 }, rnd);
+  chk("機械狼學習獵人", g.mechLearnedRole === "獵人");
+  G.exileTally(g, { 4: 12, 5: 12, 7: 12, 8: 12, 10: 12 });
+  G.applyExile(g, rnd);
+  chk("機械狼（學獵人）被放逐開槍", g.lastExile.deaths.length === 2);
+  // 懷疑度：單跳預言家信任鎖定
+  g = mkGame(STD);
+  G.nightResolve(g, { wolfVictim: 9, seerTarget: 1 }, rnd);
+  g.fakeSeerSeat = 0;
+  G.dayStartClaims(g, () => 0.1);
+  chk("單跳：預言家信任+60、查殺懷疑+85",
+    g.trustScore[4] >= 60 && g.suspicionScore[1] >= 85);
+  // 悍跳：雙跳分配
+  g = mkGame(STD);
+  g.fakeSeerSeat = 2;
+  G.nightResolve(g, { wolfVictim: 9, seerTarget: 1 }, rnd);
+  G.dayStartClaims(g, G.mulberry32(3));
+  chk("雙跳：兩位跳預言家", G.claimedSeers(g).length === 2);
+  // 守衛 bot：首夜空守
+  g = mkGame({ ...STD, 7: "守衛" });
+  let bc = G.botNightChoices(g, rnd);
+  chk("守衛 bot 首夜空守", !bc.guardProtect);
+  // 女巫 bot 首夜救率（統計）
+  let saves = 0; const N = 400;
+  for (let i = 0; i < N; i++) {
+    const gg = mkGame(STD);
+    const cc = G.botNightChoices(gg, G.mulberry32(i + 1));
+    if (cc.witchSave) saves++;
+  }
+  chk("女巫 bot 首夜救率≈90%（實測 " + (100 * saves / N).toFixed(0) + "%）", saves / N > 0.8 && saves / N < 0.98);
+  // 全部板子可開局+模擬完成
+  let allOk = true;
+  Object.keys(G.DECKS).forEach(board => {
+    for (let i = 0; i < 30; i++) {
+      const gg = G.simulateGame(board, 1000 + i);
+      if (!gg.winner || gg.players.length !== G.DECKS[board].length) allOk = false;
+      const roles = gg.players.map(p => p.role).sort().join(",");
+      if (roles !== G.DECKS[board].slice().sort().join(",")) allOk = false;
+    }
+  });
+  chk("全部 " + Object.keys(G.DECKS).length + " 板派牌正確+模擬完成", allOk);
+
+  console.log("\n自檢：" + pass + " PASS / " + fail + " FAIL");
+  return fail;
+}
+
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  if (args.includes("--selftest")) process.exit(selftest() ? 1 : 0);
+  if (args.includes("--all-boards")) {
+    const n = parseInt(args.find(a => /^\d+$/.test(a)) || "500", 10);
+    Object.keys(G.DECKS).forEach(board => {
+      const s = simulate(board, n, 1);
+      console.log(board.padEnd(24), "狼勝 " + s.wolfPct.toFixed(1) + "%",
+        "好人 " + s.goodPct.toFixed(1) + "%",
+        (s.third ? "第三方 " + s.thirdPct.toFixed(1) + "% " : ""),
+        "平均 " + s.avgDays + " 日");
+    });
+  } else {
+    const n = parseInt(args[0] || "2000", 10);
+    const board = args[1] || "12-standard";
+    const seed = parseInt(args[2] || "1", 10);
+    const s = simulate(board, n, seed);
+    console.log(JSON.stringify(s, null, 2));
+    console.log(board + "：" + n + " 局，狼勝 " + s.wolfPct + "%（目標 48–52%），" +
+      "好人 " + s.goodPct + "%，第三方 " + s.thirdPct + "%，平均 " + s.avgDays + " 日");
+  }
+}
+module.exports = { simulate, selftest };

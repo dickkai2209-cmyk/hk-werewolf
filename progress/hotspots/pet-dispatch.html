@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 萌寵派遣任務</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.who{flex:1;min-width:0}
+.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}
+.ic img{width:22px;height:22px;display:block}
+  .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+  .bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
+  .bottomnav .navrow{display:flex}
+  .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
+  .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+  .bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+  .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+  .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+a{color:#f5d76e;text-decoration:none}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;flex:none;position:relative}
+.avatar b{position:absolute;right:-4px;bottom:-4px;background:#c9a227;color:#241a05;font-size:10px;border-radius:999px;padding:1px 5px}
+.who .lv{font-size:11px;color:#241a05;background:#f5d76e;border-radius:999px;padding:1px 6px;font-weight:700;margin-left:2px;vertical-align:1px}.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}.pills{display:flex;gap:4px}
+.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
+.pill b{color:#f5d76e}
+/* 頂列：返回｜蝙蝠牌匾「萌寵派遣任務」｜掛機收益（跟 pet-nest 同一套 titlebar：返回 78×32、牌匾 min-height 58、右徽章 78×32） */
+.titlebar{display:flex;align-items:center;gap:10px;padding:8px 10px 0}
+.titlebar .back{flex:none;width:64px;height:27px;align-self:center;display:block;background:url(assets/crops/petnest-back.png) center/100% 100% no-repeat;border:0;padding:0;font-size:0}
+.titlebar .back svg{display:none}
+.titlebar .plaque{flex:1;min-width:0;min-height:58px;display:flex;align-items:center;justify-content:center;background:url(assets/pack/plaque-bat-gothic.png) center/100% 100% no-repeat;padding:6px 20px}
+.titlebar .plaque h1{font-size:19px;letter-spacing:2px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+/* 掛機收益：深紫牌匾 78×32（pill-dark-gothic），寶箱圖示＋兩行金字 */
+.idle-badge{flex:none;width:64px;height:28px;align-self:center;display:flex;align-items:center;justify-content:center;gap:3px;background:url(assets/pack/pill-dark-gothic.png) center/100% 100% no-repeat;border:0;padding:0;cursor:pointer;color:#f5d76e;font-family:inherit}
+.idle-badge img{width:17px;height:17px;object-fit:contain;display:block;flex:none}
+.idle-badge span{font-size:9.5px;font-weight:700;line-height:1.15;text-align:left;text-shadow:0 1px 2px rgba(0,0,0,.85)}
+.idle-badge:active{transform:scale(.96)}
+#scroll{flex:1;overflow-y:auto;padding:8px 19px 10px;-webkit-overflow-scrolling:touch}
+/* 任務卡：設計圖 101 量度 520×157/165/170（576×1024 → ×390/576 = 352×106/112/115），
+   三張統一 352×112（設計三張本身唔齊，取中間值 112 做一致尺寸），間距統一 10px。
+   框：全站 9-slice 哥德框 12px（同 pet-nest／boards 一致）；內高 112−24−8 = 80px。 */
+.missions{display:none}
+.mission{height:112px;border:12px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 12px;border-image-repeat:stretch;display:flex;align-items:stretch;padding:4px 8px 4px 4px;background:linear-gradient(180deg,rgba(42,24,69,.88),rgba(16,8,24,.94))}
+.mission+.mission{margin-top:10px}
+/* 左邊美術 96×80：設計圖美術區 145×135（→98×91）；96×80 係卡內實際可用高 */
+.mart{flex:none;width:96px;height:80px;border-radius:6px;overflow:hidden;position:relative}
+.mart img.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.mart .cut{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center}
+.mart .cut img{height:96%;width:auto;max-width:96%;object-fit:contain;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+.mart.night{background:linear-gradient(180deg,#1b1030 0%,#241a4a 55%,#12081f 100%)}
+.mart.night::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 78% 12%,rgba(245,215,110,.35) 0%,rgba(245,215,110,0) 26%),radial-gradient(circle at 20% 85%,rgba(123,77,255,.28) 0%,rgba(123,77,255,0) 40%)}
+.mbody{flex:1;min-width:0;padding-left:10px;display:flex;flex-direction:column}
+.mrow1{display:flex;align-items:center;gap:6px;height:20px;flex:none}
+.mrow1 h2{font-size:17px;font-weight:700;letter-spacing:1px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+/* 狀態 pill：17px 高（設計 25 → 17），11px 字 */
+.st{flex:none;font-size:11px;font-weight:700;color:#fff;padding:2px 8px;border-radius:999px;white-space:nowrap;line-height:1.3}
+.st.done{background:linear-gradient(180deg,#3a9e57,#22753a);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.st.busy{background:linear-gradient(180deg,#9a6ee0,#6a3fd4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.st.time{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:#f5d76e;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.st.time svg{flex:none;display:block}
+/* 進度條：設計 325×30（→220×20）；呢度 18px 高，紫漸變（同 pet-nest 親密度條），白字 11px */
+.prog{flex:none;height:18px;margin-top:3px;border-radius:999px;background:linear-gradient(90deg,#b678e0,#7b4dff);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.prog span{font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85)}
+/* 獎勵行：圖示 24px（設計 48 → 32，卡高 112 限制下收至 24，先塞得入第 2 張三行）＋10px 標籤 */
+.mrest{flex:1;display:flex;align-items:flex-end;min-height:0}
+.rewards{display:flex;gap:10px;align-items:flex-end;min-width:0}
+.rw{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+.rw img{width:24px;height:24px;object-fit:contain;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.rw i{font-style:normal;font-size:10px;color:#f3e9c8;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.85)}
+/* 右邊牌匾掣：76×28（設計 100×40 → 68×27；76 先夠位放 5 字「+ 派遣萌寵」12px 字） */
+.mbtn{flex:none;width:76px;height:28px;margin-left:auto;border:0;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.mbtn.gold{background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55)}
+.mbtn.dark{background:url(assets/pack/pill-dark-gothic.png) center/100% 100% no-repeat transparent;color:#f5d76e;text-shadow:0 1px 2px rgba(0,0,0,.85)}
+.mbtn:active{transform:scale(.96)}
+/* 新號空狀態：虛線金框＋去扭蛋（跟 pet-nest .stage-empty 同款） */
+.emptybox{border:2px dashed rgba(212,175,55,.65);border-radius:12px;background:rgba(0,0,0,.45);padding:20px 14px;text-align:center}
+.emptybox .empty{font-size:14px;font-weight:700;color:#f5d76e;line-height:1.6}
+.emptybox p{font-size:12px;color:#d8c690;line-height:1.6;margin:8px 0 14px}
+.linkbtn{display:inline-flex;align-items:center;justify-content:center;height:42px;border-radius:6px;border:0;cursor:pointer;font-size:15px;font-weight:700;text-align:center;text-decoration:none;padding:0 26px}
+.linkbtn.gold{background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55)}
+/* 分隔線「空閒萌寵」：跟 pet-nest .mydivider 同款（14px 金字＋爪印 SVG） */
+.mydivider{display:flex;align-items:center;gap:8px;color:#f5d76e;font-weight:700;font-size:14px;letter-spacing:2px;margin:8px 0;white-space:nowrap}
+.mydivider::before,.mydivider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,.7),transparent)}
+.mydivider svg{flex:none;display:block}
+/* 空閒萌寵 4 格：設計 110×140（→74×95），統一 79×95、間距 12，總闊 4×79+3×12=352（=任務卡闊）
+   卡面用 683×1024 完整卡圖（cover，卡面自帶金框＋名牌會裁走底部，改用 HTML 名欄，同 pet-nest .slot-pet.card 一樣） */
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.slot{height:95px;border-radius:8px;overflow:hidden;position:relative;text-align:center;text-decoration:none}
+.slot-empty{border:2px dashed rgba(212,175,55,.5);background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:#8a7d5a;font-size:20px}
+.slot-pet{display:none;padding:0;cursor:pointer}
+.slot-pet img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;display:block}
+.slot-pet .sn{position:absolute;left:0;right:0;bottom:0;padding:2px 2px 4px;font-size:11px;color:#f5d76e;font-weight:700;background:linear-gradient(180deg,transparent,rgba(0,0,0,.72) 45%)}
+/* 底部金牌匾：設計 318×45（→215×30）；呢度 216×32，14px 字 */
+.claimrow{display:none;justify-content:center;margin-top:10px}
+.claimall{width:216px;height:32px;border:0;cursor:pointer;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;font-size:14px;font-weight:700;font-family:inherit;text-shadow:0 1px 2px rgba(255,243,196,.55)}
+.claimall:active{transform:scale(.97)}
+/* 有寵（真實擁有或測試模式）先顯示任務；新號顯示空狀態去扭蛋 */
+body.has-pet .missions{display:block}
+body.has-pet .emptybox{display:none}
+body.has-pet .claimrow{display:flex}
+.slot-pet{display:block}
+#toast{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
+#toast.show{display:block}
+#toast{pointer-events:none}#toast a{pointer-events:auto;color:#f5d76e;text-decoration:underline}
+
+/* audit 2026-12-12 Group D: fit idle cards + claim-all above bottomnav first
+   screen (reference 101 all visible); no shadows; serif framed text */
+@keyframes hk-pet-soft{0%,100%{transform:translateY(0) scale(.992)}50%{transform:translateY(-1.2%) scale(1.004)}}
+#scroll{padding:6px 19px 8px}
+.mission{height:100px}
+.mission+.mission{margin-top:8px}
+.mart{height:68px}
+.mrow1{height:19px}.mrow1 h2{font-size:16px;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
+.prog{height:17px;box-shadow:none}.prog span{text-shadow:none}
+.rw img{width:21px;height:21px;filter:none}.rw i{text-shadow:none}
+.mart .cut img{filter:none}
+.st.done,.st.busy{box-shadow:none}
+.st.time{text-shadow:none}
+.mbtn,.claimall,.linkbtn.gold{text-shadow:none;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
+.idle-badge span{text-shadow:none}
+.mydivider{margin:6px 0;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
+.slot{height:84px}
+.slot-pet img{animation:hk-pet-soft 4.8s ease-in-out infinite !important}
+.slot-pet .sn{font-family:"Noto Serif TC","Noto Sans TC",serif}
+.claimrow{margin-top:8px}.claimall{height:31px}
+.emptybox .empty,.emptybox p{font-family:"Noto Serif TC","Noto Sans TC",serif}
+@media (prefers-reduced-motion:reduce){.slot-pet img{animation:none !important}}
+
+
+.std-title,.std-title>span{filter:none !important;text-shadow:none !important}
+.mbtn.gold,.mbtn.dark{text-shadow:none}
+.mrow1{height:18px}.prog{height:15px;margin-top:2px}
+.rw img{width:18px;height:18px}
+.slot-pet img{object-position:50% 0%}
+.claimall{width:234px;font-size:12.5px;letter-spacing:.5px}
+
+.slot{height:80px}.claimrow{margin-top:6px}
+
+/* audit2 2026-12-13 Group D */
+.std-title.len6>span{font-size:22px;transform:translateY(3px);letter-spacing:.02em}
+#phone:has(>.topbar)>.tester-badge{left:8px !important;right:auto !important;top:102px !important}
+.titlebar .back{display:flex;align-items:center;justify-content:center;width:68px;height:30px;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:13px;font-weight:900;color:#f5d76e}
+.idle-badge{width:70px;height:32px;gap:4px;position:relative;z-index:3}
+.idle-badge img{width:15px;height:15px}
+.idle-badge span{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:10px;line-height:1.1}
+.mission{height:98px}
+.mission+.mission{margin-top:7px}
+.st{font-family:"Noto Serif TC","Noto Sans TC",serif}
+.st.done{background:linear-gradient(180deg,#2e7d4f,#1f5c39)}
+.st.busy{background:linear-gradient(180deg,#7a5fc0,#5a3fa0)}
+.prog{background:linear-gradient(90deg,#8a5fc0,#6547b8)}
+.prog span{font-family:"Noto Serif TC","Noto Sans TC",serif}
+.rw i{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:10.5px}
+.rewards{gap:8px}
+.mbtn{font-size:11.5px;padding:0 10px}
+.emptybox{border-width:1.5px;background:rgba(16,8,32,.74)}
+.slot{height:78px}
+.slot-pet{background:#160b26}
+.slot-pet img{object-fit:contain;object-position:center;animation:none !important}
+@keyframes hk-pet-soft2{0%,100%{transform:translateY(0) scale(.994)}50%{transform:translateY(-.7%) scale(1)}}
+.slot-pet{animation:hk-pet-soft2 4.8s ease-in-out infinite}
+.claimrow{margin-top:6px}
+.claimall{width:240px;height:30px;font-size:12px}
+@media (prefers-reduced-motion:reduce){.slot-pet{animation:none !important}}
+
+/* audit2b */
+#phone:has(>.topbar)>.tester-badge{top:94px !important}
+.mbtn{font-size:11px;padding:0;white-space:nowrap}
+.slot-pet{background:transparent}
+.slot-pet .sn{left:50%;right:auto;transform:translateX(-50%);width:62px;padding:2px 0 3px;font-size:10.5px;white-space:nowrap}
+/* Group A 2026-12-13: real dispatch mechanics */
+.prog{position:relative;overflow:hidden;background:rgba(0,0,0,.45)}
+.prog i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8a5fc0,#6547b8);display:block}
+.prog span{position:relative;z-index:1}
+.slot-pet .busy{position:absolute;top:3px;right:3px;z-index:2;background:#5a3fa0;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:999px;font-family:"Noto Serif TC",serif}
+#picker{position:absolute;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(6,3,14,.72);padding:22px}
+#picker.show{display:flex}
+.pick-card{width:100%;max-height:82%;overflow-y:auto;padding:16px 14px 12px;border:12px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 12px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.97),rgba(18,9,36,.98));text-align:center}
+.pick-card h2{font-family:"Noto Serif TC",serif;font-size:17px;color:#f5d76e;letter-spacing:2px;margin-bottom:4px}
+.pick-card p{font-size:12px;color:#d8c690;line-height:1.6;margin-bottom:10px}
+.pick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.pick-pet{border:0;padding:0;background:transparent;cursor:pointer;position:relative;border-radius:7px;overflow:hidden}
+.pick-pet img{width:100%;height:74px;object-fit:contain;display:block;background:rgba(0,0,0,.35)}
+.pick-pet span{display:block;font-size:10.5px;color:#f5d76e;font-weight:700;padding:2px 0 3px;font-family:"Noto Serif TC",serif;white-space:nowrap}
+.pick-pet:active{transform:scale(.96)}
+.pick-close{margin-top:12px;width:150px;height:32px;border:0;cursor:pointer;background:url(assets/pack/pill-dark-gothic.png) center/100% 100% no-repeat transparent;color:#f5d76e;font-size:13px;font-weight:700;font-family:"Noto Serif TC",serif}
+.prog + .mrest .rw img{width:14px;height:14px}
+.prog + .mrest{align-items:center}
+
+/* ux-audit-2026-12-13 Group D: >=44px touch targets via transparent hit-area
+   (visual crop size unchanged, no distortion), visible keyboard focus */
+.ic{position:relative}
+.ic::after{content:"";position:absolute;inset:-10px -9px}
+a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.hot:active,.slot:active{transform:none}}
+
+/* mission CTA 28px / back 30 / idle 32: hit-area to 44 */
+.mbtn{position:relative}
+.mbtn::after{content:"";position:absolute;inset:-8px 0}
+.titlebar .back,.idle-badge{position:relative}
+.titlebar .back::after,.idle-badge::after{content:"";position:absolute;inset:-7px 0}
+.linkbtn{height:44px}
+.pick-close{height:44px}
+.pick-pet span{font-size:11px}
+.rw i{font-size:11px}
+/* idle-pet name: dark pill backing for contrast over harbour bg */
+.slot-pet .sn{font-size:11px;background:rgba(10,4,22,.78);border:1px solid rgba(212,175,55,.45);border-radius:999px;padding:2px 0 3px}
+/* claim-all is the primary CTA: bigger + readable */
+.claimall{width:262px;height:40px;font-size:13px}
+/* fresh: one clear empty state, no meaningless empty slots */
+body:not(.has-pet) #slots,body:not(.has-pet) #idleDivider{display:none}
+.emptybox{padding:22px 16px;margin-top:44px}
+.emptybox p{font-size:13px;color:#e8dcc0}
+.slot-pet{animation-duration:6s}
+
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<link rel="stylesheet" href="assets/title-standard.css">
+<script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
+<script src="assets/pet-state.js"></script>
+<style>/* corner-text-audit-2026-12-13 Group C */
+/* 掛機收益兩行字貼框:加寬加高收細字;空狀態句尾貼框:加左右內距 */
+body .idle-badge{width:76px;height:34px;gap:4px;padding:0 4px 0 2px}
+body .idle-badge img{width:14px;height:14px}
+body .idle-badge span{font-size:9.5px;line-height:1.2}
+body .emptybox{padding:22px 20px}
+body .emptybox p{font-size:12.5px}
+</style>
+</head>
+<body>
+<div id="phone">
+  <div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topdiv"></div>
+  <div class="titlebar" style="position:relative;height:63px;justify-content:space-between">
+    <a class="back" href="pet-nest.html"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>返回</a>
+    <h1 class="std-title len6" style="position:absolute;left:50%;top:0;transform:translateX(-50%)"><span>萌寵派遣任務</span></h1>
+    <button class="idle-badge" id="idleIncomeBtn" type="button"><img src="assets/fullpack/icons/res-chest.png" alt=""><span>掛機<br>收益</span></button>
+  </div>
+  <div id="scroll">
+    <div class="missions" id="missions"></div>
+    <!-- 新號（0 隻萌寵）：誠實空狀態，唔捏造任務／寵物 -->
+    <div class="emptybox" id="missionsEmpty">
+      <div class="empty">暫未有萌寵可以派遣</div>
+      <p>抽到第一隻萌寵，就可以派佢哋去做任務賺獎勵。</p>
+      <a class="linkbtn gold" href="gacha.html">去扭蛋</a>
+    </div>
+    <div class="mydivider" id="idleDivider"><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5d76e" aria-hidden="true"><circle cx="7" cy="9" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="17" cy="9" r="2.2"/><path d="M12 11.5c-3 0-5.5 2.3-5.5 4.3 0 1.6 1.2 2.7 2.8 2.7 1 0 1.7-.5 2.7-.5s1.7.5 2.7.5c1.6 0 2.8-1.1 2.8-2.7 0-2-2.5-4.3-5.5-4.3z"/></svg>空閒萌寵<svg width="14" height="14" viewBox="0 0 24 24" fill="#f5d76e" aria-hidden="true"><circle cx="7" cy="9" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="17" cy="9" r="2.2"/><path d="M12 11.5c-3 0-5.5 2.3-5.5 4.3 0 1.6 1.2 2.7 2.8 2.7 1 0 1.7-.5 2.7-.5s1.7.5 2.7.5c1.6 0 2.8-1.1 2.8-2.7 0-2-2.5-4.3-5.5-4.3z"/></svg></div>
+    <div class="slots" id="slots"></div>
+    <div class="claimrow" id="claimAllRow">
+      <button class="claimall" id="claimAllBtn" type="button">一鍵全部領取 / 自動續派</button>
+    </div>
+  </div>
+  <nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+  <div id="picker" role="dialog" aria-label="揀選派遣萌寵"><div class="pick-card">
+    <h2 id="pickTitle">派遣萌寵</h2><p id="pickSub"></p>
+    <div class="pick-grid" id="pickGrid"></div>
+    <button class="pick-close" id="pickClose" type="button">取消</button>
+  </div></div>
+  <div id="toast"></div>
+</div>
+<script>
+function toast(html, ms) {
+  var t = document.getElementById('toast');
+  t.innerHTML = html; t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 4200);
+}
+/* 萌寵派遣（Group A 2026-12-13）：真本機機制，存 hk-pet-dispatch。
+   派擁有嘅空閒寵去任務 → 真倒數（endsAt 時間戳，離開頁面都計）→ 完成領取
+   真獎勵（幣／水晶／迴避卡／突破材料入帳）；一鍵領取全部完成任務＋自動續派
+   同一隻寵＋領掛機收益。掛機收益：出戰寵每小時幣+10，上限累積 24 小時，
+   由首次入頁起計，唔追溯。新號無寵：空狀態去扭蛋，唔捏造任務進度。 */
+(function () {
+  var MISSIONS = [
+    { id: 'm1', name: '深水埗夜市尋寶', mins: 15, art: 'assets/crops/pet-blackcat.png',
+      rewards: [{ kind: 'dodge', n: 1, icon: 'assets/pack/shop_items/item-01-escape-card.png', label: '迴避卡×1' },
+                { kind: 'coins', n: 500, icon: 'assets/fullpack/icons/res-coin.png', label: '幣+500' }] },
+    { id: 'm2', name: '維港月夜巡邏', mins: 60, art: 'assets/crops/pet-moonwolf.png',
+      rewards: [{ kind: 'coins', n: 300, icon: 'assets/fullpack/icons/res-coin.png', label: '幣+300' },
+                { kind: 'shard', n: 5, icon: 'assets/crops/petcodex152-brk-mat-crystal.png', label: '紫晶碎×5' }] },
+    { id: 'm3', name: '太平山頂星願探險', mins: 240, scene: 'assets/scenes/scene-peak-night.webp',
+      rewards: [{ kind: 'crystals', n: 10, icon: 'assets/fullpack/icons/res-crystal.png', label: '水晶+10' },
+                { kind: 'essence', n: 5, icon: 'assets/crops/petcodex152-brk-mat-bottle.png', label: '月華精華×5' }] }
+  ];
+  var IDLE_PER_HOUR = 10, IDLE_CAP_HOURS = 24;
+  function load() { return HKPet.loadObj('hk-pet-dispatch', {}); }
+  function save(st) { HKPet.saveObj('hk-pet-dispatch', st); }
+  var st = load();
+  if (!st.missions) st.missions = {};
+  if (!st.idleLastClaim) { st.idleLastClaim = Date.now(); save(st); }
+  var owned = HKPet.ownedNames();
+  document.body.classList.toggle('has-pet', owned.length > 0);
+
+  function busyPets() {
+    var out = {};
+    MISSIONS.forEach(function (m) { var a = st.missions[m.id]; if (a && a.pet) out[a.pet] = m.id; });
+    return out;
+  }
+  function fmtRemain(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    var h = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60;
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (h > 0 ? pad(h) + ':' : '') + pad(mm) + ':' + pad(ss);
+  }
+  function durLabel(mins) { return mins >= 60 ? (mins / 60) + '小時' : mins + '分鐘'; }
+  function grant(m) {
+    var parts = [];
+    m.rewards.forEach(function (r) {
+      if (r.kind === 'coins') HKPet.addCoins(r.n);
+      else if (r.kind === 'crystals') HKPet.addCrystals(r.n);
+      else if (r.kind === 'dodge') HKPet.addDodge(r.n);
+      else HKPet.matAdd(r.kind, r.n);
+      parts.push(r.label);
+    });
+    return parts.join('、');
+  }
+  function idleAccrued() {
+    if (!HKPet.equipped()) return 0;
+    var hours = Math.min(IDLE_CAP_HOURS, (Date.now() - st.idleLastClaim) / 3600000);
+    return Math.floor(hours * IDLE_PER_HOUR);
+  }
+  function claimIdle() {
+    var n = idleAccrued();
+    if (n > 0) { HKPet.addCoins(n); st.idleLastClaim = Date.now(); save(st); }
+    return n;
+  }
+
+  function render() {
+    owned = HKPet.ownedNames();
+    document.body.classList.toggle('has-pet', owned.length > 0);
+    var busy = busyPets(), now = Date.now();
+    document.getElementById('missions').innerHTML = MISSIONS.map(function (m) {
+      var a = st.missions[m.id];
+      var done = a && now >= a.endsAt, running = a && !done;
+      var petSlug = a ? HKPet.BY_NAME[a.pet].slug : null;
+      var art = a
+        ? '<div class="mart night"><div class="cut"><img src="assets/crops/pet-' + petSlug + '.png" alt="' + a.pet + '"></div></div>'
+        : (m.scene ? '<div class="mart"><img class="art" src="' + m.scene + '" alt=""></div>'
+                   : '<div class="mart night"><div class="cut"><img src="' + m.art + '" alt=""></div></div>');
+      var status = done ? '<span class="st done">已完成</span>'
+        : running ? '<span class="st busy">' + a.pet + ' 掛機中</span>'
+        : '<span class="st time">' + durLabel(m.mins) + '</span>';
+      var prog = running
+        ? '<div class="prog"><i style="width:' + Math.min(100, (now - a.startedAt) / (a.endsAt - a.startedAt) * 100) + '%"></i><span>剩餘 ' + fmtRemain(a.endsAt - now) + '</span></div>'
+        : '';
+      var btn = done ? '<button class="mbtn gold" type="button" data-claim="' + m.id + '">領取獎勵</button>'
+        : running ? '<button class="mbtn dark" type="button" data-recall="' + m.id + '">召回</button>'
+        : '<button class="mbtn dark" type="button" data-deploy="' + m.id + '">+ 派遣萌寵</button>';
+      var rw = m.rewards.map(function (r) {
+        return '<span class="rw"><img src="' + r.icon + '" alt=""><i>' + r.label + '</i></span>';
+      }).join('');
+      return '<article class="mission">' + art + '<div class="mbody"><div class="mrow1"><h2>' + m.name + '</h2>' + status + '</div>' +
+        prog + '<div class="mrest"><div class="rewards">' + rw + '</div>' + btn + '</div></div></article>';
+    }).join('');
+
+    var idle = owned.filter(function (n) { return !busy[n]; });
+    var div = document.getElementById('idleDivider');
+    if (div) div.childNodes[1].textContent = '空閒萌寵（' + idle.length + '）';
+    var slots = idle.slice(0, 4).map(function (n) {
+      return '<a class="slot slot-pet" href="pet-detail.html?pet=' + encodeURIComponent(n) + '"><img src="assets/crops/pet-card-' + HKPet.BY_NAME[n].slug + '.jpg" alt="' + n + '"><span class="sn">' + n + '</span></a>';
+    });
+    while (slots.length < 4) slots.push('<div class="slot slot-empty">＋</div>');
+    document.getElementById('slots').innerHTML = slots.join('');
+    HKPet.paintTopbar();
+  }
+
+  /* 派遣揀寵 */
+  var pickMission = null;
+  function openPicker(m) {
+    var busy = busyPets();
+    var idle = HKPet.ownedNames().filter(function (n) { return !busy[n]; });
+    if (!idle.length) { toast('全部萌寵都派遣緊，召回或者等任務完成先。'); return; }
+    pickMission = m;
+    document.getElementById('pickTitle').textContent = m.name;
+    document.getElementById('pickSub').textContent = '揀一隻空閒萌寵派遣（' + durLabel(m.mins) + '，獎勵 ' +
+      m.rewards.map(function (r) { return r.label; }).join('、') + '）';
+    document.getElementById('pickGrid').innerHTML = idle.map(function (n) {
+      return '<button class="pick-pet" type="button" data-pet="' + n + '"><img src="assets/crops/pet-card-' + HKPet.BY_NAME[n].slug + '.jpg" alt="' + n + '"><span>' + n + '</span></button>';
+    }).join('');
+    document.getElementById('picker').classList.add('show');
+  }
+  function closePicker() { document.getElementById('picker').classList.remove('show'); pickMission = null; }
+  function assign(m, pet) {
+    var now = Date.now();
+    st.missions[m.id] = { pet: pet, startedAt: now, endsAt: now + m.mins * 60000 };
+    save(st); render();
+  }
+
+  document.getElementById('missions').addEventListener('click', function (e) {
+    var dep = e.target.closest('[data-deploy]'), cl = e.target.closest('[data-claim]'), rc = e.target.closest('[data-recall]');
+    if (dep) openPicker(MISSIONS.filter(function (m) { return m.id === dep.getAttribute('data-deploy'); })[0]);
+    else if (cl) {
+      var m = MISSIONS.filter(function (x) { return x.id === cl.getAttribute('data-claim'); })[0];
+      var a = st.missions[m.id];
+      if (!a || Date.now() < a.endsAt) return;
+      var got = grant(m);
+      delete st.missions[m.id]; save(st); render();
+      toast('「' + m.name + '」完成，' + a.pet + ' 帶返：' + got + '（已入帳）');
+    } else if (rc) {
+      var m2 = MISSIONS.filter(function (x) { return x.id === rc.getAttribute('data-recall'); })[0];
+      var a2 = st.missions[m2.id];
+      delete st.missions[m2.id]; save(st); render();
+      toast('已召回 ' + (a2 ? a2.pet : '') + '，今次任務無獎勵。');
+    }
+  });
+  document.getElementById('pickGrid').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pet]');
+    if (!b || !pickMission) return;
+    var pet = b.getAttribute('data-pet'), m = pickMission;
+    closePicker(); assign(m, pet);
+    toast('已派遣 ' + pet + ' 去「' + m.name + '」，' + durLabel(m.mins) + '後完成。');
+  });
+  document.getElementById('pickClose').addEventListener('click', closePicker);
+  document.getElementById('picker').addEventListener('click', function (e) { if (e.target === this) closePicker(); });
+
+  document.getElementById('claimAllBtn').addEventListener('click', function () {
+    var now = Date.now(), claimed = [], renewed = [];
+    MISSIONS.forEach(function (m) {
+      var a = st.missions[m.id];
+      if (a && now >= a.endsAt) {
+        claimed.push(m.name + '：' + grant(m));
+        st.missions[m.id] = { pet: a.pet, startedAt: now, endsAt: now + m.mins * 60000 };
+        renewed.push(a.pet + '→' + m.name);
+      }
+    });
+    var idleCoins = claimIdle();
+    save(st); render();
+    if (!claimed.length && !idleCoins) { toast('暫時未有完成任務可以領取。'); return; }
+    toast('已領取：' + claimed.join('；') + (idleCoins ? '；掛機收益 幣+' + idleCoins : '') +
+      (renewed.length ? '<br>已自動續派：' + renewed.join('、') : ''), 5500);
+  });
+  document.getElementById('idleIncomeBtn').addEventListener('click', function () {
+    var eq = HKPet.equipped();
+    if (!eq) { toast('暫未有出戰萌寵，抽到第一隻之後就有掛機收益。<br><a href="gacha.html">去扭蛋 &rarr;</a>'); return; }
+    var n = idleAccrued();
+    if (n <= 0) { toast(eq + ' 掛機中：每小時 幣+' + IDLE_PER_HOUR + '（上限 ' + IDLE_CAP_HOURS + ' 小時），暫時未夠 1 幣。'); return; }
+    claimIdle(); render();
+    toast('領取掛機收益：幣+' + n + '（' + eq + '，已入帳）');
+  });
+
+  render();
+  setInterval(render, 1000);
+})();
+</script>
+<script src="assets/avatar-apply.js"></script>
+<style id="font-audit-b-20261213">
+/* 字體統一 B組 2026-12-13：暗黑哥德金／網易狼人殺感。
+   全站同一家族 Noto Serif TC（唔再混 Sans/Georgia/Arial）；
+   金字標題／主按鈕 900、正文 700（Serif 字面只有 700/900，600 會配 700 面，唔做假粗）。 */
+html body,html body *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important}
+html body{font-weight:700;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-synthesis:none}
+html body button,html body input,html body textarea,html body select{font-weight:700;text-align:center}
+html body h1,html body h2,html body h3{font-weight:900}
+html body .goldbtn,html body .bigbtn,html body .lobbybtn,html body .gbtn{font-weight:900 !important}
+html body .tabs button,html body .tab{font-weight:900 !important}
+html body .topbar .who .nm{font-weight:900 !important}
+html body .bottomnav .navrow a{font-weight:700 !important}
+html body .bottomnav .navrow a.on{font-weight:900 !important}
+html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:700}
+html body p{line-height:1.55}
+</style>
+</body>
+</html>
