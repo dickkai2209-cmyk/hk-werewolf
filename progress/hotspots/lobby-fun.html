@@ -9,7 +9,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100vh*607/1080));width:min(100vw,calc(100dvh*607/1080));height:min(100vh,calc(100vw*1080/607));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 #phone{background:url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat}/* 頂欄框：Leung 設計 206/207（topbar206-frame.png，1206x300，同尺寸全頁一致） */
 .gamebar{position:absolute;top:0;left:0;right:0;height:68px;z-index:6;padding:0;background:none}
 .gamebar .topbarbg{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none}
@@ -211,12 +211,57 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 #phone .seat .no{font-size:10.5px}
 #phone .sheet{padding-left:16px;padding-right:16px}
 </style>
+<style>/* fix5-2026-12-13: 同lobby-6/12 fix1一致:中央面板下移縮窄+座位高過面板;迴避卡去黃框/數字入位;空位唔再實黑圓 */
+.panel{top:248px !important;width:154px !important;height:194px !important;overflow:hidden !important}
+.seat.empty{min-height:82px !important}
+.panel h2{font-size:13px !important}
+.panel .rows{padding:0 9px !important}
+.seat{z-index:5 !important}
+.seat.empty .emptyimg{display:none !important}
+.seat.empty::before{content:"+";position:absolute;left:50%;top:4px;transform:translateX(-50%);width:57px;height:57px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#f5d76e;border:2px solid rgba(212,175,55,.85);border-radius:50%;background:radial-gradient(circle at 50% 38%,rgba(88,62,140,.55),rgba(24,14,44,.72) 72%)}
+.dodge{box-shadow:none !important}
+.dodge .cnt{top:4px !important;right:4px !important;width:20px !important;line-height:17px;font-size:11px !important;text-align:center;background:none !important;border:0 !important}
+.panel h2{margin-top:12px !important}
+.panel .rows{margin-top:10px !important}
+.panel p{line-height:20px !important}
+.panel .sys{line-height:15px !important}
+.dodgeplaque .cnt{top:2px !important;right:5px !important;width:19px !important;line-height:16px;font-size:10.5px !important;text-align:center;background:none !important;border:0 !important}
+</style>
+<style>/* recheck-2026-12-13-1725 lobby sheet/toast/dodge */
+
+/* 彈窗改浮卡：唔貼底全幅遮下排座位頭像；內容收緊 */
+#phone .sheet{left:12px !important;right:12px !important;bottom:12px !important;max-height:58% !important;border:1.5px solid rgba(212,175,55,.75) !important;border-radius:16px !important;padding:14px 16px 16px !important;scrollbar-width:thin;scrollbar-color:#8a6d1f #1c1038}
+#phone .sheet::-webkit-scrollbar{width:5px}
+#phone .sheet::-webkit-scrollbar-track{background:#1c1038;border-radius:3px}
+#phone .sheet::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a8842a,#5e470f);border-radius:3px}
+#phone .sheet .dodgeinfo{margin:6px 0 !important}
+#phone .sheet .dodgeinfo img{width:52px !important;height:66px !important}
+#phone .sheet .rowbtns{margin-top:10px !important}
+/* 提示 toast 移去頂欄下中央空位，唔同中央面板/座位/彈窗重疊 */
+#phone #toast{top:112px !important;bottom:auto !important;max-width:72% !important;z-index:99 !important}
+/* 迴避卡同上面 cap 掣拉開，卡頂牌匾唔俾掣壓住 */
+#phone .bl{gap:9px !important}
+#phone .dodge{height:86px !important;margin-left:8px !important}
+/* 中央面板標題避開框頂裝飾線 */
+#phone .panel h2{margin-top:20px !important}
+#phone .panel .rows{margin-top:12px !important}
+
+</style>
+<style>/* recheck2 lobby sheet compact */
+
+#phone .sheet{padding:12px 16px 14px !important}
+#phone .sheet h2{font-size:15px !important;margin-bottom:2px !important}
+#phone .sheet .dodgeinfo img{width:44px !important;height:56px !important}
+#phone .sheet .goldbtn,#phone .sheet .ghostbtn{padding:8px 16px !important}
+
+</style>
+<link rel="stylesheet" href="assets/mobile-375-430.css">
 </head>
 <body>
 <div id="phone">
   <div class="gamebar">
     <img class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
-    <div class="room">房號 <span id="roomNo">2408</span> ·<br><span id="modeLabel">12人狼王守衛</span></div>
+    <div class="room">房號 <span id="roomNo">—</span> ·<br><span id="modeLabel">香港狼人殺</span></div>
     <div class="phase"><span id="occCount">等待開局 10/12</span></div>
     <div class="icons"><img class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" aria-label="設定"><img src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><button type="button" class="exit" id="leaveTopBtn" aria-label="離開"><img src="assets/crops/qaA-lobby-ic-exit.png" alt=""></button></div>
   </div>
@@ -271,9 +316,23 @@ var BOARD_COMP = {"6-rookie": "2狼｜預獵｜2民", "8-standard": "2狼｜預�
 var DEFAULT_BOARD = "8-standard";
 var params = new URLSearchParams(location.search);
 var view = params.get("view") === "player" ? "player" : "host";
-var room = params.get("room") || "2408";
-var boardId = params.get("board") || DEFAULT_BOARD;
-if (!BOARDS[boardId]) boardId = DEFAULT_BOARD;
+var _localRoom = null;
+try { _localRoom = JSON.parse(localStorage.getItem("hk-local-room") || "null"); } catch (e) {}
+var room = params.get("room") || (_localRoom && _localRoom.code) ||
+  String(Math.floor(1000 + Math.random() * 9000));
+var boardId = params.get("board") ||
+  ((_localRoom && BOARDS[_localRoom.board]) ? _localRoom.board : DEFAULT_BOARD);
+if (!BOARDS[boardId]) {
+  /* 板子唔屬於呢個大廳（例如 8/10 人板入咗 lobby-12）：按人數轉去啱嘅大廳，
+     保留全部房間參數，唔靜靜雞換成預設板顯示錯人數 */
+  var _lobby = boardId.indexOf("6-") === 0 ? "lobby-6.html"
+    : (boardId.indexOf("8-") === 0 || boardId.indexOf("10-") === 0) ? "lobby-fun.html" : "lobby-12.html";
+  if (_lobby !== location.pathname.split("/").pop()) {
+    location.replace(_lobby + location.search);
+    throw new Error("redirect lobby for board " + boardId);
+  }
+  boardId = DEFAULT_BOARD;
+}
 var boardName = BOARDS[boardId];
 var n = (boardId.indexOf("8-") === 0) ? 8 : 10;
 var speakMode = params.get("speak") === "free" ? "free" : "turn";
@@ -446,7 +505,7 @@ if (view === "host") {
   document.getElementById("blHost").style.display = "none";
   document.getElementById("blPlayer").style.display = "flex";
 }
-document.querySelectorAll(".dodgeCount").forEach(function (el) { el.textContent = dodgeCount(); });
+document.querySelectorAll(".dodgeCount").forEach(function (el) { var c = dodgeCount(); el.textContent = c; el.style.display = c > 0 ? "" : "none"; }); /* fix5: 0 唔顯示,同lobby-6/12一致 */
 function readyCount() { return view === "host" ? occupied : (occupied - (myReady ? 0 : 1)); }
 var isLocalRoom = params.get("local") === "1";
 try { var _lr = JSON.parse(localStorage.getItem("hk-local-room") || "null"); if (_lr && _lr.code === room) isLocalRoom = true; } catch (e) {}
@@ -496,6 +555,7 @@ document.getElementById("inviteBtn").addEventListener("click", function () {
 document.getElementById("copyPwBtn").addEventListener("click", function () { copyText(pw, "密碼已複製"); });
 
 document.getElementById("mainBtn").addEventListener("click", function () {
+  try { sessionStorage.removeItem("hk-game-v1"); sessionStorage.removeItem("hk-game-result"); } catch (e) {}
   var btn = this;
   if (view === "host") {
     if (btn.disabled) return;

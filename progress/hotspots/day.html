@@ -9,7 +9,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.10),rgba(8,4,16,.04) 45%,rgba(8,4,16,.18)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a5a8a 0%,#16324e 55%,#0a1420 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}/* 頂欄框：Leung 設計 206/207（topbar206-frame.png，1206x300，同尺寸全頁一致；flow 高度維持 68px） */
+#phone{position:relative;width:min(100vw,calc(100vh*607/1080));width:min(100vw,calc(100dvh*607/1080));height:min(100vh,calc(100vw*1080/607));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.10),rgba(8,4,16,.04) 45%,rgba(8,4,16,.18)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a5a8a 0%,#16324e 55%,#0a1420 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}/* 頂欄框：Leung 設計 206/207（topbar206-frame.png，1206x300，同尺寸全頁一致；flow 高度維持 68px） */
 .gamebar{position:relative;height:68px;flex:none;z-index:6}
 .gamebar .topbarbg{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none}
 .gamebar .room{position:absolute;left:30px;top:30px;font-size:11.5px;line-height:1.4;color:#f0e2c0;text-shadow:0 1px 3px #000;white-space:nowrap;z-index:7}
@@ -196,12 +196,13 @@ background-image:url(assets/crops/lobby139-panel.png) !important;background-size
 .panel .more{display:flex;align-items:center;justify-content:center;gap:5px}
 .panel .more:not(:empty)::before{content:"";width:7px;height:7px;flex:none;border-right:2px solid #d8c690;border-bottom:2px solid #d8c690;transform:rotate(45deg) translateY(-2px)}
 </style>
+<link rel="stylesheet" href="assets/mobile-375-430.css">
 </head>
 <body>
 <div id="phone">
   <div class="gamebar">
     <img class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
-    <div class="room">房號 <span id="roomNo">2408</span><br><span id="modeLabel">12人香港狼人殺</span></div>
+    <div class="room">房號 <span id="roomNo">—</span><br><span id="modeLabel">香港狼人殺</span></div>
     <div class="phase"><b id="phaseName">第1日 · 公佈死訊</b><span id="timer">01:58</span></div>
     <div class="icons"><img class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" aria-label="設定"><img src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a class="exit" href="index.html" aria-label="離開"><img src="assets/crops/audit2G-ic-exit.png" alt="離開"></a></div>
   </div>
@@ -228,6 +229,13 @@ var KEY = "hk-game-v1";
 function load() { try { var s = sessionStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 function save() { try { sessionStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {} }
 var g = load();
+var _params = new URLSearchParams(location.search);
+var _pBoard = _params.get("board") || "", _pRoom = _params.get("room") || "";
+if ((_pBoard && (!g || _pBoard !== g.board)) || (_pRoom && (!g || _pRoom !== String(g.room)))) {
+  /* 帶新房間參數入白天頁：唔顯示舊局，轉去夜晚按參數開新局（第1夜起） */
+  location.href = "night.html?" + _params.toString();
+  throw new Error("room params mismatch");
+}
 if (!g) { location.href = "index.html"; throw new Error("no game"); }
 G.ensureState(g);
 document.getElementById("roomNo").textContent = g.room;
@@ -304,8 +312,28 @@ idcard.addEventListener("pointerdown", peekOn);
 idcard.addEventListener("pointerup", peekOff);
 idcard.addEventListener("pointerleave", peekOff);
 idcard.addEventListener("pointercancel", peekOff);
-document.getElementById("skillBtn").addEventListener("click", function () {
-  toast(me.role === "騎士" && !g.knightUsed && meAlive() ? "騎士決鬥：喺發言階段投票前撳「決鬥」。每局一次。" : "你嘅身份係「" + me.role + "」。");
+/* 技能掣按身份：標籤跟角色白天技能，撳落講明可用狀態 */
+var skillBtn = document.getElementById("skillBtn");
+function refreshSkillBtn() {
+  var label = G.skillLabel(me.role, "day");
+  if (g.sheriffSeat === g.mySeat && meAlive()) label = "警徽";
+  skillBtn.textContent = label;
+  skillBtn.setAttribute("aria-label", me.role + "技能：" + label);
+}
+refreshSkillBtn();
+skillBtn.addEventListener("click", function () {
+  var msg;
+  if (!meAlive()) msg = "「" + me.role + "」已出局，觀戰中。";
+  else if (me.role === "騎士") msg = g.knightUsed ? "騎士決鬥已用過（每局一次）。" : "騎士決鬥：發言階段投票前，喺你發言嗰陣撳「⚔ 決鬥」。每局一次。";
+  else if (me.role === "白狼王") msg = g.whiteWolfUsed ? "白狼王自爆已用過。" : "白狼王自爆：發言階段喺你發言嗰陣撳「💥 自爆帶人」，帶走一人立即入夜。";
+  else if (me.role === "獵人" || me.role === "狼王") msg = me.role + "開槍：夜殺或放逐出局時可以開槍帶走一位存活玩家（毒殺唔可以）。";
+  else if (me.role === "白癡") msg = me.idiotFlipped ? "白癡已翻牌免死一次，失去投票權。" : "白癡翻牌：被放逐時翻牌免死一次，之後失去投票權。";
+  else if (me.role === "預言家") msg = "預言家查驗紀錄：" + (g.seerChecks.length ? g.seerChecks.map(function (c) { return "第" + c.day + "夜 " + c.seat + "號(" + c.result + ")"; }).join("、") : "暫無") + "。";
+  else if (me.role === "女巫") msg = "女巫藥水：解藥" + (g.witchSaveUsed ? "已用" : "未用") + "、毒藥" + (g.witchPoisonUsed ? "已用" : "未用") + "，夜晚使用。";
+  else if (me.role === "守衛") msg = "守衛守護：夜晚守護一位玩家（唔可以連續兩晚守同一人）。";
+  else msg = "「" + me.role + "」技能：" + G.skillLabel(me.role, "day") + "，按法官流程喺適當階段使用。";
+  if (g.sheriffSeat === g.mySeat && meAlive()) msg += "你係警長：警徽喺你手，放逐投票 1.5 票，發言由警左開始。";
+  toast(msg);
 });
 var stage = document.getElementById("stage");
 var speakingSeat = 0, selSeat = 0, raiseMap = null, myRaise = null;
@@ -313,15 +341,16 @@ function renderSeats(opts) {
   opts = opts || {};
   stage.querySelectorAll(".seat").forEach(function (el) { el.remove(); });
   var n = g.players.length;
+  stage.className = "stage seats-" + n;
   var cands = (g.election && g.election.candidates) || [];
   var withdrawn = opts.withdrawn || (g.election && g.election.withdrawn) || [];
   g.players.forEach(function (p, i) {
     // Ring geometry measured from designs 113/115/117 (1206x2144, x390/1206):
     // seat 1 top-right, seat 12 top-left, ellipse cx 50% rx 40.4%,
     // avatar-centre cy 339.5 (div-top cy 53.75%) ry 37.7% of stage.
-    /* 6人局：六角形上三下三（-150 起順時針等距60°）；其他人數維持原角度 */
-    var ang = ((n === 6 ? -150 + i * 60 : -75 + i * 360 / n)) * Math.PI / 180;
-    var x = 50 + 40.4 * Math.cos(ang), y = 53.75 + 37.7 * Math.sin(ang);
+    /* 動態座位圈：按人數排橢圓（game.js seatPos；6人六角形上三下三） */
+    var _pos = G.seatPos(n, p.seat, "day");
+    var x = _pos[0], y = _pos[1];
     /* fix23: 無警長場（6人新手／8人，sheriffOn=false 或未有選舉）唔出上警／警下／退水標籤 */
     var electionOn = !!(g.sheriffOn && g.election && cands.length);
     var isRaised = electionOn && !!(opts.raised && opts.raised[p.seat]);
@@ -523,7 +552,7 @@ function phaseSheriffVote(cands) {
     return;
   }
   if (cands.length === 1) {
-    G.sheriffElection(g, arrayToMap(cands, true), {}); skillFx({role:G.player(g,cands[0]).role,art:G.player(g,cands[0]).avatar,module:"sheriff",faction:"good",skill:"警長當選",banner:"【"+cands[0]+"號】當選警長",targetSeat:cands[0],visibility:"public",actorSeat:cands[0]});
+    G.sheriffElection(g, arrayToMap(cands, true), {}); refreshSkillBtn(); skillFx({role:G.player(g,cands[0]).role,art:G.player(g,cands[0]).avatar,module:"sheriff",faction:"good",skill:"警長當選",banner:"【"+cands[0]+"號】當選警長",targetSeat:cands[0],visibility:"public",actorSeat:cands[0]});
     setPanel("警長投票 · 警徽流", "<p>[MC系統] 只有 " + cands[0] + "號 上警，直接當選警長。</p>", [{ label: "繼續", onClick: function () { phaseDeath(); } }], "", ICON_STAR);
     renderSeats({});
     stepTimer = setTimeout(function () { if (g.dayPhase === "sheriff-vote") phaseDeath(); }, 2000);
@@ -571,7 +600,7 @@ function phaseSheriffVote(cands) {
       if (s === g.mySeat) { if (myVote) votes[s] = myVote; return; }
       votes[s] = G.botSheriffVote(g, s, cands, Math.random);
     });
-    var el = G.sheriffElection(g, arrayToMap(cands, true), votes);
+    var el = G.sheriffElection(g, arrayToMap(cands, true), votes); refreshSkillBtn();
     renderSeats({});
     if (el.winner) skillFx({role:G.player(g,el.winner).role,art:G.player(g,el.winner).avatar,module:"sheriff",faction:"good",skill:"警長當選",banner:"【"+el.winner+"號】當選警長",targetSeat:el.winner,visibility:"public",actorSeat:el.winner});
     var winTxt = el.winner ? el.winner + "號 " + G.player(g, el.winner).name + " 當選警長（" + (el.tally[el.winner] || 0) + "票）" : "平票，無人當選警長";
@@ -634,6 +663,12 @@ function phaseDeath() {
     deadTxt += "<p>「我係 " + deaths[0] + "號好人，昨晚倒牌無乜視角……」</p>";
     standeeTxt = deaths[0] + "號 · 遺言中"; pet = "assets/crops/pet-crow.png";
   }
+  if (g.sheriffPass && !g.sheriffPass.announced) {
+    deadTxt += g.sheriffPass.to
+      ? "<p>警長 " + g.sheriffPass.from + "號出局，警徽傳俾 " + g.sheriffPass.to + "號。</p>"
+      : "<p>警長 " + g.sheriffPass.from + "號出局，警徽落地，呢局無警長。</p>";
+    g.sheriffPass.announced = true; save(); refreshSkillBtn();
+  }
   var claimTxt = G.claimLines(g);
   if (claimTxt.length) deadTxt += "<p>" + claimTxt.join("；") + "。</p>";
   if (g.sheriffSeat && g.sheriffTarget) deadTxt += "<p>警長歸票：" + g.sheriffTarget + "號。</p>";
@@ -667,7 +702,7 @@ function phaseDeath() {
   deaths.forEach(function(s){ var dp=G.player(g,s); if (dp && dp.deathReason && dp.deathReason.indexOf("槍殺")!==-1) { var wk=g.players.find(function(p){return p.role==="狼王";}); skillFx({role:"狼王",module:"gun",skill:"開槍帶走",targetSeat:s,visibility:"public",actorSeat:wk?wk.seat:0}); } });
   dawnFx();
   if (window.HKJudge) HKJudge.say(deaths.length ? "death_announce" : "peace_night");
-  startTimer(8 + dawnFxCount * 2, function () { if (g.dayPhase === "death") phaseSpeak(); });
+  startTimer(8 + dawnFxCount * 2, function () { if (g.dayPhase !== "death") return; if (checkWin()) return; phaseSpeak(); });
 }
 
 // ---------- 發言（圖 09） ----------

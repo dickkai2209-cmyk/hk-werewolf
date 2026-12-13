@@ -135,11 +135,12 @@ background:linear-gradient(180deg,rgba(42,58,102,0) 0%,rgba(44,60,104,.97) 18%,r
 .panel .more{display:flex;align-items:center;justify-content:center;gap:5px}
 .panel .more:not(:empty)::before{content:"";width:7px;height:7px;flex:none;border-right:2px solid #d8c690;border-bottom:2px solid #d8c690;transform:rotate(45deg) translateY(-2px)}
 </style>
+<link rel="stylesheet" href="assets/mobile-375-430.css">
 </head>
 <body>
 <div id="phone">
 <div class="gamebar">
-<div class="room">房號 <span id="roomNo">2408</span><br><span id="modeLabel">12人香港狼人殺</span></div>
+<div class="room">房號 <span id="roomNo">—</span><br><span id="modeLabel">香港狼人殺</span></div>
 <div class="phase"><b id="phaseName">第1夜 · 狼人睜眼</b><span id="timer">00:20</span></div>
 <div class="icons"><a class="gear" href="settings.html" aria-label="設定"></a><a class="exit" href="index.html" aria-label="離開"></a></div>
 </div>
@@ -163,12 +164,49 @@ var params = new URLSearchParams(location.search);
 function load() { try { var s = sessionStorage.getItem(KEY); return s? JSON.parse(s): null;} catch (e) { return null;}}
 function save() { try { sessionStorage.setItem(KEY, JSON.stringify(g));} catch (e) {}}
 var g = load();
-if (!g) {
-var board = params.get("board") || "12-wolfking-guard";
-var role = params.get("role") || "";
-g = G.createGame(board, params.get("room") || "2408", role || null);
-g.phase = "night";
-save();
+/* 房間參數權威（2026-12-13 動態引擎）：帶 board/room/role/fresh 入嚟即係新局入口
+   （lobby→抽牌→夜晚），唔可以俾舊 session 蓋過——舊局房號/人數/夜數殘留就係
+   「寫死 1024／6人／第3夜」嘅成因。規則：
+   - fresh token 同舊局唔同 → 開新局（第1夜起，抽牌頁每次派新 token）
+   - board 或 room 同舊局唔同 → 開新局
+   - 參數同舊局一致（reload 同一 URL）→ 續局
+   - 無參數（白天→下一夜）→ 續局；無舊局又無參數 → 用登記咗嘅本機房，
+     再無就返首頁揀房，唔寫死任何房號/板子。 */
+var pBoard = params.get("board") || "", pRoom = params.get("room") || "",
+    pRole = params.get("role") || "", pFresh = params.get("fresh") || "",
+    pSheriff = params.get("sheriff") || "",
+    pCount = parseInt(params.get("playerCount") || "0", 10) || 0,
+    pNight = parseInt(params.get("night") || "0", 10) || 0;
+function newGame(board, room, role) {
+  var ng = G.createGame(board, room, role || null, { sheriff: pSheriff, fresh: pFresh });
+  ng.phase = "night";
+  return ng;
+}
+if (pBoard || pRoom || pFresh || pRole || pNight === 1) {
+  /* night=1／帶 role 入嚟即抽牌確認開新局：第1夜、全員存活、技能全可用，
+     舊局（第3夜／1-5號已出局）一律清走；只有 fresh token 相同先係 reload 續局。
+     playerCount 同板子人數唔符亦開新局，唔俾舊人數殘留。 */
+  var sameGame = g && !pFresh && pNight !== 1 && !pRole &&
+    (!pBoard || pBoard === g.board) && (!pRoom || pRoom === String(g.room)) &&
+    (!pCount || pCount === g.players.length);
+  var sameFresh = g && pFresh && pFresh === g.freshToken &&
+    (!pCount || pCount === g.players.length) &&
+    (!pRole || pRole === g.myRole);
+  if (!sameGame && !sameFresh) {
+    g = newGame(pBoard || (g && g.board) || "12-wolfking-guard", pRoom, pRole);
+    try { sessionStorage.removeItem("hk-game-result"); } catch (e) {}
+    save();
+  }
+} else if (!g) {
+  var _lr = null;
+  try { _lr = JSON.parse(localStorage.getItem("hk-local-room") || "null"); } catch (e) {}
+  if (_lr && _lr.board && G.DECKS[_lr.board]) {
+    g = newGame(_lr.board, _lr.code || "", "");
+    save();
+  } else {
+    location.href = "index.html";
+    throw new Error("no room params");
+  }
 }
 G.ensureState(g);
 document.getElementById("roomNo").textContent = g.room;
@@ -221,7 +259,25 @@ idcard.addEventListener("pointerdown", peekOn);
 idcard.addEventListener("pointerup", peekOff);
 idcard.addEventListener("pointerleave", peekOff);
 idcard.addEventListener("pointercancel", peekOff);
-document.getElementById("skillBtn").addEventListener("click", function () { toast("你嘅身份係「" + me.role + "」，夜晚技能按法官指示進行。");});
+/* 技能掣按身份：標籤跟角色夜技能，撳落講明而家狀態（輪到你／未輪到／藥水剩餘） */
+var skillBtn = document.getElementById("skillBtn");
+skillBtn.textContent = G.skillLabel(me.role, "night");
+skillBtn.setAttribute("aria-label", me.role + "技能：" + skillBtn.textContent);
+var STEP_ROLE = { wolf: "狼隊", seer: "預言家", witch: "女巫", guard: "守衛", cupid: "丘比特",
+  hybrid: "混子", mech: "機械狼", magician: "魔術師", gargoyle: "石像鬼", beauty: "狼美人",
+  psychic: "通靈師", dream: "攝夢人", crow: "烏鴉", blackmarket: "黑市商人" };
+skillBtn.addEventListener("click", function () {
+  var label = G.skillLabel(me.role, "night");
+  var extra = "";
+  if (me.role === "女巫") extra = "解藥" + (g.witchSaveUsed ? "已用" : "未用") + "、毒藥" + (g.witchPoisonUsed ? "已用" : "未用") + "。";
+  else if (me.role === "預言家" && g.seerChecks.length) extra = "已查驗 " + g.seerChecks.map(function (c) { return c.seat + "號(" + c.result + ")"; }).join("、") + "。";
+  else if (g.sheriffSeat === g.mySeat) extra = "你係警長，警徽喺你手（放逐投票 1.5 票）。";
+  var mine = currentStep && (STEP_ROLE[currentStep] === me.role ||
+    (currentStep === "wolf" && G.isWolf(me.role) && me.role !== "石像鬼"));
+  toast("「" + me.role + "」技能：" + label + "。" + extra +
+    (!me.alive ? "你已出局，觀戰中。" : mine ? "而家輪到你，撳座位再撳確認掣。" :
+     G.hasNightAction(me.role) ? "未輪到你，等法官叫你睜眼。" : "夜晚無主動行動，等天亮發言投票。"));
+});
 document.getElementById("passBtn").addEventListener("click", function () { toast("夜晚唔可以過咪，請完成夜晚行動。");});
 
 // 圓形座位（設計圖 110/111 量度：橢圓 cx 50% cy 57% rx 39.4% ry 33.8%，半格偏移）
@@ -231,11 +287,11 @@ var seatLabel = { seat: 0, text: "", red: false };
 function renderSeats(selSeat, checkedSeat) {
 stage.querySelectorAll(".seat").forEach(function (el) { el.remove();});
 var n = g.players.length;
+stage.className = "stage seats-" + n;
 var POS213 = {12:[39.1,25.05],1:[59.9,25.05],11:[20.3,32.1],2:[79.8,32.1],10:[10.5,43.15],3:[89.6,43.15],9:[10.5,56.5],4:[89.6,56.5],8:[20.9,68.2],5:[79.2,68.2],7:[39.6,73.15],6:[60.4,73.15]};
 g.players.forEach(function (p, i) {
-/* 6人局：六角形上三下三（-150 起順時針等距60°）；12人 POS213 同其他人數不變 */
-var ang = ((n === 6 ? -150 + i * 60 : -90 + (i + 0.5) * 360 / n)) * Math.PI / 180;
-var pos = (n === 12 && POS213[p.seat]) ? POS213[p.seat] : [50 + 39.5 * Math.cos(ang), 49.1 + 24.1 * Math.sin(ang)];
+/* 動態座位圈：12人跟設計圖 POS213；6/8/10 人按人數排橢圓（game.js seatPos） */
+var pos = (n === 12 && POS213[p.seat]) ? POS213[p.seat] : G.seatPos(n, p.seat, "night");
 var x = pos[0], y = pos[1];
 var d = document.createElement("div");
 d.className = "seat" + (seatLabel.seat === p.seat ? " hastlabel" : "") + ((n===12 && [1,6,9,12].indexOf(p.seat)!==-1) ? " goldring" : "") + (p.isMe? " me": "") + (!p.alive? " dead": "") + (selSeat === p.seat? (currentStep === "wolf" ? " sel" : " selgold"): "") + (checkedSeat === p.seat? " checked": "") + ((currentStep === "wolf" && G.isWolf(me.role) && p.faction === "wolf")? " wolfmate": "");
@@ -537,14 +593,12 @@ if (G.isWolf(me.role) && me.role !== "石像鬼") ch.wolfVictim = myChoices.wolf
 ch.deferPlayerShot = true; /* 玩家獵人/狼王夜死：白天揀開槍目標，唔自動開槍 */
 var res = G.nightResolve(g, ch);
 g.phase = "day";
-g.dayPhase = (g.day === 1 && g.sheriffOn &&!g.election)? "sheriff-raise": "death";
+/* 夜後必入白天公佈死訊，唔喺夜晚尾直接屠邊跳結算；已分勝負就跳過警長選舉，
+   白天公佈完先 checkWin 入結算（day.html phaseDeath）。 */
+var w = G.winCheck(g);
+g.dayPhase = (!w && g.day === 1 && g.sheriffOn &&!g.election)? "sheriff-raise": "death";
 g.speakIdx = 0; g.speakLines = []; g.speakOrder = [];
 save();
-var w = G.winCheck(g);
-if (w) { g.winner = w; var res2 = G.buildResult(g);
-try { sessionStorage.setItem("hk-game-result", JSON.stringify(res2)); } catch (e) {}
-if (window.HKResultHistory) HKResultHistory.record(res2);
-save(); location.href = "settlement.html"; return;}
 setPhase("天亮了");
 setPanel("天亮了", "<p>[MC系統] 天亮了，昨晚 " + (res.deaths.length? res.deaths.map(function (s) { return s + "號";}).join("、") + " 倒牌": "平安夜，無人倒牌") + "。</p><p>去白天公佈死訊。</p>", [
 { label: "進入白天", onClick: function () { location.href = "day.html";}}

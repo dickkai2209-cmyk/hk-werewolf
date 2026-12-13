@@ -13,7 +13,7 @@
    Bot 平衡：suspicionScore/trustScore、預言家跳身信任鎖定、警長歸票、
              女巫首夜90%救/毒最高懷疑、守衛首夜空守後守跳神唔連守、
              好人80%跟歸票/最高懷疑、狼刀優先跳神+15%變招、1狼悍跳預言家。
-   勝負：屠邊（狼贏：好人存活 ≤ 狼存活；好人贏：狼全部出局）；
+   勝負：屠邊（狼贏：神職全滅或平民全滅，唔係好人≤狼嘅屠城；好人贏：狼全部出局）；
          人狼戀情侶轉第三方（屠光非情侶贏）；混子跟榜樣陣營。
    其他板子角色（獵魔人/王子/神父/舞者/熊/獅子/熊貓/桃樂斯/項少龍/超級黑商/
    幻影侍衞/血月使徒/夢魘/狼妃/白女巫/壞女巫/大機/小機/覺醒機械狼/詭術師/
@@ -116,10 +116,57 @@
     "12-nightmare-knight": "惡靈騎士", "12-white-wolf-king": "白狼王", "12-crow": "烏鴉",
     "12-black-market": "黑市商人", "12-magician": "魔術師"
   };
-  function sheriffEnabled(boardId) {
-    if (!boardId) return false;
-    if (boardId.indexOf("8-") === 0 || boardId.indexOf("6-") === 0) return false;
-    return true;
+  function playerCount(boardId) {
+    var d = DECKS[boardId];
+    if (d) return d.length;
+    var m = /^(\d+)-/.exec(boardId || "");
+    return m ? parseInt(m[1], 10) : 0;
+  }
+  /* 警長規則：房間參數 sheriff=none/off 明確關、on/optional 明確開；
+     無參數跟人數——6/8 人不設警長，10/12 人開警長流程。 */
+  function sheriffEnabled(boardId, sheriffRule) {
+    if (sheriffRule === "none" || sheriffRule === "off") return false;
+    if (sheriffRule === "on" || sheriffRule === "optional") return true;
+    return playerCount(boardId) >= 10;
+  }
+  /* 動態座位圈：按人數 n 排橢圓（seat 由 1 起，回傳 [x%, y%]）。
+     kind="night" 用夜晚舞台橢圓、"day" 用白天舞台橢圓；6 人六角形上三下三。
+     12 人夜晚設計圖 POS213 位置由 night.html 覆寫，唔經呢度。 */
+  function seatPos(n, seat, kind) {
+    var i = seat - 1, ang, cx, cy, rx, ry;
+    if (kind === "day") { cx = 50; cy = 53.75; rx = 40.4; ry = 37.7;
+      ang = (n === 6 ? -150 + i * 60 : -75 + i * 360 / n) * Math.PI / 180;
+    } else { cx = 50; cy = 49.1; rx = 39.5; ry = 24.1;
+      ang = (n === 6 ? -150 + i * 60 : -90 + (i + 0.5) * 360 / n) * Math.PI / 180;
+    }
+    return [cx + rx * Math.cos(ang), cy + ry * Math.sin(ang)];
+  }
+  /* 角色技能掣標籤（按身份）：夜晚行動 / 白天觸發分開 */
+  var SKILL_LABELS = {
+    "狼人": ["落刀", "狼隊"], "狼王": ["落刀", "開槍"], "白狼王": ["落刀", "自爆"],
+    "石像鬼": ["查驗", "狼隊"], "狼美人": ["魅惑", "狼隊"], "機械狼": ["學習", "狼隊"],
+    "惡靈騎士": ["反傷", "狼隊"], "夢魘": ["詛咒", "狼隊"], "狼妃": ["封印", "狼隊"],
+    "血月使徒": ["詛咒", "狼隊"], "白女巫": ["冰封", "狼隊"], "壞女巫": ["冰封", "狼隊"],
+    "大機": ["學習", "狼隊"], "小機": ["學習", "狼隊"], "覺醒機械狼": ["學習", "狼隊"],
+    "詭術師": ["交換", "狼隊"], "秦始皇": ["扭曲", "狼隊"], "夜魘": ["詛咒", "狼隊"],
+    "吸血鬼": ["咬噬", "狼隊"], "假面": ["詛咒", "狼隊"], "狼父": ["突襲", "狼隊"],
+    "狼女": ["突襲", "狼隊"],
+    "預言家": ["查驗", "報查驗"], "通靈師": ["查驗", "報查驗"], "女巫": ["救／毒", "藥水"],
+    "守衛": ["守護", "守護"], "獵人": ["開槍", "開槍"], "騎士": ["決鬥", "決鬥"],
+    "白癡": ["翻牌", "翻牌"], "魔術師": ["交換", "交換"], "攝夢人": ["夢遊", "夢遊"],
+    "守墓人": ["守墓", "守墓"], "烏鴉": ["誹謗", "誹謗"], "黑市商人": ["贈道具", "交易"],
+    "丘比特": ["連情侶", "情侶"], "混子": ["認榜樣", "榜樣"], "獵魔人": ["獵魔", "獵魔"],
+    "王子": ["祝福", "祝福"], "神父": ["祝福", "祝福"], "舞者": ["舞步", "舞步"],
+    "熊": ["咆哮", "咆哮"], "獅子": ["咆哮", "咆哮"], "熊貓": ["咆哮", "咆哮"],
+    "桃樂斯": ["揭示", "揭示"], "項少龍": ["穿梭", "穿梭"], "超級黑商": ["交易", "交易"],
+    "幻影侍衞": ["守護", "守護"], "聖僧": ["祝福", "祝福"], "聖徒": ["祝福", "祝福"],
+    "鬼魅新娘": ["婚約", "婚約"], "影子": ["襲擊", "襲擊"], "復仇者": ["影襲", "影襲"],
+    "殭屍": ["咬噬", "咬噬"], "白牌": ["揭示", "揭示"], "平民": ["無技能", "表水"]
+  };
+  function skillLabel(role, phase) {
+    var l = SKILL_LABELS[role];
+    if (!l) return "技能";
+    return phase === "day" ? l[1] : l[0];
   }
   var BOT_NAMES = ["小琳", "阿軒", "Kiki", "大雄", "Shadow", "小夜", "夜神K", "小希", "阿明", "悠悠", "阿誠", "阿海", "小風", "菜菜", "月影", "阿飛"];
   var BOT_AVATARS = ["assets/crops/avatar10-01.webp", "assets/crops/avatar10-02.webp", "assets/crops/avatar10-03.webp", "assets/crops/avatar10-04.webp", "assets/crops/avatar10-05.webp", "assets/crops/avatar10-06.webp", "assets/crops/avatar10-07.webp", "assets/crops/avatar10-08.webp", "assets/crops/avatar10-09.webp", "assets/crops/avatar10-10.webp"];
@@ -163,7 +210,8 @@
   function createGame(boardId, room, myRole, opts) {
     opts = opts || {};
     var rnd = opts.rnd || Math.random;
-    var deck = (opts.deck || DECKS[boardId] || DECKS["12-wolfking-guard"]).slice();
+    if (!opts.deck && !DECKS[boardId]) boardId = "12-wolfking-guard";
+    var deck = (opts.deck || DECKS[boardId]).slice();
     var n = deck.length;
     var mySeat = opts.mySeat || 4;
     if (mySeat > n) mySeat = n;
@@ -187,8 +235,9 @@
         role: roles[seat], faction: factionOf(roles[seat]), alive: true, isMe: me,
         deathReason: "", idiotFlipped: false, likes: 0, score: 0 });
     }
-    var g = { v: 2, room: room || "2408", board: boardId, boardName: BOARD_NAMES[boardId] || boardId,
-      sheriffOn: sheriffEnabled(boardId), day: 1, phase: "night",
+    var g = { v: 2, room: room || "", board: boardId, boardName: BOARD_NAMES[boardId] || boardId,
+      playerCount: n, sheriffRule: opts.sheriff || "", sheriffOn: sheriffEnabled(boardId, opts.sheriff),
+      freshToken: opts.fresh || "", day: 1, phase: "night",
       players: players, mySeat: mySeat, myRole: roles[mySeat],
       sheriffSeat: 0, election: null, knightUsed: false,
       witchSaveUsed: false, witchPoisonUsed: false,
@@ -270,7 +319,15 @@
       if (loversAlive > 0 && othersAlive === 0) return "third";
     }
     if (wolfCount(g) === 0) return "good";
-    if (goodCount(g) <= wolfCount(g)) return "wolf";
+    /* 屠邊：神邊或民邊全滅先狼贏。首夜刀一個好人（6人局好人4→3、狼2）
+       唔可以即跳結算；第三方唔計入神/民邊，混子未認親前計民邊。 */
+    var godsAlive = 0, villsAlive = 0, godsTotal = 0, villsTotal = 0;
+    g.players.forEach(function (p) {
+      if (effectiveFaction(g, p) !== "good") return;
+      if (isGod(p.role)) { godsTotal++; if (p.alive) godsAlive++; }
+      else if (!isThird(p.role)) { villsTotal++; if (p.alive) villsAlive++; }
+    });
+    if ((godsTotal && godsAlive === 0) || (villsTotal && villsAlive === 0)) return "wolf";
     return "";
   }
   function addSuspicion(g, seat, delta) {
@@ -966,18 +1023,24 @@
     return g.election;
   }
   function passSheriff(g) {
-    var deadSheriff = g.sheriffSeat ? player(g, g.sheriffSeat) : null;
+    var from = g.sheriffSeat || 0;
+    var deadSheriff = from ? player(g, from) : null;
+    var to = 0;
     if (deadSheriff && deadSheriff.role === "預言家") {
       var golds = g.seerChecks.filter(function (c) {
         return c.result === "金水" && player(g, c.seat).alive; });
-      if (golds.length) { g.sheriffSeat = golds[golds.length - 1].seat; return g.sheriffSeat; }
+      if (golds.length) to = golds[golds.length - 1].seat;
     }
-    if (!g.election) { g.sheriffSeat = 0; return 0; }
-    for (var i = 0; i < g.election.ranked.length; i++) {
-      var s = g.election.ranked[i];
-      if (s !== g.sheriffSeat && player(g, s).alive) { g.sheriffSeat = s; return s; }
+    if (!to && g.election) {
+      for (var i = 0; i < g.election.ranked.length; i++) {
+        var s = g.election.ranked[i];
+        if (s !== from && player(g, s).alive) { to = s; break; }
+      }
     }
-    g.sheriffSeat = 0; return 0;
+    g.sheriffSeat = to;
+    /* 警徽傳遞紀錄：白天公佈死訊時宣佈（to=0 即警徽落地，無警長） */
+    if (from) g.sheriffPass = { from: from, to: to, day: g.day, announced: false };
+    return to;
   }
   function onSheriffDeath(g) {
     // resolveDeath 已自動傳徽；呢度只係相容舊呼叫（警長已死先傳）
@@ -1257,7 +1320,7 @@
   // ---- 全 bot 模擬（Node 測試用；阿傑都當 bot 玩）----
   function simulateGame(boardId, seed) {
     var rnd = mulberry32(seed || 1);
-    var g = createGame(boardId, "2408", null, { rnd: rnd });
+    var g = createGame(boardId, "", null, { rnd: rnd });
     var guard = 0;
     while (guard++ < 40) {
       var ch = botNightChoices(g, rnd);
@@ -1306,7 +1369,9 @@
     BOT_AVATARS: BOT_AVATARS, NIGHT_ROLES: NIGHT_ROLES, NIGHT_ORDER: NIGHT_ORDER, ROLE_IDS: ROLE_IDS,
     TUNING: TUNING, SPEAK_LINES: SPEAK_LINES, MY_SPEAK_LINES: MY_SPEAK_LINES,
     isWolf: isWolf, isThird: isThird, isGod: isGod, factionOf: factionOf, hasNightAction: hasNightAction,
-    sheriffEnabled: sheriffEnabled, roleArt: roleArt, createGame: createGame, ensureState: ensureState,
+    sheriffEnabled: sheriffEnabled, playerCount: playerCount, seatPos: seatPos,
+    skillLabel: skillLabel, SKILL_LABELS: SKILL_LABELS,
+    roleArt: roleArt, createGame: createGame, ensureState: ensureState,
     alivePlayers: alivePlayers, aliveSeats: aliveSeats, player: player, byRole: byRole,
     effectiveFaction: effectiveFaction, wolfCount: wolfCount, goodCount: goodCount, winCheck: winCheck,
     kill: kill, resolveDeath: resolveDeath, applyPendingShot: applyPendingShot, afterDeath: afterDeath,

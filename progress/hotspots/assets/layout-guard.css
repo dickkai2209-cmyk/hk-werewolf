@@ -378,3 +378,30 @@ html[data-hk-frame="6"] .avatar::before{background-image:url(crops/shop208-frame
 .bottomnav .navrow a.on,.bottomnav.navrow a.on{color:#ffe9a8 !important;background:linear-gradient(180deg,rgba(212,175,55,.22),rgba(212,175,55,.06)) !important}
 .bottomnav .navrow a.on img,.bottomnav.navrow a.on img{opacity:1 !important}
 .bottomnav .navrow a.on::after,.bottomnav.navrow a.on::after{content:"";position:absolute;left:20%;right:20%;bottom:2px;height:2px;border-radius:1px;background:#f5d76e}
+
+/* ---------- 17. 左上頭像方形底修復（2026-12-13） ----------
+   方底來源：裝備頭像框 shop208-frame-1..6.png 焗咗深色長方形底
+   （260×165，唔係透明），§15 用 .avatar::before 方盒 background-size:cover
+   疊喺頭像後面，四角深色方底露出嚟。預設框 218 係透明，冇呢個問題。
+   修法（全站頂欄同一套，唔郁各頁 markup）：圓形裁切落喺頭像圖本身同
+   ::before 背景層——border-radius:50% 會將 pseudo 背景裁做圓形。
+   .avatar 容器保持 overflow:visible（§7/§14）：框圖外伸 133.8% 同 Lv
+   六角牌喺容器外，容器 overflow:hidden 會斬走完整金框同 Lv 牌，唔用。
+   218 框不透明像素最大半徑 0.979（半盒計），圓裁唔會斬到框飾；
+   裝備框方底四角裁走，只剩跟框形嘅圓形底。座位框 overlay
+   .hk-frameov 同一張圖同樣圓裁（純 CSS，唔掂遊戲邏輯）。 */
+.topbar .avatar{border-radius:50% !important;background:transparent !important}
+.avatar>img,.topbar .avatar img{border-radius:50% !important;overflow:hidden !important;clip-path:circle(50% at 50% 50%) !important}
+.avatar::before{border-radius:50% !important;overflow:hidden !important}
+.hk-frameov{border-radius:50% !important;overflow:hidden !important}
+
+/* ---------- 18. 複檢 2026-12-13 17:25 ---------- */
+/* 底欄：板子城堡圖本身金色，非當前一律去飽和壓暗，唔再固定金；
+   只當前頁 .on 亮金＋底線（motion.js 按現頁定 .on）。 */
+.bottomnav .navrow a:not(.on) img,.bottomnav.navrow a:not(.on) img{opacity:.5 !important;filter:saturate(.25) brightness(.72) !important}
+.bottomnav .navrow a.on img,.bottomnav.navrow a.on img{opacity:1 !important;filter:saturate(1.15) brightness(1.18) !important}
+/* 底欄裝飾分隔線收矮，中央菱形唔再壓住上面內容尾行字 */
+.bottomnav .navdiv,.bottomnav.navdiv{height:9px !important;object-fit:cover !important;object-position:center !important;pointer-events:none !important}
+/* 法官提示橫幅收窄收高，唔遮頂部座位頭像/號碼牌 */
+#hk-judge-line{top:8.4% !important;max-width:74% !important;padding:6px 12px !important;font-size:13px !important;line-height:1.45 !important}
+
