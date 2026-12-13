@@ -675,6 +675,7 @@ document.getElementById("sheetBody").addEventListener("click", function (e) {
     if (ownedList().indexOf(name) === -1) { location.href = "shop.html"; return; }
     try { localStorage.setItem("hk-equipped-frame", name); } catch (err) {}
     renderSeats(false);
+    if (window.HKApplyFrame) HKApplyFrame();
     openSheet(lookSheetHtml());
     showToast("已更換頭像框：" + name + "。");
   }

@@ -407,3 +407,37 @@ html[data-hk-frame="6"] .avatar::before{background-image:url(crops/shop208-frame
 /* 法官提示橫幅收窄收高，唔遮頂部座位頭像/號碼牌 */
 #hk-judge-line{top:8.4% !important;max-width:74% !important;padding:6px 12px !important;font-size:13px !important;line-height:1.45 !important}
 
+
+/* ---------- 19. 裝備框直接做頭像外框（2026-12-13 Leung） ----------
+   舊 §15/§17：shop208-frame-*.png 焗咗深色方底，只能墊喺頭像後面，
+   再加 §14 嘅 2px 黃圈保底 → 黃圈＋框雙層，框環大半俾頭像遮住。
+   新做法（手遊換框）：6 款框已抽成透明圖 avatar-frame-eq-1..6.webp
+   （380×380，中心孔徑 = 畫布 96/190，抽取腳本
+   screenshots/avatar-frame-eq-2026-12-13/extract-eq-frames.py）。
+   裝備後：框圖 174% 蓋喺頭像上面做外框（孔徑 = 頭像 88%，框內緣
+   壓住頭像邊、冇縫），黃圈 border/ring 圖一律熄走，唔再雙層。
+   未裝備維持預設 218 金框＋黃圈保底不變。
+   全站左上 .avatar 同自己座位 .seat.me（大廳／day／night／真人房／
+   教學／抽卡）同一套；avatar-apply.js 注入同一組規則俾冇載入
+   layout-guard 嘅頁（tutorial），數值必須同步。
+   線上 binary 未解壓前：avatar-apply.js 內嵌 FRAME_DATA data URI
+   注入同組規則覆蓋下面 crops/*.webp，框即時生效唔使等 binary 包。 */
+html[data-hk-frame] .avatar{border:none !important;outline:none !important;box-shadow:none !important}
+html[data-hk-frame] .avatar>img,html[data-hk-frame] .topbar .avatar img{border:none !important;outline:none !important;box-shadow:none !important}
+html[data-hk-frame] .avatar::before{width:174% !important;height:174% !important;z-index:5 !important;background-size:contain !important;background-position:center !important;background-repeat:no-repeat !important;border-radius:0 !important;overflow:visible !important}
+html[data-hk-frame="1"] .avatar::before{background-image:url(crops/avatar-frame-eq-1.webp) !important}
+html[data-hk-frame="2"] .avatar::before{background-image:url(crops/avatar-frame-eq-2.webp) !important}
+html[data-hk-frame="3"] .avatar::before{background-image:url(crops/avatar-frame-eq-3.webp) !important}
+html[data-hk-frame="4"] .avatar::before{background-image:url(crops/avatar-frame-eq-4.webp) !important}
+html[data-hk-frame="5"] .avatar::before{background-image:url(crops/avatar-frame-eq-5.webp) !important}
+html[data-hk-frame="6"] .avatar::before{background-image:url(crops/avatar-frame-eq-6.webp) !important}
+html[data-hk-frame] .seat.me .ring{display:none !important}
+html[data-hk-frame] .seat.me .av{border-color:transparent !important;outline:none !important;box-shadow:none !important}
+html[data-hk-frame] .seat.me.rr-speaking .av{box-shadow:0 0 0 2px #7be495,0 0 14px 4px rgba(123,228,149,.75) !important}
+.hk-frameov{position:absolute;object-fit:contain;z-index:3;pointer-events:none;border-radius:0 !important;overflow:visible !important}
+html[data-hk-frame] .seat.me.speaking .hk-frameov,html[data-hk-frame] .seat.me.raised .hk-frameov{filter:drop-shadow(0 0 6px rgba(245,215,110,.9))}
+html[data-hk-frame] .seat.me.sel .hk-frameov{filter:drop-shadow(0 0 6px rgba(255,90,90,.9))}
+html[data-hk-frame] .seat.me.dead .hk-frameov{filter:grayscale(.9);opacity:.55}
+html[data-hk-frame] .seat.me .no,html[data-hk-frame] .seat.me .badge,html[data-hk-frame] .seat.me .mebadge,html[data-hk-frame] .seat.me .handbadge,html[data-hk-frame] .seat.me .micbadge,html[data-hk-frame] .seat.me .sic{z-index:6 !important}
+html[data-hk-frame] .seat.me .ribwrap,html[data-hk-frame] .seat.me .ribimg,html[data-hk-frame] .seat.me .rib,html[data-hk-frame] .seat.me .tlabel,html[data-hk-frame] .seat.me .nm,html[data-hk-frame] .seat.me .t{position:relative;z-index:6}
+html[data-hk-frame] .topbar .pills{position:relative;z-index:6}

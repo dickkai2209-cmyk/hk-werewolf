@@ -307,7 +307,7 @@ var cat=categoryOf(name,btn);
 try{
 if(cat==='cardback')localStorage.setItem('hk-equipped-cardback',btn.getAttribute('data-cardback'));
 else if(cat==='person')localStorage.setItem('hk-equipped',name);
-else if(cat==='frame'){localStorage.setItem('hk-equipped-shop-frame',name);if(FRAME_PROFILE[name])localStorage.setItem('hk-equipped-frame',FRAME_PROFILE[name]);}
+else if(cat==='frame'){localStorage.setItem('hk-equipped-shop-frame',name);if(FRAME_PROFILE[name])localStorage.setItem('hk-equipped-frame',FRAME_PROFILE[name]);if(window.HKApplyFrame)HKApplyFrame();}
 else if(cat==='scene')localStorage.setItem('hk-equipped-scene',name);
 else if(cat==='effect')localStorage.setItem('hk-equipped-effect',name);
 }catch(e){}
