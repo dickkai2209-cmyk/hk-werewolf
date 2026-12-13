@@ -199,17 +199,17 @@ h1,h2,h3,h4{font-weight:900 !important}
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
 <div class="framewrap">
-<img class="frame-corner l" src="assets/crops/friends199-frame-tl.png" alt="" aria-hidden="true">
-<img class="frame-corner r" src="assets/crops/friends199-frame-tr.png" alt="" aria-hidden="true">
+<img loading="lazy" decoding="async" class="frame-corner l" src="assets/crops/friends199-frame-tl.png" alt="" aria-hidden="true">
+<img loading="lazy" decoding="async" class="frame-corner r" src="assets/crops/friends199-frame-tr.png" alt="" aria-hidden="true">
 <div class="frame-side l" aria-hidden="true"></div>
 <div class="frame-side r" aria-hidden="true"></div>
 <h1 class="std-title"><span>好友列表</span></h1>
 <div class="searchrow">
   <label class="searchbox"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#a99bc4" stroke-width="2.4"/><path d="M15.5 15.5 L21 21" stroke="#a99bc4" stroke-width="2.4" stroke-linecap="round"/></svg><input type="search" id="fq" placeholder="搜尋玩家暱稱或ID..." aria-label="搜尋好友"></label>
-  <button id="addBtn" aria-label="加好友"><img src="assets/crops/friends199-add.png" alt="加好友"></button>
+  <button id="addBtn" aria-label="加好友"><img loading="lazy" decoding="async" src="assets/crops/friends199-add.png" alt="加好友"></button>
 </div>
 <div class="addform" id="addForm">
   <input type="text" id="addName" placeholder="輸入玩家暱稱或 ID" aria-label="輸入玩家暱稱或 ID">
@@ -229,8 +229,8 @@ h1,h2,h3,h4{font-weight:900 !important}
 <main id="flist"></main>
 </div>
 <nav class="bottomnav">
-    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
-    <div class="navrow"><a href="index.html"><img src="assets/crops/nav-wolf.png" alt="">首頁</a><a href="roles.html"><img src="assets/crops/nav-cards.png" alt="">角色</a><a href="boards.html"><img src="assets/crops/nav-castle.png" alt="">板子</a><a href="friends.html" class="on"><img src="assets/crops/nav-people.png" alt="">好友</a><a href="profile.html"><img src="assets/crops/nav-shield.png" alt="">我的</a></div>
+    <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img loading="lazy" decoding="async" src="assets/crops/nav-wolf.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-cards.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-castle.png" alt="">板子</a><a href="friends.html" class="on"><img loading="lazy" decoding="async" src="assets/crops/nav-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-shield.png" alt="">我的</a></div>
   </nav>
 <div class="invback" id="invBack"><div class="invbox" role="dialog" aria-label="邀請好友入房">
 <h2 id="invTitle">邀請好友</h2>
@@ -270,11 +270,11 @@ function paintTabs(st){
 function friendRow(f){
   var btn = "";
   if (f.room && (f.status === "gaming" || f.status === "ready"))
-    btn = '<a class="fbtn" href="join-room.html?room=' + H.esc(f.room) + '" aria-label="跟 ' + H.esc(f.name) + ' 房"><img src="assets/crops/friends199-btn-join.png" alt="跟房"></a>';
+    btn = '<a class="fbtn" href="join-room.html?room=' + H.esc(f.room) + '" aria-label="跟 ' + H.esc(f.name) + ' 房"><img loading="lazy" decoding="async" src="assets/crops/friends199-btn-join.png" alt="跟房"></a>';
   else if (f.status !== "off")
-    btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '"><img src="assets/crops/friends199-btn-invite.png" alt="邀局"></button>';
+    btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '"><img loading="lazy" decoding="async" src="assets/crops/friends199-btn-invite.png" alt="邀局"></button>';
   var html = '<div class="frow-card"><div class="frow">' +
-    '<div class="fav"><img src="' + H.esc(f.av || "assets/crops/avatar10-01.webp") + '" alt="' + H.esc(f.name) + '"></div>' +
+    '<div class="fav"><img loading="lazy" decoding="async" src="' + H.esc(f.av || "assets/crops/avatar10-01.webp") + '" alt="' + H.esc(f.name) + '"></div>' +
     '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div>' +
     '<div class="fsub">LV.' + (f.lv || 1) + ' · ID ' + H.esc(f.id) + '</div>' +
     '<div class="dot ' + H.esc(f.status || "online") + '">● ' + H.esc(f.statusText || "在線中") + (f.demo ? '（本機演示）' : '') + '</div></div>' +
@@ -294,7 +294,7 @@ function render(){
   if (curT === "req") {
     var html = "";
     html += st.incoming.map(function(r){
-      return '<div class="frow-card reqcard"><div class="frow"><div class="fav"><img src="'+H.esc(r.av||"assets/crops/avatar10-01.webp")+'" alt=""></div>' +
+      return '<div class="frow-card reqcard"><div class="frow"><div class="fav"><img loading="lazy" decoding="async" src="'+H.esc(r.av||"assets/crops/avatar10-01.webp")+'" alt=""></div>' +
         '<div class="finfo"><div class="fname">' + H.esc(r.name) + '</div>' +
         '<div class="fsub">LV.' + (r.lv||1) + ' · ID ' + H.esc(r.id) + (r.demo ? ' · 本機演示申請' : '') + '</div></div>' +
         '<button class="reqbtn" data-accept="' + H.esc(r.id) + '">接受</button>' +
@@ -309,7 +309,7 @@ function render(){
     list.innerHTML = html || '<div class="empty">暫時未有好友申請。</div>';
   } else if (curT === "black") {
     list.innerHTML = st.blacklist.length ? st.blacklist.map(function(f){
-      return '<div class="frow-card"><div class="frow"><div class="fav"><img src="'+H.esc(f.av||"assets/crops/avatar10-01.webp")+'" alt=""></div>' +
+      return '<div class="frow-card"><div class="frow"><div class="fav"><img loading="lazy" decoding="async" src="'+H.esc(f.av||"assets/crops/avatar10-01.webp")+'" alt=""></div>' +
         '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div><div class="fsub">ID ' + H.esc(f.id) + ' · 已拉黑</div></div>' +
         '<button class="reqbtn" data-unblack="' + H.esc(f.id) + '">解除拉黑</button></div></div>';
     }).join("") : '<div class="empty">黑名單暫時係空。</div>';

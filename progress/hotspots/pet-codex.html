@@ -131,14 +131,14 @@ body .backchev img{width:26px}
 </head>
 <body>
 <div id="phone">
-  <img class="frame frame-l" src="assets/crops/petcodex152-frame-l.png" alt="" aria-hidden="true">
-  <img class="frame frame-r" src="assets/crops/petcodex152-frame-r.png" alt="" aria-hidden="true">
-  <img class="frame frame-t" src="assets/crops/petcodex152-frame-t.png" alt="" aria-hidden="true">
-  <img class="frame frame-b" src="assets/crops/petcodex152-frame-b.png" alt="" aria-hidden="true">
+  <img loading="lazy" decoding="async" class="frame frame-l" src="assets/crops/petcodex152-frame-l.png" alt="" aria-hidden="true">
+  <img loading="lazy" decoding="async" class="frame frame-r" src="assets/crops/petcodex152-frame-r.png" alt="" aria-hidden="true">
+  <img loading="lazy" decoding="async" class="frame frame-t" src="assets/crops/petcodex152-frame-t.png" alt="" aria-hidden="true">
+  <img loading="lazy" decoding="async" class="frame frame-b" src="assets/crops/petcodex152-frame-b.png" alt="" aria-hidden="true">
   <header>
-    <a class="backchev" href="pet-nest.html" aria-label="返回"><img src="assets/crops/petcodex152-chev.png" alt="返回"></a>
+    <a class="backchev" href="pet-nest.html" aria-label="返回"><img loading="lazy" decoding="async" src="assets/crops/petcodex152-chev.png" alt="返回"></a>
     <h1 class="std-title"><span>寵物圖鑑</span></h1>
-    <div class="collectbox" id="collectBox"><img src="assets/crops/petcodex152-counter.png" alt=""><span class="ct"><small>已收集</small><b id="collectNum">0/18</b></span></div>
+    <div class="collectbox" id="collectBox"><img loading="lazy" decoding="async" src="assets/crops/petcodex152-counter.png" alt=""><span class="ct"><small>已收集</small><b id="collectNum">0/18</b></span></div>
   </header>
   <nav class="tabs" id="tabs">
     <button data-r="ALL" class="on">全部</button>
@@ -189,7 +189,7 @@ function render() {
     const owned = ownedMap[p.name] > 0;
     const star = HKPet.stars(p.name);
     return "<div class=\"pet" + (owned ? "" : " locked") + "\" role=\"button\" tabindex=\"0\" aria-label=\"" + p.name + (owned ? "" : "（未收集）") + "\" data-name=\"" + p.name + "\" data-rarity=\"" + p.rarity + "\">" +
-      "<img src=\"" + p.card + "\" alt=\"" + p.name + "\">" +
+      "<img loading=\"lazy\" decoding=\"async\" src=\"" + p.card + "\" alt=\"" + p.name + "\">" +
       (owned ? "<button class=\"equipbtn" + (equippedName===p.name?" on":"") + "\" data-equip=\"" + p.name + "\">" + (equippedName===p.name?"出戰中 ✓":"設為出戰") + "</button>" + (star ? "<span class=\"petstars\">" + HKPet.starText(p.name) + "</span>" : "")
              : "<span class=\"lock\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#e8d9ae\" stroke-width=\"2.4\" stroke-linecap=\"round\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\" fill=\"rgba(232,217,174,.25)\"/><path d=\"M8 11V8a4 4 0 018 0v3\"/></svg>未收集</span>") +
       "</div>";

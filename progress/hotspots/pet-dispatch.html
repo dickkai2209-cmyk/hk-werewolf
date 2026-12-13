@@ -242,12 +242,12 @@ body .emptybox p{font-size:12.5px}
 </head>
 <body>
 <div id="phone">
-  <div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+  <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
   <div class="titlebar" style="position:relative;height:63px;justify-content:space-between">
     <a class="back" href="pet-nest.html"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>返回</a>
     <h1 class="std-title len6" style="position:absolute;left:50%;top:0;transform:translateX(-50%)"><span>萌寵派遣任務</span></h1>
-    <button class="idle-badge" id="idleIncomeBtn" type="button"><img src="assets/crops/ic-chest.png" alt=""><span>掛機<br>收益</span></button>
+    <button class="idle-badge" id="idleIncomeBtn" type="button"><img loading="lazy" decoding="async" src="assets/crops/ic-chest.png" alt=""><span>掛機<br>收益</span></button>
   </div>
   <div id="scroll">
     <div class="missions" id="missions"></div>
@@ -264,8 +264,8 @@ body .emptybox p{font-size:12.5px}
     </div>
   </div>
   <nav class="bottomnav">
-    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
-    <div class="navrow"><a href="index.html"><img src="assets/crops/nav-wolf.png" alt="">首頁</a><a href="roles.html"><img src="assets/crops/nav-cards.png" alt="">角色</a><a href="boards.html"><img src="assets/crops/nav-castle.png" alt="">板子</a><a href="friends.html"><img src="assets/crops/nav-people.png" alt="">好友</a><a href="profile.html"><img src="assets/crops/nav-shield.png" alt="">我的</a></div>
+    <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img loading="lazy" decoding="async" src="assets/crops/nav-wolf.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-cards.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-castle.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-shield.png" alt="">我的</a></div>
   </nav>
   <div id="picker" role="dialog" aria-label="揀選派遣萌寵"><div class="pick-card">
     <h2 id="pickTitle">派遣萌寵</h2><p id="pickSub"></p>
@@ -350,9 +350,9 @@ function toast(html, ms) {
       var done = a && now >= a.endsAt, running = a && !done;
       var petSlug = a ? HKPet.BY_NAME[a.pet].slug : null;
       var art = a
-        ? '<div class="mart night"><div class="cut"><img src="assets/crops/pet-' + petSlug + '.png" alt="' + a.pet + '"></div></div>'
-        : (m.scene ? '<div class="mart"><img class="art" src="' + m.scene + '" alt=""></div>'
-                   : '<div class="mart night"><div class="cut"><img src="' + m.art + '" alt=""></div></div>');
+        ? '<div class="mart night"><div class="cut"><img loading="lazy" decoding="async" src="assets/crops/pet-' + petSlug + '.png" alt="' + a.pet + '"></div></div>'
+        : (m.scene ? '<div class="mart"><img loading="lazy" decoding="async" class="art" src="' + m.scene + '" alt=""></div>'
+                   : '<div class="mart night"><div class="cut"><img loading="lazy" decoding="async" src="' + m.art + '" alt=""></div></div>');
       var status = done ? '<span class="st done">已完成</span>'
         : running ? '<span class="st busy">' + a.pet + ' 掛機中</span>'
         : '<span class="st time">' + durLabel(m.mins) + '</span>';
@@ -363,7 +363,7 @@ function toast(html, ms) {
         : running ? '<button class="mbtn dark" type="button" data-recall="' + m.id + '">召回</button>'
         : '<button class="mbtn dark" type="button" data-deploy="' + m.id + '">+ 派遣萌寵</button>';
       var rw = m.rewards.map(function (r) {
-        return '<span class="rw"><img src="' + r.icon + '" alt=""><i>' + r.label + '</i></span>';
+        return '<span class="rw"><img loading="lazy" decoding="async" src="' + r.icon + '" alt=""><i>' + r.label + '</i></span>';
       }).join('');
       return '<article class="mission">' + art + '<div class="mbody"><div class="mrow1"><h2>' + m.name + '</h2>' + status + '</div>' +
         prog + '<div class="mrest"><div class="rewards">' + rw + '</div>' + btn + '</div></div></article>';
@@ -373,7 +373,7 @@ function toast(html, ms) {
     var div = document.getElementById('idleDivider');
     if (div) div.childNodes[1].textContent = '空閒萌寵（' + idle.length + '）';
     var slots = idle.slice(0, 4).map(function (n) {
-      return '<a class="slot slot-pet" href="pet-detail.html?pet=' + encodeURIComponent(n) + '"><img src="assets/crops/pet-card-' + HKPet.BY_NAME[n].slug + '.jpg" alt="' + n + '"><span class="sn">' + n + '</span></a>';
+      return '<a class="slot slot-pet" href="pet-detail.html?pet=' + encodeURIComponent(n) + '"><img loading="lazy" decoding="async" src="assets/crops/pet-card-' + HKPet.BY_NAME[n].slug + '.jpg" alt="' + n + '"><span class="sn">' + n + '</span></a>';
     });
     while (slots.length < 4) slots.push('<div class="slot slot-empty">＋</div>');
     document.getElementById('slots').innerHTML = slots.join('');
@@ -391,7 +391,7 @@ function toast(html, ms) {
     document.getElementById('pickSub').textContent = '揀一隻空閒萌寵派遣（' + durLabel(m.mins) + '，獎勵 ' +
       m.rewards.map(function (r) { return r.label; }).join('、') + '）';
     document.getElementById('pickGrid').innerHTML = idle.map(function (n) {
-      return '<button class="pick-pet" type="button" data-pet="' + n + '"><img src="assets/crops/pet-card-' + HKPet.BY_NAME[n].slug + '.jpg" alt="' + n + '"><span>' + n + '</span></button>';
+      return '<button class="pick-pet" type="button" data-pet="' + n + '"><img loading="lazy" decoding="async" src="assets/crops/pet-card-' + HKPet.BY_NAME[n].slug + '.jpg" alt="' + n + '"><span>' + n + '</span></button>';
     }).join('');
     document.getElementById('picker').classList.add('show');
   }

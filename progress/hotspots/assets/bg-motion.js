@@ -17,10 +17,10 @@
     fx.className = "hk-bgfx" + (day ? " day" : "") + (pet ? " pet" : "");
     fx.setAttribute("aria-hidden", "true");
     var html = '<i class="glow"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="water"></i>';
-    if (!day) html += '<i class="shoot"></i><i class="shoot s2"></i>';
+    /* perf: 流星層移除 */
     fx.innerHTML = html;
     if (!day) {
-      for (var i = 0; i < 14; i++) /* perf audit C: 26→14 粒星，閃爍密度相若 */ {
+      for (var i = 0; i < 6; i++) /* perf audit C: 26→14 粒星，閃爍密度相若 */ {
         var s = document.createElement("i");
         s.className = "star";
         s.style.left = (Math.random() * 98).toFixed(1) + "%";

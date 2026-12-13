@@ -195,13 +195,13 @@ h1,h2,h3,h4{font-weight:900 !important}
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
 <div class="titlebar"><a class="backbtn" href="index.html" aria-label="返回">‹ 返回</a><h1 class="std-title"><span>公會</span></h1></div>
 <main>
   <div class="card headcard">
-    <img class="headring" src="assets/crops/guild197-head-ring.png" alt="" aria-hidden="true">
-    <img class="headcrest" id="headCrest" src="assets/crops/qaE-guild-crest-big.png" alt="公會會徽">
+    <img loading="lazy" decoding="async" class="headring" src="assets/crops/guild197-head-ring.png" alt="" aria-hidden="true">
+    <img loading="lazy" decoding="async" class="headcrest" id="headCrest" src="assets/crops/qaE-guild-crest-big.png" alt="公會會徽">
     <div class="headinfo"><div class="headname" id="headName">維港狼影會</div>
     <div class="headsub" id="headSub">LV.5 · 成員 28/40 · 活躍 4,820</div></div>
     <button class="goldbtn" id="checkin" type="button">簽到</button>
@@ -219,8 +219,8 @@ h1,h2,h3,h4{font-weight:900 !important}
   <a class="goldbtn" href="shop-dynamic.html">公會商店</a>
 </div>
 <nav class="bottomnav">
-    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
-    <div class="navrow"><a href="index.html" class="on"><img src="assets/crops/nav-wolf.png" alt="">首頁</a><a href="roles.html"><img src="assets/crops/nav-cards.png" alt="">角色</a><a href="boards.html"><img src="assets/crops/nav-castle.png" alt="">板子</a><a href="friends.html"><img src="assets/crops/nav-people.png" alt="">好友</a><a href="profile.html"><img src="assets/crops/nav-shield.png" alt="">我的</a></div>
+    <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html" class="on"><img loading="lazy" decoding="async" src="assets/crops/nav-wolf.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-cards.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-castle.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-shield.png" alt="">我的</a></div>
   </nav>
 <div class="toast" id="toast"></div>
 </div>
@@ -275,7 +275,7 @@ function render(){
               : '<button class="goldbtn" type="button" data-gtask="' + t.id + '"' + (can ? '' : ' disabled') + '>領取</button>') + '</div>';
     }).join("");
     el.innerHTML =
-      '<div class="card announce"><div class="ahead"><img src="assets/crops/guild197-ic-megaphone.png" alt="">' +
+      '<div class="card announce"><div class="ahead"><img loading="lazy" decoding="async" src="assets/crops/guild197-ic-megaphone.png" alt="">' +
       '<span class="atitle">公會公告</span><a class="findlink" href="guild-search.html">尋找其他公會 →</a></div>' +
       '<div class="atext">' + H.esc(mine.desc || mine.note || "") + '</div>' +
       '<div class="atext" style="margin-top:6px">你嘅貢獻：<b style="color:#ffe9a8">' + H.fmt(g.contribution) + '</b> · 累計捐獻 ' + H.fmt(g.donated) + ' 幣 · 身份：' + H.esc(g.role || "會員") + (mine.custom ? '' : '（本機演示公會）') + '</div></div>' +
@@ -288,10 +288,10 @@ function render(){
       (mine.custom ? '' :
       '<div class="divider"><span class="divtext">☾ 公會專屬房間（本機演示）☽</span></div>' +
       '<div class="card roomrow"><span class="roomname">房號 #6618 · 狼王守衛</span>' +
-      '<span class="roomcount"><img src="assets/crops/guild197-ic-people.png" alt="">9/12 人</span>' +
+      '<span class="roomcount"><img loading="lazy" decoding="async" src="assets/crops/guild197-ic-people.png" alt="">9/12 人</span>' +
       '<a class="goldbtn" href="join-room.html?room=6618">加入</a></div>' +
       '<div class="card roomrow"><span class="roomname">房號 #6625 · 石像鬼守墓人</span>' +
-      '<span class="roomcount"><img src="assets/crops/guild197-ic-people.png" alt="">6/12 人</span>' +
+      '<span class="roomcount"><img loading="lazy" decoding="async" src="assets/crops/guild197-ic-people.png" alt="">6/12 人</span>' +
       '<a class="goldbtn" href="join-room.html?room=6625">加入</a></div>') +
       '<div style="text-align:center;margin:14px 0 4px"><button class="ghostbtn" id="leaveBtn" type="button">' +
       (confirmLeave ? "確認退出公會？貢獻會清零" : "退出公會") + '</button></div>';

@@ -201,10 +201,10 @@ background-image:url(assets/crops/lobby139-panel.png) !important;background-size
 <body>
 <div id="phone">
   <div class="gamebar">
-    <img class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
+    <img loading="lazy" decoding="async" class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
     <div class="room">房號 <span id="roomNo">—</span><br><span id="modeLabel">香港狼人殺</span></div>
     <div class="phase"><b id="phaseName">第1日 · 公佈死訊</b><span id="timer">01:58</span></div>
-    <div class="icons"><img class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" aria-label="設定"><img src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a class="exit" href="index.html" aria-label="離開"><img src="assets/crops/audit2G-ic-exit.png" alt="離開"></a></div>
+    <div class="icons"><img loading="lazy" decoding="async" class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a class="exit" href="index.html" aria-label="離開"><img loading="lazy" decoding="async" src="assets/crops/audit2G-ic-exit.png" alt="離開"></a></div>
   </div>
   <div class="stage" id="stage">
     <div class="panel" id="panel"><h2><span class="pic" id="panelIcon"></span><span id="panelTitle">天亮了</span></h2><div id="panelBody"><p>載入緊白天流程……</p></div><div class="btnrow" id="panelBtns"></div><div class="more" id="panelMore"></div></div>
@@ -212,11 +212,11 @@ background-image:url(assets/crops/lobby139-panel.png) !important;background-size
   <div class="bottom">
     <div class="leftcol">
       <div class="midbtns" id="midbtns"><button type="button" id="passBtn">過咪</button><button type="button" id="skillBtn">技能</button></div>
-      <div class="idcard" id="idcard"><div class="art" id="idArt"><img id="idImg" src="assets/crops/ajie-avatar-256.webp" alt="我的身份"></div><div class="cap">我的身份 · 長按偷窺</div><div class="peekname" id="peekName"></div></div>
+      <div class="idcard" id="idcard"><div class="art" id="idArt"><img loading="lazy" decoding="async" id="idImg" src="assets/crops/ajie-avatar-256.webp" alt="我的身份"></div><div class="cap">我的身份 · 長按偷窺</div><div class="peekname" id="peekName"></div></div>
     </div>
     <div class="rightcol">
       <div class="voteplaques" id="votePlaques" hidden></div>
-      <div class="standee" id="standee"><img class="fig" id="standeeFig" src="assets/crops/ajie-fullbody-standee.webp" alt=""><img class="petimg" id="standeePet" src="assets/crops/pet-owl.png" alt="" hidden><div class="who" id="standeeWho">法官 · 主持中</div></div>
+      <div class="standee" id="standee"><img loading="lazy" decoding="async" class="fig" id="standeeFig" src="assets/crops/ajie-fullbody-standee.webp" alt=""><img loading="lazy" decoding="async" class="petimg" id="standeePet" src="assets/crops/pet-owl.png" alt="" hidden><div class="who" id="standeeWho">法官 · 主持中</div></div>
     </div>
   </div>
   <div id="toast"></div>
@@ -364,7 +364,7 @@ function renderSeats(opts) {
     if (!p.alive) {
       ribHtml = '<span class="ribwrap red">已出局</span>'; /* fix1: 紅牌補「已出局」字，唔再係空紅牌 */
     } else if (isSheriff) {
-      ribHtml = '<img class="ribimg badge" src="assets/crops/nav-shield.png" alt="警長">';
+      ribHtml = '<img loading="lazy" decoding="async" class="ribimg badge" src="assets/crops/nav-shield.png" alt="警長">';
     } else if (isRaised) {
       ribHtml = '<span class="ribwrap gold">上警</span>';
     } else if (opts.showDown && electionOn && withdrawn.indexOf(p.seat) !== -1) {
@@ -376,14 +376,14 @@ function renderSeats(opts) {
     }
     if (opts.sel === p.seat && opts.selLabel && !isSheriff) ribHtml = '<span class="ribwrap red">' + opts.selLabel + '</span>';
     var icons = "";
-    if (isRaised) icons += '<span class="sic hand"><img src="assets/crops/lobby139-host-hand.png" alt=""></span>';
-    if (speakingSeat === p.seat) icons += '<span class="sic mic' + (isRaised ? ' br' : '') + '"><img src="assets/crops/lobby139-ic-mic.png" alt=""></span>';
+    if (isRaised) icons += '<span class="sic hand"><img loading="lazy" decoding="async" src="assets/crops/lobby139-host-hand.png" alt=""></span>';
+    if (speakingSeat === p.seat) icons += '<span class="sic mic' + (isRaised ? ' br' : '') + '"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-mic.png" alt=""></span>';
     var focus = "";
-    if (opts.sel === p.seat) focus = '<img class="target" src="assets/crops/lobby139-ring-silver.png" alt="">';
-    else if (opts.selGold === p.seat) focus = '<img class="target" src="assets/crops/lobby139-ring-gold.png" alt="">';
+    if (opts.sel === p.seat) focus = '<img loading="lazy" decoding="async" class="target" src="assets/crops/lobby139-ring-silver.png" alt="">';
+    else if (opts.selGold === p.seat) focus = '<img loading="lazy" decoding="async" class="target" src="assets/crops/lobby139-ring-gold.png" alt="">';
     var ringSrc = (isRaised || speakingSeat === p.seat || isSheriff || p.isMe) ? "assets/crops/qaB-ring-gold.png" : "assets/crops/qaB-ring-silver.png";
     var avSrc = p.alive ? p.avatar : "assets/crops/bubble-blackcat.png";
-    d.innerHTML = focus + '<span class="no">' + p.seat + '</span><div class="av"><img src="' + avSrc + '" alt="' + p.name + '"></div><img class="ring" src="' + ringSrc + '" alt="">' + icons + ribHtml;
+    d.innerHTML = focus + '<span class="no">' + p.seat + '</span><div class="av"><img loading="lazy" decoding="async" src="' + avSrc + '" alt="' + p.name + '"></div><img loading="lazy" decoding="async" class="ring" src="' + ringSrc + '" alt="">' + icons + ribHtml;
     d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p.seat); });
     stage.appendChild(d);
   });
@@ -406,7 +406,7 @@ function clearStepTimer() { if (stepTimer) { clearTimeout(stepTimer); stepTimer 
 function setPhase(name) { document.getElementById("phaseName").textContent = "第" + g.day + "日 · " + name; }
 var ICON_STAR = '<svg viewBox="0 0 24 24" fill="#f5d76e"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>';
 var ICON_SPK = '<svg viewBox="0 0 24 24" fill="#f5d76e"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.7a4.8 4.8 0 010 6.6M19 6.2a8.4 8.4 0 010 11.6" stroke="#f5d76e" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
-var ICON_MIC = '<img src="assets/crops/lobby139-ic-mic.png" alt="">';
+var ICON_MIC = '<img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-mic.png" alt="">';
 function setPanel(title, html, btns, more, icon) {
   document.getElementById("panelTitle").textContent = title;
   document.getElementById("panelIcon").innerHTML = icon || "";

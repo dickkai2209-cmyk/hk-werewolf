@@ -148,10 +148,10 @@ background:linear-gradient(180deg,rgba(42,58,102,0) 0%,rgba(44,60,104,.97) 18%,r
 <div class="panel" id="panel"><h2 id="panelTitle"><span id="panelTitleText">天黑請閉眼</span></h2><div id="panelBody"><p>法官正在安排夜晚行動……</p></div><div class="more" id="panelMore"></div></div>
 </div>
 <div class="bottom">
-<div class="idcard" id="idcard"><img id="idImg" src="assets/crops/ajie-avatar-256.webp" alt="我的身份"><div class="peekname" id="peekName"></div></div>
+<div class="idcard" id="idcard"><img loading="lazy" decoding="async" id="idImg" src="assets/crops/ajie-avatar-256.webp" alt="我的身份"><div class="peekname" id="peekName"></div></div>
 <div class="midbtns"><button type="button" id="passBtn" aria-label="過咪">過咪</button><button type="button" id="skillBtn" aria-label="技能">技能</button></div>
 <div class="actionbtns" id="panelBtns"></div>
-<div class="standee"><div class="pet"><img id="petImg" src="assets/crops/pet-owl.png" alt="出戰萌寵"></div></div>
+<div class="standee"><div class="pet"><img loading="lazy" decoding="async" id="petImg" src="assets/crops/pet-owl.png" alt="出戰萌寵"></div></div>
 </div>
 <div id="toast"></div>
 </div>
@@ -304,14 +304,14 @@ var tlabel = (seatLabel.seat === p.seat)? "<span class=\"tlabel" + (seatLabel.re
 var isMate = (currentStep === "wolf" && G.isWolf(me.role) && p.faction === "wolf");
 var badgeKind = (isMate || selSeat === p.seat) ? "red" : ((p.isMe || checkedSeat === p.seat) ? "gold" : "silver");
 var ring = "";
-if (selSeat === p.seat && currentStep === "wolf") ring = "<img class=\"ringimg reticle\" src=\"assets/crops/night213-reticle.png\" alt=\"\">";
-else if (checkedSeat === p.seat) ring = "<img class=\"ringimg seer\" src=\"assets/crops/night174-ring-seer.png\" alt=\"\">";
-else if (isMate) ring = "<img class=\"ringimg wolf\" src=\"assets/crops/night213-ring-wolf.png\" alt=\"\">";
+if (selSeat === p.seat && currentStep === "wolf") ring = "<img loading=\"lazy\" decoding=\"async\" class=\"ringimg reticle\" src=\"assets/crops/night213-reticle.png\" alt=\"\">";
+else if (checkedSeat === p.seat) ring = "<img loading=\"lazy\" decoding=\"async\" class=\"ringimg seer\" src=\"assets/crops/night174-ring-seer.png\" alt=\"\">";
+else if (isMate) ring = "<img loading=\"lazy\" decoding=\"async\" class=\"ringimg wolf\" src=\"assets/crops/night213-ring-wolf.png\" alt=\"\">";
 var AVSHIFT = {};
 var avKey = (p.avatar.match(/avatar-\d+/) || [""])[0];
 var avSrc = p.avatar;
 var avStyle = AVSHIFT[avKey] ? " style=\"transform:scale(1.42) translate(" + AVSHIFT[avKey] + "%,9%)\"" : "";
-d.innerHTML = ring + "<div class=\"av\"><img src=\"" + avSrc + "\" alt=\"" + p.name + "\"" + avStyle + "></div>" +
+d.innerHTML = ring + "<div class=\"av\"><img loading=\"lazy\" decoding=\"async\" src=\"" + avSrc + "\" alt=\"" + p.name + "\"" + avStyle + "></div>" +
 "<span class=\"badge " + badgeKind + "\"><b>" + p.seat + "</b></span>" +
 (rib? "<span class=\"rib" + (p.seat === g.sheriffSeat? " sheriff": "") + "\">" + rib + "</span>": "") +
 tlabel +
@@ -560,8 +560,8 @@ autoStep("守衛守護", "守衛正在選擇守護目標……", 1800);
 function seerHistHtml(extra) {
 var list = g.seerChecks.slice();
 if (extra) list.push(extra);
-if (!list.length) return "<div class=\"hist\"><img class=\"divi\" src=\"assets/crops/night174-divider.png\" alt=\"\"><span class=\"hlabel\">歷史查驗：</span>暫無</div>";
-return "<div class=\"hist\"><img class=\"divi\" src=\"assets/crops/night174-divider.png\" alt=\"\"><span class=\"hlabel\">歷史查驗：</span><br>" + list.map(function (c) { return "第" + c.day + "夜 → " + c.seat + "號（" + c.result + "）";}).join("<br>") + "</div>";
+if (!list.length) return "<div class=\"hist\"><img loading=\"lazy\" decoding=\"async\" class=\"divi\" src=\"assets/crops/night174-divider.png\" alt=\"\"><span class=\"hlabel\">歷史查驗：</span>暫無</div>";
+return "<div class=\"hist\"><img loading=\"lazy\" decoding=\"async\" class=\"divi\" src=\"assets/crops/night174-divider.png\" alt=\"\"><span class=\"hlabel\">歷史查驗：</span><br>" + list.map(function (c) { return "第" + c.day + "夜 → " + c.seat + "號（" + c.result + "）";}).join("<br>") + "</div>";
 }
 function confirmSeer(seat) {
 myChoices.seerTarget = seat;

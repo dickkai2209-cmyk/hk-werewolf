@@ -166,7 +166,7 @@ main{scroll-snap-type:none !important}.hrow{scroll-snap-align:none !important}
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
 <div class="titlebar"><a class="backbtn" href="index.html" aria-label="返回">‹ 返回</a><h1 class="std-title"><span>排行榜</span></h1></div>
 <div class="tabs" id="rtabs">
@@ -176,10 +176,10 @@ main{scroll-snap-type:none !important}.hrow{scroll-snap-align:none !important}
   <button data-t="friend">好友榜</button>
 </div>
 <main id="rbody"></main>
-<div class="mebar"><img src="assets/crops/ranking196-own.png" alt="阿傑 (LV.1)"><span class="mn" id="meRank">未上榜</span><span class="ms" id="meScore">0 分</span></div>
+<div class="mebar"><img loading="lazy" decoding="async" src="assets/crops/ranking196-own.png" alt="阿傑 (LV.1)"><span class="mn" id="meRank">未上榜</span><span class="ms" id="meScore">0 分</span></div>
 <nav class="bottomnav">
-    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
-    <div class="navrow"><a href="index.html" class="on"><img src="assets/crops/nav-wolf.png" alt="">首頁</a><a href="roles.html"><img src="assets/crops/nav-cards.png" alt="">角色</a><a href="boards.html"><img src="assets/crops/nav-castle.png" alt="">板子</a><a href="friends.html"><img src="assets/crops/nav-people.png" alt="">好友</a><a href="profile.html"><img src="assets/crops/nav-shield.png" alt="">我的</a></div>
+    <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html" class="on"><img loading="lazy" decoding="async" src="assets/crops/nav-wolf.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-cards.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-castle.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-shield.png" alt="">我的</a></div>
   </nav>
 <div class="toast" id="toast"></div>
 </div>
@@ -206,7 +206,7 @@ function rowHTML(r, rank, scoreText){
   var av = r.me ? (window.HKAvatar ? HKAvatar.src() : "assets/crops/ajie-avatar-256.webp") : r.av;
   return '<div class="hrow"' + (r.me ? ' style="outline:1px solid #ffe9a3;outline-offset:-1px"' : '') + '>' +
     '<div class="rno">' + rank + '</div>' +
-    '<img class="rav" src="' + H.esc(av) + '" alt="' + H.esc(r.name) + '">' +
+    '<img loading="lazy" decoding="async" class="rav" src="' + H.esc(av) + '" alt="' + H.esc(r.name) + '">' +
     '<div class="rinfo"><div class="rname">' + H.esc(r.name) + (r.me && r.title ? '「' + H.esc(r.title) + '」' : '') + (r.me ? '（你）' : '') + '</div>' +
     (r.guild ? '<div class="rguild">' + H.esc(r.guild) + '</div>' : '') + '</div>' +
     '<div class="rscore">' + scoreText + '</div></div>';
@@ -231,9 +231,9 @@ function render(){
     if (list.some(function(r){ return r.me && r.score > 0; }) && !rows.some(function(r){ return r.me; }))
       rows = rows.concat([list.filter(function(r){ return r.me; })[0]]);
     el.innerHTML = note + '<div class="ladder"><div class="podium">' +
-      '<img class="pod2" src="assets/crops/ranking196-pod2.png" alt="第2名 小琳 2,810 分（本機演示）">' +
-      '<img class="pod1" src="assets/crops/ranking196-pod1.png" alt="第1名 夜神K 2,980 分（本機演示）">' +
-      '<img class="pod3" src="assets/crops/ranking196-pod3.png" alt="第3名 大雄 2,690 分（本機演示）">' +
+      '<img loading="lazy" decoding="async" class="pod2" src="assets/crops/ranking196-pod2.png" alt="第2名 小琳 2,810 分（本機演示）">' +
+      '<img loading="lazy" decoding="async" class="pod1" src="assets/crops/ranking196-pod1.png" alt="第1名 夜神K 2,980 分（本機演示）">' +
+      '<img loading="lazy" decoding="async" class="pod3" src="assets/crops/ranking196-pod3.png" alt="第3名 大雄 2,690 分（本機演示）">' +
       '</div><div class="rankrows">' + rows.map(function(r){
         return rowHTML(r, list.indexOf(r) + 1, H.fmt(r.score) + " 分");
       }).join("") + '</div></div>';
@@ -254,7 +254,7 @@ function render(){
       var isMine = mine && x.id === mine.id;
       return '<div class="hrow"' + (isMine ? ' style="outline:1px solid #ffe9a3;outline-offset:-1px"' : '') + '>' +
         '<div class="rno">' + (i+1) + '</div>' +
-        '<img class="rav" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
+        '<img loading="lazy" decoding="async" class="rav" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
         '<div class="rinfo"><div class="rname">' + H.esc(x.name) + (isMine ? '（你嘅公會）' : '') + '</div>' +
         '<div class="rguild">LV.' + x.lv + ' · 成員 ' + x.members + '/' + x.cap + '</div></div>' +
         '<div class="rscore">活躍 ' + H.fmt(x.activity) + '</div></div>';

@@ -239,10 +239,10 @@ h1,h2,h3,h4{font-weight:900 !important}
 <body>
 <div id="phone">
   <div class="gamebar">
-    <img class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
+    <img loading="lazy" decoding="async" class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
     <div class="room">房號 <span id="roomNo">—</span><br><span id="modeLabel">香港狼人殺</span><div class="who2">阿傑 · <b>Lv.1</b> · 信譽分 100</div></div>
     <div class="phase"><b>開局準備 · 抽取底牌</b><span id="timer">00:15</span></div>
-    <div class="icons"><img class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" aria-label="設定"><img src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a class="exit" href="index.html" aria-label="退出"><img src="assets/crops/audit2G-ic-exit.png" alt="退出"></a></div>
+    <div class="icons"><img loading="lazy" decoding="async" class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a class="exit" href="index.html" aria-label="退出"><img loading="lazy" decoding="async" src="assets/crops/audit2G-ic-exit.png" alt="退出"></a></div>
   </div>
 
   <div class="stage">
@@ -256,32 +256,32 @@ h1,h2,h3,h4{font-weight:900 !important}
   <div class="sys"><b>[MC系統]</b> <span id="sysDeck">底牌已洗勻</span>，<br>請點擊抽取你嘅專屬身份牌，切勿俾人偷睇。</div>
 
   <div class="bottom">
-    <div class="seat me"><div class="av"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"></div><div class="t"><b>4號 · 阿傑</b><br><span id="seatCount">已入座 — / —</span></div></div>
+    <div class="seat me"><div class="av"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"></div><div class="t"><b>4號 · 阿傑</b><br><span id="seatCount">已入座 — / —</span></div></div>
     <button class="ready" id="readyBtn" type="button" disabled>確認準備 · 進入黑夜</button>
   </div>
 <div class="reveal" id="reveal"><div class="rcard">
-    <div class="rwrap"><img class="rart" id="revealArt" src="" alt="底牌角色"></div>
+    <div class="rwrap"><img loading="lazy" decoding="async" class="rart" id="revealArt" src="" alt="底牌角色"></div>
     <p class="rsub" id="revealSub">你嘅底牌，切勿俾人偷睇。</p>
     <button class="rbtn" id="revealOk" type="button">我知道了</button>
   </div></div>
 <div id="cine" aria-label="抽取底牌動畫">
-    <img class="cine-bg" src="assets/crops/qaB-cine-bg.webp" alt="" aria-hidden="true">
+    <img loading="lazy" decoding="async" class="cine-bg" src="assets/crops/qaB-cine-bg.webp" alt="" aria-hidden="true">
     <div class="cine-shade" aria-hidden="true"></div>
     <div class="cine-stars" id="cineStars" aria-hidden="true"></div>
     <div class="cine-moon" aria-hidden="true"></div>
     <div class="cine-fan" id="cineFan" aria-hidden="true"></div>
-    <div class="cine-centre" aria-hidden="true"><img src="assets/crops/cardback-original.webp" alt=""></div>
+    <div class="cine-centre" aria-hidden="true"><img loading="lazy" decoding="async" src="assets/crops/cardback-original.webp" alt=""></div>
     <div class="cine-burst" aria-hidden="true"></div>
     <div class="cine-sparks" id="cineSparks" aria-hidden="true"></div>
     <div class="cine-reveal">
-      <img class="cart" id="cineArt" src="" alt="底牌角色">
+      <img loading="lazy" decoding="async" class="cart" id="cineArt" src="" alt="底牌角色">
     </div>
     <div class="cine-flash" aria-hidden="true"></div>
     <div class="cine-top">
-      <img class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
+      <img loading="lazy" decoding="async" class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
       <div class="cine-room" id="cineRoom">房號 —<br>香港狼人殺</div>
       <div class="cine-plaque" id="cinePlaque">等待開局 —/—</div>
-      <div class="cine-icons"><img class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" id="cineGear" aria-label="設定"><img src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a href="index.html" id="cineExit" aria-label="退出"><img src="assets/crops/audit2G-ic-exit.png" alt="退出"></a></div>
+      <div class="cine-icons"><img loading="lazy" decoding="async" class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" id="cineGear" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a href="index.html" id="cineExit" aria-label="退出"><img loading="lazy" decoding="async" src="assets/crops/audit2G-ic-exit.png" alt="退出"></a></div>
     </div>
     <div class="cine-skip">撳任何位置跳過</div>
     <button class="cine-go" id="cineGo" type="button">確認準備 · 進入黑夜</button>
@@ -409,8 +409,8 @@ deck.forEach(function (role, i) {
   card.style.transform = "rotate(" + angle * 0.55 + "deg)";
   const art = ROLE_ART[role] || [1, "狼人"];
   card.innerHTML = "<div class=\"inner\">" +
-    "<div class=\"face back\"><img src=\"" + CARD_BACK_SRC + "\" alt=\"卡背\"></div>" +
-    "<div class=\"face front\"><img src=\"" + roleArtUrl(role) + "\" alt=\"\" onerror=\"this.style.display='none'\"><b>" + role + "</b><span>你的底牌</span></div>" +
+    "<div class=\"face back\"><img loading=\"lazy\" decoding=\"async\" src=\"" + CARD_BACK_SRC + "\" alt=\"卡背\"></div>" +
+    "<div class=\"face front\"><img loading=\"lazy\" decoding=\"async\" src=\"" + roleArtUrl(role) + "\" alt=\"\" onerror=\"this.style.display='none'\"><b>" + role + "</b><span>你的底牌</span></div>" +
     "</div>";
   card.addEventListener("click", function () {
     if (drawn) return;
@@ -511,7 +511,7 @@ drawnRole = deck[0];
     fc.style.setProperty("--ha", ha.toFixed(1) + "deg");
     fc.style.setProperty("--d", (Math.abs(t) * 0.06).toFixed(2) + "s");
     fc.style.zIndex = String(n - Math.abs(i - (n - 1) / 2));
-    fc.innerHTML = "<img src=\"" + CARD_BACK_SRC + "\" alt=\"\">";
+    fc.innerHTML = "<img loading=\"lazy\" decoding=\"async\" src=\"" + CARD_BACK_SRC + "\" alt=\"\">";
     fan.appendChild(fc);
   }
   /* 星塵 */

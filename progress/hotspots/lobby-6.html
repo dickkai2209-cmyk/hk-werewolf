@@ -252,18 +252,18 @@ background:radial-gradient(circle at 50% 38%,rgba(88,62,140,.55),rgba(24,14,44,.
 <body>
 <div id="phone">
   <div class="gamebar">
-    <img class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
+    <img loading="lazy" decoding="async" class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
     <div class="room">房號 <span id="roomNo">—</span> ·<br><span id="modeLabel">香港狼人殺</span></div>
     <div class="phase"><span id="occCount">等待開局 10/12</span></div>
-    <div class="icons"><img class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" aria-label="設定"><img src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><button type="button" class="exit" id="leaveTopBtn" aria-label="離開"><img src="assets/crops/qaA-lobby-ic-exit.png" alt=""></button></div>
+    <div class="icons"><img loading="lazy" decoding="async" class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><button type="button" class="exit" id="leaveTopBtn" aria-label="離開"><img loading="lazy" decoding="async" src="assets/crops/qaA-lobby-ic-exit.png" alt=""></button></div>
   </div>
   <div class="stage" id="stage">
     <div class="panel" id="panel">
       <h2 id="panelTitle">房間大廳 · 等待開局</h2>
       <div class="rows">
-        <p id="row1"><img class="ric" id="row1Icon" src="assets/crops/lobby203-ic-board.png" alt=""><span class="gold" id="row1Label">板子：</span><span id="row1Text"></span></p>
-        <p id="row2"><img class="ric" id="row2Icon" src="assets/crops/lobby203-ic-lock.png" alt=""><span class="gold" id="row2Label">權限：</span><span id="row2Text"></span></p>
-        <img class="divider" src="assets/crops/lobby204-divider.png" alt="" aria-hidden="true">
+        <p id="row1"><img loading="lazy" decoding="async" class="ric" id="row1Icon" src="assets/crops/lobby203-ic-board.png" alt=""><span class="gold" id="row1Label">板子：</span><span id="row1Text"></span></p>
+        <p id="row2"><img loading="lazy" decoding="async" class="ric" id="row2Icon" src="assets/crops/lobby203-ic-lock.png" alt=""><span class="gold" id="row2Label">權限：</span><span id="row2Text"></span></p>
+        <img loading="lazy" decoding="async" class="divider" src="assets/crops/lobby204-divider.png" alt="" aria-hidden="true">
         <p class="sys"><span class="tag">[系統]</span> <span id="statusText"></span></p>
       </div>
       <div class="foot" id="panelFoot" style="display:none">請耐心等待其他玩家準備或加入…</div>
@@ -277,15 +277,15 @@ background:radial-gradient(circle at 50% 38%,rgba(88,62,140,.55),rgba(24,14,44,.
   <div class="bottom">
     <div class="bl" id="blHost">
       <div class="caps">
-        <button type="button" class="cap" id="capBoard"><img src="assets/crops/lobby139-ic-swap.png" alt="">更換板子</button>
-        <button type="button" class="cap wide" id="capMicHost"><img src="assets/crops/lobby139-ic-mic.png" alt="">語音麥克風</button>
+        <button type="button" class="cap" id="capBoard"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-swap.png" alt="">更換板子</button>
+        <button type="button" class="cap wide" id="capMicHost"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-mic.png" alt="">語音麥克風</button>
       </div>
       <button type="button" class="dodge" id="dodgeBtnHost" aria-label="身份迴避卡"><span class="cnt dodgeCount">0</span></button>
     </div>
     <div class="bl" id="blPlayer" style="display:none">
       <button type="button" class="dodgeplaque" id="dodgeBtnPlayer" aria-label="身份迴避卡"><span class="cnt dodgeCount">0</span></button>
-      <button type="button" class="playerbtn" id="btnRules"><img src="assets/crops/lobby139-ic-help.png" alt="">查看規則</button>
-      <button type="button" class="playerbtn" id="btnMicPlayer"><img src="assets/crops/lobby139-ic-chat.png" alt=""><span id="micLabel">開麥聊天</span></button>
+      <button type="button" class="playerbtn" id="btnRules"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-help.png" alt="">查看規則</button>
+      <button type="button" class="playerbtn" id="btnMicPlayer"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-chat.png" alt=""><span id="micLabel">開麥聊天</span></button>
     </div>
     <div class="br">
       <button type="button" class="lobbybtn" id="mainBtn">開始遊戲</button>
@@ -442,7 +442,7 @@ function renderSeats(fillAll) {
     d.className = "seat" + (isMe ? " me" : "") + (isEmpty ? " empty" : "");
     d.style.left = x + "%"; d.style.top = y + "%";
     if (isEmpty) {
-      d.innerHTML = '<img class="emptyimg" src="assets/crops/lobby139-empty-seat.png" alt="空位"><span class="no">' + s + '</span><span class="emptylabel">空位</span>';
+      d.innerHTML = '<img loading="lazy" decoding="async" class="emptyimg" src="assets/crops/lobby139-empty-seat.png" alt="空位"><span class="no">' + s + '</span><span class="emptylabel">空位</span>';
     } else {
       var bot = isMe ? null : botFor(s);
       var nm = isMe ? "阿傑" : bot.name;
@@ -455,16 +455,16 @@ function renderSeats(fillAll) {
       if (isMe) badge = '<span class="mebadge"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><polygon points="13,0.7 15.3,7.3 21.8,4.2 18.7,10.7 25.3,13 18.7,15.3 21.8,21.8 15.3,18.7 13,25.3 10.7,18.7 4.2,21.8 7.3,15.3 0.7,13 7.3,10.7 4.2,4.2 10.7,7.3" fill="#f5d76e" stroke="#8a6d1a" stroke-width="0.5"/><circle cx="13" cy="13" r="6.8" fill="#3a2a12"/><text x="13" y="16.8" text-anchor="middle" font-size="10" fill="#f5d76e" font-weight="700">我</text></svg></span>';
       var under = "";
       if (isHost) {
-        badge += '<img class="handbadge" src="assets/crops/lobby139-host-hand.png" alt="">';
-        under = '<img class="hostplaque" src="assets/crops/lobby139-host-plaque.png" alt="房主">';
+        badge += '<img loading="lazy" decoding="async" class="handbadge" src="assets/crops/lobby139-host-hand.png" alt="">';
+        under = '<img loading="lazy" decoding="async" class="hostplaque" src="assets/crops/lobby139-host-plaque.png" alt="房主">';
       } else if (isReady) {
-        under = '<img class="readypill" src="assets/crops/lobby139-ready-pill.png" alt="已準備">';
+        under = '<img loading="lazy" decoding="async" class="readypill" src="assets/crops/lobby139-ready-pill.png" alt="已準備">';
       }
-      if (isMe && micOn) badge += '<img class="micbadge" src="assets/crops/lobby139-ic-mic.png" alt="">';
+      if (isMe && micOn) badge += '<img loading="lazy" decoding="async" class="micbadge" src="assets/crops/lobby139-ic-mic.png" alt="">';
       var fov = "";
-      if (isMe) { var fi = frameImg(equippedFrame()); if (fi) fov = '<img class="frameov" src="' + fi + '" alt="">'; }
+      if (isMe) { var fi = frameImg(equippedFrame()); if (fi) fov = '<img loading="lazy" decoding="async" class="frameov" src="' + fi + '" alt="">'; }
       var fit = (bot && BOT_FIT[bot.idx] !== 'none') ? ' style="transform-origin:0 0;transform:' + BOT_FIT[bot.idx] + '"' : '';
-      d.innerHTML = badge + '<div class="av"><img src="' + img + '" alt="' + nm + '"' + cls + fit + '>' + fov + '</div><img class="ring" src="assets/crops/lobby139-ring-' + (isReady ? 'gold' : 'silver') + '.png" alt=""><span class="no">' + s + '</span>' + under + '<div class="nm">' + s + '號 · ' + nm + '</div>';
+      d.innerHTML = badge + '<div class="av"><img loading="lazy" decoding="async" src="' + img + '" alt="' + nm + '"' + cls + fit + '>' + fov + '</div><img loading="lazy" decoding="async" class="ring" src="assets/crops/lobby139-ring-' + (isReady ? 'gold' : 'silver') + '.png" alt=""><span class="no">' + s + '</span>' + under + '<div class="nm">' + s + '號 · ' + nm + '</div>';
     }
     stage.appendChild(d);
   }
@@ -605,7 +605,7 @@ document.getElementById("btnMicPlayer").addEventListener("click", function () {
 
 function openDodgeSheet() {
   var c = dodgeCount();
-  openSheet('<h2>身份迴避卡</h2><div class="dodgeinfo"><img src="assets/crops/ic-chest.png" alt="迴避卡"><div><p>擁有數量：<b class="gold">迴避卡 ×' + c + '</b></p><p style="font-size:12px;color:#b9a86a">於對局內使用</p></div></div><div class="rowbtns"><button type="button" class="goldbtn" data-act="close">關閉</button></div>');
+  openSheet('<h2>身份迴避卡</h2><div class="dodgeinfo"><img loading="lazy" decoding="async" src="assets/crops/ic-chest.png" alt="迴避卡"><div><p>擁有數量：<b class="gold">迴避卡 ×' + c + '</b></p><p style="font-size:12px;color:#b9a86a">於對局內使用</p></div></div><div class="rowbtns"><button type="button" class="goldbtn" data-act="close">關閉</button></div>');
 }
 document.getElementById("dodgeBtnHost").addEventListener("click", openDodgeSheet);
 document.getElementById("dodgeBtnPlayer").addEventListener("click", openDodgeSheet);
@@ -618,7 +618,7 @@ function lookSheetHtml() {
   CHARS.forEach(function (name) {
     var isOwned = owned.indexOf(name) !== -1;
     var st = name === eq ? '<div class="st owned">使用中 ' + CHECK_SVG + '</div>' : (isOwned ? '<div class="st owned">已擁有</div>' : '<div class="st">前往商城</div>');
-    h += '<div class="item' + (name === eq ? ' equipped' : '') + '" data-kind="outfit" data-name="' + name + '"><img src="' + CHAR_IMG[name] + '" alt="' + name + '"><div class="nm">' + (name === "預設造型" ? "阿傑（預設）" : name) + '</div>' + st + '</div>';
+    h += '<div class="item' + (name === eq ? ' equipped' : '') + '" data-kind="outfit" data-name="' + name + '"><img loading="lazy" decoding="async" src="' + CHAR_IMG[name] + '" alt="' + name + '"><div class="nm">' + (name === "預設造型" ? "阿傑（預設）" : name) + '</div>' + st + '</div>';
   });
   h += '</div>';
   var pets = ownedPets(), eqPet = equippedPet();
@@ -628,7 +628,7 @@ function lookSheetHtml() {
   } else {
     h += '<div class="grid3">';
     pets.forEach(function (p) {
-      h += '<div class="item' + (p.name === eqPet ? ' equipped' : '') + '" data-kind="pet" data-name="' + p.name + '"><img class="contain" src="assets/crops/pet-' + p.slug + '.png" alt="' + p.name + '"><div class="nm">' + p.name + '</div>' + (p.name === eqPet ? '<div class="st owned">使用中 ' + CHECK_SVG + '</div>' : '<div class="st owned">已擁有</div>') + '</div>';
+      h += '<div class="item' + (p.name === eqPet ? ' equipped' : '') + '" data-kind="pet" data-name="' + p.name + '"><img loading="lazy" decoding="async" class="contain" src="assets/crops/pet-' + p.slug + '.png" alt="' + p.name + '"><div class="nm">' + p.name + '</div>' + (p.name === eqPet ? '<div class="st owned">使用中 ' + CHECK_SVG + '</div>' : '<div class="st owned">已擁有</div>') + '</div>';
     });
     h += '</div>';
   }
@@ -637,7 +637,7 @@ function lookSheetHtml() {
   FRAMES.forEach(function (f) {
     var isOwned = owned.indexOf(f.name) !== -1;
     var st = f.name === eqFr ? '<div class="st owned">使用中 ' + CHECK_SVG + '</div>' : (isOwned ? '<div class="st owned">已擁有</div>' : '<div class="st">前往商城</div>');
-    h += '<div class="item' + (f.name === eqFr ? ' equipped' : '') + '" data-kind="frame" data-name="' + f.name + '"><img class="contain" src="' + f.img + '" alt="' + f.name + '"><div class="nm">' + f.name + '</div>' + st + '</div>';
+    h += '<div class="item' + (f.name === eqFr ? ' equipped' : '') + '" data-kind="frame" data-name="' + f.name + '"><img loading="lazy" decoding="async" class="contain" src="' + f.img + '" alt="' + f.name + '"><div class="nm">' + f.name + '</div>' + st + '</div>';
   });
   h += '</div>';
   return h;

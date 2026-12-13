@@ -419,3 +419,13 @@ img#art[alt="角色卡"] { animation-duration: 6.5s; }
 .hk-anim-paused, .hk-anim-paused::before, .hk-anim-paused::after {
   animation-play-state: paused !important;
 }
+
+/* ===== perf 2026-12-13 流暢度優先:列表卡無限動畫熄走(保留主頁人物/寵物呼吸) ===== */
+.rcard > img,.avpick-cell img,.mode img,.item > img.cardart,.item.person .art img,
+.scard .art,#grid img,.slot img,.slot-pet img,.rowillu .crop img,.scene::after,
+.stage::after,.results .res .ch::after{animation:none!important}
+.hk-bgfx .water,.hk-bgfx .cloud.c2{animation:none!important}
+.hk-bgfx .shoot{display:none!important}
+*{will-change:auto!important}
+.hero-char,#homePetImg{will-change:transform!important}
+img{content-visibility:auto}

@@ -118,14 +118,14 @@ main{padding:14px 16px 16px}
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
 <div class="backrow"><a class="back" href="index.html">‹ 返回</a></div>
 <div class="titlebar" style="background:none;padding:0;margin-top:6px;min-height:63px"><h1 class="std-title "><span>系統郵件</span></h1></div>
 <main id="mailMain"></main>
 <nav class="bottomnav">
-    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
-    <div class="navrow"><a href="index.html"><img src="assets/crops/nav-wolf.png" alt="">首頁</a><a href="roles.html"><img src="assets/crops/nav-cards.png" alt="">角色</a><a href="boards.html"><img src="assets/crops/nav-castle.png" alt="">板子</a><a href="friends.html"><img src="assets/crops/nav-people.png" alt="">好友</a><a href="profile.html"><img src="assets/crops/nav-shield.png" alt="">我的</a></div>
+    <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img loading="lazy" decoding="async" src="assets/crops/nav-wolf.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-cards.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-castle.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-shield.png" alt="">我的</a></div>
   </nav>
 </div>
 <div id="toast"></div>
@@ -177,11 +177,11 @@ function render(){
   var html = '<div class="mailbar"><span class="cnt">共 '+list.length+' 封 · 未讀 '+unread+'</span>'+
     '<button class="goldbtn" id="claimAll" type="button"'+(claimable?'':' disabled')+'>一鍵領取'+(claimable?' ('+claimable+')':'')+'</button></div>';
   if (!list.length) {
-    html += '<div class="card"><div class="empty"><img src="assets/crops/ic-mail.png" alt=""><h2>暫無信件</h2><p>系統公告、活動獎勵同客服回覆<br>會喺呢度出現。</p></div></div>';
+    html += '<div class="card"><div class="empty"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt=""><h2>暫無信件</h2><p>系統公告、活動獎勵同客服回覆<br>會喺呢度出現。</p></div></div>';
   } else {
     html += list.map(function(m){
       return '<button class="mrow'+(m.read?' read':'')+'" type="button" data-open="'+H.esc(m.id)+'">'+
-        '<img class="mic" src="assets/crops/ic-mail.png" alt="">'+
+        '<img loading="lazy" decoding="async" class="mic" src="assets/crops/ic-mail.png" alt="">'+
         '<span class="mtx"><span class="mt">'+H.esc(m.title)+'</span>'+
         '<span class="mf" style="display:block">'+H.esc(m.from)+' · '+dateText(m.ts)+'</span></span>'+
         (m.attach && !m.claimed ? '<span class="att">附件</span>' : '')+

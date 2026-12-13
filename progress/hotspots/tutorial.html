@@ -134,7 +134,7 @@ SEATS.forEach(function (s) {
   b.style.left = s.x + "%"; b.style.top = s.y + "%";
   b.setAttribute("aria-label", s.seat + "號玩家");
   b.innerHTML = '<span class="tap">撳呢度</span><span class="no">' + s.seat + '</span>' +
-    '<div class="av"><img src="' + s.av + '" alt="' + s.name + '"></div>' +
+    '<div class="av"><img loading="lazy" decoding="async" src="' + s.av + '" alt="' + s.name + '"></div>' +
     '<span class="nm">' + s.name + '</span><br>' +
     '<span class="rib ' + (s.wolf ? "wolf" : "good") + '">' + s.role + '</span>';
   b.addEventListener("click", function () { onSeat(s.seat); });
@@ -196,13 +196,13 @@ function stepDraw() {
   phase = "draw"; setStep(1); phone.classList.remove("day"); guide(0);
   HKJudge.say("deal_cards", { voice: false }); /* 未有用戶手勢，字幕先行，唔自動出聲 */
   setBubble("<h2>抽取底牌</h2>" +
-    '<button type="button" class="drawcard" id="drawCard" aria-label="翻開底牌"><span class="tap">撳呢度</span><img src="assets/crops/cardback-original.webp" alt="身份底牌"></button>' +
+    '<button type="button" class="drawcard" id="drawCard" aria-label="翻開底牌"><span class="tap">撳呢度</span><img loading="lazy" decoding="async" src="assets/crops/cardback-original.webp" alt="身份底牌"></button>' +
     "<p>你坐 <b>3 號位</b>。撳底牌翻開你嘅身份，千祈唔好俾人偷睇。</p>");
   setActions([]);
   document.getElementById("drawCard").addEventListener("click", function () {
     phase = "drawn";
     setBubble("<h2>你係預言家</h2>" +
-      '<div class="drawcard"><img src="https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/003_%E9%A0%90%E8%A8%80%E5%AE%B6.webp" alt="預言家"></div>' +
+      '<div class="drawcard"><img loading="lazy" decoding="async" src="https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/003_%E9%A0%90%E8%A8%80%E5%AE%B6.webp" alt="預言家"></div>' +
       "<p>你係<b>預言家（神職陣營）</b>，每晚可以查驗一位玩家係好人定狼人。</p>");
     setActions([{ label: "進入第 1 夜 ›", id: "btnNight1", onClick: stepNight1 }]);
   });

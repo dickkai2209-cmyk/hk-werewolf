@@ -165,10 +165,10 @@
     if (!cx) return;
 
     var W = 0, H = 0, parts = [], running = false, raf = 0;
-    var MAX = 26; /* perf audit C: 40→26 粒，肉眼密度相若 */
+    var MAX = 12; /* perf audit C: 40→26 粒，肉眼密度相若 */
 
     function resize() {
-      var DPR = Math.min(window.devicePixelRatio || 1, 1.25); /* perf: 全屏 canvas 像素 -30% */
+      var DPR = 1; /* perf: 全屏 canvas 像素 -30% */
       W = window.innerWidth;
       H = window.innerHeight;
       cv.width = Math.round(W * DPR);
