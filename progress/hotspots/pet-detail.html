@@ -138,7 +138,7 @@ body .artload{padding:10px 12px}
 <div id="scroll">
 <div class="cardart" id="cardart">
 <div class="artload" id="artload">載入寵物卡…</div>
-<img loading="lazy" decoding="async" id="art" alt="寵物卡">
+<img loading="eager" decoding="async" id="art" alt="寵物卡">
 </div>
 <h1 id="petName">—</h1>
 <div class="sub" id="petSub"></div>
@@ -190,7 +190,9 @@ function showArt(src, alt) {
   artEl.onload = function () { loadEl.style.display = "none"; artEl.style.display = "block"; };
   artEl.onerror = function () { loadEl.textContent = "寵物卡圖片待同步"; artEl.style.display = "none"; loadEl.style.display = "flex"; };
   artEl.alt = alt;
+  artEl.loading = "eager";
   artEl.src = src;
+  if (artEl.complete && artEl.naturalWidth) { loadEl.style.display = "none"; artEl.style.display = "block"; }
 }
 function showToast(msg, ms) {
   const t = document.getElementById("toast");

@@ -559,3 +559,108 @@ html[data-tester="1"] body #phone .topbar .pill{padding:2px 4px !important;font-
 html[data-tester="1"] body #phone .topbar .pill .pic{width:12px !important;height:12px !important}
 html[data-tester="1"] body #phone .topbar .ic img{width:19px !important;height:19px !important}
 html body #phone .topbar .pills{transform:none !important;margin-left:0 !important;justify-self:start !important}
+
+/* ---------- 29. 全頁文字/字體/框美觀審計修復（2026-12-14 Leung） ----------
+   四組逐頁截圖審計（390x844 + 375/430）後集中修：文字框內置中唔貼邊、
+   字體大小統一、框角完整、無陰影黑邊。只動呈現，唔改玩法/數值。 */
+/* 共通：舞台上下黑帶改夜空維港底，唔再純黑 letterbox */
+html body{background:radial-gradient(ellipse at 50% 0%,#2a1845 0%,#140a28 55%,#0a0518 100%) !important}
+/* 名字框：清走卷草斜痕（似刮花）、高32、字置中喺可見框面 */
+html body #phone .topbar .who{height:32px !important;padding:0 26px 0 54px !important;
+  background:radial-gradient(ellipse at 62% 18%,rgba(150,104,220,.42),rgba(150,104,220,0) 66%),
+    linear-gradient(180deg,#3d2366 0%,#261344 52%,#170b30 100%) !important}
+html body #phone .topbar .who .nm{font-size:15px !important;letter-spacing:2px !important;text-indent:2px !important;text-align:center !important}
+.topbar .avatar .lv i{font-size:8.5px !important}
+html body #phone .topbar .hk-battery{font-size:10px !important;padding-right:2px !important}
+html body #phone .topbar .pill{font-size:10.5px !important}
+/* 分頁掣：字唔貼尖角邊、字距歸零 */
+#phone .tabs button,#phone .subtabs button{letter-spacing:0 !important;box-sizing:border-box !important}
+/* 輸入 placeholder 暖金、細屏唔切尾字 */
+#phone input::placeholder{color:#cbb27a !important;font-size:13px !important}
+/* 長文孤字防護 */
+#phone p{text-wrap:pretty}
+/* 主頁：右側掣字級一致、開房跟房同闊、商城規則掣唔扁 */
+#phone .sc-btn{font-size:15px !important}
+#phone .sc-mini{font-size:15px !important}
+#phone .sc-create,#phone .sc-join{width:82px !important}
+#phone .goldscroll{height:30px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;padding:0 12px !important}
+/* 板子：選擇掣放大置中貼右上、唔貼角 */
+#phone .choose{min-width:48px !important;min-height:24px !important;font-size:11px !important;
+  display:inline-flex !important;align-items:center !important;justify-content:center !important;padding:2px 8px !important;box-shadow:none !important}
+/* 角色圖鑑 placeholder 置中唔貼邊 */
+#phone .rph{padding:0 10px !important;display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;text-align:center !important;line-height:1.6 !important}
+/* 角色詳情：正文適中、捲動底留位、標題唔貼邊 */
+#phone .doc p{font-size:14px !important;line-height:1.7 !important}
+#phone .doc h2{padding-left:4px !important}
+/* 我的：分頁四字入框、段落標題置中、複製掣對齊 */
+#phone .sec{text-align:center !important}
+#phone .card{border-radius:10px !important}
+/* 商城：人物分頁同其他同高同字級、購買掣唔溢出、名牌填滿 */
+#phone .persontab{width:47px !important;font-size:11px !important;letter-spacing:0 !important;padding:0 2px !important}
+#phone .buy,#phone .pricebtn{min-height:30px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:5px !important;padding:0 12px !important;line-height:1 !important;box-sizing:border-box !important}
+#phone .item .nm{width:calc(100% - 10px) !important;margin-left:auto !important;margin-right:auto !important;text-align:center !important}
+/* 扭蛋兩頁：保底條完整露出置中、單抽十連同高、橫幅掣唔壓保底 */
+#phone .pity{display:flex !important;align-items:center !important;justify-content:center !important;text-align:center !important;min-height:28px !important;position:relative !important;z-index:3 !important}
+#phone .pull{min-height:64px !important;box-sizing:border-box !important}
+#phone .bannerbtn{max-height:32px !important}
+#phone .chipbtn{font-size:12px !important;padding:0 8px !important}
+/* 充值：標題唔俾月卡壓、副標 pill 留邊、返回熱區唔全闊 */
+#phone .passcard{margin-top:22px !important}
+#phone .psub{padding-left:12px !important;padding-right:12px !important;box-sizing:border-box !important}
+#phone .packcard .bonus{right:6px !important}
+/* 大廳三頁：頂牌首字唔被遮、中央框字放大唔孤字 */
+#phone .phase{min-width:172px !important;padding-left:16px !important;padding-right:16px !important;box-sizing:border-box !important;text-align:center !important}
+#phone #occCount{font-size:12.5px !important;white-space:nowrap !important}
+#phone .panel{font-size:11px !important;line-height:1.55 !important}
+#phone .panel .sys,#phone .panel .sub{font-size:10.5px !important;line-height:1.55 !important}
+/* 夜晚/白天：階段字放大、中央框紫金統一、確認掣清晰、無陰影 */
+#phone #phaseName{font-size:11.5px !important;letter-spacing:.5px !important}
+#phone .goldbtn{font-size:12px !important;min-height:34px !important}
+#phone #passBtn,#phone #skillBtn{box-shadow:none !important}
+#phone .panel{color:#f3e5c0 !important}
+/* 結算：標題唔切字、橫幅避獎盃、長名省略唔疊讚 */
+#phone .settitle{font-size:16px !important;max-width:calc(100% - 140px) !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;text-align:center !important}
+#phone #bestText{padding-left:26px !important;padding-right:10px !important;box-sizing:border-box !important}
+#phone .scard .nm{max-width:72px !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
+/* 加入房間：卡框完整、底卡唔俾底欄切、標籤唔壓線 */
+#phone .card{background-size:100% 100% !important}
+#phone main{padding-bottom:86px !important}
+/* 公會/尋找公會：標題唔被遮、固定底掣唔壓內容、分隔線唔出界 */
+#phone .titlebar{position:relative !important;z-index:4 !important}
+#phone .headcard{margin-top:30px !important}
+#phone .searchrow{margin-top:30px !important}
+#phone .divider{width:100% !important;max-width:100% !important;box-sizing:border-box !important;text-align:center !important}
+#phone .guildfoot{box-shadow:none !important}
+#phone .gsub{white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
+/* 排名：固定底條唔壓列表、說明 pill 留邊 */
+#phone .rankrows{padding-bottom:116px !important}
+#phone .note{padding-left:14px !important;padding-right:14px !important;box-sizing:border-box !important}
+/* 任務：標題置中、簽到字放大、金線唔出框 */
+#phone .titlebar .std-title{margin-left:auto !important;margin-right:auto !important}
+#phone .signin .rw,#phone .signin .drw{font-size:9.5px !important;line-height:1.35 !important;text-align:center !important}
+#phone .signpanel{max-width:calc(100% - 20px) !important;margin-left:auto !important;margin-right:auto !important;box-sizing:border-box !important}
+/* 郵件：副題加底襯清晰 */
+#phone .mailbar{text-shadow:0 1px 4px rgba(0,0,0,.9) !important}
+/* 寵物詳情/派遣/突破/賽跑 */
+#phone .doc{word-break:keep-all !important}
+#phone #scroll{padding-bottom:96px !important}
+#phone .mission{border:1px solid rgba(212,175,55,.55) !important;border-radius:10px !important}
+#phone .claimall,#phone .claimrow button{font-size:12px !important;min-height:36px !important}
+#phone .pr-rank{font-size:11.5px !important;padding:4px 10px !important}
+#phone .ov-card{max-width:300px !important}
+/* 設定：標籤暖金統一、開關字清晰、行右留邊、語言掣唔貼邊 */
+#phone .row .lab{color:#ffe9a8 !important}
+#phone .row{padding-right:16px !important;box-sizing:border-box !important}
+#phone .switch{font-size:10px !important;font-weight:900 !important}
+#phone .val{min-height:34px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;line-height:1 !important}
+/* 規則/條款/小遊戲：卡內縮圓角、正文適中、分頁等寬、獎勵牌唔出界 */
+#phone .doc{border-radius:10px !important}
+#phone .mg-reward{right:12px !important;max-width:calc(100% - 24px) !important;box-sizing:border-box !important}
+#phone .mg-head .tabs{display:grid !important;grid-template-columns:1fr 1fr 1fr !important}
+
+/* 29b 覆核修正 */
+html body #phone .topbar .who{padding:0 20px 0 64px !important}
+#phone .phase #occCount{padding:0 12px !important;font-size:12px !important}
+#phone .games .desc{font-size:12px !important;line-height:1.45 !important}
+#phone .gtext>*{flex:none !important}
+#phone .gtext .desc{min-height:17px !important}
