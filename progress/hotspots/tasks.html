@@ -10,7 +10,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
-body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+body{background:#000;overflow:hidden;font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif;font-weight:700;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
 #phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:linear-gradient(rgba(8,4,20,.42),rgba(8,4,20,.22) 42%,rgba(8,4,20,.38)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#1d1440 0%,#0d0820 55%,#08040f 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .pill .pic{height:16px;width:auto;display:block}
@@ -27,13 +27,13 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 #phone .titlebar a.backbtn:active{transform:translateY(-50%) scale(.96)}
 main{flex:1;overflow-y:auto;padding:0 14px 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 main::-webkit-scrollbar{display:none}
-#resetLine{text-align:center;color:#ecdcab;font-size:15.5px;font-weight:500;letter-spacing:1px;margin:3px 0 2.5px;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+#resetLine{text-align:center;color:#ecdcab;font-size:15.5px;font-weight:700;letter-spacing:1px;margin:3px 0 2.5px;text-shadow:0 1px 3px rgba(0,0,0,.85)}
 /* 七日登入簽到：外框直接裁自 144（內部透明），格框裁自第4天格 */
 .signpanel{position:relative;height:118px;background:linear-gradient(180deg,rgba(24,18,54,.90),rgba(14,10,36,.92));border-radius:6px}
 .signpanel::before{content:"";position:absolute;inset:0;background:url(assets/crops/tasks144-sign-frame.png) center/100% 100% no-repeat;pointer-events:none;z-index:2}
 .signin{position:relative;z-index:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:31px 17px 0;text-align:center}
 .signin .day{height:80px;min-width:0;display:flex;flex-direction:column;align-items:center;padding:4px 1px 2px;cursor:pointer;background:url(assets/crops/tasks144-cell.png) center/100% 100% no-repeat}
-.signin .day .dlabel{font-size:12px;line-height:1.25;color:#e6d3a1;white-space:nowrap;font-weight:500}
+.signin .day .dlabel{font-size:12px;line-height:1.25;color:#e6d3a1;white-space:nowrap;font-weight:700}
 .signin .day .dicon{height:27px;width:auto;max-width:38px;object-fit:contain;margin:1px 0 0;display:block}
 .signin .day .drw{margin-top:auto;color:#f0e2ba;font-size:8px;line-height:1.3;white-space:nowrap;letter-spacing:-.4px;transform:scaleX(.9)}
 .signin .day .ck{font-size:9px;transform:scaleX(.92); /* qaC: [可領取] 唔好黐格邊 */line-height:1.35;min-height:12px;color:#7be495;font-weight:700;white-space:nowrap}
@@ -60,7 +60,7 @@ main::-webkit-scrollbar{display:none}
 .task::before{content:"";position:absolute;inset:0;background:url(assets/crops/tasks144-row-frame.png) center/100% 100% no-repeat;pointer-events:none}
 .task.bar::before{background-image:url(assets/crops/tasks144-row-frame-bar.png)}
 .task .tx{position:relative;flex:1;min-width:0;line-height:1.32}
-.task .tt{display:block;white-space:nowrap;font-size:16px;font-weight:600;color:#f6ecc9;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.task .tt{display:block;white-space:nowrap;font-size:16px;font-weight:700;color:#f6ecc9;text-shadow:0 1px 2px rgba(0,0,0,.8)}
 .task .tt.long{font-size:14.5px;letter-spacing:-.3px}
 .task .tt.xlong{font-size:13px;letter-spacing:-.5px}
 .task .rw{display:flex;align-items:center;gap:4px;font-size:13.5px;color:#f2dfae;white-space:nowrap;margin-top:2px;text-shadow:0 1px 2px rgba(0,0,0,.8)}
@@ -362,5 +362,18 @@ renderTasks();
 H.paint();
 </script>
 <script src="assets/avatar-apply.js"></script>
+<style id="font-audit-d-20261213">
+/* 字體統一 D組收尾 2026-12-13：跟 A/B/C 同一家族 Noto Serif TC，
+   標題/金字 900、正文 700、長文 700 行高 1.65；禁用 600/Sans900/Georgia/Arial。 */
+html body,html body *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important}
+html body{font-weight:700;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-synthesis:none}
+html body button,html body input,html body textarea,html body select{font-weight:700}
+html body h1,html body h2,html body h3{font-weight:900}
+html body .topbar .who .nm{font-weight:900 !important}
+html body .bottomnav .navrow a{font-weight:700 !important}
+html body .bottomnav .navrow a.on{font-weight:900 !important}
+html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important;font-weight:700}
+html body .task .tt,html body .gbtn.claimed{font-weight:900 !important}
+</style>
 </body>
 </html>

@@ -11,7 +11,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
-body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+body{background:#000;overflow:hidden;font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif;font-weight:700;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
 #phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:radial-gradient(ellipse 100px 62px at 95px 215px,rgba(8,4,16,.96) 0%,rgba(8,4,16,.6) 55%,rgba(8,4,16,0) 78%),linear-gradient(rgba(8,4,16,.40),rgba(8,4,16,.25) 45%,rgba(8,4,16,.38)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
 .avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none;display:block}
@@ -82,7 +82,7 @@ main{flex:1;overflow-y:auto;padding:8px 31px 12px; /* auditC */-webkit-overflow-
 #scenePreview{position:absolute;inset:0;z-index:120;display:none;background:#05030c;cursor:zoom-out}
 #scenePreview.show{display:block}
 #scenePreview img{width:100%;height:100%;object-fit:cover;display:block}
-#scenePreview .cap{position:absolute;left:0;right:0;bottom:34px;text-align:center;color:#f5d76e;font-size:17px;font-weight:700;text-shadow:0 2px 8px #000;pointer-events:none}
+#scenePreview .cap{position:absolute;left:0;right:0;bottom:34px;text-align:center;color:#f5d76e;font-size:17px;font-weight:700;font-family:var(--hk-font-title);text-shadow:0 2px 8px #000;pointer-events:none}
 #scenePreview .hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:rgba(243,233,200,.75);font-size:11px;pointer-events:none}
 #scenePreview .x{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(245,215,110,.8);background:rgba(0,0,0,.55);color:#f5d76e;font-size:18px;cursor:pointer;font-family:inherit}
 #toast{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;border-radius:10px;font-size:13px;line-height:1.6;text-align:center}
@@ -92,13 +92,13 @@ main{flex:1;overflow-y:auto;padding:8px 31px 12px; /* auditC */-webkit-overflow-
 .titlebar h1.std-title,.titlebar h1.std-title>span{filter:none !important}
 .tabs button.on img{filter:none}
 .item{box-shadow:none}
-.item .nm{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;height:22.5px}
+.item .nm{font-family:var(--hk-font-title);font-weight:900;height:22.5px}
 .item.row .meta .nm{height:auto}
 .grid3 .item .art{height:48px}
 .pricebtn.crystal,.pricebtn.coin{text-shadow:none}
 .sec img{width:292px}
 .item .pr,.buy,.pricebtn{text-shadow:none}
-.buy,.pricebtn{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
+.buy,.pricebtn{font-family:var(--hk-font-title);font-weight:900}
 .item.person .art>img{filter:none}
 #scenePreview .cap{text-shadow:none;background:rgba(16,8,24,.72);border:1px solid rgba(212,175,55,.55);border-radius:999px;left:50%;right:auto;transform:translateX(-50%);padding:4px 16px;white-space:nowrap}
 #scenePreview .hint{text-shadow:none}
@@ -121,7 +121,7 @@ main{flex:1;overflow-y:auto;padding:8px 31px 12px; /* auditC */-webkit-overflow-
 <style>/* unfinishedC 2026-12-13 shop purchase sheet (page-local, no shadow) */
 #buySheet{position:absolute;inset:0;z-index:130;display:none;align-items:flex-end;justify-content:center;background:rgba(5,3,14,.72)}
 #buySheet.show{display:flex}
-#buySheet .sheet{width:calc(100% - 24px);max-width:366px;margin-bottom:74px;padding:16px 16px 14px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:6px;font-family:"Noto Serif TC","Noto Sans TC",serif;text-align:center}
+#buySheet .sheet{width:calc(100% - 24px);max-width:366px;margin-bottom:74px;padding:16px 16px 14px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:6px;font-family:var(--hk-font-title);text-align:center}
 #buySheet h2{font-size:19px;font-weight:900;letter-spacing:2px;color:#f5d76e;margin-bottom:8px}
 #buySheet .row{display:flex;justify-content:space-between;gap:12px;padding:6px 4px;border-top:1px solid rgba(212,175,55,.3);font-size:14px;color:#e8dcc0}
 #buySheet .row b{color:#f5d76e}
@@ -418,5 +418,18 @@ if (sec) sec.scrollIntoView();
 }
 </script>
 <script src="assets/avatar-apply.js"></script>
+<style id="font-audit-d-20261213">
+/* 字體統一 D組收尾 2026-12-13：跟 A/B/C 同一家族 Noto Serif TC，
+   標題/金字 900、正文 700、長文 700 行高 1.65；禁用 600/Sans900/Georgia/Arial。 */
+html body,html body *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important}
+html body{font-weight:700;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-synthesis:none}
+html body button,html body input,html body textarea,html body select{font-weight:700}
+html body h1,html body h2,html body h3{font-weight:900}
+html body .topbar .who .nm{font-weight:900 !important}
+html body .bottomnav .navrow a{font-weight:700 !important}
+html body .bottomnav .navrow a.on{font-weight:900 !important}
+html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important;font-weight:700}
+html body .item .nm,html body .buy,html body .pricebtn{font-weight:900 !important}
+</style>
 </body>
 </html>

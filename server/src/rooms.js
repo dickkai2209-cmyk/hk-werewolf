@@ -10,6 +10,10 @@
      {type:"host_speech_next"}               host only: skip current speaker
      {type:"spectate_room", code, name}       watch started game (no role secrets)
      {type:"wolf_chat", text}                 wolves only, night only
+     {type:"presence_hello", playerId, name, avatar, guildId, guildName}
+     {type:"invite_directory", friendIds, guildId} -> online friends/guild
+     {type:"room_invite", toPlayerId}         lobby only; pushes room_invite
+     {type:"invite_decline", toPlayerId}      tell inviter you declined
      {type:"ready", ready:true}
      {type:"start"}                           host only; bots fill empty seats
      {type:"night_action", action:{kind,target?,save?,poison?}}
@@ -35,6 +39,8 @@ class RoomManager {
   constructor(config) {
     this.config = config || {};
     this.rooms = new Map(); // code -> room
+    this.presence = new Map(); // conn -> {playerId,name,avatar,guildId,guildName,invites:[]}
+    this.connRoom = new Map(); // conn -> room
     this.sweep = setInterval(() => this.sweepRooms(), 60000);
     if (this.sweep.unref) this.sweep.unref();
   }
@@ -241,6 +247,39 @@ class RoomManager {
     return { ok: true };
   }
 
+  /* ---- presence / invite directory ---- */
+  presenceStatus(conn) {
+    const room = this.connRoom.get(conn);
+    if (!room) return "online";
+    return room.started ? "gaming" : "in_room";
+  }
+  publicPresence(conn, pr) {
+    return { playerId: pr.playerId, name: pr.name, avatar: pr.avatar,
+      guildId: pr.guildId, guildName: pr.guildName, status: this.presenceStatus(conn) };
+  }
+  directoryFor(conn, friendIds, guildId) {
+    const me = this.presence.get(conn);
+    const want = new Set((Array.isArray(friendIds) ? friendIds : []).slice(0, 200).map(String));
+    const friends = [], guild = [], seen = new Set();
+    for (const [c, pr] of this.presence) {
+      if (me && pr.playerId === me.playerId) continue;
+      if (seen.has(pr.playerId)) continue;
+      const isFriend = want.has(pr.playerId);
+      const isGuild = guildId && pr.guildId === guildId;
+      if (!isFriend && !isGuild) continue;
+      seen.add(pr.playerId);
+      if (isFriend) friends.push(this.publicPresence(c, pr));
+      if (isGuild) guild.push(this.publicPresence(c, pr));
+    }
+    return { type: "invite_directory", friends, guild,
+      guildName: me ? me.guildName : null };
+  }
+  connsForPlayer(playerId) {
+    const out = [];
+    for (const [c, pr] of this.presence) if (pr.playerId === playerId) out.push(c);
+    return out;
+  }
+
   /* ---- connection lifecycle ---- */
   handleConnection(conn, iceServers) {
     let room = null;
@@ -253,6 +292,7 @@ class RoomManager {
       // A reconnect replaces any stale socket for the same seat.
       if (p.conn && p.conn !== conn) { try { p.conn.close(4000); } catch (e) {} }
       room = r; me = p;
+      this.connRoom.set(conn, r);
       p.conn = conn; p.connected = true;
       r.touchedAt = Date.now();
       if (r.game) r.game.onReconnect(p.seat);
@@ -274,7 +314,7 @@ class RoomManager {
     };
 
     const bindSpectator = (r, name) => {
-      room = r;
+      room = r; this.connRoom.set(conn, r);
       me = { seat: 0, spectator: true, name: String(name || "觀眾").slice(0, 24), conn };
       r.spectators.push(me);
       r.touchedAt = Date.now();
@@ -293,6 +333,7 @@ class RoomManager {
     });
 
     conn.on("close", () => {
+      this.presence.delete(conn); this.connRoom.delete(conn);
       if (!room || !me) return;
       if (me.spectator) {
         room.spectators = (room.spectators || []).filter((s) => s !== me);
@@ -370,6 +411,32 @@ class RoomManager {
         return;
       }
     }
+    if (msg.type === "presence_hello") {
+      const pid = String(msg.playerId || "");
+      if (!/^[A-Za-z0-9_-]{6,64}$/.test(pid)) return err("bad_player_id");
+      this.presence.set(conn, {
+        playerId: pid,
+        name: String(msg.name || "玩家").slice(0, 24),
+        avatar: /^(ajie|a0[1-9]|a10)$/.test(String(msg.avatar || "")) ? String(msg.avatar) : null,
+        guildId: String(msg.guildId || "").slice(0, 64) || null,
+        guildName: String(msg.guildName || "").slice(0, 40) || null,
+        invites: (this.presence.get(conn) || {}).invites || [],
+      });
+      conn.send({ type: "presence_ok", playerId: pid });
+      return;
+    }
+    if (msg.type === "invite_directory") {
+      conn.send(this.directoryFor(conn, msg.friendIds,
+        String(msg.guildId || "").slice(0, 64) || null));
+      return;
+    }
+    if (msg.type === "invite_decline") {
+      const mePr = this.presence.get(conn);
+      for (const c of this.connsForPlayer(String(msg.toPlayerId || "")))
+        c.send({ type: "invite_declined", fromName: mePr ? mePr.name : "玩家",
+          fromPlayerId: mePr ? mePr.playerId : null });
+      return;
+    }
     const room = ctx.room, me = ctx.me;
     if (!room || !me) return err("not_in_room");
     if (me.spectator && msg.type !== "leave") return err("spectator_only");
@@ -434,7 +501,7 @@ class RoomManager {
         const text = String(msg.text || "").slice(0, 200);
         if (!text) return;
         for (const w of room.players) {
-          if (!w.isBot && w.conn && isWolf(w.role)) {
+          if (!w.isBot && w.conn && isWolf(w.role) && w.alive !== false) {
             w.conn.send({ type: "wolf_chat", seat: me.seat, name: me.name, text });
           }
         }
@@ -473,6 +540,27 @@ class RoomManager {
           this.broadcast(room, relay, me.seat);
           if (kind === "mute" || kind === "speaking") this.broadcastState(room);
         }
+        return;
+      }
+      case "room_invite": {
+        if (room.started) return err("game_started");
+        if (room.players.length >= room.size) return err("room_full");
+        const mePr = this.presence.get(conn);
+        if (!mePr) return err("no_presence");
+        const toId = String(msg.toPlayerId || "");
+        if (!toId || toId === mePr.playerId) return err("bad_target");
+        const targets = this.connsForPlayer(toId);
+        if (!targets.length) return err("invite_offline");
+        if (targets.some((c) => this.connRoom.get(c) === room)) return err("already_in_room");
+        const now = Date.now();
+        mePr.invites = (mePr.invites || []).filter((t) => now - t < 60000);
+        if (mePr.invites.length >= 10) return err("invite_rate_limited");
+        mePr.invites.push(now);
+        for (const c of targets) c.send({ type: "room_invite",
+          fromName: me.name, fromPlayerId: mePr.playerId, code: room.code,
+          board: room.board, size: room.size,
+          humans: room.players.filter((q) => !q.isBot).length });
+        conn.send({ type: "invite_sent", toPlayerId: toId });
         return;
       }
       case "leave": {

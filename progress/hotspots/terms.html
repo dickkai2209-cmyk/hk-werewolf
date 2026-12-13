@@ -10,7 +10,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
-body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+body{background:#000;overflow:hidden;font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif;font-weight:700;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
 #phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(6,4,20,.58),rgba(6,4,20,.28) 42%,rgba(6,4,20,.38)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 a{color:#f5d76e;text-decoration:none}
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
@@ -50,9 +50,9 @@ a{color:#f5d76e;text-decoration:none}
 .doc .corner.br{bottom:-3px;right:-3px;transform:scale(-1,-1)}
 .doc h2{font-size:17px;color:#eccd85;margin:17px 0 6px;font-weight:700}
 .doc h2:first-of-type{margin-top:0}
-.doc p{font-size:15px;line-height:1.72;color:#f5efe0;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.8)}
-.doc .draft{font-size:12px;color:#ffb84d;border:1px dashed rgba(255,184,77,.7);border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.7;font-weight:400}
-.doc .eff{margin-top:auto;padding-top:26px;font-size:12px;color:#e6d9b8;text-align:center;line-height:1.7;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.doc p{font-size:15px;line-height:1.72;color:#f5efe0;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.doc .draft{font-size:12px;color:#ffb84d;border:1px dashed rgba(255,184,77,.7);border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.7;font-weight:700}
+.doc .eff{margin-top:auto;padding-top:26px;font-size:12px;color:#e6d9b8;text-align:center;line-height:1.7;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.9)}
 .agree{flex:none;display:flex;justify-content:center;padding:10px 16px 10px}
 .bigbtn{width:174px;height:39px;border:0;cursor:pointer;background:url(assets/crops/settings163-btn-agree.png) center/100% 100% no-repeat transparent;font-size:0;color:transparent}
 .bigbtn:active{transform:scale(.97)}
@@ -76,15 +76,15 @@ a{color:#f5d76e;text-decoration:none}
 .std-title{filter:none!important}
 .std-title>span{filter:none!important;text-shadow:none!important;letter-spacing:1px}
 .goldbtn::after,.bigbtn::after{box-shadow:none!important;animation:none!important}
-.topbar img,.pill img,.bottomnav .navrow a img,.bottomnav .navrow a.on img,.back163 img,.sechead,.corner{filter:none!important}.topbar .avatar,.topbar .avatar .lv,.topbar .who .lv,.topbar .who{box-shadow:none!important}.bottomnav .navrow a{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
+.topbar img,.pill img,.bottomnav .navrow a img,.bottomnav .navrow a.on img,.back163 img,.sechead,.corner{filter:none!important}.topbar .avatar,.topbar .avatar .lv,.topbar .who .lv,.topbar .who{box-shadow:none!important}.bottomnav .navrow a{font-family:var(--hk-font-title);font-weight:700}
 </style>
-<style>.doc p,.doc .eff{text-shadow:none!important}.doc h2,.subtabs button span{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}.subtabs button span{letter-spacing:1px}</style>
+<style>.doc p,.doc .eff{text-shadow:none!important}.doc h2,.subtabs button span{font-family:var(--hk-font-title);font-weight:900}.subtabs button span{letter-spacing:1px}</style>
 <style>/* auditF-2026-12-12 page-local */
 
 #scroll{padding-top:12px}
 .doc{padding:16px 18px 12px}
 .doc h2{font-size:16px;margin:12px 0 5px}
-.doc p{font-size:14.5px;line-height:1.62}
+.doc p{font-size:14.5px;line-height:1.65}
 .doc .draft{padding:7px 9px;margin-bottom:10px;line-height:1.6}
 .doc .eff{padding-top:14px}
 
@@ -178,5 +178,19 @@ document.getElementById("agreeBtn").addEventListener("click", function () {
 if (new URLSearchParams(location.search).get("tab") === "privacy") showTab("privacy");
 </script>
 <script src="assets/avatar-apply.js"></script>
+<style id="font-audit-d-20261213">
+/* 字體統一 D組收尾 2026-12-13：跟 A/B/C 同一家族 Noto Serif TC，
+   標題/金字 900、正文 700、長文 700 行高 1.65；禁用 600/Sans900/Georgia/Arial。 */
+html body,html body *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important}
+html body{font-weight:700;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-synthesis:none}
+html body button,html body input,html body textarea,html body select{font-weight:700}
+html body h1,html body h2,html body h3{font-weight:900}
+html body .topbar .who .nm{font-weight:900 !important}
+html body .bottomnav .navrow a{font-weight:700 !important}
+html body .bottomnav .navrow a.on{font-weight:900 !important}
+html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important;font-weight:700}
+html body .doc p,html body .doc .draft,html body .doc .eff{font-weight:700;line-height:1.65}
+html body .doc h2,html body .subtabs button span{font-weight:900 !important}
+</style>
 </body>
 </html>

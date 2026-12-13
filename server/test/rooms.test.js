@@ -246,3 +246,33 @@ test("2 clients create/join/ready/start, secret roles, night, speech, vote, reco
   const err = await c.waitFor((m) => m.type === "error", "bad token error");
   assert.strictEqual(err.code, "bad_token");
 });
+
+test("presence directory + room invite push + decline", async (t) => {
+  const app = createServer({ config: { port: 0, host: "127.0.0.1", staticDir: null, phaseTimeoutMs: 0 } });
+  const addr = await app.listen(0, "127.0.0.1");
+  t.after(() => app.close());
+  const host = new RawWs(addr.port), guest = new RawWs(addr.port), mate = new RawWs(addr.port);
+  await Promise.all([host.connect(), guest.connect(), mate.connect()]);
+  t.after(() => { host.close(); guest.close(); mate.close(); });
+  host.send({ type: "presence_hello", playerId: "host0001", name: "房主", avatar: "ajie", guildId: "g-victoria", guildName: "維港狼影會" });
+  guest.send({ type: "presence_hello", playerId: "guest001", name: "好友甲", avatar: "a02", guildId: null, guildName: null });
+  mate.send({ type: "presence_hello", playerId: "mate0001", name: "公會乙", avatar: "a03", guildId: "g-victoria", guildName: "維港狼影會" });
+  await host.waitFor((m) => m.type === "presence_ok", "host presence");
+  host.send({ type: "create_room", board: "6-rookie", name: "房主", avatar: "ajie" });
+  const joined = await host.waitFor((m) => m.type === "room_joined", "host joined");
+  host.send({ type: "invite_directory", friendIds: ["guest001", "offline1"], guildId: "g-victoria" });
+  const dir = await host.waitFor((m) => m.type === "invite_directory", "directory");
+  assert.deepStrictEqual(dir.friends.map((f) => f.playerId), ["guest001"]);
+  assert.deepStrictEqual(dir.guild.map((f) => f.playerId), ["mate0001"]);
+  host.send({ type: "room_invite", toPlayerId: "guest001" });
+  const inv = await guest.waitFor((m) => m.type === "room_invite", "guest invite");
+  assert.strictEqual(inv.code, joined.code);
+  assert.strictEqual(inv.fromName, "房主");
+  await host.waitFor((m) => m.type === "invite_sent", "invite sent ack");
+  guest.send({ type: "invite_decline", toPlayerId: "host0001" });
+  const dec = await host.waitFor((m) => m.type === "invite_declined", "declined");
+  assert.strictEqual(dec.fromName, "好友甲");
+  host.send({ type: "room_invite", toPlayerId: "offline1" });
+  const err = await host.waitFor((m) => m.type === "error" && m.code === "invite_offline", "offline error");
+  assert.ok(err);
+});

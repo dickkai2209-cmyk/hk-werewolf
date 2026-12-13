@@ -10,7 +10,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
-body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+body{background:#000;overflow:hidden;font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif;font-weight:700;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
 #phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .pill .pic{height:16px;width:auto;display:block}
@@ -31,7 +31,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 main{flex:1;overflow-y:auto;padding:0 32px 0;-webkit-overflow-scrolling:touch}
 /* 月卡橫幅：1025×250 裁圖框（右側月亮／樹／水晶原圖），文字 HTML 疊左 */
 .passcard{position:relative;height:76px; /* auditC: 一屏 fit */background:url(assets/crops/topup148-month-frame.png) center/100% 100% no-repeat}
-.ptitle{position:absolute;left:21px;top:12px;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:17.5px;font-weight:900;letter-spacing:0;color:#f5d76e;text-shadow:0 2px 3px rgba(0,0,0,.8);white-space:nowrap}
+.ptitle{position:absolute;left:21px;top:12px;font-family:var(--hk-font-title);font-size:17.5px;font-weight:900;letter-spacing:0;color:#f5d76e;text-shadow:0 2px 3px rgba(0,0,0,.8);white-space:nowrap}
 .psub{position:absolute;left:20px;top:48px;font-size:11px; /* qaC: 唔好掂月卡水晶圖 */letter-spacing:0;color:#f3e9c8;text-shadow:0 1px 3px rgba(0,0,0,.85);white-space:nowrap}
 .passbtn{position:absolute;right:13px;top:22px;width:88px;padding:0;border:0;background:transparent;cursor:pointer}
 .passbtn img{display:block;width:100%;height:auto}
@@ -64,7 +64,7 @@ footer{flex:none;padding:6px 14px 4px;font-size:12px;color:#d8c690;line-height:1
 /* audit2C 2026-12-13: borders/font/colour/no-shadow consistency (page-local) */
 .titlebar h1.std-title,.titlebar h1.std-title>span{filter:none !important}
 .ptitle,.psub,.bonus,.amt,footer{text-shadow:none}
-.amt,.bonus b{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
+.amt,.bonus b{font-family:var(--hk-font-title);font-weight:900}
 .packcard .pile{filter:none}
 .bonus{right:10px;text-align:center}
 .pricebtn{height:25px}
@@ -84,7 +84,7 @@ footer{background:rgba(16,8,24,.78);border-top:1px solid rgba(212,175,55,.4);col
 <style>/* unfinishedC 2026-12-13 topup preview sheet (page-local, no shadow) */
 #paySheet{position:absolute;inset:0;z-index:130;display:none;align-items:flex-end;justify-content:center;background:rgba(5,3,14,.72)}
 #paySheet.show{display:flex}
-#paySheet .sheet{width:calc(100% - 24px);max-width:366px;margin-bottom:74px;padding:16px 16px 14px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:6px;font-family:"Noto Serif TC","Noto Sans TC",serif;text-align:center}
+#paySheet .sheet{width:calc(100% - 24px);max-width:366px;margin-bottom:74px;padding:16px 16px 14px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:6px;font-family:var(--hk-font-title);text-align:center}
 #paySheet h2{font-size:19px;font-weight:900;letter-spacing:2px;color:#f5d76e;margin-bottom:8px}
 #paySheet .row{display:flex;justify-content:space-between;gap:12px;padding:6px 4px;border-top:1px solid rgba(212,175,55,.3);font-size:14px;color:#e8dcc0;text-align:left}
 #paySheet .row b{color:#f5d76e;white-space:nowrap}
@@ -94,7 +94,7 @@ footer{background:rgba(16,8,24,.78);border-top:1px solid rgba(212,175,55,.4);col
 #paySheet .cancel{background:transparent;border:1px solid #c9a227;color:#f0d98c}
 #paySheet .confirm{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;color:#2a1c04}
 #paySheet .confirm:disabled{opacity:.45;cursor:not-allowed}
-.pass-state{color:#f5d76e;font-weight:900}
+.pass-state{color:#f5d76e;font-weight:700}
 .psub{font-size:10.5px;letter-spacing:-.3px}
 </style>
 <script>/* serverD: cloud-save.js 讀 window.HK_API_BASE，跟 hk-server-url/?server= 對齊 */
@@ -377,5 +377,18 @@ buyFlow('水晶包預覽',rows,product,'HK$'+(product&&product.price!=null?produ
 });
 </script>
 <script src="assets/avatar-apply.js"></script>
+<style id="font-audit-d-20261213">
+/* 字體統一 D組收尾 2026-12-13：跟 A/B/C 同一家族 Noto Serif TC，
+   標題/金字 900、正文 700、長文 700 行高 1.65；禁用 600/Sans900/Georgia/Arial。 */
+html body,html body *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important}
+html body{font-weight:700;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-synthesis:none}
+html body button,html body input,html body textarea,html body select{font-weight:700}
+html body h1,html body h2,html body h3{font-weight:900}
+html body .topbar .who .nm{font-weight:900 !important}
+html body .bottomnav .navrow a{font-weight:700 !important}
+html body .bottomnav .navrow a.on{font-weight:900 !important}
+html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important;font-weight:700}
+html body .ptitle,html body .amt,html body .bonus b{font-weight:900 !important}
+</style>
 </body>
 </html>
