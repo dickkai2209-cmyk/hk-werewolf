@@ -478,3 +478,7 @@ html body #phone .bottomnav .navrow a img{width:34px !important;height:34px !imp
    名字漸變 background-clip:text 喺部分 Safari 令字消失 -> 實色金字。 */
 html body #phone .topbar .who{height:32px !important}
 html body #phone .topbar .who .nm{background:none !important;-webkit-background-clip:initial !important;background-clip:initial !important;color:#ffe9a8 !important;-webkit-text-fill-color:#ffe9a8 !important}
+
+/* 23. 名字框右角完整（2026-12-13 Leung:消失咗邊）:橫幅圖右端尖角裁走右下角,
+   補金邊矩形框封返四角,全站同一框 */
+html body #phone .topbar .who{border:1px solid rgba(201,162,39,.9) !important;border-radius:4px !important;box-shadow:inset 0 0 0 1px rgba(18,8,36,.85),inset 0 1px 0 rgba(255,233,168,.35) !important;background-size:100% 100% !important}

@@ -372,3 +372,17 @@ if('requestIdleCallback' in window)requestIdleCallback(idle,{timeout:2000});else
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply);
   else apply();
 })();
+
+/* hk-fluency 2026-12-13: SW快取+預載,撳另一頁即刻顯示 */
+(function(){
+ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+ var done={};
+ function pre(h,prerender){if(!h||done[h])return;done[h]=1;try{
+   if(prerender && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')){var sc=document.createElement('script');sc.type='speculationrules';sc.textContent=JSON.stringify({prerender:[{urls:[h]}]});document.head.appendChild(sc);return;}
+ }catch(e){} var l=document.createElement('link');l.rel='prefetch';l.href=h;l.as='document';document.head.appendChild(l);}
+ function hrefOf(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return null;var h=a.getAttribute('href');if(!h||h.indexOf('.html')===-1||/^(https?:)?\/\//.test(h))return null;return h;}
+ document.addEventListener('pointerdown',function(e){var h=hrefOf(e);if(h)pre(h,true);},true);
+ document.addEventListener('touchstart',function(e){var h=hrefOf(e);if(h)pre(h,true);},{capture:true,passive:true});
+ function idle(){document.querySelectorAll('.bottomnav a[href]').forEach(function(a){pre(a.getAttribute('href'),false);});}
+ if('requestIdleCallback' in window)requestIdleCallback(idle,{timeout:1500});else setTimeout(idle,600);
+})();
