@@ -178,6 +178,7 @@ html[data-tester="1"] #phone .topbar .topdiv{top:39px !important}
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
+<script src="assets/pet-transparent.js"></script>
 <style>
 /* audit-2026-12-12 Group A page-local fixes (no shared CSS change) */
 #phone .topbar .avatar{margin-left:5px !important}
@@ -415,8 +416,8 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
   var SSR = {"月影狼寶":"ssr-gold","幻夜獨角":"ssr-gold","血月狼皇":"ssr-blood"};
   var LINES = {"月影狼寶":"今晚月色咁靚，一齊贏啦！","血月狼皇":"血月之下，邊個敢嚟？","幻夜獨角":"跟住星光，唔會迷路㗎。","血月蝙仔":"夜晚先係我嘅主場！","占星貓頭鷹":"我睇到今晚邊個係狼喇。","女巫黑貓":"噓…藥水就快煲好。","翡翠小鹿":"慢慢嚟，唔使急。","黃金幼獅":"吼！我大個咗好多㗎！","幽靈小狐":"你捉唔到我㗎～","機械狼崽":"系統正常，隨時出戰！","蜜絨絨":"嗡嗡～今日有冇花蜜呀？","聖光白鴿":"平安就係最好嘅消息。","熊貓":"食飽先有力玩㗎。","企鵝":"企定定，唔好跌親呀。","暗影烏鴉":"我喺暗處睇住晒。","月餅兔寶":"月餅要趁熱食呀！","熊啤啤":"攬攬先，唔好唔開心。","招財柴犬":"汪！今日運氣爆棚！"};
   var petStep = 0;
-  img.onerror = function () { petStep++; if (petStep === 1) img.src = "assets/pet-standee/" + PETS[name] + ".webp"; else if (petStep === 2) img.src = "assets/crops/pet-" + PETS[name] + ".png"; else img.onerror = null; };
-  img.src = "assets/pet-original/" + PETS[name] + ".webp";
+  img.onerror = function () { petStep++; if (petStep === 1) img.src = "assets/pets/transparent/" + PETS[name] + ".png"; else if (petStep === 2) img.src = "assets/pet-standee/" + PETS[name] + ".webp"; else img.onerror = null; };
+  img.src = (window.HKPET && HKPET[PETS[name]]) || ("assets/pets/transparent/" + PETS[name] + ".png");
   img.alt = name;
   el.classList.add(FLY[name] ? "fly" : "land");
   if (SSR[name]) {
