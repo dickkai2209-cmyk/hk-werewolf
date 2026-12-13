@@ -449,7 +449,7 @@ var artSrc = pl.role === "黑市商人" ? "assets/crops/cardback-original.webp"
   : "assets/crops/set-art-" + no + ".webp");
 return "<div class=\"" + cls + "\"><img loading=\"lazy\" decoding=\"async\" class=\"art\" src=\"" + artSrc + "\" alt=\"" + esc(pl.role) + "\" onerror=\"this.onerror=null;this.src='assets/crops/cardback-original.webp'\">" +
 "<div class=\"band\"></div><div class=\"" + seatCls + "\">" + pl.seat + "號</div><div class=\"score\">評分 " + (pl.score > 0? "+": "") + pl.score + "</div><div class=\"" + roleCls + "\">" + esc(pl.role) + "</div>" + tag + mvp +
-"<div class=\"who\"><img loading=\"lazy\" decoding=\"async\" src=\"" + esc(pl.avatar) + "\" alt=\"" + esc(pl.name) + "\"><span class=\"nm\">" + esc(pl.name) + (pl.isMe? "（我）": "") + "</span></div>" +
+"<div class=\"who\"><img loading=\"lazy\" decoding=\"async\" src=\"" + esc(pl.avatar) + "\" alt=\"" + esc(pl.name) + "\"><span class=\"nm" + (String(pl.name||"").length>6?" xxlong":(String(pl.name||"").length>3?" xlong":((String(pl.name||"").length>2||pl.isMe)?" long":""))) + "\">" + esc(pl.name) + (pl.isMe? "<i>我</i>": "") + "</span></div>" +
 "<div class=\"like\">" + THUMB + " " + pl.likes + "</div><img loading=\"lazy\" decoding=\"async\" class=\"frame\" src=\"assets/crops/settle171-card-frame.png\" alt=\"\"></div>";
 }
 var wolves = r.players.filter(function (x) { return x.faction === "wolf";});
@@ -563,6 +563,20 @@ document.getElementById("goodGrid").innerHTML = goods.map(cardHTML).join("");
 #rewardPanel .rcell,#rewardPanel .rnote{text-align:center}
 #hk-judge-line{left:50%!important;right:auto!important;transform:translateX(-50%)!important;text-align:center!important}
 #emptyPanel,#rewardEmpty{text-align:center}
+</style>
+<style>/* 結算玩家名字名牌 2026-12-14：左右等闊區（頭像／讚各19px），名字以卡中線正中，唔截斷 */
+.scard .who{left:3px;right:3px;bottom:3px;height:19px;padding:0 19px;justify-content:center;background:linear-gradient(90deg,rgba(20,8,14,.88),rgba(52,14,24,.94) 50%,rgba(20,8,14,.88));border:1px solid rgba(212,175,55,.55);border-radius:3px}
+.scard.god .who{background:linear-gradient(90deg,rgba(8,12,32,.88),rgba(22,32,72,.94) 50%,rgba(8,12,32,.88))}
+.scard .who img{left:2px;width:14px;height:14px;border-width:1px}
+.scard .who .nm{max-width:none;overflow:visible;text-overflow:clip;padding:0;font-size:11px;font-weight:900;letter-spacing:.5px;text-indent:.5px;line-height:17px;text-align:center;color:#fff3c4;background:none;border-radius:0}
+.scard .who .nm.long{font-size:10px;letter-spacing:0;text-indent:0}
+.scard .who .nm.xlong{font-size:8.5px;letter-spacing:0;text-indent:0}
+.scard .who .nm.xxlong{font-size:7px;letter-spacing:0;text-indent:0}
+.scard .who .nm i{font-style:normal;font-size:7.5px;font-weight:900;letter-spacing:0;color:#2a1c04;background:linear-gradient(180deg,#ffe9a3,#e8b93e);border-radius:999px;padding:0 3px;margin-left:2px;vertical-align:2px}
+.scard .like{right:3px;bottom:3px;width:19px;height:19px;gap:1px;background:none;border:0;border-radius:0;font-size:10px}
+.scard.god .like{background:none}
+.scard .like svg{width:9px;height:9px}
+@media (max-width:380px){.scard .who .nm{font-size:10.5px}.scard .who .nm.long{font-size:9.5px}.scard .who .nm.xlong{font-size:8px}}
 </style>
 </body>
 </html>
