@@ -446,12 +446,21 @@ var mvp = isMvp? "<img loading=\"lazy\" decoding=\"async\" class=\"mvpbadge\" sr
 var seatCls = pl.seat >= 10? "seat s3": "seat";
 var roleCls = "role r" + Math.min(4, Math.max(2, String(pl.role).length));
 var REMOTE_ART = {"惡靈騎士":"011_惡靈騎士","白狼王":"018_白狼王","烏鴉":"051_鳥鴉"};
+/* 玩家頭像顯示返：真人房存代碼（ajie／a01–a10）、Bot 存路徑、舊紀錄可能空值——全部正規化成真頭像圖，空/壞圖按座號補頭像，唔再空白圓圈 */
+var AV_FALLBACK = ["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp","assets/crops/avatar10-03.webp","assets/crops/avatar10-04.webp","assets/crops/avatar10-05.webp","assets/crops/avatar10-06.webp","assets/crops/avatar10-07.webp","assets/crops/avatar10-08.webp","assets/crops/avatar10-09.webp","assets/crops/avatar10-10.webp","assets/crops/char10-01-512.webp","assets/crops/char10-06-512.webp"];
+function avatarSrc(pl){
+  var a = String(pl.avatar || "");
+  if (a === "ajie") return "assets/crops/ajie-avatar-256.webp";
+  if (/^a(0[1-9]|10)$/.test(a)) return "assets/crops/avatar10-" + a.slice(1) + ".webp";
+  if (/^(assets\/|https?:|data:)/.test(a)) return a;
+  return AV_FALLBACK[(Math.max(1, pl.seat || 1) - 1) % AV_FALLBACK.length];
+}
 var artSrc = pl.role === "黑市商人" ? "assets/crops/cardback-original.webp"
   : (REMOTE_ART[pl.role] ? "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/" + encodeURIComponent(REMOTE_ART[pl.role] + ".webp")
   : "assets/crops/set-art-" + no + ".webp");
 return "<div class=\"" + cls + "\"><img loading=\"lazy\" decoding=\"async\" class=\"art\" src=\"" + artSrc + "\" alt=\"" + esc(pl.role) + "\" onerror=\"this.onerror=null;this.src='assets/crops/cardback-original.webp'\">" +
 "<div class=\"band\"></div><div class=\"" + seatCls + "\">" + pl.seat + "號</div><div class=\"score\">評分 " + (pl.score > 0? "+": "") + pl.score + "</div><div class=\"" + roleCls + "\">" + esc(pl.role) + "</div>" + tag + mvp +
-"<div class=\"who\"><img loading=\"lazy\" decoding=\"async\" src=\"" + esc(pl.avatar) + "\" alt=\"" + esc(pl.name) + "\"><span class=\"nm" + (String(pl.name||"").length>6?" xxlong":(String(pl.name||"").length>3?" xlong":((String(pl.name||"").length>2||pl.isMe)?" long":""))) + "\">" + esc(pl.name) + (pl.isMe? "<i>我</i>": "") + "</span></div>" +
+"<div class=\"who\"><img loading=\"eager\" decoding=\"async\" src=\"" + esc(avatarSrc(pl)) + "\" alt=\"" + esc(pl.name) + "\" onerror=\"this.onerror=null;this.src='" + AV_FALLBACK[(Math.max(1, pl.seat || 1) - 1) % AV_FALLBACK.length] + "'\"><span class=\"nm" + (String(pl.name||"").length>6?" xxlong":(String(pl.name||"").length>3?" xlong":((String(pl.name||"").length>2||pl.isMe)?" long":""))) + "\">" + esc(pl.name) + (pl.isMe? "<i>我</i>": "") + "</span></div>" +
 "<div class=\"like\">" + THUMB + " " + pl.likes + "</div><img loading=\"lazy\" decoding=\"async\" class=\"frame\" src=\"assets/crops/settle171-card-frame.png\" alt=\"\"></div>";
 }
 var wolves = r.players.filter(function (x) { return x.faction === "wolf";});
@@ -579,6 +588,15 @@ document.getElementById("goodGrid").innerHTML = goods.map(cardHTML).join("");
 .scard.god .like{background:none}
 .scard .like svg{width:9px;height:9px}
 @media (max-width:380px){.scard .who .nm{font-size:10.5px}.scard .who .nm.long{font-size:9.5px}.scard .who .nm.xlong{font-size:8px}}
+</style>
+<style>/* 結算評分對稱縮細＋標題/分頁收細＋玩家頭像顯示 2026-12-14：評分固定闊小牌貼右上角（同左座號牌左右對稱、每卡同一位置同一尺寸，唔再大字壓卡/唔對稱） */
+.settitle{font-size:16px;letter-spacing:.5px;text-indent:.5px}
+.settabs{padding:8px 44px 2px;gap:6px}
+.settabs button{height:27px;font-size:12px;letter-spacing:2px;text-indent:2px;border-radius:3px}
+.scard .score,.scard.has2 .score,.scard.mvp .score{left:auto;right:2px;top:1px;width:40px;height:11px;line-height:11px;font-size:8px;font-weight:700;letter-spacing:0;text-align:center;color:#ffe9a8;background:rgba(10,6,18,.72);border:1px solid rgba(212,175,55,.5);border-radius:2px;box-sizing:border-box}
+.scard .who{padding:0 20px}
+.scard .who img{left:2px;width:16px;height:16px;object-fit:cover;object-position:50% 38%;background:#241536}
+.scard .like{width:20px}
 </style>
 </body>
 </html>
