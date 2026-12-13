@@ -117,15 +117,12 @@ body .collectbox .ct{transform:translateX(-3px)}
 body .collectbox .ct small{font-size:10.5px}
 body .backchev img{width:26px}
 </style>
-<style>/* Leung 2026-12-13:捲軸深紫暗金4px+背景單層cover修斷層+一鍵出戰 */
+<style>/* Leung 2026-12-13:捲軸深紫暗金4px+背景單層cover修斷層;圖鑑卡面唔放出戰掣(19:03) */
 #phone{min-height:100%;background:linear-gradient(rgba(16,8,24,.86),rgba(16,8,24,.93)),url(assets/crops/pet-home-bg-1170x2080.webp) center/cover no-repeat #100818 !important;background-size:cover !important;background-position:center !important}
 #grid{scrollbar-width:thin;scrollbar-color:#8a6d1f #1a0f30}
 #grid::-webkit-scrollbar{width:4px}
 #grid::-webkit-scrollbar-track{background:#1a0f30}
 #grid::-webkit-scrollbar-thumb{background:#8a6d1f;border-radius:2px}
-.pet .equipbtn{position:absolute;left:50%;transform:translateX(-50%);bottom:22px;z-index:3;padding:3px 10px;border:1px solid #d4af37;border-radius:999px;background:rgba(20,12,36,.92);color:#ffe9a3;font-size:11px;font-weight:900;white-space:nowrap;cursor:pointer;font-family:inherit}
-.pet .equipbtn.on{background:#d4af37;color:#3a2405}
-.pet .equipbtn:active{transform:translateX(-50%) scale(.94)}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
 </head>
@@ -183,25 +180,19 @@ function render() {
   const grid = document.getElementById("grid");
   /* 真實擁有（hk-owned-pets；測試 18/18、新號 0/18），星級真顯示 */
   const ownedMap = HKPet.ownedMap();
-  const equippedName = HKPet.equipped();
   const list = PETS.filter(function (p) { return filter === "ALL" || p.rarity === filter; });
   grid.innerHTML = list.map(function (p) {
     const owned = ownedMap[p.name] > 0;
     const star = HKPet.stars(p.name);
     return "<div class=\"pet" + (owned ? "" : " locked") + "\" role=\"button\" tabindex=\"0\" aria-label=\"" + p.name + (owned ? "" : "（未收集）") + "\" data-name=\"" + p.name + "\" data-rarity=\"" + p.rarity + "\">" +
       "<img loading=\"lazy\" decoding=\"async\" src=\"" + p.card + "\" alt=\"" + p.name + "\">" +
-      (owned ? "<button class=\"equipbtn" + (equippedName===p.name?" on":"") + "\" data-equip=\"" + p.name + "\">" + (equippedName===p.name?"出戰中 ✓":"設為出戰") + "</button>" + (star ? "<span class=\"petstars\">" + HKPet.starText(p.name) + "</span>" : "")
+      (owned ? (star ? "<span class=\"petstars\">" + HKPet.starText(p.name) + "</span>" : "")
              : "<span class=\"lock\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#e8d9ae\" stroke-width=\"2.4\" stroke-linecap=\"round\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\" fill=\"rgba(232,217,174,.25)\"/><path d=\"M8 11V8a4 4 0 018 0v3\"/></svg>未收集</span>") +
       "</div>";
   }).join("");
   document.getElementById("collectNum").textContent = HKPet.ownedNames().length + "/18";
   grid.querySelectorAll(".pet").forEach(function (el) {
-    el.addEventListener("click", function (ev) {
-      var eb = ev.target.closest("[data-equip]");
-      if (eb) { ev.stopPropagation();
-        try { localStorage.setItem("hk-equipped-pet", eb.getAttribute("data-equip")); } catch (e) {}
-        toast("已設為出戰：" + eb.getAttribute("data-equip") + "，返主頁即見雙人同框。");
-        render(); return; }
+    el.addEventListener("click", function () {
       if (!(HKPet.ownedCount(el.getAttribute("data-name")) > 0)) {
         toast("「" + el.getAttribute("data-name") + "」未收集，去扭蛋抽萌寵。<br><a href=\"gacha.html\">去扭蛋 &rarr;</a>");
         return;
