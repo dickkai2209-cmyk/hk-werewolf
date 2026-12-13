@@ -135,6 +135,11 @@
       var s = savedRoom();
       return send({ type: "reconnect", code: code || (s && s.code), token: token || (s && s.token) });
     },
+    quickMatch: function (board, name, avatar) { return send({ type: "quick_match", board: board, name: name, avatar: avatar || null }); },
+    hostMute: function (seat, muted) { return send({ type: "host_mute", seat: seat, muted: muted !== false }); },
+    hostSpeechNext: function () { return send({ type: "host_speech_next" }); },
+    spectate: function (code, name) { return send({ type: "spectate_room", code: code, name: name }); },
+    wolfChat: function (text) { return send({ type: "wolf_chat", text: text }); },
     ready: function (ready) { return send({ type: "ready", ready: ready !== false }); },
     start: function () { return send({ type: "start" }); },
     nightAction: function (action) { return send({ type: "night_action", action: action }); },
