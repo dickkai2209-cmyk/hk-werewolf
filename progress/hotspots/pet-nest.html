@@ -238,10 +238,11 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
     <a class="hot" href="shop.html" aria-label="商店" style="left:82.29%;top:26.41%;width:16.67%;height:11.76%"><img src="assets/crops/petnest151-medal-shop-alpha.png" alt="商店"></a>
     <a class="hot" href="pet-codex.html" aria-label="圖鑑" style="left:82.29%;top:38.18%;width:16.67%;height:11.28%"><img src="assets/crops/petnest151-medal-codex-alpha.png" alt="圖鑑"></a>
     <div class="nest-carpet" aria-hidden="true"></div>
-    <button class="hot pet-hot" type="button" data-pet="月影狼寶" aria-label="月影狼寶" style="left:20%;top:52%;width:36%;height:30%"><img src="assets/pets/transparent/moonwolf.png" onerror="this.onerror=null;if(window.HKPET&&HKPET[\'moonwolf\'])this.src=HKPET[\'moonwolf\']" alt=""></button>
-    <button class="hot pet-hot" type="button" data-pet="占星貓頭鷹" aria-label="占星貓頭鷹" style="left:55%;top:55%;width:29%;height:25%"><img src="assets/pets/transparent/owl.png" onerror="this.onerror=null;if(window.HKPET&&HKPET[\'owl\'])this.src=HKPET[\'owl\']" alt=""></button>
-    <button class="hot pet-hot" type="button" data-pet="血月蝙仔" aria-label="血月蝙仔" style="left:10%;top:70%;width:30%;height:19%"><img src="assets/pets/transparent/bat.png" onerror="this.onerror=null;if(window.HKPET&&HKPET[\'bat\'])this.src=HKPET[\'bat\']" alt=""></button>
-    <button class="hot pet-hot" type="button" data-pet="女巫黑貓" aria-label="女巫黑貓" style="left:52%;top:71%;width:33%;height:20%"><img src="assets/pets/transparent/blackcat.png" onerror="this.onerror=null;if(window.HKPET&&HKPET[\'blackcat\'])this.src=HKPET[\'blackcat\']" alt=""></button>
+    <button class="hot pet-hot" type="button" data-pet="月影狼寶" aria-label="月影狼寶" style="left:20%;top:52%;width:36%;height:30%"><img alt="" data-hkpet="moonwolf"></button>
+    <button class="hot pet-hot" type="button" data-pet="占星貓頭鷹" aria-label="占星貓頭鷹" style="left:55%;top:55%;width:29%;height:25%"><img alt="" data-hkpet="owl"></button>
+    <button class="hot pet-hot" type="button" data-pet="血月蝙仔" aria-label="血月蝙仔" style="left:10%;top:70%;width:30%;height:19%"><img alt="" data-hkpet="bat"></button>
+    <button class="hot pet-hot" type="button" data-pet="女巫黑貓" aria-label="女巫黑貓" style="left:52%;top:71%;width:33%;height:20%"><img alt="" data-hkpet="blackcat"></button>
+    <script>/* 透明寵圖用已上線 pet-transparent.js 內嵌 HKPET，唔再 request 透明寵 png 原檔（線上 404） */document.querySelectorAll("img[data-hkpet]").forEach(function(i){if(window.HKPET&&HKPET[i.dataset.hkpet])i.src=HKPET[i.dataset.hkpet];});</script>
     <div class="room-empty">
       <p>暫未有萌寵<br>抽到第一隻之後，佢就會住喺度。</p>
       <a class="go" href="gacha.html">去盲盒抽寵</a>
@@ -357,7 +358,7 @@ function toast(html, ms) {
       el.style.display = "";
       el.setAttribute("data-pet", n);
       el.setAttribute("aria-label", n);
-      el.querySelector("img").src = (window.HKPET && HKPET[PETS[n]]) || ("assets/pets/transparent/" + PETS[n] + ".png");
+      el.querySelector("img").src = (window.HKPET && HKPET[PETS[n]]) || ("assets/crops/pet-card-" + PETS[n] + ".jpg");
     });
   })();
 

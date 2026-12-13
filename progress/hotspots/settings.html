@@ -142,6 +142,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
       <div class="row"><span>遊戲音效</span>
         <label class="switch"><input type="checkbox" data-set="sfx" checked><img class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
+      <div class="row"><span>法官語音</span>
+        <label class="switch"><input type="checkbox" data-set="judgeVoice" checked><img class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
+      </div>
+      <div class="row"><span>震動提示</span>
+        <label class="switch"><input type="checkbox" data-set="vibrate" checked><img class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
+      </div>
       <div class="row"><span>法官語音語言</span>
         <span id="judgeLangSeg" role="group" aria-label="法官語音語言" style="display:inline-flex;gap:6px">
           <button type="button" data-jlang="yue" style="padding:5px 12px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:13px;box-shadow:none;text-shadow:none;cursor:pointer">廣東話</button>
@@ -231,7 +237,9 @@ document.querySelectorAll("input[data-set]").forEach(function (el) {
     var label = el.closest(".row").querySelector("span").textContent;
     var note = "";
     if (k === "music") note = "（背景音樂素材未上架，音量/靜音設定已套用）";
-    else if (k === "sfx") note = "（按掣音效同法官語音即時跟隨）";
+    else if (k === "sfx") note = "（按掣音效即時跟隨）";
+    else if (k === "judgeVoice") note = el.checked ? "（法官出聲，字幕照出）" : "（只出法官字幕，唔出聲）";
+    else if (k === "vibrate") { note = "（法官提示同重要事件震動）"; if (el.checked && navigator.vibrate) navigator.vibrate(30); }
     else if (k === "peek") note = el.checked ? "（對局長按身份卡可偷窺）" : "（對局長按身份卡已停用）";
     else if (k === "denoise" || k === "stt") note = "（語音功能未開啟，偏好已儲存）";
     else if (k === "notify" && el.checked && window.Notification && Notification.permission === "default") {

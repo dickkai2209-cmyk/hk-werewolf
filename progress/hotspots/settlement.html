@@ -182,7 +182,7 @@ main::-webkit-scrollbar{display:none}
 <div class="sgrid" id="goodGrid"></div>
 <div id="emptyPanel"><div><div class="t">尚未有對局結算</div><div class="d">完成一局狼人殺之後，<br>呢度會顯示各玩家身份、評分同最佳評選。</div></div></div>
 <div class="countdown"><b id="cdNum">18</b>秒後自動繼續</div>
-<div class="btnrow"><button class="setbtn gold" id="shareBtn"><img class="bic" src="assets/crops/settle171-ic-gift.png" alt=""><span>分享</span></button><button class="setbtn gold" id="talkBtn"><img class="bic" src="assets/crops/settle171-ic-mic.png" alt=""><span>按住發言</span></button><a class="setbtn dark" href="index.html"><span>繼續</span></a></div>
+<div class="btnrow"><button class="setbtn gold" id="shareBtn"><img class="bic" src="assets/crops/settle171-ic-gift.png" alt=""><span>分享明細圖</span></button><button class="setbtn gold" id="talkBtn"><img class="bic" src="assets/crops/settle171-ic-mic.png" alt=""><span>按住發言</span></button><a class="setbtn dark" href="index.html"><span>繼續</span></a></div>
 </main>
 <div class="toast" id="toast"></div>
 <div id="reportBack"><div id="reportBox" role="dialog" aria-label="舉報記錄">
@@ -253,15 +253,53 @@ if (navigator.clipboard && navigator.clipboard.writeText) {
   navigator.clipboard.writeText(text).then(function(){ toast("已複製結算摘要。"); }, fallback);
 } else fallback();
 }
+/* 結算明細分享圖：canvas 畫 720×1080 明細圖（勝負/板子/MVP/逐座身份評分死因），
+   有 Web Share files 就分享圖，冇就下載 PNG + 複製文字摘要。 */
+function shareImage(r){
+  var c=document.createElement("canvas");c.width=720;c.height=1080;var x=c.getContext("2d");
+  var grd=x.createLinearGradient(0,0,0,1080);grd.addColorStop(0,"#2b1b4d");grd.addColorStop(1,"#10081f");
+  x.fillStyle=grd;x.fillRect(0,0,720,1080);
+  x.strokeStyle="#c9a227";x.lineWidth=4;x.strokeRect(18,18,684,1044);
+  x.strokeStyle="rgba(212,175,55,.45)";x.lineWidth=1.5;x.strokeRect(30,30,660,1020);
+  x.textAlign="center";x.fillStyle="#ffe9a3";
+  x.font="900 44px 'Noto Serif TC',serif";x.fillText("HK狼人殺 · 覆盤結算",360,92);
+  var winName=r.winner==="good"?"神民陣營勝利":(r.winner==="third"?"情侶第三方勝利":"狼人陣營勝利");
+  x.font="900 34px 'Noto Serif TC',serif";x.fillStyle="#f5d76e";
+  x.fillText((r.boardName||"")+"板 · "+winName,360,142);
+  x.font="700 24px 'Noto Serif TC',serif";x.fillStyle="#e8d9ae";
+  x.fillText("我係 "+r.mySeat+"號 "+r.myRole+"（"+(r.myWin?"勝利":"失敗")+"，評分 "+(r.myScore>=0?"+":"")+r.myScore+"）",360,184);
+  x.fillText("MVP："+r.mvpSeat+"號 "+r.mvpRole+" "+(r.mvpName||"")+"（+"+r.mvpScore+"）· 共 "+(r.days||"-")+" 日",360,220);
+  x.strokeStyle="#c9a227";x.beginPath();x.moveTo(70,244);x.lineTo(650,244);x.stroke();
+  if(window.__setReward){var rw=window.__setReward;x.font="700 23px 'Noto Serif TC',serif";x.fillStyle="#ffe9a3";
+    x.fillText("本局收益：金幣+"+rw.coins+" · 水晶+"+rw.crystals+" · 經驗+"+rw.exp+(rw.petName?" · "+rw.petName+"親密度+"+rw.intimGain:""),360,252);}
+  x.textAlign="left";var y=312;
+  r.players.slice().sort(function(a,b){return a.seat-b.seat}).forEach(function(pl){
+    x.font="900 23px 'Noto Serif TC',serif";
+    x.fillStyle=pl.isMe?"#ffe9a3":(pl.alive?"#f3e9c8":"#b8a888");
+    var line=pl.seat+"號 "+pl.role+" · "+(pl.name||"")+(pl.isMe?"（你）":"")+" · "+(pl.score>=0?"+":"")+pl.score+"分 · "+(pl.alive?"存活":(pl.deathReason||"出局"));
+    x.fillText(line,72,y);y+=46;
+  });
+  x.textAlign="center";x.font="700 21px 'Noto Serif TC',serif";x.fillStyle="#cbbd8f";
+  x.fillText("香港狼人殺 · 維港狼夜",360,1018);
+  return new Promise(function(res){c.toBlob(function(b){res(b)},"image/png")});
+}
 document.getElementById("shareBtn").addEventListener("click", function(){
 var r = window.__setResult;
 if (!r) { toast("未有結算可以分享。"); return;}
 var text = shareText(r);
-if (navigator.share) {
-  navigator.share({ title: "HK狼人殺 · 覆盤結算", text: text }).then(
-    function(){ toast("已分享結算。"); },
-    function(err){ if (!err || err.name !== "AbortError") copyShare(text); });
-} else copyShare(text);
+shareImage(r).then(function(blob){
+  var file=blob?new File([blob],"hk-werewolf-settlement.png",{type:"image/png"}):null;
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({title:"HK狼人殺 · 覆盤結算",text:text,files:[file]}).then(
+      function(){toast("已分享結算明細圖。")},
+      function(err){if(!err||err.name!=="AbortError")copyShare(text)});
+  }else if(blob){
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="hk-werewolf-settlement.png";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+    toast("已下載結算明細圖。");copyShare(text);
+  }else copyShare(text);
+}).catch(function(){copyShare(text)});
 });
 var talk = document.getElementById("talkBtn");
 var talkLabel = talk.querySelector("span");
@@ -347,7 +385,12 @@ document.getElementById("goodGrid").innerHTML = goods.map(cardHTML).join("");
   var panel = document.getElementById("rewardPanel");
   var isMvp = r.mvpSeat === r.mySeat;
   var coins = (r.myWin ? 200 : 80) + (isMvp ? 50 : 0);
+  var crystals = (r.myWin ? 10 : 3) + (isMvp ? 5 : 0);
   var exp = (r.myWin ? 60 : 30) + (isMvp ? 20 : 0);
+  var petName = null; try { petName = localStorage.getItem("hk-equipped-pet"); } catch (e) {}
+  var intimGain = petName ? (r.myWin ? 10 : 5) : 0;
+  var intimTotal = 0;
+  try { intimTotal = Math.min(500, (JSON.parse(localStorage.getItem("hk-pet-intimacy") || "{}")[petName] | 0)); } catch (e) {}
   var rid = r.id || ((r.room || "") + "-" + (r.board || "") + "-" + (r.ts || ""));
   var H = window.HKState;
   var doneIds = [];
@@ -361,7 +404,12 @@ document.getElementById("goodGrid").innerHTML = goods.map(cardHTML).join("");
   } else if (isReview) {
     note = "覆盤模式：只顯示明細，唔會入帳";
   } else if (H) {
-    H.grant({ coins: coins });
+    H.grant({ coins: coins, crystals: crystals });
+    if (petName && intimGain) {
+      try { var _im = JSON.parse(localStorage.getItem("hk-pet-intimacy") || "{}");
+        _im[petName] = Math.min(500, ((_im[petName] | 0) + intimGain)); intimTotal = _im[petName];
+        localStorage.setItem("hk-pet-intimacy", JSON.stringify(_im)); } catch (e) {}
+    }
     expTotal += exp;
     try { localStorage.setItem(expKey, String(expTotal)); } catch (e) {}
     H.bump("games");
@@ -377,11 +425,20 @@ document.getElementById("goodGrid").innerHTML = goods.map(cardHTML).join("");
   var taskText = r.players.length === 12
     ? "每日進階場 " + Math.min(1, st ? st.daily.games12 : 0) + "/1"
     : "今日對局 " + (st ? st.daily.games : 0) + " 場";
-  panel.innerHTML = '<div class="rt">— 本局獎勵 —</div><div class="rrow">' +
+  var lv = Math.floor(expTotal / 500) + 1, lvExp = expTotal % 500;
+  window.__setReward = { coins: coins, crystals: crystals, exp: exp, lv: lv, petName: petName, intimGain: intimGain, intimTotal: intimTotal };
+  panel.innerHTML = '<div class="rt">— 本局收益 —</div><div class="rrow">' +
     '<div class="rcell"><div class="rlb">金幣</div><div class="rvl">+' + coins + '</div></div>' +
+    '<div class="rcell"><div class="rlb">水晶</div><div class="rvl">+' + crystals + '</div></div>' +
     '<div class="rcell"><div class="rlb">經驗</div><div class="rvl">+' + exp + '</div></div>' +
     '<div class="rcell"><div class="rlb">任務進度</div><div class="rvl" style="font-size:13px">' + taskText + '</div></div>' +
-    '</div><div class="rnote">' + note + ' · 去「我的任務」領任務獎勵</div>';
+    '</div>' +
+    '<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:#e8d9ae"><span>Lv.' + lv + ' 經驗</span><span>' + lvExp + '/500</span></div>' +
+    '<div style="height:9px;border:1px solid rgba(212,175,55,.6);border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(lvExp / 5) + '%;background:linear-gradient(90deg,#c9a227,#ffe27a)"></i></div></div>' +
+    (petName ? '<div style="margin-top:7px"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:#e8d9ae"><span>出戰寵 ' + petName + ' 親密度 +' + intimGain + '</span><span>' + intimTotal + '/500</span></div>' +
+    '<div style="height:9px;border:1px solid rgba(212,175,55,.6);border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(intimTotal / 5) + '%;background:linear-gradient(90deg,#b45a8c,#ffb3d1)"></i></div></div>'
+    : '<div class="rnote">未設出戰寵：返主頁撳寵物「設為出戰」之後，對局會加親密度。</div>') +
+    '<div class="rnote">' + note + ' · 已同步主頁／個人檔案／我的任務</div>';
   panel.hidden = false;
 })();
 })();

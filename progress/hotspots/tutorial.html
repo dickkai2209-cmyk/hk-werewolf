@@ -94,7 +94,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-vis
   <div class="shade"></div>
   <div class="tutbar">
     <a class="back" href="index.html">‹ 返回</a>
-    <h1>教學引導</h1>
+    <h1>3分鐘教學</h1>
     <div class="stepno" id="stepNo">第 1/6 步</div>
   </div>
   <div class="progress" id="progress" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -263,7 +263,21 @@ function stepNight2() {
   } }]);
 }
 /* 第6步：勝利 + 獎勵（只派一次） */
+var petGiftMsg = "";
+function grantPet() {
+  try {
+    if (localStorage.getItem("hk-tutorial-pet-gift") === "1") { petGiftMsg = "R寵物・招財柴犬（已領取）"; return; }
+    var owned = {}; try { owned = JSON.parse(localStorage.getItem("hk-owned-pets") || "{}"); } catch (e) {}
+    if (!owned["招財柴犬"]) owned["招財柴犬"] = 1;
+    localStorage.setItem("hk-owned-pets", JSON.stringify(owned));
+    localStorage.setItem("hk-starter-pet-gift", "1");
+    if (!localStorage.getItem("hk-equipped-pet")) { localStorage.setItem("hk-equipped-pet", "招財柴犬"); petGiftMsg = "R寵物・招財柴犬（已設為出戰）"; }
+    else petGiftMsg = "R寵物・招財柴犬（已入小窩）";
+    localStorage.setItem("hk-tutorial-pet-gift", "1");
+  } catch (e) { petGiftMsg = "R寵物・招財柴犬"; }
+}
 function grantReward() {
+  grantPet();
   try {
     if (localStorage.getItem("hk-tutorial-done") === "1") return false;
     var coins = parseInt(localStorage.getItem("hk-coins") || "0", 10) || 0;
@@ -281,7 +295,7 @@ function stepWin() {
   killSeat(4);
   var fresh = grantReward();
   setBubble("<h2>好人陣營勝利！</h2><p>1 號翻牌係<span class=\"bad\">狼人</span>，所有狼人出局，你帶隊贏咗第一局！</p>" +
-    '<div class="reward"><span>金幣 +200</span><span>迴避卡 ×1</span></div>' +
+    '<div class="reward"><span>金幣 +200</span><span>迴避卡 ×1</span><span>' + petGiftMsg + '</span></div>' +
     "<p style=\"margin-top:9px\">" + (fresh ? "獎勵已入帳。" : "教學獎勵之前已經領取過，唔會重複派。") +
     "<br><b>自由匹配已解鎖</b>，可以去新手場正式開局啦。</p>");
   setActions([

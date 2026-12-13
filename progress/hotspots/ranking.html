@@ -138,6 +138,12 @@ main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a8842a,#5e470f)
 .mebar .mn{left:36px !important}.mebar .ms{right:36px !important}
 
 </style>
+<style>/* 裝飾金線 2026-12-13：分頁下/面板頂菱形金線，唔壓字 */
+.tabs{position:relative;padding-bottom:8px !important}
+.tabs::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:2px;background:linear-gradient(90deg,transparent,#c9a227 18%,#ffe9a3 50%,#c9a227 82%,transparent)}
+.signpanel,.task{border-top:2px solid rgba(212,175,55,.75) !important}
+main{scrollbar-width:thin !important;scrollbar-color:#e8c95e #160a2e !important}
+</style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
 <style>/* mobile-375-430 ranking: 頂欄/標題欄收窄唔裁、tabs 44px */
 @media (max-width:430px){
