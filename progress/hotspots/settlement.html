@@ -539,5 +539,30 @@ document.getElementById("goodGrid").innerHTML = goods.map(cardHTML).join("");
 #phone input::placeholder,#phone textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:600}
 #phone #emptyPanel .d,#phone .countdown{font-weight:600!important}#phone #emptyPanel .t,#phone .setbtn span,#phone .settitle{font-weight:900!important}#phone .scard .who .nm,#phone .scard .score,#phone .scard .tag{font-weight:700!important}
 </style>
+<style>/* 結算文字對稱置中 2026-12-14：標題/分頁/牌匾/卡內字/底掣全部以容器中線為準，字距尾空補返 */
+.settitle{left:92px;right:92px;text-align:center;text-indent:.5px}
+.settabs button{text-align:center;text-indent:2px;padding:0}
+.secbanner.wolf .wtext{left:0;right:0;justify-content:center}
+.secbanner.wolf span{text-indent:1px}
+.secbanner.gold span{left:50%;right:auto;width:248px;max-width:calc(100% - 24px);transform:translate(-50%,-50%);text-align:center}
+.sgrid{display:flex;flex-wrap:wrap;justify-content:center}
+.sgrid .scard{flex:0 0 calc((100% - 18px)/4);min-width:0}
+.scard .score{left:20px;right:20px;text-align:center}
+.scard.has2 .score,.scard.mvp .score{left:20px;right:20px}
+.scard .tag{left:50%;right:auto;transform:translateX(-50%);text-align:center}
+.scard .tag.long{left:50%;right:auto}
+.scard .who{left:0;right:0;justify-content:center}
+.scard .who img{position:absolute;left:3px;top:50%;transform:translateY(-50%)}
+.scard .who .nm{text-align:center;padding:0 2px;max-width:calc(100% - 54px);font-size:9.5px}
+.scard .like{right:0;left:auto;justify-content:center}
+.countdown{text-align:center}
+.setbtn{justify-content:center;text-align:center}
+.setbtn .bic{position:absolute;left:12px;top:50%;transform:translateY(-50%)}
+.setbtn span{text-align:center}
+#rewardPanel .rt{text-align:center;text-indent:2px}
+#rewardPanel .rcell,#rewardPanel .rnote{text-align:center}
+#hk-judge-line{left:50%!important;right:auto!important;transform:translateX(-50%)!important;text-align:center!important}
+#emptyPanel,#rewardEmpty{text-align:center}
+</style>
 </body>
 </html>
