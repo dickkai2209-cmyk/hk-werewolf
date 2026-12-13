@@ -222,7 +222,12 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
 #view-room .hot[href="shop-items.html"],#view-room .hot[href="shop.html"],#view-room .hot[href="pet-codex.html"]{left:81.2% !important}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
-<style>/* Leung 2026-12-13: 中間卡唔好外框套卡,照第三圖全幅展示 */.stage{left:25% !important;width:50% !important;height:auto !important;aspect-ratio:2/3;border:0 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;overflow:visible !important}.stage .art,.stage .art.card{inset:0;width:100%;height:100%;object-fit:cover !important;object-position:center;background:transparent !important;animation:none !important}.stage .rib{left:10px !important;right:auto !important;top:12px !important}.stage .info{padding:26px 14px 12px}</style></head>
+<style>/* Leung 2026-12-13: 中間卡唔好外框套卡,照第三圖全幅展示 */.stage{left:25% !important;width:50% !important;height:auto !important;aspect-ratio:2/3;border:0 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;overflow:visible !important}.stage .art,.stage .art.card{inset:0;width:100%;height:100%;object-fit:cover !important;object-position:center;background:transparent !important;animation:none !important}.stage .rib{left:10px !important;right:auto !important;top:12px !important}.stage .info{padding:26px 14px 12px}
+/* Leung 2026-12-13: 「我的萌寵」上邊黃線收窄置中,唔超過寵物卡(卡 6.22%–93.28%):
+   底圖焗入嘅全闊線,左右超出 8%–92% 嘅段用羽化夜空色遮走,線身置中保留 */
+.mypets-line-mask{position:absolute;top:59.6%;height:2.8%;width:8.2%;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(24,17,54,0),#1c1444 32%,#211750 55%,rgba(33,23,80,0))}
+.mypets-line-mask.l{left:0;-webkit-mask-image:linear-gradient(90deg,#000 72%,transparent);mask-image:linear-gradient(90deg,#000 72%,transparent)}
+.mypets-line-mask.r{right:0;-webkit-mask-image:linear-gradient(270deg,#000 72%,transparent);mask-image:linear-gradient(270deg,#000 72%,transparent)}</style></head>
 <body>
 <div id="phone">
   <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
@@ -255,6 +260,7 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
   <!-- ===== 詳情（設計 154）===== -->
   <section class="view" id="view-detail" aria-label="萌寵小窩詳情">
     <img loading="lazy" decoding="async" class="bg" src="assets/crops/petnest151-detail-bg.jpg" alt="">
+    <span class="mypets-line-mask l" aria-hidden="true"></span><span class="mypets-line-mask r" aria-hidden="true"></span>
     <button class="hot" id="detailBack" type="button" aria-label="返回" style="left:2.49%;top:4.09%;width:18.41%;height:5.33%"><img loading="lazy" decoding="async" src="assets/crops/petnest151-detail-back.png" alt="返回"></button>
     <h1 class="std-title" style="position:absolute;left:50%;top:2.16%;transform:translateX(-50%)"><span>萌寵小窩</span></h1>
     <a class="hot" id="codexBadge" href="pet-codex.html" aria-label="圖鑑" style="left:77.11%;top:4.09%;width:20.4%;height:5.9%"><img loading="lazy" decoding="async" src="assets/crops/petnest151-detail-codex.png" alt="圖鑑"></a>
