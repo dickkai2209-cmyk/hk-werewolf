@@ -109,6 +109,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-vis
 .doc h2{letter-spacing:1px}
 .artload{padding:10px;line-height:1.7}
 </style>
+<style>/* fix23 2026-12-13: 角色詳情深紫暗金細捲軸 + 確認掣文字亮金米白
+   （金牌底淺，亮字加深啡描邊保可讀） */
+#scroll{scrollbar-width:thin;scrollbar-color:#8a6d1f #1c1038}
+#scroll::-webkit-scrollbar{width:4px}
+#scroll::-webkit-scrollbar-track{background:#1c1038;border-radius:2px}
+#scroll::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#c9a227,#6b5316);border-radius:2px}
+#okBtn{color:#fff3c4;text-shadow:0 1px 2px rgba(58,36,5,.95),0 -1px 2px rgba(58,36,5,.75),1px 0 2px rgba(58,36,5,.75),-1px 0 2px rgba(58,36,5,.75)}
+</style>
 </head>
 <body>
 <div id="phone">
