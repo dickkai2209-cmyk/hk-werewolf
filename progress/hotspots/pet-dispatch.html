@@ -11,7 +11,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/lobby-bg-anime-hires.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .who{flex:1;min-width:0}
 .who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}
@@ -37,10 +37,10 @@ a{color:#f5d76e;text-decoration:none}
 .titlebar{display:flex;align-items:center;gap:10px;padding:8px 10px 0}
 .titlebar .back{flex:none;width:64px;height:27px;align-self:center;display:block;background:url(assets/crops/petnest-back.png) center/100% 100% no-repeat;border:0;padding:0;font-size:0}
 .titlebar .back svg{display:none}
-.titlebar .plaque{flex:1;min-width:0;min-height:58px;display:flex;align-items:center;justify-content:center;background:url(assets/pack/plaque-bat-gothic.png) center/100% 100% no-repeat;padding:6px 20px}
+.titlebar .plaque{flex:1;min-width:0;min-height:58px;display:flex;align-items:center;justify-content:center;background:url(assets/crops/night-plaque-gold.jpg) center/100% 100% no-repeat;padding:6px 20px}
 .titlebar .plaque h1{font-size:19px;letter-spacing:2px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
 /* 掛機收益：深紫牌匾 78×32（pill-dark-gothic），寶箱圖示＋兩行金字 */
-.idle-badge{flex:none;width:64px;height:28px;align-self:center;display:flex;align-items:center;justify-content:center;gap:3px;background:url(assets/pack/pill-dark-gothic.png) center/100% 100% no-repeat;border:0;padding:0;cursor:pointer;color:#f5d76e;font-family:inherit}
+.idle-badge{flex:none;width:64px;height:28px;align-self:center;display:flex;align-items:center;justify-content:center;gap:3px;background:url(assets/crops/lobby139-cap-pill.png) center/100% 100% no-repeat;border:0;padding:0;cursor:pointer;color:#f5d76e;font-family:inherit}
 .idle-badge img{width:17px;height:17px;object-fit:contain;display:block;flex:none}
 .idle-badge span{font-size:9.5px;font-weight:700;line-height:1.15;text-align:left;text-shadow:0 1px 2px rgba(0,0,0,.85)}
 .idle-badge:active{transform:scale(.96)}
@@ -49,7 +49,7 @@ a{color:#f5d76e;text-decoration:none}
    三張統一 352×112（設計三張本身唔齊，取中間值 112 做一致尺寸），間距統一 10px。
    框：全站 9-slice 哥德框 12px（同 pet-nest／boards 一致）；內高 112−24−8 = 80px。 */
 .missions{display:none}
-.mission{height:112px;border:12px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 12px;border-image-repeat:stretch;display:flex;align-items:stretch;padding:4px 8px 4px 4px;background:linear-gradient(180deg,rgba(42,24,69,.88),rgba(16,8,24,.94))}
+.mission{height:112px;border:12px solid transparent;border-image:url(assets/crops/lobby-panel-frame.png) 140 fill / 12px;border-image-repeat:stretch;display:flex;align-items:stretch;padding:4px 8px 4px 4px;background:linear-gradient(180deg,rgba(42,24,69,.88),rgba(16,8,24,.94))}
 .mission+.mission{margin-top:10px}
 /* 左邊美術 96×80：設計圖美術區 145×135（→98×91）；96×80 係卡內實際可用高 */
 .mart{flex:none;width:96px;height:80px;border-radius:6px;overflow:hidden;position:relative}
@@ -78,15 +78,15 @@ a{color:#f5d76e;text-decoration:none}
 .rw i{font-style:normal;font-size:10px;color:#f3e9c8;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.85)}
 /* 右邊牌匾掣：76×28（設計 100×40 → 68×27；76 先夠位放 5 字「+ 派遣萌寵」12px 字） */
 .mbtn{flex:none;width:76px;height:28px;margin-left:auto;border:0;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
-.mbtn.gold{background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55)}
-.mbtn.dark{background:url(assets/pack/pill-dark-gothic.png) center/100% 100% no-repeat transparent;color:#f5d76e;text-shadow:0 1px 2px rgba(0,0,0,.85)}
+.mbtn.gold{background:url(assets/crops/lobby-btn-gold.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55)}
+.mbtn.dark{background:url(assets/crops/lobby139-cap-pill.png) center/100% 100% no-repeat transparent;color:#f5d76e;text-shadow:0 1px 2px rgba(0,0,0,.85)}
 .mbtn:active{transform:scale(.96)}
 /* 新號空狀態：虛線金框＋去扭蛋（跟 pet-nest .stage-empty 同款） */
 .emptybox{border:2px dashed rgba(212,175,55,.65);border-radius:12px;background:rgba(0,0,0,.45);padding:20px 14px;text-align:center}
 .emptybox .empty{font-size:14px;font-weight:700;color:#f5d76e;line-height:1.6}
 .emptybox p{font-size:12px;color:#d8c690;line-height:1.6;margin:8px 0 14px}
 .linkbtn{display:inline-flex;align-items:center;justify-content:center;height:42px;border-radius:6px;border:0;cursor:pointer;font-size:15px;font-weight:700;text-align:center;text-decoration:none;padding:0 26px}
-.linkbtn.gold{background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55)}
+.linkbtn.gold{background:url(assets/crops/lobby-btn-gold.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55)}
 /* 分隔線「空閒萌寵」：跟 pet-nest .mydivider 同款（14px 金字＋爪印 SVG） */
 .mydivider{display:flex;align-items:center;gap:8px;color:#f5d76e;font-weight:700;font-size:14px;letter-spacing:2px;margin:8px 0;white-space:nowrap}
 .mydivider::before,.mydivider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,55,.7),transparent)}
@@ -101,7 +101,7 @@ a{color:#f5d76e;text-decoration:none}
 .slot-pet .sn{position:absolute;left:0;right:0;bottom:0;padding:2px 2px 4px;font-size:11px;color:#f5d76e;font-weight:700;background:linear-gradient(180deg,transparent,rgba(0,0,0,.72) 45%)}
 /* 底部金牌匾：設計 318×45（→215×30）；呢度 216×32，14px 字 */
 .claimrow{display:none;justify-content:center;margin-top:10px}
-.claimall{width:216px;height:32px;border:0;cursor:pointer;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;font-size:14px;font-weight:700;font-family:inherit;text-shadow:0 1px 2px rgba(255,243,196,.55)}
+.claimall{width:216px;height:32px;border:0;cursor:pointer;background:url(assets/crops/lobby-btn-gold.png) center/100% 100% no-repeat transparent;color:#241a05;font-size:14px;font-weight:700;font-family:inherit;text-shadow:0 1px 2px rgba(255,243,196,.55)}
 .claimall:active{transform:scale(.97)}
 /* 有寵（真實擁有或測試模式）先顯示任務；新號顯示空狀態去扭蛋 */
 body.has-pet .missions{display:block}
@@ -184,7 +184,7 @@ body.has-pet .claimrow{display:flex}
 .slot-pet .busy{position:absolute;top:3px;right:3px;z-index:2;background:#5a3fa0;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:999px;font-family:"Noto Serif TC",serif}
 #picker{position:absolute;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(6,3,14,.72);padding:22px}
 #picker.show{display:flex}
-.pick-card{width:100%;max-height:82%;overflow-y:auto;padding:16px 14px 12px;border:12px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 12px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.97),rgba(18,9,36,.98));text-align:center}
+.pick-card{width:100%;max-height:82%;overflow-y:auto;padding:16px 14px 12px;border:12px solid transparent;border-image:url(assets/crops/lobby-panel-frame.png) 140 fill / 12px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.97),rgba(18,9,36,.98));text-align:center}
 .pick-card h2{font-family:"Noto Serif TC",serif;font-size:17px;color:#f5d76e;letter-spacing:2px;margin-bottom:4px}
 .pick-card p{font-size:12px;color:#d8c690;line-height:1.6;margin-bottom:10px}
 .pick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
@@ -192,7 +192,7 @@ body.has-pet .claimrow{display:flex}
 .pick-pet img{width:100%;height:74px;object-fit:contain;display:block;background:rgba(0,0,0,.35)}
 .pick-pet span{display:block;font-size:10.5px;color:#f5d76e;font-weight:700;padding:2px 0 3px;font-family:"Noto Serif TC",serif;white-space:nowrap}
 .pick-pet:active{transform:scale(.96)}
-.pick-close{margin-top:12px;width:150px;height:32px;border:0;cursor:pointer;background:url(assets/pack/pill-dark-gothic.png) center/100% 100% no-repeat transparent;color:#f5d76e;font-size:13px;font-weight:700;font-family:"Noto Serif TC",serif}
+.pick-close{margin-top:12px;width:150px;height:32px;border:0;cursor:pointer;background:url(assets/crops/lobby139-cap-pill.png) center/100% 100% no-repeat transparent;color:#f5d76e;font-size:13px;font-weight:700;font-family:"Noto Serif TC",serif}
 .prog + .mrest .rw img{width:14px;height:14px}
 .prog + .mrest{align-items:center}
 
@@ -241,12 +241,12 @@ body .emptybox p{font-size:12.5px}
 </head>
 <body>
 <div id="phone">
-  <div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+  <div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
   <div class="titlebar" style="position:relative;height:63px;justify-content:space-between">
     <a class="back" href="pet-nest.html"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>返回</a>
     <h1 class="std-title len6" style="position:absolute;left:50%;top:0;transform:translateX(-50%)"><span>萌寵派遣任務</span></h1>
-    <button class="idle-badge" id="idleIncomeBtn" type="button"><img src="assets/fullpack/icons/res-chest.png" alt=""><span>掛機<br>收益</span></button>
+    <button class="idle-badge" id="idleIncomeBtn" type="button"><img src="assets/crops/ic-chest.png" alt=""><span>掛機<br>收益</span></button>
   </div>
   <div id="scroll">
     <div class="missions" id="missions"></div>
@@ -264,7 +264,7 @@ body .emptybox p{font-size:12.5px}
   </div>
   <nav class="bottomnav">
     <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
-    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+    <div class="navrow"><a href="index.html"><img src="assets/crops/nav-wolf.png" alt="">首頁</a><a href="roles.html"><img src="assets/crops/nav-cards.png" alt="">角色</a><a href="boards.html"><img src="assets/crops/nav-castle.png" alt="">板子</a><a href="friends.html"><img src="assets/crops/nav-people.png" alt="">好友</a><a href="profile.html"><img src="assets/crops/nav-shield.png" alt="">我的</a></div>
   </nav>
   <div id="picker" role="dialog" aria-label="揀選派遣萌寵"><div class="pick-card">
     <h2 id="pickTitle">派遣萌寵</h2><p id="pickSub"></p>
@@ -288,13 +288,13 @@ function toast(html, ms) {
 (function () {
   var MISSIONS = [
     { id: 'm1', name: '深水埗夜市尋寶', mins: 15, art: 'assets/crops/pet-blackcat.png',
-      rewards: [{ kind: 'dodge', n: 1, icon: 'assets/pack/shop_items/item-01-escape-card.png', label: '迴避卡×1' },
-                { kind: 'coins', n: 500, icon: 'assets/fullpack/icons/res-coin.png', label: '幣+500' }] },
+      rewards: [{ kind: 'dodge', n: 1, icon: 'assets/crops/ic-chest.png', label: '迴避卡×1' },
+                { kind: 'coins', n: 500, icon: 'assets/crops/ic-coin.png', label: '幣+500' }] },
     { id: 'm2', name: '維港月夜巡邏', mins: 60, art: 'assets/crops/pet-moonwolf.png',
-      rewards: [{ kind: 'coins', n: 300, icon: 'assets/fullpack/icons/res-coin.png', label: '幣+300' },
+      rewards: [{ kind: 'coins', n: 300, icon: 'assets/crops/ic-coin.png', label: '幣+300' },
                 { kind: 'shard', n: 5, icon: 'assets/crops/petcodex152-brk-mat-crystal.png', label: '紫晶碎×5' }] },
-    { id: 'm3', name: '太平山頂星願探險', mins: 240, scene: 'assets/scenes/scene-peak-night.webp',
-      rewards: [{ kind: 'crystals', n: 10, icon: 'assets/fullpack/icons/res-crystal.png', label: '水晶+10' },
+    { id: 'm3', name: '太平山頂星願探險', mins: 240, scene: 'assets/crops/lobby-bg-anime-hires.webp',
+      rewards: [{ kind: 'crystals', n: 10, icon: 'assets/crops/ic-crystal.png', label: '水晶+10' },
                 { kind: 'essence', n: 5, icon: 'assets/crops/petcodex152-brk-mat-bottle.png', label: '月華精華×5' }] }
   ];
   var IDLE_PER_HOUR = 10, IDLE_CAP_HOURS = 24;

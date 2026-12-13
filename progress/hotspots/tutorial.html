@@ -9,8 +9,8 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif;font-weight:700;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;container-type:inline-size;width:min(100vw,calc(100dvh*607/1080));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat #0a1226;display:flex;flex-direction:column}
-#phone.day{background-image:url(assets/day/bg-day-anime.webp)}
+#phone{position:relative;container-type:inline-size;width:min(100vw,calc(100dvh*607/1080));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:url(assets/crops/lobby-bg-anime-hires.webp) center/cover no-repeat #0a1226;display:flex;flex-direction:column}
+#phone.day{background-image:url(assets/crops/lobby-bg-day.jpg)}
 #phone .shade{position:absolute;inset:0;background:rgba(5,2,16,.42);pointer-events:none;z-index:1}
 #phone.day .shade{background:rgba(5,2,16,.16)}
 /* 頂欄：返回 + 標題牌匾 + 步數，全部金框深紫底、無陰影 */
@@ -201,7 +201,7 @@ function stepDraw() {
   document.getElementById("drawCard").addEventListener("click", function () {
     phase = "drawn";
     setBubble("<h2>你係預言家</h2>" +
-      '<div class="drawcard"><img src="assets/roles/003.webp" alt="預言家"></div>' +
+      '<div class="drawcard"><img src="https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/003_%E9%A0%90%E8%A8%80%E5%AE%B6.webp" alt="預言家"></div>' +
       "<p>你係<b>預言家（神職陣營）</b>，每晚可以查驗一位玩家係好人定狼人。</p>");
     setActions([{ label: "進入第 1 夜 ›", id: "btnNight1", onClick: stepNight1 }]);
   });

@@ -315,10 +315,10 @@ var mvp = isMvp? "<img class=\"mvpbadge\" src=\"assets/crops/settle171-mvp.png\"
 var seatCls = pl.seat >= 10? "seat s3": "seat";
 var roleCls = "role r" + Math.min(4, Math.max(2, String(pl.role).length));
 var REMOTE_ART = {"惡靈騎士":"011_惡靈騎士","白狼王":"018_白狼王","烏鴉":"051_鳥鴉"};
-var artSrc = pl.role === "黑市商人" ? "assets/roles/150_黑市商人.jpg"
+var artSrc = pl.role === "黑市商人" ? "assets/crops/cardback-original.webp"
   : (REMOTE_ART[pl.role] ? "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/" + encodeURIComponent(REMOTE_ART[pl.role] + ".webp")
   : "assets/crops/set-art-" + no + ".webp");
-return "<div class=\"" + cls + "\"><img class=\"art\" src=\"" + artSrc + "\" alt=\"" + esc(pl.role) + "\" onerror=\"this.onerror=null;this.src='assets/roles/" + no + ".webp'\">" +
+return "<div class=\"" + cls + "\"><img class=\"art\" src=\"" + artSrc + "\" alt=\"" + esc(pl.role) + "\" onerror=\"this.onerror=null;this.src='assets/crops/cardback-original.webp'\">" +
 "<div class=\"band\"></div><div class=\"" + seatCls + "\">" + pl.seat + "號</div><div class=\"score\">評分 " + (pl.score > 0? "+": "") + pl.score + "</div><div class=\"" + roleCls + "\">" + esc(pl.role) + "</div>" + tag + mvp +
 "<div class=\"who\"><img src=\"" + esc(pl.avatar) + "\" alt=\"" + esc(pl.name) + "\"><span class=\"nm\">" + esc(pl.name) + (pl.isMe? "（我）": "") + "</span></div>" +
 "<div class=\"like\">" + THUMB + " " + pl.likes + "</div><img class=\"frame\" src=\"assets/crops/settle171-card-frame.png\" alt=\"\"></div>";

@@ -208,7 +208,7 @@ function roleArt(role) {
 var a = ART_FILE[role];
 if (a) return REMOTE_ART + encodeURIComponent(String(a[0]).padStart(3, "0") + "_" + a[1] + ".webp");
 if (root.HKGame && root.HKGame.roleArt) return root.HKGame.roleArt(role);
-return "assets/roles/001.webp";
+return "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/001_%E7%8B%BC%E4%BA%BA.webp";
 }
 function standeeArt(role) {
 var a = ART_FILE[role];

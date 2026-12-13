@@ -9,7 +9,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.10),rgba(8,4,16,.04) 45%,rgba(8,4,16,.18)),url(assets/day/bg-day-anime.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a5a8a 0%,#16324e 55%,#0a1420 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}/* 頂欄框：Leung 設計 206/207（topbar206-frame.png，1206x300，同尺寸全頁一致；flow 高度維持 68px） */
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.10),rgba(8,4,16,.04) 45%,rgba(8,4,16,.18)),url(assets/crops/lobby-bg-day.jpg) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a5a8a 0%,#16324e 55%,#0a1420 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}/* 頂欄框：Leung 設計 206/207（topbar206-frame.png，1206x300，同尺寸全頁一致；flow 高度維持 68px） */
 .gamebar{position:relative;height:68px;flex:none;z-index:6}
 .gamebar .topbarbg{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none}
 .gamebar .room{position:absolute;left:30px;top:30px;font-size:11.5px;line-height:1.4;color:#f0e2c0;text-shadow:0 1px 3px #000;white-space:nowrap;z-index:7}
@@ -33,9 +33,9 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .seat .ribimg.badge{height:32px;margin-top:-13px}
 .seat .ribimg.death{height:18px;margin-top:-2px}
 .seat .ribwrap{display:flex;align-items:center;justify-content:center;margin:-3px auto 0;width:44px;height:16px;position:relative;z-index:2;background:center/100% 100% no-repeat;font-size:10px;font-weight:700;line-height:1;white-space:nowrap}
-.seat .ribwrap.gold{background-image:url(assets/day/day168-rib-gold.png);color:#3a2405}
-.seat .ribwrap.dark{background-image:url(assets/day/day168-rib-dark.png);color:#e6eef7;text-shadow:0 1px 1px #000}
-.seat .ribwrap.red{background-image:url(assets/day/day168-rib-red.png);color:#fff;width:52px;text-shadow:0 1px 1px #600}
+.seat .ribwrap.gold{background-image:url(assets/crops/night174-plaque-gold.png);color:#3a2405}
+.seat .ribwrap.dark{background-image:url(assets/crops/night174-plaque-dark.png);color:#e6eef7;text-shadow:0 1px 1px #000}
+.seat .ribwrap.red{background-image:url(assets/crops/night174-plaque-red.png);color:#fff;width:52px;text-shadow:0 1px 1px #600}
 .seat .target{position:absolute;left:50%;top:-11px;width:82px;height:82px;margin-left:-41px;z-index:2;pointer-events:none}
 .seat .rib{display:inline-block;margin-top:2px;font-size:10px;font-weight:700;color:#ffe9a8;background:rgba(0,0,0,.65);border:1px solid rgba(212,175,55,.5);border-radius:4px;padding:1px 5px;white-space:nowrap}
 .seat .rib.red{background:linear-gradient(180deg,#b03a3a,#7c1d1d);border-color:#e8a0a0;color:#fff}
@@ -54,7 +54,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .seat.speaking.nomicroom .no{display:none}
 .seat .nm{display:none}
 .seat .focus{position:absolute;left:50%;top:-6px;width:72px;height:72px;margin-left:-36px;pointer-events:none;z-index:2;background:linear-gradient(#f5d76e,#f5d76e) left top/18px 2px,linear-gradient(#f5d76e,#f5d76e) left top/2px 18px,linear-gradient(#f5d76e,#f5d76e) right top/18px 2px,linear-gradient(#f5d76e,#f5d76e) right top/2px 18px,linear-gradient(#f5d76e,#f5d76e) left bottom/18px 2px,linear-gradient(#f5d76e,#f5d76e) left bottom/2px 18px,linear-gradient(#f5d76e,#f5d76e) right bottom/18px 2px,linear-gradient(#f5d76e,#f5d76e) right bottom/2px 18px;background-repeat:no-repeat}
-.panel{position:absolute;left:50%;top:140px;transform:translateX(-50%);width:168px;max-width:168px;z-index:4;background:url(assets/day/day168-panel.png) center/100% 100% no-repeat;padding:10px 14px 8px;text-align:center;height:248px;max-height:248px;overflow:hidden;display:flex;flex-direction:column}
+.panel{position:absolute;left:50%;top:140px;transform:translateX(-50%);width:168px;max-width:168px;z-index:4;background:url(assets/crops/lobby-panel-frame.png) center/100% 100% no-repeat;padding:10px 14px 8px;text-align:center;height:248px;max-height:248px;overflow:hidden;display:flex;flex-direction:column}
 .panel h2{font-size:12px;letter-spacing:-.3px;white-space:nowrap;color:#f5d76e;margin-bottom:8px;min-height:24px;display:flex;align-items:center;justify-content:center;gap:4px;text-align:center;line-height:1.25;flex-shrink:0;text-shadow:0 1px 2px #000}
 .panel h2 .pic{display:inline-flex;flex:none;align-items:center;justify-content:center}
 .panel h2 .pic img{width:11px;height:18px;display:block}
@@ -71,7 +71,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .panel .divi{position:relative;height:1px;background:linear-gradient(90deg,transparent,#c9a227,transparent);margin:7px 2px}
 .panel .divi::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;background:#c9a227;transform:translate(-50%,-50%) rotate(45deg)}
 .btnrow{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap;flex-shrink:0}
-.goldbtn{flex:1;padding:5px 4px;border:0;background:url(assets/day/day168-plaque-vote.png) center/100% 100% no-repeat transparent;color:#241a05;font-weight:700;font-size:11px;cursor:pointer;white-space:nowrap}
+.goldbtn{flex:1;padding:5px 4px;border:0;background:url(assets/crops/night-plaque-gold.jpg) center/100% 100% no-repeat transparent;color:#241a05;font-weight:700;font-size:11px;cursor:pointer;white-space:nowrap}
 .goldbtn:disabled{opacity:.45}
 .goldbtn.slim,.ghostbtn.slim{padding:5px 2px;font-size:10px}
 .ghostbtn{flex:1;padding:5px 4px;border-radius:8px;border:1px solid rgba(212,175,55,.55);background:rgba(0,0,0,.55);color:#d8c690;font-weight:700;font-size:11px;cursor:pointer;white-space:nowrap}
@@ -81,14 +81,14 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .leftcol{display:flex;flex-direction:column;align-items:center;gap:4px;width:96px;flex:none}
 .midbtns{display:flex;flex-direction:row;gap:3px;width:94px;justify-content:center}
 .midbtns button{width:45px;height:19px;border:0;font-size:10px;font-weight:700;cursor:pointer;color:#2a1c05;background:center/100% 100% no-repeat transparent;display:flex;align-items:center;justify-content:center;padding-left:13px}
-.midbtns #passBtn{background-image:url(assets/day/day168-small-dark.png);color:#e8dcc0}
-.midbtns #skillBtn{background-image:url(assets/day/day168-small-gold.png)}
+.midbtns #passBtn{background-image:url(assets/crops/lobby139-cap-pill.png);color:#e8dcc0}
+.midbtns #skillBtn{background-image:url(assets/crops/lobby139-ready-pill.png)}
 .midbtns.big{flex-direction:column;gap:5px;width:82px}
 .midbtns.big button{width:82px;height:25px;font-size:14px;padding-left:24px}
-.midbtns.big #passBtn{background-image:url(assets/day/day168-mid-mic.png);color:#2a1c05}
-.midbtns.big #skillBtn{background-image:url(assets/day/day168-mid-spark.png)}
+.midbtns.big #passBtn{background-image:url(assets/crops/lobby139-ic-mic.png);color:#2a1c05}
+.midbtns.big #skillBtn{background-image:url(assets/crops/boards200-diamond.png)}
 .idcard{width:82px;text-align:center;cursor:pointer;user-select:none;margin-top:2px}
-.idcard .art{width:68px;height:77px;margin:0 auto;background:url(assets/day/day168-idcard.png) center/100% 100% no-repeat;position:relative;overflow:hidden}
+.idcard .art{width:68px;height:77px;margin:0 auto;background:url(assets/crops/night174-eyecard.png) center/100% 100% no-repeat;position:relative;overflow:hidden}
 .idcard .art img{width:100%;height:100%;object-fit:cover;display:none}
 .idcard .art.peek img{display:block}
 .idcard .cap{margin-top:3px;display:flex;align-items:center;justify-content:center;gap:5px;width:96px;height:19px;margin-left:-7px;padding:0 8px;background:linear-gradient(180deg,#3a2560,#1c1038 55%,#120826);border:1.5px solid #d4af37;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(245,215,110,.35),0 2px 5px rgba(0,0,0,.45);color:#ffe9a8;font-size:10px;font-weight:700;white-space:nowrap;text-shadow:0 1px 2px #000}
@@ -99,7 +99,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .voteplaques{display:flex;flex-direction:column;gap:8px}
 .voteplaques[hidden]{display:none}
 .voteplaques button{width:118px;height:30px;border:0;font-size:13px;font-weight:700;cursor:pointer}
-.voteplaques .vp-gold,.voteplaques .vp-dark{color:#241a05;background:url(assets/day/day168-plaque-vote.png) center/100% 100% no-repeat transparent}
+.voteplaques .vp-gold,.voteplaques .vp-dark{color:#241a05;background:url(assets/crops/night-plaque-gold.jpg) center/100% 100% no-repeat transparent}
 .voteplaques button:disabled{opacity:.45}
 .standee{position:relative;width:124px;height:172px;margin-top:-34px}
 .standee[hidden]{display:none}
@@ -297,10 +297,10 @@ function renderSeats(opts) {
     d.style.left = x + "%"; d.style.top = y + "%";
     var ribHtml = "";
     if (!p.alive) {
-      ribHtml = opts.death ? '<img class="ribimg death" src="assets/day/day168-rib-death.png" alt="昨夜倒牌">'
-        : '<img class="ribimg" src="assets/day/day168-rib-out.png" alt="已出局">';
+      ribHtml = opts.death ? '<img class="ribimg death" src="assets/crops/night174-plaque-red.png" alt="昨夜倒牌">'
+        : '<img class="ribimg" src="assets/crops/night174-plaque-red.png" alt="已出局">';
     } else if (isSheriff) {
-      ribHtml = '<img class="ribimg badge" src="assets/day/day168-badge-sheriff.png" alt="警長">';
+      ribHtml = '<img class="ribimg badge" src="assets/crops/nav-shield.png" alt="警長">';
     } else if (isRaised) {
       ribHtml = '<span class="ribwrap gold">上警</span>';
     } else if (opts.showDown && withdrawn.indexOf(p.seat) !== -1) {
@@ -312,13 +312,13 @@ function renderSeats(opts) {
     }
     if (opts.sel === p.seat && opts.selLabel && !isSheriff) ribHtml = '<span class="ribwrap red">' + opts.selLabel + '</span>';
     var icons = "";
-    if (isRaised) icons += '<span class="sic hand"><img src="assets/day/day168-badge-hand.png" alt=""></span>';
-    if (speakingSeat === p.seat) icons += '<span class="sic mic' + (isRaised ? ' br' : '') + '"><img src="assets/day/day168-badge-mic.png" alt=""></span>';
+    if (isRaised) icons += '<span class="sic hand"><img src="assets/crops/lobby139-host-hand.png" alt=""></span>';
+    if (speakingSeat === p.seat) icons += '<span class="sic mic' + (isRaised ? ' br' : '') + '"><img src="assets/crops/lobby139-ic-mic.png" alt=""></span>';
     var focus = "";
-    if (opts.sel === p.seat) focus = '<img class="target" src="assets/day/day168-ring-red.png" alt="">';
-    else if (opts.selGold === p.seat) focus = '<img class="target" src="assets/day/day168-ring-gold.png" alt="">';
+    if (opts.sel === p.seat) focus = '<img class="target" src="assets/crops/lobby139-ring-silver.png" alt="">';
+    else if (opts.selGold === p.seat) focus = '<img class="target" src="assets/crops/lobby139-ring-gold.png" alt="">';
     var ringSrc = (isRaised || speakingSeat === p.seat || isSheriff || p.isMe) ? "assets/crops/qaB-ring-gold.png" : "assets/crops/qaB-ring-silver.png";
-    var avSrc = p.alive ? p.avatar : "assets/day/day168-skull.png";
+    var avSrc = p.alive ? p.avatar : "assets/crops/bubble-blackcat.png";
     d.innerHTML = focus + '<span class="no">' + p.seat + '</span><div class="av"><img src="' + avSrc + '" alt="' + p.name + '"></div><img class="ring" src="' + ringSrc + '" alt="">' + icons + ribHtml;
     d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p.seat); });
     stage.appendChild(d);
@@ -341,7 +341,7 @@ function clearStepTimer() { if (stepTimer) { clearTimeout(stepTimer); stepTimer 
 function setPhase(name) { document.getElementById("phaseName").textContent = "第" + g.day + "日 · " + name; }
 var ICON_STAR = '<svg viewBox="0 0 24 24" fill="#f5d76e"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>';
 var ICON_SPK = '<svg viewBox="0 0 24 24" fill="#f5d76e"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.7a4.8 4.8 0 010 6.6M19 6.2a8.4 8.4 0 010 11.6" stroke="#f5d76e" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
-var ICON_MIC = '<img src="assets/day/mic-title.png" alt="">';
+var ICON_MIC = '<img src="assets/crops/lobby139-ic-mic.png" alt="">';
 function setPanel(title, html, btns, more, icon) {
   document.getElementById("panelTitle").textContent = title;
   document.getElementById("panelIcon").innerHTML = icon || "";

@@ -133,8 +133,8 @@
     "覺醒機械狼": 114, "幻影侍衞": 115, "秦始皇": 132, "項少龍": 133, "獅子": 134, "熊貓": 135,
     "白女巫": 136, "黑市商人": 150 };
   function roleArt(role) {
-    if (role === "黑市商人") return "assets/roles/150_黑市商人.jpg";
-    return "assets/roles/" + String(ROLE_ART_NO[role] || 1).padStart(3, "0") + ".webp";
+    if (role === "黑市商人") return "assets/crops/cardback-original.webp";
+    return "assets/crops/cardback-original.webp"; /* online: local role art not on GitHub */
   }
 
   function mulberry32(seed) {

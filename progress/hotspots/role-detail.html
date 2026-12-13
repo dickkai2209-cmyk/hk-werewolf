@@ -11,7 +11,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/lobby-bg-anime-hires.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .titlebar{display:flex;align-items:center;gap:10px;padding:6px 14px}
 .avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
@@ -37,7 +37,7 @@ a{color:#f5d76e;text-decoration:none}
 .back{padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#f5d76e;font-size:13px}
 .back:active{transform:scale(.96)}
 #scroll{flex:1;overflow-y:auto;padding:8px 20px 24px;text-align:center;-webkit-overflow-scrolling:touch}
-.cardart{width:54%;max-width:260px;margin:2px auto 0;border:16px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 16px;border-image-repeat:stretch;overflow:hidden;box-shadow:0 0 26px rgba(245,215,110,.35);background:rgba(22,17,36,0.88)}
+.cardart{width:54%;max-width:260px;margin:2px auto 0;border:16px solid transparent;border-image:url(assets/crops/lobby-panel-frame.png) 140 fill / 16px;border-image-repeat:stretch;overflow:hidden;box-shadow:0 0 26px rgba(245,215,110,.35);background:rgba(22,17,36,0.88)}
 @media (max-width:380px){.cardart{width:48%}}
 .artload{aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#2a1845,#1a1026);color:#b9a86a;font-size:11px;line-height:1.8;text-align:center;padding:8px}
 #art{display:none}
@@ -47,7 +47,7 @@ a{color:#f5d76e;text-decoration:none}
 .cardart .cap span{display:block;font-size:12px;color:#e8dcc0;margin-top:2px}
 h1{font-size:26px;color:#f5d76e;margin-top:12px}
 .sub{font-size:13px;color:#b9a86a;margin-top:2px}
-.doc{margin-top:10px;text-align:left;border:16px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 16px;border-image-repeat:stretch;background:rgba(22,17,36,0.88);padding:14px}
+.doc{margin-top:10px;text-align:left;border:16px solid transparent;border-image:url(assets/crops/lobby-panel-frame.png) 140 fill / 16px;border-image-repeat:stretch;background:rgba(22,17,36,0.88);padding:14px}
 .doc h2{font-size:16px;color:#f5d76e;margin:10px 0 4px}
 .doc h2:first-child{margin-top:0}
 .doc p{font-size:14px;line-height:1.9;color:#e8dcc0}
@@ -89,7 +89,7 @@ h1{font-size:26px;color:#f5d76e;margin-top:12px}
 .doc{background:rgba(24,16,42,.94)}
 .doc h2{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:2px}
 .doc p{color:#f0e6c8}
-.bigbtn{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:2px;text-indent:2px;border-radius:0;padding:14px 0;background:transparent url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat}
+.bigbtn{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:2px;text-indent:2px;border-radius:0;padding:14px 0;background:transparent url(assets/crops/lobby-btn-gold.png) center/100% 100% no-repeat}
 #phone>.tester-badge{top:102px !important;left:10px !important;right:auto !important}
 
 </style>
@@ -112,7 +112,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-vis
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
 <div class="titlebar"><a class="back" href="roles.html">‹ 返回圖鑑</a></div>
 <div id="scroll">
@@ -126,7 +126,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-vis
 </div>
 <nav class="bottomnav">
     <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
-    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html" class="on"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+    <div class="navrow"><a href="index.html"><img src="assets/crops/nav-wolf.png" alt="">首頁</a><a href="roles.html" class="on"><img src="assets/crops/nav-cards.png" alt="">角色</a><a href="boards.html"><img src="assets/crops/nav-castle.png" alt="">板子</a><a href="friends.html"><img src="assets/crops/nav-people.png" alt="">好友</a><a href="profile.html"><img src="assets/crops/nav-shield.png" alt="">我的</a></div>
   </nav>
 </div>
 <script>
@@ -134,7 +134,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-vis
    舊狼人目標+能力文（設計圖 24 原文，含雙爆吞警徽）已移除；雙爆吞警徽規則留喺 rules.html。 */
 /* 150 角色完整對照（2026-12-11 由 complete/assets/roles.json＋roles.html 陣營生成；
    No.150 黑市商人由 Leung 2026-12-11 角色表新加（舊表 149 隻）；陣營係神職陣營（Leung 傳嚟嘅卡圖上面絲帶寫明，唔係按其他商人類推嘅第三方）；
-   卡圖用本地 assets/roles/150_黑市商人.jpg（Leung 2026-12-11 傳嚟嘅原圖 341×512；遙距 repo 未有 150_黑市商人.webp，用 local 欄位優先）。
+   卡圖用本地 assets/crops/cardback-original.webp（Leung 2026-12-11 傳嚟嘅原圖 341×512；遙距 repo 未有 150_黑市商人.webp，用 local 欄位優先）。
    每個角色加咗 desc（介紹）：12 隻用 Leung 原文（No.8 只留首句），其餘按《功能》寫 1–2 句風味描述，唔寫技能機制、唔寫勝利條件；
    No.57 綫人／No.131 九尾狐介紹欄：Leung 2026-12-11 23:53 補《功能》原文，23:55 指示「呢個取代介紹嗰度」，已改做直接顯示《功能》原文；陣營按卡圖絲帶修正（綫人=平民陣營，九尾狐=神職陣營）。
    檔名用部署實名：守衛=守衞 No.6，白癡=白痴 No.9，丘比特=邱比特 No.31，烏鴉=鳥鴉 No.51。
@@ -292,7 +292,7 @@ const ROLE_MAP = {
 "覓心少女":{no:147,file:"覓心少女",faction:"神職陣營",desc:"▪️每晚可以選擇兩名玩家寄信<br>▪️收到信的玩家成為《覓心者》<br>- 當晩進行夜間交流(約30秒開會)<br>- 免疫夜間傷害(毒及狼刀)及負面技能 (覺醒白狼王標記)<br>▪️每名玩家只可選一次，覓心少女可選自己"},
 "瘋狂黑商":{no:148,file:"瘋狂黑商",faction:"第三方陣營",desc:"▪️第一個開眼指定4位幸運兒派禮物🎁<br>1️⃣查驗🔮(查真實身份）<br>2️⃣毒☠️<br>3️⃣槍🔫<br>4️⃣盾🛡️<br>- 好人，擋狼刀。一次性<br>- 狼人，擋毒 (幸毒/女巫毒)，一次性。<br>▪️不可派給同一人，必須第一晚送曬。<br>▪️查驗、毒、盾，由第二晚開始先可發動<br><br>【瘋狂黑市變節】<br>▪️一/二份禮物🎁給好人，仍然係神牌。<br>▪️三份禮物🎁給好人，黑市第二晚變成隱狼，不帶刀，並脫離神坑。<br>▪️四份禮物🎁給好人，黑市第二晚會加入狼隊並見面，當晚為無敵刀 (可刀穿守衛盾或幸盾)。"},
 "典獄長":{no:149,file:"典獄長",faction:"神職陣營",desc:"▪️第二晚起，每晚第一個開眼選擇兩名玩家進行《交易》，隨後與狼人共同行動<br>▪️每名玩家只進行一次交易<br>- 《同時交易》雙方免于夜間傷害<br>- 《同時背叛》彼此成為當夜的技能目標 (到自己行動時，不知道目標更換)<br>- 《一交易一背叛》選擇”交易”者出局<br>▪️ 【典獄長】選擇自己進行交易時，同【典獄長】選擇相同，則【典獄長】出局；與【典獄長】選擇不同則另一方出局<br><br>注意：兩人在交易環節被叫醒，可以得知交易對象，但不知道交易對象身份，隨後帶盔自行選擇”交易”或”背叛”"},
-"黑市商人":{no:150,file:"黑市商人",faction:"神職陣營",local:"assets/roles/150_黑市商人.jpg",desc:"▪️黑市商人可以在任一晚上與任一存活玩家進行交易，可選擇交易查驗技能、毒藥或獵槍。<br>▪若交易玩家屬好人陣營，則獲得黑市商人進行交易的技能，該玩家稱為幸運兒；<br>▪反之，黑市商人與狼人玩家（包括狼弟）進行交易則交易失敗被殺，該狼人玩家不會得知被選擇進行交易或交易的技能。"}
+"黑市商人":{no:150,file:"黑市商人",faction:"神職陣營",local:"assets/crops/cardback-original.webp",desc:"▪️黑市商人可以在任一晚上與任一存活玩家進行交易，可選擇交易查驗技能、毒藥或獵槍。<br>▪若交易玩家屬好人陣營，則獲得黑市商人進行交易的技能，該玩家稱為幸運兒；<br>▪反之，黑市商人與狼人玩家（包括狼弟）進行交易則交易失敗被殺，該狼人玩家不會得知被選擇進行交易或交易的技能。"}
 };
 const FILE_TO_DISPLAY = {"守衞":"守衛","白痴":"白癡","邱比特":"丘比特","鳥鴉":"烏鴉"};
 function resolveRole(name){

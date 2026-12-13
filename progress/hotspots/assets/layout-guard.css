@@ -333,3 +333,7 @@ html[data-tester="1"] .topbar .pill .pic{width:11px !important;height:11px !impo
 html[data-hk-compact-pills="1"] .topbar .pills{gap:2px !important}
 html[data-hk-compact-pills="1"] .topbar .pill{font-size:9.5px !important;padding:2px 3px !important;gap:2px !important}
 html[data-hk-compact-pills="1"] .topbar .pill .pic{width:14px !important;height:14px !important}
+
+/* 2026-12-13 topbar: only upper gold line, remove lower line site-wide */
+.topbar{border-bottom:none !important;box-shadow:none !important}
+.topbar .topdiv,.topbar + .topdiv,.topdiv{display:none !important}

@@ -72,7 +72,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .br{position:absolute;right:8px;bottom:12px;display:flex;flex-direction:column;gap:5px}
 .lobbybtn{width:118px;height:37px;padding:0 0 2px;border:0;background:url(assets/crops/lobby139-btn-gold.png) center/100% 100% no-repeat transparent;color:#5a3400;font-weight:700;font-size:16px;cursor:pointer;white-space:nowrap;text-align:center;font-family:inherit;text-shadow:0 1px 1px rgba(255,240,200,.8)}
 .lobbybtn.purple{background-image:url(assets/crops/lobby139-btn-purple.png);color:#ffe9a8;text-shadow:0 1px 3px #000}
-.goldbtn{padding:11px 16px;border:0;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;min-width:118px;text-align:center}
+.goldbtn{padding:11px 16px;border:0;background:url(assets/crops/lobby-btn-gold.png) center/100% 100% no-repeat transparent;color:#241a05;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;min-width:118px;text-align:center}
 .goldbtn.ghost{background:rgba(0,0,0,.55);border:1px solid rgba(212,175,55,.55);color:#d8c690;border-radius:8px}
 .sheetwrap{position:absolute;inset:0;z-index:50;display:none}
 .sheetwrap.open{display:block}
@@ -309,12 +309,12 @@ var CHAR_IMG = { "預設造型": "assets/crops/ajie-hero-512.webp", "血月伯�
 var CHAR_STANDEE = { "血月伯爵": "assets/crops/char10-01-1024.webp", "星辰占卜師": "assets/crops/char10-02-1024.webp", "霓虹夜行者": "assets/crops/char10-03-1024.webp", "緋紅女武神": "assets/crops/char10-04-1024.webp", "銀翼審判官": "assets/crops/char10-05-1024.webp", "翡翠蝶姬": "assets/crops/char10-06-1024.webp", "幽藍魔導士": "assets/crops/char10-07-1024.webp", "黑玫瑰大小姐": "assets/crops/char10-08-1024.webp", "機械狼獵手": "assets/crops/char10-09-1024.webp", "月見巫女": "assets/crops/char10-10-1024.webp" };
 var CHARS = ["預設造型", "血月伯爵", "星辰占卜師", "霓虹夜行者", "緋紅女武神", "銀翼審判官", "翡翠蝶姬", "幽藍魔導士", "黑玫瑰大小姐", "機械狼獵手", "月見巫女"];
 var FRAMES = [
-  { name: "新月金", img: "assets/pack/shop_avatar_frames/avatar-frame-01-moon.png" },
-  { name: "血玫瑰", img: "assets/pack/shop_avatar_frames/avatar-frame-02-bloodrose.png" },
-  { name: "星辰藍", img: "assets/pack/shop_avatar_frames/avatar-frame-03-celestial.png" },
-  { name: "翡翠藤", img: "assets/pack/shop_avatar_frames/avatar-frame-04-emerald.png" },
-  { name: "銀狼牙", img: "assets/pack/shop_avatar_frames/avatar-frame-05-silverwolf.png" },
-  { name: "皇冠鑽", img: "assets/pack/shop_avatar_frames/avatar-frame-06-royalcrown.png" }
+  { name: "新月金", img: "assets/crops/avatar-frame218.png" },
+  { name: "血玫瑰", img: "assets/crops/avatar-frame218.png" },
+  { name: "星辰藍", img: "assets/crops/avatar-frame218.png" },
+  { name: "翡翠藤", img: "assets/crops/avatar-frame218.png" },
+  { name: "銀狼牙", img: "assets/crops/avatar-frame218.png" },
+  { name: "皇冠鑽", img: "assets/crops/avatar-frame218.png" }
 ];
 var PETS = [
   { name: "月影狼寶", rarity: "SSR", slug: "moonwolf" },
@@ -551,7 +551,7 @@ document.getElementById("btnMicPlayer").addEventListener("click", function () {
 
 function openDodgeSheet() {
   var c = dodgeCount();
-  openSheet('<h2>身份迴避卡</h2><div class="dodgeinfo"><img src="assets/pack/shop_items/item-01-escape-card.png" alt="迴避卡"><div><p>擁有數量：<b class="gold">迴避卡 ×' + c + '</b></p><p style="font-size:12px;color:#b9a86a">於對局內使用</p></div></div><div class="rowbtns"><button type="button" class="goldbtn" data-act="close">關閉</button></div>');
+  openSheet('<h2>身份迴避卡</h2><div class="dodgeinfo"><img src="assets/crops/ic-chest.png" alt="迴避卡"><div><p>擁有數量：<b class="gold">迴避卡 ×' + c + '</b></p><p style="font-size:12px;color:#b9a86a">於對局內使用</p></div></div><div class="rowbtns"><button type="button" class="goldbtn" data-act="close">關閉</button></div>');
 }
 document.getElementById("dodgeBtnHost").addEventListener("click", openDodgeSheet);
 document.getElementById("dodgeBtnPlayer").addEventListener("click", openDodgeSheet);

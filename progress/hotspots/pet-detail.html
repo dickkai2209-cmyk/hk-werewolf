@@ -11,7 +11,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/lobby-bg-anime-hires.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .titlebar{display:flex;align-items:center;gap:10px;padding:6px 14px}
 .avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
@@ -37,7 +37,7 @@ a{color:#f5d76e;text-decoration:none}
 .back{padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#f5d76e;font-size:13px}
 .back:active{transform:scale(.96)}
 #scroll{flex:1;overflow-y:auto;padding:8px 20px 24px;text-align:center;-webkit-overflow-scrolling:touch}
-.cardart{width:44%;max-width:260px;margin:2px auto 0;border:16px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 16px;border-image-repeat:stretch;overflow:hidden;box-shadow:0 0 26px rgba(245,215,110,.35);background:rgba(22,17,36,0.88)}
+.cardart{width:44%;max-width:260px;margin:2px auto 0;border:16px solid transparent;border-image:url(assets/crops/lobby-panel-frame.png) 140 fill / 16px;border-image-repeat:stretch;overflow:hidden;box-shadow:0 0 26px rgba(245,215,110,.35);background:rgba(22,17,36,0.88)}
 @media (max-width:380px){.cardart{width:48%}}
 .artload{aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#2a1845,#1a1026);color:#b9a86a;font-size:11px;line-height:1.8;text-align:center;padding:8px}
 #art{display:none}
@@ -52,7 +52,7 @@ a{color:#f5d76e;text-decoration:none}
 .cardart.R{background:radial-gradient(circle at 50% 28%,#2a4a6e 0%,#16324f 45%,#081826 100%)}
 h1{font-size:23px;color:#f5d76e;margin-top:8px}
 .sub{font-size:13px;color:#b9a86a;margin-top:2px}
-.doc{margin-top:10px;text-align:left;border:16px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 16px;border-image-repeat:stretch;background:rgba(22,17,36,0.88);padding:14px}
+.doc{margin-top:10px;text-align:left;border:16px solid transparent;border-image:url(assets/crops/lobby-panel-frame.png) 140 fill / 16px;border-image-repeat:stretch;background:rgba(22,17,36,0.88);padding:14px}
 .doc h2{font-size:16px;color:#f5d76e;margin:10px 0 4px}
 .doc h2:first-child{margin-top:0}
 .doc p{font-size:14px;line-height:1.9;color:#e8dcc0}
@@ -68,7 +68,7 @@ h1{font-size:23px;color:#f5d76e;margin-top:8px}
 .cardart{box-shadow:none}
 #art{animation:hk-pet-soft 5.6s ease-in-out infinite !important}
 h1,.sub,.doc h2{font-family:"Noto Serif TC","Noto Sans TC",serif}
-.bigbtn{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:1px;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;border-radius:6px;box-shadow:none;text-shadow:none}
+.bigbtn{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:1px;background:url(assets/crops/lobby-btn-gold.png) center/100% 100% no-repeat transparent;border-radius:6px;box-shadow:none;text-shadow:none}
 .bigbtn.ghost{background:linear-gradient(180deg,rgba(58,38,96,.92),rgba(28,16,52,.94));border:1.5px solid rgba(212,175,55,.75);border-radius:8px}
 .back{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:700}
 @media (prefers-reduced-motion:reduce){#art{animation:none !important}}
@@ -88,14 +88,14 @@ h1{font-size:22px;margin-top:6px;letter-spacing:1px}
 .doc h2{font-size:15px;margin:6px 0 2px}
 .doc p{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:13.5px;line-height:1.7}
 .bigbtn{width:88%;height:44px;margin-top:8px;font-size:15px}
-.back{display:inline-flex;align-items:center;justify-content:center;width:92px;height:32px;padding:0;border:0;border-radius:6px;background:url(assets/pack/pill-dark-gothic.png) center/100% 100% no-repeat transparent;color:#f5d76e;font-size:13px}
+.back{display:inline-flex;align-items:center;justify-content:center;width:92px;height:32px;padding:0;border:0;border-radius:6px;background:url(assets/crops/lobby139-cap-pill.png) center/100% 100% no-repeat transparent;color:#f5d76e;font-size:13px}
 @media (prefers-reduced-motion:reduce){.cardart{animation:none !important}}
 
 /* audit2b */
 .cardart{width:33%}
 .doc{border-width:12px;padding:6px 10px}
 .bigbtn{height:40px;margin-top:6px}
-.bigbtn.ghost{background:url(assets/pack/pill-dark-gothic.png) center/100% 100% no-repeat transparent;border:0;border-radius:6px;color:#f5d76e}
+.bigbtn.ghost{background:url(assets/crops/lobby139-cap-pill.png) center/100% 100% no-repeat transparent;border:0;border-radius:6px;color:#f5d76e}
 
 /* ux-audit-2026-12-13 Group D: >=44px touch targets via transparent hit-area
    (visual crop size unchanged, no distortion), visible keyboard focus */
@@ -126,7 +126,7 @@ body .artload{padding:10px 12px}
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
 <div class="titlebar"><a class="back" href="pet-codex.html">‹ 返回圖鑑</a></div>
 <div id="scroll">
@@ -143,7 +143,7 @@ body .artload{padding:10px 12px}
 </div>
 <nav class="bottomnav">
     <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
-    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+    <div class="navrow"><a href="index.html"><img src="assets/crops/nav-wolf.png" alt="">首頁</a><a href="roles.html"><img src="assets/crops/nav-cards.png" alt="">角色</a><a href="boards.html"><img src="assets/crops/nav-castle.png" alt="">板子</a><a href="friends.html"><img src="assets/crops/nav-people.png" alt="">好友</a><a href="profile.html"><img src="assets/crops/nav-shield.png" alt="">我的</a></div>
   </nav>
 <div id="toast"></div>
 </div>

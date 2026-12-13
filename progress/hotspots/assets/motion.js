@@ -335,3 +335,10 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();
+
+/* hk-prefetch 2026-12-13: faster page switching */
+(function(){var seen={};function pf(h){if(!h||seen[h])return;seen[h]=1;var l=document.createElement('link');l.rel='prefetch';l.href=h;document.head.appendChild(l);}
+document.addEventListener('pointerdown',function(e){var a=e.target.closest&&e.target.closest('a[href$=".html"],a[href*=".html?"]');if(a)pf(a.getAttribute('href'));},true);
+document.addEventListener('mouseover',function(e){var a=e.target.closest&&e.target.closest('a[href$=".html"]');if(a)pf(a.getAttribute('href'));},true);
+function idle(){document.querySelectorAll('.bottomnav a[href]').forEach(function(a){pf(a.getAttribute('href'));});document.querySelectorAll('img:not([loading])').forEach(function(i){i.loading='lazy';i.decoding='async';});}
+if('requestIdleCallback' in window)requestIdleCallback(idle,{timeout:2000});else setTimeout(idle,800);})();
