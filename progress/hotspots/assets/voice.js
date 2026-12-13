@@ -1,0 +1,204 @@
+/* HK狼人殺 — WebRTC mesh voice (Group A).
+   window.HKVoice: start() / stop() / setMuted(bool) / toggleMute() /
+   isMuted() / onSpeaking(fn). Signalling rides HKServer voice relay;
+   ICE servers come from the server welcome (STUN default, TURN when the
+   server has TURN_URL configured). Mesh = one peer connection per seat,
+   fine for 6–12 players on audio only. Lower seat number offers.
+   Honest failure: no server / no mic permission -> start() resolves
+   {ok:false, reason} and nothing pretends to be on mic. */
+(function () {
+  "use strict";
+  var stream = null;
+  var peers = {}; // seat -> RTCPeerConnection
+  var audios = {}; // seat -> <audio>
+  var muted = true;
+  var micAllowed = true; // 控麥: server policy (host mute / speech order / night)
+  var speakingFns = [];
+  var muteFns = [];
+  var analyser = null, rafId = null, lastSpeaking = false;
+  var started = false;
+
+  function mySeat() {
+    var r = window.HKServer && HKServer.room();
+    return r ? r.seat : null;
+  }
+  function notifySpeaking(seat, speaking) {
+    speakingFns.slice().forEach(function (fn) { try { fn(seat, speaking); } catch (e) {} });
+    try {
+      window.dispatchEvent(new CustomEvent("hk-voice-speaking",
+        { detail: { seat: seat, speaking: speaking } }));
+    } catch (e) {}
+  }
+  function ensurePeer(seat) {
+    if (peers[seat]) return peers[seat];
+    var pc = new RTCPeerConnection({ iceServers: HKServer.iceServers() });
+    peers[seat] = pc;
+    if (stream) stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); });
+    pc.onicecandidate = function (e) {
+      if (e.candidate) HKServer.voiceSignal("ice", seat, e.candidate);
+    };
+    pc.ontrack = function (e) {
+      var a = audios[seat];
+      if (!a) {
+        a = document.createElement("audio");
+        a.autoplay = true;
+        a.playsInline = true;
+        a.dataset.hkVoiceSeat = seat;
+        document.body.appendChild(a);
+        audios[seat] = a;
+      }
+      a.srcObject = e.streams[0];
+      a.play && a.play().catch(function () {});
+    };
+    pc.onconnectionstatechange = function () {
+      if (["failed", "closed", "disconnected"].indexOf(pc.connectionState) !== -1) {
+        // Keep the slot; a fresh offer from the peer rebuilds it.
+      }
+    };
+    return pc;
+  }
+  function closePeer(seat) {
+    if (peers[seat]) { try { peers[seat].close(); } catch (e) {} delete peers[seat]; }
+    if (audios[seat]) { audios[seat].remove(); delete audios[seat]; }
+  }
+  function offerTo(seat) {
+    var pc = ensurePeer(seat);
+    return pc.createOffer()
+      .then(function (o) { return pc.setLocalDescription(o); })
+      .then(function () { HKServer.voiceSignal("offer", seat, pc.localDescription); })
+      .catch(function () {});
+  }
+  var listening = false;
+  function ensureListening() {
+    if (listening || !window.HKServer) return;
+    listening = true;
+    HKServer.onEvent(onSignal);
+  }
+  function onSignal(ev) {
+    if (ev.type !== "voice") return;
+    if (!started && ev.kind !== "mute" && ev.kind !== "speaking") return;
+    var from = ev.fromSeat;
+    if (from === mySeat()) return;
+    if (ev.kind === "ready") {
+      // Lower seat offers to avoid glare.
+      if (mySeat() !== null && mySeat() < from) offerTo(from);
+    } else if (ev.kind === "offer") {
+      var pc = ensurePeer(from);
+      pc.setRemoteDescription(ev.data)
+        .then(function () { return pc.createAnswer(); })
+        .then(function (a) { return pc.setLocalDescription(a); })
+        .then(function () { HKServer.voiceSignal("answer", from, pc.localDescription); })
+        .catch(function () {});
+    } else if (ev.kind === "answer") {
+      if (peers[from]) peers[from].setRemoteDescription(ev.data).catch(function () {});
+    } else if (ev.kind === "ice") {
+      if (peers[from] && ev.data) peers[from].addIceCandidate(ev.data).catch(function () {});
+    } else if (ev.kind === "leave") {
+      closePeer(from);
+    } else if (ev.kind === "speaking") {
+      notifySpeaking(from, !!ev.speaking);
+    } else if (ev.kind === "mute") {
+      muteFns.slice().forEach(function (fn) { try { fn(from, !!ev.muted); } catch (e) {} });
+    }
+  }
+  function watchSpeaking() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC || !stream) return;
+      var ctx = new AC();
+      var src = ctx.createMediaStreamSource(stream);
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      src.connect(analyser);
+      var data = new Uint8Array(analyser.frequencyBinCount);
+      var tick = function () {
+        if (!started) return;
+        analyser.getByteTimeDomainData(data);
+        var sum = 0;
+        for (var i = 0; i < data.length; i++) { var v = (data[i] - 128) / 128; sum += v * v; }
+        var rms = Math.sqrt(sum / data.length);
+        var speaking = !muted && micAllowed && rms > 0.04;
+        if (speaking !== lastSpeaking) {
+          lastSpeaking = speaking;
+          notifySpeaking(mySeat(), speaking);
+          HKServer.voiceSignal("speaking", null, null, { speaking: speaking });
+        }
+        rafId = setTimeout(tick, 150);
+      };
+      tick();
+    } catch (e) {}
+  }
+
+  window.HKVoice = {
+    start: function () {
+      if (started) return Promise.resolve({ ok: true });
+      if (!window.HKServer || !HKServer.isOnline() || !HKServer.room()) {
+        return Promise.resolve({ ok: false, reason: "no_server_room",
+          message: "語音未接通：未入伺服器房間（本機 Bot 房無真人語音）。" });
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+          typeof RTCPeerConnection === "undefined") {
+        return Promise.resolve({ ok: false, reason: "unsupported",
+          message: "語音未接通：此瀏覽器不支援 WebRTC／麥克風。" });
+      }
+      return navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+        .then(function (s) {
+          stream = s;
+          started = true;
+          muted = true;
+          stream.getAudioTracks().forEach(function (t) { t.enabled = false; });
+          ensureListening();
+          HKServer.voiceSignal("ready", null, null, { muted: true });
+          HKServer.voiceSignal("mute", null, null, { muted: true });
+          watchSpeaking();
+          return { ok: true };
+        })
+        .catch(function (e) {
+          return { ok: false, reason: "mic_denied",
+            message: "語音未接通：麥克風權限被拒，未有開麥。" };
+        });
+    },
+    stop: function () {
+      if (window.HKServer && HKServer.isOnline()) {
+        HKServer.voiceSignal("leave", null, null, {});
+      }
+      Object.keys(peers).forEach(function (s) { closePeer(s); });
+      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      stream = null;
+      started = false;
+      if (rafId) clearTimeout(rafId);
+    },
+    setMuted: function (m) {
+      muted = !!m;
+      var eff = muted || !micAllowed;
+      if (stream) stream.getAudioTracks().forEach(function (t) { t.enabled = !eff; });
+      if (window.HKServer && HKServer.isOnline()) {
+        HKServer.voiceSignal("mute", null, null, { muted: eff });
+      }
+      return eff;
+    },
+    /* 控麥: allowed=false forces mic off even if user unmuted;
+       restoring allowed re-enables only if user had unmuted. */
+    setMicAllowed: function (allowed) {
+      var next = !!allowed;
+      if (next === micAllowed) return micAllowed;
+      micAllowed = next;
+      var eff = muted || !micAllowed;
+      if (stream) stream.getAudioTracks().forEach(function (t) { t.enabled = !eff; });
+      if (window.HKServer && HKServer.isOnline() && started) {
+        HKServer.voiceSignal("mute", null, null, { muted: eff });
+      }
+      muteFns.slice().forEach(function (fn) {
+        try { fn(mySeat(), eff); } catch (e) {} });
+      return micAllowed;
+    },
+    micAllowed: function () { return micAllowed; },
+    userMuted: function () { return muted; },
+    toggleMute: function () { return window.HKVoice.setMuted(!muted); },
+    isMuted: function () { return muted || !micAllowed; },
+    isStarted: function () { return started; },
+    onSpeaking: function (fn) { ensureListening(); speakingFns.push(fn); },
+    onMute: function (fn) { ensureListening(); muteFns.push(fn); },
+    peerSeats: function () { return Object.keys(peers).map(Number); }
+  };
+})();
