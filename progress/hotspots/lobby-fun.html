@@ -2,58 +2,76 @@
 <html lang="zh-HK">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#100818">
 <title>HK狼人殺 — 8/10人娛樂場大廳</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.22),rgba(8,4,16,.06) 40%,rgba(8,4,16,.34)),url(assets/02_HK_維多利亞港_日_2160x3840.png) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a5a8a 0%,#16324e 55%,#0a1420 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
-/* 對局頂欄（同 night.html / day.html 寫法：後代選擇器要有空格） */
-.gamebar{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(212,175,55,.45);background:rgba(0,0,0,.5)}
-.gamebar .room{font-size:13px;line-height:1.5;color:#e8dcc0}
-.gamebar .phase{text-align:center;background:url(assets/pack/plaque-bat-gothic.png) center/100% 100% no-repeat;padding:18px 20px 7px;min-width:132px}
-.gamebar .phase b{font-size:14px;color:#f5d76e;display:block;white-space:nowrap}
-.gamebar .phase span{font-size:20px;font-weight:700;letter-spacing:1px}
-.gamebar .icons{display:flex;align-items:center;gap:8px}
-.gamebar .icons a img{width:22px;height:22px;display:block}
-.gamebar .sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px}.gamebar .sig i{width:3px;background:#58d68d;display:block}.gamebar .sig i:nth-child(1){height:5px}.gamebar .sig i:nth-child(2){height:8px}.gamebar .sig i:nth-child(3){height:11px}.gamebar .sig i:nth-child(4){height:14px}
-.gamebar .exit{font-size:13px;color:#f5d76e;padding:4px 8px;border:1px solid rgba(212,175,55,.6);border-radius:999px;text-decoration:none;background:rgba(0,0,0,.35);cursor:pointer;font-family:inherit}
-.stage{flex:1;position:relative;overflow:hidden;z-index:1}
-.seat{position:absolute;width:60px;margin-left:-30px;text-align:center;z-index:3}
-.seat .av{width:56px;height:56px;margin:0 auto;border-radius:50%;border:2px solid #8a7d5a;overflow:hidden;background:#1a1026;position:relative}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:url(assets/crops/lobby-bg-anime-hires.webp) center/cover no-repeat;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{background:url(assets/crops/lobby-bg-anime-hires.webp) center/cover no-repeat}/* 頂欄框：Leung 設計 206/207（topbar206-frame.png，1206x300，同尺寸全頁一致） */
+.gamebar{position:absolute;top:0;left:0;right:0;height:68px;z-index:6;padding:0;background:none}
+.gamebar .topbarbg{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none}
+.gamebar .room{position:absolute;left:34px;top:30px;font-size:11.5px;line-height:1.4;color:#f0e2c0;text-shadow:0 1px 3px #000;white-space:nowrap;z-index:7}
+.gamebar .phase{position:absolute;left:50%;transform:translateX(-50%);top:33px;width:118px;height:30px;background:none;display:flex;align-items:center;justify-content:center;z-index:7}
+.gamebar .phase span{font-size:12.5px;font-weight:700;color:#ffe9a8;white-space:nowrap;letter-spacing:.5px;text-shadow:0 1px 3px #000}
+.gamebar .icons{position:absolute;right:20px;top:32px;display:flex;align-items:center;gap:7px;z-index:7}
+.gamebar .icons .sigimg{width:22px;height:18px;display:block}
+.gamebar .icons a img{width:24px;height:24px;display:block}
+.gamebar .exit{background:none;border:0;padding:0;cursor:pointer;display:flex}
+.gamebar .exit img{width:24px;height:24px;display:block}
+.stage{position:absolute;inset:0;overflow:hidden;z-index:1}
+.seat{position:absolute;width:67px;margin-left:-33.5px;margin-top:-33.5px;text-align:center;z-index:3}
+.seat .av{width:59px;height:59px;margin:4px auto 0;border-radius:50%;overflow:hidden;background:#1a1026;position:relative;border:0}
 .seat .av img{width:100%;height:100%;object-fit:cover;display:block}
 .seat .av img.standee{height:300%;object-position:top}
+.seat .av img.botimg{transform:scale(1.35);transform-origin:50% 8%}
 .seat .av img.frameov{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill}
-.seat .av .plus{font-size:26px;font-weight:700;color:#f5d76e;line-height:1}
-.seat .no{position:absolute;top:-4px;left:-2px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a3a6e,#241a3a);border:1.5px solid #d4af37;color:#ffe9a8;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:2}
-.seat .rib{display:inline-block;margin-top:3px;font-size:10px;font-weight:700;color:#ffe9a8;background:rgba(0,0,0,.65);border:1px solid rgba(212,175,55,.5);border-radius:4px;padding:1px 5px;white-space:nowrap}
-.seat .rib.host{color:#241a05;background:linear-gradient(180deg,#f5d76e,#c9a227)}
-.seat .rib.ready{color:#d8ffd8;background:linear-gradient(180deg,#2e9e5b,#1e7a46);border-color:rgba(120,255,170,.6)}
-.seat.me .av{border-color:#f5d76e;box-shadow:0 0 12px rgba(245,215,110,.7)}
-.seat.empty .av{border-color:rgba(212,175,55,.55);background:rgba(10,6,20,.72);display:flex;align-items:center;justify-content:center}
-.seat .nm{font-size:11px;color:#e8dcc0;margin-top:2px;white-space:nowrap;text-shadow:0 1px 3px #000}
-.panel{position:absolute;left:50%;top:22%;transform:translateX(-50%);width:78%;max-width:340px;z-index:4;border:18px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 18px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(30,16,52,.96),rgba(12,6,22,.97));padding:12px;text-align:center}
-.panel h2{font-size:16px;color:#f5d76e;letter-spacing:2px;margin-bottom:6px}
-.panel p{font-size:13px;color:#e8dcc0;line-height:1.9;text-align:left}
+.seat .ring{position:absolute;left:0;top:0;width:67px;height:67px;pointer-events:none;z-index:2}
+.seat.empty .emptyimg{width:67px;height:67px;display:block}
+.seat .no{position:absolute;top:0;left:7px;width:21px;height:21px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a2a5e,#150b26 72%);border:2px solid #d4af37;box-shadow:inset 0 0 0 1px #6b5316,0 1px 3px rgba(0,0,0,.6);color:#ffe9a8;font-size:11px;font-weight:700;font-family:Georgia,"Times New Roman",serif;display:flex;align-items:center;justify-content:center;z-index:4;box-sizing:border-box}
+.seat .nm{display:none}
+.seat .mebadge{position:absolute;top:1px;right:3px;width:20px;height:20px;z-index:4;pointer-events:none}
+.seat .mebadge svg{width:20px;height:20px;display:block}
+.seat .readypill{display:block;width:54px;height:16px;margin:-8px auto 0;position:relative;z-index:4}
+.seat .hostplaque{display:block;width:40px;height:16px;margin:-7px auto 0;position:relative;z-index:4}
+.seat .handbadge{position:absolute;top:-3px;right:-3px;width:22px;height:22px;z-index:4;pointer-events:none}
+.seat .micbadge{position:absolute;bottom:4px;right:5px;width:13px;height:15px;z-index:4;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
+.panel{position:absolute;left:50%;top:237px;transform:translateX(-50%);width:148px;height:204px;z-index:4;background:url(assets/crops/lobby139-panel.png) center/100% 100% no-repeat;padding:0;text-align:center}
+.panel h2{font-size:12.5px;color:#ffe9a8;letter-spacing:1px;margin-top:14px;line-height:1.2;white-space:nowrap;text-shadow:0 1px 3px #000}
+.panel .rows{margin-top:16px;padding:0 7px;text-align:left}
+.panel p .ric{width:12px;height:12px;object-fit:contain;vertical-align:-2px;margin-right:3px}
+.panel .divider{display:block;width:118px;height:12px;margin:5px auto 0;object-fit:contain}
+.panel p.comp{font-size:9px;letter-spacing:-.5px}
+.panel p{font-size:9.5px;letter-spacing:-.4px;color:#f0e2c0;line-height:21px;margin:0;white-space:nowrap}
+.panel p.tappable{cursor:pointer}
 .panel .gold{color:#f5d76e;font-weight:700}
-.panel .sys{font-size:12px;color:#b9a86a}
-.panel .pwrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:13px;color:#e8dcc0;text-align:left}
+.panel .sys{margin-top:4px;padding-top:2px;font-size:9.5px;color:#ffd98a;white-space:normal;line-height:16px}
+.panel .sys .tag{color:#c9a7ff}
+.panel .foot{position:absolute;left:0;right:0;bottom:23px;font-size:8px;color:#d8c690;text-align:center;white-space:nowrap}
+.pwPill{position:absolute;left:50%;top:452px;transform:translateX(-50%);z-index:4;display:none;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.7);background:rgba(0,0,0,.7);color:#e8dcc0;font-size:12px;white-space:nowrap}
+.pwPill .gold{color:#f5d76e;font-weight:700}
 .minibtn{padding:5px 10px;border-radius:999px;border:1px solid rgba(212,175,55,.6);background:rgba(0,0,0,.55);color:#f5d76e;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
-.sidebtns{position:absolute;top:6px;right:6px;z-index:5;display:flex;flex-direction:column;gap:5px}
-.sidebtn{width:112px;padding:7px 6px;border-radius:8px;border:1px solid rgba(212,175,55,.7);background:linear-gradient(180deg,rgba(42,24,69,.92),rgba(16,8,24,.92));color:#f5d76e;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap}
-.sidebtn.danger{background:linear-gradient(180deg,rgba(90,20,28,.92),rgba(40,8,14,.95));color:#ffb3b3;border-color:rgba(255,120,120,.6)}
-.bottom{position:relative;z-index:5;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:8px 12px 12px}
-.bl{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-.dodge{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:10px;border:1px solid rgba(212,175,55,.6);background:linear-gradient(160deg,rgba(58,32,96,.92),rgba(20,10,38,.95));color:#f3e9c8;cursor:pointer;text-align:left}
-.dodge img{width:44px;height:44px;object-fit:contain;display:block}
-.dodge .t1{font-size:13px;font-weight:700;color:#f5d76e;display:block}
-.dodge .t2{font-size:11px;color:#d8c690;display:block;margin-top:2px}
-.caps{display:flex;flex-direction:column;gap:5px}
-.cap{padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.55);background:rgba(0,0,0,.55);color:#d8c690;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
-.cap.on{background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;border-color:#f5d76e}
-.br{display:flex;flex-direction:column;gap:6px}
+.sidebtns{position:absolute;top:74px;right:8px;z-index:5;display:flex;flex-direction:column;gap:6px}
+.sidebtn{width:96px;height:38px;padding:7px 0 0;border:0;background:url(assets/crops/lobby139-sidebtn-purple.png) center/100% 100% no-repeat;color:#ffe9a8;font-weight:700;font-size:11px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center;font-family:inherit;text-shadow:0 1px 2px #000}
+.sidebtn.danger{background-image:url(assets/crops/lobby139-sidebtn-red.png);color:#ffe3d9;padding-top:13px}
+.bottom{position:absolute;left:0;right:0;bottom:0;height:132px;z-index:5;padding:0}
+.bl{position:absolute;left:12px;bottom:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.caps{display:flex;flex-direction:row;gap:6px}
+.cap{width:64px;height:20px;padding:0 0 1px;border:0;background:url(assets/crops/lobby139-cap-pill.png) center/100% 100% no-repeat;color:#ffe9a8;font-size:9px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:2px;font-family:inherit;text-shadow:0 1px 2px #000}
+.cap img{width:auto;height:10px;display:block}
+.cap.wide{width:72px}
+.dodge{position:relative;width:67px;height:93px;margin-left:5px;padding:0;border:0;background:url(assets/crops/lobby139-dodge-card.png) center/100% 100% no-repeat;cursor:pointer}
+.dodge .cnt{position:absolute;top:3px;right:5px;width:17px;text-align:center;font-size:13px;font-weight:700;color:#ffe9a8;text-shadow:0 1px 3px #000}
+.dodgeplaque{position:relative;width:72px;height:38px;margin-left:2px;padding:0;border:0;background:url(assets/crops/lobby139-dodge-plaque.png) center/100% 100% no-repeat;cursor:pointer}
+.dodgeplaque .cnt{position:absolute;top:1px;right:17px;width:15px;text-align:center;font-size:10px;font-weight:700;color:#ffe9a8;text-shadow:0 1px 3px #000}
+.playerbtn{width:82px;height:27px;padding:0 0 1px;border:0;background:url(assets/crops/lobby139-playerbtn.png) center/100% 100% no-repeat;color:#ffe9a8;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-family:inherit;text-shadow:0 1px 2px #000}
+.playerbtn img{width:14px;height:14px;display:block}
+.playerbtn.on{color:#9dffb0}
+.br{position:absolute;right:8px;bottom:12px;display:flex;flex-direction:column;gap:5px}
+.lobbybtn{width:118px;height:37px;padding:0 0 2px;border:0;background:url(assets/crops/lobby139-btn-gold.png) center/100% 100% no-repeat transparent;color:#5a3400;font-weight:700;font-size:16px;cursor:pointer;white-space:nowrap;text-align:center;font-family:inherit;text-shadow:0 1px 1px rgba(255,240,200,.8)}
+.lobbybtn.purple{background-image:url(assets/crops/lobby139-btn-purple.png);color:#ffe9a8;text-shadow:0 1px 3px #000}
 .goldbtn{padding:11px 16px;border:0;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;min-width:118px;text-align:center}
 .goldbtn.ghost{background:rgba(0,0,0,.55);border:1px solid rgba(212,175,55,.55);color:#d8c690;border-radius:8px}
 .sheetwrap{position:absolute;inset:0;z-index:50;display:none}
@@ -89,39 +107,138 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
+<style>
+/* audit A lobby vs 203/204/211/212/214/215: panel/side/bottom sizes, text in frame, no text-shadow, clean edges */
+.gamebar .room{left:34px !important;top:28px !important;font-size:12px !important;text-shadow:none !important}
+.gamebar .phase{top:31px !important;width:150px !important;height:32px !important}
+.gamebar .phase span{font-size:14px !important;text-shadow:none !important}
+.gamebar .icons{right:16px !important;top:30px !important;gap:8px !important}
+.gamebar .icons .sigimg{width:24px !important;height:20px !important}
+.gamebar .icons a img,.gamebar .exit img{width:26px !important;height:26px !important;object-fit:contain !important}
+.seat .av img.botimg{transform:scale(1.12) !important;transform-origin:50% 18% !important}
+.seat .no{box-shadow:none !important}
+.seat .micbadge{filter:none !important}
+.panel{top:232px !important;width:168px !important;height:206px !important}
+.panel h2{font-size:13.5px !important;margin-top:15px !important;text-shadow:none !important}
+.panel .rows{margin-top:17px !important;padding:0 15px !important}
+.panel p{font-size:10.5px !important;letter-spacing:0 !important;line-height:22px !important}
+.panel .divider{width:132px !important}
+.panel .sys{font-size:10.5px !important;line-height:17px !important}
+.sidebtns{top:72px !important;right:7px !important}
+.sidebtn{width:98px !important;height:32px !important;padding-top:5px !important;font-size:12px !important;text-shadow:none !important;background-image:url(assets/crops/qaA-lobby139-sidebtn-purple.png) !important}
+.sidebtn.danger{padding-top:9px !important;background-image:url(assets/crops/qaA-lobby139-sidebtn-red.png) !important}
+.cap{width:72px !important;height:23px !important;font-size:10px !important;text-shadow:none !important}
+.cap.wide{width:82px !important}
+.cap img{height:12px !important}
+.dodge .cnt,.dodgeplaque .cnt,.playerbtn{text-shadow:none !important}
+.lobbybtn{width:136px !important;height:38px !important;font-size:17px !important;text-shadow:none !important;background-image:url(assets/crops/qaA-lobby139-btn-gold.png) !important}
+.lobbybtn.purple{background-image:url(assets/crops/qaA-lobby139-btn-purple.png) !important}
+</style>
+<style>/* audit A shadow sweep */
+#phone .tester-badge{box-shadow:none !important}
+#phone .std-title,#phone .std-title>span{filter:none !important;text-shadow:none !important}
+#phone .introcard img{filter:none !important}
+#phone .taskbtn-hp .bdg{box-shadow:none !important}
+#homePet .petplate{padding:2px 14px !important;font-size:10.5px !important}
+</style>
+<style>/* audit A lobby wrap/count */
+.panel .sys{font-size:10px !important;letter-spacing:-.2px !important}
+.dodge .cnt{width:24px !important;right:1px !important;font-size:12px !important}
+</style>
+<style>/* audit A lobby player view vs 204 */
+.panel h2{letter-spacing:0 !important}
+.panel p.comp{font-size:8.5px !important;letter-spacing:-.5px !important}
+.panel .sys{font-size:9.5px !important;letter-spacing:-.5px !important}
+.dodgeplaque{width:92px !important;height:40px !important}
+.playerbtn{width:98px !important;height:30px !important;font-size:12px !important}
+</style>
+<style>/* audit A lobby sys fit */
+.panel .rows{padding:0 12px !important}
+.panel .sys{font-size:9.2px !important}
+.dodgeplaque{height:44px !important}
+.dodgeplaque .cnt{top:3px !important;right:24px !important;width:18px !important}
+</style>
+<style>/* audit A clean player plaques */
+.dodgeplaque{background-image:url(assets/crops/qaA-lobby-dodge-plaque.png) !important}
+.playerbtn{background-image:url(assets/crops/qaA-lobby-playerbtn.png) !important}
+</style>
+<style>/* audit2-2026-12-13 Group A: serif900 display/buttons (no Arial/Georgia), panel sys text inside frame */
+.gamebar .phase span,.panel h2,.sidebtn,.lobbybtn,.cap,.playerbtn,.seat .no{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:900 !important}
+.dodge,.exit{font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif !important}
+.panel .rows{padding:0 10px !important}
+.panel .sys{font-size:9px !important;letter-spacing:-.3px !important;line-height:16px !important;text-wrap:balance !important}
+</style>
+<style>/* ux-audit-2026-12-13 Group A: hit areas (invisible, no visual/layout change), focus, touch */
+#phone a,#phone button{touch-action:manipulation}
+#phone a:focus-visible,#phone button:focus-visible,#phone input:focus-visible{outline:2px solid #f5d76e !important;outline-offset:2px}
+#phone .topbar .pill,#phone .topbar .ic,#phone .topbar .taskbtn-hp{position:relative}
+#phone .topbar .pill::after{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+#phone .topbar .ic::after{content:"";position:absolute;left:-4px;right:-4px;top:-10px;bottom:-10px}
+#phone .topbar .taskbtn-hp::after{content:"" !important;background:none !important;transform:none !important;width:auto !important;height:auto !important;position:absolute;left:0;right:0;top:-7px;bottom:-7px}
+@media (prefers-reduced-motion:reduce){#phone *,#phone *::before,#phone *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+</style>
+<style>/* ux-audit A lobby: panel text up, 44px hit, side gap vs mis-tap */
+.panel h2{font-size:14.5px !important}
+.panel p{font-size:11px !important;letter-spacing:-.3px !important}
+.panel p.comp{font-size:9.5px !important}
+.panel .sys{font-size:10.5px !important;line-height:17px !important;letter-spacing:0 !important}
+.gamebar .room{font-size:12.5px !important}
+.sidebtns{gap:10px !important}
+.sidebtn{position:relative;font-size:12.5px !important}
+.sidebtn::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
+.lobbybtn{position:relative}
+.lobbybtn::after{content:"";position:absolute;left:0;right:0;top:-3px;bottom:-3px}
+.cap{position:relative;font-size:11px !important}
+.cap::after{content:"";position:absolute;left:0;right:0;top:-9px;bottom:-9px}
+.playerbtn{position:relative}
+.playerbtn::after{content:"";position:absolute;left:0;right:0;top:-7px;bottom:-7px}
+.gamebar .icons a,.gamebar .exit{position:relative}
+.gamebar .icons a::after,.gamebar .exit::after{content:"";position:absolute;left:-4px;right:-4px;top:-9px;bottom:-9px}
+.seat.empty{cursor:pointer}
+.seat.empty:active{transform:scale(.96)}
+</style>
 </head>
 <body>
 <div id="phone">
   <div class="gamebar">
-    <div class="room">房號 <span id="roomNo">2408</span> ·<br><span id="modeLabel">12人香港狼人殺</span></div>
-    <div class="phase"><b>等待開局</b><span id="occCount">10/12</span></div>
-    <div class="icons"><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><a href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><button type="button" class="exit" id="leaveTopBtn">離開</button></div>
+    <img class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
+    <div class="room">房號 <span id="roomNo">2408</span> ·<br><span id="modeLabel">12人狼王守衛</span></div>
+    <div class="phase"><span id="occCount">等待開局 10/12</span></div>
+    <div class="icons"><img class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" aria-label="設定"><img src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><button type="button" class="exit" id="leaveTopBtn" aria-label="離開"><img src="assets/crops/qaA-lobby-ic-exit.png" alt=""></button></div>
   </div>
   <div class="stage" id="stage">
     <div class="panel" id="panel">
-      <h2 id="panelTitle">已加入房間 · 等待開局</h2>
-      <p>房主：<span class="gold" id="hostName">阿傑</span> · <span id="modeText">12人 狼人殺</span></p>
-      <p>板子：<span class="gold" id="boardNameText">—</span></p>
-      <p>語音：<span class="gold" id="speakText">輪流發言</span></p>
-      <p class="sys" id="sysRow"></p>
-      <div class="pwrow" id="pwRow" style="display:none"><span>房間密碼：<b class="gold" id="pwText"></b></span><button type="button" class="minibtn" id="copyPwBtn">複製密碼</button></div>
+      <h2 id="panelTitle">房間大廳 · 等待開局</h2>
+      <div class="rows">
+        <p id="row1"><img class="ric" id="row1Icon" src="assets/crops/lobby203-ic-board.png" alt=""><span class="gold" id="row1Label">板子：</span><span id="row1Text"></span></p>
+        <p id="row2"><img class="ric" id="row2Icon" src="assets/crops/lobby203-ic-lock.png" alt=""><span class="gold" id="row2Label">權限：</span><span id="row2Text"></span></p>
+        <img class="divider" src="assets/crops/lobby204-divider.png" alt="" aria-hidden="true">
+        <p class="sys"><span class="tag">[系統]</span> <span id="statusText"></span></p>
+      </div>
+      <div class="foot" id="panelFoot" style="display:none">請耐心等待其他玩家準備或加入…</div>
     </div>
+    <div class="pwPill" id="pwPill"><span>房間密碼：<b class="gold" id="pwText"></b></span><button type="button" class="minibtn" id="copyPwBtn">複製密碼</button></div>
     <div class="sidebtns">
       <button type="button" class="sidebtn" id="changeLookBtn">更換個人形象</button>
       <button type="button" class="sidebtn danger" id="leaveBtn">結束房間</button>
     </div>
   </div>
   <div class="bottom">
-    <div class="bl">
-      <button type="button" class="dodge" id="dodgeBtn"><img src="assets/pack/shop_items/item-01-escape-card.png" alt="迴避卡"><span><span class="t1">身份迴避卡</span><span class="t2">迴避卡 ×<span id="dodgeCount">0</span></span></span></button>
+    <div class="bl" id="blHost">
       <div class="caps">
-        <button type="button" class="cap" id="cap1">更換板子</button>
-        <button type="button" class="cap" id="cap2">語音麥克風</button>
+        <button type="button" class="cap" id="capBoard"><img src="assets/crops/lobby139-ic-swap.png" alt="">更換板子</button>
+        <button type="button" class="cap wide" id="capMicHost"><img src="assets/crops/lobby139-ic-mic.png" alt="">語音麥克風</button>
       </div>
+      <button type="button" class="dodge" id="dodgeBtnHost" aria-label="身份迴避卡"><span class="cnt dodgeCount">0</span></button>
+    </div>
+    <div class="bl" id="blPlayer" style="display:none">
+      <button type="button" class="dodgeplaque" id="dodgeBtnPlayer" aria-label="身份迴避卡"><span class="cnt dodgeCount">0</span></button>
+      <button type="button" class="playerbtn" id="btnRules"><img src="assets/crops/lobby139-ic-help.png" alt="">查看規則</button>
+      <button type="button" class="playerbtn" id="btnMicPlayer"><img src="assets/crops/lobby139-ic-chat.png" alt=""><span id="micLabel">開麥聊天</span></button>
     </div>
     <div class="br">
-      <button type="button" class="goldbtn" id="mainBtn">開始遊戲</button>
-      <button type="button" class="goldbtn ghost" id="inviteBtn">邀請好友</button>
+      <button type="button" class="lobbybtn" id="mainBtn">開始遊戲</button>
+      <button type="button" class="lobbybtn purple" id="inviteBtn">邀請好友</button>
     </div>
   </div>
   <div class="sheetwrap" id="sheetWrap">
@@ -136,6 +253,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 <script>
 /* v3 等待大廳（2026-12-11）：房主視角 ?view=host / 玩家視角 ?view=player，預設 host */
 var BOARDS = {"8-standard": "8人 · 預女獵（標準）", "8-wolfking-guard": "8人 · 狼王守衛", "8-fool": "8人 · 混血兒娛樂", "8-idiot-fun": "8人 · 白痴歡樂局", "10-standard": "10人 · 預女獵白（標準）", "10-wolfking-guard": "10人 · 狼王守衛", "10-knight-dreamer": "10人 · 騎士攝夢人", "10-cupids": "10人 · 丘比特情侶", "10-fool": "10人 · 混血兒局"};
+var BOARD_COMP = {"6-rookie": "2狼｜預獵｜2民", "8-standard": "2狼｜預女獵｜3民", "8-wolfking-guard": "1狼狼王｜預獵守｜3民", "8-fool": "2狼｜預女獵｜2民1混子", "8-idiot-fun": "2狼｜預女白｜3民", "10-standard": "3狼｜預女獵白｜3民", "10-wolfking-guard": "2狼狼王｜預女獵守｜3民", "10-knight-dreamer": "2狼狼王｜預女騎攝｜3民", "10-cupids": "3狼｜預女獵丘｜3民", "10-fool": "3狼｜預女獵｜3民1混子", "12-standard": "4狼｜預女獵白｜4民", "12-fool": "4狼｜預女獵白｜3民1混子", "12-wolfking-guard": "3狼狼王｜預女獵守｜4民", "12-wolfking-dreamer": "3狼狼王｜預女獵攝｜4民", "12-gargoyle": "3狼石像鬼｜預女獵墓｜4民", "12-wolfbeauty": "3狼狼美人｜預女騎守｜4民", "12-bloodmoon": "3狼血月｜預女獵魔白｜4民", "12-nightmare": "3狼夢魘｜預女獵攝｜4民", "12-mechwolf": "3狼機械狼｜守女獵通｜4民", "12-wolflady": "3狼狼妃｜預女守王子｜4民", "12-narnia": "3狼白女巫｜預女獅熊｜4民", "12-oz": "2狼壞女巫｜預女桃｜3民3白牌", "12-doublemech": "2狼大小機｜守女獵通｜4民", "12-phantom": "2狼覺醒機石像鬼｜幻女獵通｜4民", "12-supertrader": "3狼狼王｜預女守黑商｜4民", "12-qin": "2狼夢魘秦始皇｜預女攝項｜4民", "12-bearking": "2狼狼王｜預女獵攝熊｜4民", "12-trickster": "3狼詭術｜預女魔王子｜4民", "12-darknight": "2狼夜魘吸血鬼｜預女守神父｜4民", "12-masquerade": "3狼假面｜預女白舞｜4民", "12-bride": "2狼狼王｜預女守獵｜4民1新娘", "12-shadow": "3狼｜預女守｜3民影復混", "12-zombie": "3狼狼王｜預女守獵｜3民1殭屍"};
 var DEFAULT_BOARD = "8-standard";
 var params = new URLSearchParams(location.search);
 var view = params.get("view") === "player" ? "player" : "host";
@@ -155,17 +273,27 @@ var micOn = false;
 var EMPTY = view === "host" ? [n, n - 1] : [n, n - 1, 1];
 
 var NAMES = ["小琳", "阿軒", "Kiki", "大雄", "Shadow", "小夜", "夜神K", "小希", "阿明", "悠悠", "阿誠", "阿海"];
-var AVS = ["assets/pack3/avatar-01-blood-earl.png", "assets/pack3/avatar-02-star-diviner.png", "assets/pack3/avatar-03-neon-walker.png", "assets/pack3/avatar-04-scarlet-valkyrie.png", "assets/pack3/avatar-05-silver-judge.png", "assets/pack3/avatar-06-jade-butterfly.png", "assets/pack3/avatar-07-azure-mage.png", "assets/pack3/avatar-08-black-rose.png", "assets/pack3/avatar-09-mech-wolf-hunter.png", "assets/pack3/avatar-10-moon-miko.png", "assets/pack3/avatar-11-diviner-girl.png", "assets/pack3/avatar-12-crown-wolf-king.png"];
+var AVS = ["assets/crops/avatar10-01.webp", "assets/crops/avatar10-02.webp", "assets/crops/avatar10-03.webp", "assets/crops/avatar10-04.webp", "assets/crops/avatar10-05.webp", "assets/crops/avatar10-06.webp", "assets/crops/avatar10-07.webp", "assets/crops/avatar10-08.webp", "assets/crops/avatar10-09.webp", "assets/crops/avatar10-10.webp"];
+var BOT_FIT = ["none","none","none","none","none","none","none","none","none","none"];
+function selfAvatarSrc() {
+  try { var v = localStorage.getItem("hk-avatar");
+    if (v && /^a(0[1-9]|10)$/.test(v)) return "assets/crops/avatar10-" + v.slice(1) + ".webp";
+  } catch (e) {}
+  return "assets/crops/ajie-avatar-256.webp";
+}
 function botFor(s) {
-  var i = view === "host" ? (s - 1) % 12 : (s + 9) % 12;
-  return { name: NAMES[i], av: AVS[i] };
+  var i = view === "host" ? (s - 1) % 10 : (s + 7) % 10;
+  var av = AVS[i]; if (av === selfAvatarSrc()) av = AVS[(i + 1) % 10];
+  return { name: NAMES[i], av: av, idx: i };
 }
 
-/* 裝備狀態：同 profile-change-dynamic.html 嘅 key（hk-equipped / hk-owned-extra / hk-equipped-pet）。
-   頭像框喺成站都未有裝備 key，呢度沿用 hk-equipped-pet 嘅命名方式用 hk-equipped-frame。 */
+/* 出戰造型同 profile-change.html / shop.html 統一（2026-12-13）：阿傑預設＋char10 十造型，
+   暗夜爵士已移除。裝備 key hk-equipped、擁有 key hk-owned-extra 同 profile-change 共用；
+   換造型唔郁頭像（hk-avatar 獨立，預設造型座位顯示頭像）。 */
 function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }
-var CHAR_IMG = { "預設造型": "assets/crops/avatar-default.png", "暗夜爵士": "assets/crops/chg-dark-knight.png", "霓虹夜行者": "assets/crops/chg-neon-walker.png", "血月伯爵": "assets/crops/chg-blood-earl.png", "翡翠蝶姬": "assets/crops/chg-jade-butterfly.png", "月見巫女": "assets/crops/chg-moon-miko.png", "星辰占卜師": "assets/crops/chg-star-diviner.png", "緋紅女武神": "assets/crops/chg-crimson-valkyrie.png", "銀翼審判官": "assets/crops/chg-silver-judge.png", "幽藍魔導士": "assets/crops/chg-deep-mage.png" };
-var CHARS = ["預設造型", "暗夜爵士", "霓虹夜行者", "血月伯爵", "翡翠蝶姬", "月見巫女", "星辰占卜師", "緋紅女武神", "銀翼審判官", "幽藍魔導士"];
+var CHAR_IMG = { "預設造型": "assets/crops/ajie-hero-512.webp", "血月伯爵": "assets/crops/char10-01-512.webp", "星辰占卜師": "assets/crops/char10-02-512.webp", "霓虹夜行者": "assets/crops/char10-03-512.webp", "緋紅女武神": "assets/crops/char10-04-512.webp", "銀翼審判官": "assets/crops/char10-05-512.webp", "翡翠蝶姬": "assets/crops/char10-06-512.webp", "幽藍魔導士": "assets/crops/char10-07-512.webp", "黑玫瑰大小姐": "assets/crops/char10-08-512.webp", "機械狼獵手": "assets/crops/char10-09-512.webp", "月見巫女": "assets/crops/char10-10-512.webp" };
+var CHAR_STANDEE = { "血月伯爵": "assets/crops/char10-01-1024.webp", "星辰占卜師": "assets/crops/char10-02-1024.webp", "霓虹夜行者": "assets/crops/char10-03-1024.webp", "緋紅女武神": "assets/crops/char10-04-1024.webp", "銀翼審判官": "assets/crops/char10-05-1024.webp", "翡翠蝶姬": "assets/crops/char10-06-1024.webp", "幽藍魔導士": "assets/crops/char10-07-1024.webp", "黑玫瑰大小姐": "assets/crops/char10-08-1024.webp", "機械狼獵手": "assets/crops/char10-09-1024.webp", "月見巫女": "assets/crops/char10-10-1024.webp" };
+var CHARS = ["預設造型", "血月伯爵", "星辰占卜師", "霓虹夜行者", "緋紅女武神", "銀翼審判官", "翡翠蝶姬", "幽藍魔導士", "黑玫瑰大小姐", "機械狼獵手", "月見巫女"];
 var FRAMES = [
   { name: "新月金", img: "assets/pack/shop_avatar_frames/avatar-frame-01-moon.png" },
   { name: "血玫瑰", img: "assets/pack/shop_avatar_frames/avatar-frame-02-bloodrose.png" },
@@ -198,10 +326,12 @@ var CHECK_SVG = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="tr
 function ownedList() {
   var all = ["預設造型"];
   loadJSON("hk-owned-extra", []).forEach(function (x) { if (all.indexOf(x) === -1) all.push(x); });
+  /* 測試模式全擁有 char10＋頭像框（唔靠 tester.js 種子名單齊唔齊） */
+  if (window.HK_TESTER) CHARS.concat(FRAMES.map(function (f) { return f.name; })).forEach(function (x) { if (all.indexOf(x) === -1) all.push(x); });
   return all;
 }
 function equippedOutfit() {
-  try { var v = localStorage.getItem("hk-equipped"); if (v && ownedList().indexOf(v) !== -1) return v; } catch (e) {}
+  try { var v = localStorage.getItem("hk-equipped"); if (v && CHARS.indexOf(v) !== -1 && ownedList().indexOf(v) !== -1) return v; } catch (e) {}
   return "預設造型";
 }
 function equippedPet() { try { return localStorage.getItem("hk-equipped-pet") || ""; } catch (e) { return ""; } }
@@ -219,7 +349,7 @@ function ownedPets() {
   return [];
 }
 function frameImg(name) { var f = ""; FRAMES.forEach(function (x) { if (x.name === name) f = x.img; }); return f; }
-function dodgeCount() { return window.HK_TESTER ? 99 : 0; }
+function dodgeCount() { var k = window.HK_TESTER ? "hk-dodge-cards-tester" : "hk-dodge-cards"; var raw = localStorage.getItem(k); if (raw === null) return window.HK_TESTER ? 99 : 0; var v = parseInt(raw, 10); return isNaN(v) || v < 0 ? 0 : v; }
 
 function showToast(msg) { var t = document.getElementById("toast"); if (!t) return; t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, 2200); }
 function copyText(txt, msg) {
@@ -237,50 +367,87 @@ var stage = document.getElementById("stage");
 function renderSeats(fillAll) {
   stage.querySelectorAll(".seat").forEach(function (el) { el.remove(); });
   for (var s = 1; s <= n; s++) {
-    var ang = (-90 + (s - 1) * 360 / n) * Math.PI / 180;
-    var x = 50 + 40 * Math.cos(ang), y = 40 + 29 * Math.sin(ang);
+    var ang = (-75 + (s - 1) * 360 / n) * Math.PI / 180;
+    var x = 49.75 + 38.56 * Math.cos(ang), y = 48.28 + 23.79 * Math.sin(ang);
     var isMe = (s === 4);
     var isEmpty = !fillAll && EMPTY.indexOf(s) !== -1;
     var d = document.createElement("div");
     d.className = "seat" + (isMe ? " me" : "") + (isEmpty ? " empty" : "");
     d.style.left = x + "%"; d.style.top = y + "%";
     if (isEmpty) {
-      d.innerHTML = '<div class="av"><span class="plus">+</span><span class="no">' + s + '</span></div>';
+      d.innerHTML = '<img class="emptyimg" src="assets/crops/lobby139-empty-seat.png" alt="空位"><span class="no">' + s + '</span>';
     } else {
       var bot = isMe ? null : botFor(s);
       var nm = isMe ? "阿傑" : bot.name;
-      var img = isMe ? (CHAR_IMG[equippedOutfit()] || "assets/crops/avatar-default.png") : bot.av;
-      var cls = (isMe && equippedOutfit() !== "預設造型") ? ' class="standee"' : "";
-      var rib = "";
-      if (s === hostSeat) rib = '<span class="rib host">房主</span>';
-      else if (isMe) { if (myReady) rib = '<span class="rib ready">已準備</span>'; }
-      else rib = '<span class="rib ready">已準備</span>';
+      var img = isMe ? (equippedOutfit() === "預設造型" ? selfAvatarSrc() : (CHAR_STANDEE[equippedOutfit()] || selfAvatarSrc())) : bot.av;
+      var cls = isMe ? (equippedOutfit() !== "預設造型" ? ' class="standee"' : "") : ' class="botimg"';
+      var isHost = (s === hostSeat);
+      var isReady = isHost || (!isMe) || myReady;
+      if (isReady) d.classList.add("ready");
+      var badge = "";
+      if (isMe) badge = '<span class="mebadge"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><polygon points="13,0.7 15.3,7.3 21.8,4.2 18.7,10.7 25.3,13 18.7,15.3 21.8,21.8 15.3,18.7 13,25.3 10.7,18.7 4.2,21.8 7.3,15.3 0.7,13 7.3,10.7 4.2,4.2 10.7,7.3" fill="#f5d76e" stroke="#8a6d1a" stroke-width="0.5"/><circle cx="13" cy="13" r="6.8" fill="#3a2a12"/><text x="13" y="16.8" text-anchor="middle" font-size="10" fill="#f5d76e" font-weight="700">我</text></svg></span>';
+      var under = "";
+      if (isHost) {
+        badge += '<img class="handbadge" src="assets/crops/lobby139-host-hand.png" alt="">';
+        under = '<img class="hostplaque" src="assets/crops/lobby139-host-plaque.png" alt="房主">';
+      } else if (isReady) {
+        under = '<img class="readypill" src="assets/crops/lobby139-ready-pill.png" alt="已準備">';
+      }
+      if (isMe && micOn) badge += '<img class="micbadge" src="assets/crops/lobby139-ic-mic.png" alt="">';
       var fov = "";
       if (isMe) { var fi = frameImg(equippedFrame()); if (fi) fov = '<img class="frameov" src="' + fi + '" alt="">'; }
-      d.innerHTML = '<div class="av"><img src="' + img + '" alt="' + nm + '"' + cls + '><span class="no">' + s + '</span>' + fov + '</div>' + rib + '<div class="nm">' + s + '號 · ' + nm + '</div>';
+      var fit = (bot && BOT_FIT[bot.idx] !== 'none') ? ' style="transform-origin:0 0;transform:' + BOT_FIT[bot.idx] + '"' : '';
+      d.innerHTML = badge + '<div class="av"><img src="' + img + '" alt="' + nm + '"' + cls + fit + '>' + fov + '</div><img class="ring" src="assets/crops/lobby139-ring-' + (isReady ? 'gold' : 'silver') + '.png" alt=""><span class="no">' + s + '</span>' + under + '<div class="nm">' + s + '號 · ' + nm + '</div>';
     }
     stage.appendChild(d);
   }
 }
 
-/* 中央面板 */
+/* 中央面板（設計 139 房主／140 玩家） */
+var shortBoard = boardName.replace(/^\d+人 · /, "").replace(/（[^）]*）$/, "");
+var modeLabelText = n + "人" + shortBoard;
 document.getElementById("roomNo").textContent = room;
-document.getElementById("modeLabel").textContent = n + "人香港狼人殺";
-document.getElementById("occCount").textContent = occupied + "/" + n;
-document.getElementById("panelTitle").textContent = view === "host" ? "已加入房間 · 等待開局" : "房間大廳 · 等待開局";
-document.getElementById("hostName").textContent = hostName;
-document.getElementById("modeText").textContent = n + "人 狼人殺";
-document.getElementById("boardNameText").textContent = boardName;
-document.getElementById("speakText").textContent = speakMode === "free" ? "自由麥" : "輪流發言";
-document.getElementById("sysRow").textContent = "[系統] 房間人數：" + boardName + " " + n + "人板子";
-document.getElementById("dodgeCount").textContent = dodgeCount();
+document.getElementById("modeLabel").textContent = modeLabelText;
+document.getElementById("occCount").textContent = (view === "host" ? "等待玩家 " : "等待開局 ") + occupied + "/" + n;
+function permSpeakText() { return (pw ? "密碼私房" : "公開房") + " · " + (speakMode === "free" ? "自由麥" : "輪流發言"); }
+var panelTitleEl = document.getElementById("panelTitle");
+if (view === "host") {
+  panelTitleEl.textContent = "房間大廳 · 等待開局";
+  document.getElementById("row1Label").textContent = "板子：";
+  document.getElementById("row1Text").textContent = n + "人 " + shortBoard;
+  document.getElementById("row1").classList.add("tappable");
+  document.getElementById("row2Label").textContent = "權限：";
+  document.getElementById("row2Text").textContent = permSpeakText();
+} else {
+  panelTitleEl.textContent = "已加入房間 · 等待開始";
+  panelTitleEl.style.fontSize = "12px";
+  document.getElementById("row1Icon").src = "assets/crops/lobby204-ic-mic.png";
+  document.getElementById("row2Icon").style.display = "none";
+  document.getElementById("row1Label").textContent = "房主：";
+  document.getElementById("row1Text").textContent = hostName + " · " + (speakMode === "free" ? "自由麥" : "輪流發言");
+  document.getElementById("row2Label").textContent = "配置：";
+  document.getElementById("row2").classList.add("comp");
+  document.getElementById("row2Text").textContent = (BOARD_COMP[boardId] || "").replace(/^(\d狼)(?=[^｜])/, "$1 ");
+  document.getElementById("panelFoot").style.display = "block";
+  document.getElementById("blHost").style.display = "none";
+  document.getElementById("blPlayer").style.display = "flex";
+}
+document.querySelectorAll(".dodgeCount").forEach(function (el) { el.textContent = dodgeCount(); });
+function readyCount() { return view === "host" ? occupied : (occupied - (myReady ? 0 : 1)); }
+var isLocalRoom = params.get("local") === "1";
+try { var _lr = JSON.parse(localStorage.getItem("hk-local-room") || "null"); if (_lr && _lr.code === room) isLocalRoom = true; } catch (e) {}
+function updateStatus() {
+  var base = view === "host"
+    ? ("撳「開始遊戲」即補 Bot 開局（已準備 " + readyCount() + "/" + n + "）")
+    : (myReady ? "已準備，房主（Bot）即將開局" : "歡迎加入，請準備迎接天黑");
+  document.getElementById("statusText").textContent = base + (isLocalRoom ? " · 本機 Bot 房（未接伺服器）" : "");
+}
+updateStatus();
 if (pw) {
-  document.getElementById("pwRow").style.display = "flex";
+  document.getElementById("pwPill").style.display = "flex";
   document.getElementById("pwText").textContent = pw;
 }
 document.getElementById("leaveBtn").textContent = view === "host" ? "結束房間" : "離開房間";
-document.getElementById("cap1").textContent = view === "host" ? "更換板子" : "查看規則";
-document.getElementById("cap2").textContent = view === "host" ? "語音麥克風" : "開麥聊天";
 document.getElementById("mainBtn").textContent = view === "host" ? "開始遊戲" : "準備遊戲";
 
 /* 底部彈層 */
@@ -297,8 +464,12 @@ function leaveRoom() { location.href = "index.html"; }
 document.getElementById("leaveTopBtn").addEventListener("click", function () { if (view === "host") confirmDissolve(); else leaveRoom(); });
 document.getElementById("leaveBtn").addEventListener("click", function () { if (view === "host") confirmDissolve(); else leaveRoom(); });
 
+/* ux-audit A: 空座「+」可撳＝邀請好友，唔再係假 affordance */
+document.getElementById("stage").addEventListener("click", function (e) {
+  if (e.target.closest && e.target.closest(".seat.empty")) document.getElementById("inviteBtn").click();
+});
 document.getElementById("inviteBtn").addEventListener("click", function () {
-  var text = "房號 " + room + "，入嚟玩狼人殺！";
+  var text = "房號 " + room + "（" + boardName + "），入嚟玩狼人殺！（本機 Bot 房，未接伺服器，房號只作本機標籤）";
   if (navigator.share) { navigator.share({ title: "HK狼人殺", text: text }).catch(function () {}); }
   else copyText(text, "房號已複製");
 });
@@ -317,9 +488,18 @@ document.getElementById("mainBtn").addEventListener("click", function () {
   } else {
     myReady = !myReady;
     btn.textContent = myReady ? "取消準備" : "準備遊戲";
-    btn.classList.toggle("ghost", myReady);
+    btn.classList.toggle("purple", myReady);
     renderSeats(false);
-    showToast(myReady ? "已準備，等待房主開局。" : "已取消準備。");
+    updateStatus();
+    showToast(myReady ? "已準備，房主（Bot）即將開局…" : "已取消準備。");
+    if (myReady) setTimeout(function () {
+      if (!myReady) return;
+      renderSeats(true);
+      showToast("開局啦，抽底牌！");
+      setTimeout(function () {
+        location.href = "draw-card.html?room=" + encodeURIComponent(room) + "&board=" + encodeURIComponent(boardId) + (sheriff ? "&sheriff=" + encodeURIComponent(sheriff) : "");
+      }, 600);
+    }, 900);
   }
 });
 
@@ -331,27 +511,30 @@ function boardsUrl() {
     (sheriff ? "&sheriff=" + encodeURIComponent(sheriff) : "") +
     (pw ? "&pw=" + encodeURIComponent(pw) : "");
 }
-document.getElementById("cap1").addEventListener("click", function () {
+document.getElementById("row1").addEventListener("click", function () {
   if (view === "host") location.href = boardsUrl();
-  else location.href = "rules.html";
 });
-document.getElementById("cap2").addEventListener("click", function () {
-  if (view === "host") {
-    speakMode = speakMode === "free" ? "turn" : "free";
-    document.getElementById("speakText").textContent = speakMode === "free" ? "自由麥" : "輪流發言";
-    showToast(speakMode === "free" ? "已切換為自由麥。" : "已切換為輪流發言。");
-  } else {
-    micOn = !micOn;
-    this.textContent = micOn ? "已開麥" : "開麥聊天";
-    this.classList.toggle("on", micOn);
-    showToast(micOn ? "已開麥，可以聊天。" : "已關麥。");
-  }
+document.getElementById("capBoard").addEventListener("click", function () { location.href = boardsUrl(); });
+document.getElementById("btnRules").addEventListener("click", function () { location.href = "rules.html"; });
+document.getElementById("capMicHost").addEventListener("click", function () {
+  speakMode = speakMode === "free" ? "turn" : "free";
+  document.getElementById("row2Text").textContent = permSpeakText();
+  showToast((speakMode === "free" ? "發言模式：自由麥。" : "發言模式：輪流發言。") + "語音未接通，本機 Bot 房無真人語音。");
+});
+document.getElementById("btnMicPlayer").addEventListener("click", function () {
+  /* 語音誠實（Group D）：未接語音服務，唔扮開麥／錄音 */
+  micOn = false;
+  document.getElementById("micLabel").textContent = "開麥聊天";
+  this.classList.remove("on");
+  showToast("語音未接通：本機 Bot 房無真人語音，未有開麥。");
 });
 
-document.getElementById("dodgeBtn").addEventListener("click", function () {
+function openDodgeSheet() {
   var c = dodgeCount();
   openSheet('<h2>身份迴避卡</h2><div class="dodgeinfo"><img src="assets/pack/shop_items/item-01-escape-card.png" alt="迴避卡"><div><p>擁有數量：<b class="gold">迴避卡 ×' + c + '</b></p><p style="font-size:12px;color:#b9a86a">於對局內使用</p></div></div><div class="rowbtns"><button type="button" class="goldbtn" data-act="close">關閉</button></div>');
-});
+}
+document.getElementById("dodgeBtnHost").addEventListener("click", openDodgeSheet);
+document.getElementById("dodgeBtnPlayer").addEventListener("click", openDodgeSheet);
 
 /* 更換個人形象彈層 */
 function lookSheetHtml() {
@@ -361,7 +544,7 @@ function lookSheetHtml() {
   CHARS.forEach(function (name) {
     var isOwned = owned.indexOf(name) !== -1;
     var st = name === eq ? '<div class="st owned">使用中 ' + CHECK_SVG + '</div>' : (isOwned ? '<div class="st owned">已擁有</div>' : '<div class="st">前往商城</div>');
-    h += '<div class="item' + (name === eq ? ' equipped' : '') + '" data-kind="outfit" data-name="' + name + '"><img src="' + CHAR_IMG[name] + '" alt="' + name + '"><div class="nm">' + name + '</div>' + st + '</div>';
+    h += '<div class="item' + (name === eq ? ' equipped' : '') + '" data-kind="outfit" data-name="' + name + '"><img src="' + CHAR_IMG[name] + '" alt="' + name + '"><div class="nm">' + (name === "預設造型" ? "阿傑（預設）" : name) + '</div>' + st + '</div>';
   });
   h += '</div>';
   var pets = ownedPets(), eqPet = equippedPet();
@@ -399,7 +582,7 @@ document.getElementById("sheetBody").addEventListener("click", function (e) {
   if (!item) return;
   var kind = item.getAttribute("data-kind"), name = item.getAttribute("data-name");
   if (kind === "outfit") {
-    if (ownedList().indexOf(name) === -1) { location.href = (name === "暗夜爵士") ? "shop.html#sec-featured" : "shop.html"; return; }
+    if (ownedList().indexOf(name) === -1) { location.href = "shop.html"; return; }
     try { localStorage.setItem("hk-equipped", name); } catch (err) {}
     renderSeats(false);
     openSheet(lookSheetHtml());
@@ -419,5 +602,23 @@ document.getElementById("sheetBody").addEventListener("click", function (e) {
 
 renderSeats(false);
 </script>
+<script src="assets/local-room.js"></script>
+<script src="assets/server-client.js"></script>
+<script src="assets/voice.js"></script>
+<script src="assets/real-room.js"></script>
+<script>
+/* Group A 多人伺服器 hook：試連伺服器，連唔到保持本機 Bot 房誠實標示，
+   本機流程不變。連到先顯示伺服器已連接（真人房經 HKServer 開/入）。 */
+(function(){if(!window.HKServer||new URLSearchParams(location.search).get("srv"))return;HKServer.connect().then(function(ok){
+  var el=document.getElementById("statusText")||document.querySelector(".online")||document.querySelector(".note");
+  if(!el)return;
+  if(ok){var tag=" · 伺服器已連接（真人多人房可用）";
+    var apply=function(){if(el.textContent.indexOf("伺服器已連接")===-1)el.textContent=el.textContent.replace(/ · 本機 Bot 房（未接伺服器）/,"")+tag;};
+    apply();setInterval(apply,1500);}
+  else if(el.id==="statusText"&&el.textContent.indexOf("本機 Bot 房")===-1){
+    el.textContent+=" · 本機 Bot 房（未接伺服器）";}
+});})();
+</script>
+<script src="assets/avatar-apply.js"></script>
 </body>
 </html>
