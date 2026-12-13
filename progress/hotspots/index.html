@@ -418,11 +418,7 @@ html[data-hk-frame] #phone .topbar .avatar::before{width:158% !important;height:
  if(has||localStorage.getItem("hk-equipped-pet"))return;
  owned["招財柴犬"]=1;localStorage.setItem("hk-owned-pets",JSON.stringify(owned));
  localStorage.setItem("hk-equipped-pet","招財柴犬");
- var t=document.createElement("div");t.id="starterGiftToast";
- t.textContent="新手贈送 R 寵物・招財柴犬，已設為出戰";
- t.style.cssText="position:absolute;left:50%;bottom:196px;transform:translateX(-50%);z-index:50;white-space:nowrap;padding:8px 14px;background:rgba(20,12,36,.95);border:1.5px solid #d4af37;border-radius:10px;color:#ffe9a3;font-size:12.5px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.5);transition:opacity .5s";
- document.getElementById("phone").appendChild(t);
- setTimeout(function(){t.style.opacity="0";setTimeout(function(){t.remove()},550)},3400);
+ /* Leung 2026-12-14:贈送視窗唔再提示,靜默贈送 */
 }catch(e){}})();
 </script>
 <script>
