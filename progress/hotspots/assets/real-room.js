@@ -258,7 +258,14 @@
         if (ph) ph.textContent = phaseText;
         var ml = $("modeLabel"); if (ml) ml.textContent = ev.size + "人真人房";
         var el = $("rrPanel");
-        if (el && el.innerText.indexOf("連接伺服器中") !== -1)
+        if (ev.phase === "ended") {
+          /* game_over 可能喺跳頁期間錯過（重連只收到 room_state）：
+             用 state.winner/roles 補返結算面板，唔好卡「等法官指示」。 */
+          var roles = (ev.roles || []).map(function (r) {
+            return r.seat + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>");
+          panel("<h3>" + (ev.winner === "wolf" ? "狼人勝" : "好人勝") + "</h3><p>" + roles + "</p>" +
+            '<div class="rr-btns"><button type="button" class="rr-gold" onclick="location.href=\'index.html\'">返首頁</button></div>');
+        } else if (el && el.innerText.indexOf("連接伺服器中") !== -1)
           panel("<h3>真人局</h3><p>" + phaseText + "，等法官指示…" +
             (myRole ? "你係「" + esc(myRole) + "」。" : "") + "</p>");
       }
@@ -378,7 +385,8 @@
       inv.addEventListener("click", function (e) {
         e.preventDefault(); e.stopImmediatePropagation();
         var code = state ? state.code : params.get("room");
-        var text = "HK狼人殺真人房號 " + code + "，開「跟房」入呢個 6 位房號入嚟玩！";
+        var link = location.origin + location.pathname.replace(/[^/]*$/, "") + "join-room.html?room=" + encodeURIComponent(code);
+        var text = "HK狼人殺真人房號 " + code + "，撳連結跟房入嚟玩：" + link + "（WhatsApp 貼上都得）";
         if (navigator.share) navigator.share({ title: "HK狼人殺", text: text }).catch(function () {});
         else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast("真人房號已複製：" + code); });
       }, true);
@@ -386,13 +394,31 @@
     wireVoiceButtons();
   }
 
+  /* hk-server-url 合約衝突修正（2026-12-13 功能審計 B）：
+     server 同源部署注入 hk-server-url=location.origin（http，API base 用），
+     server-client.js 將佢當 WS URL 原樣用 → ws://host/（無 /ws）握手失敗，
+     真人房全線連唔到。呢度將 http(s) base 轉做 ws(s)://host/ws 先 connect，
+     唔改 localStorage（login/settings/topup 仲要用 http base）。 */
+  function wsUrl() {
+    var v = params.get("server");
+    if (!v) { try { v = localStorage.getItem("hk-server-url"); } catch (e) {} }
+    if (!v) return null;
+    if (/^wss?:\/\//.test(v)) return v;
+    var m = /^(https?):\/\/([^\/]+)(\/.*)?$/.exec(v.replace(/\/+$/, ""));
+    if (!m) return null;
+    var path = m[3] || "";
+    if (!/\/ws$/.test(path)) path += "/ws";
+    return (m[1] === "https" ? "wss://" : "ws://") + m[2] + path;
+  }
+  window.HKWsUrl = wsUrl;
+
   function enterLobby() {
     wireLobby();
     var mode = params.get("srv"); // create|join|rejoin
     var code = (params.get("room") || "").toUpperCase();
     var board = params.get("board") || "12-wolfking-guard";
     var st = $("statusText"); if (st) st.textContent = "連接真人伺服器中…";
-    HKServer.connect(null, 8000).then(function (ok) {
+    HKServer.connect(wsUrl(), 8000).then(function (ok) {
       if (!ok) { toast("連唔到真人伺服器，請檢查網絡再試。");
         if (st) st.textContent = "連唔到伺服器（真人房未接通）"; return; }
       if (mode === "create") HKServer.createRoom(board, myName(), myAvatarKey());
@@ -407,7 +433,7 @@
     // 本機 bot 面板唔好同真人面板打架：真人局隱藏本機 panel 內容
     var p = $("panel"); if (p) p.style.display = "none";
     panel("<h3>真人局</h3><p>連接伺服器中…</p>");
-    HKServer.connect(null, 8000).then(function (ok) {
+    HKServer.connect(wsUrl(), 8000).then(function (ok) {
       if (!ok) { panel("<h3>連唔到伺服器</h3><p>真人局未接通，請檢查網絡。</p>"); return; }
       HKServer.reconnect((params.get("room") || "").toUpperCase(), null);
     });
@@ -468,7 +494,7 @@
   }
   function wireHall() {
     var online = document.querySelector(".online");
-    HKServer.connect(null, 8000).then(function (ok) {
+    HKServer.connect(wsUrl(), 8000).then(function (ok) {
       if (online) online.textContent = ok
         ? "真人伺服器已連接 · 快速配對開真人房（Bot補位）"
         : "本機 Bot 大堂 · 未接伺服器";

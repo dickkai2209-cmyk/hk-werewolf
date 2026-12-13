@@ -480,7 +480,13 @@ document.getElementById("leaveBtn").addEventListener("click", function () { if (
 
 /* ux-audit A: 空座「+」可撳＝邀請好友，唔再係假 affordance */
 document.getElementById("stage").addEventListener("click", function (e) {
-  if (e.target.closest && e.target.closest(".seat.empty")) document.getElementById("inviteBtn").click();
+  if (!e.target.closest) return;
+  if (e.target.closest(".seat.empty")) { document.getElementById("inviteBtn").click(); return; }
+  var seat = e.target.closest(".seat");
+  if (seat) { /* 功能審計 B：已入座座位撳落要有反應，唔好死掣 */
+    var no = seat.querySelector(".no");
+    showToast((no ? no.textContent + "號" : "") + (seat.classList.contains("me") ? "係你自己，已入座。" : "玩家已入座，準備開局。"));
+  }
 });
 document.getElementById("inviteBtn").addEventListener("click", function () {
   var text = "房號 " + room + "（" + boardName + "），入嚟玩狼人殺！（本機 Bot 房，未接伺服器，房號只作本機標籤）";
@@ -623,7 +629,7 @@ renderSeats(false);
 <script>
 /* Group A 多人伺服器 hook：試連伺服器，連唔到保持本機 Bot 房誠實標示，
    本機流程不變。連到先顯示伺服器已連接（真人房經 HKServer 開/入）。 */
-(function(){if(!window.HKServer||new URLSearchParams(location.search).get("srv"))return;HKServer.connect().then(function(ok){
+(function(){if(!window.HKServer||new URLSearchParams(location.search).get("srv"))return;HKServer.connect(window.HKWsUrl?HKWsUrl():null).then(function(ok){
   var el=document.getElementById("statusText")||document.querySelector(".online")||document.querySelector(".note");
   if(!el)return;
   if(ok){var tag=" · 伺服器已連接（真人多人房可用）";

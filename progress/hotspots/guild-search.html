@@ -251,7 +251,13 @@ document.getElementById("gtabs").addEventListener("click", function(e){
   render();
 });
 document.getElementById("gq").addEventListener("input", render);
-document.getElementById("gsearchBtn").addEventListener("click", render);
+document.getElementById("gsearchBtn").addEventListener("click", function(){
+  var q = (document.getElementById("gq").value || "").trim();
+  if (!q) { toast("請輸入公會名稱或ID再搜尋。"); document.getElementById("gq").focus(); return; }
+  render();
+  var n = H.allGuilds().filter(function(x){ return x.name.indexOf(q) !== -1; }).length;
+  toast(n ? "搵到 " + n + " 個公會。" : "搵唔到「" + q + "」。");
+});
 document.getElementById("newGuild").addEventListener("click", function(){
   document.getElementById("newForm").classList.toggle("open");
   document.getElementById("ngName").focus();

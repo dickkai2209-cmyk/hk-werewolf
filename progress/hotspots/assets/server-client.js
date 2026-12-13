@@ -16,12 +16,22 @@
   var boards = [];
   var connectPromise = null;
 
+  function normalizeWs(u) {
+    if (!u) return u;
+    try {
+      var url = new URL(u, location.href);
+      if (url.protocol === "http:") url.protocol = "ws:";
+      else if (url.protocol === "https:") url.protocol = "wss:";
+      if (!url.pathname || url.pathname === "/") url.pathname = "/ws";
+      return url.toString();
+    } catch (e) { return u; }
+  }
   function serverUrl() {
     try {
       var q = new URLSearchParams(location.search).get("server");
-      if (q) return q;
+      if (q) return normalizeWs(q);
       var saved = localStorage.getItem("hk-server-url");
-      if (saved) return saved;
+      if (saved) return normalizeWs(saved);
     } catch (e) {}
     if (/^https?:$/.test(location.protocol) &&
         /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
@@ -42,7 +52,7 @@
   function connect(url, timeoutMs) {
     if (state === "online" && ws && ws.readyState === 1) return Promise.resolve(true);
     if (state === "connecting" && connectPromise) return connectPromise;
-    var target = url || serverUrl();
+    var target = normalizeWs(url || serverUrl());
     if (!target || typeof WebSocket === "undefined") {
       state = "offline";
       emit({ type: "status", status: state });

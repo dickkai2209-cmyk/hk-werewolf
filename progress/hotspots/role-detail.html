@@ -346,7 +346,7 @@ document.getElementById("doc").innerHTML = "<h2>介紹</h2><p>" + descHtml + "</
 }
 /* 確認掣先註冊：就算 render() 將來再出錯，掣都唔會死埋。 */
 document.getElementById("okBtn").addEventListener("click", function () { location.href = "roles.html";});
-loadEl.addEventListener("click", function(){ var info=resolveRole(roleName); if(info){ loadEl.textContent="載入角色卡…"; showArt(artURL(info), roleName); } });
+loadEl.addEventListener("click", function(){ var info=resolveRole(roleName); if(info){ loadEl.textContent="載入角色卡…"; showArt(artURL(info), roleName); } else { location.href = "roles.html"; } });
 render(roleName, resolveRole(roleName));
 /* 索引已內嵌喺上面 ROLE_MAP，唔再 fetch（免二次 render／雙重前綴 404）。 */
 </script>
