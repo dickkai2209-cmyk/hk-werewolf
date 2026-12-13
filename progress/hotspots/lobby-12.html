@@ -211,6 +211,31 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 #phone .seat .no{font-size:10.5px}
 #phone .sheet{padding-left:16px;padding-right:16px}
 </style>
+<style>/* fix1-2026-12-13: 準備提示下移縮窄唔遮頭像/黑圓空位/左下黃框0移除 */
+.panel{top:248px !important;width:154px !important;height:198px !important}
+.panel h2{font-size:13px !important}
+.panel .rows{padding:0 9px !important}
+.seat{z-index:5}
+/* 黑圓空位 -> 半透明紫金空位圈 + 「空位」標，唔再係實黑圓 */
+.seat.empty .emptyimg{display:none !important}
+.seat.empty::before{content:"+";position:absolute;left:50%;top:4px;transform:translateX(-50%);width:57px;height:57px;
+display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#f5d76e;
+border:2px solid rgba(212,175,55,.85);border-radius:50%;
+background:radial-gradient(circle at 50% 38%,rgba(88,62,140,.55),rgba(24,14,44,.72) 72%)}
+.seat.empty .emptylabel{display:block;width:fit-content;margin:65px auto 0;padding:1px 7px;border-radius:999px;background:rgba(20,10,36,.82);font-size:10px;font-weight:700;color:#ffe9a8;white-space:nowrap}
+/* 左下迴避卡：黃框同 0 移除（有卡先顯示數字，唔加黃框） */
+.dodge{box-shadow:none !important}
+.dodge .cnt,.dodgeplaque .cnt{background:none !important;border:0 !important}
+</style>
+<style>/* fix1-2026-12-13 lobby-12: 真人伺服器未開通明確提示 */
+.panel{top:238px !important;height:220px !important;z-index:6 !important}
+#srvNotice{display:none;flex-direction:column;align-items:center;gap:5px;margin:7px 14px 0;
+padding:6px 8px;border:1px solid rgba(212,175,55,.8);border-radius:10px;background:rgba(20,10,36,.94);
+color:#ffe9a8;font-size:11px;line-height:1.35;font-weight:700;text-align:center}
+#srvNotice.show{display:flex}
+#srvNotice button{border:0;border-radius:999px;padding:5px 12px;background:linear-gradient(180deg,#f7dc8f,#c9a227);
+color:#241a05;font-size:11.5px;font-weight:900;cursor:pointer;white-space:nowrap}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -229,6 +254,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
         <img class="divider" src="assets/crops/lobby204-divider.png" alt="" aria-hidden="true">
         <p class="sys"><span class="tag">[系統]</span> <span id="statusText"></span></p>
       </div>
+      <div id="srvNotice" role="status"><span>真人伺服器未開通<br>本機 Bot 房</span><button type="button" id="srvLocalBtn">改用本機 Bot</button></div>
       <div class="foot" id="panelFoot" style="display:none">請耐心等待其他玩家準備或加入…</div>
     </div>
     <div class="pwPill" id="pwPill"><span>房間密碼：<b class="gold" id="pwText"></b></span><button type="button" class="minibtn" id="copyPwBtn">複製密碼</button></div>
@@ -389,7 +415,7 @@ function renderSeats(fillAll) {
     d.className = "seat" + (isMe ? " me" : "") + (isEmpty ? " empty" : "");
     d.style.left = x + "%"; d.style.top = y + "%";
     if (isEmpty) {
-      d.innerHTML = '<img class="emptyimg" src="assets/crops/lobby139-empty-seat.png" alt="空位"><span class="no">' + s + '</span>';
+      d.innerHTML = '<img class="emptyimg" src="assets/crops/lobby139-empty-seat.png" alt="空位"><span class="no">' + s + '</span><span class="emptylabel">空位</span>';
     } else {
       var bot = isMe ? null : botFor(s);
       var nm = isMe ? "阿傑" : bot.name;
@@ -446,7 +472,7 @@ if (view === "host") {
   document.getElementById("blHost").style.display = "none";
   document.getElementById("blPlayer").style.display = "flex";
 }
-document.querySelectorAll(".dodgeCount").forEach(function (el) { el.textContent = dodgeCount(); });
+document.querySelectorAll(".dodgeCount").forEach(function (el) { var c = dodgeCount(); el.textContent = c; el.style.display = c > 0 ? "" : "none"; }); /* fix1: 0 唔顯示 */
 function readyCount() { return view === "host" ? occupied : (occupied - (myReady ? 0 : 1)); }
 var isLocalRoom = params.get("local") === "1";
 try { var _lr = JSON.parse(localStorage.getItem("hk-local-room") || "null"); if (_lr && _lr.code === room) isLocalRoom = true; } catch (e) {}
@@ -661,5 +687,31 @@ html body .dodge,html body .exit{font-family:"Noto Serif TC","Noto Sans TC",seri
 html body .panel .rows,html body .panel .rows *{letter-spacing:0 !important;line-height:1.5}
 html body .gamebar .room{letter-spacing:0 !important}
 </style>
+<script>
+/* fix1-2026-12-13 lobby-12: 真人伺服器未開通 -> 明確提示 + 導向本機 Bot 房 */
+(function () {
+  var notice = document.getElementById("srvNotice");
+  var st = document.getElementById("statusText");
+  var params = new URLSearchParams(location.search);
+  var isSrv = !!params.get("srv");
+  function check() {
+    var t = st ? st.textContent : "";
+    if (/伺服器已連接/.test(t)) { notice.classList.remove("show"); return; }
+    if (!isSrv || /連唔到|未接通|未接伺服器|本機 Bot/.test(t)) notice.classList.add("show");
+  }
+  check();
+  if (st && window.MutationObserver) new MutationObserver(check).observe(st, { childList: true, characterData: true, subtree: true });
+  setInterval(check, 1000);
+  document.getElementById("srvLocalBtn").addEventListener("click", function () {
+    if (isSrv) {
+      var board = params.get("board") || "12-wolfking-guard";
+      location.href = "lobby-12.html?board=" + encodeURIComponent(board) + "&view=host&local=1";
+    } else {
+      var main = document.getElementById("mainBtn");
+      if (main) main.click();
+    }
+  });
+})();
+</script>
 </body>
 </html>

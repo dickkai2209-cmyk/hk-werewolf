@@ -124,6 +124,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
 </style>
 <style>/* night-btn+topbar fix 2026-12-13 */.actionbtns{right:3.2%;top:79.0%;width:27%}.goldbtn,.ghostbtn{margin-bottom:6.5%}.gamebar .phase{width:36%;padding:0 2.5cqw;box-sizing:border-box}.gamebar .phase b{font-size:2.3cqw;letter-spacing:0}.gamebar .phase span{font-size:3.3cqw}.gamebar .room{padding-left:1cqw}</style>
 <style>/* seat-no center + dodge card fix 2026-12-13 */.seat .no{box-sizing:border-box;padding:1px;line-height:1;text-align:center}.seat .badge b{padding:8%;box-sizing:border-box;line-height:1;text-align:center}.dodge{background-size:107% 105% !important;background-position:center !important;border-radius:9px;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(212,175,55,.85)}</style>
+<style>/* fix1-2026-12-13: 狼人睜眼面板破圖/背景殘留座位圈/正規向下箭咀 */
+/* 背景焗入嘅 7-9 號殘留座位圈+面板底藍邊：以夜空霧帶遮走（座位 z3 喺上面，唔遮活座位） */
+#phone::before{content:"";position:absolute;left:0;right:0;top:62.4%;height:10.4%;z-index:1;pointer-events:none;
+background:linear-gradient(180deg,rgba(42,58,102,0) 0%,rgba(44,60,104,.97) 18%,rgba(58,74,118,.97) 70%,rgba(56,72,116,0) 100%)}
+/* overlay 面板圖邊緣天空/藍邊裁走，唔再露破圖邊 */
+.panel.overlay{background-size:105% 106% !important;background-position:center 36% !important;border-radius:6px;overflow:hidden}
+.panel h2 img{display:none !important}
+/* 正規向下箭咀：CSS chevron，唔靠 ⌄/☒ 字型 */
+.panel .more{display:flex;align-items:center;justify-content:center;gap:5px}
+.panel .more:not(:empty)::before{content:"";width:7px;height:7px;flex:none;border-right:2px solid #d8c690;border-bottom:2px solid #d8c690;transform:rotate(45deg) translateY(-2px)}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -133,13 +144,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
 <div class="icons"><a class="gear" href="settings.html" aria-label="設定"></a><a class="exit" href="index.html" aria-label="離開"></a></div>
 </div>
 <div class="stage" id="stage">
-<div class="panel" id="panel"><h2 id="panelTitle"><img id="panelIcon" src="" alt=""><span id="panelTitleText">天黑請閉眼</span></h2><div id="panelBody"><p>法官正在安排夜晚行動……</p></div><div class="more" id="panelMore"></div></div>
+<div class="panel" id="panel"><h2 id="panelTitle"><span id="panelTitleText">天黑請閉眼</span></h2><div id="panelBody"><p>法官正在安排夜晚行動……</p></div><div class="more" id="panelMore"></div></div>
 </div>
 <div class="bottom">
-<div class="idcard" id="idcard"><img id="idImg" src="" alt="我的身份"><div class="peekname" id="peekName"></div></div>
+<div class="idcard" id="idcard"><img id="idImg" src="assets/crops/ajie-avatar-256.webp" alt="我的身份"><div class="peekname" id="peekName"></div></div>
 <div class="midbtns"><button type="button" id="passBtn" aria-label="過咪">過咪</button><button type="button" id="skillBtn" aria-label="技能">技能</button></div>
 <div class="actionbtns" id="panelBtns"></div>
-<div class="standee"><div class="pet"><img id="petImg" src="" alt="出戰萌寵"></div></div>
+<div class="standee"><div class="pet"><img id="petImg" src="assets/crops/pet-owl.png" alt="出戰萌寵"></div></div>
 </div>
 <div id="toast"></div>
 </div>
@@ -271,10 +282,7 @@ function setPanel(title, html, btns, more, padLabel) {
 document.getElementById("panelTitleText").textContent = title;
 document.getElementById("panel").classList.toggle("wolf", title.indexOf("狼人") !== -1);
 document.getElementById("panel").classList.toggle("overlay", title.indexOf("狼人密聊") !== 0);
-var ic = document.getElementById("panelIcon");
-if (title.indexOf("預言家") !== -1) { ic.src = "assets/crops/night174-icon-seer.png"; ic.classList.add("on"); }
-else if (title.indexOf("狼人") !== -1) { ic.src = "assets/crops/night174-icon-wolf.png"; ic.classList.add("on"); }
-else ic.classList.remove("on");
+/* fix1: 狼人/預言家細圖示係殘缺裁圖（破圖感），移除，標題置中 */
 document.getElementById("panelBody").innerHTML = html;
 var wrap = document.getElementById("panelBtns"); wrap.innerHTML = "";
 // 設計 213 底圖焗入兩塊紅牌匾：任何狀態兩塊牌都要有字，唔可以空牌
@@ -291,7 +299,7 @@ if (b.disabled) btn.disabled = true;
 if (b.onClick) btn.addEventListener("click", b.onClick);
 wrap.appendChild(btn);
 });
-document.getElementById("panelMore").textContent = more || "";
+document.getElementById("panelMore").textContent = (more || "").replace(/^[\u2304\u2612\u25bc\s]+/, "");
 }
 
 // Bot 夜晚選擇預先計好；阿傑係狼／預言家／女巫／守衛時，佢嗰格由玩家決定
@@ -537,6 +545,7 @@ if (w) { g.winner = w; var res2 = G.buildResult(g);
 try { sessionStorage.setItem("hk-game-result", JSON.stringify(res2)); } catch (e) {}
 if (window.HKResultHistory) HKResultHistory.record(res2);
 save(); location.href = "settlement.html"; return;}
+setPhase("天亮了");
 setPanel("天亮了", "<p>[MC系統] 天亮了，昨晚 " + (res.deaths.length? res.deaths.map(function (s) { return s + "號";}).join("、") + " 倒牌": "平安夜，無人倒牌") + "。</p><p>去白天公佈死訊。</p>", [
 { label: "進入白天", onClick: function () { location.href = "day.html";}}
 ], "", "夜晚結束");

@@ -162,6 +162,40 @@ h1,h2,h3,h4{font-weight:900 !important}
 #phone .gamebar .room{font-weight:700}
 #phone .idcard .cap{width:108px;padding:0 6px;gap:4px}
 </style>
+<style>/* fix23 2026-12-13: 白天發言框深紫暗金細捲軸 + 自由輸入框（保留快速語句） */
+#panelBody{scrollbar-width:thin;scrollbar-color:#8a6d1f #1c1038}
+#panelBody::-webkit-scrollbar{width:4px}
+#panelBody::-webkit-scrollbar-track{background:#1c1038;border-radius:2px}
+#panelBody::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#c9a227,#6b5316);border-radius:2px}
+.free-speak{flex:1 1 100%;width:100%;min-width:0;box-sizing:border-box;display:flex;gap:4px;margin-top:1px}
+.free-speak input{flex:1 1 0;width:0;min-width:0;height:24px;padding:0 7px;border-radius:6px;border:1px solid rgba(212,175,55,.65);background:rgba(28,16,56,.92);color:#fff6d8;font-size:10.5px;outline:none}
+.free-speak input::placeholder{color:rgba(232,220,192,.55)}
+.free-speak input:focus{border-color:#f5d76e}
+.free-speak button{flex:none;height:24px;padding:0 8px;border-radius:6px;border:1px solid #c9a227;background:linear-gradient(180deg,#3a2560,#1c1038);color:#ffe9a8;font-size:10.5px;font-weight:900;cursor:pointer}
+/* 加咗輸入行之後收緊快速語句，成組入返面板框唔貼底 */
+#panelBtns .speakbtn{padding:2px 6px;line-height:1.25}
+#panelBtns{gap:3px}
+.free-speak button:active{transform:scale(.96)}
+</style>
+<style>/* fix1-2026-12-13: 天亮維港日間背景/投票牌焗字重疊/死訊框遮2號/出局紅牌/正規箭咀 */
+#phone{background:linear-gradient(rgba(8,20,40,.06),rgba(8,20,40,0) 40%,rgba(8,20,40,.10)),url(assets/day/bg-day-anime.webp) center/cover no-repeat #7ec8e8 !important}
+/* 中央死訊框下移+縮窄，唔遮 2 號（同 11 號）頭像；框圖邊緣天空裁走 */
+.panel{top:170px !important;width:148px !important;max-width:148px !important;height:222px !important;max-height:222px !important;
+background-image:url(assets/crops/lobby139-panel.png) !important;background-size:106% 105% !important;background-position:center 42% !important;border-radius:6px;padding-top:16px !important;padding-bottom:12px !important}
+.panel h2{font-size:11.5px !important}
+.seat{z-index:5}
+/* 投票確認/棄票：換無焗字乾淨牌（舊 night-plaque-gold.jpg 焗咗「確認落刀」同 live 字重疊又模糊） */
+.voteplaques .vp-gold{color:#5a3400 !important;background:url(assets/crops/qaA-lobby139-btn-gold.png) center/108% 128% no-repeat transparent !important}
+.voteplaques .vp-dark{color:#ffe9a8 !important;background:url(assets/crops/qaA-lobby139-btn-purple.png) center/108% 128% no-repeat transparent !important}
+.goldbtn{background:url(assets/crops/qaA-lobby139-btn-gold.png) center/108% 140% no-repeat transparent !important;color:#5a3400 !important}
+/* 技能掣舊底圖焗咗「已準備」同「技能」重疊，換 cap pill */
+.midbtns #skillBtn{background-image:url(assets/crops/lobby139-cap-pill.png) !important;color:#e8dcc0 !important}
+/* 出局紅牌補字 */
+.seat .ribwrap.red{width:52px;height:17px;font-size:10.5px;background-size:112% 160% !important;background-position:center 28% !important}
+/* 正規向下箭咀 CSS chevron */
+.panel .more{display:flex;align-items:center;justify-content:center;gap:5px}
+.panel .more:not(:empty)::before{content:"";width:7px;height:7px;flex:none;border-right:2px solid #d8c690;border-bottom:2px solid #d8c690;transform:rotate(45deg) translateY(-2px)}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -177,11 +211,11 @@ h1,h2,h3,h4{font-weight:900 !important}
   <div class="bottom">
     <div class="leftcol">
       <div class="midbtns" id="midbtns"><button type="button" id="passBtn">過咪</button><button type="button" id="skillBtn">技能</button></div>
-      <div class="idcard" id="idcard"><div class="art" id="idArt"><img id="idImg" src="" alt="我的身份"></div><div class="cap">我的身份 · 長按偷窺</div><div class="peekname" id="peekName"></div></div>
+      <div class="idcard" id="idcard"><div class="art" id="idArt"><img id="idImg" src="assets/crops/ajie-avatar-256.webp" alt="我的身份"></div><div class="cap">我的身份 · 長按偷窺</div><div class="peekname" id="peekName"></div></div>
     </div>
     <div class="rightcol">
       <div class="voteplaques" id="votePlaques" hidden></div>
-      <div class="standee" id="standee"><img class="fig" id="standeeFig" src="assets/crops/ajie-fullbody-standee.webp" alt=""><img class="petimg" id="standeePet" src="" alt="" hidden><div class="who" id="standeeWho">法官 · 主持中</div></div>
+      <div class="standee" id="standee"><img class="fig" id="standeeFig" src="assets/crops/ajie-fullbody-standee.webp" alt=""><img class="petimg" id="standeePet" src="assets/crops/pet-owl.png" alt="" hidden><div class="who" id="standeeWho">法官 · 主持中</div></div>
     </div>
   </div>
   <div id="toast"></div>
@@ -288,7 +322,9 @@ function renderSeats(opts) {
     /* 6人局：六角形上三下三（-150 起順時針等距60°）；其他人數維持原角度 */
     var ang = ((n === 6 ? -150 + i * 60 : -75 + i * 360 / n)) * Math.PI / 180;
     var x = 50 + 40.4 * Math.cos(ang), y = 53.75 + 37.7 * Math.sin(ang);
-    var isRaised = !!(opts.raised && opts.raised[p.seat]);
+    /* fix23: 無警長場（6人新手／8人，sheriffOn=false 或未有選舉）唔出上警／警下／退水標籤 */
+    var electionOn = !!(g.sheriffOn && g.election && cands.length);
+    var isRaised = electionOn && !!(opts.raised && opts.raised[p.seat]);
     var isSheriff = p.seat === g.sheriffSeat;
     var d = document.createElement("div");
     d.className = "seat" + (p.isMe ? " me" : "") + (!p.alive ? " dead" : "") +
@@ -297,15 +333,14 @@ function renderSeats(opts) {
     d.style.left = x + "%"; d.style.top = y + "%";
     var ribHtml = "";
     if (!p.alive) {
-      ribHtml = opts.death ? '<img class="ribimg death" src="assets/crops/night174-plaque-red.png" alt="昨夜倒牌">'
-        : '<img class="ribimg" src="assets/crops/night174-plaque-red.png" alt="已出局">';
+      ribHtml = '<span class="ribwrap red">已出局</span>'; /* fix1: 紅牌補「已出局」字，唔再係空紅牌 */
     } else if (isSheriff) {
       ribHtml = '<img class="ribimg badge" src="assets/crops/nav-shield.png" alt="警長">';
     } else if (isRaised) {
       ribHtml = '<span class="ribwrap gold">上警</span>';
-    } else if (opts.showDown && withdrawn.indexOf(p.seat) !== -1) {
+    } else if (opts.showDown && electionOn && withdrawn.indexOf(p.seat) !== -1) {
       ribHtml = '<span class="ribwrap dark">退水</span>';
-    } else if (opts.showDown && cands.indexOf(p.seat) === -1) {
+    } else if (opts.showDown && electionOn && cands.indexOf(p.seat) === -1) {
       ribHtml = '<span class="ribwrap dark">警下</span>';
     } else if (opts.voted && opts.voted[p.seat]) {
       ribHtml = '<span class="rib">投' + opts.voted[p.seat] + '號</span>';
@@ -354,7 +389,7 @@ function setPanel(title, html, btns, more, icon) {
     btn.addEventListener("click", b.onClick);
     wrap.appendChild(btn);
   });
-  document.getElementById("panelMore").textContent = more || "";
+  document.getElementById("panelMore").textContent = (more || "").replace(/^[\u2304\u2612\u25bc\s]+/, "");
   document.getElementById("panelBody").scrollTop = 0;
   fitPanel();
 }
@@ -442,9 +477,10 @@ function nextNight() {
   save();
   location.href = "night.html";
 }
+function escHtml(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function speakLinesHtml() {
   if (!g.speakLines.length) return "";
-  return "<div class=\"hist\">發言紀錄：<br>" + g.speakLines.map(function (l) { return l.seat + "號 " + l.name + "：「" + l.text + "」"; }).join("<br>") + "</div>";
+  return "<div class=\"hist\">發言紀錄：<br>" + g.speakLines.map(function (l) { return l.seat + "號 " + escHtml(l.name) + "：「" + escHtml(l.text) + "」"; }).join("<br>") + "</div>";
 }
 
 // ---------- 警長舉手（圖 06） ----------
@@ -512,7 +548,7 @@ function phaseSheriffVote(cands) {
     "⌄ 下拉查看警上發言紀錄", ICON_STAR);
   setVotePlaques([
     { label: "確認投票", disabled: iAmCand || !meAlive(), onClick: function () { if (!selSeat) { toast("請先撳一個候選人。"); return; } finishSheriffVote(selSeat); } },
-    { label: "棄票", disabled: iAmCand || !meAlive(), onClick: function () { finishSheriffVote(0); } }
+    { label: "棄票", ghost: true, disabled: iAmCand || !meAlive(), onClick: function () { finishSheriffVote(0); } }
   ]);
   if (window.HKJudge) HKJudge.say("sheriff_vote");
   window.__onSeat = function (s) {
@@ -694,27 +730,48 @@ function nextSpeaker() {
   var isMe = seat === g.mySeat;
   setMidGold(isMe && meAlive());
   if (isMe && meAlive()) {
-    var btns = G.MY_SPEAK_LINES.map(function (line) {
+    /* fix23: 快速語句經上下文過濾（無警長唔出「我跟警長」、第1天唔出票型句）；
+       快速語句保留，下面加自由輸入框自己打字發言。 */
+    var btns = G.mySpeakLines(g).map(function (line) {
       return { label: "「" + line + "」", cls: "speakbtn", onClick: function () { sayLine(seat, line); } };
     });
-    btns.push({ label: "跳過發言", ghost: true, onClick: function () { sayLine(seat, "（過麥）"); } });
+    setPanel(seat + "號（你）正在發言", "<p>[系統] 輪到你發言。</p>" + speakLinesHtml(),
+      btns, "", ICON_MIC);
+    var wrap = document.getElementById("panelBtns");
+    var free = document.createElement("div");
+    free.className = "free-speak";
+    free.innerHTML = '<input type="text" id="freeSpeakInput" maxlength="60" placeholder="自由輸入發言…" aria-label="自由輸入發言"><button type="button" id="freeSpeakSend">發送</button>';
+    wrap.appendChild(free);
+    var freeInput = free.querySelector("input");
+    function sendFree() {
+      var text = (freeInput.value || "").trim().slice(0, 60);
+      if (!text) { toast("請先輸入發言內容。"); freeInput.focus(); return; }
+      sayLine(seat, text);
+    }
+    free.querySelector("button").addEventListener("click", sendFree);
+    freeInput.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); sendFree(); } });
+    function addBtn(label, cls, fn) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = cls; b.textContent = label;
+      b.addEventListener("click", fn); wrap.appendChild(b);
+    }
+    addBtn("跳過發言", "ghostbtn", function () { sayLine(seat, "（過麥）"); });
     // 騎士決鬥掣（阿傑係騎士、未用過、警徽已落地）
     if (me.role === "騎士" && !g.knightUsed) {
-      btns.push({ label: "⚔ 決鬥（每局一次）", cls: "goldbtn", onClick: function () { startDuel(); } });
+      addBtn("⚔ 決鬥（每局一次）", "goldbtn", function () { startDuel(); });
     }
     if (me.role === "白狼王" && !g.whiteWolfUsed) {
-      btns.push({ label: "💥 自爆帶人", cls: "goldbtn", onClick: function () { startBoom(); } });
+      addBtn("💥 自爆帶人", "goldbtn", function () { startBoom(); });
     }
-    setPanel(seat + "號（你）正在發言", "<p>[系統] 輪到你發言。</p>" + speakLinesHtml(),
-      btns, "⌄ 下拉查看更多發言紀錄", ICON_MIC);
+    fitPanel();
     speak("輪到你發言。");
     startTimer(60, function () { if (g.dayPhase === "speak") sayLine(seat, "（過麥）"); });
   } else {
     var myClaim = g.claims.filter(function (c) { return c.day === g.day && c.seat === seat; })[0];
     var line = myClaim ? ("我跳" + (myClaim.kind === "god" ? myClaim.role : myClaim.kind === "psychic" ? "通靈師" : "預言家") +
       (myClaim.check ? "，報 " + myClaim.check + "號查殺，今日出佢！" : myClaim.gold ? "，報 " + myClaim.gold + "號金水。" : "。"))
-      : G.botSpeakLine(Math.random);
-    setPanel(seat + "號 正在發言", "<p>[系統] " + seat + "號發言中……</p><p>「" + line + "」</p>" + speakLinesHtml(),
+      : G.botSpeakLine(g, Math.random);
+    setPanel(seat + "號 正在發言", "<p>[系統] " + seat + "號發言中……</p><p>「" + escHtml(line) + "」</p>" + speakLinesHtml(),
       [], "⌄ 下拉查看更多發言紀錄", ICON_MIC);
     startTimer(15, null);
     stepTimer = setTimeout(function () { if (g.dayPhase === "speak") sayLine(seat, line); }, meAlive() ? 2600 : 900);
@@ -783,7 +840,7 @@ function phaseVote() {
   setPanel("放逐投票", "<p>[MC系統] 請撳頭像投票放逐可疑玩家。</p><p>目前投票進度：<span id=\"voteProg\">0 / " + alive.length + "</span></p>",
     [], "⌄ 下拉查看本輪發言重點");
   setVotePlaques([{ label: "確認投票", onClick: function () { if (!selSeat) { toast("請先撳一個座位，或者撳棄票。"); return; } finishVote(selSeat); } },
-     { label: "棄票", onClick: function () { finishVote(0); } }]);
+     { label: "棄票", ghost: true, onClick: function () { finishVote(0); } }]);
   if (window.HKJudge) HKJudge.say("vote_start");
   window.__onSeat = function (s) {
     if (!G.player(g, s).alive || s === g.mySeat) { toast("唔可以投呢個座位。"); return; }
