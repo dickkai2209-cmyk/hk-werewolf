@@ -37,43 +37,87 @@ a{color:#f5d76e;text-decoration:none}
 .pill b{color:#f5d76e}
 
 .icobtn:active{transform:scale(.92)}
-/* 標題列 */
-.titlebar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px 0}
-.titlebar h1{flex:1;min-height:54px;display:flex;align-items:center;justify-content:center;padding:8px 30px;position:relative;isolation:isolate}
-.titlebar h1::before{content:"";position:absolute;inset:0;background:url(assets/pack/plaque-bat-gothic.png) center/100% 100% no-repeat;z-index:-1}
-.titlebar .back{padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#f5d76e;font-size:13px}
-.titlebar h1{font-size:21px;letter-spacing:1px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
-.titlebar .rate{padding:6px 10px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#f5d76e;font-size:12px;background:none;cursor:pointer}
-/* 扭蛋機 */
-.stage{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:6px;overflow:hidden}
-.machine{position:relative;width:78%;aspect-ratio:1/1.05;margin-top:2px;border:18px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 18px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.92));padding:6px}
-.arch{position:absolute;inset:0;border:3px solid #c9a227;border-radius:50% 50% 12px 12px;background:radial-gradient(ellipse at 50% 40%,rgba(120,80,200,.35),rgba(16,8,24,.2) 70%);box-shadow:0 0 30px rgba(180,120,255,.35),inset 0 0 30px rgba(180,120,255,.2)}
-.orb{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:46%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff8,#b9a7ff 18%,#7b4dff 55%,#2a1040 100%);box-shadow:0 0 40px rgba(150,90,255,.8),0 0 90px rgba(150,90,255,.4);display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff;text-shadow:0 0 12px #fff}
-.machine.spin .orb{animation:spin 1s ease-in-out}
-@keyframes spin{0%{transform:translate(-50%,-50%) rotate(0) scale(1)}50%{transform:translate(-50%,-50%) rotate(180deg) scale(1.15)}100%{transform:translate(-50%,-50%) rotate(360deg) scale(1)}}
-.ring{position:absolute;left:50%;bottom:-4%;transform:translateX(-50%);width:96%;height:14%;border:2px solid rgba(245,215,110,.7);border-radius:50%;background:radial-gradient(ellipse,rgba(245,215,110,.25),transparent 70%)}
-.bubble{position:absolute;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.5),rgba(150,120,255,.25) 60%,rgba(150,120,255,.1));border:1.5px solid rgba(255,255,255,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:float 3.2s ease-in-out infinite;z-index:2;overflow:hidden}
-.bubble .bubimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.bubble .ch{font-size:22px;font-weight:700;color:#fff;text-shadow:0 0 8px rgba(255,255,255,.8)}
-.bubble .nm{position:relative;z-index:1;margin-top:auto;padding-bottom:4px;font-size:9px;color:#ffe9a8;white-space:nowrap;text-shadow:0 1px 4px #000,0 0 6px #000}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-.b1{left:2%;top:8%}.b2{right:2%;top:14%;animation-delay:.6s}.b3{left:4%;top:52%;animation-delay:1.2s}.b4{right:4%;top:56%;animation-delay:1.8s}
-.banner{margin-top:8px;background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;font-weight:700;font-size:14px;padding:6px 22px;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
-.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:10px 14px 0}
-.chip{border:1px solid rgba(212,175,55,.6);background:rgba(0,0,0,.45);border-radius:8px;padding:6px 9px;font-size:12px;color:#e8dcc0}
-.pity{margin:10px 16px 0;background:linear-gradient(90deg,#3a1a6e,#7b4dff);border:1px solid rgba(212,175,55,.6);border-radius:999px;padding:7px 12px;font-size:13px;text-align:center}
-.pity .bar{height:6px;background:rgba(0,0,0,.5);border-radius:99px;margin-top:5px;overflow:hidden}
-.pity .bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#f5d76e,#fff3c4)}
-/* 抽按鈕 */
-.pullrow{display:flex;gap:10px;padding:10px 14px 4px}
-.pull{flex:1;border:0;border-radius:6px;padding:16px 6px;cursor:pointer;text-align:center;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55)}
-.pull.gold{background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55);border-color:#f5d76e;position:relative}
-.pull b{font-size:17px;display:block}
-.pull span{font-size:13px}
-.pull .tag9{position:absolute;top:-9px;right:-4px;background:#c0392b;color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;transform:rotate(8deg)}
-.pull:active{transform:scale(.97)}
-.pull:disabled{opacity:.55}
-.foot{padding:6px 14px 12px;font-size:11px;color:#8a7d5a;text-align:center;line-height:1.6}
+/* 標題列 — 設計 136 直接裁圖（焗入字）；月亮星星分層發光搖動 */
+.titlebar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px; /* auditC: 221 頂欄 95px 後標題 y186 對齊商城/儲值，騰位俾保底 */padding:4px 10px 0;position:relative;z-index:3}
+.titlebar h1{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0}
+.titlebtn{position:relative;display:block;width:218px;padding:0;border:0;background:none;cursor:pointer}
+.titlebtn .titlebase{display:block;width:100%;height:auto}
+.titlebtn .titlemoon{position:absolute;left:44.85%;top:0;width:10.74%;height:auto;pointer-events:none;transform-origin:50% 55%;animation:titleMoonTwinkle 2.8s ease-in-out infinite;will-change:transform,filter}
+@keyframes titleMoonTwinkle{0%,100%{transform:rotate(-2deg) scale(1);filter:brightness(1) drop-shadow(0 0 2px rgba(255,220,120,.35))}50%{transform:rotate(2deg) scale(1.09);filter:brightness(1.28) drop-shadow(0 0 7px rgba(255,220,120,.95))}}
+.titlebtn:active{transform:scale(.985);filter:brightness(1.12)}
+.plaquebtn{flex:none;display:block;text-decoration:none}
+.plaquebtn img{display:block;width:59px;height:auto}
+.ratebtn{flex:none;display:block;padding:0;border:0;background:none;cursor:pointer}
+.ratebtn img{display:block;width:59px;height:auto}
+/* 全頁撳掣回饋（只做 transform/filter，唔郁版式） */
+.plaquebtn,.ratebtn,.pill,.ic,.bottomnav .navrow a,.chipbtn,.bannerbtn,.pity,.bigbtn{transition:transform .12s ease,filter .12s ease}
+.plaquebtn:active,.ratebtn:active{transform:scale(.93);filter:brightness(1.22) drop-shadow(0 0 6px rgba(245,215,110,.65))}
+.pill:active,.ic:active{transform:scale(.94);filter:brightness(1.2)}
+.bottomnav .navrow a:active{transform:scale(.94);filter:brightness(1.25)}
+button:focus-visible,a:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
+/* 天空星光＋流星（裝飾層，唔擋撳掣、唔佔版式） */
+.skyfx{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.skyfx .twinkle{position:absolute;width:9px;height:9px;background:radial-gradient(circle,#fff8d6 0 18%,#f5d76e 38%,rgba(245,215,110,0) 72%);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:.25;animation:twinkleStar 2.6s ease-in-out infinite}
+@keyframes twinkleStar{0%,100%{opacity:.18;transform:scale(.65) rotate(0deg)}50%{opacity:.95;transform:scale(1.15) rotate(20deg)}}
+.shooting-star{position:absolute;left:81%;top:11.6%;width:72px;height:2px;border-radius:999px;background:linear-gradient(90deg,#fff,rgba(255,240,190,.75) 45%,rgba(255,240,190,0));opacity:0;transform:rotate(-28deg);transform-origin:left center;filter:drop-shadow(0 0 5px rgba(255,240,190,.9));animation:shootingStar 8s ease-in-out infinite}
+.shooting-star::after{content:"";position:absolute;left:-3px;top:50%;width:7px;height:7px;border-radius:50%;background:#fff;transform:translateY(-50%);box-shadow:0 0 10px 3px rgba(255,240,190,.85)}
+@keyframes shootingStar{0%,70%{opacity:0;transform:translate(0,0) rotate(-28deg)}74%{opacity:1}86%{opacity:1;transform:translate(-150px,56px) rotate(-28deg)}90%,100%{opacity:0;transform:translate(-172px,64px) rotate(-28deg)}}
+.shooting-star.shoot-now{animation:shootingStarOnce 1.35s ease-out}
+@keyframes shootingStarOnce{0%{opacity:0;transform:translate(0,0) rotate(-28deg)}18%{opacity:1}82%{opacity:1;transform:translate(-150px,56px) rotate(-28deg)}100%{opacity:0;transform:translate(-172px,64px) rotate(-28deg)}}
+/* 扭蛋神龕 — 設計 136 直接裁圖分層：底圖＋泡泡／水晶球／法陣／天空月亮動態層 */
+.stage{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:2px;overflow:hidden;z-index:1}
+.shrine{position:relative;flex:none;width:92%;z-index:1} /* auditC: 原保底俾抽掣完全遮住 */
+.shrine .scene{display:block;width:100%;height:auto;-webkit-mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent);mask-composite:intersect} /* auditC: 羽化場景方邊 */
+.shrine .layer{position:absolute;height:auto;pointer-events:none;will-change:transform,filter,opacity}
+.layer-bubble{animation:bubbleFloat 4.8s ease-in-out infinite}
+@keyframes bubbleFloat{0%,100%{transform:translateY(2px) rotate(-.7deg)}50%{transform:translateY(-3px) rotate(.7deg)}}
+.layer-ball{animation:ballBreathe 3.6s ease-in-out infinite;transform-origin:50% 50%}
+@keyframes ballBreathe{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.025);filter:brightness(1.13) drop-shadow(0 0 10px rgba(190,140,255,.45))}}
+.layer-ring{animation:ringGlow 3.2s ease-in-out infinite;transform-origin:50% 68%}
+@keyframes ringGlow{0%,100%{opacity:.8;transform:scale(1);filter:brightness(1)}50%{opacity:1;transform:scale(1.012);filter:brightness(1.28) drop-shadow(0 0 7px rgba(245,215,110,.75))}}
+.layer-moon{animation:moonGlow 4.4s ease-in-out infinite;transform-origin:50% 50%}
+@keyframes moonGlow{0%,100%{transform:rotate(-1.6deg) scale(1);filter:brightness(1) drop-shadow(0 0 3px rgba(255,230,160,.4))}50%{transform:rotate(1.6deg) scale(1.045);filter:brightness(1.18) drop-shadow(0 0 10px rgba(255,230,160,.9))}}
+.shrine .spark{position:absolute;width:11px;height:11px;pointer-events:none;background:radial-gradient(circle,#fff8d6 0 16%,#f5d76e 40%,rgba(245,215,110,0) 72%);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:.2;animation:twinkleStar 2.9s ease-in-out infinite}
+.shrine .burst-spark{position:absolute;left:50%;top:49%;width:8px;height:8px;margin:-4px;pointer-events:none;border-radius:50%;background:radial-gradient(circle,#fff,#f5d76e 45%,rgba(245,215,110,0) 72%);animation:burstSpark .85s ease-out forwards}
+@keyframes burstSpark{0%{opacity:1;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(var(--bx),var(--by)) scale(1.25)}}
+/* 抽獎蓄力：泡泡聚向水晶球、水晶球放大發光、法陣閃爍 */
+.shrine.pulling{animation:shrineCharge .95s ease-in-out}
+@keyframes shrineCharge{0%,100%{transform:scale(1)}45%{transform:scale(1.012)}}
+.shrine.pulling .layer-ball{animation:ballCharge .95s ease-in-out both}
+@keyframes ballCharge{0%{transform:scale(1);filter:brightness(1)}55%{transform:scale(1.07);filter:brightness(1.5) drop-shadow(0 0 18px rgba(210,160,255,.9))}100%{transform:scale(1.03);filter:brightness(1.25) drop-shadow(0 0 12px rgba(210,160,255,.65))}}
+.shrine.pulling .layer-bubble{animation:bubbleGather .95s ease-in-out both;animation-delay:0s}
+@keyframes bubbleGather{0%{transform:translate(0,0) scale(1)}55%{transform:translate(var(--gx),var(--gy)) scale(.93)}100%{transform:translate(calc(var(--gx)*.45),calc(var(--gy)*.45)) scale(.97)}}
+.shrine.pulling .layer-ring{animation:none}/* 無圈圈：抽獎發動唔再閃法陣圈 */
+@keyframes ringFlare{0%{opacity:.85;transform:scale(1);filter:brightness(1.05)}55%{opacity:1;transform:scale(1.035);filter:brightness(1.65) drop-shadow(0 0 14px rgba(245,215,110,.95))}100%{opacity:1;transform:scale(1.015);filter:brightness(1.3) drop-shadow(0 0 9px rgba(245,215,110,.75))}}
+.shrine.pulling .layer-moon{animation:moonFlare .95s ease-in-out both}
+@keyframes moonFlare{0%,100%{transform:scale(1.02);filter:brightness(1.1)}55%{transform:scale(1.09) rotate(2deg);filter:brightness(1.4) drop-shadow(0 0 16px rgba(255,230,160,1))}}
+.banner{position:relative;flex:none;z-index:2;margin-top:-5px}
+.bannerbtn{display:block;padding:0;border:0;background:none;cursor:pointer}
+.bannerbtn img{display:block;width:200px;height:auto}
+.bannerbtn:active{transform:scale(.96);filter:brightness(1.18) drop-shadow(0 0 7px rgba(245,215,110,.6))}
+.chips{display:flex;flex:none;gap:6px;flex-wrap:nowrap;justify-content:center;padding:8px 12px 0}
+.chipbtn{flex:none;display:block;width:63px;padding:0;border:0;background:none;cursor:pointer}
+.chipbtn img{display:block;width:100%;height:auto}
+.chipbtn:active{transform:scale(.92) translateY(1px);filter:brightness(1.25) drop-shadow(0 0 6px rgba(245,215,110,.65))}
+.pity{position:relative;flex:none;width:318px;height:24px;margin:8px auto 0;padding:0;border:0;cursor:pointer;background:url(assets/crops/g136-pity.png) center/100% 100% no-repeat;font:inherit;font-size:12.5px;text-align:center;line-height:24px;padding:0 30px 0 8px;box-sizing:border-box; /* qaC: 保底字 331>318 超框兼俾寶箱遮 */color:#fff}
+.pity::before{content:"";position:absolute;left:10px;right:26px;top:2px;bottom:2px;background:rgba(26,18,44,.95);border-radius:3px} /* auditC: 蓋走焗入紫色進度（原顯示 8/20 假進度） */
+.pity .fill{position:absolute;left:18px;top:3px;bottom:3px;width:0;background:linear-gradient(90deg,rgba(123,77,255,.9),rgba(192,125,255,.9));border-radius:3px;z-index:1}
+.pity .ptext{position:relative;z-index:2}
+.pity b{color:#fff}
+.pity .chest{position:absolute;right:-8px;top:50%;transform:translateY(-50%);width:30px;z-index:3;height:auto;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));transition:transform .15s ease,filter .15s ease}
+.pity:active{transform:scale(.985);filter:brightness(1.16)}
+.pity:active .chest{transform:translateY(-56%) rotate(-5deg) scale(1.08);filter:drop-shadow(0 0 8px rgba(245,215,110,.85))}
+/* 抽按鈕 — 設計 136 直接裁圖（焗入字，十連抽連 9折 一齊焗入） */
+.pullrow{display:flex;gap:10px;padding:6px 35px 13px;align-items:flex-end;position:relative;z-index:3}
+.pull{flex:1;border:0;padding:0;cursor:pointer;background-color:transparent;background-position:center;background-repeat:no-repeat;background-size:100% 100%;transition:transform .12s ease,filter .12s ease,opacity .15s ease}
+.pull::before{content:"";position:absolute;inset:3px;border-radius:20px;background:linear-gradient(115deg,transparent 32%,rgba(255,248,214,.45) 50%,transparent 68%);opacity:0;transform:translateX(-55%);pointer-events:none}
+.pull:active::before{opacity:1;transform:translateX(55%);transition:transform .45s ease,opacity .2s ease}
+.pull.dark{aspect-ratio:481/178;background-image:url(assets/crops/g136-pull-dark.png)}
+.pull.gold{aspect-ratio:518/220;background-image:url(assets/crops/g136-pull-gold.png)}
+.pull:active{transform:scale(.955) translateY(1px);filter:brightness(1.22) drop-shadow(0 0 9px rgba(245,215,110,.7))}
+.pull:disabled{opacity:.62;cursor:wait}
+.pull.denied{animation:pullDenied .38s ease-in-out}
+@keyframes pullDenied{0%,100%{transform:translateX(0)}22%{transform:translateX(-5px)}45%{transform:translateX(5px)}68%{transform:translateX(-3px)}86%{transform:translateX(3px)}}
 /* 彈窗 */
 .modal{position:absolute;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
 .modal.show{display:flex}
@@ -82,6 +126,8 @@ a{color:#f5d76e;text-decoration:none}
 .sheet p{font-size:13px;line-height:1.8;color:#e8dcc0}
 .sheet .note{font-size:11px;color:#b9a86a;margin-top:8px;line-height:1.6}
 .results{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+.results:has(.res:nth-child(10)){gap:6px;margin:8px 0} /* auditC: 十連一屏見晒+收好掣 */
+.results:has(.res:nth-child(10)) .res{width:18%}
 .res{width:30%;border-radius:10px;padding:10px 4px;border:2px solid #888;background:#1a1026}
 .res.SSR{border-color:#f5d76e;box-shadow:0 0 14px rgba(245,215,110,.6)}
 .res.SR{border-color:#c07dff;box-shadow:0 0 10px rgba(192,125,255,.5)}
@@ -90,59 +136,127 @@ a{color:#f5d76e;text-decoration:none}
 .res .ch img{width:52px;height:52px;object-fit:cover;border-radius:50%;display:block;margin:0 auto}
 .res .nm{font-size:11px;margin-top:2px;line-height:1.3}
 .res .rt{font-size:11px;color:#f5d76e}
-.bigbtn{display:block;width:100%;margin-top:12px;padding:12px 0;border-radius:6px;border:0;cursor:pointer;font-size:15px;font-weight:700;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55)}
+/* 完整卡結果：成張卡直接顯示，卡面已有名牌＋絲帶，唔再加名／稀有度字 */
+.res.card{padding:0;border:0;background:none;border-radius:0;box-shadow:none}
+.res.card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block}
+.bigbtn{display:block;width:100%;margin-top:12px;padding:12px 0;border-radius:6px;border:0;cursor:pointer;font-size:15px;font-weight:700;background:url(assets/crops/qaC-goldscroll-wide.png) /* qaC: 原圖 2.39 比例拉到 6.9 闊牌變形 */ center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55)}
 .bigbtn.ghost{background:transparent;border:1px solid rgba(212,175,55,.6);color:#f5d76e}
 /* 底部導覽 */
 
 
 
 
+.bigbtn:active{transform:scale(.97);filter:brightness(1.15)}
+/* 減動效：停 idle／流星／蓄力動畫，保留撳掣即時回饋 */
+@media (prefers-reduced-motion: reduce){
+  .titlemoon,.layer-bubble,.layer-ball,.layer-ring,.layer-moon,.shrine .spark,.skyfx .twinkle,.shooting-star,.shrine.pulling,.shrine.pulling .layer-ball,.shrine.pulling .layer-bubble,.shrine.pulling .layer-ring,.shrine.pulling .layer-moon,.pull.denied{animation:none !important}
+  .shooting-star,.skyfx .twinkle,.shrine .spark{display:none !important}
+}
 /* Toast */
-#toast{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
+#toast{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center;pointer-events:none}
 #toast.show{display:block}
-#toast a{color:#f5d76e;text-decoration:underline}
+#toast a{color:#f5d76e;text-decoration:underline;pointer-events:auto}
+
+/* audit2C 2026-12-13: borders/font/colour/no-shadow consistency (page-local) */
+.titlebar h1{filter:none !important}
+.plaquebtn:active,.ratebtn:active,.bannerbtn:active,.chipbtn:active,.pull:active{filter:brightness(1.18)}
+.chipbtn{width:63px;height:28px}
+.chipbtn img{width:63px;height:28px}
+.pity{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:700;color:#f3e9c8}
+.pity b{color:#f5d76e}
+.pity::before{left:10px;right:26px;top:2px;bottom:1px;background:#1a122c;border-radius:3px}
+.pity .chest{width:32px;right:-10px;filter:none}
+.pity:active .chest{filter:none}
+.sheet{outline:1px solid rgba(212,175,55,.4);outline-offset:-7px;box-shadow:none}
+.sheet h2{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
+.res{border-color:#8a6d3b;box-shadow:none}
+.res.SSR,.res.SR{box-shadow:none}
+.res.R{border-color:#a08c5a}
+.bigbtn{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;text-shadow:none}
+#toast{box-shadow:none}
+
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
+<script src="assets/pet-state.js"></script>
+<style>/* uxC 2026-12-13: 觸控區擴至約44px（隱形::after，視覺尺寸/版式不變）+ focus可見 */
+.pill{position:relative}.pill::after{content:"";position:absolute;inset:-10px -2px}
+.ic{position:relative}.ic::after{content:"";position:absolute;inset:-10px -8px}
+button:focus-visible,a:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.pill,.ic,.plaquebtn,.ratebtn,.chipbtn,.bannerbtn,.pity,.pull,.buy,.pricebtn,.passbtn,.backbtn,.tabs button{transition:none !important}}
+</style>
+<style>/* uxC gacha-pet */
+.plaquebtn,.ratebtn{position:relative}
+.plaquebtn::after,.ratebtn::after{content:"";position:absolute;inset:-10px -4px}
+.bannerbtn{position:relative}.bannerbtn::after{content:"";position:absolute;inset:-8px 0}
+.chipbtn{position:relative}.chipbtn::after{content:"";position:absolute;inset:-8px -3px}
+.pity::after{content:"";position:absolute;inset:-8px 0 -6px} /* uxC: 向下擴6px擋喺抽掣上面，誤觸先中保底唔中付費抽 */
+.bigbtn{min-height:48px}
+</style>
+<style>
+/* auditB 2026-12-13 corner/text (page-local; chip/banner/pull text is baked into crops) */
+.chips{gap:7px;padding:9px 10px 0}
+.chipbtn,.chipbtn img{width:64px;height:29px}
+.pity{width:330px;height:27px;margin-top:9px;font-size:12px;line-height:27px;padding:0 38px 0 14px;text-align:center}
+.pity::before{left:9px;right:33px;top:2px;bottom:1px}
+.pity .chest{width:30px;right:-5px}
+.pullrow{gap:12px;padding:8px 32px 14px}
+.bannerbtn img{width:206px}
+</style>
 </head>
 <body>
 <div id="phone">
-  <div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"><span class="lv"><i>1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b id="crystals">0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+  <div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b id="crystals">0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
+  <div class="skyfx" aria-hidden="true">
+    <span class="twinkle" style="left:12%;top:17%;animation-delay:-.4s"></span>
+    <span class="twinkle" style="left:27%;top:14.5%;width:7px;height:7px;animation-delay:-1.3s"></span>
+    <span class="twinkle" style="left:68%;top:13.8%;width:7px;height:7px;animation-delay:-2s"></span>
+    <span class="twinkle" style="left:88%;top:20%;animation-delay:-.9s"></span>
+    <span class="shooting-star" id="shootingStar"></span>
+  </div>
 
   <div class="titlebar">
-    <a class="back" href="index.html">‹ 返回</a>
-    <h1>天降萌物扭蛋</h1>
-    <button class="rate" id="ratesBtn" type="button">機率 ⓘ</button>
+    <a class="plaquebtn" href="index.html" aria-label="返回"><img src="assets/crops/g136-back.png" alt="返回"></a>
+    <h1><button class="titlebtn" id="titleBtn" type="button" aria-label="天降萌物扭蛋，撳吓有流星"><img class="titlebase" src="assets/crops/g136-layer-title-base.png" alt="天降萌物扭蛋"><img class="titlemoon" src="assets/crops/g136-layer-title-moon.png" alt="" aria-hidden="true"></button></h1>
+    <button class="ratebtn" id="ratesBtn" type="button" aria-label="機率"><img src="assets/crops/g136-rate.png" alt="機率"></button>
   </div>
 
   <div class="stage">
-    <div class="machine" id="machine">
-      <div class="arch"></div>
-      <div class="orb"></div>
-      <div class="ring"></div>
-      <div class="bubble b1"><img class="bubimg" src="assets/crops/bubble-moonwolf.png" alt="月影狼寶"><span class="nm">月影狼寶</span></div>
-      <div class="bubble b2"><img class="bubimg" src="assets/crops/bubble-owl.png" alt="占星貓頭鷹"><span class="nm">占星貓頭鷹</span></div>
-      <div class="bubble b3"><img class="bubimg" src="assets/crops/bubble-bat.png" alt="血月蝙仔"><span class="nm">血月蝙仔</span></div>
-      <div class="bubble b4"><img class="bubimg" src="assets/crops/bubble-blackcat.png" alt="女巫黑貓"><span class="nm">女巫黑貓</span></div>
+    <div class="shrine" id="machine">
+      <img class="scene" src="assets/crops/qaC-g136-layer-base.webp" alt="扭蛋神龕">
+      <img class="layer layer-ring" src="assets/crops/qaC-g136-layer-ring.webp" alt="" aria-hidden="true" style="left:13.125%;top:84.05%;width:73.75%">
+      <img class="layer layer-ball" src="assets/crops/qaC-g136-layer-ball.webp" alt="" aria-hidden="true" style="left:36.875%;top:31.05%;width:26.25%">
+      <img class="layer layer-bubble" src="assets/crops/qaC-g136-layer-bubble-wolf.webp" alt="" aria-hidden="true" style="left:12.5%;top:28.3%;width:13.25%;--gx:9px;--gy:5px;animation-delay:-.6s">
+      <img class="layer layer-bubble" src="assets/crops/qaC-g136-layer-bubble-owl.webp" alt="" aria-hidden="true" style="left:77%;top:35.33%;width:10.25%;--gx:-9px;--gy:4px;animation-duration:5.4s;animation-delay:-2.1s">
+      <img class="layer layer-bubble" src="assets/crops/qaC-g136-layer-bubble-bat.webp" alt="" aria-hidden="true" style="left:13.5%;top:61.06%;width:12%;--gx:9px;--gy:-6px;animation-duration:5.1s;animation-delay:-1.4s">
+      <img class="layer layer-bubble" src="assets/crops/qaC-g136-layer-bubble-cat.webp" alt="" aria-hidden="true" style="left:74.375%;top:56.95%;width:13.25%;--gx:-9px;--gy:-6px;animation-duration:4.5s;animation-delay:-3s">
+      <img class="layer layer-moon" src="assets/crops/qaC-g136-layer-moon-sky.webp" alt="" aria-hidden="true" style="left:73.75%;top:3.77%;width:10.625%">
+      <span class="spark" style="left:21%;top:18%;animation-delay:-.8s"></span>
+      <span class="spark" style="left:70%;top:24%;width:8px;height:8px;animation-delay:-1.9s"></span>
+      <span class="spark" style="left:28%;top:72%;width:8px;height:8px;animation-delay:-2.5s"></span>
+      <span class="spark" style="left:66%;top:76%;animation-delay:-.2s"></span>
     </div>
-    <div class="banner">本期限定 · 萌寵盲盒系列</div>
+    <div class="banner"><button class="bannerbtn" id="bannerBtn" type="button" aria-label="本期限定 · 萌寵盲盒系列"><img src="assets/crops/g136-banner.png" alt="本期限定 · 萌寵盲盒系列"></button></div>
     <div class="chips">
-      <span class="chip">SSR 聖獸</span><span class="chip">SR 萌寵</span><span class="chip">進化精華</span><span class="chip">親密零食</span><span class="chip">旅行道具</span>
+      <button class="chipbtn" type="button" data-chip="SSR 聖獸" aria-label="SSR 聖獸"><img src="assets/crops/g136-chip-ssr.png" alt="SSR 聖獸"></button>
+      <button class="chipbtn" type="button" data-chip="SR 萌寵" aria-label="SR 萌寵"><img src="assets/crops/g136-chip-sr.png" alt="SR 萌寵"></button>
+      <button class="chipbtn" type="button" data-chip="進化精華" aria-label="進化精華"><img src="assets/crops/g136-chip-evo.png" alt="進化精華"></button>
+      <button class="chipbtn" type="button" data-chip="親密零食" aria-label="親密零食"><img src="assets/crops/g136-chip-snack.png" alt="親密零食"></button>
+      <button class="chipbtn" type="button" data-chip="旅行道具" aria-label="旅行道具"><img src="assets/crops/g136-chip-travel.png" alt="旅行道具"></button>
     </div>
-    <div class="pity">保底進度：<b id="pityText">0 / 20 抽</b>（必出 SR 以上萌寵）
-      <div class="bar"><i id="pityBar"></i></div>
-    </div>
+    <button class="pity" id="pityBtn" type="button" aria-label="保底進度 0 / 20 抽"><span class="fill" id="pityFill"></span><span class="ptext">保底進度：<b id="pityText">0 / 20 抽</b>（必出 SR 以上萌寵）</span>
+      <img class="chest" src="assets/fullpack/icons/res-chest.png" alt="" aria-hidden="true">
+    </button>
   </div>
 
   <div class="pullrow">
-    <button class="pull" id="singleBtn" type="button"><b>單抽 ×1</b><span>◆ 60 水晶</span></button>
-    <button class="pull gold" id="tenBtn" type="button"><span class="tag9">9折</span><b>十連抽 ×10</b><span>◆ 540 水晶</span></button>
+    <button class="pull dark" id="singleBtn" type="button" aria-label="單抽 ×1，60 水晶"></button>
+    <button class="pull gold" id="tenBtn" type="button" aria-label="十連抽 ×10，540 水晶"></button>
   </div>
-  <div class="foot">水晶不足時請先去儲值。<br>機率：SSR 3.0% / SR 15.0% / R 82.0%（見「機率」）。</div>
 
   <nav class="bottomnav">
     <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
@@ -161,7 +275,7 @@ a{color:#f5d76e;text-decoration:none}
   <div class="modal" id="ratesModal"><div class="sheet">
     <h2>機率說明</h2>
     <p>SSR 聖獸：3.0%<br>SR 萌寵：15.0%<br>R 萌寵：82.0%</p>
-    <p class="note">以上係正式機率，SSR 3.0% / SR 15.0% / R 82.0% 加埋係 100%。獎池仲包括進化精華、親密零食、旅行道具，呢啲獎品都計入上面嘅機率。<br>保底：每 20 抽必出 SR 以上萌寵（而家進度 0 / 20）。</p>
+    <p class="note">以上係正式機率，SSR 3.0% / SR 15.0% / R 82.0% 加埋係 100%。獎池仲包括進化精華、親密零食、旅行道具，呢啲獎品都計入上面嘅機率。<br>保底：每 20 抽必出 SR 以上萌寵（而家進度 <span id="ratesPity">0 / 20</span>）。</p>
     <button class="bigbtn" id="ratesClose" type="button">知道喇</button>
   </div></div>
 
@@ -171,20 +285,41 @@ a{color:#f5d76e;text-decoration:none}
 <script>
 /* 18 隻寵物（同 pet-codex.html 一致） */
 const PETS = [
-  { name: "月影狼寶", rarity: "SSR", slug: "moonwolf" }, { name: "血月狼皇", rarity: "SSR", slug: "bloodmoon-king" }, { name: "幻夜獨角", rarity: "SSR", slug: "unicorn" },
-  { name: "血月蝙仔", rarity: "SR", slug: "bat" }, { name: "占星貓頭鷹", rarity: "SR", slug: "owl" }, { name: "女巫黑貓", rarity: "SR", slug: "blackcat" },
-  { name: "翡翠小鹿", rarity: "SR", slug: "deer" }, { name: "黃金幼獅", rarity: "SR", slug: "lion" }, { name: "幽靈小狐", rarity: "SR", slug: "fox" },
-  { name: "機械狼崽", rarity: "SR", slug: "mechwolf" }, { name: "蜜蜂", rarity: "SR", slug: "bee" },
-  { name: "聖光白鴿", rarity: "R", slug: "dove" }, { name: "熊貓", rarity: "R", slug: "panda" }, { name: "企鵝", rarity: "R", slug: "penguin" },
-  { name: "暗影烏鴉", rarity: "R", slug: "crow" }, { name: "月餅兔寶", rarity: "R", slug: "moonrabbit" }, { name: "熊啤啤", rarity: "R", slug: "bear" }, { name: "招財柴犬", rarity: "R", slug: "shiba" },
+  { name: "月影狼寶", rarity: "SSR", slug: "moonwolf", card: "assets/crops/pet-card-moonwolf.jpg" }, { name: "血月狼皇", rarity: "SSR", slug: "bloodmoon-king", card: "assets/crops/pet-card-bloodmoon-king.jpg" }, { name: "幻夜獨角", rarity: "SSR", slug: "unicorn", card: "assets/crops/pet-card-unicorn.jpg" },
+  { name: "血月蝙仔", rarity: "SR", slug: "bat", card: "assets/crops/pet-card-bat.jpg" }, { name: "占星貓頭鷹", rarity: "SR", slug: "owl", card: "assets/crops/pet-card-owl.jpg" }, { name: "女巫黑貓", rarity: "SR", slug: "blackcat", card: "assets/crops/pet-card-blackcat.jpg" },
+  { name: "翡翠小鹿", rarity: "SR", slug: "deer", card: "assets/crops/pet-card-deer.jpg" }, { name: "黃金幼獅", rarity: "SR", slug: "lion", card: "assets/crops/pet-card-lion.jpg" }, { name: "幽靈小狐", rarity: "SR", slug: "fox", card: "assets/crops/pet-card-fox.jpg" },
+  { name: "機械狼崽", rarity: "SR", slug: "mechwolf", card: "assets/crops/pet-card-mechwolf.jpg" }, { name: "蜜絨絨", rarity: "SR", slug: "bee", card: "assets/crops/pet-card-bee.jpg" },
+  { name: "聖光白鴿", rarity: "R", slug: "dove", card: "assets/crops/pet-card-dove.jpg" }, { name: "熊貓", rarity: "R", slug: "panda", card: "assets/crops/pet-card-panda.jpg" }, { name: "企鵝", rarity: "R", slug: "penguin", card: "assets/crops/pet-card-penguin.jpg" },
+  { name: "暗影烏鴉", rarity: "R", slug: "crow", card: "assets/crops/pet-card-crow.jpg" }, { name: "月餅兔寶", rarity: "R", slug: "moonrabbit", card: "assets/crops/pet-card-moonrabbit.jpg" }, { name: "熊啤啤", rarity: "R", slug: "bear", card: "assets/crops/pet-card-bear.jpg" }, { name: "招財柴犬", rarity: "R", slug: "shiba", card: "assets/crops/pet-card-shiba.jpg" },
 ];
-const CRYSTALS = 0;
+/* 水晶餘額（同 gacha-star.html 共用同一約定）：
+   新號 hk-crystals（預設 0）；測試模式 hk-crystals-tester（預設 99,999，
+   同 tester.js 頂欄數字一致，唔會污染新號餘額）。抽獎扣 active 嗰個並持久化。 */
+function balanceKey() { return window.HK_TESTER ? "hk-crystals-tester" : "hk-crystals"; }
+function getBalance() {
+  try {
+    const s = localStorage.getItem(balanceKey());
+    if (s !== null) return Math.max(0, parseInt(s, 10) || 0);
+  } catch (e) {}
+  return window.HK_TESTER ? 99999 : 0;
+}
+function setBalance(v) {
+  try { localStorage.setItem(balanceKey(), String(Math.max(0, v))); } catch (e) {}
+  renderBalance();
+}
+function renderBalance() {
+  document.getElementById("crystals").textContent = getBalance().toLocaleString("en-US");
+}
+/* tester.js DOMContentLoaded 會將頂欄寫死 99,999；我哋 listener 後註冊，覆寫返真餘額 */
+document.addEventListener("DOMContentLoaded", renderBalance);
 let pity = 0; /* 保底進度：已抽 0 / 20 */
 try { const s = localStorage.getItem("hk-gacha-pet-pity"); if (s !== null) pity = parseInt(s, 10); } catch (e) {}
 function savePity() { try { localStorage.setItem("hk-gacha-pet-pity", String(pity)); } catch (e) {} }
 function renderPity() {
   document.getElementById("pityText").textContent = pity + " / 20 抽";
-  document.getElementById("pityBar").style.width = Math.min(100, pity / 20 * 100) + "%";
+  document.getElementById("pityFill").style.width = (pity / 20 * 270) + "px";
+  document.getElementById("ratesPity").textContent = pity + " / 20";
+  document.getElementById("pityBtn").setAttribute("aria-label", "保底進度 " + pity + " / 20 抽");
 }
 function pickPet() {
   /* 指令書正式機率：SSR 3% / SR 15% / R 82%。保底：pity 到 20 必出 SR 以上。 */
@@ -205,14 +340,35 @@ function showToast(html, ms) {
   t.innerHTML = html; t.classList.add("show");
   clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, ms || 3200);
 }
+const reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+function burstSparkles() {
+  if (reducedMotion) return;
+  const machine = document.getElementById("machine");
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement("span");
+    s.className = "burst-spark";
+    const ang = (Math.PI * 2 * i) / 18 + Math.random() * 0.35;
+    const dist = 58 + Math.random() * 72;
+    s.style.setProperty("--bx", Math.cos(ang) * dist + "px");
+    s.style.setProperty("--by", Math.sin(ang) * dist * 0.72 + "px");
+    machine.appendChild(s);
+    setTimeout(function () { s.remove(); }, 900);
+  }
+}
 function doPull(n) {
   const cost = n === 1 ? 60 : 540;
-  if (CRYSTALS < cost) {
-    showToast("水晶不足（水晶 0）<br>請先去 <a href=\"topup.html\">水晶儲值</a>。", 4500);
+  const btn = document.getElementById(n === 1 ? "singleBtn" : "tenBtn");
+  const bal = getBalance();
+  if (bal < cost) {
+    btn.classList.remove("denied"); void btn.offsetWidth; btn.classList.add("denied");
+    setTimeout(function () { btn.classList.remove("denied"); }, 420);
+    showToast("水晶不足（水晶 " + bal.toLocaleString("en-US") + "）<br>請先去 <a href=\"topup.html\">水晶儲值</a>。", 4500);
     return;
   }
+  setBalance(bal - cost);
   const machine = document.getElementById("machine");
-  machine.classList.remove("spin"); void machine.offsetWidth; machine.classList.add("spin");
+  machine.classList.remove("pulling"); void machine.offsetWidth; machine.classList.add("pulling");
+  burstSparkles();
   document.getElementById("singleBtn").disabled = true;
   document.getElementById("tenBtn").disabled = true;
   setTimeout(function () {
@@ -225,13 +381,27 @@ function doPull(n) {
     document.getElementById("resultTitle").textContent = n === 1 ? "單抽結果" : "十連抽結果";
     document.getElementById("resultSub").textContent = n === 1 ? "恭喜獲得：" : "恭喜獲得以下 10 隻萌寵：";
     document.getElementById("results").innerHTML = results.map(function (p) {
+      if (p.card) {
+        return "<div class=\"res card\"><img src=\"" + p.card + "\" alt=\"" + p.name + "\"></div>";
+      }
       return "<div class=\"res " + p.rarity + "\"><div class=\"ch\"><img src=\"assets/crops/pet-" + p.slug + ".png\" alt=\"" + p.name + "\"></div><div class=\"nm\">" + p.name + "</div><div class=\"rt\">" + p.rarity + "</div></div>";
     }).join("");
-    document.getElementById("resultNote").textContent = "機率：SSR 3.0% / SR 15.0% / R 82.0%。";
+    /* 真入帳：抽到嘅寵寫入擁有（重複留作突破材料）；第一隻自動出戰 */
+    var freshPets = HKPet.addOwned(results.map(function (p) { return p.name; }));
+    var autoEq = "";
+    try {
+      if (!localStorage.getItem("hk-equipped-pet") && results.length) {
+        localStorage.setItem("hk-equipped-pet", results[0].name);
+        autoEq = "，已將「" + results[0].name + "」設為出戰寵物";
+      }
+    } catch (e) {}
+    document.getElementById("resultNote").textContent = "機率：SSR 3.0% / SR 15.0% / R 82.0%。已加入萌寵圖鑑" +
+      (freshPets.length ? "（新收集 " + freshPets.join("、") + "）" : "（重複可作突破材料）") + autoEq + "。";
     document.getElementById("resultModal").classList.add("show");
+    machine.classList.remove("pulling");
     document.getElementById("singleBtn").disabled = false;
     document.getElementById("tenBtn").disabled = false;
-  }, 1000);
+  }, reducedMotion ? 160 : 980);
 }
 document.getElementById("singleBtn").addEventListener("click", function () { doPull(1); });
 document.getElementById("tenBtn").addEventListener("click", function () { doPull(10); });
@@ -245,7 +415,31 @@ document.getElementById("ratesBtn").addEventListener("click", function () {
 document.getElementById("ratesClose").addEventListener("click", function () {
   document.getElementById("ratesModal").classList.remove("show");
 });
+document.getElementById("ratesModal").addEventListener("click", function (e) {
+  if (e.target === this) this.classList.remove("show");
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") document.getElementById("ratesModal").classList.remove("show");
+});
+document.querySelectorAll(".chipbtn").forEach(function (chip) {
+  chip.addEventListener("click", function () {
+    showToast(chip.getAttribute("data-chip") + "喺獎池入面<br>機率可以撳右上角「機率」睇。", 3200);
+  });
+});
+document.getElementById("bannerBtn").addEventListener("click", function () {
+  showToast("本期限定 · 萌寵盲盒系列進行中<br>單抽 60 水晶，十連抽 540 水晶。", 3200);
+});
+document.getElementById("pityBtn").addEventListener("click", function () {
+  showToast("保底進度：" + pity + " / 20 抽<br>20 抽必出 SR 以上萌寵。", 3200);
+});
+document.getElementById("titleBtn").addEventListener("click", function () {
+  const star = document.getElementById("shootingStar");
+  star.classList.remove("shoot-now"); void star.offsetWidth; star.classList.add("shoot-now");
+  setTimeout(function () { star.classList.remove("shoot-now"); }, 1450);
+});
+renderBalance();
 renderPity();
 </script>
+<script src="assets/avatar-apply.js"></script>
 </body>
 </html>

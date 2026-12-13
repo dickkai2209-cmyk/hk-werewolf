@@ -36,9 +36,10 @@ a{color:#f5d76e;text-decoration:none}
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
 .back{padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#f5d76e;font-size:13px}
 .back:active{transform:scale(.96)}
-#scroll{flex:1;overflow-y:auto;padding:8px 20px 12px;text-align:center;-webkit-overflow-scrolling:touch}
-.cardart{width:62%;max-width:260px;margin:2px auto 0;border:16px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 16px;border-image-repeat:stretch;overflow:hidden;box-shadow:0 0 26px rgba(245,215,110,.35);background:rgba(22,17,36,0.88)}
-.artload{aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#2a1845,#1a1026);color:#b9a86a;font-size:13px;line-height:1.8;text-align:center;padding:16px}
+#scroll{flex:1;overflow-y:auto;padding:8px 20px 24px;text-align:center;-webkit-overflow-scrolling:touch}
+.cardart{width:44%;max-width:260px;margin:2px auto 0;border:16px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 16px;border-image-repeat:stretch;overflow:hidden;box-shadow:0 0 26px rgba(245,215,110,.35);background:rgba(22,17,36,0.88)}
+@media (max-width:380px){.cardart{width:48%}}
+.artload{aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#2a1845,#1a1026);color:#b9a86a;font-size:11px;line-height:1.8;text-align:center;padding:8px}
 #art{display:none}
 .cardart img{width:100%;display:block;aspect-ratio:2/3;object-fit:cover}
 /* 完整卡圖本身已有金框＋SSR 絲帶＋名牌，唔再加多重框 */
@@ -49,7 +50,7 @@ a{color:#f5d76e;text-decoration:none}
 .cardart.SSR{background:radial-gradient(circle at 50% 28%,#8a2a1a 0%,#4a120c 45%,#1c0505 100%)}
 .cardart.SR{background:radial-gradient(circle at 50% 28%,#5a2a8a 0%,#2a1040 45%,#12061f 100%)}
 .cardart.R{background:radial-gradient(circle at 50% 28%,#2a4a6e 0%,#16324f 45%,#081826 100%)}
-h1{font-size:26px;color:#f5d76e;margin-top:12px}
+h1{font-size:23px;color:#f5d76e;margin-top:8px}
 .sub{font-size:13px;color:#b9a86a;margin-top:2px}
 .doc{margin-top:10px;text-align:left;border:16px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 16px;border-image-repeat:stretch;background:rgba(22,17,36,0.88);padding:14px}
 .doc h2{font-size:16px;color:#f5d76e;margin:10px 0 4px}
@@ -60,16 +61,72 @@ h1{font-size:26px;color:#f5d76e;margin-top:12px}
 .bigbtn.ghost{background:transparent;border:1px solid rgba(212,175,55,.6);color:#f5d76e}
 #toast{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
 #toast.show{display:block}
+#toast{pointer-events:none}#toast a{pointer-events:auto;color:#f5d76e;text-decoration:underline}
+
+/* audit 2026-12-12 Group D: no glow shadow, serif framed text, gold plaque button */
+@keyframes hk-pet-soft{0%,100%{transform:translateY(0) scale(.992)}50%{transform:translateY(-1.2%) scale(1.004)}}
+.cardart{box-shadow:none}
+#art{animation:hk-pet-soft 5.6s ease-in-out infinite !important}
+h1,.sub,.doc h2{font-family:"Noto Serif TC","Noto Sans TC",serif}
+.bigbtn{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:1px;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;border-radius:6px;box-shadow:none;text-shadow:none}
+.bigbtn.ghost{background:linear-gradient(180deg,rgba(58,38,96,.92),rgba(28,16,52,.94));border:1.5px solid rgba(212,175,55,.75);border-radius:8px}
+.back{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:700}
+@media (prefers-reduced-motion:reduce){#art{animation:none !important}}
+
+h1{filter:none !important;text-shadow:none !important}
+.bigbtn{width:84%;margin-left:auto;margin-right:auto;height:48px;padding:0}
+
+/* audit2 2026-12-13 Group D */
+#scroll{padding:4px 20px 20px}
+.cardart{width:38%;max-width:220px;border-radius:6px;background:transparent}
+@keyframes hk-pet-soft2{0%,100%{transform:translateY(0) scale(.994)}50%{transform:translateY(-.7%) scale(1)}}
+.cardart{animation:hk-pet-soft2 5.6s ease-in-out infinite}
+#art{animation:none !important}
+h1{font-size:22px;margin-top:6px;letter-spacing:1px}
+.sub{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:12px;letter-spacing:1px}
+.doc{margin-top:8px;padding:10px 12px}
+.doc h2{font-size:15px;margin:6px 0 2px}
+.doc p{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:13.5px;line-height:1.7}
+.bigbtn{width:88%;height:44px;margin-top:8px;font-size:15px}
+.back{display:inline-flex;align-items:center;justify-content:center;width:92px;height:32px;padding:0;border:0;border-radius:6px;background:url(assets/pack/pill-dark-gothic.png) center/100% 100% no-repeat transparent;color:#f5d76e;font-size:13px}
+@media (prefers-reduced-motion:reduce){.cardart{animation:none !important}}
+
+/* audit2b */
+.cardart{width:33%}
+.doc{border-width:12px;padding:6px 10px}
+.bigbtn{height:40px;margin-top:6px}
+.bigbtn.ghost{background:url(assets/pack/pill-dark-gothic.png) center/100% 100% no-repeat transparent;border:0;border-radius:6px;color:#f5d76e}
+
+/* ux-audit-2026-12-13 Group D: >=44px touch targets via transparent hit-area
+   (visual crop size unchanged, no distortion), visible keyboard focus */
+.ic{position:relative}
+.ic::after{content:"";position:absolute;inset:-10px -9px}
+a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.hot:active,.slot:active{transform:none}}
+
+.bigbtn{height:44px}
+.back{position:relative}
+.back::after{content:"";position:absolute;inset:-6px 0}
+.cardart{width:33.5%}
+.bigbtn{margin-top:6px}
+.sub{color:#e3d3a0}
+
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
+<script src="assets/pet-state.js"></script>
+<style>/* corner-text-audit-2026-12-13 Group C */
+/* 介紹框文字貼框:加內距 */
+body .doc{padding:9px 13px}
+body .artload{padding:10px 12px}
+</style>
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"><span class="lv"><i>1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
 <div class="titlebar"><a class="back" href="pet-codex.html">‹ 返回圖鑑</a></div>
 <div id="scroll">
@@ -92,31 +149,34 @@ h1{font-size:26px;color:#f5d76e;margin-top:12px}
 </div>
 <script>
 /* 寵物資料 — 同 pet-codex.html PETS 一致（名／稀有度／slug／完整卡圖／介紹句）。
-   完整卡圖只得月影狼寶有（assets/crops/pet-card-moonwolf.jpg）；其餘 17 隻未有完整卡圖，
-   用返透明剪影，唔發明畫。 */
+   18 隻全部有完整卡圖（assets/crops/pet-card-<slug>.jpg，Leung 2026-12-12 提供）；
+   月影狼寶嗰張係 repo 本來已有嘅舊卡（1206×1809），今批無新版，沿用舊卡。 */
 const PETS = [
   { name: "月影狼寶", rarity: "SSR", slug: "moonwolf", card: "assets/crops/pet-card-moonwolf.jpg", skill: "月光守護，照亮夜裡前路。" },
-  { name: "血月狼皇", rarity: "SSR", slug: "bloodmoon-king", skill: "血月升起，狼皇君臨黑夜。" },
-  { name: "幻夜獨角", rarity: "SSR", slug: "unicorn", skill: "星光獨角，幻夜帶來好運。" },
-  { name: "血月蝙仔", rarity: "SR", slug: "bat", skill: "血月之翼，悄悄守護主人。" },
-  { name: "占星貓頭鷹", rarity: "SR", slug: "owl", skill: "星盤在手，預見今晚命運。" },
-  { name: "女巫黑貓", rarity: "SR", slug: "blackcat", skill: "黑貓靈藥，夜裡悄悄發光。" },
-  { name: "翡翠小鹿", rarity: "SR", slug: "deer", skill: "林間翡翠，帶來森林祝福。" },
-  { name: "黃金幼獅", rarity: "SR", slug: "lion", skill: "金色鬃毛，勇氣從不缺席。" },
-  { name: "幽靈小狐", rarity: "SR", slug: "fox", skill: "幽藍狐火，照亮迷霧小徑。" },
-  { name: "機械狼崽", rarity: "SR", slug: "mechwolf", skill: "齒輪心跳，忠誠永不當機。" },
-  { name: "蜜絨絨", rarity: "SR", slug: "bee", skill: "蜜香滿溢，甜蜜驅散黑夜。" },
-  { name: "聖光白鴿", rarity: "R", slug: "dove", skill: "聖光羽翼，守護每一份善意。" },
-  { name: "熊貓", rarity: "R", slug: "panda", skill: "圓滾滾的治癒，竹香滿屋。" },
-  { name: "企鵝", rarity: "R", slug: "penguin", skill: "冰雪小紳士，冷靜又可愛。" },
-  { name: "暗影烏鴉", rarity: "R", slug: "crow", skill: "暗影之羽，帶來夜的訊息。" },
-  { name: "月餅兔寶", rarity: "R", slug: "moonrabbit", skill: "月餅香甜，中秋夜的夥伴。" },
-  { name: "熊啤啤", rarity: "R", slug: "bear", skill: "毛茸茸的擁抱，暖到心入面。" },
-  { name: "招財柴犬", rarity: "R", slug: "shiba", skill: "金幣叮噹，招財又招好運。" },
+  { name: "血月狼皇", rarity: "SSR", slug: "bloodmoon-king", card: "assets/crops/pet-card-bloodmoon-king.jpg", skill: "血月升起，狼皇君臨黑夜。" },
+  { name: "幻夜獨角", rarity: "SSR", slug: "unicorn", card: "assets/crops/pet-card-unicorn.jpg", skill: "星光獨角，幻夜帶來好運。" },
+  { name: "血月蝙仔", rarity: "SR", slug: "bat", card: "assets/crops/pet-card-bat.jpg", skill: "血月之翼，悄悄守護主人。" },
+  { name: "占星貓頭鷹", rarity: "SR", slug: "owl", card: "assets/crops/pet-card-owl.jpg", skill: "星盤在手，預見今晚命運。" },
+  { name: "女巫黑貓", rarity: "SR", slug: "blackcat", card: "assets/crops/pet-card-blackcat.jpg", skill: "黑貓靈藥，夜裡悄悄發光。" },
+  { name: "翡翠小鹿", rarity: "SR", slug: "deer", card: "assets/crops/pet-card-deer.jpg", skill: "林間翡翠，帶來森林祝福。" },
+  { name: "黃金幼獅", rarity: "SR", slug: "lion", card: "assets/crops/pet-card-lion.jpg", skill: "金色鬃毛，勇氣從不缺席。" },
+  { name: "幽靈小狐", rarity: "SR", slug: "fox", card: "assets/crops/pet-card-fox.jpg", skill: "幽藍狐火，照亮迷霧小徑。" },
+  { name: "機械狼崽", rarity: "SR", slug: "mechwolf", card: "assets/crops/pet-card-mechwolf.jpg", skill: "齒輪心跳，忠誠永不當機。" },
+  { name: "蜜絨絨", rarity: "SR", slug: "bee", card: "assets/crops/pet-card-bee.jpg", skill: "蜜香滿溢，甜蜜驅散黑夜。" },
+  { name: "聖光白鴿", rarity: "R", slug: "dove", card: "assets/crops/pet-card-dove.jpg", skill: "聖光羽翼，守護每一份善意。" },
+  { name: "熊貓", rarity: "R", slug: "panda", card: "assets/crops/pet-card-panda.jpg", skill: "圓滾滾的治癒，竹香滿屋。" },
+  { name: "企鵝", rarity: "R", slug: "penguin", card: "assets/crops/pet-card-penguin.jpg", skill: "冰雪小紳士，冷靜又可愛。" },
+  { name: "暗影烏鴉", rarity: "R", slug: "crow", card: "assets/crops/pet-card-crow.jpg", skill: "暗影之羽，帶來夜的訊息。" },
+  { name: "月餅兔寶", rarity: "R", slug: "moonrabbit", card: "assets/crops/pet-card-moonrabbit.jpg", skill: "月餅香甜，中秋夜的夥伴。" },
+  { name: "熊啤啤", rarity: "R", slug: "bear", card: "assets/crops/pet-card-bear.jpg", skill: "毛茸茸的擁抱，暖到心入面。" },
+  { name: "招財柴犬", rarity: "R", slug: "shiba", card: "assets/crops/pet-card-shiba.jpg", skill: "金幣叮噹，招財又招好運。" },
 ];
 const params = new URLSearchParams(location.search);
 const petName = params.get("pet") || "";
 var current = PETS.find(function (p) { return p.name === petName; }) || null;
+if (!current && typeof HKPet !== "undefined" && HKPet.equipped()) {
+  current = PETS.find(function (p) { return p.name === HKPet.equipped(); }) || null;
+}
 var artEl = document.getElementById("art");
 var loadEl = document.getElementById("artload");
 var cardEl = document.getElementById("cardart");
@@ -133,7 +193,12 @@ function showToast(msg, ms) {
 }
 /* 掣先註冊：就算 render() 將來再出錯，掣都唔會死埋（同 role-detail.html 做法）。 */
 document.getElementById("equipBtn").addEventListener("click", function () {
-  if (!current) return;
+  if (!current) { showToast("未指定寵物，請由寵物圖鑑選擇。", 3000); return; }
+  /* 真擁有先可以出戰（測試有晒；新號未收集唔可以，保持零狀態） */
+  if (!(HKPet.ownedCount(current.name) > 0)) {
+    showToast("「" + current.name + "」未收集，去扭蛋抽到先可以出戰。", 3000);
+    return;
+  }
   try { localStorage.setItem("hk-equipped-pet", current.name); } catch (e) {}
   showToast("已將「" + current.name + "」設為出戰寵物。", 3000);
 });
@@ -144,11 +209,15 @@ function render(name, pet) {
     document.getElementById("petName").textContent = "未指定寵物";
     document.getElementById("petSub").textContent = "";
     loadEl.textContent = "請由寵物圖鑑選擇寵物。";
-    document.getElementById("doc").innerHTML = "<h2>介紹</h2><p>介紹待補</p>";
+    document.getElementById("doc").innerHTML = "<h2>介紹</h2><p>抽到第一隻萌寵之後，喺圖鑑撳佢就可以睇詳情同設為出戰。</p>";
+    document.getElementById("equipBtn").style.display = "none";
     return;
   }
   document.getElementById("petName").textContent = pet.name;
-  document.getElementById("petSub").textContent = pet.rarity + " · 寵物";
+  var ownedN = HKPet.ownedCount(pet.name);
+  document.getElementById("petSub").textContent = pet.rarity + " · 寵物" +
+    (HKPet.stars(pet.name) ? " · " + HKPet.starText(pet.name) : "") +
+    (ownedN ? " · 已擁有×" + ownedN + " · 親密度 " + HKPet.intimacy(pet.name) + "/" + HKPet.MAX_INTIMACY : " · 未收集");
   if (pet.card) {
     cardEl.className = "cardart card";
     try { showArt(pet.card, pet.name); }
@@ -158,9 +227,14 @@ function render(name, pet) {
     try { showArt("assets/crops/pet-" + pet.slug + ".png", pet.name); }
     catch (e) { loadEl.textContent = "寵物卡圖片待同步"; artEl.style.display = "none"; loadEl.style.display = "flex"; }
   }
-  document.getElementById("doc").innerHTML = "<h2>介紹</h2><p>" + pet.skill + "</p>";
+  document.getElementById("doc").innerHTML = "<h2>介紹</h2><p>" + pet.skill + "</p>" +
+    (ownedN ? "<h2>狀態</h2><p>星級 " + HKPet.starText(pet.name) + "（" + HKPet.stars(pet.name) + "/" + HKPet.MAX_STAR + "）" +
+      (ownedN > 1 ? "，重複×" + (ownedN - 1) + " 可作突破材料" : "") +
+      "；親密度 " + HKPet.intimacy(pet.name) + "/" + HKPet.MAX_INTIMACY + "。突破去萌寵小窩撳出戰大框。</p>"
+            : "<h2>狀態</h2><p>未收集，去扭蛋抽到之後就可以出戰、派遣同突破。</p>");
 }
 render(petName, current);
 </script>
+<script src="assets/avatar-apply.js"></script>
 </body>
 </html>

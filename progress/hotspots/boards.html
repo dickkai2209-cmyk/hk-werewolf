@@ -8,174 +8,190 @@
 <meta name="theme-color" content="#100818">
 <title>HK狼人殺 — 板子配置</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; }
-  html { background: #000; }
-  body {
-    background: #000; overflow: hidden;
-    font-family: "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
-    height: 100vh; height: 100dvh;
-    display: flex; align-items: center; justify-content: center;
-    color: #f3e9c8;
-  }
-  #phone {
-    position: relative;
-    width: min(100vw, calc(100dvh * 607 / 1080));
-    width: min(100vw, calc(100vh * 607 / 1080));
-    height: min(100dvh, calc(100vw * 1080 / 607));
-    height: min(100vh, calc(100vw * 1080 / 607));
-    overflow: hidden;
-    background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    display: flex; flex-direction: column;
-  }
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:linear-gradient(rgba(6,3,18,.74),rgba(8,4,20,.58) 42%,rgba(8,4,16,.48)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .pill .pic{height:16px;width:auto;display:block}
-.ic{text-decoration:none;display:flex;align-items:center}
-.ic img{width:22px;height:22px;display:block}
-  .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
-  .avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
-  .who{flex:1;min-width:0}
-  .who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}
-  .who .lv { font-size: 11px; color: #241a05; background: #f5d76e; border-radius: 999px; padding: 1px 6px; font-weight: 700; margin-left: 2px; }
-  .pills{display:flex;gap:4px}
-  .pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
-  .pill b{color:#f5d76e}
-  .sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
-  .titlebar { margin: 6px 14px 0; padding: 12px 48px; min-height: 62px; display: flex; align-items: center; justify-content: center; background: url(assets/pack/plaque-bat-gothic.png) center/cover no-repeat; position: relative; }
-  .titlebar h1 { font-size: 23px; letter-spacing: 4px; background: linear-gradient(180deg, #fff3c4, #f5d76e 45%, #c9a227); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  /* 板子列：收埋做橫向緊湊列（2026-12-11 按定稿圖 44）。行高 72px＋卡內邊距 16px＋邊框 2px = 90px（84–92px 內）。 */
-  .rowmain { display: flex; align-items: center; gap: 8px; height: 72px; overflow: hidden; }
-  .rowtext { flex: 1; min-width: 0; }
-  .rowtext h2 { font-size: 17px; color: #f5d76e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rowtext .short { font-size: 12px; color: #e8dcc0; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rowmain .counts { display: none; } /* 狼／神／民 breakdown 留返展開先睇，行入面唔重複 */
-  .rowillu { flex: none; display: flex; align-items: flex-start; }
-  .rowillu img { width: 70px; height: 100%; object-fit: cover; object-position: top; background: #1a1026; -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); }
-  .rowillu img + img { margin-left: -14px; }
-  .rowillu .q { align-self: center; padding: 8px 10px; background: rgba(0,0,0,.5); color: #b9a86a; font-size: 12px; white-space: nowrap; }
-  .choose { flex: none; height: 36px; min-height: 36px; padding: 0 14px; display: flex; align-items: center; white-space: nowrap; background: url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent; border: 0; color: #2a1c04; font-weight: 700; font-size: 14px; cursor: pointer; }
-  .choose:active { transform: scale(.95); }
-      .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
-    .bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
-    .bottomnav .navrow{display:flex}
-    .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
-    .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
-    .bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
-    .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
-    .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
-  
-  
-  
-  #search {
-    width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 10px;
-    border: 1px solid rgba(212,175,55,.5); background: rgba(0,0,0,.45);
-    color: #f3e9c8; font-size: 14px; outline: none;
-  }
-  #search::placeholder { color: #8a7d5a; }
-  .tabs { display: flex; gap: 6px; padding: 10px 16px 0; }
-  .tabs button {
-    flex: 1; padding: 10px 0; border-radius: 10px; cursor: pointer;
-    border: 1px solid rgba(212,175,55,.45); background: rgba(0,0,0,.4);
-    color: #d8c690; font-size: 14px; font-weight: 700;
-    transition: transform .12s ease, background-color .12s ease;
-  }
-  .tabs button:active { transform: scale(.96); }
-  .tabs button.on { background: linear-gradient(180deg, #f5d76e, #c9a227); color: #241a05; border-color: #f5d76e; }
-  .tabs button .n { display: block; font-size: 11px; font-weight: 400; opacity: .8; }
-  .subtabs { display: none; gap: 6px; padding: 8px 16px 0; }
-  .subtabs.show { display: flex; }
-  .subtabs button {
-    flex: 1; padding: 7px 0; border-radius: 999px; cursor: pointer;
-    border: 1px solid rgba(212,175,55,.45); background: transparent;
-    color: #d8c690; font-size: 12px;
-  }
-  .subtabs button.on { background: rgba(245,215,110,.2); color: #f5d76e; border-color: #f5d76e; }
-  #list { flex: 1; overflow-y: auto; padding: 12px 16px 20px; -webkit-overflow-scrolling: touch; }
-  .card {
-    border: 1px solid rgba(212,175,55,.65); border-radius: 8px;
-    background: linear-gradient(180deg, rgba(42,24,69,.85), rgba(16,8,24,.9));
-    padding: 8px 10px; margin-bottom: 10px; cursor: pointer;
-    box-shadow: 0 4px 16px rgba(0,0,0,.4);
-    transition: transform .12s ease, box-shadow .12s ease;
-  }
-  .card:active { transform: scale(.98); box-shadow: 0 0 18px rgba(245,215,110,.45); }
-  .card .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .card h2 { font-size: 17px; color: #f5d76e; }
-  .card .tag {
-    font-size: 11px; color: #241a05; background: #f5d76e; border-radius: 999px;
-    padding: 2px 8px; white-space: nowrap; font-weight: 700;
-  }
-  .card .tag.soft { background: transparent; color: #b9a86a; border: 1px solid rgba(212,175,55,.5); font-weight: 400; }
-  .card .counts { font-size: 13px; margin-top: 6px; line-height: 1.7; color: #e8dcc0; }
-  .card .counts b.wolf { color: #ff7a7a; }
-  .card .counts b.god { color: #8ecbff; }
-  .card .counts b.civ { color: #cfc4a0; }
-  .card .counts b.third { color: #d8a7ff; }
-  .badge-ok { color: #7be495; font-size: 12px; }
-  .badge-warn { color: #ffb84d; font-size: 12px; font-weight: 700; }
-  .card .desc { font-size: 12px; color: #b9a86a; margin-top: 4px; line-height: 1.6; }
-  .detail { display: none; margin-top: 10px; border-top: 1px dashed rgba(212,175,55,.4); padding-top: 10px; }
-  .card.open .detail { display: block; }
-  .detail h3 { font-size: 12px; color: #b9a86a; margin: 8px 0 6px; letter-spacing: 1px; }
-  .detail h3:first-child { margin-top: 0; }
-  .sheriffnote { font-size: 12px; color: #f5d76e; margin-top: 10px; line-height: 1.6; }
-  .roles { display: flex; flex-wrap: wrap; gap: 8px; }
-  .role { width: 64px; text-align: center; }
-  .role img {
-    width: 56px; height: 56px; object-fit: cover; border-radius: 50%;
-    border: 2px solid #d4af37; background: #1a1026; display: block; margin: 0 auto 3px;
-  }
-  .role.wolf img { border-color: #ff5a5a; box-shadow: 0 0 10px rgba(255,90,90,.5); }
-  .role.third img { border-color: #c07dff; box-shadow: 0 0 10px rgba(192,125,255,.5); }
-  .role .rn { font-size: 11px; line-height: 1.3; }
-  .role .rc { font-size: 11px; color: #f5d76e; }
-  .play {
-    display: block; width: 100%; margin-top: 12px; padding: 14px 0;
-    border: 0; cursor: pointer; font-size: 15px; font-weight: 700;
-    background: url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent; color: #2a1c04;
-  }
-  .play:active { transform: scale(.97); }
-  .play:disabled { opacity: .5; cursor: default; }
-  .empty { text-align: center; color: #b9a86a; font-size: 13px; padding: 30px 0; line-height: 1.8; }
-  footer { padding: 8px 16px 14px; font-size: 11px; color: #8a7d5a; line-height: 1.6; text-align: center; }
-  @media (max-width: 480px) {
-    .rowillu img { width: 52px; }
-    .choose { padding: 0 12px; }
-    #list { padding: 12px 12px 20px; }
-    .card { padding: 8px; }
-  }
+.ic{text-decoration:none;display:flex;align-items:center}.ic img{width:22px;height:22px;display:block}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
+.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}
+.pills{display:flex;gap:4px}.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}.pill b{color:#f5d76e}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 設計 200 直接裁圖（1206×2144＝390×694）：標題 762×190→246px、tab 262×82、subtab 338×80、行框 1038×194→63px 高、選擇 230×95→74px */
+.stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.corner{position:absolute;top:37px;width:74px;height:auto;z-index:1;pointer-events:none}
+.corner.tl{left:3px}.corner.tr{right:3px}
+.rail{position:absolute;top:112px;bottom:0;width:12px;z-index:1;pointer-events:none;background-repeat:repeat-y;background-size:12px auto}
+.rail.l{left:7px;background-image:url(assets/crops/boards200-rail-l.png)}
+.rail.r{right:7px;background-image:url(assets/crops/boards200-rail-r.png)}
+.titlebar{position:relative;z-index:2;flex:none;margin-top:1px;text-align:center}
+.titlebar h1 img{display:block;width:246px;height:auto;margin:0 auto}
+.tabs{position:relative;z-index:2;flex:none;display:flex;gap:7px;padding:5px 26px 0}
+/* tab 字跟設計 200：無襯線粗體（唔係襯線 900），14px 四粒一致、置中唔逼（Leung 2026-12-12 13:29） */
+.tabs button{flex:1;height:27px;border:0;cursor:pointer;background:url(assets/crops/boards200-tab-dark.png) center/100% 100% no-repeat transparent;color:#ecd28f;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-size:14px;font-weight:700;letter-spacing:.5px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.85);white-space:nowrap;padding:0 2px;display:flex;align-items:center;justify-content:center}
+.tabs button.on{background-image:url(assets/crops/boards200-tab-gold.png);color:#fff8e6;filter:drop-shadow(0 0 7px rgba(255,190,60,.55))}
+.tabs button:active{transform:scale(.96)}
+.divider{position:relative;z-index:2;flex:none;display:block;width:calc(100% - 52px);height:5px;margin:7px 26px 0;object-fit:fill}
+.subtabs{position:relative;z-index:2;flex:none;display:none;gap:7px;padding:7px 26px 0}
+.subtabs.show{display:flex}
+.subtabs button{flex:1;height:26px;border:0;cursor:pointer;background:url(assets/crops/boards200-subtab-dark.png) center/100% 100% no-repeat transparent;color:#ecd28f;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-size:15px;font-weight:700;letter-spacing:1px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.85);white-space:nowrap;padding:0 2px;display:flex;align-items:center;justify-content:center}
+.subtabs button.on{background-image:url(assets/crops/boards200-subtab-gold.png);color:#fff8e6;filter:drop-shadow(0 0 7px rgba(255,190,60,.5))}
+.subtabs button:active{transform:scale(.96)}
+#catnote{position:relative;z-index:2;flex:none;height:33px;padding-top:7px;display:none;align-items:center;justify-content:center;text-align:center;font-size:12.5px;color:#f5d76e;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+#list{position:relative;z-index:2;flex:1;min-height:0;overflow-y:auto;padding:10px 26px 20px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#list::-webkit-scrollbar{display:none}
+.card{margin-bottom:11px;cursor:pointer}
+.rowmain{position:relative;display:flex;align-items:center;height:63px;overflow:hidden;background:url(assets/crops/boards200-row-frame.png) center/100% 100% no-repeat}
+.card:active .rowmain{filter:brightness(1.12)}
+.rowtext{position:relative;z-index:2;flex:1;min-width:0;padding-left:18px}
+.rowtext h2{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:17px;font-weight:900;letter-spacing:1px;color:#f3d98b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 3px rgba(0,0,0,.85)}
+.rowtext .short{font-size:12px;color:#efe3c2;margin:3px 0 0 19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.rowmain .counts{display:none}
+/* 設計 209（Leung 2026-12-12 14:36）＋18:44「每一個板子背景要匯入1-2個卡片人物不連框」：
+   招牌人物放大做行背景，右邊全行高、延伸到選擇掣底，左/底漸變融入行底；
+   文字區加深色漸變墊底保可讀。來源裁切 x 13%–87% 去框；img 136×204、top -26px
+   即顯示卡高約 13%–44%（頭到胸腰大圖）。 */
+.rowmain::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(10,6,24,.74),rgba(10,6,24,.38) 42%,transparent 63%)}
+.rowillu{position:absolute;z-index:1;right:30px;top:0;height:100%;display:flex;pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 32%),linear-gradient(180deg,#000 78%,transparent);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent,#000 32%),linear-gradient(180deg,#000 78%,transparent);
+  mask-composite:intersect}
+.rowillu::before{content:"";position:absolute;inset:-6px -14px;background:radial-gradient(ellipse at 62% 52%,rgba(128,84,214,.38),rgba(80,48,150,.16) 55%,transparent 75%)}
+.rowillu .crop{position:relative;flex:none;width:84px;height:100%;overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 30%,#000 86%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 30%,#000 86%,transparent)}
+.rowillu .crop+.crop{margin-left:-30px}
+.rowillu .crop img{position:absolute;width:112px;height:168px;left:-14px;top:-26px;display:block}
+/* 單招牌人物（如混子，設計 209 第二行）：放大置中、唔俾選擇掣遮 */
+.rowillu.single{right:64px}
+.rowillu.single .crop{width:96px}
+.rowillu.single .crop img{width:128px;height:192px;left:-16px;top:-30px}
+/* audit 2026-12-12 Group B：行人物跟設計 209 腰上完整頭身（舊 136×204 top-20 只露眼鼻、下巴被行底切走，
+   石像鬼等低頭位人物幾乎唔見）；改 112×168 top-26 顯示卡高約 15%–53%，雙邊 mask 加寬消除矩形接縫。
+   去陰影（Leung 不要陰影）：tab/行字/選擇掣/展開面板/角色圈全部無 box/text/drop shadow。 */
+.tabs button,.subtabs button,.rowtext h2,.rowtext .short,#catnote{text-shadow:none}
+.tabs button.on,.subtabs button.on{filter:none}
+.card .choose img{filter:none !important}
+.detail{box-shadow:none;border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;border-radius:0;padding:8px 10px}
+.role img{box-shadow:none}
+.role.wolf img,.role.third img{box-shadow:none}
+.std-title,.std-title span{filter:none !important}
+.play{text-shadow:none}
+.rowillu .q{align-self:center;padding:8px 10px;color:#b9a86a;font-size:12px;white-space:nowrap}
+.choose{position:relative;z-index:3;flex:none;width:74px;margin-right:11px;padding:0;border:0;background:transparent;cursor:pointer}
+.choose img{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))}
+.choose:active{transform:scale(.95)}
+.detail{display:none;margin-top:6px;border:1px solid rgba(212,175,55,.55);border-radius:6px;background:linear-gradient(180deg,rgba(34,20,58,.94),rgba(14,8,26,.96));padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+.card.open .detail{display:block}
+.detail h3{font-size:12px;color:#b9a86a;margin:8px 0 6px;letter-spacing:1px}
+.detail h3:first-child{margin-top:0}
+.sheriffnote{font-size:12px;color:#f5d76e;margin-top:10px;line-height:1.6}
+.roles{display:flex;flex-wrap:wrap;gap:8px}
+.role{width:64px;text-align:center}
+.role img{width:56px;height:56px;object-fit:cover;border-radius:50%;border:2px solid #d4af37;background:#1a1026;display:block;margin:0 auto 3px}
+.role.wolf img{border-color:#ff5a5a;box-shadow:0 0 10px rgba(255,90,90,.5)}
+.role.third img{border-color:#c07dff;box-shadow:0 0 10px rgba(192,125,255,.5)}
+.role .rn{font-size:11px;line-height:1.3}
+.role .rc{font-size:11px;color:#f5d76e}
+.play{display:block;width:100%;margin-top:12px;padding:13px 0;border:0;cursor:pointer;font-size:15px;font-weight:700;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#2a1c04}
+.play:active{transform:scale(.97)}.play:disabled{opacity:.5;cursor:default}
+.empty{text-align:center;color:#b9a86a;font-size:13px;padding:30px 0;line-height:1.8}
+.diamond{position:absolute;left:50%;bottom:57px;transform:translateX(-50%);width:84px;height:auto;z-index:6;pointer-events:none}
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+/* Group B audit：展開面板華麗框（放 style 尾，蓋過上面 .detail 素框） */
+.card .detail{box-shadow:none;border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;border-radius:0;padding:8px 10px;background:rgba(22,17,36,.92)}
+.card .role img{box-shadow:none}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
+<link rel="stylesheet" href="assets/title-standard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
+
+<style>/* taskC 2026-12-13: collapsible search (design layout untouched when closed) + TEXT-AUDIT P2/P3 */
+.hksearch-btn{position:absolute;right:24px;top:50%;transform:translateY(-50%);z-index:3;width:34px;height:34px;border-radius:50%;border:1.5px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);color:#f5d76e;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:none}
+.hksearch-btn svg{width:17px;height:17px;display:block}
+.hksearch-btn:active{transform:translateY(-50%) scale(.94)}
+.hksearch-btn.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04;border-color:#8a6d1f}
+.hksearch-row{position:relative;z-index:2;flex:none;display:none;gap:8px;padding:7px 26px 0}
+.hksearch-row.open{display:flex}
+.hksearch-row input{flex:1;min-width:0;height:34px;padding:0 12px;border-radius:8px;border:1.5px solid rgba(212,175,55,.65);background:rgba(18,12,38,.92);color:#f3e9c8;font-size:14px;font-family:inherit;outline:none;box-shadow:none}
+.hksearch-row input::placeholder{color:#a89468}
+.hksearch-clear{flex:none;width:34px;height:34px;border-radius:8px;border:1.5px solid rgba(212,175,55,.65);background:rgba(18,12,38,.92);color:#f5d76e;font-size:14px;cursor:pointer;padding:0;box-shadow:none;display:flex;align-items:center;justify-content:center}
+
+</style>
+
+<style>/* audit2 2026-12-13 Group B round2: borders/font/colour consistency */
+
+.tabs button,.subtabs button{color:#ecd9a0}
+.tabs button.on,.subtabs button.on{color:#4a2c05}
+.subtabs button{height:27px}
+#catnote{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:13px;letter-spacing:.5px}
+.detail h3{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:13px;color:#f3d98b}
+.role .rn{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;color:#f3e9c8}
+.play{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:1px}
+.hksearch-row input,.hksearch-clear{outline:1px solid rgba(212,175,55,.35);outline-offset:-4px}
+#phone>.tester-badge{top:102px !important;left:10px !important;right:auto !important}
+
+</style>
+
+<style>/* ux-audit 2026-12-13 groupB: hit-area>=44 (visual unchanged), focus, reduced-motion */
+.pill,.ic,.tabs button,.subtabs button,.back{position:relative}
+.pill::after,.ic::after,.hksearch-btn::after,.tabs button::after,.subtabs button::after,.back::after{content:"";position:absolute;inset:-10px -3px}
+a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+<style>.role .rn{font-size:12px}.role .rc{font-size:12px}.detail h3{color:#d8c690}.role img{color:transparent}.rowtext .short{font-size:12.5px}.choose{min-height:44px;display:flex;align-items:center}</style>
+<style>/* corner-text-audit A 2026-12-13: text centred with breathing room, frame corners complete (page-local only) */
+.tabs button{font-size:13px;letter-spacing:0;padding:0 6px}
+.subtabs button{font-size:14px;letter-spacing:.5px;padding:0 8px}
+#list{scroll-snap-type:y proximity;scroll-padding-top:10px}
+.card{scroll-snap-align:start}
+#catnote{padding-left:26px;padding-right:26px}
+.detail .role .rn{padding:0 2px}
+</style>
 </head>
 <body>
 <div id="phone">
-  <div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"><span class="lv"><i>1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+  <div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
-<div class="titlebar"><h1>板子配置</h1></div>
-  <div style="padding:10px 14px 0"><input id="search" type="search" placeholder="搜尋板子 / 角色，例如：狼王、石像鬼、混子" aria-label="搜尋板子"></div>
-
+<div class="stage">
+<img class="corner tl" src="assets/crops/boards200-corner-tl.png" alt="" aria-hidden="true">
+<img class="corner tr" src="assets/crops/boards200-corner-tr.png" alt="" aria-hidden="true">
+<div class="rail l" aria-hidden="true"></div><div class="rail r" aria-hidden="true"></div>
+<div class="titlebar"><h1 class="std-title"><span>板子配置</span></h1><button class="hksearch-btn" id="boardSearchBtn" type="button" aria-label="搜尋板子" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
+  <div class="hksearch-row" id="boardSearchRow"><input id="boardSearch" type="search" placeholder="搜尋板名／角色名，例如：石像鬼" aria-label="搜尋板子"><button class="hksearch-clear" id="boardSearchClear" type="button" aria-label="清除搜尋">✕</button></div>
   <nav class="tabs" id="tabs" aria-label="按人數">
     <button data-cat="6">6人 新手</button>
-    <button data-cat="8">8人娛樂</button>
-    <button data-cat="10">10人娛樂</button>
-    <button data-cat="12" class="on">12人進階</button>
+    <button data-cat="8">8人 娛樂</button>
+    <button data-cat="10">10人 娛樂</button>
+    <button data-cat="12" class="on">12人 進階</button>
   </nav>
-  <div id="catnote" style="display:none;text-align:center;font-size:12px;color:#f5d76e;padding:8px 16px 0"></div>
-
+  <img class="divider" src="assets/crops/boards200-divider.png" alt="" aria-hidden="true">
+  <div id="catnote"></div>
   <nav class="subtabs show" id="subtabs12" aria-label="12 人分類">
     <button data-sub="12-adv" class="on">基本板</button>
     <button data-sub="12-special">特別板子</button>
     <button data-sub="12-third">第三方板子</button>
   </nav>
-
   <main id="list"></main>
-
-  <nav class="bottomnav">
+</div>
+<img class="diamond" src="assets/crops/boards200-diamond.png" alt="" aria-hidden="true">
+<nav class="bottomnav">
     <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
     <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html" class="on"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
   </nav>
@@ -203,17 +219,24 @@ const ROLE = {
   shadow:   R(40, "影子"), avenger: R(41, "復仇者"), bride: R(42, "鬼魅新娘"),
   supertrader: R(48, "超級黑商"), trickster: R(83, "詭術師"), priest: R(86, "神父"),
   nightmare2: R(87, "夜魘"), vampire: R(88, "吸血鬼"), fool: R(93, "混子"),
+  wolffather: R(99, "狼父"), wolfdaughter: R(100, "狼女"),
+  saint: R(101, "聖徒"), saintmonk: R(102, "聖僧"),
   dorothy:  R(103, "桃樂斯"), badwitch: R(104, "壞女巫"), whitecard: R(105, "白牌"),
   zombie:   R(106, "殭屍"), prince: R(110, "王子"), wolflady: R(111, "狼妃"),
   bigmech:  R(112, "大機"), smallmech: R(113, "小機"), awakenedmech: R(114, "覺醒機械狼"),
   phantom:  R(115, "幻影侍衞"), qin: R(132, "秦始皇"), xiang: R(133, "項少龍"),
   lion:     R(134, "獅子"), panda: R(135, "熊貓"), whitewitch: R(136, "白女巫"),
   mask:     R(58, "假面"), dancer: R(59, "舞者"),
+  /* Group D 2026-12-13: phase1 引擎補板角色（編號跟 game.js ROLE_ART_NO；
+     烏鴉部署檔名「鳥鴉」No.51、黑市商人 No.150 本地卡） */
+  evilknight: R(11, "惡靈騎士"), whitewolfking: R(18, "白狼王"),
+  crow: R(51, "鳥鴉"), blackmarket: R(150, "黑市商人"),
 };
 function roleImg(r) {
+  if (r.no === 150) return "assets/roles/150_黑市商人.jpg"; /* 遠端無 150 卡，用本地 */
   return REMOTE + encodeURIComponent(String(r.no).padStart(3, "0") + "_" + r.file + ".webp");
 }
-const DISPLAY = { "守衞": "守衛", "白痴": "白癡", "邱比特": "丘比特" };
+const DISPLAY = { "守衞": "守衛", "白痴": "白癡", "邱比特": "丘比特", "鳥鴉": "烏鴉" };
 function displayName(r) { return DISPLAY[r.file] || r.file; }
 function withCount(r, count) { return { no: r.no, file: r.file, count: count }; }
 function civ(n) { return withCount(ROLE.civ, n); }
@@ -324,6 +347,33 @@ const BOARDS = [
     gods: [ROLE.seer, ROLE.witch, ROLE.guard, ROLE.prince],
     civs: [civ(4)], third: [] },
 
+  /* Group D 2026-12-13: phase1 引擎先行 5 板正式入選板 UI（配置照 game.js DECKS） */
+  { id: "12-nightmare-knight", name: "惡靈騎士", cat: "12-adv", tag: "進階", short: "3狼惡靈｜預女獵守｜4民",
+    desc: "惡靈騎士入狼隊，夜晚免疫技能並反傷一次；預言家、女巫、獵人、守衛入神隊。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.evilknight],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.guard],
+    civs: [civ(4)], third: [] },
+  { id: "12-white-wolf-king", name: "白狼王", cat: "12-adv", tag: "進階", short: "3狼白狼王｜預女獵騎｜4民",
+    desc: "白狼王入狼隊，白天可以自爆帶走一人並立即入夜；預言家、女巫、獵人、騎士入神隊。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.whitewolfking],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.knight],
+    civs: [civ(4)], third: [] },
+  { id: "12-crow", name: "烏鴉", cat: "12-adv", tag: "進階", short: "4狼｜預女獵鴉｜4民",
+    desc: "烏鴉入神隊，每晚誹謗一人，令佢明日放逐投票額外 +1 票（唔可以連續誹謗同一人）。",
+    wolves: [withCount(ROLE.wolf, 4)],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.crow],
+    civs: [civ(4)], third: [] },
+  { id: "12-black-market", name: "黑市商人", cat: "12-adv", tag: "進階", short: "4狼｜預女獵黑市｜4民",
+    desc: "黑市商人入神隊，夜晚贈一件道具（查驗／毒藥／免放逐）畀一位玩家。",
+    wolves: [withCount(ROLE.wolf, 4)],
+    gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.blackmarket],
+    civs: [civ(4)], third: [] },
+  { id: "12-magician", name: "魔術師", cat: "12-adv", tag: "進階", short: "3狼狼王｜預女魔守｜4民",
+    desc: "狼王入狼隊；魔術師入神隊，每晚交換兩位玩家，令當晚夜行動目標轉嫁（每人每局最多被換一次）。",
+    wolves: [withCount(ROLE.wolf, 3), ROLE.wolfking],
+    gods: [ROLE.seer, ROLE.witch, ROLE.magician, ROLE.guard],
+    civs: [civ(4)], third: [] },
+
   { id: "12-narnia", name: "納尼亞傳奇", cat: "12-special", tag: "特別板", short: "3狼白女巫｜預女獅熊｜4民",
     desc: "白女巫入狼隊，獅子、熊貓入神隊。",
     wolves: [withCount(ROLE.wolf, 3), ROLE.whitewitch],
@@ -374,6 +424,11 @@ const BOARDS = [
     wolves: [withCount(ROLE.wolf, 3), ROLE.mask],
     gods: [ROLE.seer, ROLE.witch, ROLE.idiot, ROLE.dancer],
     civs: [civ(4)], third: [] },
+  { id: "12-wolffamily", name: "狼父狼女", cat: "12-special", tag: "特別板", short: "2狼狼父狼女｜預女聖僧聖徒｜4民",
+    desc: "狼父、狼女入狼隊，聖僧、聖徒入神隊。",
+    wolves: [withCount(ROLE.wolf, 2), ROLE.wolffather, ROLE.wolfdaughter],
+    gods: [ROLE.seer, ROLE.witch, ROLE.saintmonk, ROLE.saint],
+    civs: [civ(4)], third: [] },
 
   { id: "12-bride", name: "鬼魅新娘", cat: "12-third", tag: "第三方", short: "2狼狼王｜預女守獵｜4民1新娘",
     desc: "鬼魅新娘係第三方，獨立勝負。",
@@ -416,33 +471,80 @@ function roleListHTML(title, list, cls) {
   if (!list.length) return "";
   return "<h3>" + title + "（" + sum(list) + "）</h3><div class=\"roles\">" +
     list.map(function (r) {
-      return "<div class=\"role " + cls + "\"><img src=\"" + roleImg(r) + "\" alt=\"" + displayName(r) + "\" loading=\"lazy\" onerror=\"this.style.opacity=.25\"><div class=\"rn\">" + displayName(r) + "</div><div class=\"rc\">×" + (r.count || 1) + "</div></div>";
+      return "<div class=\"role " + cls + "\"><img src=\"" + roleImg(r) + "\" alt=\"" + displayName(r) + "\" loading=\"lazy\" onerror=\"this.src=\'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7\'\"><div class=\"rn\">" + displayName(r) + "</div><div class=\"rc\">×" + (r.count || 1) + "</div></div>";
     }).join("") + "</div>";
 }
 
+/* 每行右邊兩張招牌角色圖（Leung 2026-12-12：70px＋左漸變遮罩，用現有 roles 圖庫；
+   12 人基本板跟設計 200 嘅配對，其餘揀招牌角色） */
+const ILLU = {
+  "6-rookie": [ROLE.seer, ROLE.wolf],
+  "8-standard": [ROLE.seer, ROLE.witch],
+  "8-wolfking-guard": [ROLE.wolfking, ROLE.guard],
+  "8-fool": [ROLE.fool],
+  "8-idiot-fun": [ROLE.idiot, ROLE.witch],
+  "10-standard": [ROLE.idiot, ROLE.seer],
+  "10-wolfking-guard": [ROLE.wolfking, ROLE.guard],
+  "10-knight-dreamer": [ROLE.knight, ROLE.dreamer],
+  "10-cupids": [ROLE.cupid, ROLE.seer],
+  "10-fool": [ROLE.fool],
+  "12-standard": [ROLE.seer, ROLE.wolf],
+  "12-fool": [ROLE.fool],
+  "12-wolfking-guard": [ROLE.wolfking, ROLE.guard],
+  "12-wolfking-dreamer": [ROLE.wolfking, ROLE.dreamer],
+  "12-gargoyle": [ROLE.gargoyle, ROLE.gravedigger],
+  "12-wolfbeauty": [ROLE.wolfbeauty, ROLE.knight],
+  "12-bloodmoon": [ROLE.bloodmoon, ROLE.demonhunter],
+  "12-nightmare": [ROLE.nightmare, ROLE.dreamer],
+  "12-mechwolf": [ROLE.mechwolf, ROLE.psychic],
+  "12-wolflady": [ROLE.wolflady, ROLE.prince],
+  "12-nightmare-knight": [ROLE.evilknight, ROLE.guard],
+  "12-white-wolf-king": [ROLE.whitewolfking, ROLE.knight],
+  "12-crow": [ROLE.crow, ROLE.wolf],
+  "12-black-market": [ROLE.blackmarket, ROLE.wolf],
+  "12-magician": [ROLE.magician, ROLE.wolfking],
+  "12-narnia": [ROLE.whitewitch, ROLE.lion],
+  "12-oz": [ROLE.badwitch, ROLE.dorothy],
+  "12-doublemech": [ROLE.bigmech, ROLE.smallmech],
+  "12-phantom": [ROLE.awakenedmech, ROLE.phantom],
+  "12-supertrader": [ROLE.supertrader, ROLE.wolfking],
+  "12-qin": [ROLE.qin, ROLE.xiang],
+  "12-bearking": [ROLE.wolfking, ROLE.bear],
+  "12-trickster": [ROLE.trickster, ROLE.magician],
+  "12-darknight": [ROLE.vampire, ROLE.priest],
+  "12-masquerade": [ROLE.mask, ROLE.dancer],
+  "12-wolffamily": [ROLE.wolffather, ROLE.wolfdaughter],
+  "12-bride": [ROLE.bride, ROLE.wolfking],
+  "12-shadow": [ROLE.shadow, ROLE.avenger],
+  "12-zombie": [ROLE.zombie, ROLE.wolfking],
+};
+
 let currentCat = "12";
+let boardQuery = "";
 let currentSub = "12-adv";
 const fromCreate = new URLSearchParams(location.search).get("from") === "create";
 const fromLobby = new URLSearchParams(location.search).get("from") === "lobby";
 
+function boardMatches(b, q) {
+  const norm = function (t) { return String(t || "").replace(/衞/g, "衛").replace(/痴/g, "癡").replace(/邱比特/g, "丘比特"); };
+  const roles = b.wolves.concat(b.gods, b.civs, b.third).map(function (r) { return displayName(r) + " " + r.file; }).join(" ");
+  const hay = norm([b.name, b.short, b.desc, b.tag, b.cat + "人", roles].join(" "));
+  return norm(q).split(/\s+/).every(function (w) { return hay.indexOf(w) !== -1; });
+}
 function render() {
   const note = document.getElementById("catnote");
-  if (currentCat === "8") { note.style.display = "block"; note.textContent = "8人娛樂：預設不設警長，屠邊勝利"; }
-  else if (currentCat === "10") { note.style.display = "block"; note.textContent = "10人娛樂：可選開警長，警長 1.5 票"; }
+  if (currentCat === "6") { note.style.display = "flex"; note.textContent = "6人新手：入門學流程"; }
+  else if (currentCat === "8") { note.style.display = "flex"; note.textContent = "8人娛樂：預設不設警長，屠邊勝利"; }
+  else if (currentCat === "10") { note.style.display = "flex"; note.textContent = "10人娛樂：可選開警長，警長 1.5 票"; }
   else { note.style.display = "none"; }
-  const q = (document.getElementById("search").value || "").trim();
   const listEl = document.getElementById("list");
-  let boards = BOARDS.filter(function (b) {
-    if (currentCat === "12") return b.cat === currentSub;
-    return b.cat === currentCat;
-  });
-  if (q) {
-    boards = boards.filter(function (b) {
-      const hay = b.name + " " + b.desc + " " +
-        b.wolves.concat(b.gods, b.civs, b.third).map(displayName).join(" ");
-      return hay.indexOf(q) !== -1;
-    });
-  }
+  let boards = boardQuery
+    ? BOARDS.filter(function (b) { return boardMatches(b, boardQuery); })
+    : BOARDS.filter(function (b) {
+        if (currentCat === "12") return b.cat === currentSub;
+        return b.cat === currentCat;
+      });
+  if (boardQuery) { note.style.display = "flex"; note.textContent = "搜尋「" + boardQuery + "」：" + boards.length + " 個板子（全部人數）"; }
   if (!boards.length) {
     listEl.innerHTML = "<div class=\"empty\">搵唔到符合嘅板子。<br>試下搜其他板名或者角色名。</div>";
     return;
@@ -457,7 +559,7 @@ function render() {
         "　" + (ok
           ? "<span class=\"badge-ok\">共 " + total + "/" + expected + " 人</span>"
           : "<span class=\"badge-warn\">共 " + total + "/" + expected + " 人，未夠數</span>");
-    const illuRoles = b.illu ? b.illu.slice() : [];
+    const illuRoles = (ILLU[b.id] || b.illu || []).slice();
     if (!illuRoles.length) {
       if (b.wolves.length) illuRoles.push(b.wolves[0]);
       if (b.gods.length) illuRoles.push(b.gods[0]);
@@ -465,7 +567,7 @@ function render() {
     }
     const illu = illuRoles.length
       ? illuRoles.map(function (r) {
-          return "<img src=\"" + roleImg(r) + "\" alt=\"" + displayName(r) + "\" loading=\"lazy\" onerror=\"this.style.opacity=.25\">";
+          return "<span class=\"crop\"><img src=\"" + roleImg(r) + "\" alt=\"\" loading=\"lazy\" onerror=\"this.style.opacity=0\"></span>";
         }).join("")
       : "<span class=\"q\">配置待確認</span>";
     return "<article class=\"card\" data-id=\"" + b.id + "\">" +
@@ -473,8 +575,8 @@ function render() {
         "<div class=\"rowtext\"><h2>" + (i + 1) + ". " + b.name + "</h2>" +
         "<div class=\"short\">" + (b.short || "") + "</div>" +
         "<div class=\"counts\">" + counts + "</div></div>" +
-        "<div class=\"rowillu\">" + illu + "</div>" +
-        "<button class=\"choose\" type=\"button\">選擇</button>" +
+        "<div class=\"rowillu" + (illuRoles.length === 1 ? " single" : "") + "\">" + illu + "</div>" +
+        "<button class=\"choose\" type=\"button\" aria-label=\"選擇 " + b.name + "\"><img src=\"assets/crops/boards200-choose.png\" alt=\"\"><span class=\"sr\">選擇</span></button>" +
       "</div>" +
       "<div class=\"detail\">" +
         roleListHTML("狼隊", b.wolves, "wolf") +
@@ -515,7 +617,9 @@ function render() {
       const b = BOARDS.find(function (x) { return x.id === btn.getAttribute("data-play"); });
       if (fromCreate) { location.href = "create-room.html?board=" + encodeURIComponent(b.id) + (b.sheriff ? "&sheriff=" + b.sheriff : ""); return; }
       if (fromLobby) { location.href = lobbyReturnUrl(b); return; }
-      location.href = lobbyFor(b) + "?board=" + encodeURIComponent(b.id) + (b.sheriff ? "&sheriff=" + b.sheriff : "");
+      var rec = window.HKLocalRoom ? HKLocalRoom.register(b.id, "host", "boards") : null;
+      location.href = rec ? HKLocalRoom.url(rec, b.sheriff ? "&sheriff=" + b.sheriff : "")
+        : lobbyFor(b) + "?board=" + encodeURIComponent(b.id) + (b.sheriff ? "&sheriff=" + b.sheriff : "");
     });
   });
 }
@@ -535,9 +639,28 @@ document.getElementById("subtabs12").addEventListener("click", function (e) {
   document.querySelectorAll("#subtabs12 button").forEach(function (x) { x.classList.toggle("on", x === btn); });
   render();
 });
-document.getElementById("search").addEventListener("input", render);
 
+(function () {
+  const btn = document.getElementById("boardSearchBtn"), row = document.getElementById("boardSearchRow"),
+        input = document.getElementById("boardSearch"), clear = document.getElementById("boardSearchClear");
+  function setOpen(open) {
+    row.classList.toggle("open", open);
+    btn.classList.toggle("on", open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) input.focus();
+  }
+  btn.addEventListener("click", function () {
+    const open = !row.classList.contains("open");
+    setOpen(open);
+    if (!open && boardQuery) { boardQuery = ""; input.value = ""; render(); }
+  });
+  input.addEventListener("input", function () { boardQuery = input.value.trim(); render(); });
+  input.addEventListener("keydown", function (e) { if (e.key === "Escape") { boardQuery = ""; input.value = ""; setOpen(false); render(); } });
+  clear.addEventListener("click", function () { boardQuery = ""; input.value = ""; setOpen(false); render(); });
+})();
 render();
 </script>
+<script src="assets/local-room.js"></script>
+<script src="assets/avatar-apply.js"></script>
 </body>
 </html>

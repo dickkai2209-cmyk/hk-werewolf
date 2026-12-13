@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 萌寵維港賽跑</title>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<link rel="stylesheet" href="assets/title-standard.css">
+<script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
+<script src="assets/pet-state.js"></script>
+<style>
+/* 萌寵維港賽跑 pet-race.html（2026-12-12，設計圖 165-pet-race.jpg 1206×2144）
+   設計全屏無殼；跟 minigames 慣例加共用頂欄＋底欄 62px，場景高度 flex 收縮，
+   元件比例唔拉歪。美術全部由設計 165 直接裁切（assets/crops/petrace165-*）：
+   標題牌匾、返回、名次牌匾（焗字抹走，HTML 動態字）、維港夜景、石路賽道、
+   三件道具（連標籤）、點擊衝刺金掣、衝刺能量框（金色填充抹走，HTML 填充）。賽手用現有透明寵物 PNG（pet-moonwolf/panda/blackcat/penguin）——
+   設計圖係奔跑姿勢，現有 sprite 姿勢唔同，已記錄。
+   玩法：連按衝刺加速＋充能量，能量持續消耗；道具每局各用一次；
+   AI 會掟香蕉，護盾可擋。無獎勵／貨幣接駁，完賽只顯示名次。 */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+a{color:#f5d76e;text-decoration:none}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}
+.ic img{width:22px;height:22px;display:block}
+/* 頁頭：返回牌匾＋標題牌匾（設計 165 裁圖） */
+.pr-head{position:relative;flex:none;height:64px}
+.pr-back{position:absolute;left:5px;top:17px;width:71px;height:31px;z-index:3}
+.pr-back img{display:block;width:71px;height:31px}
+.pr-back:active{transform:scale(.96)}
+.pr-title{position:absolute;left:50%;top:1px;transform:translateX(-50%);width:198px;height:63px;margin:0}
+.pr-title img{display:block;width:198px;height:63px}
+/* 場景：維港夜景（上）＋石路賽道（下），兩張設計裁圖疊接 */
+#scene{position:relative;flex:1;min-height:0;margin:0 6px;border:1.5px solid rgba(212,175,55,.75);border-radius:10px;overflow:hidden;background:#141033}
+#scene .bg-harbour{position:absolute;left:0;top:0;width:100%;height:64%;object-fit:cover;object-position:center 30%;display:block}
+#scene .bg-lanes{position:absolute;left:0;bottom:0;width:100%;height:46%;object-fit:cover;object-position:center 20%;display:block;-webkit-mask-image:linear-gradient(180deg,transparent,#000 26%);mask-image:linear-gradient(180deg,transparent,#000 26%)}
+.pr-rank{position:absolute;right:8px;top:8px;width:124px;height:29px;z-index:12}
+.pr-rank>img{position:absolute;inset:0;width:124px;height:29px;display:block}
+.pr-rank .rk-tx{position:absolute;left:28px;right:10px;top:50%;transform:translateY(-50%);text-align:center;font-size:12px;font-weight:700;color:#f5d76e;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.finish-line{position:absolute;right:11%;bottom:8px;width:0;height:186px;border-left:3px dashed rgba(245,215,110,.85);z-index:2;filter:drop-shadow(0 0 4px rgba(245,215,110,.6))}
+/* 賽手：四線，後排細、前排大（跟設計透視） */
+.racer{position:absolute;z-index:4;will-change:left;transition:none}
+.racer img{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 5px rgba(0,0,0,.55))}
+.racer .tag{position:absolute;left:50%;top:-14px;transform:translateX(-50%);padding:0 6px;border:1px solid rgba(212,175,55,.8);border-radius:999px;background:rgba(38,20,66,.88);font-size:9px;font-weight:700;color:#f3e9c8;white-space:nowrap}
+.racer.me .tag{background:linear-gradient(180deg,#8a6414,#5e430c);color:#fff3c4}
+.racer .st{position:absolute;left:50%;top:-34px;transform:translateX(-50%);font-size:10px;font-weight:700;color:#ffe9a8;text-shadow:0 1px 3px #000;white-space:nowrap;display:none}
+.racer.slowed .st{display:block}
+.racer.shielded img{filter:drop-shadow(0 0 9px rgba(110,200,255,.95)) drop-shadow(0 4px 5px rgba(0,0,0,.55))}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.racing .racer img{animation:bob .32s ease-in-out infinite}
+.racer.slowed img{animation-duration:.8s}
+/* 進度條（設計右下迷你進度） */
+#progress{position:absolute;right:8px;bottom:6px;width:148px;height:20px;z-index:12;background:rgba(10,5,24,.55);border:1px solid rgba(212,175,55,.55);border-radius:999px}
+#progress .track{position:absolute;left:8px;right:14px;top:50%;height:4px;transform:translateY(-50%);border-radius:2px;background:linear-gradient(90deg,#7b5cff,#f5d76e)}
+#progress .dot{position:absolute;top:50%;width:17px;height:17px;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;border:1px solid rgba(245,215,110,.9);background:#241243}
+#progress .dot img{width:100%;height:100%;object-fit:cover;display:block}
+/* 開始／完賽覆蓋牌匾 */
+.overlay{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(8,4,18,.45)}
+.overlay[hidden]{display:none}
+.ov-card{width:252px;padding:16px 18px 14px;text-align:center;background:linear-gradient(180deg,rgba(48,28,84,.96),rgba(20,10,40,.97));border:2px solid rgba(212,175,55,.9);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.ov-card h2{font-family:"Noto Serif TC",serif;font-size:21px;font-weight:900;letter-spacing:2px;color:#f5d76e;margin-bottom:6px}
+.ov-card p{font-size:12.5px;line-height:1.65;color:#e8dcc0}
+.ov-card .note{font-size:11px;color:#b99c5e;margin-top:6px}
+.ov-btns{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.ov-btn{flex:1;height:38px;border:0;border-radius:8px;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat;color:#241a05;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ov-btn.ghost{background:rgba(38,20,66,.9);color:#f5d76e;border:1.5px solid rgba(212,175,55,.8)}
+.ov-btn:active{transform:scale(.96)}
+/* 控制面板：能量＋道具（左）／點擊衝刺（右） */
+#panel{flex:none;display:flex;gap:6px;padding:7px 10px 9px;background:linear-gradient(180deg,rgba(42,24,69,.55),rgba(16,8,24,.9))}
+.panel-l{flex:1;min-width:0}
+.energy-label{text-align:center;font-size:13px;font-weight:700;color:#f3e9c8;letter-spacing:1px}
+.energy-label b{color:#f5d76e}
+.energy-bar{position:relative;width:100%;height:25px;margin-top:1px}
+.energy-bar>img{position:absolute;inset:0;width:100%;height:25px;display:block}
+.energy-fill{position:absolute;left:5.5%;top:29%;height:42%;width:0;border-radius:999px;background:linear-gradient(180deg,#fff3c4,#f5c542 55%,#c98a12);box-shadow:0 0 8px rgba(245,197,66,.8)}
+.items{display:flex;justify-content:space-around;margin-top:3px}
+.item{width:70px;border:0;background:transparent;cursor:pointer;padding:0;font-family:inherit}
+.item img{display:block;width:70px;height:83px}
+.item:active{transform:scale(.94)}
+.item.used{opacity:.38;filter:grayscale(.7);pointer-events:none}
+#sprintBtn{flex:none;width:112px;height:132px;border:0;background:transparent;cursor:pointer;padding:0;align-self:center}
+#sprintBtn img{display:block;width:112px;height:102px;margin:0 auto}
+#sprintBtn:active img{transform:scale(.93)}
+#sprintBtn .hint{display:block;margin-top:2px;font-size:11px;color:#b99c5e;text-align:center}
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+#toast{position:absolute;left:50%;bottom:198px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
+#toast.show{display:block}
+#toast{pointer-events:none}#toast a{pointer-events:auto;color:#f5d76e;text-decoration:underline}
+
+/* audit 2026-12-12 Group D: fresh no-pet state, energy frame undistorted,
+   no decorative shadows (shield status glow kept), smaller start card */
+body.no-pet #racers,body.no-pet #progress{display:none}
+.energy-bar{height:19px}
+.energy-bar>img{height:19px;object-fit:fill}
+.energy-fill{top:26%;height:48%;box-shadow:none}
+.racer img{filter:none}
+.racer.shielded img{filter:drop-shadow(0 0 9px rgba(110,200,255,.95))}
+.finish-line{filter:none}
+.ov-card{width:238px;box-shadow:none}
+.pr-rank .rk-tx{text-shadow:none}
+.racer .st{text-shadow:none}
+.energy-label,.ov-card p{font-family:"Noto Serif TC","Noto Sans TC",serif}
+
+
+.std-title,.std-title>span{filter:none !important;text-shadow:none !important}
+.energy-bar{height:18px}.energy-bar>img{height:18px}
+
+.racer .tag{left:70%;top:-15px;transform:none}
+
+/* audit2 2026-12-13 Group D */
+.std-title.len6>span{font-size:22px;transform:translateY(3px);letter-spacing:.02em}
+#scene{border-radius:12px}
+.pr-rank .rk-tx{left:25px;right:13px;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:11.5px}
+.racer .tag{left:78%;font-family:"Noto Serif TC","Noto Sans TC",serif}
+.racer .st{font-family:"Noto Serif TC","Noto Sans TC",serif}
+.overlay{justify-content:flex-end;padding:0 10px}
+body.no-pet .overlay{justify-content:center;padding:0}
+.ov-card{width:238px;padding:14px 16px 12px;border:12px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 12px;border-image-repeat:stretch;border-radius:0;background:linear-gradient(180deg,rgba(42,24,69,.94),rgba(18,9,36,.96))}
+.ov-btn{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:14px}
+.energy-fill{left:6.5%;max-width:84%}
+.item img{width:68px;height:80px;margin:0 auto}
+#sprintBtn .hint{font-family:"Noto Serif TC","Noto Sans TC",serif}
+.overlay{z-index:12}
+
+/* ux-audit-2026-12-13 Group D: >=44px touch targets via transparent hit-area
+   (visual crop size unchanged, no distortion), visible keyboard focus */
+.ic{position:relative}
+.ic::after{content:"";position:absolute;inset:-10px -9px}
+a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.hot:active,.slot:active{transform:none}}
+
+/* bob was .32s (frantic) with no reduced-motion guard */
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.racing .racer img{animation:bob .45s ease-in-out infinite}
+.racer.slowed img{animation-duration:.9s}
+@media (prefers-reduced-motion:reduce){.racing .racer img{animation:none !important}}
+.ov-btn{height:44px}
+.pr-back::after{content:"";position:absolute;inset:-7px 0}
+.racer .tag{font-size:10px;padding:1px 6px}
+.energy-fill{left:7.5%;max-width:83%}
+
+</style>
+<style>/* corner-text-audit-2026-12-13 Group C */
+/* 第1名 pill 字貼右框:左右留邊置中 */
+body .pr-rank .rk-tx{left:27px;right:14px;font-size:11px}
+</style>
+</head>
+<body>
+<div id="phone">
+  <div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+  <div class="topdiv"></div>
+  <div class="pr-head">
+    <a class="pr-back" href="minigames.html" aria-label="返回"><img src="assets/crops/qaD-race-back.png" alt="返回"></a>
+    <h1 class="std-title len6" style="position:absolute;left:50%;top:0;transform:translateX(-50%)"><span>萌寵維港賽跑</span></h1>
+  </div>
+  <main id="scene" aria-label="萌寵維港賽跑賽道">
+    <img class="bg-harbour" src="assets/crops/petrace165-scene-harbour.jpg" alt="" aria-hidden="true">
+    <img class="bg-lanes" src="assets/crops/petrace165-scene-lanes.jpg" alt="" aria-hidden="true">
+    <div class="finish-line" aria-hidden="true"></div>
+    <div class="pr-rank"><img src="assets/crops/petrace165-rank.png" alt=""><span class="rk-tx" id="rankTx">第1名 · 00:00</span></div>
+    <div id="racers"></div>
+    <div id="progress" aria-hidden="true"><div class="track"></div></div>
+    <div class="overlay" id="startOv">
+      <div class="ov-card">
+        <h2 id="startTitle">準備開跑</h2>
+        <p id="startTx">連按「點擊衝刺」加速，<br>衝刺能量會一路消耗；<br>道具每局各用一次，小心香蕉！</p>
+        <div class="ov-btns"><button class="ov-btn" id="startBtn" type="button">開始比賽</button></div>
+      </div>
+    </div>
+    <div class="overlay" id="finishOv" hidden>
+      <div class="ov-card">
+        <h2 id="finishTitle">完賽</h2>
+        <p id="finishTx"></p>
+        <p class="note" id="finishReward"></p>
+        <div class="ov-btns">
+          <button class="ov-btn" id="replayBtn" type="button">再玩一次</button>
+          <a class="ov-btn ghost" href="minigames.html">返回小遊戲</a>
+        </div>
+      </div>
+    </div>
+  </main>
+  <section id="panel" aria-label="賽跑控制">
+    <div class="panel-l">
+      <div class="energy-label">衝刺能量 <b id="energyTx">85%</b></div>
+      <div class="energy-bar"><img src="assets/crops/petrace165-energy.png" alt=""><div class="energy-fill" id="energyFill"></div></div>
+      <div class="items">
+        <button class="item" id="itemCookie" type="button" aria-label="加速餅乾"><img src="assets/crops/petrace165-item-cookie.png" alt="加速餅乾"></button>
+        <button class="item" id="itemBanana" type="button" aria-label="香蕉干擾"><img src="assets/crops/petrace165-item-banana.png" alt="香蕉干擾"></button>
+        <button class="item" id="itemShield" type="button" aria-label="護盾"><img src="assets/crops/petrace165-item-shield.png" alt="護盾"></button>
+      </div>
+    </div>
+    <button id="sprintBtn" type="button" aria-label="點擊衝刺"><img src="assets/crops/petrace165-sprint.png" alt="點擊衝刺"><span class="hint">連按加速</span></button>
+  </section>
+  <nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+  <div id="toast"></div>
+</div>
+<script>
+function toast(html, ms) {
+  var t = document.getElementById('toast');
+  t.innerHTML = html;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 2600);
+}
+/* 賽手：後排到前排（企鵝／女巫黑貓／熊貓／月影狼寶（我）），跟設計 165 四線 */
+var PETS = [
+  { name: '企鵝', img: 'assets/crops/pet-penguin.png', size: 40, bottom: 134, ai: 4.9, xoff: 6 },
+  { name: '女巫黑貓', img: 'assets/crops/pet-blackcat.png', size: 46, bottom: 96, ai: 5.7, xoff: 4 },
+  { name: '熊貓', img: 'assets/crops/pet-panda.png', size: 54, bottom: 56, ai: 6.4, xoff: 2 },
+  { name: '月影狼寶（我）', img: 'assets/crops/pet-moonwolf.png', size: 66, bottom: 12, ai: 0, xoff: 0 }
+];
+/* 玩家賽手 = 出戰寵（GM/tester 預設月影狼寶；換咗出戰寵跟住變） */
+(function () {
+  var SLUGS = { '月影狼寶':'moonwolf','血月狼皇':'bloodmoon-king','幻夜獨角':'unicorn','血月蝙仔':'bat','占星貓頭鷹':'owl','女巫黑貓':'blackcat','翡翠小鹿':'deer','黃金幼獅':'lion','幽靈小狐':'fox','機械狼崽':'mechwolf','蜜絨絨':'bee','聖光白鴿':'dove','熊貓':'panda','企鵝':'penguin','暗影烏鴉':'crow','月餅兔寶':'moonrabbit','熊啤啤':'bear','招財柴犬':'shiba' };
+  var eq = HKPet.equipped();
+  if (eq && SLUGS[eq]) { PETS[3].name = eq + '（我）'; PETS[3].img = 'assets/crops/pet-' + SLUGS[eq] + '.png'; }
+  window.__raceHasPet = !!(eq && SLUGS[eq]);
+})();
+var scene = document.getElementById('scene');
+var racersEl = document.getElementById('racers');
+var progressEl = document.getElementById('progress');
+var racers = PETS.map(function (p, i) {
+  var el = document.createElement('div');
+  el.className = 'racer' + (i === 3 ? ' me' : '');
+  el.style.width = p.size + 'px';
+  el.style.bottom = p.bottom + 'px';
+  el.style.zIndex = 10 - i; /* 後排喺上層，名牌唔遮後排賽手 */
+  el.innerHTML = '<span class="st"></span><span class="tag">' + p.name + '</span><img src="' + p.img + '" alt="' + p.name + '">';
+  racersEl.appendChild(el);
+  var dot = document.createElement('div');
+  dot.className = 'dot';
+  dot.innerHTML = '<img src="' + p.img + '" alt="">';
+  progressEl.appendChild(dot);
+  return { p: p, el: el, dot: dot, st: el.querySelector('.st'), pos: 0, vel: 0, slowUntil: 0, finished: 0, phase: Math.random() * 6.28 };
+});
+var me = racers[3];
+var state = 'ready'; /* ready | racing | finished */
+var energy = 85, startAt = 0, elapsed = 0, shieldUntil = 0, mySlowUntil = 0;
+var bananaEvents = [35, 70], bananaIdx = 0, finishOrder = [], rewarded = false;
+var rankTx = document.getElementById('rankTx');
+var energyTx = document.getElementById('energyTx');
+var energyFill = document.getElementById('energyFill');
+
+function fmtTime(s) {
+  var m = Math.floor(s / 60), ss = Math.floor(s % 60);
+  return (m < 10 ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
+}
+function myRank() {
+  var r = 1;
+  racers.forEach(function (x) { if (x !== me && x.pos > me.pos) r++; });
+  return r;
+}
+function render() {
+  racers.forEach(function (x) {
+    var pct = 2 + x.p.xoff + Math.min(100, x.pos) * 0.76; /* 起步錯開 → 終點線前 */
+    x.el.style.left = pct + '%';
+    x.dot.style.left = (8 + Math.min(100, x.pos) * 1.18) + 'px';
+  });
+  rankTx.textContent = '第' + myRank() + '名 · ' + fmtTime(elapsed);
+  var e = Math.round(Math.max(0, Math.min(100, energy)));
+  energyTx.textContent = e + '%';
+  energyFill.style.width = (e * 0.89) + '%';
+}
+function reset() {
+  state = 'ready'; energy = 85; elapsed = 0; shieldUntil = 0; mySlowUntil = 0;
+  bananaIdx = 0; finishOrder = []; rewarded = false;
+  racers.forEach(function (x) {
+    x.pos = 0; x.vel = 0; x.slowUntil = 0; x.finished = 0;
+    x.el.classList.remove('slowed', 'shielded');
+  });
+  ['itemCookie', 'itemBanana', 'itemShield'].forEach(function (id) {
+    document.getElementById(id).classList.remove('used');
+  });
+  scene.classList.remove('racing');
+  document.getElementById('finishOv').hidden = true;
+  document.getElementById('startOv').hidden = false;
+  render();
+}
+function startRace() {
+  if (state === 'racing') return;
+  reset();
+  state = 'racing';
+  startAt = performance.now();
+  document.getElementById('startOv').hidden = true;
+  scene.classList.add('racing');
+  toast('開跑！連按「點擊衝刺」加速');
+}
+/* 賽跑獎勵（Group A 2026-12-13）：完賽真入帳＋戰績存 hk-pet-race，每局只派一次 */
+var RACE_REWARDS = [
+  { coins: 300, crystals: 5, shard: 5 },
+  { coins: 200, crystals: 3, shard: 3 },
+  { coins: 120, crystals: 2, shard: 2 },
+  { coins: 60, crystals: 1, shard: 1 }
+];
+function raceRecord() { return HKPet.loadObj('hk-pet-race', {}); }
+function renderRecord() {
+  var r = raceRecord(), el = document.getElementById('startTx');
+  if (!window.__raceHasPet || !el) return;
+  var base = '連按「點擊衝刺」加速，<br>衝刺能量會一路消耗；<br>道具每局各用一次，小心香蕉！';
+  if (r.races) {
+    base += '<br>戰績：' + r.races + ' 場 · 冠軍 ' + (r.wins | 0) + ' 次' +
+      (r.bestTime ? ' · 最佳 ' + fmtTime(r.bestTime) : '');
+  } else {
+    base += '<br>完賽獎勵：幣／水晶／紫晶碎，名次越高越多。';
+  }
+  el.innerHTML = base;
+}
+function finishRace() {
+  if (state === 'finished') return;
+  state = 'finished';
+  scene.classList.remove('racing');
+  var rank = finishOrder.indexOf(me) + 1;
+  if (rank === 0) rank = 4;
+  var petName = PETS[3].name.replace('（我）','');
+  document.getElementById('finishTitle').textContent = rank === 1 ? '冠軍！' : '第' + rank + '名完賽';
+  document.getElementById('finishTx').textContent =
+    petName + '以 ' + fmtTime(elapsed) + ' 完成維港賽道，名次第' + rank + '名。';
+  if (!rewarded) {
+    rewarded = true;
+    var rw = RACE_REWARDS[rank - 1];
+    HKPet.addCoins(rw.coins);
+    HKPet.addCrystals(rw.crystals);
+    HKPet.matAdd('shard', rw.shard);
+    var intim = HKPet.addIntimacy(petName, 5);
+    var r = raceRecord();
+    r.races = (r.races | 0) + 1;
+    if (rank === 1) r.wins = (r.wins | 0) + 1;
+    if (!r.bestRank || rank < r.bestRank) r.bestRank = rank;
+    if (me.finished && (!r.bestTime || elapsed < r.bestTime)) r.bestTime = Math.round(elapsed * 10) / 10;
+    r.last = { rank: rank, time: Math.round(elapsed * 10) / 10, pet: petName, at: Date.now() };
+    HKPet.saveObj('hk-pet-race', r);
+    document.getElementById('finishReward').textContent =
+      '獎勵已入帳：幣+' + rw.coins + '、水晶+' + rw.crystals + '、紫晶碎×' + rw.shard +
+      '，' + petName + ' 親密度+5（' + intim + '/' + HKPet.MAX_INTIMACY + '）';
+    renderRecord();
+  }
+  document.getElementById('finishOv').hidden = false;
+  render();
+}
+var lastT = performance.now();
+function tick(now) {
+  var dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  if (state === 'racing') {
+    elapsed = (now - startAt) / 1000;
+    energy = Math.max(0, energy - 8 * dt);
+    /* 玩家：基礎步速＋連按衝量，衝量衰減；滑倒期間大減速 */
+    me.vel = Math.max(0, me.vel - 3.0 * dt);
+    var mySpeed = 1.6 + me.vel;
+    if (now < mySlowUntil) mySpeed *= 0.25;
+    me.pos += mySpeed * dt;
+    /* AI：各自步速＋波動＋輕微追趕，香蕉干擾期間減速 */
+    racers.forEach(function (x) {
+      if (x === me || x.finished) return;
+      var sp = x.p.ai + Math.sin(elapsed * 1.7 + x.phase) * 0.55;
+      sp += Math.max(-0.5, Math.min(0.7, (me.pos - x.pos) * 0.02));
+      if (now < x.slowUntil) sp *= 0.35;
+      x.pos += sp * dt;
+      x.el.classList.toggle('slowed', now < x.slowUntil);
+      if (now < x.slowUntil) x.st.textContent = '滑倒！';
+    });
+    me.el.classList.toggle('slowed', now < mySlowUntil);
+    if (now < mySlowUntil) me.st.textContent = '滑倒！';
+    me.el.classList.toggle('shielded', now < shieldUntil);
+    /* 對手掟香蕉事件 */
+    if (bananaIdx < bananaEvents.length && me.pos >= bananaEvents[bananaIdx]) {
+      bananaIdx++;
+      if (now < shieldUntil) {
+        toast('護盾擋住咗香蕉干擾！');
+      } else {
+        mySlowUntil = now + 1600;
+        me.vel = 0;
+        toast('俾香蕉滑倒咗！快啲連按追返');
+      }
+    }
+    racers.forEach(function (x) {
+      if (!x.finished && x.pos >= 100) { x.pos = 100; x.finished = 1; finishOrder.push(x); }
+    });
+    if (me.finished || finishOrder.length >= 3) finishRace();
+    render();
+  }
+  requestAnimationFrame(tick);
+}
+/* 新號未有出戰寵：唔顯示示範賽手，開始掣改去扭蛋（零狀態） */
+if (!window.__raceHasPet) {
+  document.body.classList.add('no-pet');
+  document.getElementById('startTitle').textContent = '帶萌寵嚟賽跑';
+  document.getElementById('startTx').innerHTML = '暫未有出戰萌寵。<br>抽到第一隻萌寵，<br>就可以帶佢嚟維港賽跑！';
+  var sb = document.getElementById('startBtn');
+  sb.textContent = '去扭蛋抽寵';
+  sb.addEventListener('click', function () { location.href = 'gacha.html'; });
+} else {
+  document.getElementById('startBtn').addEventListener('click', startRace);
+}
+document.getElementById('replayBtn').addEventListener('click', startRace);
+document.getElementById('sprintBtn').addEventListener('click', function () {
+  if (state === 'ready') { if (!window.__raceHasPet) { toast('暫未有出戰萌寵，先去扭蛋抽第一隻。'); return; } startRace(); return; }
+  if (state !== 'racing') return;
+  var gain = energy > 0 ? 1.9 : 0.95;
+  me.vel = Math.min(9, me.vel + gain);
+  energy = Math.min(100, energy + 5);
+  render();
+});
+function useItem(id, fn) {
+  document.getElementById(id).addEventListener('click', function () {
+    if (state !== 'racing') { toast('開跑之後先用到道具'); return; }
+    if (this.classList.contains('used')) return;
+    this.classList.add('used');
+    fn();
+    render();
+  });
+}
+useItem('itemCookie', function () {
+  me.vel = Math.min(10, me.vel + 4.5);
+  energy = Math.min(100, energy + 35);
+  toast('加速餅乾！衝刺能量回復');
+});
+useItem('itemBanana', function () {
+  var until = performance.now() + 2600;
+  racers.forEach(function (x) { if (x !== me && !x.finished) x.slowUntil = until; });
+  toast('香蕉干擾！對手全部滑倒');
+});
+useItem('itemShield', function () {
+  shieldUntil = performance.now() + 7000;
+  me.el.classList.add('shielded');
+  toast('護盾開啟，唔怕香蕉干擾');
+});
+reset();
+renderRecord();
+requestAnimationFrame(tick);
+</script>
+<script src="assets/avatar-apply.js"></script>
+</body>
+</html>
