@@ -12,7 +12,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif;font-weight:700;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:radial-gradient(ellipse 100px 62px at 95px 215px,rgba(8,4,16,.96) 0%,rgba(8,4,16,.6) 55%,rgba(8,4,16,0) 78%),linear-gradient(rgba(8,4,16,.40),rgba(8,4,16,.25) 45%,rgba(8,4,16,.38)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100vh * 607 / 1080));width:min(100vw,calc(100dvh * 607 / 1080));height:min(100vh,calc(100vw * 1080 / 607));height:min(100dvh,calc(100vw * 1080 / 607));overflow:hidden;background:radial-gradient(ellipse 100px 62px at 95px 215px,rgba(8,4,16,.96) 0%,rgba(8,4,16,.6) 55%,rgba(8,4,16,0) 78%),linear-gradient(rgba(8,4,16,.40),rgba(8,4,16,.25) 45%,rgba(8,4,16,.38)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
 .avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none;display:block}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
@@ -175,6 +175,46 @@ main{scrollbar-width:thin;scrollbar-color:#8a6d1f #1c1038}
 main::-webkit-scrollbar{width:4px}
 main::-webkit-scrollbar-track{background:#1c1038;border-radius:2px}
 main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#c9a227,#6b5316);border-radius:2px}
+</style>
+<style>/* recheck-2026-12-13-1725 shop decor/scrollbar */
+
+/* 裝飾線壓字：item 框頂卷草線原本穿過商品名，名下移避線 */
+.item{padding:13px 6px 8px !important}
+.item .nm{padding:2px 2px 5px !important;margin:0 8px !important}
+.item.row{padding:12px !important}
+.item.row .meta .nm{padding:0 0 5px !important;margin:0 !important}
+/* 捲軸深紫暗金（加闊少少睇得見，唔用預設白灰） */
+main{scrollbar-width:thin !important;scrollbar-color:#8a6d1f #160a2e !important;padding-bottom:44px !important;scroll-padding-bottom:44px !important}
+main::-webkit-scrollbar{width:6px !important}
+main::-webkit-scrollbar-track{background:#160a2e !important;border-radius:3px !important}
+main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a8842a,#5e470f) !important;border-radius:3px !important;border:1px solid #2a1a4d !important}
+
+</style>
+<style>/* recheck2 shop nm mask */
+
+.item .nm{position:relative !important;z-index:1 !important;background:#21143c !important;border-radius:3px !important}
+.item.row .meta .nm{background:transparent !important}
+
+</style>
+<link rel="stylesheet" href="assets/mobile-375-430.css">
+<style>/* mobile-375-430 shop: 分頁橫滑/2欄/標題裁切/底部留白金捲軸 */
+@media (max-width:430px){
+.titlebar{padding:12px 8px 0 !important}
+.plaquebtn img{width:50px !important}
+#phone .titlebar h1.std-title.shop-title{width:min(246px,calc(100vw - 116px)) !important;background-size:100% auto !important}
+.tabs{overflow-x:auto !important;overflow-y:hidden !important;flex-wrap:nowrap !important;gap:6px !important;padding:10px 12px 4px !important;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding:0 12px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 76px !important;height:44px !important;scroll-snap-align:start}
+.grid2,.grid3{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+.item{min-width:0}
+.item .nm{overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;max-width:100%}
+.grid3 .item.person .art{height:auto !important;aspect-ratio:3/2}
+.grid3 .buy{width:80px}
+main{padding:10px 16px calc(56px + env(safe-area-inset-bottom)) !important;scroll-padding-bottom:calc(56px + env(safe-area-inset-bottom)) !important;scrollbar-width:thin !important;scrollbar-color:#c9a227 #160a2e !important}
+main::-webkit-scrollbar{display:block !important;width:6px !important}
+main::-webkit-scrollbar-track{background:#160a2e !important;border-radius:3px !important}
+main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e8c95e,#8a6d1f) !important;border-radius:3px !important;border:1px solid #2a1a4d !important}
+}
 </style>
 </head>
 <body>

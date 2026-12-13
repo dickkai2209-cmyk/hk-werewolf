@@ -12,7 +12,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:radial-gradient(ellipse at 72% 6%,rgba(70,48,130,.30),rgba(70,48,130,0) 46%),linear-gradient(180deg,#100b26 0%,#0d0820 26%,#0b0618 55%,#090514 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100vh * 607 / 1080));width:min(100vw,calc(100dvh * 607 / 1080));height:min(100vh,calc(100vw * 1080 / 607));height:min(100dvh,calc(100vw * 1080 / 607));overflow:hidden;background:radial-gradient(ellipse at 72% 6%,rgba(70,48,130,.30),rgba(70,48,130,0) 46%),linear-gradient(180deg,#100b26 0%,#0d0820 26%,#0b0618 55%,#090514 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 /* 頂欄：兩行標準（layout-guard grid：膠囊行1、128×19 名字絲帶行2）＋信譽分＋我的任務（無徽章，新號進度零） */
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
 .avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none;display:block}
@@ -200,6 +200,7 @@ body .hero-char.bust{width:148px;height:148px;bottom:4px}
 body .topbar .repplaque{left:298px !important;padding:3px 7px}
 body .tabs button,body .tabs a{padding:0 11px;letter-spacing:0;text-indent:0}
 </style>
+<link rel="stylesheet" href="assets/mobile-375-430.css">
 </head>
 <body>
 <div id="phone">

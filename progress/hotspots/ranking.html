@@ -11,7 +11,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,20,.40),rgba(8,4,20,.20) 42%,rgba(8,4,20,.36)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#1d1440 0%,#0d0820 55%,#08040f 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100vh*607/1080));width:min(100vw,calc(100dvh*607/1080));height:min(100vh,calc(100vw*1080/607));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,20,.40),rgba(8,4,20,.20) 42%,rgba(8,4,20,.36)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#1d1440 0%,#0d0820 55%,#08040f 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .pill .pic{height:16px;width:auto;display:block}
 .ic{text-decoration:none;display:flex;align-items:center}
@@ -121,6 +121,41 @@ body .mebar .ms{right:34px}
 </style>
 <style>/* fix4-2026-12-13 */
 main{padding-bottom:20px;scroll-padding-bottom:20px}
+</style>
+<style>/* recheck-2026-12-13-1725 ranking padding */
+
+/* ranking padding：尾行唔切字、行內左右留位、捲動吸附唔停喺半行 */
+main{padding:10px 12px 22px !important;scroll-padding-bottom:22px !important;scroll-snap-type:y proximity !important;scrollbar-width:thin !important;scrollbar-color:#8a6d1f #160a2e !important}
+main::-webkit-scrollbar{display:block !important;width:5px !important}
+main::-webkit-scrollbar-track{background:#160a2e !important;border-radius:3px !important}
+main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a8842a,#5e470f) !important;border-radius:3px !important}
+.ladder{gap:8px !important;padding-bottom:4px !important}
+.podium{padding:2px 4px 0 !important}
+.hrow{padding:0 26px !important;scroll-snap-align:start !important}
+.hrow+.hrow{margin-top:8px !important}
+.note{margin:4px 0 10px !important;padding:5px 18px !important}
+.mebar{margin:6px 12px 10px !important}
+.mebar .mn{left:36px !important}.mebar .ms{right:36px !important}
+
+</style>
+<link rel="stylesheet" href="assets/mobile-375-430.css">
+<style>/* mobile-375-430 ranking: 頂欄/標題欄收窄唔裁、tabs 44px */
+@media (max-width:430px){
+.titlebar{height:58px !important;margin-top:2px !important}
+#phone .titlebar a.backbtn{left:8px !important;width:56px !important;height:44px !important}
+.tabs{padding:8px 10px 0 !important;gap:5px !important}
+.tabs button{height:44px !important;font-size:13px !important;padding:0 6px !important}
+main{padding:8px 10px calc(28px + env(safe-area-inset-bottom)) !important;scroll-padding-bottom:calc(28px + env(safe-area-inset-bottom)) !important;scrollbar-width:thin !important;scrollbar-color:#c9a227 #160a2e !important}
+main::-webkit-scrollbar{display:block !important;width:5px !important}
+main::-webkit-scrollbar-track{background:#160a2e !important;border-radius:3px !important}
+main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e8c95e,#8a6d1f) !important;border-radius:3px !important}
+.podium .pod1{width:min(112px,30vw) !important;height:auto !important}
+.podium .pod2,.podium .pod3{width:min(100px,27vw) !important;height:auto !important}
+.hrow{padding:0 16px !important}
+.hrow .rname{overflow:hidden;text-overflow:ellipsis}
+.mebar{margin:4px 10px 8px !important}
+main{scroll-snap-type:none !important}.hrow{scroll-snap-align:none !important}
+}
 </style>
 </head>
 <body>

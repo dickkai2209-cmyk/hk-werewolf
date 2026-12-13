@@ -11,7 +11,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100vh * 607 / 1080));width:min(100vw,calc(100dvh * 607 / 1080));height:min(100vh,calc(100vw * 1080 / 607));height:min(100dvh,calc(100vw * 1080 / 607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .pill .pic{height:16px;width:auto;display:block}
 .ic img{width:22px;height:22px;display:block}
@@ -142,6 +142,18 @@ main::-webkit-scrollbar{width:4px}
 main::-webkit-scrollbar-track{background:#1c1038;border-radius:2px}
 main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#c9a227,#6b5316);border-radius:2px}
 </style>
+<style>/* recheck-2026-12-13-1725 profile scrollbar/padding */
+
+/* 捲軸深紫暗金 + 尾卡唔俾底欄裝飾線切字 */
+main{scrollbar-width:thin !important;scrollbar-color:#8a6d1f #160a2e !important;padding-bottom:40px !important;scroll-padding-bottom:40px !important}
+main::-webkit-scrollbar{width:6px !important}
+main::-webkit-scrollbar-track{background:#160a2e !important;border-radius:3px !important}
+main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a8842a,#5e470f) !important;border-radius:3px !important;border:1px solid #2a1a4d !important}
+.card{margin-bottom:14px !important}
+.card .sec{margin:4px 0 10px !important}
+
+</style>
+<link rel="stylesheet" href="assets/mobile-375-430.css">
 </head>
 <body>
 <div id="phone">
