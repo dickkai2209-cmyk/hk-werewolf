@@ -213,6 +213,7 @@ body .tabs button,body .tabs a{padding:0 11px;letter-spacing:0;text-indent:0}
 <div class="equipwrap" id="equipWrap"><div class="equip-ribbon" id="equipRibbon">目前出戰：預設造型</div></div>
 <div id="frameBox2" style="display:none"><div class="grid3" id="frameGrid"></div><p class="note">頭像框要去商城購買，買咗之後喺呢度裝備。</p></div><div id="equipBox" style="display:none"><div class="grid3" id="equipGrid"></div><p class="note" id="equipNote"></p></div>
 <div class="grid3" id="charGrid">
+<div class="item" data-char="預設造型"><img loading="lazy" decoding="async" class="cardart" src="assets/crops/ajie-fullbody-1024.webp" alt="預設造型"><div class="cap"><div class="nm">預設造型</div><div class="st">已擁有</div></div></div>
 <div class="item" data-char="血月伯爵"><img loading="lazy" decoding="async" class="cardart" src="assets/crops/char10-01-512.webp" alt="血月伯爵"><div class="cap"><div class="nm">血月伯爵</div><div class="st">前往商城</div></div></div>
 <div class="item" data-char="星辰占卜師"><img loading="lazy" decoding="async" class="cardart" src="assets/crops/char10-02-512.webp" alt="星辰占卜師"><div class="cap"><div class="nm">星辰占卜師</div><div class="st">前往商城</div></div></div>
 <div class="item" data-char="霓虹夜行者"><img loading="lazy" decoding="async" class="cardart" src="assets/crops/char10-03-512.webp" alt="霓虹夜行者"><div class="cap"><div class="nm">霓虹夜行者</div><div class="st">前往商城</div></div></div>
@@ -552,6 +553,11 @@ body .tabs a,body .tabs button{font-size:10.5px!important;padding:0!important}
 body .equipwrap{margin-top:-4.1%!important}
 body .equip-ribbon{width:68%!important;min-width:0!important;height:auto!important;aspect-ratio:660/55!important;line-height:2.2!important;font-size:clamp(11px,3.6vw,15px)!important}
 body .grid3{padding-top:14px!important}
+/* Leung 2026-12-13 23:46 下邊角色格顯示有問題:char-hd 圖係裁緊全身(約0.7闊高比),
+   舊 cover 喺近正方形格度放大裁走頭同腳。改高身格+contain+留名牌位,全身入框唔裁唔拉伸 */
+#charGrid .item{aspect-ratio:352/470!important}
+#charGrid .item>img.cardart{object-fit:contain!important;object-position:center bottom!important;padding:6px 6px 46px!important;box-sizing:border-box!important}
+#charGrid{padding-bottom:14px!important}
 </style>
 </body>
 </html>
