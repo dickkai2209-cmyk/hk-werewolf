@@ -540,5 +540,18 @@ window.paint = paint;
 #phone input::placeholder,#phone textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:600}
 #phone .tabs a,#phone .tabs button{font-weight:700!important}#phone .tabs .on{font-weight:900!important}#phone .st{font-weight:600!important}
 </style>
+<style id="profile-change-big-scene-20261213">
+/* Leung 2026-12-13 23:32:更換人物要大畫面全幅,唔好162px細畫面。
+   場景佔約半屏全闊,人物+寵物企維港露台大圖展示,出戰絲帶壓場景底。 */
+body .scene{height:clamp(320px,45dvh,400px)!important;margin-top:6px!important;background-position:center 62%!important}
+body .hero-char{left:44%!important;bottom:8px!important;width:min(74vw,320px)!important;height:min(42dvh,380px)!important;object-fit:contain!important}
+body .hero-char.bust{width:min(68vw,300px)!important;height:min(40dvh,360px)!important;bottom:8px!important}
+body .hero-pet{left:72%!important;bottom:14px!important;height:126px!important;width:126px!important;object-fit:contain!important;margin-left:-63px!important}
+body .tabs a,body .tabs button{font-size:10.5px!important;padding:0!important}
+body .equipwrap{margin-top:-30px!important}
+body .equip-ribbon{min-width:min(88vw,340px)!important;height:40px!important;line-height:38px!important;font-size:15px!important}
+body .grid3{padding-top:14px!important}
+@media (max-height:760px){body .scene{height:clamp(300px,44dvh,360px)!important}body .hero-char{height:min(41dvh,340px)!important}body .hero-pet{height:112px!important;width:112px!important;margin-left:-56px!important}}
+</style>
 </body>
 </html>
