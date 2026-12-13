@@ -9,86 +9,141 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.55),rgba(8,4,16,.35) 40%,rgba(8,4,16,.6)),url(assets/02_HK_維多利亞港_日_2160x3840.png) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#1a1440 0%,#0a0618 60%,#05030c 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
-#phone.night{background:linear-gradient(rgba(5,2,16,.6),rgba(5,2,16,.45) 40%,rgba(5,2,16,.7)),radial-gradient(ellipse at 50% 0%,#141b3d 0%,#070818 55%,#03030a 100%)}
-#phone.night::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 22% 12%,rgba(255,250,220,.9) 0 26px,rgba(255,250,220,.25) 34px,transparent 60px),radial-gradient(circle at 78% 8%,#fff 0 1px,transparent 3px),radial-gradient(circle at 60% 16%,#fff 0 1px,transparent 3px),radial-gradient(circle at 88% 22%,#fff 0 1px,transparent 3px),radial-gradient(circle at 40% 6%,#fff 0 1px,transparent 3px);pointer-events:none;z-index:0}
-/* 對局頂欄（圖 01/08：唔用網站頂欄） */
-.gamebar{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(212,175,55,.45);background:rgba(0,0,0,.5)}
-.gamebar .room{font-size:13px;line-height:1.5;color:#e8dcc0}
-.gamebar .phase{text-align:center}
-.gamebar .phase b{font-size:14px;color:#f5d76e;display:block;white-space:nowrap}
-.gamebar .phase span{font-size:22px;font-weight:700;letter-spacing:1px}
+/* 設計 213 exact：1206×2144 全幅背景（頂欄太陽徽章／月亮／面板框／海濱前景／白貓頭鷹／身份眼卡／牌匾全部原圖），live 文字同座位疊上 */
+#phone{position:relative;container-type:inline-size;width:min(100vw,calc(100dvh*1206/2144));height:min(100dvh,calc(100vw*2144/1206));overflow:hidden;background:url(assets/crops/night213-bg.jpg) center/100% 100% no-repeat #0a1226}
+.gamebar,.stage,.bottom{position:absolute;inset:0;pointer-events:none}
+.gamebar{z-index:6}.stage{z-index:3}.bottom{z-index:6}
+.gamebar .room{position:absolute;left:7.9%;top:4.15%;font-size:2.85cqw;line-height:1.38;color:#f0e2c0;text-shadow:0 1px 3px #000;white-space:nowrap}
+.gamebar .phase{position:absolute;left:50%;top:4.55%;transform:translateX(-50%);width:28%;text-align:center}
+.gamebar .phase b{font-size:3cqw;line-height:1.25;color:#f5e3b0;display:block;white-space:nowrap;font-weight:600;text-shadow:0 1px 3px #000}
+.gamebar .phase span{font-size:3.9cqw;line-height:1.15;font-weight:700;letter-spacing:.3cqw;color:#fdf6d8;text-shadow:0 1px 3px #000}
 .gamebar .phase span.low{color:#ff7a7a}
-.gamebar .icons{display:flex;align-items:center;gap:8px}
-.gamebar .icons a img{width:22px;height:22px;display:block}
-.gamebar .sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px}.gamebar .sig i{width:3px;background:#58d68d;display:block}.gamebar .sig i:nth-child(1){height:5px}.gamebar .sig i:nth-child(2){height:8px}.gamebar .sig i:nth-child(3){height:11px}.gamebar .sig i:nth-child(4){height:14px}
-.gamebar .exit{font-size:13px;color:#f5d76e;padding:4px 8px;border:1px solid rgba(212,175,55,.6);border-radius:999px;text-decoration:none}
-.stage{flex:1;position:relative;overflow:hidden;z-index:1}
-.seat{position:absolute;width:60px;margin-left:-30px;text-align:center;cursor:pointer;z-index:3}
-.seat .av{width:56px;height:56px;margin:0 auto;border-radius:50%;border:2px solid #8a7d5a;overflow:hidden;background:#1a1026;position:relative}
-.seat .av img{width:100%;height:100%;object-fit:cover;display:block}
-.seat .no{position:absolute;top:-4px;left:-2px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a3a6e,#241a3a);border:1.5px solid #d4af37;color:#ffe9a8;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:2}
-.seat .rib{display:inline-block;margin-top:3px;font-size:10px;font-weight:700;color:#ffe9a8;background:rgba(0,0,0,.65);border:1px solid rgba(212,175,55,.5);border-radius:4px;padding:1px 5px;white-space:nowrap}
+.gamebar .icons a{position:absolute;top:4.7%;width:6.2%;aspect-ratio:1/1;pointer-events:auto;display:block}
+.gamebar .icons a.gear{right:11.6%}
+.gamebar .icons a.exit{right:3.9%}
+.gamebar .icons img{display:none}
+.seat{position:absolute;width:22.6%;aspect-ratio:1/1;transform:translate(-50%,-50%);text-align:center;cursor:pointer;z-index:3;pointer-events:auto}
+.seat .av{width:71.6%;aspect-ratio:1/1;margin:14.2% auto 0;border-radius:50%;border:.55cqw solid #9aa3ad;overflow:hidden;background:#1a1026;position:relative;box-shadow:0 2px 8px rgba(0,0,0,.55)}
+.seat.goldring .av{border-color:#c9a24d}
+.seat .av img{width:100%;height:100%;object-fit:contain;object-position:center top;transform:scale(1.42) translateY(9%);display:block}
+.seat .badge{position:absolute;top:6.4%;left:6.4%;width:22%;aspect-ratio:1/1;z-index:4;pointer-events:none}
+.seat .badge{border-radius:50%;background:radial-gradient(circle at 50% 38%,#3a2c20,#17100c 72%);border:.42cqw solid #9aa3ad;box-shadow:0 1px 4px rgba(0,0,0,.7)}
+.seat .badge.red{border-color:#e5484d;background:radial-gradient(circle at 50% 38%,#5a1d1d,#200c0c 72%)}
+.seat .badge.gold{border-color:#c9a24d}
+.seat .badge img{display:none}
+.seat .badge b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2.95cqw;color:#ffe9a8;font-family:Georgia,serif;text-shadow:0 1px 2px #000}
+.seat .ringimg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;pointer-events:none}
+.seat .ringimg.wolf{width:100%;filter:drop-shadow(0 0 6px rgba(255,60,60,.55))}
+.seat .ringimg.reticle{width:104%;filter:drop-shadow(0 0 6px rgba(255,60,60,.6))}
+.seat .ringimg.seer{width:98%}
+.seat .rib,.seat .tlabel{position:absolute;left:50%;transform:translateX(-50%);top:89%;display:inline-block;font-size:2.7cqw;font-weight:700;color:#ffe9a8;background:rgba(0,0,0,.65);border:1px solid rgba(212,175,55,.5);border-radius:4px;padding:0 1.4cqw;white-space:nowrap;z-index:5}
 .seat .rib.sheriff{color:#241a05;background:linear-gradient(180deg,#f5d76e,#c9a227)}
-.seat.me .av{border-color:#f5d76e;box-shadow:0 0 12px rgba(245,215,110,.7)}
+.seat .tlabel{background:none;border:0;font-size:2.95cqw;padding:0}
+.seat .tlabel.red{color:#ff9d9d;text-shadow:0 0 8px rgba(255,40,40,.95),0 1px 3px #000}
+.seat.me .av{border-color:#e8c96a;box-shadow:0 0 12px rgba(245,215,110,.65)}
 .seat.dead{opacity:.55;filter:grayscale(1)}
-.seat.dead .av::after{content:"💀";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px}
-.seat.sel .av{border-color:#ff5a5a;box-shadow:0 0 0 3px rgba(255,90,90,.55),0 0 16px rgba(255,90,90,.8)}
-.seat.checked .av{box-shadow:0 0 0 3px rgba(150,90,255,.8),0 0 18px rgba(150,90,255,.9)}
-.seat .nm{font-size:11px;color:#e8dcc0;margin-top:2px;white-space:nowrap;text-shadow:0 1px 3px #000}
-.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:78%;max-width:340px;z-index:4;border:18px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 18px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(30,16,52,.96),rgba(12,6,22,.97));padding:14px 12px;text-align:center}
-.panel h2{font-size:17px;color:#f5d76e;letter-spacing:2px;margin-bottom:8px}
-.panel p{font-size:13px;color:#e8dcc0;line-height:1.9;text-align:left}
-.panel .hist{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(212,175,55,.4);font-size:12px;color:#b9a86a;line-height:1.8;text-align:left}
-.panel .more{font-size:12px;color:#b9a86a;margin-top:8px}
+.seat.dead .av::after{content:"💀";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:7cqw}
+.seat.sel .av,.seat.wolfmate .av,.seat.checked .av{border-color:transparent;box-shadow:none}
+.seat.selgold .av{border-color:#ff5a5a;box-shadow:0 0 0 3px rgba(255,90,90,.55),0 0 16px rgba(255,90,90,.8)}
+.seat .nm{display:none}
+.seat.hastlabel{z-index:7}
+.panel{position:absolute;left:31.7%;top:35.05%;width:36.9%;height:29.95%;z-index:4;padding:0;text-align:center;display:flex;flex-direction:column;pointer-events:auto}
+.panel.overlay{background:url(assets/crops/night174-panel-seer.png) center/114% 110% no-repeat}
+.panel.overlay.wolf{background-image:url(assets/crops/night174-panel-wolf.png)}
+.panel h2{height:14.6%;flex:none;font-size:3.3cqw;color:#ffb9a3;letter-spacing:.1cqw;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;display:flex;align-items:center;justify-content:center;gap:1cqw;padding:0 2.2cqw;white-space:nowrap;text-shadow:0 1px 3px #000}
+.panel:not(.wolf) h2{color:#f5d76e}
+.panel h2 img{width:4cqw;height:4cqw;object-fit:contain;display:none;flex:none}
+.panel h2 img.on{display:block}
+#panelBody{flex:1;overflow-y:auto;overflow-x:hidden;padding:3.2% 7.5% 1%;scrollbar-width:none}
+#panelBody::-webkit-scrollbar{display:none}
+.panel p{font-size:2.7cqw;letter-spacing:-.04cqw;color:#f0e6cc;line-height:1.55;text-align:left;margin-bottom:2.6cqw}
+.panel .hist{margin-top:1cqw;font-size:2.8cqw;color:#e8dcc0;line-height:1.55;text-align:left}
+.panel .hist .divi{display:block;width:70%;margin:1cqw auto 2cqw}
+.panel .hist .hlabel{color:#cbb26a}
+.panel .more{height:7.4%;flex:none;display:flex;align-items:center;justify-content:center;font-size:2.65cqw;color:#d8c690;white-space:nowrap}
 .panel .gold{color:#f5d76e;font-weight:700}
+.panel .who-mate{color:#d6dbef}
+.panel .who-me{color:#ff9d8a}
 .panel .bad{color:#ff9a9a;font-weight:700}
 .panel .good{color:#8ecbff;font-weight:700}
-.btnrow{display:flex;gap:8px;margin-top:12px}
-.goldbtn{flex:1;padding:12px 6px;border:0;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;font-weight:700;font-size:14px;cursor:pointer}
+.actionbtns{position:absolute;right:2.7%;top:79.65%;width:23.6%;z-index:6;pointer-events:auto}
+.goldbtn,.ghostbtn{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:276/74;margin-bottom:5.8%;padding:0 1cqw;text-align:center;border:0;background:transparent;color:#ffe9c8;font-weight:900;font-size:2.7cqw;letter-spacing:0;cursor:pointer;font-family:"Noto Serif TC","Noto Sans TC",serif;white-space:nowrap;text-shadow:0 1px 3px #000}
+.goldbtn:nth-child(3),.ghostbtn:nth-child(3){background:url(assets/crops/night174-plaque-dark.png) center/100% 100% no-repeat}
 .goldbtn:disabled{opacity:.45}
-.ghostbtn{flex:1;padding:12px 6px;border-radius:8px;border:1px solid rgba(212,175,55,.55);background:rgba(0,0,0,.55);color:#d8c690;font-weight:700;font-size:14px;cursor:pointer}
-.bottom{position:relative;z-index:5;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:8px 12px 12px}
-.idcard{width:86px;text-align:center;cursor:pointer;user-select:none}
-.idcard .art{width:78px;height:104px;margin:0 auto;border:2px solid #c9a227;border-radius:8px;background:linear-gradient(160deg,#2a1845,#100818);display:flex;align-items:center;justify-content:center;overflow:hidden}
-.idcard .art img{width:100%;height:100%;object-fit:cover;display:none}
-.idcard .art .eye{font-size:28px;color:#f5d76e}
-.idcard .art.peek img{display:block}
-.idcard .art.peek .eye{display:none}
-.idcard .cap{font-size:11px;color:#f5d76e;margin-top:4px;text-shadow:0 1px 3px #000}
-.idcard .peekname{font-size:12px;font-weight:700;color:#ffe9a8;margin-top:2px;min-height:15px;text-shadow:0 1px 3px #000}
-.midbtns{display:flex;gap:8px}
-.midbtns button{padding:10px 14px;border-radius:999px;border:1px solid rgba(212,175,55,.55);background:rgba(0,0,0,.55);color:#d8c690;font-size:13px;font-weight:700;cursor:pointer}
-.standee{text-align:center;width:96px}
-.standee .who{font-size:11px;color:#ffe9a8;background:rgba(0,0,0,.65);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:2px 8px;white-space:nowrap}
-.standee .pet{font-size:20px;margin-top:2px}
-#toast{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
+.goldbtn.status,.ghostbtn.status{opacity:.88;cursor:default}
+.idcard{position:absolute;left:4.4%;top:85.1%;width:18.2%;height:13.6%;cursor:pointer;user-select:none;-webkit-user-select:none;pointer-events:auto;z-index:6}
+.idcard .eyecard{display:none}
+.idcard #idImg{position:absolute;left:9%;top:3%;width:82%;height:79%;object-fit:cover;display:none;border-radius:3px;pointer-events:none}
+.idcard.peek #idImg{display:block}
+.idcard .peekname{position:absolute;left:50%;bottom:11%;transform:translateX(-50%);font-size:3cqw;font-weight:700;color:#ffe9a8;background:rgba(0,0,0,.78);border:1px solid rgba(212,175,55,.6);border-radius:4px;padding:0 1.6cqw;white-space:nowrap;display:none}
+.idcard.peek .peekname{display:block}
+.midbtns{position:absolute;inset:0;z-index:6;pointer-events:none}
+.midbtns button{position:absolute;top:82.05%;width:9.7%;height:2.45%;padding:0;border:0;background:transparent;color:transparent;font-size:0;cursor:pointer;pointer-events:auto}
+#passBtn{left:3.4%}
+#skillBtn{left:13.8%}
+.standee{display:none}
+#toast{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
 #toast.show{display:block}
+/* GROUP G audit 2026-12-12: panel footer in frame, one-line chat, no shadows */
+.panel p{font-size:2.55cqw}
+.panel .more{font-size:2.5cqw;margin-bottom:1.4cqw}
+.goldbtn,.ghostbtn{text-shadow:none}
+.seat .av,.seat .badge,.seat.me .av{box-shadow:none}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/game.js"></script>
+<script src="assets/result-history.js"></script>
+<script src="assets/judge-lines.js"></script>
+<link rel="stylesheet" href="assets/skill-fx.css">
+<script src="assets/skill-fx.js"></script>
+<style>/* taskC 2026-12-13 TEXT-AUDIT P2/P3 */
+.panel p{font-size:2.65cqw} /* 9.9px -> 10.3px @390 */
+.panel .more{font-size:2.65cqw} /* 9.75px -> 10.3px */
+</style>
+<style>/* audit2G 2026-12-13 round2 */
+.gamebar .room,.gamebar .phase b,.gamebar .phase span,.panel h2,.seat .badge b,.seat .tlabel.red{text-shadow:none}
+.gamebar .room{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:600;left:8.4%}
+.gamebar .phase b{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:2.9cqw}
+.gamebar .phase span{font-size:3.6cqw}
+.gamebar .phase{top:4.35%}
+.seat .av{border-color:#c9a24d}
+.seat .badge{border-color:#c9a24d}
+.seat .badge.red{border-color:#e5484d}
+.seat .ringimg.wolf,.seat .ringimg.reticle{filter:none}
+.seat .tlabel.red{background:rgba(20,4,8,.78);border:1px solid rgba(229,72,77,.75);border-radius:4px;padding:.2cqw 1.4cqw}
+.panel.overlay{background-size:100% 100%}
+.panel p{text-wrap:pretty}
+.panel h2 img.on{border-radius:50%;border:1px solid rgba(212,175,55,.8)}
+.goldbtn,.ghostbtn{font-size:2.4cqw;padding:0 .6cqw}
+</style>
+<style>/* uxF-2026-12-13 hit-area>=44 (invisible, visual unchanged) + focus + reduced-motion */
+button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-within{outline:2px solid #ffe9a8;outline-offset:2px}@media (prefers-reduced-motion:reduce){#hkSkillFx,#hkSkillFx .fx-card,#hkSkillFx .fx-banner,#hkSkillFx .fx-beam,#hkSkillFx .fx-particle,#hkSkillFx .fx-target,#hkSkillFx .fx-card .shine{animation:none!important}#hkSkillFx.on .fx-card{opacity:1;transform:scale(1)}#hkSkillFx.on .fx-banner{opacity:1;transform:translate(-50%,0)}}.midbtns button{top:80.6%;width:11.6%;height:6.4%}#passBtn{left:2.4%}#skillBtn{left:14.6%}.goldbtn,.ghostbtn{position:relative}.goldbtn,.ghostbtn::after{content:'';position:absolute;inset:-10px 0}
+</style>
 </head>
 <body>
-<div id="phone" class="night">
+<div id="phone">
 <div class="gamebar">
-<div class="room">房號 <span id="roomNo">2408</span> ·<br><span id="modeLabel">12人香港狼人殺</span></div>
-<div class="phase"><b id="phaseName">第1夜 · 狼人行動</b><span id="timer">00:20</span></div>
-<div class="icons"><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><a href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="exit" href="index.html">退出</a></div>
+<div class="room">房號 <span id="roomNo">2408</span><br><span id="modeLabel">12人香港狼人殺</span></div>
+<div class="phase"><b id="phaseName">第1夜 · 狼人睜眼</b><span id="timer">00:20</span></div>
+<div class="icons"><a class="gear" href="settings.html" aria-label="設定"></a><a class="exit" href="index.html" aria-label="離開"></a></div>
 </div>
 <div class="stage" id="stage">
-<div class="panel" id="panel"><h2 id="panelTitle">天黑請閉眼</h2><div id="panelBody"><p>法官正在安排夜晚行動……</p></div><div class="btnrow" id="panelBtns"></div><div class="more" id="panelMore"></div></div>
+<div class="panel" id="panel"><h2 id="panelTitle"><img id="panelIcon" src="" alt=""><span id="panelTitleText">天黑請閉眼</span></h2><div id="panelBody"><p>法官正在安排夜晚行動……</p></div><div class="more" id="panelMore"></div></div>
 </div>
 <div class="bottom">
-<div class="idcard" id="idcard"><div class="art" id="idArt"><span class="eye">◉</span><img id="idImg" src="" alt="我的身份"></div><div class="cap">我的身份 · 長按偷窺</div><div class="peekname" id="peekName"></div></div>
-<div class="midbtns"><button type="button" id="passBtn">過咪</button><button type="button" id="skillBtn">技能</button></div>
-<div class="standee"><div class="who" id="standeeWho">法官 · 主持中</div><div class="pet">🦉</div></div>
+<div class="idcard" id="idcard"><img id="idImg" src="" alt="我的身份"><div class="peekname" id="peekName"></div></div>
+<div class="midbtns"><button type="button" id="passBtn" aria-label="過咪">過咪</button><button type="button" id="skillBtn" aria-label="技能">技能</button></div>
+<div class="actionbtns" id="panelBtns"></div>
+<div class="standee"><div class="pet"><img id="petImg" src="" alt="出戰萌寵"></div></div>
 </div>
 <div id="toast"></div>
 </div>
 <script>
+/* 真人局（srv=1）停用本機 Bot 引擎，事件全部經 server（real-room.js） */
+if (!new URLSearchParams(location.search).get("srv")) {
 var G = window.HKGame;
 var KEY = "hk-game-v1";
 var params = new URLSearchParams(location.search);
@@ -102,21 +157,53 @@ g = G.createGame(board, params.get("room") || "2408", role || null);
 g.phase = "night";
 save();
 }
+G.ensureState(g);
 document.getElementById("roomNo").textContent = g.room;
 document.getElementById("modeLabel").textContent = g.players.length + "人香港狼人殺";
 var me = G.player(g, g.mySeat);
 document.getElementById("idImg").src = G.roleArt(me.role);
+// 設計 213：右下白貓頭鷹已喺背景原圖，唔再疊出戰萌寵 sprite
+(function(){var box=document.querySelector('.standee');if(box)box.style.display='none';})();
 function sfxOn() { try { var s = JSON.parse(localStorage.getItem("hk-settings") || "{}"); return s.sfx!== false;} catch (e) { return true;}}
 function speak(text) {
 if (!sfxOn() ||!("speechSynthesis" in window)) return;
 try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); u.lang = "zh-HK"; u.rate = 1.05; speechSynthesis.speak(u);} catch (e) {}
 }
+function skillFx(o){o.mySeat=g.mySeat;o.myRole=me.role;return window.HKSkillFX?HKSkillFX.play(o):Promise.resolve(false);}
+// 特殊白板角色 → 技能動畫模組（夜晚自己播 secret／狼隊 wolf-team；白天死亡公佈後 public）
+var SPECIAL_FX = {
+"獵魔人": ["hunt", "獵魔審判"], "王子": ["bless", "王子祝福"], "神父": ["bless", "神父祝福"],
+"舞者": ["dance", "月下舞步"], "熊": ["roar", "巨熊咆哮"], "獅子": ["roar", "獅王咆哮"],
+"熊貓": ["roar", "熊貓咆哮"], "桃樂斯": ["white", "白牌揭示"], "項少龍": ["time", "時空穿梭"],
+"超級黑商": ["market", "神秘交易"], "幻影侍衞": ["phantom", "幻影守護"],
+"血月使徒": ["curse", "血月詛咒"], "夢魘": ["curse", "夢魘詛咒"], "狼妃": ["charm", "魅惑封印"],
+"白女巫": ["freeze", "冰封祝福"], "壞女巫": ["freeze", "冰封詛咒"],
+"大機": ["learn", "機械學習"], "小機": ["learn", "機械學習"], "覺醒機械狼": ["learn", "覺醒學習"],
+"詭術師": ["swap", "詭術交換"], "秦始皇": ["time", "時空扭曲"], "夜魘": ["curse", "夜魘詛咒"],
+"吸血鬼": ["bite", "吸血咬噬"], "假面": ["curse", "假面詛咒"],
+"狼父": ["claw", "血月突襲"], "狼女": ["claw", "血月突襲"],
+"聖僧": ["bless", "聖光祝福"], "聖徒": ["bless", "聖徒祝福"],
+"鬼魅新娘": ["bride", "鬼魅婚約"], "影子": ["shadow", "影子襲擊"],
+"復仇者": ["shadow", "復仇影襲"], "殭屍": ["bite", "殭屍咬噬"], "白牌": ["white", "白牌揭示"]
+};
+// 新觸發一律經 playRole（另一 agent 提供）；未到位時 fallback play(o)，
+// 新模組名照傳，舊版 skill-fx 會以 magic 兜底。fx 失敗/逾時唔可以卡死流程。
+function skillFxRole(role, o) {
+o = o || {}; o.role = role; o.mySeat = g.mySeat; o.myRole = me.role;
+var p;
+try {
+p = (window.HKSkillFX && HKSkillFX.playRole)? HKSkillFX.playRole(role, o)
+: (window.HKSkillFX? HKSkillFX.play(o): Promise.resolve(false));
+} catch (e) { return Promise.resolve(false);}
+return Promise.race([Promise.resolve(p).catch(function () { return false;}),
+new Promise(function (res) { setTimeout(function () { res(false);}, 8000);})]);
+}
+
 function toast(msg) { var t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show");}, 2200);}
 // 長按偷窺身份（同 Avalon 網殺模式一樣：按住顯示，放開隱藏）
-var idArt = document.getElementById("idArt"), peekName = document.getElementById("peekName");
-function peekOn(e) { if (e) e.preventDefault(); idArt.classList.add("peek"); peekName.textContent = me.role;}
-function peekOff() { idArt.classList.remove("peek"); peekName.textContent = "";}
-var idcard = document.getElementById("idcard");
+var idcard = document.getElementById("idcard"), peekName = document.getElementById("peekName");
+function peekOn(e) { if (e) e.preventDefault(); idcard.classList.add("peek"); peekName.textContent = me.role;}
+function peekOff() { idcard.classList.remove("peek"); peekName.textContent = "";}
 idcard.addEventListener("pointerdown", peekOn);
 idcard.addEventListener("pointerup", peekOff);
 idcard.addEventListener("pointerleave", peekOff);
@@ -124,23 +211,40 @@ idcard.addEventListener("pointercancel", peekOff);
 document.getElementById("skillBtn").addEventListener("click", function () { toast("你嘅身份係「" + me.role + "」，夜晚技能按法官指示進行。");});
 document.getElementById("passBtn").addEventListener("click", function () { toast("夜晚唔可以過咪，請完成夜晚行動。");});
 
-// 圓形座位（圖 01/08：座位圍住維港圓形排列）
+// 圓形座位（設計圖 110/111 量度：橢圓 cx 50% cy 57% rx 39.4% ry 33.8%，半格偏移）
 var stage = document.getElementById("stage");
+var currentStep = "";
+var seatLabel = { seat: 0, text: "", red: false };
 function renderSeats(selSeat, checkedSeat) {
 stage.querySelectorAll(".seat").forEach(function (el) { el.remove();});
 var n = g.players.length;
+var POS213 = {12:[39.1,25.05],1:[59.9,25.05],11:[20.3,32.1],2:[79.8,32.1],10:[10.5,43.15],3:[89.6,43.15],9:[10.5,56.5],4:[89.6,56.5],8:[20.9,68.2],5:[79.2,68.2],7:[39.6,73.15],6:[60.4,73.15]};
 g.players.forEach(function (p, i) {
-var ang = (-90 + i * 360 / n) * Math.PI / 180;
-var x = 50 + 40 * Math.cos(ang), y = 36 + 29 * Math.sin(ang);
+var ang = (-90 + (i + 0.5) * 360 / n) * Math.PI / 180;
+var pos = (n === 12 && POS213[p.seat]) ? POS213[p.seat] : [50 + 39.5 * Math.cos(ang), 49.1 + 24.1 * Math.sin(ang)];
+var x = pos[0], y = pos[1];
 var d = document.createElement("div");
-d.className = "seat" + (p.isMe? " me": "") + (!p.alive? " dead": "") + (selSeat === p.seat? " sel": "") + (checkedSeat === p.seat? " checked": "");
+d.className = "seat" + (seatLabel.seat === p.seat ? " hastlabel" : "") + ((n===12 && [1,6,9,12].indexOf(p.seat)!==-1) ? " goldring" : "") + (p.isMe? " me": "") + (!p.alive? " dead": "") + (selSeat === p.seat? (currentStep === "wolf" ? " sel" : " selgold"): "") + (checkedSeat === p.seat? " checked": "") + ((currentStep === "wolf" && G.isWolf(me.role) && p.faction === "wolf")? " wolfmate": "");
 d.style.left = x + "%"; d.style.top = y + "%";
 var rib = "";
 if (!p.alive) rib = "已出局";
 else if (p.seat === g.sheriffSeat) rib = "警長";
-else if (checkedSeat === p.seat) rib = "查驗中";
-d.innerHTML = "<div class=\"av\"><img src=\"" + p.avatar + "\" alt=\"" + p.name + "\"><span class=\"no\">" + p.seat + "</span></div>" +
+else if (checkedSeat === p.seat && seatLabel.seat !== p.seat) rib = "查驗中";
+var tlabel = (seatLabel.seat === p.seat)? "<span class=\"tlabel" + (seatLabel.red? " red": "") + "\">" + seatLabel.text + "</span>": "";
+var isMate = (currentStep === "wolf" && G.isWolf(me.role) && p.faction === "wolf");
+var badgeKind = (isMate || selSeat === p.seat) ? "red" : ((p.isMe || checkedSeat === p.seat) ? "gold" : "silver");
+var ring = "";
+if (selSeat === p.seat && currentStep === "wolf") ring = "<img class=\"ringimg reticle\" src=\"assets/crops/night213-reticle.png\" alt=\"\">";
+else if (checkedSeat === p.seat) ring = "<img class=\"ringimg seer\" src=\"assets/crops/night174-ring-seer.png\" alt=\"\">";
+else if (isMate) ring = "<img class=\"ringimg wolf\" src=\"assets/crops/night213-ring-wolf.png\" alt=\"\">";
+var AVSHIFT = {};
+var avKey = (p.avatar.match(/avatar-\d+/) || [""])[0];
+var avSrc = p.avatar;
+var avStyle = AVSHIFT[avKey] ? " style=\"transform:scale(1.42) translate(" + AVSHIFT[avKey] + "%,9%)\"" : "";
+d.innerHTML = ring + "<div class=\"av\"><img src=\"" + avSrc + "\" alt=\"" + p.name + "\"" + avStyle + "></div>" +
+"<span class=\"badge " + badgeKind + "\"><b>" + p.seat + "</b></span>" +
 (rib? "<span class=\"rib" + (p.seat === g.sheriffSeat? " sheriff": "") + "\">" + rib + "</span>": "") +
+tlabel +
 "<div class=\"nm\">" + p.seat + "號 · " + p.name + "</div>";
 d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p.seat);});
 stage.appendChild(d);
@@ -160,15 +264,28 @@ if (secs <= 5) el.classList.add("low");
 }, 1000);
 }
 function setPhase(name) { document.getElementById("phaseName").textContent = "第" + g.day + "夜 · " + name;}
-function setPanel(title, html, btns, more) {
-document.getElementById("panelTitle").textContent = title;
+function setPanel(title, html, btns, more, padLabel) {
+document.getElementById("panelTitleText").textContent = title;
+document.getElementById("panel").classList.toggle("wolf", title.indexOf("狼人") !== -1);
+document.getElementById("panel").classList.toggle("overlay", title.indexOf("狼人密聊") !== 0);
+var ic = document.getElementById("panelIcon");
+if (title.indexOf("預言家") !== -1) { ic.src = "assets/crops/night174-icon-seer.png"; ic.classList.add("on"); }
+else if (title.indexOf("狼人") !== -1) { ic.src = "assets/crops/night174-icon-wolf.png"; ic.classList.add("on"); }
+else ic.classList.remove("on");
 document.getElementById("panelBody").innerHTML = html;
 var wrap = document.getElementById("panelBtns"); wrap.innerHTML = "";
-(btns || []).forEach(function (b) {
+// 設計 213 底圖焗入兩塊紅牌匾：任何狀態兩塊牌都要有字，唔可以空牌
+btns = (btns || []).slice();
+if (!btns.length) btns = [
+{ label: "等待中…", status: true, disabled: true },
+{ label: "請閉眼等待", ghost: true, status: true, disabled: true }
+];
+else if (btns.length === 1) btns.push({ label: padLabel || "等待確認", ghost: true, status: true, disabled: true });
+btns.forEach(function (b) {
 var btn = document.createElement("button");
-btn.type = "button"; btn.className = b.ghost? "ghostbtn": "goldbtn"; btn.textContent = b.label;
+btn.type = "button"; btn.className = (b.ghost? "ghostbtn": ("goldbtn" + (b.red? " red": ""))) + (b.status? " status": ""); btn.textContent = b.label;
 if (b.disabled) btn.disabled = true;
-btn.addEventListener("click", b.onClick);
+if (b.onClick) btn.addEventListener("click", b.onClick);
 wrap.appendChild(btn);
 });
 document.getElementById("panelMore").textContent = more || "";
@@ -176,15 +293,102 @@ document.getElementById("panelMore").textContent = more || "";
 
 // Bot 夜晚選擇預先計好；阿傑係狼／預言家／女巫／守衛時，佢嗰格由玩家決定
 var botCh = G.botNightChoices(g, Math.random);
-var myChoices = { wolfVictim: 0, seerTarget: 0, witchSave: false, witchPoison: 0, guardProtect: 0};
+var myChoices = { wolfVictim: 0, wolfEmpty: false, seerTarget: 0, witchSave: false, witchPoison: 0, guardProtect: 0,
+cupidLovers: null, hybridModel: 0, mechLearnTarget: 0, magicianSwap: null, gargoyleTarget: 0,
+wolfBeautyCharm: 0, psychicTarget: 0, dreamTarget: 0, crowTarget: 0, blackMarketTarget: 0, blackMarketItem: "查驗"};
+// 夜晚順序（規格書）：邱比特/混子/機械狼學習(首夜) → 魔術師 → 守衛 → 狼人
+// → 石像鬼 → 狼美人 → 女巫 → 預言家/通靈師 → 攝夢人 → 烏鴉 → 黑市商人
 var steps = [];
 (function buildSteps() {
-var wolvesAlive = G.alivePlayers(g).some(function (p) { return p.faction === "wolf";});
-if (wolvesAlive) steps.push("wolf");
-if (G.alivePlayers(g).some(function (p) { return p.role === "預言家";})) steps.push("seer");
-if (G.alivePlayers(g).some(function (p) { return p.role === "女巫";})) steps.push("witch");
-if (G.alivePlayers(g).some(function (p) { return p.role === "守衛";})) steps.push("guard");
+function has(role) { return G.alivePlayers(g).some(function (p) { return p.role === role;});}
+if (g.day === 1 && has("丘比特")) steps.push("cupid");
+if (g.day === 1 && has("混子")) steps.push("hybrid");
+if (g.day === 1 && has("機械狼")) steps.push("mech");
+if (has("魔術師")) steps.push("magician");
+if (has("守衛")) steps.push("guard");
+if (G.alivePlayers(g).some(function (p) { return p.faction === "wolf";})) steps.push("wolf");
+if (has("石像鬼")) steps.push("gargoyle");
+if (has("狼美人")) steps.push("beauty");
+if (has("女巫")) steps.push("witch");
+if (has("預言家")) steps.push("seer");
+if (has("通靈師")) steps.push("psychic");
+if (has("攝夢人")) steps.push("dream");
+if (has("烏鴉")) steps.push("crow");
+if (has("黑市商人")) steps.push("blackmarket");
 })();
+function swapPair() { return myChoices.magicianSwap || botCh.magicianSwap || null;}
+function redirSeat(seat) { var sw = swapPair(); if (!sw || !seat) return seat;
+return seat === sw[0]? sw[1]: (seat === sw[1]? sw[0]: seat);}
+// 通用夜技能步驟（單選/雙選座位；其餘角色沿用下面專屬步驟）
+var GENERIC = {
+cupid: { role: "丘比特", module: "cupid", skill: "情侶連線", title: "丘比特 · 連情侶", key: "cupidLovers", two: true, prompt: "請撳兩個座位，連成情侶（一方死亡另一方殉情）。" },
+hybrid: { role: "混子", module: "cupid", skill: "混血認親", title: "混子 · 認榜樣", key: "hybridModel", prompt: "請撳一個座位做榜樣，你嘅勝利條件跟隨榜樣陣營。" },
+mech: { role: "機械狼", module: "learn", skill: "機械學習", title: "機械狼 · 學習", key: "mechLearnTarget", prompt: "請撳一個座位學習佢嘅身份同技能。" },
+magician: { role: "魔術師", module: "swap", skill: "魔術交換", title: "魔術師 · 交換號碼", key: "magicianSwap", two: true, prompt: "請撳兩個座位，交換佢哋今晚嘅號碼（每人每局最多被換一次）。" },
+gargoyle: { role: "石像鬼", module: "crystal", skill: "石像查驗", title: "石像鬼 · 查驗", key: "gargoyleTarget", showRole: true, prompt: "請撳一個座位查驗佢嘅具體身份（你唔參與狼隊落刀）。" },
+beauty: { role: "狼美人", module: "charm", skill: "魅惑之吻", title: "狼美人 · 魅惑", key: "wolfBeautyCharm", noRepeat: function () { return g.wolfBeautyLastCharm;}, prompt: "請撳一個座位魅惑佢（唔可以連續兩晚魅惑同一人；你出局佢殉情）。" },
+psychic: { role: "通靈師", module: "crystal", skill: "通靈查驗", title: "通靈師 · 查驗", key: "psychicTarget", showRole: true, prompt: "請撳一個座位查驗佢嘅具體身份。" },
+dream: { role: "攝夢人", module: "dream", skill: "夢境攝取", title: "攝夢人 · 夢遊", key: "dreamTarget", noRepeat: function () { return g.dreamLastTarget;}, prompt: "請撳一個座位做夢遊者（免疫狼刀；連續兩晚夢同一人佢會夢死）。" },
+crow: { role: "烏鴉", module: "curse", skill: "誹謗", title: "烏鴉 · 誹謗", key: "crowTarget", noRepeat: function () { return g.crowLastTarget;}, prompt: "請撳一個座位誹謗佢（明日放逐投票額外 +1 票，唔可以連續誹謗同一人）。" },
+blackmarket: { role: "黑市商人", module: "market", skill: "神秘交易", title: "黑市商人 · 贈道具", key: "blackMarketTarget", item: true, prompt: "請撳一個座位贈送幸運道具（贈畀狼人你會出局）。" }
+};
+function runGenericStep(step) {
+var cfg = GENERIC[step];
+if (me.role !== cfg.role || !me.alive) { autoStep(cfg.role + "睜眼", cfg.role + "正在行動……", 1500); return;}
+setPhase(cfg.title); renderSeats(0, 0);
+var picks = [];
+function bodyHtml() {
+var h = "<p>[系統] " + cfg.prompt + "</p>";
+if (picks.length) h += "<p>已選：" + picks.map(function (x) { return x + "號";}).join("、") + "</p>";
+if (cfg.item) h += "<p>道具：<span class=\"gold\">" + myChoices.blackMarketItem + "</span>（撳「切換道具」更換）</p>";
+return h;
+}
+var settled = false, advanced = false;
+function advance() { if (advanced) return; advanced = true; nextStep();}
+function confirm() {
+if (settled) return;
+var need = cfg.two? 2: 1;
+if (picks.length < need) { toast("請先撳" + (cfg.two? "兩個": "一個") + "座位。"); return;}
+settled = true; clearInterval(timerInt);
+myChoices[cfg.key] = cfg.two? picks.slice(): picks[0];
+// confirm 先播自己技能動畫（secret，僅本人），showRole 結果喺動畫後先出
+var fx = skillFxRole(cfg.role, { module: cfg.module, skill: cfg.skill,
+targetSeat: picks[0], targetSeats: picks.slice(), actorSeat: g.mySeat, visibility: "secret"});
+if (cfg.showRole) {
+var pick0 = picks[0];
+fx.then(function () {
+var t = G.player(g, redirSeat(pick0));
+setPanel(cfg.title + "結果", "<p>[系統] " + pick0 + "號玩家嘅身份係 <span class=\"gold\">【" + t.role + "】</span>。</p>", [
+{ label: "確認", onClick: advance}
+], "", "查驗完成");
+startTimer(15, advance);
+});
+return;
+}
+fx.then(advance);
+}
+var btns = [{ label: "確認", onClick: confirm }];
+if (cfg.item) btns.push({ label: "切換道具", ghost: true, onClick: function () { if (settled) return;
+var items = ["查驗", "毒藥", "免放逐"];
+myChoices.blackMarketItem = items[(items.indexOf(myChoices.blackMarketItem) + 1) % 3];
+document.getElementById("panelBody").innerHTML = bodyHtml();}});
+btns.push({ label: "唔行動", ghost: true, onClick: function () { if (settled) return; settled = true; clearInterval(timerInt); myChoices[cfg.key] = cfg.two? null: 0; advance();}});
+setPanel(cfg.title, bodyHtml(), btns, "⌄ 下拉查看昨夜紀錄");
+window.__onSeat = function (seat) {
+if (settled) return;
+if (!aliveNotMe(seat) || seat === g.mySeat) { toast("唔可以揀呢個座位。"); return;}
+if (cfg.noRepeat && seat === cfg.noRepeat()) { toast("唔可以連續兩晚揀同一人。"); return;}
+if (cfg.two) {
+var ix = picks.indexOf(seat);
+if (ix !== -1) picks.splice(ix, 1);
+else { if (picks.length >= 2) picks.shift(); picks.push(seat);}
+selSeat = picks[picks.length - 1] || 0;
+} else { picks = [seat]; selSeat = seat;}
+renderSeats(selSeat, 0);
+document.getElementById("panelBody").innerHTML = bodyHtml();
+};
+startTimer(20, function () { if (settled) return; settled = true; myChoices[cfg.key] = cfg.two? null: 0; advance();});
+}
 var stepIdx = 0, selSeat = 0;
 function aliveNotMe(s) { var p = G.player(g, s); return p && p.alive;}
 function nextStep() {
@@ -195,32 +399,45 @@ runStep(steps[stepIdx]);
 function autoStep(title, line, ms) {
 setPhase(title); renderSeats(0, 0);
 setPanel(title, "<p>[MC系統] " + line + "</p>", [], "⌄ 下拉查看昨夜紀錄");
-speak(line);
+var _jid = {"狼人睜眼":"wolf_open","預言家睜眼":"seer_open","女巫行動":"witch_open","守衛守護":"guard_open"}[title];
+if (_jid && window.HKJudge) HKJudge.say(_jid); else speak(line);
 startTimer(3, null);
 setTimeout(nextStep, ms || 1800);
 }
+// 狼人密聊內容全部嚟自 live 狀態：隊友座位＋bot 預選目標＋玩家自己嘅選擇，唔捏造對白
+function wolfBodyHtml() {
+var mate = G.alivePlayers(g).filter(function (p) { return p.faction === "wolf" &&!p.isMe; })[0];
+var v = botCh.wolfVictim || 0;
+var h = "";
+if (mate && v) h += "<p>[<span class=\"who-mate\">" + mate.seat + "號</span>]：今晚刀 " + v + "號 試下水</p>";
+if (selSeat) h += "<p>[<span class=\"who-me\">" + g.mySeat + "號(你)</span>]：" + (selSeat === v? "同意，確認落刀 ": "改刀 ") + selSeat + "號</p>";
+else h += "<p>[系統] 撳一個座位，揀今晚要落刀嘅玩家（唔可以刀狼隊友），或者撳「空刀」今晚唔刀人。</p>";
+return h;
+}
 function runStep(step) {
-selSeat = 0;
+selSeat = 0; seatLabel = { seat: 0, text: "", red: false };
+currentStep = step;
 var myRole = me.role;
+if (GENERIC[step]) { runGenericStep(step); return;}
 if (step === "wolf") {
-if (myRole === "狼人" || myRole === "狼王" || G.isWolf(myRole)) {
-if (!me.alive) { autoStep("狼人行動", "狼人正在選擇今晚嘅目標……", 1800); return;}
-setPhase("狼人行動"); renderSeats(0, 0);
-setPanel("狼人 · 刀人", "<p>[MC系統] 天黑了，狼人請睜眼。請撳一個座位，選擇今晚要刀嘅玩家（唔可以刀狼隊友）。</p><p>你嘅狼隊友：" +
-G.alivePlayers(g).filter(function (p) { return p.faction === "wolf" &&!p.isMe;}).map(function (p) { return p.seat + "號" + p.name;}).join("、") + "。</p>", [
-{ label: "確認刀人", onClick: function () { if (!selSeat) { toast("請先撳一個座位。"); return;} myChoices.wolfVictim = selSeat; nextStep();}},
-{ label: "隨機", ghost: true, onClick: function () { myChoices.wolfVictim = botCh.wolfVictim || 0; nextStep();}}
-], "⌄ 下拉查看昨夜紀錄");
-speak("狼人請睜眼，請選擇今晚嘅目標。");
+if (G.isWolf(myRole) && myRole !== "石像鬼") {
+if (!me.alive) { autoStep("狼人睜眼", "狼人正在選擇今晚嘅目標……", 1800); return;}
+setPhase("狼人睜眼"); renderSeats(0, 0);
+setPanel("狼人密聊 · 落刀", wolfBodyHtml(), [
+{ label: "確認落刀", red: true, onClick: function () { if (!selSeat) { toast("請先撳一個座位。"); return;} myChoices.wolfVictim = selSeat; myChoices.wolfEmpty = false; var t=selSeat; skillFx({role:me.role,module:"claw",skill:"血月突襲",targetSeat:t,visibility:"wolf-team",actorSeat:g.mySeat}).then(nextStep);}},
+{ label: "空刀", ghost: true, onClick: function () { myChoices.wolfVictim = 0; myChoices.wolfEmpty = true; nextStep();}}
+], "⌄ 下拉查看更多密聊紀錄");
+if (window.HKJudge) HKJudge.say("wolf_open");
 window.__onSeat = function (s) {
 var p = G.player(g, s);
 if (!p.alive || p.faction === "wolf" || s === g.mySeat) { toast("唔可以刀呢個座位。"); return;}
-selSeat = s; renderSeats(selSeat, 0);
-document.querySelector("#panelBtns .goldbtn").textContent = "確認刀人（" + s + "號）";
+selSeat = s; seatLabel = { seat: s, text: "預選 " + s + "號", red: true }; renderSeats(selSeat, 0);
+document.getElementById("panelBody").innerHTML = wolfBodyHtml();
+document.querySelector("#panelBtns .goldbtn").textContent = "確認落刀（" + s + "號）";
 };
-startTimer(20, function () { myChoices.wolfVictim = botCh.wolfVictim || 0; nextStep();});
+startTimer(25, function () { myChoices.wolfVictim = botCh.wolfVictim || 0; nextStep();});
 } else {
-autoStep("狼人行動", "狼人正在選擇今晚嘅目標……", 2000);
+autoStep("狼人睜眼", "狼人正在選擇今晚嘅目標……", 2000);
 }
 } else if (step === "seer") {
 if (myRole === "預言家" && me.alive) {
@@ -229,10 +446,10 @@ setPanel("預言家 · 查驗", "<p>[系統] 請撳一個座位查驗佢嘅身�
 { label: "確認查驗", onClick: function () { if (!selSeat) { toast("請先撳一個座位。"); return;} confirmSeer(selSeat);}},
 { label: "放棄查驗", ghost: true, onClick: function () { myChoices.seerTarget = 0; nextStep();}}
 ], "⌄ 下拉查看查驗紀錄");
-speak("預言家請睜眼，請選擇查驗目標。");
+if (window.HKJudge) HKJudge.say("seer_open");
 window.__onSeat = function (s) {
 if (s === g.mySeat ||!aliveNotMe(s)) { toast("唔可以查呢個座位。"); return;}
-selSeat = s; renderSeats(0, selSeat);
+selSeat = s; seatLabel = { seat: 0, text: "", red: false }; renderSeats(0, selSeat);
 document.querySelector("#panelBtns .goldbtn").textContent = "確認查驗（" + s + "號）";
 };
 startTimer(20, function () { myChoices.seerTarget = 0; nextStep();});
@@ -241,18 +458,18 @@ autoStep("預言家睜眼", "預言家正在查驗身份……", 1800);
 }
 } else if (step === "witch") {
 if (myRole === "女巫" && me.alive) {
-var victim = botCh.wolfVictim || 0;
+var victim = redirSeat(G.isWolf(me.role) && me.role !== "石像鬼" ? (myChoices.wolfEmpty ? 0 : (myChoices.wolfVictim || botCh.wolfVictim || 0)) : (botCh.wolfVictim || 0));
 var vp = victim? G.player(g, victim): null;
 setPhase("女巫行動"); renderSeats(victim || 0, 0);
 var html = "<p>[系統] 今晚倒牌嘅係 " + (vp? "<span class=\"gold\">" + vp.seat + "號 " + vp.name + "</span>": "無人") + "。</p>" +
 (g.witchSaveUsed? "<p>解藥已經用咗。</p>": "<p>你有一瓶解藥，可以救返佢。</p>") +
 (g.witchPoisonUsed? "<p>毒藥已經用咗。</p>": "<p>你有一瓶毒藥，可以毒死一個玩家（撳座位再撳毒殺）。</p>");
 var btns = [];
-if (victim &&!g.witchSaveUsed) btns.push({ label: "救人（解藥）", onClick: function () { myChoices.witchSave = true; myChoices.witchPoison = 0; nextStep();}});
-if (!g.witchPoisonUsed) btns.push({ label: "毒殺", onClick: function () { if (!selSeat) { toast("請先撳一個座位做毒殺目標，或者撳唔行動。"); return;} myChoices.witchPoison = selSeat; nextStep();}});
+if (victim &&!g.witchSaveUsed) btns.push({ label: "救人（解藥）", onClick: function () { myChoices.witchSave = true; myChoices.witchPoison = 0; skillFx({role:"女巫",module:"heal",skill:"聖泉解救",targetSeat:victim,visibility:"secret",actorSeat:g.mySeat}).then(nextStep);}});
+if (!g.witchPoisonUsed) btns.push({ label: "毒殺", onClick: function () { if (!selSeat) { toast("請先撳一個座位做毒殺目標，或者撳唔行動。"); return;} myChoices.witchPoison = selSeat; var pt=selSeat; skillFx({role:"女巫",module:"poison",skill:"劇毒侵蝕",targetSeat:pt,visibility:"secret",actorSeat:g.mySeat}).then(nextStep);}});
 btns.push({ label: "唔行動", ghost: true, onClick: function () { nextStep();}});
 setPanel("女巫 · 救人／毒藥", html, btns, "⌄ 下拉查看昨夜紀錄");
-speak(vp? "女巫請睜眼，今晚倒牌嘅係" + vp.seat + "號。": "女巫請睜眼，今晚無人倒牌。");
+if (window.HKJudge) HKJudge.say("witch_open");
 window.__onSeat = function (s) { if (!aliveNotMe(s) || s === g.mySeat) { toast("唔可以毒呢個座位。"); return;} selSeat = s; renderSeats(victim || 0, 0); toast("已選 " + s + "號做毒殺目標，撳「毒殺」確認。");};
 startTimer(20, function () { nextStep();});
 } else {
@@ -262,60 +479,85 @@ autoStep("女巫行動", "女巫正在決定救人定毒藥……", 1800);
 if (myRole === "守衛" && me.alive) {
 setPhase("守衛守護"); renderSeats(0, 0);
 setPanel("守衛 · 守護", "<p>[系統] 請撳一個座位，今晚守護佢（包括自己）。</p>", [
-{ label: "確認守護", onClick: function () { if (!selSeat) { toast("請先撳一個座位。"); return;} myChoices.guardProtect = selSeat; nextStep();}},
+{ label: "確認守護", onClick: function () { if (!selSeat) { toast("請先撳一個座位。"); return;} myChoices.guardProtect = selSeat; var gt=selSeat; skillFx({role:"守衛",module:"shield",skill:"聖盾守護",targetSeat:gt,visibility:"secret",actorSeat:g.mySeat}).then(nextStep);}},
 { label: "唔守護", ghost: true, onClick: function () { nextStep();}}
 ], "⌄ 下拉查看昨夜紀錄");
-speak("守衛請睜眼，請選擇守護目標。");
-window.__onSeat = function (s) { if (!aliveNotMe(s)) { toast("唔可以守護呢個座位。"); return;} selSeat = s; renderSeats(selSeat, 0); document.querySelector("#panelBtns .goldbtn").textContent = "確認守護（" + s + "號）";};
-startTimer(20, function () { myChoices.guardProtect = botCh.guardProtect || 0; nextStep();});
+if (window.HKJudge) HKJudge.say("guard_open");
+window.__onSeat = function (s) { if (!aliveNotMe(s)) { toast("唔可以守護呢個座位。"); return;} if (g.day > 1 && s === g.guardLastProtect) { toast("唔可以連續兩晚守同一人。"); return;} selSeat = s; renderSeats(selSeat, 0); document.querySelector("#panelBtns .goldbtn").textContent = "確認守護（" + s + "號）";};
+startTimer(20, function () { myChoices.guardProtect = 0; nextStep();});
 } else {
 autoStep("守衛守護", "守衛正在選擇守護目標……", 1800);
 }
 }
 }
-function seerHistHtml() {
-if (!g.seerChecks.length) return "<div class=\"hist\">歷史查驗：暫無</div>";
-return "<div class=\"hist\">歷史查驗：<br>" + g.seerChecks.map(function (c) { return "第" + c.day + "夜 → " + c.seat + "號（" + c.result + "）";}).join("<br>") + "</div>";
+function seerHistHtml(extra) {
+var list = g.seerChecks.slice();
+if (extra) list.push(extra);
+if (!list.length) return "<div class=\"hist\"><img class=\"divi\" src=\"assets/crops/night174-divider.png\" alt=\"\"><span class=\"hlabel\">歷史查驗：</span>暫無</div>";
+return "<div class=\"hist\"><img class=\"divi\" src=\"assets/crops/night174-divider.png\" alt=\"\"><span class=\"hlabel\">歷史查驗：</span><br>" + list.map(function (c) { return "第" + c.day + "夜 → " + c.seat + "號（" + c.result + "）";}).join("<br>") + "</div>";
 }
 function confirmSeer(seat) {
 myChoices.seerTarget = seat;
-var t = G.player(g, seat);
+skillFx({role:"預言家",module:"crystal",skill:"水晶查驗",targetSeat:seat,visibility:"secret",actorSeat:g.mySeat});
+var t = G.player(g, redirSeat(seat));
 var res = t.faction === "wolf"? "查殺": "金水";
+seatLabel = { seat: seat, text: "查驗：" + (res === "金水"? "好人（金水）": "狼人（查殺）"), red: res === "查殺" };
 renderSeats(0, seat);
-setPanel("預言家 · 查驗結果", "<p>[系統] 今晚查驗 <span class=\"gold\">" + seat + "號玩家</span>：身份為。</p>" + seerHistHtml(), [
+var resHtml = res === "金水"? "<span class=\"good\">【好人陣營 · 金水】</span>": "<span class=\"bad\">【狼人陣營 · 查殺】</span>";
+setPanel("預言家 · 查驗結果", "<p>[系統] 今晚查驗 <span class=\"gold\">" + seat + "號玩家</span>：<br>身份為" + resHtml + "</p>" + seerHistHtml({ day: g.day, seat: seat, result: res }), [
 { label: "確認", onClick: function () { nextStep();}}
-], "⌄ 下拉查看查驗紀錄");
-speak("查驗結果：" + seat + "號係" + res + "。");
+], "⌄ 下拉查看查驗紀錄", "查驗完成");
+if (window.HKJudge) HKJudge.say(res === "查殺" ? "seer_wolf" : "seer_good");
 startTimer(20, function () { nextStep();});
 }
 function finishNight() {
 clearInterval(timerInt);
 window.__onSeat = null;
-var ch = { wolfVictim: myChoices.wolfVictim || botCh.wolfVictim || 0,
-seerTarget: myChoices.seerTarget || botCh.seerTarget || 0,
-witchSave: myChoices.witchSave || (botCh.witchSave && me.role!== "女巫"),
-witchPoison: myChoices.witchPoison || (me.role === "女巫"? 0: (botCh.witchPoison || 0)),
-guardProtect: myChoices.guardProtect || botCh.guardProtect || 0};
-// 阿傑係女巫時，bot 嘅救／毒唔可以代佢做決定
-if (me.role === "女巫") { ch.witchSave = myChoices.witchSave; ch.witchPoison = myChoices.witchPoison;}
-if (me.role === "預言家") ch.seerTarget = myChoices.seerTarget;
-if (me.role === "守衛") ch.guardProtect = myChoices.guardProtect;
-if (G.isWolf(me.role)) ch.wolfVictim = myChoices.wolfVictim || botCh.wolfVictim || 0;
+var ch = {};
+Object.keys(botCh).forEach(function (k) { ch[k] = botCh[k];});
+// 阿傑自己嘅角色選擇權威（包括唔行動），bot 唔代佢決定
+var ROLE_KEYS = { "預言家": ["seerTarget"], "女巫": ["witchSave", "witchPoison"], "守衛": ["guardProtect"],
+"魔術師": ["magicianSwap"], "石像鬼": ["gargoyleTarget"], "狼美人": ["wolfBeautyCharm"],
+"通靈師": ["psychicTarget"], "攝夢人": ["dreamTarget"], "烏鴉": ["crowTarget"],
+"黑市商人": ["blackMarketTarget", "blackMarketItem"], "丘比特": ["cupidLovers"],
+"混子": ["hybridModel"], "機械狼": ["mechLearnTarget"] };
+(ROLE_KEYS[me.role] || []).forEach(function (k) { ch[k] = myChoices[k];});
+if (G.isWolf(me.role) && me.role !== "石像鬼") ch.wolfVictim = myChoices.wolfEmpty ? 0 : (myChoices.wolfVictim || botCh.wolfVictim || 0);
+ch.deferPlayerShot = true; /* 玩家獵人/狼王夜死：白天揀開槍目標，唔自動開槍 */
 var res = G.nightResolve(g, ch);
 g.phase = "day";
 g.dayPhase = (g.day === 1 && g.sheriffOn &&!g.election)? "sheriff-raise": "death";
 g.speakIdx = 0; g.speakLines = []; g.speakOrder = [];
 save();
 var w = G.winCheck(g);
-if (w) { g.winner = w; save(); location.href = "settlement.html"; return;}
+if (w) { g.winner = w; var res2 = G.buildResult(g);
+try { sessionStorage.setItem("hk-game-result", JSON.stringify(res2)); } catch (e) {}
+if (window.HKResultHistory) HKResultHistory.record(res2);
+save(); location.href = "settlement.html"; return;}
 setPanel("天亮了", "<p>[MC系統] 天亮了，昨晚 " + (res.deaths.length? res.deaths.map(function (s) { return s + "號";}).join("、") + " 倒牌": "平安夜，無人倒牌") + "。</p><p>去白天公佈死訊。</p>", [
 { label: "進入白天", onClick: function () { location.href = "day.html";}}
-], "");
-speak("天亮了。");
+], "", "夜晚結束");
+if (window.HKJudge) HKJudge.say("dawn");
 startTimer(10, function () { location.href = "day.html";});
 }
+// 特殊白板角色：玩家係該角色且存活，夜晚開始播一次自己技能動畫
+// （secret；引擎認得嘅狼隊角色 wolf-team）。bot 係白板角色唔播，唔洩露身份。
+function specialNightFx() {
+var cfg = SPECIAL_FX[me.role];
+if (!cfg ||!me.alive || g._fxNightDay === g.day) return Promise.resolve(false);
+g._fxNightDay = g.day; save();
+return skillFxRole(me.role, { module: cfg[0], skill: cfg[1], targetSeat: g.mySeat,
+actorSeat: g.mySeat, visibility: G.isWolf(me.role)? "wolf-team": "secret"});
+}
 renderSeats(0, 0);
+specialNightFx().then(function () {
 if (!steps.length) { finishNight();} else { runStep(steps[0]);}
+});
+}
 </script>
+<script src="assets/hk-state.js"></script><!-- Group B: settings apply (peek toggle) -->
+<script src="assets/server-client.js"></script>
+<script src="assets/voice.js"></script>
+<script src="assets/real-room.js"></script>
 </body>
 </html>
