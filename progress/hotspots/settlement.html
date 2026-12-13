@@ -165,9 +165,19 @@ main::-webkit-scrollbar{display:none}
 #rewardPanel .rvl{font-size:16px;color:#ffe9a8;font-weight:900;margin-top:2px;white-space:nowrap}
 #rewardPanel .rnote{font-size:11.5px;color:#d8c690;text-align:center;margin-top:6px;line-height:1.5}
 </style>
+<style>/* 收益分頁 2026-12-13：覆盤乾淨，收益另開 */
+.settabs{flex:none;display:flex;gap:8px;padding:8px 13px 2px}
+.settabs button{flex:1;height:38px;cursor:pointer;background:linear-gradient(180deg,rgba(43,27,77,.9),rgba(20,12,40,.95));border:1px solid rgba(212,175,55,.55);border-radius:4px;color:#cbbd92;font-family:"Noto Serif TC",serif;font-size:15px;font-weight:900;letter-spacing:3px}
+.settabs button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04;border-color:#ffe9a8}
+body[data-tab="review"] #rewardPanel,body[data-tab="review"] #rewardEmpty{display:none!important}
+body[data-tab="reward"] .secbanner,body[data-tab="reward"] .sgrid,body[data-tab="reward"] #emptyPanel{display:none!important}
+#rewardEmpty{display:none;margin:14px 24px;padding:20px;text-align:center;border:1px solid rgba(212,175,55,.55);border-radius:6px;color:#d8c690;font-size:13px;line-height:1.7}
+body[data-tab="reward"].empty #rewardEmpty{display:block}
+body[data-tab="reward"] #rewardPanel{margin-top:12px}
+</style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
 </head>
-<body>
+<body data-tab="review">
 <div id="phone">
 <div class="settop"><div class="settitle" id="setTitle">覆盤結算</div>
 <a class="bk" href="profile.html" aria-label="返回">返回</a>
@@ -175,10 +185,11 @@ main::-webkit-scrollbar{display:none}
 <button class="sc" id="scoreBtn" aria-label="評分詳情"></button>
 </div>
 <main>
+<div class="settabs" role="tablist"><button type="button" id="tabReview" class="on" role="tab" aria-selected="true">覆盤</button><button type="button" id="tabReward" role="tab" aria-selected="false">本局收益</button></div>
 <div class="secbanner wolf"><img class="plaque" src="assets/crops/settle171-wolf-plaque.png" alt=""><div class="wtext"><img class="wicon" src="assets/crops/settle171-wolficon.png" alt=""><span id="loseText">狼人陣營 失敗</span></div></div>
 <div class="sgrid" id="wolfGrid"></div>
 <div class="secbanner gold"><img class="plaque" src="assets/crops/settle171-gold-plaque.png" alt=""><span id="bestText">最佳評選</span></div>
-<div id="rewardPanel" hidden></div>
+<div id="rewardPanel" hidden></div><div id="rewardEmpty">尚未有對局結算，<br>完成一局之後呢度會顯示本局收益。</div>
 <div class="sgrid" id="goodGrid"></div>
 <div id="emptyPanel"><div><div class="t">尚未有對局結算</div><div class="d">完成一局狼人殺之後，<br>呢度會顯示各玩家身份、評分同最佳評選。</div></div></div>
 <div class="countdown"><b id="cdNum">18</b>秒後自動繼續</div>
@@ -309,6 +320,10 @@ talk.addEventListener("pointerdown", talkStart);
 talk.addEventListener("pointerup", talkEnd);
 talk.addEventListener("pointerleave", talkEnd);
 talk.addEventListener("pointercancel", talkEnd);
+function setTab(t){document.body.dataset.tab=t;document.getElementById("tabReview").classList.toggle("on",t==="review");document.getElementById("tabReward").classList.toggle("on",t==="reward");document.getElementById("tabReview").setAttribute("aria-selected",t==="review");document.getElementById("tabReward").setAttribute("aria-selected",t==="reward");var m=document.querySelector("main");if(m)m.scrollTop=0;}
+document.getElementById("tabReview").addEventListener("click",function(){setTab("review")});
+document.getElementById("tabReward").addEventListener("click",function(){setTab("reward")});
+if(new URLSearchParams(location.search).get("tab")==="reward")setTab("reward");
 var cd = 18;
 var cdEl = document.getElementById("cdNum");
 var isReview = new URLSearchParams(location.search).get("review") === "1";
@@ -323,7 +338,7 @@ if (isReview) {
   var cdPaused = false;
   document.addEventListener("pointerdown", function(){ cdPaused = true; var b=document.querySelector(".countdown"); if(b) b.textContent = "已暫停自動繼續 · 撳「繼續」返首頁"; }, {once:true});
   var cdTimer = setInterval(function(){
-  if (cdPaused || document.hidden) return;
+  if (cdPaused || document.hidden || document.body.dataset.tab==="reward") return;
   if (document.getElementById("reportBack").classList.contains("on")) return;
   cd--;
   if (cd <= 0) { clearInterval(cdTimer); location.href = "index.html"; return;}
