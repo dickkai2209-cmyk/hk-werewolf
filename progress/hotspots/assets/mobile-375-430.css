@@ -24,7 +24,7 @@
   /* 底欄對比：未選中標籤提亮到可讀（原 #b99c5e + icon .5 偏暗） */
   .bottomnav .navrow a{color:#e8d9a8 !important}
   .bottomnav .navrow a.on{color:#ffe9a3 !important}
-  #phone .bottomnav .navrow a img,.bottomnav .navrow a img,.bottomnav .navrow a:not(.on) img,.bottomnav .navrow a.on img{opacity:1 !important;filter:brightness(1.06) saturate(1.05) !important;width:30px !important;height:30px !important;object-fit:contain !important}
+  #phone .bottomnav .navrow a img,.bottomnav .navrow a img,.bottomnav .navrow a:not(.on) img,.bottomnav .navrow a.on img{opacity:1 !important;filter:brightness(1.06) saturate(1.05) !important;width:34px !important;height:34px !important;object-fit:contain !important}
   /* 全站捲軸對比：金 thumb / 深紫 track，唔再灰到睇唔到 */
   #phone *{scrollbar-width:thin;scrollbar-color:#e8c95e #160a2e}
   #phone *::-webkit-scrollbar{width:5px;height:5px}

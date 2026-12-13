@@ -453,3 +453,22 @@ html[data-hk-frame] .topbar .pills{position:relative;z-index:6}
   width:30px !important;height:30px !important;object-fit:contain !important;
   opacity:1 !important;filter:brightness(1.06) saturate(1.05) !important}
 .bottomnav .navrow a.on,.bottomnav.navrow a.on{color:#ffe9a8 !important}
+
+/* ---------- 21. 頂欄/底欄跟主頁最新尺寸全站統一（2026-12-13 Leung 主頁調校後同步） ----------
+   主頁 page-local 最新值搬上共用層，標準頂欄/底欄頁同一尺寸同一位置：
+   名字框 138x35 -> 120x28、字 16.5 -> 14px、上移 4px 貼近金線；
+   任務牌 92x30 -> 76x25（left 184->192 中心 x230 不變、top 52->54）、紅徽 18 -> 15；
+   底欄 62 -> 70px（分隔條 9 + navrow 50 -> 61）、圖示 30 -> 34px、標籤 15.5 -> 15px。
+   高 specificity (html body #phone) 贏各頁 page-local 舊值（hall 圖示 27 等）；
+   mobile-375-430.css 圖示同步 34px。遊戲 variant（day/night/lobby/draw/
+   settlement/login/tutorial/pet-codex）冇標準 .topbar/.bottomnav，唔受影響；
+   tasks 頁冇任務牌（本身係任務頁），只跟名字框/底欄。index.html page-local
+   同值保留唔郁（同共用層一致）。 */
+html body #phone .topbar .who{width:120px !important;height:28px !important;margin-left:-28px !important;padding:0 18px 0 62px !important;transform:translateY(-4px) !important}
+html body #phone .topbar .who .nm{font-size:14px !important;letter-spacing:2px !important}
+html body #phone .topbar .taskbtn-hp,html body #phone .topbar .taskbtn{left:192px !important;top:54px !important;width:76px !important;height:25px !important}
+html body #phone .topbar .taskbtn-hp .bdg,html body #phone .topbar .taskbtn .bdg{right:-6px !important;top:-7px !important;width:15px !important;height:15px !important;font-size:10px !important;line-height:15px !important}
+html body #phone .bottomnav{height:70px !important}
+html body #phone .bottomnav .navrow{height:61px !important}
+html body #phone .bottomnav .navrow a{gap:1px !important;font-size:15px !important}
+html body #phone .bottomnav .navrow a img{width:34px !important;height:34px !important}
