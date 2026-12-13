@@ -124,6 +124,11 @@ body .doc{padding:9px 13px}
 body .artload{padding:10px 12px}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
+<style>/* proactive-verify-2026-12-13: layout-guard 將 .titlebar .back 設 static,
+   mobile 44px hit-area ::after 以 #phone 為 containing block 撐滿全屏,
+   蓋住左上頭像(撳頭像變返回圖鑑)。回復 relative 令 hit-area 只包返掣本身 */
+#phone .titlebar .back{position:relative !important}
+</style>
 </head>
 <body>
 <div id="phone">
