@@ -44,6 +44,8 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .seat.speaking .ring{filter:drop-shadow(0 0 7px rgba(245,215,110,.95)) drop-shadow(0 0 16px rgba(245,215,110,.5))}
 .seat.speaking::before{content:"";position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:radial-gradient(circle,rgba(245,215,110,.28),rgba(245,215,110,0) 65%);z-index:0;pointer-events:none}
 .seat.dead{opacity:1}
+.seat.dead .av{background:radial-gradient(circle at 50% 42%,#3a3a44,#101014 72%);display:flex;align-items:center;justify-content:center}
+.seat .skull{font-size:34px;line-height:1;filter:grayscale(1)}
 .seat.sel .ring{filter:drop-shadow(0 0 6px rgba(255,90,90,.9))}
 .seat.selgold .ring{filter:drop-shadow(0 0 6px rgba(245,215,110,.9))}
 .seat .sic{position:absolute;width:20px;height:20px;z-index:3;pointer-events:none}
@@ -106,7 +108,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .standee .fig{position:absolute;right:0;bottom:0;height:172px;width:86px;object-fit:cover;object-position:bottom;display:block;background:none;border:0;border-radius:0;padding:0}
 .standee .petimg{position:absolute;left:-2px;bottom:0;height:64px;width:auto;max-width:64px;object-fit:contain;object-position:bottom;display:block;background:none;border:0;border-radius:0;padding:0}
 .standee .petimg.crowpet{height:50px}
-.standee .who{position:absolute;left:68px;transform:translateX(-50%);bottom:80px;width:122px;height:26px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;font-size:11.5px;font-weight:700;color:#ffe9a8;background:linear-gradient(180deg,#3a2560,#1c1038 55%,#120826);border:1.5px solid #d4af37;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(245,215,110,.35),inset 0 1px 0 rgba(255,233,168,.35),0 2px 6px rgba(0,0,0,.45);white-space:nowrap;text-shadow:0 1px 2px #000}
+.standee .who{position:absolute;left:68px;transform:translateX(-50%);bottom:0;width:122px;height:26px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;font-size:11.5px;font-weight:700;color:#ffe9a8;background:linear-gradient(180deg,#3a2560,#1c1038 55%,#120826);border:1.5px solid #d4af37;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(245,215,110,.35),inset 0 1px 0 rgba(255,233,168,.35),0 2px 6px rgba(0,0,0,.45);white-space:nowrap;text-shadow:0 1px 2px #000}
 .standee .who::before,.standee .who::after{content:"";flex:none;width:5px;height:5px;background:#f5d76e;transform:rotate(45deg);box-shadow:0 0 3px rgba(245,215,110,.8)}
 #toast{position:absolute;left:50%;bottom:180px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
 #toast.show{display:block}
@@ -356,12 +358,12 @@ function renderSeats(opts) {
     var isRaised = electionOn && !!(opts.raised && opts.raised[p.seat]);
     var isSheriff = p.seat === g.sheriffSeat;
     var d = document.createElement("div");
-    d.className = "seat" + (p.isMe ? " me" : "") + (!p.alive ? " dead" : "") +
+    d.className = "seat" + (p.isMe ? " me" : "") + ((!p.alive && g.dayPhase !== "sheriff-raise" && g.dayPhase !== "sheriff-vote") ? " dead" : "") +
       (speakingSeat === p.seat ? " speaking" + (isRaised ? "" : " nomicroom") : "") + (opts.sel === p.seat ? " sel" : "") +
       (opts.selGold === p.seat ? " selgold" : "") + (isRaised ? " raised" : "");
     d.style.left = x + "%"; d.style.top = y + "%"; d.dataset.seat = p.seat;
     var ribHtml = "";
-    if (!p.alive) {
+    if (!p.alive && g.dayPhase !== "sheriff-raise" && g.dayPhase !== "sheriff-vote") {
       ribHtml = '<span class="ribwrap red">已出局</span>'; /* fix1: 紅牌補「已出局」字，唔再係空紅牌 */
     } else if (isSheriff) {
       ribHtml = '<img loading="lazy" decoding="async" class="ribimg badge" src="assets/crops/nav-shield.png" alt="警長">';
@@ -382,8 +384,9 @@ function renderSeats(opts) {
     if (opts.sel === p.seat) focus = '<img loading="lazy" decoding="async" class="target" src="assets/crops/lobby139-ring-silver.png" alt="">';
     else if (opts.selGold === p.seat) focus = '<img loading="lazy" decoding="async" class="target" src="assets/crops/lobby139-ring-gold.png" alt="">';
     var ringSrc = (isRaised || speakingSeat === p.seat || isSheriff || p.isMe) ? "assets/crops/qaB-ring-gold.png" : "assets/crops/qaB-ring-silver.png";
-    var avSrc = p.alive ? p.avatar : "assets/crops/bubble-blackcat.png";
-    d.innerHTML = focus + '<span class="no">' + p.seat + '</span><div class="av"><img loading="lazy" decoding="async" src="' + avSrc + '" alt="' + p.name + '"></div><img loading="lazy" decoding="async" class="ring" src="' + ringSrc + '" alt="">' + icons + ribHtml;
+    var hideDeath = (g.dayPhase === "sheriff-raise" || g.dayPhase === "sheriff-vote"); /* 上警未公布死訊唔露餡 */
+    var avHtml = (p.alive || hideDeath) ? '<img loading="lazy" decoding="async" src="' + p.avatar + '" alt="' + p.name + '">' : '<span class="skull" role="img" aria-label="已出局">☠️</span>'; /* 死人骷髏頭交叉唔係貓 */
+    d.innerHTML = focus + '<span class="no">' + p.seat + '</span><div class="av">' + avHtml + '</div><img loading="lazy" decoding="async" class="ring" src="' + ringSrc + '" alt="">' + icons + ribHtml;
     d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p.seat); });
     stage.appendChild(d);
   });
@@ -768,11 +771,10 @@ function nextSpeaker() {
   if (isMe && meAlive()) {
     /* fix23: 快速語句經上下文過濾（無警長唔出「我跟警長」、第1天唔出票型句）；
        快速語句保留，下面加自由輸入框自己打字發言。 */
-    var btns = G.mySpeakLines(g).map(function (line) {
-      return { label: "「" + line + "」", cls: "speakbtn", onClick: function () { sayLine(seat, line); } };
-    });
-    setPanel(seat + "號（你）正在發言", "<p>[系統] 輪到你發言。</p>" + speakLinesHtml(),
-      btns, "", ICON_MIC);
+    /* Leung: 輪到我發言開咪講嘢,唔係選擇句式 */
+    setPanel(seat + "號（你）正在發言", "<p>[系統] 輪到你發言，開咪講嘢。</p><p id=\"micStatus\">🎙 開咪中…</p>" + speakLinesHtml(),
+      [], "", ICON_MIC);
+    openMyMic();
     var wrap = document.getElementById("panelBtns");
     var free = document.createElement("div");
     free.className = "free-speak";
@@ -812,7 +814,27 @@ function nextSpeaker() {
     startTimer(15, null);
     stepTimer = setTimeout(function () { if (g.dayPhase === "speak") sayLine(seat, line); }, window.__hkFast ? 450 : (meAlive() ? 2600 : 900));
   }
+  var myMicStream = null;
+  function openMyMic() {
+    function setSt(t) { var el = document.getElementById("micStatus"); if (el) el.textContent = t; }
+    if (window.HKVoice && window.HKServer && HKServer.isOnline && HKServer.isOnline() && HKServer.room && HKServer.room()) {
+      HKVoice.start().then(function (r) {
+        if (r && r.ok) { HKVoice.setMuted(false); setSt("🎙 咪已開，講嘢啦（講完撳過咪）。"); }
+        else setSt("🎙 " + ((r && r.message) || "開唔到咪，可用下面文字發言。"));
+      });
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setSt("🎙 此瀏覽器開唔到咪，可用下面文字發言。"); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then(function (stream) {
+      myMicStream = stream; setSt("🎙 咪已開，講嘢啦（講完撳過咪）。");
+    }).catch(function () { setSt("🎙 麥克風權限被拒，未有開咪，可用下面文字發言。"); });
+  }
+  function closeMyMic() {
+    if (myMicStream) { myMicStream.getTracks().forEach(function (t) { t.stop(); }); myMicStream = null; }
+    if (window.HKVoice && HKVoice.isStarted && HKVoice.isStarted()) HKVoice.setMuted(true);
+  }
   function sayLine(s, text) {
+    closeMyMic();
     clearInterval(timerInt); clearStepTimer();
     g.speakLines.push({ seat: s, name: G.player(g, s).name, text: text });
     g.speakIdx++; save();
@@ -968,6 +990,7 @@ else if (g.dayPhase === "death") phaseDeath();
 else if (g.dayPhase === "speak") phaseSpeak();
 else if (g.dayPhase === "vote") phaseVote();
 else if (g.dayPhase === "tally") phaseTally();
+else if (g.day === 1 && g.sheriffOn && !g.election) phaseRaise(); /* 天亮直接上警,警長/警徽流失後先公布死訊 */
 else phaseDeath();
 }
 </script>

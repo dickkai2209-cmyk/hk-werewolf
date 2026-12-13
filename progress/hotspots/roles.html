@@ -127,7 +127,11 @@ main{scroll-snap-type:y proximity;scroll-padding-top:10px}
 #phone .rcard>img{animation:none !important}
 #phone .rolegrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 #phone .rcard{min-width:0;content-visibility:auto;contain-intrinsic-size:auto 100px 150px;touch-action:manipulation}
-#phone .rcard>img:not([src]){opacity:0}
+#phone .rcard>img{opacity:0;transition:opacity .25s ease;background:transparent}
+#phone .rcard>img.loaded{opacity:1}
+#phone .rcard .rph{background:linear-gradient(110deg,#241243 30%,#3d2366 48%,#241243 66%);background-size:220% 100%;animation:rphShimmer 1.4s linear infinite}
+@keyframes rphShimmer{from{background-position:120% 0}to{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){#phone .rcard .rph{animation:none}}
 #phone main{scroll-snap-type:none !important}
 #phone .rcard{scroll-snap-align:none !important}
 #phone .tabs button,#phone .bottomnav a{touch-action:manipulation}
@@ -210,7 +214,7 @@ function render(){
         '<span class="no ' + r.f + (r.no >= 100 ? ' no3' : '') + '">No.' + r.no + '</span>' +
         '<span class="rph" aria-hidden="true">' + r.name + '<small>卡圖載入中…</small></span>' +
         '<img ' + (i < 9 ? 'src="' + r.img + '" fetchpriority="high"' : 'data-src="' + r.img + '" loading="lazy" fetchpriority="low"') +
-        ' alt="' + r.name + '" decoding="async" onload="this.style.opacity=1" onerror="hkRoleImgFallback(this)"></div>';
+        ' alt="' + r.name + '" decoding="async" onload="this.classList.add(\'loaded\')" onerror="hkRoleImgFallback(this)"></div>';
     }).join("") + '<div class="hkempty" id="roleEmpty" style="display:none">搵唔到符合嘅角色。<br>試下搜其他角色名或者編號。</div>';
     var deferred = grid.querySelectorAll("img[data-src]");
     if (window.IntersectionObserver) {
@@ -221,8 +225,21 @@ function render(){
           if (img) { img.src = img.getAttribute("data-src"); img.removeAttribute("data-src"); }
           io.unobserve(en.target);
         });
-      }, { root: document.getElementById("scroller"), rootMargin: "300px 0px" });
+      }, { root: document.getElementById("scroller"), rootMargin: "1000px 0px" });
       deferred.forEach(function(img){ io.observe(img.closest(".rcard")); });
+      /* 閒置預載下一批(36張,分批唔搶首屏):捲落去之前入晒快取,唔出黑卡 */
+      var queue = Array.prototype.slice.call(deferred, 0, 18);
+      (function preloadBatch(){
+        var batch = queue.splice(0, 3);
+        batch.forEach(function(img){
+          if (!img.getAttribute("data-src")) return;
+          img.src = img.getAttribute("data-src"); img.removeAttribute("data-src");
+        });
+        if (queue.length) {
+          if (window.requestIdleCallback) requestIdleCallback(preloadBatch, { timeout: 900 });
+          else setTimeout(preloadBatch, 450);
+        }
+      })();
     } else {
       deferred.forEach(function(img){ img.src = img.getAttribute("data-src"); img.removeAttribute("data-src"); });
     }

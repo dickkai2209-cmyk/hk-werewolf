@@ -482,3 +482,55 @@ html body #phone .topbar .who .nm{background:none !important;-webkit-background-
 /* 23. 名字框右角完整（2026-12-13 Leung:消失咗邊）:橫幅圖右端尖角裁走右下角,
    補金邊矩形框封返四角,全站同一框 */
 html body #phone .topbar .who{border:1px solid rgba(201,162,39,.9) !important;border-radius:4px !important;box-shadow:inset 0 0 0 1px rgba(18,8,36,.85),inset 0 1px 0 rgba(255,233,168,.35) !important;background-size:100% 100% !important}
+
+/* Leung 2026-12-13: 人物名字框喺腳底唔遮人(全站) */
+.standee .who{bottom:0 !important}
+.scard .who{bottom:3px !important}
+
+/* ---------- 24. 名字框修靚 + 任務只出主頁（2026-12-13 Leung） ----------
+   名字框唔再用橫幅圖+矩形邊雙層:深紫漸變面(同頭像框內紫一致)+
+   1px 金邊 #d4af37(同頭像金環/Lv 六角牌金邊/頂欄金線同一金)+
+   inset 內線同頂高光(同 Lv 牌漸變呼應)+右端金菱形釘+卷草收細唔貼邊;
+   文字實色金置中喺可見框面,唔壓 Lv,頂邊貼金線下留 2px 呼吸位。 */
+html body #phone .topbar .who{
+  height:30px !important;border:1px solid #d4af37 !important;border-radius:5px 12px 12px 5px !important;
+  background:url(crops/nameplate-flourish.png) right 14px center/auto 16px no-repeat,
+    radial-gradient(ellipse at 62% 18%,rgba(150,104,220,.42),rgba(150,104,220,0) 66%),
+    linear-gradient(180deg,#3d2366 0%,#261344 52%,#170b30 100%) !important;
+  box-shadow:inset 0 0 0 1px rgba(18,8,36,.9),inset 0 1px 0 rgba(255,233,168,.45),inset 0 -1px 0 rgba(0,0,0,.6) !important;
+  padding:0 30px 0 60px !important;justify-content:center !important;align-items:center !important}
+html body #phone .topbar .who::before{display:none !important}
+html body #phone .topbar .who::after{right:5px !important;width:5px !important;height:5px !important;
+  background:linear-gradient(160deg,#ffe9a8,#c9a227) !important;border:1px solid #8a6d1f !important}
+html body #phone .topbar .who .nm{font-size:15px !important;letter-spacing:3px !important;text-indent:3px !important;
+  color:#ffe9a8 !important;-webkit-text-fill-color:#ffe9a8 !important;line-height:1 !important}
+/* 任務掣只出主頁:共用層全隱藏,index.html 頁內再開返 */
+html body #phone .topbar .taskbtn,html body #phone .topbar .taskbtn-hp{display:none !important}
+
+/* 25. 系統欄手機電量（2026-12-13 Leung:唔支援講明） */
+.topbar .hk-battery{display:inline-flex !important;align-items:center !important;gap:3px !important;flex:none !important;
+  font-size:9.5px !important;font-weight:900 !important;color:#ffe9a8 !important;white-space:nowrap !important;
+  font-family:"Noto Serif TC","Noto Sans TC",serif !important}
+.topbar .hk-batt-ic{position:relative !important;width:20px !important;height:10px !important;flex:none !important;
+  border:1.5px solid #d4af37 !important;border-radius:2.5px !important;box-sizing:border-box !important}
+.topbar .hk-batt-ic::after{content:"" !important;position:absolute !important;right:-4.5px !important;top:1.5px !important;
+  width:2.5px !important;height:4px !important;background:#d4af37 !important;border-radius:0 1px 1px 0 !important}
+.topbar .hk-batt-ic i{position:absolute !important;left:1px !important;top:1px !important;bottom:1px !important;width:0;
+  max-width:calc(100% - 2px) !important;background:linear-gradient(90deg,#7be495,#58d68d) !important;border-radius:1px !important}
+.topbar .hk-battery.low{color:#ff9a9a !important}
+.topbar .hk-battery.low .hk-batt-ic i{background:linear-gradient(90deg,#ff7a7a,#e5484d) !important}
+.topbar .hk-battery.unsup{color:#b9a86a !important}
+.topbar .hk-battery.unsup .hk-batt-ic{border-color:#8a7d5a !important}
+.topbar .hk-battery.unsup .hk-batt-ic::after{background:#8a7d5a !important}
+/* 25b 電量固定系統欄右端(取代假訊號格位置,唔俾 grid 擠走) */
+.topbar .hk-battery{grid-column:5 !important;grid-row:1 !important;justify-self:end !important;align-self:center !important;z-index:6 !important}
+.topbar:has(.hk-battery) .sig{display:none !important}
+
+/* 26. 人物圖方形邊淡化融入背景(Leung 2026-12-13):左右+底部漸隱,頭部保留 */
+#homeCharImg,.standee .fig,.hero-char{
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%),linear-gradient(180deg,#000 0,#000 84%,transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%),linear-gradient(180deg,#000 0,#000 84%,transparent 100%);
+  mask-composite:intersect}
+
+.hk-battery{font-size:9.5px;padding:1px 4px;gap:2px}.hk-battery .bat{width:16px}

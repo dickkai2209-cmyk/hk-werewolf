@@ -68,7 +68,8 @@
     "background:rgba(24,10,40,.88);border:1px solid rgba(212,175,55,.65);color:#f5d76e;white-space:nowrap}" +
     ".seat.rr-speaking .av{box-shadow:0 0 0 2px #7be495,0 0 14px 4px rgba(123,228,149,.75)}" +
     ".seat.rr-off{opacity:.45;filter:grayscale(.7)}" +
-    ".seat.rr-dead{opacity:.5;filter:grayscale(.9)}" +
+    ".seat.rr-dead .av{background:radial-gradient(circle at 50% 42%,#3a3a44,#101014 72%);display:flex;align-items:center;justify-content:center}" +
+    ".seat .rr-skull{font-size:34px;line-height:1;filter:grayscale(1)}" +
     ".seat .rr-mute{position:absolute;bottom:14px;right:2px;z-index:5;font-size:11px;" +
     "background:rgba(0,0,0,.72);border-radius:999px;padding:1px 4px;color:#ffb3b3;line-height:1.2}" +
     "#rrPanel{position:absolute;left:50%;transform:translateX(-50%);bottom:86px;width:min(92%,340px);" +
@@ -135,7 +136,9 @@
           (mutedMap[s] !== undefined ? mutedMap[s] : p.muted)))
           ? '<span class="rr-mute" aria-label="靜音">靜</span>' : "";
         d.innerHTML =
-          '<div class="av"><img src="' + avatarSrc(p) + '" alt="' + esc(p.name) + '" class="botimg"></div>' +
+          (p.alive === false
+            ? '<div class="av"><span class="rr-skull" role="img" aria-label="已出局">☠️</span></div>'
+            : '<div class="av"><img src="' + avatarSrc(p) + '" alt="' + esc(p.name) + '" class="botimg"></div>') +
           '<img class="ring" src="assets/crops/lobby139-ring-' + (p.ready || state.started ? "gold" : "silver") + '.png" alt="">' +
           '<span class="no">' + s + '</span>' + mute + under +
           '<span class="rr-nm">' + esc(p.name) + (isMe ? "（我）" : "") + '</span>' +
@@ -257,7 +260,7 @@
           panel("<h3>已投票</h3><p>" + (seat ? "投咗 " + seat + "號" : "棄票") + "，等其他玩家投票…</p>");
           return;
         }
-        if (act === "speech-done") { HKServer.speechDone(); hidePanel(); return; }
+        if (act === "speech-done") { if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true); HKServer.speechDone(); hidePanel(); return; }
         if (acted) return; acted = true;
         var action = null;
         if (act === "guard") action = { kind: "guard", target: seat };
@@ -494,20 +497,20 @@
     } else if (ev.type === "speech_turn") {
       var mine = state && state.you && ev.seat === state.you.seat;
       if (mine) {
-        panel('<h3>到你發言</h3><p>開麥講、撳句式卡快發，或者自由輸入：</p><div class="rr-btns">' +
-          PHRASES.map(function (t, i) {
-            return '<button type="button" data-rr-phrase="' + i + '">' + esc(t) + "</button>";
-          }).join("") +
+        /* Leung: 輪到我發言開咪講嘢,唔係選擇句式 */
+        panel('<h3>到你發言</h3><p id="rrMicStatus">🎙 開咪中…</p><div class="rr-btns">' +
           '<div class="rr-free"><input type="text" id="rrFreeSpeak" maxlength="60" placeholder="自由輸入發言…" aria-label="自由輸入發言">' +
           '<button type="button" data-rr-freesend="1">發送</button></div>' +
           '<button type="button" class="rr-gold" data-rr-act="speech-done">講完過咪</button></div>');
         wirePanelButtons();
-        $("rrPanel").querySelectorAll("button[data-rr-phrase]").forEach(function (b) {
-          b.addEventListener("click", function () {
-            HKServer.chat(PHRASES[Number(b.getAttribute("data-rr-phrase"))]);
-            toast("已發句式卡。");
+        (function openMic() {
+          function setSt(t) { var el = $("rrMicStatus"); if (el) el.textContent = t; }
+          if (!window.HKVoice) { setSt("🎙 語音模組未載入，可用下面文字發言。"); return; }
+          HKVoice.start().then(function (r) {
+            if (r && r.ok) { HKVoice.setMuted(false); setSt("🎙 咪已開，講嘢啦（講完撳過咪）。"); }
+            else setSt("🎙 " + ((r && r.message) || "開唔到咪，可用下面文字發言。"));
           });
-        });
+        })();
         var freeIn = $("rrFreeSpeak");
         function sendFree() {
           var text = freeIn ? (freeIn.value || "").trim().slice(0, 60) : "";

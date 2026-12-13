@@ -166,7 +166,7 @@
        topbar pages get the 220 plaque beside the name banner; game pages
        (day/night/lobby/draw/settlement) and tasks itself excluded. */
     var page = (location.pathname.split("/").pop() || "");
-    if (/^(day|night|lobby-|draw-card|settlement|login|tasks|tutorial)/.test(page)) return;
+    if (page !== "" && page !== "index.html") return; /* Leung: 任務只出主頁,其他頁唔注入 */
     var bar = document.querySelector(".topbar:not(.single)");
     if (!bar || !bar.querySelector(".who") || bar.querySelector(".taskbtn-hp,.taskbtn")) return;
     var a = document.createElement("a");
@@ -293,7 +293,40 @@
     new MutationObserver(queueFrame).observe(document.documentElement, { childList: true, subtree: true });
   }
   window.addEventListener("resize", queueFrame);
+  /* Leung 2026-12-13: 系統欄顯示手機電量;唔支援講明(唔扮有數)
+     Battery API 只有部分 Android Chrome 有,iOS Safari 冇 -> 顯示「不支援」。 */
+  function ensureBattery() {
+    var bar = document.querySelector(".topbar");
+    if (!bar || bar.querySelector(".hk-battery")) return;
+    var el = document.createElement("span");
+    el.className = "hk-battery";
+    el.innerHTML = '<span class="hk-batt-ic" aria-hidden="true"><i></i></span><b>…</b>';
+    var sig = bar.querySelector(".sig");
+    if (sig && sig.parentNode === bar) bar.insertBefore(el, sig);
+    else bar.appendChild(el);
+    function unsupported() {
+      el.classList.add("unsup");
+      el.querySelector("b").textContent = "不支援";
+      el.title = "此瀏覽器唔支援顯示手機電量";
+      el.setAttribute("aria-label", "手機電量：此瀏覽器唔支援顯示");
+    }
+    if (!navigator.getBattery) { unsupported(); return; }
+    navigator.getBattery().then(function (b) {
+      function paint() {
+        var pct = Math.round(b.level * 100);
+        el.querySelector("b").textContent = pct + "%" + (b.charging ? "⚡" : "");
+        el.querySelector(".hk-batt-ic i").style.width = pct + "%";
+        el.classList.toggle("low", pct <= 20 && !b.charging);
+        el.title = "手機電量 " + pct + "%" + (b.charging ? "（充電中）" : "");
+        el.setAttribute("aria-label", el.title);
+      }
+      paint();
+      b.addEventListener("levelchange", paint);
+      b.addEventListener("chargingchange", paint);
+    }).catch(unsupported);
+  }
   function bind() {
+    ensureBattery();
     applyFrame();
     apply();
     ensureTaskPlaque();
