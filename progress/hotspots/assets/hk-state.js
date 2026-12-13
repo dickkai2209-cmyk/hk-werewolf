@@ -169,7 +169,7 @@
   }
 
   /* ---------- 設定（persist + apply） ---------- */
-  var SET_DEF = { music: true, sfx: true, denoise: true, peek: true, stt: true, notify: true, musicVol: 70 };
+  var SET_DEF = { music: true, sfx: true, judgeVoice: true, vibrate: true, denoise: true, peek: true, stt: true, notify: true, musicVol: 70 };
   function settings() {
     var s = load("hk-settings", {}), out = {};
     for (var k in SET_DEF) out[k] = s[k] === undefined ? SET_DEF[k] : s[k];
@@ -182,6 +182,8 @@
     var s = settings(), h = document.documentElement;
     h.setAttribute("data-hk-music", s.music ? "1" : "0");
     h.setAttribute("data-hk-sfx", s.sfx ? "1" : "0");
+    h.setAttribute("data-hk-judge-voice", s.judgeVoice ? "1" : "0");
+    h.setAttribute("data-hk-vibrate", s.vibrate ? "1" : "0");
     h.setAttribute("data-hk-peek", s.peek ? "1" : "0");
     h.setAttribute("data-hk-notify", s.notify ? "1" : "0");
     h.setAttribute("data-hk-denoise", s.denoise ? "1" : "0");
@@ -191,6 +193,10 @@
       a.muted = !s.music; a.volume = Math.min(1, Math.max(0, (s.musicVol || 0) / 100));
     });
     return s;
+  }
+  function vibrate(pattern) {
+    if (!settings().vibrate || !navigator.vibrate) return false;
+    try { return navigator.vibrate(pattern || 15); } catch (e) { return false; }
   }
   /* 長按偷窺開關：關閉時攔截身份卡長按（day/night 載入本檔即生效） */
   document.addEventListener("pointerdown", function (e) {
@@ -309,6 +315,9 @@
       else if (t.indexOf("迴避卡") !== -1) b.textContent = fmt(w.dodge);
       else if (t.indexOf("幣") !== -1) b.textContent = fmt(w.coins);
     });
+    var _exp = parseInt(localStorage.getItem(skey("hk-exp")) || "0", 10) || 0;
+    var _lv = Math.floor(_exp / 500) + 1;
+    document.querySelectorAll(".topbar .lv i").forEach(function (el) { el.textContent = "Lv." + _lv; });
     document.querySelectorAll(".topbar .who .nm, [data-hk-name]").forEach(function (el) { el.textContent = p.name; });
     document.querySelectorAll("[data-hk-title]").forEach(function (el) {
       el.textContent = p.title ? "「" + p.title + "」" : "";
@@ -335,7 +344,7 @@
     wallet: wallet, bal: bal, grant: grant, spend: spend, items: items,
     profile: profile, setProfile: setProfile, titles: titles,
     stats: stats, bump: bump, recordGame: recordGame,
-    settings: settings, setSetting: setSetting, applySettings: applySettings,
+    settings: settings, setSetting: setSetting, applySettings: applySettings, vibrate: vibrate,
     mails: mails, saveMails: saveMails, addMail: addMail, unreadMail: unreadMail,
     DEMO_PLAYERS: DEMO_PLAYERS, PRESET_GUILDS: PRESET_GUILDS, paint: paint,
     guildState: guildState, saveGuild: saveGuild, allGuilds: allGuilds, myGuild: myGuild,

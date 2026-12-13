@@ -17,6 +17,19 @@
     max-width:100vw;
   }
   .bottomnav{padding-bottom:env(safe-area-inset-bottom) !important}
+  /* 防誤觸：唔好下拉刷新/橡皮筋、唔好雙擊縮放延遲、唔閃 tap 高亮 */
+  html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+  #phone{touch-action:manipulation}
+  button,a,label.switch{touch-action:manipulation}
+  /* 底欄對比：未選中標籤提亮到可讀（原 #b99c5e + icon .5 偏暗） */
+  .bottomnav .navrow a{color:#e8d9a8 !important}
+  .bottomnav .navrow a.on{color:#ffe9a3 !important}
+  .bottomnav .navrow a:not(.on) img{opacity:.78 !important}
+  /* 全站捲軸對比：金 thumb / 深紫 track，唔再灰到睇唔到 */
+  #phone *{scrollbar-width:thin;scrollbar-color:#e8c95e #160a2e}
+  #phone *::-webkit-scrollbar{width:5px;height:5px}
+  #phone *::-webkit-scrollbar-track{background:#160a2e}
+  #phone *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e8c95e,#8a6d1f);border-radius:3px}
 
   /* 返回掣 44px：透明 hit-area 至少 44×44，視覺牌匾原尺寸置中唔拉歪 */
   a.back,button.back,.backbtn,.backchev,.back163,.plaquebtn,.mg-back,.pr-back,.bk,

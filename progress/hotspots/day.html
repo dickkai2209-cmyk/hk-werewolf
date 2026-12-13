@@ -178,7 +178,7 @@ h1,h2,h3,h4{font-weight:900 !important}
 .free-speak button:active{transform:scale(.96)}
 </style>
 <style>/* fix1-2026-12-13: 天亮維港日間背景/投票牌焗字重疊/死訊框遮2號/出局紅牌/正規箭咀 */
-#phone{background:linear-gradient(rgba(8,20,40,.06),rgba(8,20,40,0) 40%,rgba(8,20,40,.10)),url(assets/day/bg-day-anime.webp) center/cover no-repeat #7ec8e8 !important}
+#phone{background:linear-gradient(rgba(8,20,40,.06),rgba(8,20,40,0) 40%,rgba(8,20,40,.10)),url(assets/crops/lobby-bg-anime-hires.webp)/* 同日間背景原檔 md5 相同，已上線版 */ center/cover no-repeat #7ec8e8 !important}
 /* 中央死訊框下移+縮窄，唔遮 2 號（同 11 號）頭像；框圖邊緣天空裁走 */
 .panel{top:170px !important;width:148px !important;max-width:148px !important;height:222px !important;max-height:222px !important;
 background-image:url(assets/crops/lobby139-panel.png) !important;background-size:106% 105% !important;background-position:center 42% !important;border-radius:6px;padding-top:16px !important;padding-bottom:12px !important}
@@ -243,7 +243,7 @@ document.getElementById("modeLabel").textContent = g.players.length + "人香港
 var me = G.player(g, g.mySeat);
 var meAlive = function () { return G.player(g, g.mySeat).alive; };
 document.getElementById("idImg").src = G.roleArt(me.role);
-function sfxOn() { try { var s = JSON.parse(localStorage.getItem("hk-settings") || "{}"); return s.sfx !== false; } catch (e) { return true; } }
+function sfxOn() { try { var s = JSON.parse(localStorage.getItem("hk-settings") || "{}"); return s.judgeVoice !== undefined ? s.judgeVoice !== false : s.sfx !== false; } catch (e) { return true; } }
 function speak(text) {
   if (!sfxOn() || !("speechSynthesis" in window)) return;
   try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); u.lang = "zh-HK"; u.rate = 1.05; speechSynthesis.speak(u); } catch (e) {}
@@ -359,7 +359,7 @@ function renderSeats(opts) {
     d.className = "seat" + (p.isMe ? " me" : "") + (!p.alive ? " dead" : "") +
       (speakingSeat === p.seat ? " speaking" + (isRaised ? "" : " nomicroom") : "") + (opts.sel === p.seat ? " sel" : "") +
       (opts.selGold === p.seat ? " selgold" : "") + (isRaised ? " raised" : "");
-    d.style.left = x + "%"; d.style.top = y + "%";
+    d.style.left = x + "%"; d.style.top = y + "%"; d.dataset.seat = p.seat;
     var ribHtml = "";
     if (!p.alive) {
       ribHtml = '<span class="ribwrap red">已出局</span>'; /* fix1: 紅牌補「已出局」字，唔再係空紅牌 */
@@ -387,6 +387,7 @@ function renderSeats(opts) {
     d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p.seat); });
     stage.appendChild(d);
   });
+  if (window.__paintNotes) window.__paintNotes();
 }
 var timerInt = null, stepTimer = null;
 function startTimer(secs, onExpire) {
@@ -538,7 +539,7 @@ function phaseRaise() {
     setPanel("警長競選 · 舉手上警",
       "<p>[MC系統] 上警嘅有：" + (cands.length ? cands.map(function (s) { return s + "號"; }).join("、") : "無人上警") + "。</p>",
       [{ label: "繼續", onClick: function () { phaseSheriffVote(cands); } }], "⌄ 下拉查看本局規則", ICON_STAR);
-    stepTimer = setTimeout(function () { if (g.dayPhase === "sheriff-raise") phaseSheriffVote(cands); }, 2500);
+    stepTimer = setTimeout(function () { if (g.dayPhase === "sheriff-raise") phaseSheriffVote(cands); }, window.__hkFast ? 500 : 2500);
   }
 }
 // ---------- 警長投票（圖 05，含警徽流） ----------
@@ -809,7 +810,7 @@ function nextSpeaker() {
     setPanel(seat + "號 正在發言", "<p>[系統] " + seat + "號發言中……</p><p>「" + escHtml(line) + "」</p>" + speakLinesHtml(),
       [], "⌄ 下拉查看更多發言紀錄", ICON_MIC);
     startTimer(15, null);
-    stepTimer = setTimeout(function () { if (g.dayPhase === "speak") sayLine(seat, line); }, meAlive() ? 2600 : 900);
+    stepTimer = setTimeout(function () { if (g.dayPhase === "speak") sayLine(seat, line); }, window.__hkFast ? 450 : (meAlive() ? 2600 : 900));
   }
   function sayLine(s, text) {
     clearInterval(timerInt); clearStepTimer();
@@ -969,6 +970,75 @@ else if (g.dayPhase === "vote") phaseVote();
 else if (g.dayPhase === "tally") phaseTally();
 else phaseDeath();
 }
+</script>
+
+<style>/* 座位筆記+快進Bot 2026-12-13 */
+#dayTools{position:absolute;top:104px;right:6px;z-index:45;display:flex;flex-direction:column;gap:6px}
+#dayTools button{min-width:52px;height:30px;padding:0 8px;border-radius:8px;border:1.5px solid #c9a227;background:rgba(20,12,40,.94);color:#ffe9a8;font-size:12px;font-weight:900;cursor:pointer}
+#dayTools button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04}
+.seat .notebadge{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);z-index:6;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:6px;background:rgba(20,12,40,.95);border:1px solid #d4af37;color:#ffe9a3;font-size:9.5px;font-weight:900;pointer-events:none}
+#noteBack{position:absolute;inset:0;z-index:80;background:rgba(8,4,20,.66);display:none;align-items:flex-end;justify-content:center}
+#noteBack.on{display:flex}
+#noteSheet{width:100%;max-height:72%;overflow:auto;box-sizing:border-box;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#2b1b4d,#170d30);border-top:2px solid #c9a227;color:#f3e9c8}
+#noteSheet h2{margin:0 0 8px;font-size:15px;letter-spacing:2px;color:#ffe9a3;text-align:center}
+#noteSeats,#noteTags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#noteSeats button,#noteTags button{min-height:32px;padding:4px 10px;border-radius:8px;border:1px solid rgba(212,175,55,.7);background:rgba(14,8,28,.9);color:#e8d9a8;font-size:12.5px;font-weight:900;cursor:pointer}
+#noteSeats button.on,#noteTags button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04}
+#noteText{width:100%;box-sizing:border-box;min-height:56px;padding:8px;border-radius:8px;border:1px solid #c9a227;background:#150b26;color:#fff6d8;font-size:16px}
+#noteSheet .nrow{display:flex;gap:8px;margin-top:8px}
+#noteSheet .nrow button{flex:1;height:38px;border-radius:8px;border:1px solid #c9a227;background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font-weight:900;cursor:pointer}
+#noteSheet .nrow button.ghost{background:transparent;color:#ffe9a8}
+</style>
+<div id="dayTools"><button type="button" id="noteBtn">✎ 筆記</button><button type="button" id="fastBtn" aria-pressed="false">快進Bot</button></div>
+<div id="noteBack"><div id="noteSheet" role="dialog" aria-label="座位筆記">
+<h2>座位筆記</h2><div>揀座位</div><div id="noteSeats"></div>
+<div>快捷標籤（可多選）</div><div id="noteTags"></div>
+<textarea id="noteText" maxlength="120" placeholder="自由輸入筆記…例如：發言前後矛盾"></textarea>
+<div class="nrow"><button type="button" class="ghost" id="noteClear">清除此座</button><button type="button" id="noteDone">完成</button></div>
+</div></div>
+<script>
+(function(){
+  if (new URLSearchParams(location.search).get("srv")) return;
+  var phone=document.getElementById("phone");["dayTools","noteBack"].forEach(function(id){var el=document.getElementById(id);if(phone&&el)phone.appendChild(el)});
+  var KEY="hk-seat-notes"; var notes={};
+  try{notes=JSON.parse(sessionStorage.getItem(KEY)||"{}")}catch(e){}
+  var TAGS=["好人","狼","神職","平民","金水","查殺","警長","悍跳","倒鉤","表水差"];
+  var cur=1;
+  function saveN(){try{sessionStorage.setItem(KEY,JSON.stringify(notes))}catch(e){} paint();}
+  window.__paintNotes=function(){
+    document.querySelectorAll(".seat").forEach(function(el){
+      var old=el.querySelector(".notebadge"); if(old)old.remove();
+      var n=notes[el.dataset.seat]; if(!n)return;
+      var t=(n.tags||[]).join("·")||(n.text?"筆記":""); if(!t)return;
+      var b=document.createElement("span");b.className="notebadge";b.textContent=t;el.appendChild(b);
+    });
+  };
+  function render(){
+    var seats=document.getElementById("noteSeats");seats.innerHTML="";
+    var count=document.querySelectorAll(".seat").length||12;
+    for(var i=1;i<=count;i++){(function(i){var b=document.createElement("button");b.type="button";b.textContent=i+"號";b.className=i===cur?"on":"";
+      b.onclick=function(){cur=i;render()};seats.appendChild(b)})(i)}
+    var tags=document.getElementById("noteTags");tags.innerHTML="";
+    var mine=(notes[cur]&&notes[cur].tags)||[];
+    TAGS.forEach(function(t){var b=document.createElement("button");b.type="button";b.textContent=t;b.className=mine.indexOf(t)>=0?"on":"";
+      b.onclick=function(){notes[cur]=notes[cur]||{tags:[],text:""};var ix=notes[cur].tags.indexOf(t);
+        if(ix>=0)notes[cur].tags.splice(ix,1);else notes[cur].tags.push(t);saveN();render()};tags.appendChild(b)});
+    document.getElementById("noteText").value=(notes[cur]&&notes[cur].text)||"";
+  }
+  document.getElementById("noteBtn").onclick=function(){render();document.getElementById("noteBack").classList.add("on")};
+  document.getElementById("noteBack").addEventListener("click",function(e){if(e.target===this)this.classList.remove("on")});
+  document.getElementById("noteText").addEventListener("input",function(e){notes[cur]=notes[cur]||{tags:[],text:""};notes[cur].text=e.target.value.slice(0,120);saveN()});
+  document.getElementById("noteClear").onclick=function(){delete notes[cur];saveN();render()};
+  document.getElementById("noteDone").onclick=function(){document.getElementById("noteBack").classList.remove("on")};
+  var fast=false;try{fast=sessionStorage.getItem("hk-fast-bot")==="1"}catch(e){}
+  window.__hkFast=fast;
+  var fb=document.getElementById("fastBtn");
+  function paintFast(){fb.classList.toggle("on",fast);fb.setAttribute("aria-pressed",String(fast));fb.textContent=fast?"快進中×3":"快進Bot"}
+  fb.onclick=function(){fast=!fast;window.__hkFast=fast;try{sessionStorage.setItem("hk-fast-bot",fast?"1":"0")}catch(e){}paintFast();
+    var t=document.getElementById("toast");if(t){t.textContent=fast?"Bot快進已開：發言/流程加速":"Bot快進已關";t.classList.add("show");setTimeout(function(){t.classList.remove("show")},1800)}};
+  paintFast(); paint();
+  function paint(){window.__paintNotes()}
+})();
 </script>
 <script src="assets/hk-state.js"></script><!-- Group B: settings apply (peek toggle) -->
 <script src="assets/server-client.js"></script>

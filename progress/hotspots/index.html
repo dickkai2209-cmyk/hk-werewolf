@@ -300,6 +300,8 @@ main{overflow:hidden !important;padding:2px 6px 6px 12px !important}
 @keyframes hk-stage-bounce{0%,100%{transform:translateX(-50%) scale(1)}45%{transform:translateX(-50%) scale(1.05)}}
 .burst{position:absolute;width:5px;height:5px;border-radius:50%;background:#ffe9a3;pointer-events:none;z-index:7;animation:hk-burst .7s ease-out forwards}
 @keyframes hk-burst{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+#homeChar .charbubble{position:absolute;left:30%;bottom:98%;z-index:7;max-width:150px;white-space:normal;text-align:center;line-height:1.35;padding:6px 10px;background:rgba(20,12,36,.95);border:1.5px solid #d4af37;border-radius:10px;color:#ffe9a3;font-size:12px;font-weight:900;opacity:0;pointer-events:none;transition:opacity .35s}
+#homeChar .charbubble.on{opacity:1}
 @media (prefers-reduced-motion:reduce){#homeChar,#homePet,#homeChar img{animation:none !important}}
 </style><style>/* fix5-2026-12-13: 中央名片彈窗唔再俾寵物/人物/頂欄壓住(z被共用層壓到1) */
 #phone #pcOverlay{z-index:55 !important;padding-top:164px !important}
@@ -311,7 +313,7 @@ main{overflow:hidden !important;padding:2px 6px 6px 12px !important}
 <body>
 <div id="phone">
 <div class="topbar"><a class="avatar" href="#playercard" id="pcOpen" aria-label="玩家頭像／阿傑"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><a class="taskbtn-hp" href="tasks.html"><img class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">任務<span class="bdg">3</span></a><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><div class="topdiv"></div></div>
-<div id="homeStage" aria-label="出戰人物與寵物"><button id="homeChar" type="button" aria-label="出戰人物"><span class="charshadow"></span><img id="homeCharImg" src="assets/crops/ajie-fullbody-1024.webp" alt="阿傑"></button></div>
+<div id="homeStage" aria-label="出戰人物與寵物"><button id="homeChar" type="button" aria-label="出戰人物"><span class="charbubble" id="homeCharBubble"></span><span class="charshadow"></span><img id="homeCharImg" src="assets/crops/ajie-fullbody-1024.webp" alt="阿傑"></button></div>
 <main>
 <div class="home-top">
 <div class="home-logo"><img class="logo" src="assets/crops/logo-hk-werewolf-v3.png" alt="HK狼人殺"><div class="logodiamond"></div></div>
@@ -396,7 +398,10 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
   if(!pet) stage.classList.add("solo");
   img.onerror=function(){img.onerror=null;img.src="assets/crops/ajie-fullbody-1024.webp";};
   img.src=CHARS[name]; Array.prototype.forEach.call(btn.querySelectorAll("img"),function(x){x.src=CHARS[name];}); img.alt=name==="預設造型"?"阿傑":name; btn.setAttribute("aria-label","出戰人物："+img.alt);
-  btn.addEventListener("click",function(){btn.classList.remove("bounce");void btn.offsetWidth;btn.classList.add("bounce");burst(btn);setTimeout(function(){btn.classList.remove("bounce");},500);});
+  var CHAR_LINES=["今晚邊個係狼？等我睇真啲先。","唔好亂投呀，聽晒發言先。","我表水好清㗎，信我啦。","維港夜色咁靚，開局啦！","警徽俾我，今日歸票跟我。"];
+  var charIx=0,charTimer=null;
+  btn.addEventListener("click",function(){btn.classList.remove("bounce");void btn.offsetWidth;btn.classList.add("bounce");burst(btn);setTimeout(function(){btn.classList.remove("bounce");},500);
+    var bub=document.getElementById("homeCharBubble");if(bub){bub.textContent=CHAR_LINES[charIx++%CHAR_LINES.length];bub.classList.add("on");clearTimeout(charTimer);charTimer=setTimeout(function(){bub.classList.remove("on")},2500)}});
 })();
 </script>
 <script>
@@ -501,5 +506,41 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
 <script src="assets/invite-presence.js"></script>
 <script src="assets/avatar-apply.js"></script>
 <script src="assets/char-solid.js"></script>
+
+<style>/* 主頁設為出戰掣+揀寵面板 2026-12-13 */
+#homePetSetBtn{position:absolute;left:14px;bottom:70px;z-index:60;min-height:26px;padding:3px 12px;border-radius:8px;border:1.5px solid #c9a227;background:rgba(20,12,36,.95);color:#ffe9a8;font-size:12px;font-weight:900;cursor:pointer}
+#petPickBack{position:absolute;inset:0;z-index:85;background:rgba(8,4,20,.68);display:none;align-items:flex-end;justify-content:center}
+#petPickBack.on{display:flex}
+#petPickSheet{width:100%;max-height:70%;overflow:auto;box-sizing:border-box;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#2b1b4d,#170d30);border-top:2px solid #c9a227;color:#f3e9c8}
+#petPickSheet h2{margin:0 0 8px;font-size:15px;letter-spacing:2px;color:#ffe9a3;text-align:center}
+#petPickList{display:flex;flex-wrap:wrap;gap:7px}
+#petPickList button{min-height:36px;padding:5px 12px;border-radius:9px;border:1px solid rgba(212,175,55,.75);background:rgba(14,8,28,.92);color:#e8d9a8;font-size:13px;font-weight:900;cursor:pointer}
+#petPickList button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04}
+#petPickClose{width:100%;height:38px;margin-top:10px;border-radius:8px;border:1px solid #c9a227;background:transparent;color:#ffe9a8;font-weight:900;cursor:pointer}
+</style>
+<button type="button" id="homePetSetBtn">🐾 設為出戰</button>
+<div id="petPickBack"><div id="petPickSheet" role="dialog" aria-label="揀出戰寵物"><h2>揀寵物設為出戰</h2><div id="petPickList"></div><button type="button" id="petPickClose">關閉</button></div></div>
+<script>
+(function(){
+  var btn=document.getElementById("homePetSetBtn"),back=document.getElementById("petPickBack"),list=document.getElementById("petPickList");
+  var phone=document.getElementById("phone");if(phone){phone.appendChild(btn);phone.appendChild(back)}
+  function owned(){var o={};try{o=JSON.parse(localStorage.getItem("hk-owned-pets")||"{}")}catch(e){}
+    if(window.HK_TESTER)return ["月影狼寶","血月狼皇","幻夜獨角","血月蝙仔","占星貓頭鷹","女巫黑貓","翡翠小鹿","黃金幼獅","幽靈小狐","機械狼崽","蜜絨絨","聖光白鴿","熊貓","企鵝","暗影烏鴉","月餅兔寶","熊啤啤","招財柴犬"];
+    return Object.keys(o).filter(function(k){return o[k]>0})}
+  function render(){
+    var cur=null;try{cur=localStorage.getItem("hk-equipped-pet")}catch(e){}
+    btn.textContent=cur?("🐾 出戰："+cur):"🐾 設為出戰";
+    list.innerHTML="";
+    var names=owned();
+    if(!names.length){list.innerHTML='<p style="margin:4px 0">未有寵物，去扭蛋或完成3分鐘教學贈寵啦。</p>';return}
+    names.forEach(function(n){var b=document.createElement("button");b.type="button";b.textContent=n+(n===cur?" · 出戰中 ✓":" · 設為出戰");
+      b.className=n===cur?"on":"";b.onclick=function(){try{localStorage.setItem("hk-equipped-pet",n)}catch(e){}location.reload()};list.appendChild(b)});
+  }
+  btn.onclick=function(){render();back.classList.add("on")};
+  document.getElementById("petPickClose").onclick=function(){back.classList.remove("on")};
+  back.addEventListener("click",function(e){if(e.target===this)back.classList.remove("on")});
+  render();
+})();
+</script>
 </body>
 </html>

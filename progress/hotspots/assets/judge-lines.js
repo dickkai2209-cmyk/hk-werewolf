@@ -138,7 +138,8 @@
   function sfxOn() {
     try {
       var s = JSON.parse(localStorage.getItem("hk-settings") || "{}");
-      return s.sfx !== false; /* settings.html 預設 sfx:true，未設定都當開 */
+      /* 法官語音獨立開關 judgeVoice；舊存檔未有就跟 sfx（相容） */
+      return s.judgeVoice !== undefined ? s.judgeVoice !== false : s.sfx !== false;
     } catch (e) { return true; }
   }
 
@@ -217,6 +218,8 @@
       lastId = id;
       var text = lineText(id);
       if (opts.banner !== false) showBanner(text);
+      try { var _s = JSON.parse(localStorage.getItem("hk-settings") || "{}");
+        if (_s.vibrate !== false && navigator.vibrate) navigator.vibrate(15); } catch (e) {}
       if (sfxOn() && opts.voice !== false) {
         if (window.HK_JUDGE_AUDIO !== false && window.HKJudge.useAudio) playFile(linePath(id), text);
         else tts(text);
