@@ -165,10 +165,10 @@
     if (!cx) return;
 
     var W = 0, H = 0, parts = [], running = false, raf = 0;
-    var MAX = 40;
+    var MAX = 26; /* perf audit C: 40→26 粒，肉眼密度相若 */
 
     function resize() {
-      var DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+      var DPR = Math.min(window.devicePixelRatio || 1, 1.25); /* perf: 全屏 canvas 像素 -30% */
       W = window.innerWidth;
       H = window.innerHeight;
       cv.width = Math.round(W * DPR);
@@ -192,8 +192,13 @@
       };
     }
 
-    function tick() {
+    var lastDraw = 0;
+    function tick(ts) {
       if (!running) return;
+      raf = requestAnimationFrame(tick);
+      /* perf: 粒子慢漂，30fps 足夠，慳一半 canvas 重繪 */
+      if (ts && ts - lastDraw < 33) return;
+      lastDraw = ts || 0;
       cx.clearRect(0, 0, W, H);
       for (var i = 0; i < parts.length; i++) {
         var p = parts[i];
@@ -211,7 +216,6 @@
           : "rgba(192,125,255," + al.toFixed(3) + ")";
         cx.fill();
       }
-      raf = requestAnimationFrame(tick);
     }
 
     function start() {
@@ -233,7 +237,9 @@
     });
     start();
   }
-  startParticles();
+  /* perf: 粒子等瀏覽器空閒先起，唔同首屏載入搶主線程 */
+  if (window.requestIdleCallback) requestIdleCallback(startParticles, { timeout: 1500 });
+  else setTimeout(startParticles, 600);
 
   /* ================= 頁面過場：撳內部連結 → 淡出 180ms 再跳頁 ================= */
   if (!reduced) {
@@ -258,4 +264,74 @@
       setTimeout(function () { window.location.href = href; }, 180);
     });
   }
+})();
+
+/* 背景動態層 loader (Leung 2026-12-12 19:21「所有背景動態」) — additive */
+(function () {
+  var l = document.createElement("link");
+  l.rel = "stylesheet"; l.href = "assets/bg-motion.css";
+  document.head.appendChild(l);
+  var s = document.createElement("script");
+  s.src = "assets/bg-motion.js"; s.defer = true;
+  document.head.appendChild(s);
+})();
+
+/* ============================================================================
+   效能（2026-12-13 function audit C）：離屏動畫暫停 + 圖片懶載/非同步解碼。
+   只郁 animation-play-state 同 img loading/decoding 屬性，唔改外觀/版式。
+   ============================================================================ */
+(function () {
+  "use strict";
+  var ANIM_SEL = ".rcard > img,.item > img.cardart,.item.person .art img,.scard .art," +
+    "#grid img,.slot img,.slot-pet img,.rowillu .crop img,.avpick-cell img,.mode img," +
+    ".stage .art,#art,#homePetImg,.hero-pet,.hero-char,.standee .fig,.racer img";
+  var io = null;
+  if (window.IntersectionObserver) {
+    io = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        entries[i].target.classList.toggle("hk-anim-paused", !entries[i].isIntersecting);
+      }
+    }, { rootMargin: "120px" });
+  }
+  function process(root) {
+    if (!root || root.nodeType !== 1) return;
+    var imgs = root.tagName === "IMG" ? [root] : root.querySelectorAll("img");
+    for (var i = 0; i < imgs.length; i++) {
+      var im = imgs[i];
+      if (!im.getAttribute("decoding")) im.decoding = "async";
+      if (!im.complete && im.loading === "auto" && !im.hasAttribute("loading")) {
+        var r = im.getBoundingClientRect();
+        if (r.top > window.innerHeight * 1.6) im.loading = "lazy";
+      }
+    }
+    if (io) {
+      var els = root.matches && root.matches(ANIM_SEL) ? [root] : [];
+      var found = root.querySelectorAll ? root.querySelectorAll(ANIM_SEL) : [];
+      for (var j = 0; j < found.length; j++) els.push(found[j]);
+      for (var k = 0; k < els.length; k++) {
+        if (!els[k].dataset.hkIo) { els[k].dataset.hkIo = "1"; io.observe(els[k]); }
+      }
+    }
+  }
+  function init() {
+    process(document.body);
+    if (window.MutationObserver) {
+      var pending = [], scheduled = false;
+      var mo = new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++)
+          for (var j = 0; j < muts[i].addedNodes.length; j++) pending.push(muts[i].addedNodes[j]);
+        if (!scheduled) {
+          scheduled = true;
+          requestAnimationFrame(function () {
+            scheduled = false;
+            var nodes = pending; pending = [];
+            for (var i = 0; i < nodes.length; i++) process(nodes[i]);
+          });
+        }
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
 })();

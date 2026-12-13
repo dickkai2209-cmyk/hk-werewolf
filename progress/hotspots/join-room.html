@@ -2,7 +2,7 @@
 <html lang="zh-HK">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#100818">
@@ -33,8 +33,9 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .tabs button:active{transform:scale(.96)}
 main{flex:1;overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:touch}
 .card{border:20px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 20px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.9));padding:12px;margin-bottom:10px}
-.goldbtn{display:inline-block;padding:12px 22px;border:0;background:transparent url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat;color:#241a05;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;text-align:center;text-shadow:0 1px 0 rgba(255,240,190,.55)}
+.goldbtn{display:inline-block;padding:12px 22px;border:0;background:transparent url(assets/crops/qaA-join-small.png) center/100% 100% no-repeat;color:#241a05;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;text-align:center;text-shadow:0 1px 0 rgba(255,240,190,.55)}
 .goldbtn:active{transform:scale(.96)}
+span.goldbtn{background-image:url(assets/crops/qaA-join-mid.png)} /* qaA: 86x44 exact aspect, ends unstretched */
 .ghostbtn{display:inline-block;padding:10px 18px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:rgba(0,0,0,.4);color:#d8c690;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;text-align:center}
 .ghostbtn:active{transform:scale(.96)}
     .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
@@ -57,40 +58,87 @@ input::placeholder{color:#8a7d5a}
 .seg{display:flex;border:1px solid rgba(212,175,55,.55);border-radius:999px;overflow:hidden}
 .seg button{flex:1;padding:10px 0;background:transparent;border:0;color:#d8c690;font-size:14px;font-weight:700;cursor:pointer}
 .seg button.on{background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05}
-.bigbtn{display:block;width:100%;padding:18px 0;border:0;background:transparent url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat;color:#241a05;font-size:18px;font-weight:700;cursor:pointer;margin-top:14px;text-shadow:0 1px 0 rgba(255,240,190,.55)}
+.bigbtn{display:block;width:100%;padding:18px 0;border:0;background:transparent url(assets/crops/qaA-join-big.png) center/100% 100% no-repeat;color:#241a05;font-size:18px;font-weight:700;cursor:pointer;margin-top:14px;text-shadow:0 1px 0 rgba(255,240,190,.55)}
 .bigbtn:active{transform:scale(.98)}
 .lab{font-size:15px;font-weight:700;color:#f5d76e;margin-bottom:6px}
 .sub{font-size:13px;color:#cfc4a0;line-height:1.7}
 .qrow{display:flex;align-items:center;gap:8px}
 .qrow .qi{flex:1}
+/* Leung 2026-12-12 18:48: frames/buttons no shadow on this page */
+.card,.goldbtn,.bigbtn,.ghostbtn,input[type=tel]{box-shadow:none !important;filter:none !important}
+.goldbtn::after,.bigbtn::after{content:none !important;box-shadow:none !important;animation:none !important}
+.goldbtn,.bigbtn{text-shadow:none}
+.titlebar h1.std-title{filter:none !important}
+.titlebar h1.std-title>span{filter:none !important;font-size:21px}
+/* GROUP G audit 2026-12-12: compact list so room cards are not sliced by bottom nav */
+main{padding-top:8px}
+.card{padding:8px;margin-bottom:8px}
+.bigbtn{padding:13px 0;margin-top:10px}
+main>div[style]{margin:8px 0 6px!important}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
+<link rel="stylesheet" href="assets/title-standard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
+<style>/* audit2-2026-12-13 Group A: back/title row aligns halls+create (title 246x63 y186, back baked 62x28), serif900, palette */
+#phone .topbar .who .nm{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:900 !important}
+#phone .topbar .avatar .lv i{font-family:"Noto Serif TC","Noto Sans TC",serif !important}
+#phone .backrow{position:absolute !important;left:14px !important;top:129px !important;padding:0 !important;z-index:5 !important}
+#phone .backrow .back{width:62px !important;height:28px !important;padding:0 !important;display:block !important;background:url(assets/crops/hall166-back.png) center/100% 100% no-repeat !important;border:0 !important;color:transparent !important;font-size:0 !important;text-shadow:none !important}
+#phone .titlebar{margin-top:16px !important}
+#phone .lab,#phone .goldbtn,#phone .bigbtn,#phone .qrow .qi>div:first-child{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:900 !important}
+#phone .note{color:#cbbf9a !important}
+#phone input[type=tel]{border-radius:8px !important;border-color:rgba(150,120,200,.55) !important;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif !important}
+#phone input::placeholder{color:#9a8fb0 !important}
+</style>
+<style>/* ux-audit-2026-12-13 Group A: hit areas (invisible, no visual/layout change), focus, touch */
+#phone a,#phone button{touch-action:manipulation}
+#phone a:focus-visible,#phone button:focus-visible,#phone input:focus-visible{outline:2px solid #f5d76e !important;outline-offset:2px}
+#phone .topbar .pill,#phone .topbar .ic,#phone .topbar .taskbtn-hp{position:relative}
+#phone .topbar .pill::after{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+#phone .topbar .ic::after{content:"";position:absolute;left:-4px;right:-4px;top:-10px;bottom:-10px}
+#phone .topbar .taskbtn-hp::after{content:"" !important;background:none !important;transform:none !important;width:auto !important;height:auto !important;position:absolute;left:0;right:0;top:-7px;bottom:-7px}
+@media (prefers-reduced-motion:reduce){#phone *,#phone *::before,#phone *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+</style>
+<style>/* ux-audit A join: compact frame, 16px input, note up, 44px hit */
+#phone .backrow .back{position:relative}
+#phone .backrow .back::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}
+#phone .card{border-width:12px !important;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 12px !important;margin-bottom:8px !important}
+#phone input[type=tel]{font-size:16px !important;padding:12px !important}
+#phone input::placeholder{color:#c2b4d8 !important}
+#phone .note{font-size:12px !important;background:rgba(10,6,20,.72);border-radius:8px;padding:8px 10px !important}
+#phone .goldbtn{position:relative;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+</style>
+<style>/* corner-text-audit A 2026-12-13: text centred with breathing room, frame corners complete (page-local only) */
+#phone input::placeholder{font-size:14px}
+#phone .note{padding:6px 22px;text-wrap:balance}
+main{scroll-snap-type:y proximity;scroll-padding-top:12px}
+main .card{scroll-snap-align:start}
+</style>
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"><span class="lv"><i>1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
 <div class="backrow"><a class="back" href="index.html">‹ 返回</a></div>
-<div class="titlebar"><h1>輸入房號跟房</h1></div>
+<div class="titlebar" style="background:none;padding:0;margin-top:6px"><h1 class="std-title len6"><span>輸入房號跟房</span></h1></div>
 
 <main>
   <div class="card">
-    <div class="lab">輸入房號跟房</div>
+    <div class="lab">房號</div>
     <input type="tel" id="jr" maxlength="4" inputmode="numeric" placeholder="輸入 4 位數房號...">
     <button class="bigbtn" id="jgo">加入房間</button>
   </div>
   <div style="text-align:center;color:#b9a86a;font-size:13px;margin:12px 0 8px">— 快速加入 —</div>
-  <div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #2408 · 12人狼王守衛</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img src="assets/fullpack/icons/nav-friends.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 準備中</div></div><a class="goldbtn" href="lobby-12.html?room=2408&board=12-wolfking-guard&view=player">加入</a></div></div><div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #6618 · 狼王守衛</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img src="assets/fullpack/icons/nav-friends.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 9/12 人</div></div><a class="goldbtn" href="lobby-12.html?room=6618&board=12-wolfking-guard&view=player">加入</a></div></div><div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #6625 · 石像鬼守墓人</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img src="assets/fullpack/icons/nav-friends.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 6/12 人</div></div><a class="goldbtn" href="lobby-12.html?room=6625&board=12-gargoyle&view=player">加入</a></div></div><div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #8520 · 小琳遊戲中</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img src="assets/fullpack/icons/nav-friends.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 遊戲中</div></div><span class="goldbtn" aria-disabled="true" style="opacity:.45;cursor:default">遊戲中</span></div></div>
-  <p class="note">想自己開房？去 <a href="create-room.html" style="color:#f5d76e">開房 / 跟房</a>。</p>
+  <div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #2408 · 12人狼王守衛</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img src="assets/fullpack/icons/nav-friends.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 本機 Bot 房</div></div><a class="goldbtn" href="lobby-12.html?room=2408&board=12-wolfking-guard&view=player&local=1">加入</a></div></div><div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #6618 · 狼王守衛</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img src="assets/fullpack/icons/nav-friends.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 本機 Bot 房</div></div><a class="goldbtn" href="lobby-12.html?room=6618&board=12-wolfking-guard&view=player&local=1">加入</a></div></div><div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #6625 · 石像鬼守墓人</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img src="assets/fullpack/icons/nav-friends.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 本機 Bot 房</div></div><a class="goldbtn" href="lobby-12.html?room=6625&board=12-gargoyle&view=player&local=1">加入</a></div></div><div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #8520 · 狼王守衛</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img src="assets/fullpack/icons/nav-friends.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 遊戲中</div></div><span class="goldbtn" aria-disabled="true" style="opacity:.55;filter:grayscale(.4)">遊戲中</span></div></div>
+  <p class="note">未接伺服器：房號係本機 Bot 房標籤，唔係真人房。想自己開房？去 <a href="create-room.html" style="color:#f5d76e">開房 / 跟房</a>。</p>
 </main>
 
 <nav class="bottomnav">
     <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
-    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+    <div class="navrow"><a href="index.html" class="on"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
   </nav>
 <div class="toast" id="toast"></div>
 </div>
@@ -100,11 +148,60 @@ function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.s
 var params = new URLSearchParams(location.search);
 var pre = params.get("room");
 if (pre) document.getElementById("jr").value = pre;
+document.querySelectorAll(".qrow .goldbtn").forEach(function(a){
+  a.addEventListener("click", function(){
+    try { var u = new URL(a.href); if (window.HKLocalRoom) HKLocalRoom.register(u.searchParams.get("board"), "player", "join-list", u.searchParams.get("room")); } catch(e){}
+  });
+});
 document.getElementById("jgo").addEventListener("click", function(){
   var room = (document.getElementById("jr").value || "").trim();
   if (!/^\d{4}$/.test(room)) { toast("請輸入 4 位數字房號"); return; }
-  location.href = "lobby-12.html?room=" + room + "&view=player";
+  var stored = window.HKLocalRoom ? HKLocalRoom.load() : null;
+  var board = params.get("board") || (stored && stored.code === room ? stored.board : "") || "12-wolfking-guard";
+  var rec = window.HKLocalRoom ? HKLocalRoom.register(board, "player", "join", room) : null;
+  toast("加入本機 Bot 房 #" + room + "（未接伺服器）");
+  setTimeout(function(){
+    location.href = rec ? HKLocalRoom.url(rec)
+      : "lobby-12.html?room=" + room + "&board=" + encodeURIComponent(board) + "&view=player&local=1";
+  }, 500);
 });
 </script>
+<script src="assets/local-room.js"></script>
+<script src="assets/server-client.js"></script>
+<script src="assets/voice.js"></script>
+<script src="assets/real-room.js"></script>
+<script src="assets/invite-presence.js"></script>
+<script>
+/* Group A 多人伺服器 hook：試連伺服器，連唔到保持本機 Bot 房誠實標示，
+   本機流程不變。連到先顯示伺服器已連接（真人房經 HKServer 開/入）。 */
+(function(){if(!window.HKServer||new URLSearchParams(location.search).get("srv"))return;HKServer.connect().then(function(ok){
+  var el=document.getElementById("statusText")||document.querySelector(".online")||document.querySelector(".note");
+  if(!el)return;
+  if(ok){var tag=" · 伺服器已連接（真人多人房可用）";
+    var apply=function(){if(el.textContent.indexOf("伺服器已連接")===-1)el.textContent=el.textContent.replace(/ · 本機 Bot 房（未接伺服器）/,"")+tag;};
+    apply();setInterval(apply,1500);}
+  else if(el.id==="statusText"&&el.textContent.indexOf("本機 Bot 房")===-1){
+    el.textContent+=" · 本機 Bot 房（未接伺服器）";}
+});})();
+</script>
+<script src="assets/avatar-apply.js"></script>
+<style id="font-audit-b-20261213">
+/* 字體統一 B組 2026-12-13：暗黑哥德金／網易狼人殺感。
+   全站同一家族 Noto Serif TC（唔再混 Sans/Georgia/Arial）；
+   金字標題／主按鈕 900、正文 700（Serif 字面只有 700/900，600 會配 700 面，唔做假粗）。 */
+html body,html body *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important}
+html body{font-weight:700;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-synthesis:none}
+html body button,html body input,html body textarea,html body select{font-weight:700;text-align:center}
+html body h1,html body h2,html body h3{font-weight:900}
+html body .goldbtn,html body .bigbtn,html body .lobbybtn,html body .gbtn{font-weight:900 !important}
+html body .tabs button,html body .tab{font-weight:900 !important}
+html body .topbar .who .nm{font-weight:900 !important}
+html body .bottomnav .navrow a{font-weight:700 !important}
+html body .bottomnav .navrow a.on{font-weight:900 !important}
+html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:700}
+html body p{line-height:1.55}
+html body #phone input[type=tel]{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:700;letter-spacing:2px}
+html body #phone input::placeholder{letter-spacing:0}
+</style>
 </body>
 </html>

@@ -11,87 +11,120 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,20,.40),rgba(8,4,20,.20) 42%,rgba(8,4,20,.36)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#1d1440 0%,#0d0820 55%,#08040f 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .pill .pic{height:16px;width:auto;display:block}
 .ic{text-decoration:none;display:flex;align-items:center}
 .ic img{width:22px;height:22px;display:block}
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
 .avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
-.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}.who .lv{font-size:11px;color:#241a05;background:#f5d76e;border-radius:999px;padding:1px 6px;font-weight:700;margin-left:2px}
 .pills{display:flex;gap:4px}
 .pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
 .pill b{color:#f5d76e}
-.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
-.titlebar{margin:6px 14px 0;padding:12px 48px;min-height:62px;display:flex;align-items:center;justify-content:center;background:url(assets/pack/plaque-bat-gothic.png) center/cover no-repeat;position:relative}
-.titlebar h1{font-size:23px;letter-spacing:4px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent}
-.titlebar .back{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:#f5d76e;text-decoration:none;font-size:13px;border:1px solid rgba(212,175,55,.6);border-radius:8px;padding:4px 8px}
-.tabs{display:flex;gap:6px;padding:12px 14px 0;flex-wrap:wrap}
-.tabs button{flex:1;padding:9px 2px;border-radius:8px;cursor:pointer;border:1px solid rgba(212,175,55,.45);background:rgba(0,0,0,.4);color:#d8c690;font-size:14px;font-weight:700;white-space:nowrap}
-.tabs button.on{background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;border-color:#f5d76e}
+/* 標題牌匾＋返回：直接裁自設計圖 196（蝠翼彎月牌匾連字、返回金字） */
+.titlebar{position:relative;flex:none;display:flex;align-items:center;justify-content:center;margin-top:0;height:63px} /* qaE: 標題牌匾 y 同全站一致（60） */
+.titlebar .plaqueimg{width:205px;height:66px;object-fit:contain;display:block;filter:none}
+.titlebar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#phone .titlebar a.backbtn{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:2;display:block;width:58px;height:23px;background:url(assets/crops/ranking196-back.png) center/contain no-repeat transparent;font-size:0;color:transparent;text-decoration:none}
+#phone .titlebar a.backbtn:active{transform:translateY(-50%) scale(.96)}
+/* 分頁牌匾：金／深紫空白牌匾直接裁自 196（抹走焗字），HTML 字，四格等闊等高 */
+.tabs{flex:none;display:flex;gap:6px;padding:8px 12px 0}
+.tabs button{flex:1;height:32px;padding:1px 8px 0;border:0;cursor:pointer;background:url(assets/crops/ranking196-tab-dark.png) center/100% 100% no-repeat transparent;color:#ecd28f;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:14px;font-weight:900;line-height:1;letter-spacing:.5px;text-indent:.5px;white-space:nowrap;text-shadow:none;box-shadow:none;filter:none;display:flex;align-items:center;justify-content:center}
+.tabs button.on{background-image:url(assets/crops/ranking196-tab-gold.png);color:#4a2f05;text-shadow:none;box-shadow:none;filter:none}
 .tabs button:active{transform:scale(.96)}
-main{flex:1;overflow-y:auto;padding:12px 14px 16px;-webkit-overflow-scrolling:touch}
-.card{border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.9));padding:12px;margin-bottom:10px}
-.goldbtn{display:inline-block;padding:10px 18px;border-radius:10px;border:1px solid #f5d76e;background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;text-align:center}
-.goldbtn:active{transform:scale(.96)}
-.ghostbtn{display:inline-block;padding:10px 18px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:rgba(0,0,0,.4);color:#d8c690;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;text-align:center}
-.ghostbtn:active{transform:scale(.96)}
-    .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
-    .bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
-    .bottomnav .navrow{display:flex}
-    .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
-    .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
-    .bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
-    .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
-    .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
-
-
-
+main{flex:1;overflow-y:auto;padding:8px 12px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none;display:flex;flex-direction:column}
+main::-webkit-scrollbar{display:none}
+.ladder{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:6px}
+/* 三甲卡：直接裁自 196（金冠第1／銀第2／銅第3，連名同分） */
+.podium{display:flex;align-items:flex-end;justify-content:space-between;padding:0 2px}
+.podium img{display:block;filter:none}
+.podium .pod1{width:112px;height:197px}
+.podium .pod2{width:100px;height:169px}
+.podium .pod3{width:100px;height:166px}
+/* 4–6 名行：直接裁自 196，統一 52px 高 */
+.rankimgs{display:flex;flex-direction:column;gap:6px}
+.rankimgs img{display:block;width:100%;height:52px;filter:none}
+/* 其他榜行：空白卷草行框裁自 196 第4名行，HTML 內容，統一 52px */
+.hrow{position:relative;flex:none;height:52px;display:flex;align-items:center;gap:10px;padding:0 20px 0 24px;background:url(assets/crops/ranking196-rowframe.png) center/100% 100% no-repeat}
+.hrow+.hrow{margin-top:6px}
+.hrow .rno{flex:none;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#f5d76e;background:linear-gradient(180deg,#4a3517,#1c1206);clip-path:polygon(50% 0,100% 22%,100% 72%,50% 100%,0 72%,0 22%)}
+.hrow .rav{flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid #c9a227;object-fit:cover;display:block}
+.hrow .rinfo{flex:1;min-width:0;line-height:1.25}
+.hrow .rname{font-size:16px;font-weight:700;color:#fff;white-space:nowrap;text-shadow:none}
+.hrow .rguild{display:inline-block;font-size:10.5px;font-weight:700;color:#e8d9a8;background:rgba(90,64,20,.55);border:1px solid rgba(212,175,55,.65);padding:1px 8px;margin-top:2px;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%);white-space:nowrap}
+.hrow .rscore{flex:none;font-size:16px;font-weight:700;color:#f5d76e;white-space:nowrap;text-shadow:none}
+.note{font-size:12px;color:#e8d9ae;text-align:center;align-self:center;padding:4px 14px;margin:2px 0 8px;background:rgba(8,4,20,.62);border:1px solid rgba(212,175,55,.45);border-radius:999px;text-shadow:none} /* qaE: 文字入框，唔俾月亮底圖吞字 */
+.empty{height:64px;display:flex;align-items:center;justify-content:center;font-size:15px;color:#cbbd8f;background:url(assets/crops/ranking196-rowframe.png) center/100% 100% no-repeat;text-shadow:none}
+/* 自己排名金條：框直接裁自 196（抹走第128名／1,120分，保留頭像＋阿傑 LV.1），
+   live 誠實狀態：未上榜 · 0 分（新號同測試進度都係零） */
+.mebar{position:relative;flex:none;margin:4px 12px 8px;height:54px}
+.mebar img{width:100%;height:54px;display:block;filter:none}
+.mebar .mn{position:absolute;left:30px;top:50%;transform:translateY(-50%);font-size:17px;font-weight:700;letter-spacing:2px;color:#ffe9a8;text-shadow:none;white-space:nowrap}
+.mebar .ms{position:absolute;right:30px;top:50%;transform:translateY(-50%);font-size:17px;font-weight:700;color:#ffe9a8;text-shadow:none;white-space:nowrap}
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
 .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
-.note{font-size:11px;color:#8a7d5a;line-height:1.7;text-align:center;padding:6px 14px}
-.f-wolf{color:#ff8a8a}.f-god{color:#8ecbff}.f-civ{color:#9ed69a}.f-neutral{color:#cfc4a0}.f-third{color:#d8a7ff}
-input[type=text],input[type=search],input[type=tel]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(212,175,55,.5);background:rgba(0,0,0,.45);color:#f3e9c8;font-size:14px;outline:none}
-input::placeholder{color:#8a7d5a}
-
-.podium{display:flex;gap:8px;align-items:flex-end;margin-bottom:10px}
-.pod{flex:1;text-align:center;padding:12px 4px;border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch}
-.pod.first{background:linear-gradient(180deg,rgba(245,215,110,.35),rgba(16,8,24,.95))}
-.pod.second{background:linear-gradient(180deg,rgba(200,200,220,.25),rgba(16,8,24,.95))}
-.pod.third{background:linear-gradient(180deg,rgba(205,150,90,.28),rgba(16,8,24,.95))}
-.pod .crown{font-size:16px;color:#f5d76e;font-weight:700;min-height:34px;display:flex;align-items:center;justify-content:center}
-.pod .crown svg{display:block}
-.pod .medal{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#241a05}
-.pod .medal.silver{background:radial-gradient(circle at 35% 30%,#f2f5fa,#aeb6c6 70%)}
-.pod .medal.bronze{background:radial-gradient(circle at 35% 30%,#f0b184,#a05e2c 70%)}
-.pod .pav{width:56px;height:56px;margin:6px auto;border-radius:50%;border:2px solid #d4af37;background:radial-gradient(circle at 35% 30%,#4a2a6b,#1a0f2e);display:flex;align-items:center;justify-content:center;font-size:22px;color:#f5d76e;font-weight:700;overflow:hidden}
-.pod .pav img{width:100%;height:100%;object-fit:cover;display:block}
-.pod .pn{font-size:15px;font-weight:700}
-.pod .ps{font-size:15px;color:#f5d76e;font-weight:700;margin-top:2px}
-.rankrow{display:flex;align-items:center;gap:10px}
-.rav{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;background:radial-gradient(circle at 35% 30%,#4a2a6b,#1a0f2e);display:flex;align-items:center;justify-content:center;font-size:19px;color:#f5d76e;font-weight:700;flex:none;overflow:hidden}
-.rav img{width:100%;height:100%;object-fit:cover;display:block}
-.rguild.ribbon{display:inline-block;font-size:11px;font-weight:700;color:#241a05;background:linear-gradient(180deg,#f5d76e,#c9a227);padding:2px 10px;margin-top:3px;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%)}
-.rankno{width:34px;height:34px;flex:none;background:rgba(0,0,0,.5);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#f5d76e;font-size:15px}
-.rinfo{flex:1}.rname{font-size:16px;font-weight:700}
-.rguild{font-size:11px;color:#b9a86a;margin-top:2px}
-.rscore{font-size:16px;color:#f5d76e;font-weight:700}
-.mebar{margin:4px 14px 0;border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;background:linear-gradient(180deg,#8a6d1f,#5c4710);padding:12px;display:flex;align-items:center;gap:10px}
-.mebar .mn{font-size:16px;font-weight:700;color:#ffe9a8}
-.mebar .ms{margin-left:auto;font-size:16px;font-weight:700;color:#ffe9a8}
+/* Leung 19:03：分頁字體跟金框；標題牌匾兩端孤立金碎片清走；本頁唔要陰影。 */
+#phone .titlebar h1.std-title{background:url(assets/crops/shop-title-standard-clean.png) center/246px 63px no-repeat !important;filter:none}
+#phone .titlebar h1.std-title>span{filter:none;text-shadow:none}
+.hrow .rno,.hrow .rname,.hrow .rguild,.hrow .rscore,.note,.empty,.mebar .mn,.mebar .ms,.bottomnav .navrow a{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
+.hrow .rguild{font-weight:700}
+.bottomnav .navrow a.on{font-weight:900}
+#phone .bottomnav .navrow a img{filter:brightness(1.1) !important}
+#phone .bottomnav .navrow a.on img{filter:brightness(1.18) !important}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
+<link rel="stylesheet" href="assets/title-standard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
+<style>/* audit2E 2026-12-13 round2: borders/fineness/text/font/colour/consistency */
+
+#phone .titlebar a.backbtn{width:64px;height:30px;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:3px;color:#e8d9ae;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:14px;letter-spacing:1px;display:flex;align-items:center;justify-content:center}
+.tabs button{position:relative;height:36px;padding:0 13px;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border:1px solid #c9a227;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.65),inset 0 0 0 2px rgba(212,175,55,.35);color:#e8d9ae}
+.tabs button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04;border-color:#8a6d1f}
+.tabs button::before,.tabs button::after{content:"";position:absolute;top:50%;width:5px;height:5px;background:#d4af37;transform:translateY(-50%) rotate(45deg)}
+.tabs button::before{left:5px}.tabs button::after{right:5px}
+.tabs button.on::before,.tabs button.on::after{background:#7a5a08}
+.hrow{background-color:#17102e}
+.hrow .rname{color:#f7ead0}
+.rankrows{display:flex;flex-direction:column}
+.empty{background-color:#17102e;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;color:#d8c690}
+
+
+main{padding-top:6px}
+.podium .pod1{height:188px}.podium .pod2{height:162px}.podium .pod3{height:159px}
+.hrow{height:50px}
+.ladder{gap:4px}
+
+</style>
+<style>/* ux-audit-E 2026-12-13: 44px targets, input 16px, reduced-motion */
+body #phone .titlebar a.backbtn{height:44px}
+body .tabs button{height:44px}
+body .hrow .rguild{font-size:11.5px;padding:2px 9px}
+@media (prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important}}
+</style>
+<style>/* corner-text-audit-2026-12-13 Group C */
+/* 提示 pill 句太長貼兩邊框:收細字加內距;行分數貼右框;tabs 四字貼菱形 */
+body .note{font-size:11.5px;padding:5px 16px;max-width:calc(100% - 8px)}
+body .hrow{padding:0 24px 0 24px}
+body .tabs button{padding:0 11px;letter-spacing:0;text-indent:0}
+body .mebar .mn{left:34px}
+body .mebar .ms{right:34px}
+</style>
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"><span class="lv"><i>1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
-<div class="backrow"><a class="back" href="index.html">‹ 返回</a></div>
-<div class="titlebar"><h1>排行榜</h1></div>
-
+<div class="titlebar"><a class="backbtn" href="index.html" aria-label="返回">‹ 返回</a><h1 class="std-title"><span>排行榜</span></h1></div>
 <div class="tabs" id="rtabs">
   <button data-t="ladder" class="on">天梯積分</button>
   <button data-t="win">勝率榜</button>
@@ -99,59 +132,102 @@ input::placeholder{color:#8a7d5a}
   <button data-t="friend">好友榜</button>
 </div>
 <main id="rbody"></main>
-<div class="mebar"><span class="mn">未上榜</span><span style="font-size:16px;font-weight:700">阿傑 (LV.1)</span><span class="ms">0 分</span></div>
-
+<div class="mebar"><img src="assets/crops/ranking196-own.png" alt="阿傑 (LV.1)"><span class="mn" id="meRank">未上榜</span><span class="ms" id="meScore">0 分</span></div>
 <nav class="bottomnav">
     <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
-    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+    <div class="navrow"><a href="index.html" class="on"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
   </nav>
 <div class="toast" id="toast"></div>
 </div>
+<script src="assets/hk-state.js"></script>
 <script>
+var H = window.HKState;
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},2200);}
-
-var RANK = [{"rank": 1, "name": "夜神K", "score": "2,980", "guild": "", "av": "assets/pack3/avatar-07-azure-mage.png"}, {"rank": 2, "name": "小琳", "score": "2,810", "guild": "", "av": "assets/pack3/avatar-01-blood-earl.png"}, {"rank": 3, "name": "大雄", "score": "2,690", "guild": "", "av": "assets/pack3/avatar-04-scarlet-valkyrie.png"}, {"rank": 4, "name": "阿軒", "score": "2,540", "guild": "維港狼影會", "av": "assets/pack3/avatar-02-star-diviner.png"}, {"rank": 5, "name": "Kiki", "score": "2,490", "guild": "月夜獵手團", "av": "assets/pack3/avatar-03-neon-walker.png"}, {"rank": 6, "name": "Shadow", "score": "2,410", "guild": "尖沙咀狼人殺", "av": "assets/pack3/avatar-05-silver-judge.png"}];
+/* 排行：其他玩家係本機演示資料（設計圖 196 數字），自己嗰行讀
+   hk-stats 真數據即時排入去。新號 0 分未上榜。 */
 var curT = "ladder";
-function podiumHTML(){
-  var p = [RANK[1], RANK[0], RANK[2]];
-  var cls = ["second", "first", "third"];
-  var crown = [
-    '<span class="medal silver">2</span>',
-    '<svg width="34" height="26" viewBox="0 0 34 26" aria-label="第 1 名"><path d="M2 22 L2 8 L9 13 L17 3 L25 13 L32 8 L32 22 Z" fill="#f5d76e" stroke="#8a6d1f" stroke-width="1.5"/><rect x="2" y="22" width="30" height="3" rx="1" fill="#c9a227"/></svg>',
-    '<span class="medal bronze">3</span>'
-  ];
-  return '<div class="podium">' + p.map(function(r, i){
-    return '<div class="pod ' + cls[i] + '"><div class="crown">' + crown[i] + '</div>' +
-      '<div class="pav"><img src="' + r.av + '" alt="' + r.name + '"></div>' +
-      '<div class="pn">' + r.name + '</div><div class="ps">' + r.score + ' 分</div></div>';
-  }).join("") + '</div>';
+function selfRow(){
+  var s = H.stats(), p = H.profile();
+  return { name: p.name, title: p.title, score: s.ladder, games: s.games,
+    winRate: s.games ? Math.round(s.wins / s.games * 100) : null,
+    guild: (H.myGuild() || {}).name || "", av: null, me: true };
 }
-function rowsHTML(list, suffix){
-  return list.map(function(r){
-    return '<div class="card"><div class="rankrow"><div class="rankno">' + r.rank + '</div>' +
-      '<div class="rav"><img src="' + r.av + '" alt="' + r.name + '"></div>' +
-      '<div class="rinfo"><div class="rname">' + r.name + '</div>' +
-      (r.guild ? '<div class="rguild ribbon">' + r.guild + '</div>' : '') + '</div>' +
-      '<div class="rscore">' + (suffix || (r.score + " 分")) + '</div></div></div>';
-  }).join("");
+function ladderList(){
+  var bots = H.DEMO_PLAYERS.map(function(p){
+    return { name:p.name, score:p.score, games:p.games, winRate:p.winRate, guild:p.guild || "", av:p.av, demo:true };
+  });
+  return bots.concat([selfRow()]).sort(function(a,b){ return b.score - a.score; });
+}
+function rowHTML(r, rank, scoreText){
+  var av = r.me ? (window.HKAvatar ? HKAvatar.src() : "assets/crops/ajie-avatar-256.webp") : r.av;
+  return '<div class="hrow"' + (r.me ? ' style="outline:1px solid #ffe9a3;outline-offset:-1px"' : '') + '>' +
+    '<div class="rno">' + rank + '</div>' +
+    '<img class="rav" src="' + H.esc(av) + '" alt="' + H.esc(r.name) + '">' +
+    '<div class="rinfo"><div class="rname">' + H.esc(r.name) + (r.me && r.title ? '「' + H.esc(r.title) + '」' : '') + (r.me ? '（你）' : '') + '</div>' +
+    (r.guild ? '<div class="rguild">' + H.esc(r.guild) + '</div>' : '') + '</div>' +
+    '<div class="rscore">' + scoreText + '</div></div>';
+}
+function paintMe(){
+  var list = ladderList();
+  var idx = list.findIndex(function(r){ return r.me; });
+  var me = list[idx];
+  document.getElementById("meRank").textContent = me.score > 0 ? "第 " + (idx+1) + " 名" : "未上榜";
+  document.getElementById("meScore").textContent = H.fmt(me.score) + " 分";
+  var img = document.querySelector(".mebar img");
+  if (img) img.alt = me.name + " (LV.1)";
 }
 function render(){
   var el = document.getElementById("rbody");
+  var note = '<p class="note">本機演示排行（未連伺服器）；你嗰行係本機真數據。</p>';
   if (curT === "ladder") {
-    el.innerHTML = podiumHTML() + rowsHTML(RANK.slice(3));
+    var list = ladderList();
+    var rows = list.slice(3);
+    if (!rows.some(function(r){ return r.me; })) rows = rows.concat([list.filter(function(r){ return r.me; })[0]]);
+    el.innerHTML = note + '<div class="ladder"><div class="podium">' +
+      '<img class="pod2" src="assets/crops/ranking196-pod2.png" alt="第2名 小琳 2,810 分（本機演示）">' +
+      '<img class="pod1" src="assets/crops/ranking196-pod1.png" alt="第1名 夜神K 2,980 分（本機演示）">' +
+      '<img class="pod3" src="assets/crops/ranking196-pod3.png" alt="第3名 大雄 2,690 分（本機演示）">' +
+      '</div><div class="rankrows">' + rows.map(function(r){
+        return rowHTML(r, list.indexOf(r) + 1, H.fmt(r.score) + " 分");
+      }).join("") + '</div></div>';
   } else if (curT === "win") {
-    el.innerHTML = '<div class="card" style="text-align:center;color:#b9a86a;line-height:1.9;padding:26px 12px">勝率榜暫無資料。</div>';
+    var bots = H.DEMO_PLAYERS.map(function(p){
+      return { name:p.name, score:p.score, games:p.games, winRate:p.winRate, guild:p.guild || "", av:p.av, demo:true };
+    });
+    var all = bots.concat([selfRow()]).sort(function(a,b){
+      return (b.winRate === null ? -1 : b.winRate) - (a.winRate === null ? -1 : a.winRate);
+    });
+    el.innerHTML = note + all.map(function(r, i){
+      return rowHTML(r, i + 1, r.winRate === null ? "未有對局" : r.winRate + "% · " + r.games + " 場");
+    }).join("");
   } else if (curT === "guild") {
-    el.innerHTML = '<div class="card"><div class="rankrow"><div class="rankno">1</div><div class="rinfo"><div class="rname">維港狼影會</div><div class="rguild">LV.5 · 成員 28/40</div></div><div class="rscore">活躍 4,820</div></div></div>';
+    var mine = H.myGuild();
+    var guilds = H.allGuilds().slice().sort(function(a,b){ return b.activity - a.activity; });
+    el.innerHTML = note + guilds.map(function(x, i){
+      var isMine = mine && x.id === mine.id;
+      return '<div class="hrow"' + (isMine ? ' style="outline:1px solid #ffe9a3;outline-offset:-1px"' : '') + '>' +
+        '<div class="rno">' + (i+1) + '</div>' +
+        '<img class="rav" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
+        '<div class="rinfo"><div class="rname">' + H.esc(x.name) + (isMine ? '（你嘅公會）' : '') + '</div>' +
+        '<div class="rguild">LV.' + x.lv + ' · 成員 ' + x.members + '/' + x.cap + '</div></div>' +
+        '<div class="rscore">活躍 ' + H.fmt(x.activity) + '</div></div>';
+    }).join("");
   } else {
-    el.innerHTML = '<p class="note">以下係你嘅好友（天梯分）。</p>' + rowsHTML([
-      {rank: 2, name: "小琳", score: "2,810", guild: "", av: "assets/pack3/avatar-01-blood-earl.png"},
-      {rank: 3, name: "大雄", score: "2,690", guild: "", av: "assets/pack3/avatar-04-scarlet-valkyrie.png"},
-      {rank: 4, name: "阿軒", score: "2,540", guild: "維港狼影會", av: "assets/pack3/avatar-02-star-diviner.png"},
-      {rank: 5, name: "Kiki", score: "2,490", guild: "月夜獵手團", av: "assets/pack3/avatar-03-neon-walker.png"},
-      {rank: 6, name: "Shadow", score: "2,410", guild: "尖沙咀狼人殺", av: "assets/pack3/avatar-05-silver-judge.png"}
-    ]);
+    var st = H.load(H.skey("hk-friends"), { friends: [] });
+    var friends = (st.friends || []).map(function(f){
+      return { name:f.name, score:f.score || 0, games:f.games || 0, winRate:f.winRate, guild:f.guild || "", av:f.av, demo:!!f.demo };
+    });
+    if (!friends.length) {
+      el.innerHTML = note + '<div class="empty">暫時未有好友。<br>去好友頁加好友，呢度會即時排行。</div>' +
+        rowHTML(selfRow(), 1, H.fmt(selfRow().score) + " 分");
+    } else {
+      var allF = friends.concat([selfRow()]).sort(function(a,b){ return b.score - a.score; });
+      el.innerHTML = note + allF.map(function(r, i){
+        return rowHTML(r, i + 1, H.fmt(r.score) + " 分");
+      }).join("");
+    }
   }
+  paintMe();
 }
 document.getElementById("rtabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-t]"); if(!b) return;
@@ -159,7 +235,28 @@ document.getElementById("rtabs").addEventListener("click", function(e){
   document.querySelectorAll("#rtabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
   render();
 });
-render();
+render(); H.paint();
 </script>
+<script src="assets/avatar-apply.js"></script>
+<style id="font-audit-c-20261213">
+/* 字體審計C組 2026-12-13：暗黑哥德金統一層級。
+   家族 Noto Serif TC；標題900／按鈕·標籤700／正文600。
+   本地字檔只有 Serif 700/900，600 由瀏覽器配 700 字形（computed 仍為600）。 */
+#phone,#phone *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif!important}
+#phone{font-weight:600}
+#phone p,#phone li,#phone td,#phone input,#phone textarea,#phone select{font-weight:600!important;word-break:break-word}
+#phone p{line-height:1.65}
+#phone h1,#phone h2,#phone h3,#phone h4,#phone .std-title>span{font-weight:900!important}
+#phone button,#phone a,#phone label{font-weight:700!important}
+#phone .bottomnav a{font-weight:700!important}
+#phone .bottomnav a.on{font-weight:900!important}
+#phone .pill{font-weight:600!important}
+#phone .pill b{font-weight:700!important}
+#phone .topbar .nm{font-weight:900!important}
+#phone .topbar .avatar .lv i{font-weight:900!important}
+#phone .gbtn,#phone .bigbtn,#phone .go,#phone .ov-btn,#phone .gplaque{font-weight:900!important}
+#phone input::placeholder,#phone textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:600}
+#phone #rtabs button{font-weight:700!important}#phone #rtabs button.on{font-weight:900!important}#phone .note,#phone .rguild{font-weight:600!important}#phone .rname{font-weight:700!important}#phone .rscore,#phone .rno{font-weight:900!important}
+</style>
 </body>
 </html>

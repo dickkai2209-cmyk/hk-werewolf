@@ -14,18 +14,19 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 #phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .icons a img{width:22px;height:22px;vertical-align:middle}
 a{color:#f5d76e;text-decoration:none}
-/* 頂欄：房號 + 階段 + 計時 */
-.gamebar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid rgba(212,175,55,.4);background:rgba(0,0,0,.45)}
-.gamebar .room{font-size:13px;line-height:1.5;color:#e8dcc0}
-.gamebar .phase{text-align:center}
-.gamebar .phase b{font-size:14px;color:#f5d76e;display:block}
-.gamebar .phase span{font-size:22px;font-weight:700;letter-spacing:1px}
+/* 頂欄框：Leung 設計 206/207（topbar206-frame.png，1206x300，同尺寸全頁一致） */
+.gamebar{position:relative;height:68px;flex:none;z-index:6}
+.gamebar .topbarbg{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none}
+.gamebar .room{position:absolute;left:30px;top:30px;font-size:11.5px;line-height:1.4;color:#f0e2c0;text-shadow:0 1px 3px #000;white-space:nowrap;z-index:7}
+.gamebar .phase{position:absolute;left:50%;transform:translateX(-50%);top:35px;width:118px;text-align:center;z-index:7}
+.gamebar .phase b{font-size:10.5px;line-height:1.1;color:#f5d76e;display:block;white-space:nowrap;text-shadow:0 1px 3px #000}
+.gamebar .phase span{font-size:15px;line-height:1.0;font-weight:700;letter-spacing:1px;color:#fdf6d8;text-shadow:0 1px 3px #000}
 .gamebar .phase span.low{color:#ff7a7a}
-.gamebar .icons{font-size:18px;white-space:nowrap}
-.gamebar .sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;vertical-align:middle;margin-left:6px}.gamebar .sig i{width:3px;background:#58d68d;display:block}.gamebar .sig i:nth-child(1){height:5px}.gamebar .sig i:nth-child(2){height:8px}.gamebar .sig i:nth-child(3){height:11px}.gamebar .sig i:nth-child(4){height:14px}
-.gamebar .who2{font-size:11px;color:#b9a86a;margin-top:2px}.gamebar .who2 b{color:#f5d76e}
-.gamebar .exit{font-size:13px;color:#f5d76e;padding:4px 8px;border:1px solid rgba(212,175,55,.6);border-radius:999px}
-.gamebar .icons a{margin-left:6px}
+.gamebar .icons{position:absolute;right:20px;top:32px;display:flex;align-items:center;gap:7px;z-index:7}
+.gamebar .icons .sigimg{width:22px;height:18px;display:block}
+.gamebar .icons a img{width:24px;height:24px;display:block}
+.gamebar .who2{font-size:11px;color:#e8dcc0;margin-top:10px;text-shadow:0 1px 3px #000}.gamebar .who2 b{color:#f5d76e}
+.gamebar .exit{display:flex}
 /* 牌弧 */
 .stage{flex:1;position:relative;overflow:hidden}
 .magiccircle{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:88%;aspect-ratio:1;border-radius:50%;border:2px solid rgba(192,125,255,.55);box-shadow:0 0 40px rgba(150,90,255,.45),inset 0 0 40px rgba(150,90,255,.35);pointer-events:none;animation:circleSpin 40s linear infinite}
@@ -48,7 +49,8 @@ a{color:#f5d76e;text-decoration:none}
 .card.dim{opacity:.35;pointer-events:none}
 .card:active{transform:scale(1.05)}
 .hint{position:absolute;left:50%;top:52%;transform:translateX(-50%);font-size:16px;color:#f5d76e;text-shadow:0 0 10px rgba(245,215,110,.6);white-space:nowrap}
-/* 紫光法陣閃 */
+/* 無圈圈（Leung 2026-12-13）：法陣/光環圈已移除 */
+.magiccircle,.flash .ring,#cine .cine-water,#cine .cine-rune,#cine .cine-swirl,#cine .cine-spiral,#cine .cine-revealburst{display:none!important}
 .flash{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:20;pointer-events:none}
 .flash.show{display:flex}
 .flash .ring{width:78%;aspect-ratio:1;border-radius:50%;border:3px solid rgba(192,125,255,.9);box-shadow:0 0 60px rgba(150,90,255,.9),inset 0 0 60px rgba(150,90,255,.6);animation:flashin .9s ease-out}
@@ -68,59 +70,236 @@ a{color:#f5d76e;text-decoration:none}
 .reveal{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(5,2,12,.92);padding:22px}
 .reveal.show{display:flex}
 .reveal .rcard{width:100%;max-width:420px;text-align:center;border:18px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 18px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.96),rgba(16,8,24,.98));padding:20px 16px}
-.reveal .rart{width:100%;aspect-ratio:3/4;max-height:46vh;object-fit:cover;display:block;border:2px solid #c9a227;border-radius:8px;margin:0 auto}
+/* 官方卡原圖直接顯示，唔改卡框、唔加絲帶／大字（Leung 2026-12-12） */
+.reveal .rart{max-width:100%;max-height:64vh;width:auto;height:auto;object-fit:contain;display:block;margin:0 auto}
 .reveal .rwrap{position:relative}
-.reveal .rframe{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;pointer-events:none}
-.reveal h2{font-size:30px;color:#f5d76e;letter-spacing:6px;margin-top:14px}
-.reveal .ribbon{display:inline-block;margin-top:10px;padding:8px 26px;font-size:15px;font-weight:700;letter-spacing:3px;color:#fff;border-radius:4px}
-.reveal .ribbon.wolf{background:linear-gradient(180deg,#d43d2a,#8a1a10)}
-.reveal .ribbon.good{background:linear-gradient(180deg,#c9a227,#7a5c10);color:#241a05}
-.reveal .ribbon.third{background:linear-gradient(180deg,#7b4dff,#3a1a6e)}
 .reveal .rsub{font-size:13px;color:#cfc4a0;margin-top:10px;line-height:1.7}
-.reveal .rbtn{display:block;width:100%;margin-top:16px;padding:14px 0;border:0;border-radius:6px;cursor:pointer;font-size:16px;font-weight:700;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05}
+.reveal .rbtn{display:block;width:100%;margin-top:16px;padding:14px 0;border:0;border-radius:6px;cursor:pointer;font-size:16px;font-weight:700;background:url(assets/crops/qaB-btn-gold-wide.png) center/100% 100% no-repeat transparent;color:#241a05}
 #toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
 #toast.show{display:block}
 #toast a{color:#f5d76e;text-decoration:underline}
+/* ===== 抽卡動畫 cinematic（202 影片還原）===== */
+#cine{position:absolute;inset:0;z-index:80;overflow:hidden;background:#0a0618;container-type:size;--seek:0s;cursor:pointer}
+#cine.frozen{--seek:var(--frozent,0s)}
+#cine.frozen *{animation-play-state:paused!important}
+#cine .cine-bg{position:absolute;left:-26cqw;top:-57cqh;width:152cqw;height:auto;z-index:0;pointer-events:none}
+#cine .cine-shade{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(5,3,16,.55),rgba(5,3,16,0) 26%,rgba(5,3,16,0) 58%,rgba(5,3,16,.45) 100%);pointer-events:none}
+#cine .cine-stars{position:absolute;inset:0;z-index:1;pointer-events:none}
+#cine .cine-stars i{position:absolute;border-radius:50%;background:#fff8dc;box-shadow:0 0 6px 1px rgba(255,244,200,.8);animation:cineTwinkle 2.6s ease-in-out infinite alternate;animation-delay:calc(var(--d,0s) - var(--seek))}
+@keyframes cineTwinkle{from{opacity:.15;transform:scale(.7)}to{opacity:1;transform:scale(1.25)}}
+#cine .cine-moon{position:absolute;left:12cqw;top:7.5cqh;width:9cqw;height:9cqw;border-radius:50%;z-index:1;background:radial-gradient(circle at 38% 34%,#fffdf2,#f2ead0 52%,#cfc4a2 82%,#a99c7c);box-shadow:0 0 22px 6px rgba(255,250,220,.45),0 0 60px 18px rgba(255,244,200,.18);pointer-events:none}
+#cine .cine-moon::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 62% 58%,rgba(160,148,116,.5) 0 9%,transparent 13%),radial-gradient(circle at 42% 70%,rgba(160,148,116,.45) 0 7%,transparent 11%),radial-gradient(circle at 70% 30%,rgba(160,148,116,.4) 0 6%,transparent 10%)}
+/* 水面魔法陣 */
+#cine .cine-water{position:absolute;left:50%;top:57cqh;width:96cqw;z-index:2;mix-blend-mode:screen;pointer-events:none;animation:cineWater 4.7s ease both;animation-delay:calc(var(--d,0s) - var(--seek))}
+@keyframes cineWater{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.55);filter:drop-shadow(0 0 6px rgba(245,215,110,.4)) brightness(.8)}
+ 10%{opacity:1}
+ 19%{transform:translate(-50%,-50%) scale(1);filter:drop-shadow(0 0 18px rgba(245,215,110,.85)) brightness(1.15)}
+ 34%{transform:translate(-50%,-50%) scale(1.07);filter:drop-shadow(0 0 12px rgba(245,215,110,.55)) brightness(.95)}
+ 50%{opacity:.55;transform:translate(-50%,-50%) scale(1.14);filter:drop-shadow(0 0 16px rgba(245,215,110,.7)) brightness(1.05)}
+ 66%{opacity:0;transform:translate(-50%,-50%) scale(1.24);filter:drop-shadow(0 0 20px rgba(245,215,110,.8)) brightness(1.2)}
+ 94%{opacity:0}
+ 100%{opacity:0;transform:translate(-50%,-50%) scale(1.34);filter:drop-shadow(0 0 30px rgba(255,230,150,1)) brightness(1.6)}}
+/* 牌扇 */
+#cine .cine-fan{position:absolute;inset:0;z-index:4;pointer-events:none}
+#cine .fc{position:absolute;left:50%;top:0;width:16.5cqw;aspect-ratio:832/1248;border-radius:1.6cqw;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.65),0 0 12px rgba(212,175,55,.5);filter:brightness(1.25) saturate(1.08);animation:cineFan 1.95s cubic-bezier(.3,.7,.3,1) both;animation-delay:calc(var(--d,0s) - var(--seek))}
+#cine .fc img{width:100%;height:100%;object-fit:cover;display:block}
+@keyframes cineFan{
+ 0%{opacity:0;transform:translate(-50%,-50%) translate(0,58cqh) rotate(0deg) scale(.22)}
+ 10%{opacity:1}
+ 46%{opacity:1;transform:translate(-50%,-50%) translate(var(--lx),var(--ly)) rotate(var(--la)) scale(.84)}
+ 82%{opacity:1;transform:translate(-50%,-50%) translate(var(--hx),var(--hy)) rotate(var(--ha)) scale(1.12)}
+ 100%{opacity:0;transform:translate(-50%,-50%) translate(var(--hx),calc(var(--hy) - 3cqh)) rotate(var(--ha)) scale(1.18)}}
+/* 中央牌 */
+#cine .cine-centre{position:absolute;left:50%;top:0;width:46cqw;aspect-ratio:832/1248;z-index:5;border-radius:3cqw;pointer-events:none;animation:cineCentre 4.7s cubic-bezier(.3,.7,.3,1) both;animation-delay:calc(var(--d,0s) - var(--seek))}
+#cine .cine-centre img{width:100%;height:100%;object-fit:cover;display:block;border-radius:3cqw;filter:brightness(1.18) saturate(1.1)}
+@keyframes cineCentre{
+ 0%,17%{opacity:0;transform:translate(-50%,-50%) translate(0,29cqh) scale(.34);filter:drop-shadow(0 0 0 rgba(160,90,255,0))}
+ 24%{opacity:1}
+ 38%{opacity:1;transform:translate(-50%,-50%) translate(0,41cqh) scale(1);filter:drop-shadow(0 0 26px rgba(176,96,255,.95)) drop-shadow(0 0 54px rgba(128,60,255,.55))}
+ 52%{transform:translate(-50%,-50%) translate(0,39.8cqh) scale(1.02);filter:drop-shadow(0 0 20px rgba(176,96,255,.8)) drop-shadow(0 0 44px rgba(245,215,110,.35))}
+ 66%{transform:translate(-50%,-50%) translate(0,41.2cqh) scale(1.03);filter:drop-shadow(0 0 24px rgba(176,96,255,.9)) drop-shadow(0 0 50px rgba(245,215,110,.5))}
+ 82%{transform:translate(-50%,-50%) translate(0,40.2cqh) scale(1.06);filter:drop-shadow(0 0 30px rgba(200,140,255,1)) drop-shadow(0 0 66px rgba(255,220,120,.75))}
+ 94%{opacity:1;transform:translate(-50%,-50%) translate(0,40.6cqh) scale(1.1);filter:drop-shadow(0 0 38px rgba(220,180,255,1)) drop-shadow(0 0 90px rgba(255,232,160,1)) brightness(1.35)}
+ 100%{opacity:0;transform:translate(-50%,-50%) translate(0,40.6cqh) scale(1.14);filter:brightness(2.2)}}
+/* 中央牌到達金色爆光 */
+#cine .cine-burst{position:absolute;left:50%;top:41cqh;width:72cqw;height:72cqw;z-index:6;pointer-events:none;background:radial-gradient(circle,rgba(255,246,200,.8) 0,rgba(245,215,110,.45) 26%,rgba(245,180,60,.18) 48%,transparent 68%);mix-blend-mode:screen;animation:cineBurst .75s ease-out both;animation-delay:calc(var(--d,1.55s) - var(--seek))}
+@keyframes cineBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25)}}
+/* 金色螺旋 */
+#cine .cine-spiral{position:absolute;left:50%;top:61cqh;width:82cqw;z-index:6;mix-blend-mode:screen;pointer-events:none;transform-origin:50% 85%;animation:cineSpiral 2.9s ease both;animation-delay:calc(var(--d,1.8s) - var(--seek))}
+@keyframes cineSpiral{
+ 0%{opacity:0;transform:translate(-50%,-50%) translateY(13cqh) rotate(-3deg) scale(.72,.55);filter:drop-shadow(0 0 8px rgba(245,215,110,.5)) brightness(.9)}
+ 22%{opacity:1;transform:translate(-50%,-50%) translateY(2cqh) rotate(2deg) scale(1,1.02);filter:drop-shadow(0 0 16px rgba(245,215,110,.75)) brightness(1.02)}
+ 45%{opacity:1;transform:translate(-50%,-50%) translateY(-1cqh) rotate(-2deg) scale(1.04,.96);filter:drop-shadow(0 0 14px rgba(245,215,110,.65)) brightness(1)}
+ 68%{opacity:.85;transform:translate(-50%,-50%) translateY(0) rotate(2.5deg) scale(1.07,1.06);filter:drop-shadow(0 0 18px rgba(255,226,140,.85)) brightness(1.12)}
+ 90%{opacity:.72;transform:translate(-50%,-50%) translateY(-.5cqh) rotate(-1deg) scale(1.1,1.08);filter:drop-shadow(0 0 22px rgba(255,236,170,.9)) brightness(1.25)}
+ 100%{opacity:0;transform:translate(-50%,-50%) translateY(-1cqh) rotate(0deg) scale(1.14,1.1);filter:brightness(2)}}
+/* 符文法陣 */
+#cine .cine-rune{position:absolute;left:50%;top:41cqh;width:122cqw;z-index:3;mix-blend-mode:screen;pointer-events:none;animation:cineRune 1.7s ease both;animation-delay:calc(var(--d,3s) - var(--seek))}
+@keyframes cineRune{
+ 0%{opacity:0;transform:translate(-50%,-50%) rotate(-9deg) scale(.52);filter:drop-shadow(0 0 8px rgba(245,215,110,.4)) brightness(.8)}
+ 35%{opacity:.95;transform:translate(-50%,-50%) rotate(-3deg) scale(.88);filter:drop-shadow(0 0 18px rgba(245,215,110,.8)) brightness(1.1)}
+ 70%{opacity:1;transform:translate(-50%,-50%) rotate(2deg) scale(1);filter:drop-shadow(0 0 20px rgba(255,226,140,.85)) brightness(1.05)}
+ 88%{opacity:1;transform:translate(-50%,-50%) rotate(4deg) scale(1.04);filter:drop-shadow(0 0 28px rgba(255,240,190,.9)) brightness(1.2)}
+ 100%{opacity:0;transform:translate(-50%,-50%) rotate(5deg) scale(1.08);filter:brightness(2.4)}}
+/* 星塵 */
+#cine .cine-sparks{position:absolute;inset:0;z-index:7;pointer-events:none;animation:cineSparksIn 3.4s ease both;animation-delay:calc(var(--d,1.6s) - var(--seek))}
+@keyframes cineSparksIn{0%{opacity:0}25%{opacity:.75}62%{opacity:.9}78%{opacity:1}100%{opacity:.85}}
+#cine .cine-sparks i{position:absolute;border-radius:50%;background:#ffeeb8;box-shadow:0 0 8px 2px rgba(255,226,140,.85);animation:cineSpark 2.8s ease-in-out infinite;animation-delay:calc(var(--d,0s) - var(--seek))}
+@keyframes cineSpark{0%{opacity:0;transform:translateY(3cqh) scale(.6)}35%{opacity:1}70%{opacity:.9}100%{opacity:0;transform:translateY(-7cqh) scale(1.15)}}
+/* 閃光 */
+#cine .cine-flash{position:absolute;inset:0;z-index:8;pointer-events:none;background:radial-gradient(circle at 50% 42%,#fffef4 0,rgba(255,240,190,.96) 34%,rgba(255,220,140,.75) 62%,rgba(255,210,120,.25) 100%);animation:cineFlash .38s ease-out both;animation-delay:calc(var(--d,4.4s) - var(--seek))}
+@keyframes cineFlash{0%{opacity:0}38%{opacity:1}100%{opacity:0}}
+/* 紫色漩渦 */
+#cine .cine-swirl{position:absolute;left:50%;top:43cqh;width:150cqw;height:150cqw;z-index:2;pointer-events:none;animation:cineSwirlIn 1.1s ease both;animation-delay:calc(var(--d,4.55s) - var(--seek))}
+@keyframes cineSwirlIn{from{opacity:0;transform:translate(-50%,-50%) scale(.7)}to{opacity:.9;transform:translate(-50%,-50%) scale(1)}}
+#cine .cine-swirl i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,transparent 0deg,rgba(150,80,255,.5) 55deg,transparent 120deg,rgba(190,120,255,.42) 190deg,transparent 255deg,rgba(120,60,230,.5) 320deg,transparent 360deg);filter:blur(16px);animation:cineSwirlSpin 16s linear infinite;animation-delay:calc(var(--d,0s) - var(--seek))}
+@keyframes cineSwirlSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+/* 揭示爆光環 */
+#cine .cine-revealburst{position:absolute;left:50%;top:41cqh;width:130cqw;height:130cqw;z-index:7;pointer-events:none;background:radial-gradient(circle,rgba(255,248,210,.9) 0,rgba(245,215,110,.4) 30%,transparent 62%);mix-blend-mode:screen;animation:cineBurst 1s ease-out both;animation-delay:calc(var(--d,4.7s) - var(--seek))}
+/* 揭示角色卡：官方卡原圖直接顯示（框／絲帶／名已 baked 入卡），唔改卡框、唔加絲帶／大字（Leung 2026-12-12） */
+#cine .cine-reveal{position:absolute;left:50%;top:10.5cqh;width:80cqw;aspect-ratio:2/3;z-index:9;pointer-events:none;animation:cineReveal .75s cubic-bezier(.2,.9,.3,1.18) both;animation-delay:calc(var(--d,4.7s) - var(--seek))}
+@keyframes cineReveal{0%{opacity:0;transform:translateX(-50%) translateY(4cqh) scale(.78);filter:brightness(2)}55%{opacity:1;filter:brightness(1.25)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1);filter:brightness(1) drop-shadow(0 0 26px rgba(160,90,255,.65))}}
+#cine .cine-reveal .cart{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+/* 頂欄 */
+/* cine 頂欄框：同 206/207 frame（cqw 版，同比例） */
+#cine .cine-top{position:absolute;left:0;right:0;top:0;z-index:10;height:17.4cqw}
+#cine .cine-top .topbarbg{position:absolute;left:0;top:0;width:100cqw;height:auto;pointer-events:none}
+#cine .cine-room{position:absolute;left:7.7cqw;top:7.7cqw;font-size:2.95cqw;line-height:1.4;color:#f0e2c0;text-shadow:0 1px 3px #000;white-space:nowrap;z-index:2}
+#cine .cine-plaque{position:absolute;left:50%;transform:translateX(-50%);top:8.5cqw;width:30.3cqw;height:7.7cqw;display:flex;align-items:center;justify-content:center;font-size:3.0cqw;font-weight:700;letter-spacing:.1cqw;color:#ffe9a8;text-shadow:0 1px 3px #000;white-space:nowrap;z-index:2}
+#cine .cine-icons{position:absolute;right:5.1cqw;top:8.2cqw;display:flex;align-items:center;gap:1.8cqw;z-index:2}
+#cine .cine-icons .sigimg{width:5.6cqw;height:4.6cqw;display:block}
+#cine .cine-icons a{display:inline-flex;align-items:center;justify-content:center;width:6.2cqw;height:6.2cqw;color:#f5d76e}
+#cine .cine-icons a img{width:6.2cqw;height:6.2cqw;display:block}
+/* 跳過提示＋進入黑夜掣 */
+#cine .cine-skip{position:absolute;left:50%;bottom:4.5cqh;transform:translateX(-50%);z-index:10;font-size:3.6cqw;letter-spacing:.6cqw;color:rgba(243,233,200,.85);text-shadow:0 1px 6px #000;white-space:nowrap;pointer-events:none;animation:cineSkip 4.9s ease both;animation-delay:calc(var(--d,0s) - var(--seek))}
+@keyframes cineSkip{0%,8%{opacity:0}16%,92%{opacity:.9}100%{opacity:0}}
+#cine .cine-go{position:absolute;left:50%;bottom:5cqh;z-index:11;width:72cqw;padding:4cqw 0;border:1.5px solid #d4af37;border-radius:3.2cqw;cursor:pointer;font-size:4.8cqw;font-weight:800;letter-spacing:.8cqw;background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 22px rgba(245,215,110,.45);animation:cineGo .55s ease both;animation-delay:calc(var(--d,5.35s) - var(--seek))}
+@keyframes cineGo{from{opacity:0;transform:translateX(-50%) translateY(3cqh)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+#cine .cine-go:active{transform:translateX(-50%) scale(.97)}
+/* 跳過／減動效：直接去揭示終態 */
+#cine.done .cine-water,#cine.done .cine-fan,#cine.done .cine-centre,#cine.done .cine-burst,#cine.done .cine-spiral,#cine.done .cine-rune,#cine.done .cine-flash,#cine.done .cine-revealburst,#cine.done .cine-skip{animation:none!important;opacity:0!important}
+#cine.done .cine-swirl{animation:none!important;opacity:.9;transform:translate(-50%,-50%) scale(1)}
+#cine.done .cine-sparks{animation:none!important;opacity:.85}
+#cine.done .cine-reveal{animation:none!important;opacity:1;transform:translateX(-50%);filter:drop-shadow(0 0 26px rgba(160,90,255,.65))}
+#cine.done .cine-go{animation:none!important;opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion: reduce){
+ #cine .cine-stars i,#cine .cine-sparks i,#cine .cine-swirl i{animation:none!important}
+}
+/* GROUP G audit 2026-12-12: confirm plaque frame, no shadow, card corners */
+#cine .cine-go{box-shadow:none;border:2px solid #8a6414;outline:1px solid #ffe9a8;outline-offset:-5px;border-radius:2.2cqw;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;background:linear-gradient(180deg,#f7dc8f,#e9cb5e 45%,#c9a227)}
+#cine .cine-reveal{border-radius:4cqw;overflow:hidden}
+#cine.done .cine-reveal{filter:none}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
+<script src="assets/judge-lines.js"></script>
+<style>/* audit2G 2026-12-13 round2: borders/font/colour/consistency, no UI shadows */
+.gamebar .room,.gamebar .phase b,.gamebar .phase span,#cine .cine-room,#cine .cine-plaque,#cine .cine-skip,.hint,.gamebar .who2{text-shadow:none}
+.gamebar .room,#cine .cine-room{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:600}
+.gamebar .phase b,#cine .cine-plaque{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
+#cine .cine-room{left:8.2cqw}
+#cine .cine-reveal{top:12cqh;width:76cqw}
+#cine .cine-skip{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:700;letter-spacing:.35cqw;color:#ffe9a8;background:rgba(10,6,24,.72);border:1px solid rgba(212,175,55,.65);border-radius:999px;padding:1.6cqw 4.5cqw}
+#cine .cine-go{border-radius:1.4cqw;width:68cqw;padding:3.6cqw 0;font-size:4.6cqw;letter-spacing:.45cqw;border:2px solid #7a5510;outline:1px solid #fff0b8;outline-offset:-6px;background:linear-gradient(180deg,#ffeeb0,#e9cb5e 42%,#c9a227 78%,#a87b1e)}
+.ready,.reveal .rbtn{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;border:2px solid #7a5510;outline:1px solid #fff0b8;outline-offset:-5px;background:linear-gradient(180deg,#ffeeb0,#e9cb5e 42%,#c9a227 78%,#a87b1e)}
+.sys{border-radius:6px}
+</style>
+<style>/* uxF-2026-12-13 hit-area>=44 (invisible, visual unchanged) + focus + reduced-motion */
+button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-within{outline:2px solid #ffe9a8;outline-offset:2px}#cine .cine-reveal{background:#160b28}#cineArt{opacity:0;transition:opacity .25s ease}#cineArt.loaded{opacity:1}@media (prefers-reduced-motion:reduce){#cine *{animation:none!important}#cine .cine-reveal{opacity:1!important;transform:translateX(-50%)!important;filter:none!important}#cine .cine-go{opacity:1!important;transform:translateX(-50%)!important}}
+</style>
+<style id="font-audit-a-2026-12-13">
+/* 字體審計A組 2026-12-13：暗黑哥德金統一家族 Noto Serif TC（自架只有700/900真字重，
+   故正文700、標題/金字900，唔用400/500/600/800假配重）；數字英文同家族。
+   fallback Sans TC→PingFang HK→微軟正黑，唔落 generic serif/系統預設/Arial。 */
+html body,html body *,html body *::before,html body *::after{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif !important}
+html body{font-weight:700}
+:where(button,a,input,select,textarea,label){font-weight:700}
+input::placeholder,textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-weight:700}
+h1,h2,h3,h4{font-weight:900 !important}
+#phone .pill,#phone .short,#phone .cval,#phone .empty,#phone .atext,#phone .pline,#phone .pity{font-weight:700}
+#phone .pill,#phone .bdg,#phone .hk-mail-badge{font-variant-numeric:tabular-nums}
+:where(button){text-align:center}
+#phone .gamebar .room,#cine .cine-room{font-weight:700}
+</style>
 </head>
 <body>
 <div id="phone">
   <div class="gamebar">
-    <div class="room">房號 2408 ·<br><span id="modeLabel">香港狼人殺</span><div class="who2">阿傑 · <b>Lv.1</b> · 信譽分 100</div></div>
+    <img class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
+    <div class="room">房號 2408<br><span id="modeLabel">香港狼人殺</span><div class="who2">阿傑 · <b>Lv.1</b> · 信譽分 100</div></div>
     <div class="phase"><b>開局準備 · 抽取底牌</b><span id="timer">00:15</span></div>
-    <div class="icons"><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><a href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="exit" href="index.html">退出</a></div>
+    <div class="icons"><img class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" aria-label="設定"><img src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a class="exit" href="index.html" aria-label="退出"><img src="assets/crops/audit2G-ic-exit.png" alt="退出"></a></div>
   </div>
 
   <div class="stage">
     <div class="moon"></div>
-    <div class="magiccircle" aria-hidden="true"></div>
+    
     <div class="arc" id="arc"></div>
     <div class="hint" id="hint">點擊翻開底牌</div>
-    <div class="flash" id="flash"><div class="ring"></div></div>
+    <div class="flash" id="flash"></div>
   </div>
 
   <div class="sys"><b>[MC系統]</b> <span id="sysDeck">底牌已洗勻</span>，<br>請點擊抽取你嘅專屬身份牌，切勿俾人偷睇。</div>
 
   <div class="bottom">
-    <div class="seat"><div class="av"><img src="assets/crops/avatar-default.png" alt="阿傑"></div><div class="t"><b>4號 · 阿傑</b><br><span id="seatCount">已入座 — / —</span></div></div>
+    <div class="seat"><div class="av"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"></div><div class="t"><b>4號 · 阿傑</b><br><span id="seatCount">已入座 — / —</span></div></div>
     <button class="ready" id="readyBtn" type="button" disabled>確認準備 · 進入黑夜</button>
   </div>
 <div class="reveal" id="reveal"><div class="rcard">
-    <div class="rwrap"><img class="rart" id="revealArt" src="" alt="底牌角色"><img class="rframe" src="assets/fullpack/gothic-frame.png" alt="" aria-hidden="true"></div>
-    <h2 id="revealName"></h2>
-    <div><span class="ribbon" id="revealRibbon"></span></div>
+    <div class="rwrap"><img class="rart" id="revealArt" src="" alt="底牌角色"></div>
     <p class="rsub" id="revealSub">你嘅底牌，切勿俾人偷睇。</p>
     <button class="rbtn" id="revealOk" type="button">我知道了</button>
   </div></div>
+<div id="cine" aria-label="抽取底牌動畫">
+    <img class="cine-bg" src="assets/crops/qaB-cine-bg.webp" alt="" aria-hidden="true">
+    <div class="cine-shade" aria-hidden="true"></div>
+    <div class="cine-stars" id="cineStars" aria-hidden="true"></div>
+    <div class="cine-moon" aria-hidden="true"></div>
+    <div class="cine-fan" id="cineFan" aria-hidden="true"></div>
+    <div class="cine-centre" aria-hidden="true"><img src="assets/crops/cardback-original.webp" alt=""></div>
+    <div class="cine-burst" aria-hidden="true"></div>
+    <div class="cine-sparks" id="cineSparks" aria-hidden="true"></div>
+    <div class="cine-reveal">
+      <img class="cart" id="cineArt" src="" alt="底牌角色">
+    </div>
+    <div class="cine-flash" aria-hidden="true"></div>
+    <div class="cine-top">
+      <img class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
+      <div class="cine-room" id="cineRoom">房號 2408<br>香港狼人殺</div>
+      <div class="cine-plaque" id="cinePlaque">等待開局 —/—</div>
+      <div class="cine-icons"><img class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" id="cineGear" aria-label="設定"><img src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a href="index.html" id="cineExit" aria-label="退出"><img src="assets/crops/audit2G-ic-exit.png" alt="退出"></a></div>
+    </div>
+    <div class="cine-skip">撳任何位置跳過</div>
+    <button class="cine-go" id="cineGo" type="button">確認準備 · 進入黑夜</button>
+  </div>
 <div id="toast"></div>
 </div>
 
 <script>
+if (window.HKJudge) HKJudge.say("deal_cards"); /* 法官：開局抽底牌 */
+/* 卡背：跟商城裝備 hk-equipped-cardback，預設原始卡背 */
+const CARD_BACKS = {
+  "original": "assets/crops/cardback-original.webp",
+  "moonstars": "assets/crops/cardback-01-moonstars.png",
+  "bloodwolf": "assets/crops/cardback-02-bloodwolf.png",
+  "goldrose": "assets/crops/cardback-03-goldrose.png",
+  "amethyst": "assets/crops/cardback-04-amethyst.png",
+  "clockwork": "assets/crops/cardback-05-clockwork.png",
+  "zodiac": "assets/crops/cardback-06-zodiac.png",
+  "starry-harbour": "assets/crops/cardback-old-starry-harbour.png",
+  "bloodmoon-wolfking": "assets/crops/cardback-old-bloodmoon-wolfking.png",
+  "violet-gold-array": "assets/crops/cardback-old-violet-gold-array.png",
+  "phantom-wings": "assets/crops/cardback-old-phantom-wings.png",
+  "jade-secret": "assets/crops/cardback-old-jade-secret.png",
+  "classic-darkpattern": "assets/crops/cardback-old-classic-darkpattern.png"
+};
+let CARD_BACK_SRC = CARD_BACKS.original;
+try { CARD_BACK_SRC = CARD_BACKS[localStorage.getItem("hk-equipped-cardback")] || CARD_BACKS.original; } catch (e) {}
+document.querySelector(".cine-centre img").src = CARD_BACK_SRC;
 /* 板子牌堆：?board= 用 boards.html 嘅 id，預設 12人狼王守衛 */
 const DECKS = {
   "12-wolfking-guard": ["狼人","狼人","狼人","狼王","預言家","女巫","獵人","守衛","平民","平民","平民","平民"],
@@ -156,6 +335,12 @@ const DECKS = {
   "12-shadow": ["狼人","狼人","狼人","預言家","女巫","守衛","平民","平民","平民","影子","復仇者","混子"],
   "12-zombie": ["狼人","狼人","狼王","預言家","女巫","守衛","獵人","平民","平民","平民","殭屍"],
   "10-fool": ["狼人","狼人","狼人","預言家","女巫","獵人","平民","平民","平民","混子"],
+  /* Group D 2026-12-13: phase1 5 板入抽牌（照 game.js DECKS） */
+  "12-nightmare-knight": ["狼人","狼人","狼人","惡靈騎士","預言家","女巫","獵人","守衛","平民","平民","平民","平民"],
+  "12-white-wolf-king": ["狼人","狼人","狼人","白狼王","預言家","女巫","獵人","騎士","平民","平民","平民","平民"],
+  "12-crow": ["狼人","狼人","狼人","狼人","預言家","女巫","獵人","烏鴉","平民","平民","平民","平民"],
+  "12-black-market": ["狼人","狼人","狼人","狼人","預言家","女巫","獵人","黑市商人","平民","平民","平民","平民"],
+  "12-magician": ["狼人","狼人","狼人","狼王","預言家","女巫","魔術師","守衛","平民","平民","平民","平民"],
 };
 const ROLE_ART = {
   "狼人": [1, "狼人"], "狼王": [7, "狼王"], "預言家": [3, "預言家"], "女巫": [4, "女巫"],
@@ -169,19 +354,15 @@ const ROLE_ART = {
   "超級黑商": [48, "超級黑商"], "秦始皇": [132, "秦始皇"], "項少龍": [133, "項少龍"], "熊": [32, "熊"],
   "詭術師": [83, "詭術師"], "魔術師": [10, "魔術師"], "夜魘": [87, "夜魘"], "吸血鬼": [88, "吸血鬼"],
   "神父": [86, "神父"], "假面": [58, "假面"], "舞者": [59, "舞者"], "鬼魅新娘": [42, "鬼魅新娘"],
+  "惡靈騎士": [11, "惡靈騎士"], "白狼王": [18, "白狼王"], "烏鴉": [51, "鳥鴉"], "黑市商人": [150, "黑市商人"],
   "影子": [40, "影子"], "復仇者": [41, "復仇者"], "殭屍": [106, "殭屍"], "獅子": [134, "獅子"], "熊貓": [135, "熊貓"],
 };
-const FACTION = {
-  "狼人": ["狼人陣營", "wolf"], "狼王": ["狼人陣營", "wolf"], "石像鬼": ["狼人陣營", "wolf"],
-  "狼美人": ["狼人陣營", "wolf"], "血月使徒": ["狼人陣營", "wolf"], "夢魘": ["狼人陣營", "wolf"],
-  "機械狼": ["狼人陣營", "wolf"], "狼妃": ["狼人陣營", "wolf"], "混子": ["第三方陣營", "third"],
-  "白女巫": ["狼人陣營", "wolf"], "壞女巫": ["狼人陣營", "wolf"], "大機": ["狼人陣營", "wolf"], "小機": ["狼人陣營", "wolf"],
-  "覺醒機械狼": ["狼人陣營", "wolf"], "詭術師": ["狼人陣營", "wolf"], "秦始皇": ["狼人陣營", "wolf"], "夜魘": ["狼人陣營", "wolf"],
-  "吸血鬼": ["狼人陣營", "wolf"], "假面": ["狼人陣營", "wolf"],
-  "鬼魅新娘": ["第三方陣營", "third"], "影子": ["第三方陣營", "third"], "復仇者": ["第三方陣營", "third"], "殭屍": ["第三方陣營", "third"], "白牌": ["第三方陣營", "third"],
-};
-function factionOf(role) { return FACTION[role] || ["好人陣營", "good"]; }
 const REMOTE = "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/";
+function roleArtUrl(role) { const a = ROLE_ART[role] || [1, "狼人"];
+  /* uxF: 本地已有 001-007 用本地（快+離線），唔好等遠端先破圖洩露 alt */
+  if (a[0] >= 1 && a[0] <= 7) return "assets/roles/" + String(a[0]).padStart(3, "0") + ".webp";
+  return a[0] === 150 ? "assets/roles/150_黑市商人.jpg"
+    : REMOTE + encodeURIComponent(String(a[0]).padStart(3, "0") + "_" + a[1] + ".webp"); }
 function lobbyFor(boardId, count) {
   if (count === 6 || boardId.indexOf("-6") !== -1) return "lobby-6.html";
   if (count === 8 || count === 10) return "lobby-fun.html";
@@ -217,8 +398,8 @@ deck.forEach(function (role, i) {
   card.style.transform = "rotate(" + angle * 0.55 + "deg)";
   const art = ROLE_ART[role] || [1, "狼人"];
   card.innerHTML = "<div class=\"inner\">" +
-    "<div class=\"face back\"><img src=\"assets/fullpack/card-back.png\" alt=\"卡背\"></div>" +
-    "<div class=\"face front\"><img src=\"" + REMOTE + encodeURIComponent(String(art[0]).padStart(3, "0") + "_" + art[1] + ".webp") + "\" alt=\"" + role + "\" onerror=\"this.style.display='none'\"><b>" + role + "</b><span>你的底牌</span></div>" +
+    "<div class=\"face back\"><img src=\"" + CARD_BACK_SRC + "\" alt=\"卡背\"></div>" +
+    "<div class=\"face front\"><img src=\"" + roleArtUrl(role) + "\" alt=\"\" onerror=\"this.style.display='none'\"><b>" + role + "</b><span>你的底牌</span></div>" +
     "</div>";
   card.addEventListener("click", function () {
     if (drawn) return;
@@ -232,13 +413,8 @@ deck.forEach(function (role, i) {
       document.querySelectorAll(".card").forEach(function (c) { if (c !== card) c.classList.add("dim"); });
       document.getElementById("hint").textContent = "你的身份係「" + role + "」，切勿俾人偷睇";
       document.getElementById("readyBtn").disabled = false;
-      var f = factionOf(role);
-      document.getElementById("revealArt").src = REMOTE + encodeURIComponent(String(art[0]).padStart(3, "0") + "_" + art[1] + ".webp");
-      document.getElementById("revealArt").alt = role;
-      document.getElementById("revealName").textContent = role;
-      var rib = document.getElementById("revealRibbon");
-      rib.textContent = f[0];
-      rib.className = "ribbon " + f[1];
+      document.getElementById("revealArt").src = roleArtUrl(role);
+      document.getElementById("revealArt").alt = "";
       document.getElementById("reveal").classList.add("show");
     }, 500);
   });
@@ -268,7 +444,7 @@ function showToast(html, ms) {
   t.innerHTML = html; t.classList.add("show");
   clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, ms || 3500);
 }
-document.getElementById("readyBtn").addEventListener("click", function () {
+function goNight() {
   var room = params.get("room") || "2408";
   /* 抽完底牌入黑夜（night.html），帶埋阿傑抽到嘅角色；警長規則跟 ?sheriff= */
   var sheriff = params.get("sheriff") || (deck.length === 8 ? "none" : deck.length === 10 ? "optional" : "");
@@ -276,7 +452,108 @@ document.getElementById("readyBtn").addEventListener("click", function () {
   if (sheriff) href += "&sheriff=" + encodeURIComponent(sheriff);
   if (params.get("pw")) href += "&pw=" + encodeURIComponent(params.get("pw"));
   location.href = href;
-});
+}
+document.getElementById("readyBtn").addEventListener("click", goNight);
+
+/* ===== 抽卡動畫 cinematic：入頁自動播，撳任何位置跳去揭示 =====
+   底牌由洗勻牌堆第一張派（deck[0]），無得揀牌。 */
+var cine = document.getElementById("cine");
+var cineRevealed = false;
+drawnRole = deck[0];
+(function cineInit() {
+  var role = drawnRole;
+  var art = ROLE_ART[role] || [1, "狼人"];
+  var artUrl = roleArtUrl(role);
+  document.getElementById("cineRoom").innerHTML = "房號 " + (params.get("room") || "2408") + "<br>" + deck.length + "人香港狼人殺";
+  document.getElementById("cinePlaque").textContent = "等待開局 " + deck.length + "/" + deck.length;
+  document.getElementById("arc").style.pointerEvents = "none"; /* cinematic 派牌，底層牌弧唔再揀牌 */
+  var cineArt = document.getElementById("cineArt");
+  cineArt.alt = ""; cineArt.onload = function(){ cineArt.classList.add("loaded"); }; cineArt.onerror = function(){ cineArt.onerror = null; cineArt.src = CARD_BACK_SRC; cineArt.classList.add("loaded"); }; cineArt.src = artUrl; if (cineArt.complete && cineArt.naturalWidth) cineArt.classList.add("loaded");
+  /* 星星 */
+  var stars = document.getElementById("cineStars");
+  for (var s = 0; s < 36; s++) {
+    var st = document.createElement("i");
+    var sz = (Math.random() * 1.8 + 1).toFixed(1);
+    st.style.left = (Math.random() * 100).toFixed(1) + "%";
+    st.style.top = (Math.random() * 46).toFixed(1) + "%";
+    st.style.width = sz + "px"; st.style.height = sz + "px";
+    st.style.setProperty("--d", (-Math.random() * 2.6).toFixed(2) + "s");
+    stars.appendChild(st);
+  }
+  /* 牌扇：deck.length 張牌背，低扇 -> 頭頂弧 */
+  var fan = document.getElementById("cineFan");
+  var n = deck.length;
+  for (var i = 0; i < n; i++) {
+    var t = n === 1 ? 0 : (i / (n - 1)) * 2 - 1; /* -1..1 */
+    var la = t * (n <= 6 ? 30 : 38);              /* 低扇角度 */
+    var ha = t * (n <= 6 ? 44 : 58);              /* 頭頂弧角度 */
+    var lr = la * Math.PI / 180, hr = ha * Math.PI / 180;
+    var fc = document.createElement("div");
+    fc.className = "fc";
+    fc.style.setProperty("--lx", (Math.sin(lr) * 27).toFixed(1) + "cqw");
+    fc.style.setProperty("--ly", (36.5 + t * t * 6).toFixed(1) + "cqh");
+    fc.style.setProperty("--la", la.toFixed(1) + "deg");
+    fc.style.setProperty("--hx", (Math.sin(hr) * 47).toFixed(1) + "cqw");
+    fc.style.setProperty("--hy", (17.5 + t * t * 12).toFixed(1) + "cqh");
+    fc.style.setProperty("--ha", ha.toFixed(1) + "deg");
+    fc.style.setProperty("--d", (Math.abs(t) * 0.06).toFixed(2) + "s");
+    fc.style.zIndex = String(n - Math.abs(i - (n - 1) / 2));
+    fc.innerHTML = "<img src=\"" + CARD_BACK_SRC + "\" alt=\"\">";
+    fan.appendChild(fc);
+  }
+  /* 星塵 */
+  var sparks = document.getElementById("cineSparks");
+  for (var k = 0; k < 28; k++) {
+    var sp = document.createElement("i");
+    var ssz = (Math.random() * 3 + 1.6).toFixed(1);
+    sp.style.left = (8 + Math.random() * 84).toFixed(1) + "%";
+    sp.style.top = (14 + Math.random() * 72).toFixed(1) + "%";
+    sp.style.width = ssz + "px"; sp.style.height = ssz + "px";
+    sp.style.setProperty("--d", (-Math.random() * 2.8).toFixed(2) + "s");
+    sparks.appendChild(sp);
+  }
+  function onReveal() {
+    if (cineRevealed) return;
+    cineRevealed = true;
+    drawn = true;
+    clearInterval(tick);
+    document.getElementById("hint").textContent = "你的身份係「" + role + "」，切勿俾人偷睇";
+    document.getElementById("readyBtn").disabled = false;
+    document.getElementById("revealArt").src = artUrl;
+    document.getElementById("revealArt").alt = "";
+    document.querySelectorAll("#arc .card").forEach(function (c, idx) {
+      if (idx === 0) { c.classList.add("picked"); c.classList.add("flipped"); }
+      else c.classList.add("dim");
+    });
+  }
+  function skipToReveal() {
+    if (cineRevealed) return;
+    cine.classList.remove("frozen");
+    cine.classList.add("done");
+    onReveal();
+  }
+  cine.addEventListener("click", function (e) {
+    if (e.target.closest("a")) return; /* 齒輪／退出照行連結 */
+    if (!cineRevealed) skipToReveal();
+  });
+  document.getElementById("cineGo").addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (cineRevealed) goNight(); else skipToReveal();
+  });
+  /* 除錯截圖：?drawstage=fan|centre|spiral|rune|reveal 凍結喺嗰一幕 */
+  var stage = params.get("drawstage");
+  var stageTimes = { fan: "0.78s", centre: "1.72s", spiral: "2.65s", rune: "4.25s", reveal: "5.6s" };
+  if (stage && stageTimes[stage]) {
+    cine.style.setProperty("--frozent", stageTimes[stage]);
+    cine.classList.add("frozen");
+    if (stage === "reveal") onReveal();
+  } else if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    skipToReveal();
+  } else {
+    setTimeout(onReveal, 4700);
+  }
+})();
 </script>
+<script src="assets/avatar-apply.js"></script>
 </body>
 </html>

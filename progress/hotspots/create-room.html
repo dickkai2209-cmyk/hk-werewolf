@@ -2,7 +2,7 @@
 <html lang="zh-HK">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#100818">
@@ -21,54 +21,149 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
 .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
 .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
-.note{font-size:11px;color:#8a7d5a;line-height:1.7;text-align:center;padding:2px 14px}
-input[type=text],input[type=search],input[type=tel]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(212,175,55,.5);background:rgba(0,0,0,.45);color:#f3e9c8;font-size:14px;outline:none;min-width:0}
-input::placeholder{color:#8a7d5a}
-.tabs{display:flex;gap:8px;padding:10px 14px 0;flex:none}
-.tabs button{flex:1;padding:10px 2px;border-radius:10px;cursor:pointer;border:1px solid rgba(212,175,55,.45);background:rgba(0,0,0,.4);color:#d8c690;font-size:15px;font-weight:700;white-space:nowrap}
-.tabs button.on{background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;border-color:#f5d76e}
-.tabs button:active{transform:scale(.96)}
-main{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px 12px;overflow:hidden}
-.panel{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
-.seg{display:flex;flex:1;max-width:210px;border:1px solid rgba(212,175,55,.55);border-radius:999px;overflow:hidden}
-.seg button{flex:1;padding:8px 0;background:transparent;border:0;color:#d8c690;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
-.seg button.on{background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05}
-.mini-gold{flex:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border:0;background:transparent url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat;color:#241a05;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;text-align:center;text-shadow:0 1px 0 rgba(255,240,190,.55);white-space:nowrap}
+.note{font-size:11px;color:#cbbf9a;line-height:1.7;text-align:center;padding:6px 10px;background:rgba(0,0,0,.45);border-radius:8px}
+input[type=text],input[type=search],input[type=tel]{flex:1;min-width:0;width:auto;height:30px;padding:4px 10px;border-radius:8px;border:1px solid rgba(150,120,200,.55);background:rgba(10,6,20,.55);color:#f3e9c8;font-size:15px;outline:none}
+input::placeholder{color:#9a8fb0}
+.tabs{display:flex;gap:0;padding:0;margin:14px 10px 0;height:41px;flex:none;background:url(assets/crops/hall166-tabs.png) center/100% 100% no-repeat}
+.tabs.join-on{background-image:url(assets/crops/hall166-tabs-flip.png)}
+.tabs button{flex:1;padding:3px 0 0;border:0;border-radius:0;cursor:pointer;background:transparent;color:#cbb37a;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:19px;font-weight:700;white-space:nowrap;line-height:1}
+.tabs button.on{background:transparent;color:#241a05}
+.tabs button:active{transform:scale(.97)}
+main{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 14px 12px;overflow:hidden}
+.panel{flex:1;min-height:0;display:flex;flex-direction:column;gap:13px}
+#panel-create.has-pw{gap:6px}
+.seg{display:flex;flex:1;width:162px;max-width:162px;height:27px;padding:2px;border:0;border-radius:0;background:url(assets/crops/hall166-seg.png) center/100% 100% no-repeat;overflow:hidden}
+.seg button{flex:1;padding:3px 0 5px;background:transparent;border:0;color:#d8c690;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;line-height:1}
+.seg button.on{background:linear-gradient(180deg,#f7dc8f,#e9cb5e 45%,#c9a227);color:#241a05;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 3px rgba(120,85,10,.4)}
+.mini-gold{flex:none;display:inline-flex;align-items:center;justify-content:center;width:82px;height:28px;padding:1px 0 0;border:0;background:url(assets/crops/cr98-mini-gold.png) center/100% 100% no-repeat;color:#241a05;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:700;font-size:15px;cursor:pointer;text-decoration:none;text-align:center;text-shadow:0 1px 0 rgba(255,240,190,.55);white-space:nowrap;line-height:1}
 .mini-gold:active{transform:scale(.96)}
-.bigbtn{display:block;width:100%;padding:16px 0;border:0;background:transparent url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat;color:#241a05;font-size:18px;font-weight:700;cursor:pointer;margin-top:auto;text-shadow:0 1px 0 rgba(255,240,190,.55);flex:none}
+.bigbtn{display:block;width:199px;height:48px;padding:0;border:0;background:url(assets/crops/hall166-create-plaque.png) center/100% 100% no-repeat;cursor:pointer;margin:auto auto 0;flex:none}/* 2026-12-12 seam fix：牌匾直接用 98 號圖原圖裁切，連焗入嘅「立即建立房間」金字一齊用，唔再 inpaint 抹字＋HTML 疊字——舊版 inpaint 矩形頂邊（約 y30）成條橫線切過文字。按鈕本身無可見文字，aria-label 保留讀屏；唔好加返 HTML 文字，否則會重疊 */
 .bigbtn:active{transform:scale(.98)}
+/* ---- design-98 polish: overrides for layout-guard rules (page CSS only) ---- */
+#phone .hallhead{position:relative !important;padding:10px 14px 0 !important}
+/* 標題字入框置中（Leung 2026-12-12 標記）：開房/跟房五字闊，26px 掂石像偏高，收細＋落移 */
+#phone .hallhead .std-title>span{transform:translateY(6px);font-size:24px}
+#phone .hallhead .titlebar{width:246px !important;height:63px !important;min-height:63px !important;padding:0 !important;margin:0 auto !important;background:none !important;position:relative !important}
+
+#phone .hallhead .titlebar a.back{position:absolute !important;left:-58px !important;top:50% !important;transform:translateY(-50%) !important;width:62px !important;height:28px !important;padding:0 !important;display:block !important;background:url(assets/crops/hall166-back.png) center/100% 100% no-repeat !important;border:0 !important;color:transparent !important;font-size:0 !important;text-shadow:none !important}
+#phone .crow{position:relative !important;gap:10px !important;padding:10px 14px !important;background:url(assets/crops/hall166-corner-tl.png) left top/28px 28px no-repeat,url(assets/crops/hall166-corner-tr.png) right top/28px 28px no-repeat,url(assets/crops/hall166-corner-bl.png) left bottom/28px 28px no-repeat,url(assets/crops/hall166-corner-br.png) right bottom/28px 28px no-repeat,linear-gradient(180deg,rgba(46,26,74,.92),rgba(16,8,26,.95)) !important;border:1px solid rgba(212,175,55,.85) !important;border-radius:8px !important}
+#phone .crow::before{content:"";position:absolute;inset:3px;border:1px solid rgba(212,175,55,.4);border-radius:5px;pointer-events:none}
+#phone .crow .clab{font-size:18px !important;line-height:1.15 !important}
+#phone .crow .cval{font-size:15px !important;line-height:1.2 !important}
+#phone #crowPerm,#phone #crowSpeak{padding-top:12px !important;padding-bottom:12px !important}
+#phone #crowBoard{display:grid !important;grid-template-columns:1fr auto !important;grid-template-rows:auto auto !important;column-gap:10px !important;row-gap:3px !important;align-items:center !important}
+#phone #crowBoard .clab{grid-column:1;grid-row:1}
+#phone #crowBoard .cctl{display:contents !important}
+#phone #crowBoard .cval{grid-column:1;grid-row:2}
+#phone #crowBoard .mini-gold{grid-column:2 !important;grid-row:1/span 2 !important;align-self:center !important}
+#phone #crowBoard #sheriffLine{grid-column:1/-1 !important;grid-row:3 !important}
+#phone #crowQuick{flex-wrap:wrap !important;row-gap:5px !important}
+#phone #crowQuick .clab{flex:1 1 100% !important}
+#phone #crowQuick .cctl{flex:1 1 100% !important}
+#phone #panel-join .roomrow{position:relative !important;background:url(assets/crops/hall166-corner-tl.png) left top/28px 28px no-repeat,url(assets/crops/hall166-corner-tr.png) right top/28px 28px no-repeat,url(assets/crops/hall166-corner-bl.png) left bottom/28px 28px no-repeat,url(assets/crops/hall166-corner-br.png) right bottom/28px 28px no-repeat,linear-gradient(180deg,rgba(46,26,74,.92),rgba(16,8,26,.95)) !important;border:1px solid rgba(212,175,55,.85) !important;border-radius:8px !important}
+#phone #panel-join .roomrow::before{content:"";position:absolute;inset:3px;border:1px solid rgba(212,175,55,.4);border-radius:5px;pointer-events:none}
+.bshield{display:inline-block;width:17px;height:19px;background:url(assets/crops/cr98-shield.png) center/contain no-repeat;vertical-align:-4px;margin:0 3px}
+#phone #panel-join .roomrow .join{width:70px !important;height:32px !important;min-width:70px !important;padding:0 !important;background:url(assets/crops/cr98-join.png) center/100% 100% no-repeat !important;color:transparent !important;text-shadow:none !important;font-size:0 !important}
+#phone #panel-join .roomrow .join[aria-disabled="true"]{width:auto !important;min-width:62px !important;background:rgba(24,10,40,.92) !important;border:1.5px solid rgba(212,175,55,.6) !important;border-radius:999px !important;color:#cbb37a !important;font-size:14px !important;padding:0 14px !important}
+#phone .seg{width:170px !important;max-width:170px !important;height:30px !important}
+/* 頂欄兩行化（2026-12-12：Leung 03:26「改做兩行頂欄，跟首頁一樣」。
+   之前單行 flex 頂欄令 128px 長絲帶塞爆 390px（總闊 461px），齒輪只剩 5px、
+   郵件＋訊號完全睇唔到。改返共用 guard §7 兩行 grid（同首頁／join-room 一樣），
+   頂欄維持 58px，絲帶／膠囊／齒輪／郵件／訊號全部齊晒。 */
+/* GROUP G audit 2026-12-12: title in frame, no shadows */
+#phone .hallhead .std-title>span{transform:translateY(4px);font-size:22px}
+.seg button.on{box-shadow:none}
+.mini-gold{text-shadow:none}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
+<link rel="stylesheet" href="assets/title-standard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
+<style>/* audit2-2026-12-13 Group A: title shadow off, title y aligns halls (186), serif900 display/buttons, no Arial */
+#phone .topbar .who .nm{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:900 !important}
+#phone .topbar .avatar .lv i{font-family:"Noto Serif TC","Noto Sans TC",serif !important}
+#phone .std-title,#phone .std-title>span{filter:none !important;text-shadow:none !important}
+#phone .hallhead{padding-top:16px !important}
+#phone .tabs button,#phone .mini-gold,#phone .crow .clab{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:900 !important}
+#phone .seg button{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:900 !important}
+#phone input[type=tel]{font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif !important}
+</style>
+<style>/* ux-audit-2026-12-13 Group A: hit areas (invisible, no visual/layout change), focus, touch */
+#phone a,#phone button{touch-action:manipulation}
+#phone a:focus-visible,#phone button:focus-visible,#phone input:focus-visible{outline:2px solid #f5d76e !important;outline-offset:2px}
+#phone .topbar .pill,#phone .topbar .ic,#phone .topbar .taskbtn-hp{position:relative}
+#phone .topbar .pill::after{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+#phone .topbar .ic::after{content:"";position:absolute;left:-4px;right:-4px;top:-10px;bottom:-10px}
+#phone .topbar .taskbtn-hp::after{content:"" !important;background:none !important;transform:none !important;width:auto !important;height:auto !important;position:absolute;left:0;right:0;top:-7px;bottom:-7px}
+@media (prefers-reduced-motion:reduce){#phone *,#phone *::before,#phone *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+</style>
+<style>/* ux-audit A create: seg/input taller, 16px input (no iOS zoom), 44px hit */
+#phone .hallhead .titlebar a.back::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}
+#phone .tabs{height:44px !important}
+#phone .seg{height:38px !important}
+#phone .seg button{font-size:15px !important}
+#phone .mini-gold{position:relative}
+#phone .mini-gold::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}
+#phone input[type=tel]{height:40px !important;font-size:16px !important}
+#phone input::placeholder{color:#c2b4d8 !important}
+#phone #panel-join .roomrow .join{position:relative}
+#phone #panel-join .roomrow .join::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
+</style>
+<style>/* corner-text-audit A 2026-12-13: text centred with breathing room, frame corners complete (page-local only) */
+#phone input::placeholder{font-size:12.5px}
+#phone .note{padding:6px 18px;text-wrap:balance}
+#phone #panel-join>.crow{flex-wrap:wrap !important;row-gap:5px !important}
+#phone #panel-join>.crow .clab{flex:1 1 100% !important}
+#phone #panel-join>.crow .cctl{flex:1 1 100% !important}
+#phone #panel-create.has-pw{gap:6px;overflow-y:auto}
+#phone #panel-create.has-pw .crow{padding-top:6px !important;padding-bottom:6px !important}
+#phone #panel-create.has-pw .clab{font-size:17px !important}
+#phone #panel-create.has-pw input[type=tel]{height:38px !important}
+#phone #panel-create.has-pw .bigbtn{height:44px}
+#phone #panel-join{gap:8px;overflow-y:auto;padding-bottom:4px}
+#phone #panel-join .roomrow{padding-top:8px !important;padding-bottom:8px !important}
+</style>
+<style id="font-audit-a-2026-12-13">
+/* 字體審計A組 2026-12-13：暗黑哥德金統一家族 Noto Serif TC（自架只有700/900真字重，
+   故正文700、標題/金字900，唔用400/500/600/800假配重）；數字英文同家族。
+   fallback Sans TC→PingFang HK→微軟正黑，唔落 generic serif/系統預設/Arial。 */
+html body,html body *,html body *::before,html body *::after{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif !important}
+html body{font-weight:700}
+:where(button,a,input,select,textarea,label){font-weight:700}
+input::placeholder,textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-weight:700}
+h1,h2,h3,h4{font-weight:900 !important}
+#phone .pill,#phone .short,#phone .cval,#phone .empty,#phone .atext,#phone .pline,#phone .pity{font-weight:700}
+#phone .pill,#phone .bdg,#phone .hk-mail-badge{font-variant-numeric:tabular-nums}
+:where(button){text-align:center}
+</style>
 </head>
 <body>
 <div id="phone">
-<div class="topbar single"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"><span class="lv"><i>1</i></span></div><span class="nmplate">阿傑</span><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
-<div class="hallhead"><div class="titlebar"><a class="back" id="backBtn" href="index.html">‹ 返回</a><h1>開房 / 跟房</h1></div></div>
+<div class="hallhead"><div class="titlebar"><a class="back" id="backBtn" href="index.html" aria-label="返回">‹ 返回</a><h1 class="std-title"><span>開房 / 跟房</span></h1></div></div>
 <div class="tabs" id="ctabs">
   <button data-t="create" class="on">建立房間</button>
   <button data-t="join">跟房加入</button>
 </div>
 <main>
   <div id="panel-create" class="panel">
-    <div class="crow"><span class="clab">遊戲板子</span><div class="cctl"><span class="cval" id="boardLine">12人　狼王守衛</span><a class="mini-gold" href="boards.html?from=create">更換</a></div></div>
-    <div class="crow"><span class="clab">房間權限</span><div class="cctl"><div class="seg" id="permSeg"><button data-v="public" class="on">公開</button><button data-v="private">密碼私房</button></div></div></div>
+    <div class="crow" id="crowBoard"><span class="clab">遊戲板子</span><div class="cctl"><span class="cval" id="boardLine">12人　狼王守衛</span><a class="mini-gold" href="boards.html?from=create">更換</a></div></div>
+    <div class="crow" id="crowPerm"><span class="clab">房間權限</span><div class="cctl"><div class="seg" id="permSeg"><button data-v="public" class="on">公開</button><button data-v="private">密碼私房</button></div></div></div>
     <div class="crow" id="pwWrap" style="display:none"><span class="clab">房間密碼</span><div class="cctl"><input type="tel" id="pw" maxlength="4" inputmode="numeric" placeholder="請輸入 4 位數字"></div></div>
-    <div class="crow"><span class="clab">發言模式</span><div class="cctl"><div class="seg" id="speakSeg"><button data-v="turn" class="on">輪流發言</button><button data-v="free">自由麥</button></div></div></div>
-    <div class="crow"><span class="clab">輸入4號碼快速跟房</span><div class="cctl"><input type="tel" id="quickRoom" maxlength="4" inputmode="numeric" placeholder="輸入 4 位數房號..."><button class="mini-gold" id="quickJoin" type="button">加入</button></div></div>
-    <button class="bigbtn" id="createBtn">立即建立房間</button>
+    <div class="crow" id="crowSpeak"><span class="clab">發言模式</span><div class="cctl"><div class="seg" id="speakSeg"><button data-v="turn" class="on">輪流發言</button><button data-v="free">自由麥</button></div></div></div>
+    <div class="crow" id="crowQuick"><span class="clab">輸入房號快速跟房</span><div class="cctl"><input type="tel" id="quickRoom" maxlength="4" inputmode="numeric" placeholder="輸入 4 位房號..."><button class="mini-gold" id="quickJoin" type="button">加入</button></div></div>
+    <button class="bigbtn" id="createBtn" aria-label="立即建立房間"></button>
   </div>
   <div id="panel-join" class="panel" style="display:none">
-    <div class="crow"><span class="clab">輸入房號跟房</span><div class="cctl"><input type="tel" id="joinRoom" maxlength="4" inputmode="numeric" placeholder="輸入 4 位數房號..."><button class="mini-gold" id="joinBtn" type="button">加入</button></div></div>
-    <div class="roomrow"><div class="rinfo">#2408 · <b>12人狼王守衛</b> · 準備中</div><a class="join" href="lobby-12.html?room=2408&amp;board=12-wolfking-guard&amp;view=player">加入</a></div>
-    <div class="roomrow"><div class="rinfo">#6618 · <b>狼王守衛</b> · 9/12人</div><a class="join" href="lobby-12.html?room=6618&amp;board=12-wolfking-guard&amp;view=player">加入</a></div>
-    <div class="roomrow"><div class="rinfo">#6625 · <b>石像鬼守墓人</b> · 6/12人</div><a class="join" href="lobby-12.html?room=6625&amp;board=12-gargoyle&amp;view=player">加入</a></div>
-    <div class="roomrow"><div class="rinfo">#8520 · <b>小琳遊戲中</b> · 遊戲中</div><span class="join" aria-disabled="true">遊戲中</span></div>
-    <p class="note">或者去 <a href="join-room.html" style="color:#f5d76e">跟房頁面</a> 睇快速加入列表。</p>
+    <div class="crow"><span class="clab">輸入房號跟房</span><div class="cctl"><input type="tel" id="joinRoom" maxlength="4" inputmode="numeric" placeholder="輸入 4 位房號..."><button class="mini-gold" id="joinBtn" type="button">加入</button></div></div>
+    <div class="roomrow"><div class="rinfo">#2408 · <b>12人狼王守衛</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=2408&amp;board=12-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
+    <div class="roomrow"><div class="rinfo">#6618 · <b>狼王守衛</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=6618&amp;board=12-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
+    <div class="roomrow"><div class="rinfo">#6625 · <b>石像鬼守墓人</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=6625&amp;board=12-gargoyle&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
+    <div class="roomrow"><div class="rinfo">#8520 · <b>狼王守衛</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=8520&amp;board=12-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
+    <p class="note">未接伺服器：房號係本機 Bot 房標籤，唔係真人房。或者去 <a href="join-room.html" style="color:#f5d76e">跟房頁面</a> 睇快速加入列表。</p>
   </div>
 </main>
 <nav class="bottomnav">
@@ -86,12 +181,12 @@ document.getElementById("backBtn").addEventListener("click", function (e) {
   else { location.href = "index.html"; }
 });
 
-var BOARDS = {"6-rookie": {"name": "新手局", "cat": "6"}, "8-standard": {"name": "預女獵（標準）", "cat": "8"}, "8-wolfking-guard": {"name": "狼王守衛", "cat": "8"}, "8-fool": {"name": "混血兒娛樂", "cat": "8"}, "8-idiot-fun": {"name": "白痴歡樂局", "cat": "8"}, "10-standard": {"name": "預女獵白（標準）", "cat": "10"}, "10-wolfking-guard": {"name": "狼王守衛", "cat": "10"}, "10-knight-dreamer": {"name": "騎士攝夢人", "cat": "10"}, "10-cupids": {"name": "丘比特情侶", "cat": "10"}, "10-fool": {"name": "混血兒局", "cat": "10"}, "12-standard": {"name": "標準場", "cat": "12-adv"}, "12-fool": {"name": "混子", "cat": "12-adv"}, "12-wolfking-guard": {"name": "狼王守衛", "cat": "12-adv"}, "12-wolfking-dreamer": {"name": "狼王攝夢人", "cat": "12-adv"}, "12-gargoyle": {"name": "石像鬼守墓人", "cat": "12-adv"}, "12-wolfbeauty": {"name": "狼美人騎士", "cat": "12-adv"}, "12-bloodmoon": {"name": "血月獵魔人", "cat": "12-adv"}, "12-nightmare": {"name": "夢魘攝夢", "cat": "12-adv"}, "12-mechwolf": {"name": "單機械狼", "cat": "12-adv"}, "12-wolflady": {"name": "狼妃王子", "cat": "12-adv"}, "12-narnia": {"name": "納尼亞傳奇", "cat": "12-special"}, "12-oz": {"name": "綠野仙蹤", "cat": "12-special"}, "12-doublemech": {"name": "雙機械狼", "cat": "12-special"}, "12-phantom": {"name": "雙重幻影", "cat": "12-special"}, "12-supertrader": {"name": "超級黑商", "cat": "12-special"}, "12-qin": {"name": "尋秦記", "cat": "12-special"}, "12-bearking": {"name": "百變狼王", "cat": "12-special"}, "12-trickster": {"name": "詭術師", "cat": "12-special"}, "12-darknight": {"name": "真黑夜傳說", "cat": "12-special"}, "12-masquerade": {"name": "假面舞會", "cat": "12-special"}, "12-bride": {"name": "鬼魅新娘", "cat": "12-third"}, "12-shadow": {"name": "影子復仇者", "cat": "12-third"}, "12-zombie": {"name": "殭屍", "cat": "12-third"}};
+var BOARDS = {"6-rookie": {"name": "新手局", "cat": "6"}, "8-standard": {"name": "預女獵（標準）", "cat": "8"}, "8-wolfking-guard": {"name": "狼王守衛", "cat": "8"}, "8-fool": {"name": "混血兒娛樂", "cat": "8"}, "8-idiot-fun": {"name": "白痴歡樂局", "cat": "8"}, "10-standard": {"name": "預女獵白（標準）", "cat": "10"}, "10-wolfking-guard": {"name": "狼王守衛", "cat": "10"}, "10-knight-dreamer": {"name": "騎士攝夢人", "cat": "10"}, "10-cupids": {"name": "丘比特情侶", "cat": "10"}, "10-fool": {"name": "混血兒局", "cat": "10"}, "12-standard": {"name": "標準場", "cat": "12-adv"}, "12-fool": {"name": "混子", "cat": "12-adv"}, "12-wolfking-guard": {"name": "狼王守衛", "cat": "12-adv"}, "12-wolfking-dreamer": {"name": "狼王攝夢人", "cat": "12-adv"}, "12-gargoyle": {"name": "石像鬼守墓人", "cat": "12-adv"}, "12-wolfbeauty": {"name": "狼美人騎士", "cat": "12-adv"}, "12-bloodmoon": {"name": "血月獵魔人", "cat": "12-adv"}, "12-nightmare": {"name": "夢魘攝夢", "cat": "12-adv"}, "12-mechwolf": {"name": "單機械狼", "cat": "12-adv"}, "12-wolflady": {"name": "狼妃王子", "cat": "12-adv"}, "12-narnia": {"name": "納尼亞傳奇", "cat": "12-special"}, "12-oz": {"name": "綠野仙蹤", "cat": "12-special"}, "12-doublemech": {"name": "雙機械狼", "cat": "12-special"}, "12-phantom": {"name": "雙重幻影", "cat": "12-special"}, "12-supertrader": {"name": "超級黑商", "cat": "12-special"}, "12-qin": {"name": "尋秦記", "cat": "12-special"}, "12-bearking": {"name": "百變狼王", "cat": "12-special"}, "12-trickster": {"name": "詭術師", "cat": "12-special"}, "12-darknight": {"name": "真黑夜傳說", "cat": "12-special"}, "12-masquerade": {"name": "假面舞會", "cat": "12-special"}, "12-bride": {"name": "鬼魅新娘", "cat": "12-third"}, "12-shadow": {"name": "影子復仇者", "cat": "12-third"}, "12-zombie": {"name": "殭屍", "cat": "12-third"}, "12-nightmare-knight": {"name": "惡靈騎士", "cat": "12-adv"}, "12-white-wolf-king": {"name": "白狼王", "cat": "12-adv"}, "12-crow": {"name": "烏鴉", "cat": "12-adv"}, "12-black-market": {"name": "黑市商人", "cat": "12-adv"}, "12-magician": {"name": "魔術師", "cat": "12-adv"}};
 var params = new URLSearchParams(location.search);
 var boardId = params.get("board") || "12-wolfking-guard";
 var board = BOARDS[boardId] || BOARDS["12-wolfking-guard"];
 var players = board.cat === "6" ? "6人" : (board.cat === "8" ? "8人" : (board.cat === "10" ? "10人" : "12人"));
-document.getElementById("boardLine").textContent = players + "　" + board.name;
+document.getElementById("boardLine").innerHTML = players + "　<span class=\"bshield\"></span>" + board.name;
 var sheriff = params.get("sheriff");
 var SHERIFF_TEXT = { none: "警長規則：預設不設警長，屠邊勝利。", optional: "警長規則：可選開警長，警長 1.5 票。" };
 if (sheriff && SHERIFF_TEXT[sheriff]) {
@@ -108,7 +203,7 @@ function segWire(id, fn){
     fn(b.getAttribute("data-v"));
   });
 }
-segWire("permSeg", function(v){ perm = v; document.getElementById("pwWrap").style.display = (v === "private") ? "flex" : "none"; });
+segWire("permSeg", function(v){ perm = v; document.getElementById("pwWrap").style.display = (v === "private") ? "flex" : "none"; document.getElementById("panel-create").classList.toggle("has-pw", v === "private"); });
 segWire("speakSeg", function(v){ speak = v; });
 function lobbyFor(cat){
   if (cat === "6") return "lobby-6.html";
@@ -117,8 +212,21 @@ function lobbyFor(cat){
 }
 function goRoom(room){
   if (!/^\d{4}$/.test(room)) { toast("請輸入 4 位數字房號"); return; }
-  location.href = lobbyFor(board.cat) + "?room=" + room + "&board=" + encodeURIComponent(boardId) + (sheriff ? "&sheriff=" + sheriff : "") + "&view=player";
+  /* 本機房號流程：入過嘅房號跟返登記板子，否則用而家揀嘅板開 Bot 房 */
+  var stored = window.HKLocalRoom ? HKLocalRoom.load() : null;
+  var useBoard = (stored && stored.code === room && BOARDS[stored.board]) ? stored.board : boardId;
+  var rec = window.HKLocalRoom ? HKLocalRoom.register(useBoard, "player", "join", room) : null;
+  toast("加入本機 Bot 房 #" + room + "（未接伺服器）");
+  setTimeout(function(){
+    location.href = rec ? HKLocalRoom.url(rec, sheriff ? "&sheriff=" + sheriff : "")
+      : lobbyFor(BOARDS[useBoard].cat) + "?room=" + room + "&board=" + encodeURIComponent(useBoard) + "&view=player&local=1";
+  }, 500);
 }
+document.querySelectorAll(".roomrow .join").forEach(function(a){
+  a.addEventListener("click", function(){
+    try { var u = new URL(a.href); if (window.HKLocalRoom) HKLocalRoom.register(u.searchParams.get("board"), "player", "create-list", u.searchParams.get("room")); } catch(e){}
+  });
+});
 document.getElementById("quickJoin").addEventListener("click", function(){
   goRoom((document.getElementById("quickRoom").value || "").trim());
 });
@@ -126,9 +234,10 @@ document.getElementById("joinBtn").addEventListener("click", function(){
   goRoom((document.getElementById("joinRoom").value || "").trim());
 });
 document.getElementById("createBtn").addEventListener("click", function(){
-  var room = String(Math.floor(1000 + Math.random() * 9000));
+  var rec = window.HKLocalRoom ? HKLocalRoom.register(boardId, "host", "create") : null;
+  var room = rec ? rec.code : String(Math.floor(1000 + Math.random() * 9000));
   var url = lobbyFor(board.cat) + "?room=" + room + "&board=" + encodeURIComponent(boardId) +
-    "&perm=" + perm + "&speak=" + speak + (sheriff ? "&sheriff=" + sheriff : "") + "&view=host";
+    "&perm=" + perm + "&speak=" + speak + (sheriff ? "&sheriff=" + sheriff : "") + "&view=host&local=1";
   if (perm === "private") {
     var pw = (document.getElementById("pw").value || "").trim();
     if (!/^\d{4}$/.test(pw)) { toast("請輸入 4 位數字房間密碼"); return; }
@@ -139,10 +248,30 @@ document.getElementById("createBtn").addEventListener("click", function(){
 document.getElementById("ctabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-t]"); if(!b) return;
   var t = b.getAttribute("data-t");
+  document.getElementById("ctabs").classList.toggle("join-on", t === "join");
   document.querySelectorAll("#ctabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
   document.getElementById("panel-create").style.display = (t === "create") ? "flex" : "none";
   document.getElementById("panel-join").style.display = (t === "join") ? "flex" : "none";
 });
 </script>
+<script src="assets/local-room.js"></script>
+<script src="assets/server-client.js"></script>
+<script src="assets/voice.js"></script>
+<script src="assets/real-room.js"></script>
+<script src="assets/invite-presence.js"></script>
+<script>
+/* Group A 多人伺服器 hook：試連伺服器，連唔到保持本機 Bot 房誠實標示，
+   本機流程不變。連到先顯示伺服器已連接（真人房經 HKServer 開/入）。 */
+(function(){if(!window.HKServer||new URLSearchParams(location.search).get("srv"))return;HKServer.connect().then(function(ok){
+  var el=document.getElementById("statusText")||document.querySelector(".online")||document.querySelector(".note");
+  if(!el)return;
+  if(ok){var tag=" · 伺服器已連接（真人多人房可用）";
+    var apply=function(){if(el.textContent.indexOf("伺服器已連接")===-1)el.textContent=el.textContent.replace(/ · 本機 Bot 房（未接伺服器）/,"")+tag;};
+    apply();setInterval(apply,1500);}
+  else if(el.id==="statusText"&&el.textContent.indexOf("本機 Bot 房")===-1){
+    el.textContent+=" · 本機 Bot 房（未接伺服器）";}
+});})();
+</script>
+<script src="assets/avatar-apply.js"></script>
 </body>
 </html>

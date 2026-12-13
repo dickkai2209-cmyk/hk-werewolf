@@ -10,7 +10,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
-body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+body{background:#000;overflow:hidden;font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif;font-weight:700;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
 #phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .pill .pic{height:16px;width:auto;display:block}
@@ -18,55 +18,135 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
 .avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
 .who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}
-.who .lv{font-size:11px;color:#241a05;background:#f5d76e;border-radius:999px;padding:1px 6px;font-weight:700;margin-left:2px;vertical-align:1px}.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}.pills{display:flex;gap:4px}.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}.pill b{color:#f5d76e}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}.pills{display:flex;gap:4px}.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}.pill b{color:#f5d76e}
 .ic{text-decoration:none;display:flex;align-items:center}
-.titlebar{display:flex;align-items:center;gap:10px;padding:6px 14px}
-.back{padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.6);color:#f5d76e;text-decoration:none;font-size:13px;white-space:nowrap}
-h1{flex:1;text-align:center;font-size:22px;letter-spacing:2px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent}
-main{flex:1;overflow-y:auto;padding:12px 14px 12px;-webkit-overflow-scrolling:touch}
-.sec{font-size:14px;color:#f5d76e;text-align:center;letter-spacing:3px;margin:10px 0 6px}
-.sec:first-child{margin-top:0}
-.card{border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.85),rgba(16,8,24,.92));padding:10px;margin-bottom:10px}
-.gbtn{display:inline-block;padding:9px 18px;border-radius:6px;border:0;cursor:pointer;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55);font-weight:700;font-size:14px;text-decoration:none;text-align:center}
-.gbtn.small{padding:7px 14px;font-size:13px}
-.passcard{display:flex;align-items:center;gap:10px;border:14px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 14px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.9),rgba(16,8,24,.95));padding:10px;margin-bottom:4px}.passcard .tx{flex:1;line-height:1.6}.passcard .amt{font-size:18px;color:#f5d76e;font-weight:700}.packgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.packcard{border:12px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 12px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.88),rgba(16,8,24,.94));padding:8px 8px;text-align:center}.packcard img{height:58px;width:auto;max-width:100%;object-fit:contain;display:block;margin:0 auto 6px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}.packcard .amt{font-size:16px;color:#f5d76e;font-weight:700}.packcard .first{display:inline-block;margin:4px 0 8px;padding:2px 10px;border-radius:999px;background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;font-size:11px;font-weight:700}.packcard .gbtn{width:100%}
-.note{font-size:12px;color:#b9a86a;line-height:1.7}
-footer{padding:4px 14px 8px;font-size:11px;color:#8a7d5a;line-height:1.6;text-align:center}
-    .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
-    .bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
-    .bottomnav .navrow{display:flex}
-    .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
-    .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
-    .bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
-    .bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
-    .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
-
-
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 設計 148 直接裁圖：標題牌匾 774×203、返回牌 177×73（顯示 250／57px） */
+.titlebar{position:relative;flex:none;height:66px;margin-top:17px} /* qaC: 標題牌 y 同商城對齊 (stage 77) */
+.titlebar h1{display:flex;justify-content:center;pointer-events:none}
+.titlebar h1 img{display:block;width:250px;height:auto}
+.backbtn{position:absolute;z-index:2;left:14px;top:50%;transform:translateY(-50%);display:block}
+.backbtn img{display:block;width:57px;height:auto}
+.backbtn:active{transform:translateY(-50%) scale(.96)}
+main{flex:1;overflow-y:auto;padding:0 32px 0;-webkit-overflow-scrolling:touch}
+/* 月卡橫幅：1025×250 裁圖框（右側月亮／樹／水晶原圖），文字 HTML 疊左 */
+.passcard{position:relative;height:76px; /* auditC: 一屏 fit */background:url(assets/crops/topup148-month-frame.png) center/100% 100% no-repeat}
+.ptitle{position:absolute;left:21px;top:12px;font-family:var(--hk-font-title);font-size:17.5px;font-weight:900;letter-spacing:0;color:#f5d76e;text-shadow:0 2px 3px rgba(0,0,0,.8);white-space:nowrap}
+.psub{position:absolute;left:20px;top:48px;font-size:11px; /* qaC: 唔好掂月卡水晶圖 */letter-spacing:0;color:#f3e9c8;text-shadow:0 1px 3px rgba(0,0,0,.85);white-space:nowrap}
+.passbtn{position:absolute;right:13px;top:22px;width:88px;padding:0;border:0;background:transparent;cursor:pointer}
+.passbtn img{display:block;width:100%;height:auto}
+.passbtn:active{transform:scale(.96)}
+/* 水晶包：490×356 裁圖框統一 156×113，列距／行距 14 */
+.packgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:5px} /* auditC */
+.packcard{position:relative;height:105px; /* auditC: 原 454>420 第三行俾條款遮 */background:url(assets/crops/topup148-pack-frame.png) center/100% 100% no-repeat}
+.packcard .tag{position:absolute;left:0;top:1px;width:57px;height:auto;z-index:3}
+.packcard .pile{position:absolute;left:44%;top:14px;transform:translateX(-50%);height:32px; /* auditC: 左移避 +1,000/+2,600 */width:auto;max-width:62px;object-fit:contain; /* qaC: 大包水晶圖唔好壓住 +1,000/+2,600 */filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+.bonus{position:absolute;right:6px;top:20px;z-index:2;text-align:left;line-height:1.2; /* auditC: 贈送唔好掂金額 */text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.bonus b{display:block;font-size:14px;color:#f5d76e}
+.bonus span{font-size:11px;color:#f3e9c8}
+.amt{position:absolute;left:0;right:0;top:54px;text-align:center;font-size:15.5px;font-weight:700;color:#f3e9c8;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.pricebtn{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);width:80px;padding:0;border:0;background:transparent;cursor:pointer}
+.pricebtn img{display:block;width:100%;height:auto}
+.pricebtn:active{transform:translateX(-50%) scale(.96)}
+.packcard:first-child .pile{left:50%} /* auditC: 80包無贈送，水晶置中 */
+footer{flex:none;padding:6px 14px 4px;font-size:12px;color:#d8c690;line-height:1.5;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
 #toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;border-radius:10px;font-size:13px;line-height:1.6;text-align:center}
 #toast.show{display:block}
+
+/* audit2C 2026-12-13: borders/font/colour/no-shadow consistency (page-local) */
+.titlebar h1.std-title,.titlebar h1.std-title>span{filter:none !important}
+.ptitle,.psub,.bonus,.amt,footer{text-shadow:none}
+.amt,.bonus b{font-family:var(--hk-font-title);font-weight:900}
+.packcard .pile{filter:none}
+.bonus{right:10px;text-align:center}
+.pricebtn{height:25px}
+.pricebtn img{width:80px;height:25px}
+footer{background:rgba(16,8,24,.78);border-top:1px solid rgba(212,175,55,.4);color:#e8dcc0}
+.plaquebtn img{width:58px}
+#toast{box-shadow:none}
+
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
+<link rel="stylesheet" href="assets/title-standard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
+
+<style>/* unfinishedC 2026-12-13 topup preview sheet (page-local, no shadow) */
+#paySheet{position:absolute;inset:0;z-index:130;display:none;align-items:flex-end;justify-content:center;background:rgba(5,3,14,.72)}
+#paySheet.show{display:flex}
+#paySheet .sheet{width:calc(100% - 24px);max-width:366px;margin-bottom:74px;padding:16px 16px 14px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:6px;font-family:var(--hk-font-title);text-align:center}
+#paySheet h2{font-size:19px;font-weight:900;letter-spacing:2px;color:#f5d76e;margin-bottom:8px}
+#paySheet .row{display:flex;justify-content:space-between;gap:12px;padding:6px 4px;border-top:1px solid rgba(212,175,55,.3);font-size:14px;color:#e8dcc0;text-align:left}
+#paySheet .row b{color:#f5d76e;white-space:nowrap}
+#paySheet .note{font-size:12.5px;line-height:1.65;color:#d8c690;margin:8px 0 2px}
+#paySheet .acts{display:flex;gap:10px;margin-top:12px}
+#paySheet .acts button{flex:1;height:38px;border-radius:4px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:1px;cursor:pointer;box-shadow:none;text-shadow:none}
+#paySheet .cancel{background:transparent;border:1px solid #c9a227;color:#f0d98c}
+#paySheet .confirm{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;color:#2a1c04}
+#paySheet .confirm:disabled{opacity:.45;cursor:not-allowed}
+.pass-state{color:#f5d76e;font-weight:700}
+.psub{font-size:10.5px;letter-spacing:-.3px}
+</style>
+<script>/* serverD: cloud-save.js 讀 window.HK_API_BASE，跟 hk-server-url/?server= 對齊 */
+try{var _q=new URLSearchParams(location.search).get("server");var _s=_q||localStorage.getItem("hk-server-url");if(_s)window.HK_API_BASE=_s.replace(/\/+$/,"");}catch(e){}</script>
+<style>/* uxC 2026-12-13: 觸控區擴至約44px（隱形::after，視覺尺寸/版式不變）+ focus可見 */
+.pill{position:relative}.pill::after{content:"";position:absolute;inset:-10px -2px}
+.ic{position:relative}.ic::after{content:"";position:absolute;inset:-10px -8px}
+button:focus-visible,a:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.pill,.ic,.plaquebtn,.ratebtn,.chipbtn,.bannerbtn,.pity,.pull,.buy,.pricebtn,.passbtn,.backbtn,.tabs button{transition:none !important}}
+</style>
+<style>/* uxC topup */
+.backbtn::after{content:"";position:absolute;inset:-10px -4px}
+.passbtn::after{content:"";position:absolute;inset:-7px -4px}
+.pricebtn::after{content:"";position:absolute;inset:-10px -6px}
+#paySheet .acts button{height:48px} /* uxC: 付款確認掣38->48 */
+.psub{left:13px;top:45px;font-size:11px;letter-spacing:0;background:rgba(16,8,24,.78);padding:2px 8px;border-radius:999px} /* uxC: 月卡副字俾水晶圖壓住，加深底確保可讀 */
+footer a{color:#f5d76e;text-underline-offset:3px;padding:6px 2px}
+</style>
+<style>
+/* auditB 2026-12-13 corner/text (page-local) */
+main{padding:2px 28px 4px}
+.passcard{height:80px}
+.ptitle{left:24px;top:13px;font-size:16.5px;line-height:1.3}
+.psub{left:17px;top:48px;font-size:10.5px;line-height:1.4;padding:3px 10px}
+.passbtn{right:16px;top:25px;width:86px}
+.packgrid{gap:12px;margin-top:8px}
+.packcard{height:108px}
+.packcard .tag{left:3px;top:3px;width:54px}
+.packcard .pile{top:15px;left:42%;height:30px;max-width:58px}
+.bonus{right:8px;top:18px;min-width:46px;text-align:center;line-height:1.3}
+.bonus b{font-size:13.5px;text-align:center}.bonus span{display:block;font-size:10.5px;text-align:center}
+.amt{top:56px;font-size:15px;line-height:1.35}
+.pricebtn{bottom:7px;width:82px;height:26px}
+.pricebtn img{width:82px;height:26px}
+footer{padding:7px 16px 5px;font-size:11.5px;line-height:1.55}
+</style>
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img src="assets/crops/avatar-default.png" alt="阿傑"><span class="lv"><i>1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
-<div class="titlebar"><a class="back" href="shop.html">‹ 商城</a><h1>水晶儲值</h1></div>
+<div class="titlebar"><a class="backbtn" href="shop.html" aria-label="返回"><img src="assets/crops/topup148-back.png" alt="返回"></a><h1 class="std-title"><span>水晶儲值</span></h1></div>
 <main>
-<div class="passcard"><div class="tx"><div class="amt">月夜通行證（月卡）</div><div class="note">HK$38</div></div><button class="gbtn" id="passBtn" type="button">立即開通</button></div>
-<div class="sec">— 水晶儲值 —</div>
-<div class="packgrid"><div class="packcard"><img src="assets/pack/shop_crystals/crystal-pack-01-80.png" alt="80 水晶"><div class="amt">80 水晶</div><div class="first">首充雙倍</div><button class="gbtn small" data-pack="80" data-price="8">HK$8</button></div><div class="packcard"><img src="assets/pack/shop_crystals/crystal-pack-02-400.png" alt="400 水晶"><div class="amt">400 水晶</div><div class="first">首充雙倍</div><button class="gbtn small" data-pack="400" data-price="38">HK$38</button></div><div class="packcard"><img src="assets/pack/shop_crystals/crystal-pack-03-880.png" alt="880 水晶"><div class="amt">880 水晶</div><div class="first">首充雙倍</div><button class="gbtn small" data-pack="880" data-price="78">HK$78</button></div><div class="packcard"><img src="assets/pack/shop_crystals/crystal-pack-04-1880.png" alt="1,880 水晶"><div class="amt">1,880 水晶</div><div class="first">首充雙倍</div><button class="gbtn small" data-pack="1880" data-price="158">HK$158</button></div><div class="packcard"><img src="assets/pack/shop_crystals/crystal-pack-05-4880.png" alt="4,880 水晶"><div class="amt">4,880 水晶</div><div class="first">首充雙倍</div><button class="gbtn small" data-pack="4880" data-price="388">HK$388</button></div><div class="packcard"><img src="assets/pack/shop_crystals/crystal-pack-06-10480.png" alt="10,480 水晶"><div class="amt">10,480 水晶</div><div class="first">首充雙倍</div><button class="gbtn small" data-pack="10480" data-price="788">HK$788</button></div></div>
-<div class="card" style="margin-top:8px"><p class="note">月卡 HK$38；水晶包 HK$8 / 38 / 78 / 158 / 388 / 788，首充雙倍。付款未接通，暫時未可以購買。</p></div>
+<div class="passcard"><div class="ptitle">月夜通行證（月卡）</div><div class="psub">即得 300 水晶 · 每日領 30 水晶</div><button class="passbtn" id="passBtn" type="button" aria-label="月夜通行證（月卡）HK$38"><img src="assets/crops/topup148-price-month.png" alt=""><span class="sr">HK$38</span></button></div>
+<div class="packgrid"><div class="packcard"><img class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img class="pile" src="assets/crops/topup148-crystal-80.png" alt=""><div class="amt">80 水晶</div><button class="pricebtn" data-pack="80" data-price="8" type="button" aria-label="80 水晶 HK$8"><img src="assets/crops/topup148-price-8.png" alt=""><span class="sr">HK$8</span></button></div><div class="packcard"><img class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img class="pile" src="assets/crops/topup148-crystal-400.png" alt=""><span class="bonus"><b>+20</b><span>贈送</span></span><div class="amt">400 水晶</div><button class="pricebtn" data-pack="400" data-price="38" type="button" aria-label="400 水晶 HK$38"><img src="assets/crops/topup148-price-38.png" alt=""><span class="sr">HK$38</span></button></div><div class="packcard"><img class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img class="pile" src="assets/crops/topup148-crystal-880.png" alt=""><span class="bonus"><b>+100</b><span>贈送</span></span><div class="amt">880 水晶</div><button class="pricebtn" data-pack="880" data-price="78" type="button" aria-label="880 水晶 HK$78"><img src="assets/crops/topup148-price-78.png" alt=""><span class="sr">HK$78</span></button></div><div class="packcard"><img class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img class="pile" src="assets/crops/topup148-crystal-1880.png" alt=""><span class="bonus"><b>+300</b><span>贈送</span></span><div class="amt">1,880 水晶</div><button class="pricebtn" data-pack="1880" data-price="158" type="button" aria-label="1,880 水晶 HK$158"><img src="assets/crops/topup148-price-158.png" alt=""><span class="sr">HK$158</span></button></div><div class="packcard"><img class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img class="pile" src="assets/crops/topup148-crystal-4880.png" alt=""><span class="bonus"><b>+1,000</b><span>贈送</span></span><div class="amt">4,880 水晶</div><button class="pricebtn" data-pack="4880" data-price="388" type="button" aria-label="4,880 水晶 HK$388"><img src="assets/crops/topup148-price-388.png" alt=""><span class="sr">HK$388</span></button></div><div class="packcard"><img class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img class="pile" src="assets/crops/topup148-crystal-10480.png" alt=""><span class="bonus"><b>+2,600</b><span>贈送</span></span><div class="amt">10,480 水晶</div><button class="pricebtn" data-pack="10480" data-price="788" type="button" aria-label="10,480 水晶 HK$788"><img src="assets/crops/topup148-price-788.png" alt=""><span class="sr">HK$788</span></button></div></div>
 </main>
-<footer>水晶儲值 · 付款未接通，暫時未可以購買。</footer>
+<footer>購買即代表同意<a href="terms.html">《儲值服務條款》</a></footer>
 <nav class="bottomnav">
     <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
     <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
   </nav>
+<div id="paySheet" role="dialog" aria-modal="true" aria-label="儲值預覽"><div class="sheet"><h2 id="psTitle"></h2><div id="psRows"></div><p class="note" id="psNote"></p><div class="acts" id="psActs"></div></div></div>
 <div id="toast"></div>
 </div>
 <script>
@@ -77,14 +157,238 @@ t.classList.add('show');
 clearTimeout(t._h);
 t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 3000);
 }
+/* unfinishedC 2026-12-13：付款未接通嘅誠實預覽。撳任何價錢只開預覽 sheet，
+   唔會扣款、唔會派水晶、唔扮付款成功。月卡狀態讀 hk-monthly-pass（未有就係未開通）。 */
+function fmt(n){return Number(n).toLocaleString('en-US');}
+function balOf(base,def){try{var k=window.HK_TESTER?base+'-tester':base;var v=localStorage.getItem(k);if(v!==null)return Math.max(0,parseInt(v,10)||0);}catch(e){}return window.HK_TESTER?def:0;}
+function renderPills(){
+document.querySelectorAll('.pill').forEach(function(p){var b=p.querySelector('b');if(!b)return;var t=p.textContent;
+if(t.indexOf('水晶')!==-1)b.textContent=fmt(balOf('hk-crystals',99999));
+else if(t.indexOf('迴避卡')!==-1)b.textContent=fmt(balOf('hk-dodge-cards',99));
+else if(t.indexOf('幣')!==-1)b.textContent=fmt(balOf('hk-coins',99999));});
+var nm=document.querySelector('.who .nm');
+try{var prof=JSON.parse(localStorage.getItem('hk-profile')||'{}');var an=prof.name||localStorage.getItem('hk-account-name');if(nm&&an)nm.textContent=an;}catch(e){}
+}
+document.addEventListener('DOMContentLoaded',renderPills);renderPills();
+function monthlyPass(){
+try{var v=JSON.parse(localStorage.getItem('hk-monthly-pass')||'null');if(v&&v.expiresAt&&Date.now()<v.expiresAt)return v;}catch(e){}
+return null;
+}
+function renderPassState(){
+var pass=monthlyPass(),sub=document.querySelector('.psub');
+if(sub)sub.innerHTML='即得 300 水晶 · 每日領 30 水晶 · <span class="pass-state">'+(pass?'已開通':'未開通')+'</span>';
+}
+renderPassState();
+var BONUS={'80':0,'400':20,'880':100,'1880':300,'4880':1000,'10480':2600};
+function closeSheet(){document.getElementById('paySheet').classList.remove('show');}
+function openSheet(title,rows,note,confirmText,onConfirm){
+document.getElementById('psTitle').textContent=title;
+document.getElementById('psRows').innerHTML=rows.map(function(r){return '<div class="row"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>';}).join('');
+document.getElementById('psNote').innerHTML=note;
+var box=document.getElementById('psActs');box.innerHTML='';
+var cancel=document.createElement('button');cancel.className='cancel';cancel.id='psCancel';cancel.textContent='關閉';
+cancel.addEventListener('click',closeSheet);box.appendChild(cancel);
+var ok=document.createElement('button');ok.className='confirm';ok.id='psConfirm';ok.textContent=confirmText;
+if(onConfirm){ok.addEventListener('click',function(){onConfirm(ok);});}
+else{ok.disabled=true;ok.setAttribute('aria-disabled','true');}
+box.appendChild(ok);
+document.getElementById('paySheet').classList.add('show');
+}
+document.getElementById('paySheet').addEventListener('click',function(e){if(e.target===this)closeSheet();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet();});
+/* serverD 2026-12-13：IAP 接線（合約：base = ?server= 或 hk-server-url，未設定用同源；
+   GET /api/iap/products、POST /api/iap/verify、POST /api/iap/monthly/claim；
+   原生橋 window.HKNativeIAP.purchase(productId)）。缺邊樣就喺 sheet 講明邊樣，
+   永遠唔會喺未驗證收據之前派水晶。 */
+var HKNet=(function(){
+function base(){try{var q=new URLSearchParams(location.search).get('server');if(q)return q.replace(/\/+$/,'');var s=localStorage.getItem('hk-server-url');if(s)return s.replace(/\/+$/,'');}catch(e){}return '';}
+function req(method,path,body,ms){
+if(!base()&&!window.HKCloud)return Promise.reject({unreachable:true,unconfigured:true});
+var ctl=('AbortController' in window)?new AbortController():null;
+var timer=ctl?setTimeout(function(){ctl.abort();},ms||6000):null;
+var opt={method:method,headers:{'Content-Type':'application/json'}};
+try{var tk=localStorage.getItem('hk-auth-token');if(tk)opt.headers.Authorization='Bearer '+tk;}catch(e){}
+if(body!==undefined)opt.body=JSON.stringify(body);
+if(ctl)opt.signal=ctl.signal;
+return fetch(base()+path,opt).then(function(r){
+if(timer)clearTimeout(timer);
+return r.text().then(function(txt){
+var data=null;try{data=JSON.parse(txt);}catch(e){}
+if(data===null)throw{unreachable:true,status:r.status};
+return{ok:r.ok,status:r.status,data:data};});
+},function(err){if(timer)clearTimeout(timer);throw{unreachable:true,err:err};});
+}
+return{base:base,req:req};
+})();
+function authToken(){try{return localStorage.getItem('hk-auth-token')||'';}catch(e){return '';}}
+function nativeIAP(){return (window.HKNativeIAP&&typeof window.HKNativeIAP.purchase==='function')?window.HKNativeIAP:null;}
+var iapState={checked:false,reachable:false,products:{},passProduct:null,configIap:null};
+function normProducts(data){
+var list=Array.isArray(data)?data:((data&&data.products)||[]);
+var byCrystals={},pass=null;
+list.forEach(function(p){
+if(!p)return;
+var id=p.id||p.productId||p.sku;if(!id)return;
+var item={id:id,crystals:Number(p.crystals||p.amount||0),bonus:Number(p.bonus||0),
+price:(p.priceHKD!=null?p.priceHKD:(p.price!=null?p.price:null)),type:p.type||p.kind||''};
+if(item.type==='monthly'||item.type==='pass'||/month|pass/i.test(id))pass=item;
+else if(item.crystals)byCrystals[String(item.crystals)]=item;
+});
+return{byCrystals:byCrystals,pass:pass};
+}
+function applyServerPass(data){
+var mp=data&&(data.monthlyPass||data.pass);
+if(mp&&mp.expiresAt){try{localStorage.setItem('hk-monthly-pass',JSON.stringify(mp));}catch(e){}renderPassState();}
+}
+function loadProducts(){
+return HKNet.req('GET','/api/iap/products').then(function(r){
+iapState.checked=true;
+if(!r.ok)throw{unreachable:true,status:r.status};
+iapState.reachable=true;
+var n=normProducts(r.data);iapState.products=n.byCrystals;iapState.passProduct=n.pass;
+applyServerPass(r.data);
+return iapState;
+},function(){iapState.checked=true;iapState.reachable=false;return iapState;});
+}
+loadProducts();
+HKNet.req('GET','/api/config').then(function(r){
+if(r.ok&&r.data){var c=r.data;iapState.configIap=(c.iap&&typeof c.iap.enabled==='boolean')?c.iap.enabled:(typeof c.iapEnabled==='boolean'?c.iapEnabled:null);}
+},function(){});
+function missingNote(product){
+if(!iapState.reachable)return '付款未接通：連唔到伺服器（'+(HKNet.base()||'未設定伺服器位址')+'），IAP 產品未載入。<br>而家撳唔會扣款，亦唔會派水晶；伺服器起好並喺設定填位址後先買到。';
+if(iapState.configIap===false)return '付款未接通：伺服器 IAP 未啟用（App Store／Google Play 產品同驗證設定未齊）。<br>而家撳唔會扣款，亦唔會派水晶。';
+if(!product)return '付款未接通：伺服器未有呢個產品嘅 IAP 設定（/api/iap/products 無對應產品）。<br>而家撳唔會扣款，亦唔會派水晶。';
+if(!nativeIAP())return '伺服器 IAP 已設定，但呢度係網頁版，未有 App 內購橋（HKNativeIAP）。<br>要喺 iOS／Android App 入面先買到；而家撳唔會扣款，亦唔會派水晶。';
+if(!authToken())return '購買前要先登入正式帳號，水晶先入到你帳戶。<br>而家撳唔會扣款，亦唔會派水晶。';
+return '';
+}
+function setCrystalsFrom(data){
+if(!data)return false;
+var abs=null,add=null;
+if(typeof data.crystals==='number')abs=data.crystals;
+else if(data.balance&&typeof data.balance.crystals==='number')abs=data.balance.crystals;
+else if(data.user&&typeof data.user.crystals==='number')abs=data.user.crystals;
+else if(typeof data.granted==='number')add=data.granted;
+else if(typeof data.grantedCrystals==='number')add=data.grantedCrystals;
+var key=window.HK_TESTER?'hk-crystals-tester':'hk-crystals';
+try{
+if(abs!==null)localStorage.setItem(key,String(Math.max(0,Math.floor(abs))));
+else if(add!==null)localStorage.setItem(key,String(balOf('hk-crystals',99999)+Math.floor(add)));
+else return false;
+}catch(e){return false;}
+renderPills();return true;
+}
+function purchase(product,btn){
+btn.disabled=true;btn.textContent='購買緊…';
+Promise.resolve().then(function(){return nativeIAP().purchase(product.id);}).then(function(res){
+var body={productId:product.id};
+if(typeof res==='string')body.receipt=res;
+else if(res&&typeof res==='object'){
+body.receipt=res.receipt||res.receiptData||res.purchaseToken||'';
+if(res.transactionId)body.transactionId=res.transactionId;
+if(res.platform)body.platform=res.platform;
+}
+btn.textContent='驗證緊收據…';
+return HKNet.req('POST','/api/iap/verify',body,15000);
+}).then(function(r){
+if(r.ok&&r.data&&(r.data.ok!==false)){
+applyServerPass(r.data);
+var updated=setCrystalsFrom(r.data);
+closeSheet();
+toast(updated?'購買成功，水晶已入帳：'+fmt(balOf('hk-crystals',99999))+'。':'購買已驗證，但伺服器未回傳新餘額；重新登入後同步。',4200);
+}else{
+btn.disabled=false;btn.textContent='再試一次';
+toast('收據驗證失敗：'+((r.data&&(r.data.error||r.data.message))||('伺服器回應 '+r.status))+'。未派水晶，如已扣款請保留收據聯絡客服。',5200);
+}
+},function(err){
+btn.disabled=false;btn.textContent='再試一次';
+toast('購買未完成：'+((err&&err.message)||'內購取消或連唔到伺服器驗證')+'。未派水晶。',4600);
+});
+}
+function buyFlow(title,rows,product,priceLabel){
+var note=missingNote(product);
+if(!note){
+openSheet(title,rows,'撳確認會開 App 內購付款，成功後伺服器驗證收據先派水晶。','確認購買 '+priceLabel,function(btn){purchase(product,btn);});
+}else if(product&&nativeIAP()&&!authToken()){
+openSheet(title,rows,note,'去登入',function(){location.href='login.html';});
+}else{
+openSheet(title,rows,note,(!iapState.reachable||iapState.configIap===false||!product)?'付款未接通':'需要 App 版購買');
+}
+}
+var PAY_NOTE='付款未接通（App Store／Google Play 內購待接）。<br>而家撳唔會扣款，亦唔會派水晶；接通後先可以正式購買。';
+function claimMonthly(btn){
+btn.disabled=true;btn.textContent='領取緊…';
+HKNet.req('POST','/api/iap/monthly/claim',{},10000).then(function(r){
+if(r.ok&&r.data&&r.data.ok!==false){
+applyServerPass(r.data);
+var pass=monthlyPass()||{};
+pass.lastClaimDate=new Date().toDateString();
+if(!pass.expiresAt)pass.expiresAt=Date.now()+86400000;
+try{localStorage.setItem('hk-monthly-pass',JSON.stringify(pass));}catch(e){}
+var updated=setCrystalsFrom(r.data);
+renderPassState();closeSheet();
+toast(updated?'已領取今日月卡水晶，現有 '+fmt(balOf('hk-crystals',99999))+' 水晶。':'已領取，但伺服器未回傳新餘額；重新登入後同步。',4200);
+}else{
+btn.disabled=false;btn.textContent='再試一次';
+toast('領取失敗：'+((r.data&&(r.data.error||r.data.message))||('伺服器回應 '+r.status))+'。未派水晶。',4600);
+}
+},function(){
+btn.disabled=false;btn.textContent='再試一次';
+toast('連唔到伺服器（'+(HKNet.base()||'未設定伺服器位址')+'），今日月卡水晶未領取、未派水晶。',4600);
+});
+}
 document.getElementById('passBtn').addEventListener('click', function () {
-toast('月夜通行證（月卡）HK$38<br>付款未接通，暫時未可以開通。');
+var pass=monthlyPass();
+var rows=[['月夜通行證（月卡）','HK$38'],['開通即得','300 水晶'],['每日領取','30 水晶'],['目前狀態',pass?'已開通':'未開通'],['目前水晶',fmt(balOf('hk-crystals',99999))]];
+if(pass){
+rows.push(['到期日',new Date(pass.expiresAt).toLocaleDateString('zh-HK')]);
+var claimed=pass.lastClaimDate===new Date().toDateString();
+rows.push(['今日每日水晶',claimed?'已領取':'未領取']);
+if(claimed){
+openSheet('月夜通行證',rows,'今日 30 水晶已領取，聽日再嚟。','今日已領取');
+}else if(!authToken()){
+openSheet('月夜通行證',rows,'領取每日水晶要先登入正式帳號，伺服器先認得你個月卡。<br>而家未派水晶。','去登入',function(){location.href='login.html';});
+}else if(!iapState.reachable){
+openSheet('月夜通行證',rows,'連唔到伺服器（'+(HKNet.base()||'未設定伺服器位址')+'），今日 30 水晶未領取、未派水晶；連通後再撳領取。','伺服器未連通');
+}else{
+openSheet('月夜通行證',rows,'撳領取會向伺服器 claim 今日 30 水晶，成功先入帳。','領取今日 30 水晶',claimMonthly);
+}
+return;
+}
+loadProducts().then(function(){
+buyFlow('月夜通行證預覽',rows.concat([['每日領取狀態','未開通期間未啟用']]),iapState.passProduct,'HK$38');
+});
 });
 document.querySelectorAll('[data-pack]').forEach(function (btn) {
 btn.addEventListener('click', function () {
-toast('「' + btn.getAttribute('data-pack') + ' 水晶」套餐 HK$' + btn.getAttribute('data-price') + '<br>付款未接通，暫時未可以購買。');
+var pack=parseInt(btn.getAttribute('data-pack'),10),price=btn.getAttribute('data-price'),bonus=BONUS[btn.getAttribute('data-pack')]||0;
+var rows=[['水晶包',fmt(pack)+' 水晶']];
+if(bonus)rows.push(['贈送','+'+fmt(bonus)+' 水晶']);
+rows.push(['首充雙倍（首次）','額外 +'+fmt(pack)+' 水晶']);
+rows.push(['合計（首充）',fmt(pack+bonus+pack)+' 水晶']);
+rows.push(['價錢','HK$'+price]);
+rows.push(['目前水晶',fmt(balOf('hk-crystals',99999))]);
+loadProducts().then(function(){
+var product=iapState.products[String(pack)]||null;
+if(product&&product.price!=null&&String(product.price)!==String(price))rows[rows.length-2]=['價錢','HK$'+product.price];
+buyFlow('水晶包預覽',rows,product,'HK$'+(product&&product.price!=null?product.price:price));
+});
 });
 });
 </script>
+<script src="assets/avatar-apply.js"></script>
+<style id="font-audit-d-20261213">
+/* 字體統一 D組收尾 2026-12-13：跟 A/B/C 同一家族 Noto Serif TC，
+   標題/金字 900、正文 700、長文 700 行高 1.65；禁用 600/Sans900/Georgia/Arial。 */
+html body,html body *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important}
+html body{font-weight:700;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-synthesis:none}
+html body button,html body input,html body textarea,html body select{font-weight:700}
+html body h1,html body h2,html body h3{font-weight:900}
+html body .topbar .who .nm{font-weight:900 !important}
+html body .bottomnav .navrow a{font-weight:700 !important}
+html body .bottomnav .navrow a.on{font-weight:900 !important}
+html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important;font-weight:700}
+html body .ptitle,html body .amt,html body .bonus b{font-weight:900 !important}
+</style>
 </body>
 </html>
