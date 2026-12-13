@@ -65,9 +65,14 @@ class Game {
     this.lastDeaths = [];
     this.timer = null;
     this.sheriffEnabled = false; // v1: sheriff election skipped
+    this.stats = {}; // seat -> score (MVP)
+    this.log = [];   // public replay timeline （覆盤）
+    this.mvp = null;
   }
 
   bySeat(seat) { return this.players.find((p) => p.seat === seat) || null; }
+  addScore(seat, n) { this.stats[seat] = (this.stats[seat] || 0) + n; }
+  logEv(text) { this.log.push({ day: this.day, phase: this.phase, text }); }
   alive() { return this.players.filter((p) => p.alive); }
   aliveWolves() { return this.alive().filter((p) => isWolf(p.role)); }
 
@@ -75,6 +80,7 @@ class Game {
     const roles = shuffle(DECKS[this.boardId], this.rnd);
     this.players.slice().sort((a, b) => a.seat - b.seat)
       .forEach((p, i) => { p.role = roles[i]; p.alive = true; });
+    this.logEv("遊戲開始 · " + this.size + "人局");
     this.emit({ type: "game_started", board: this.boardId, size: this.size });
     // Secrets: each player learns only their own role; wolves also teammates.
     for (const p of this.players) {
@@ -185,6 +191,7 @@ class Game {
       if (!targetOk(action.target) || !action.target || action.target === seat) return { error: "bad_target" };
       this.night.seerTarget = action.target;
       const t = this.bySeat(action.target);
+      if (isWolf(t.role)) this.addScore(seat, 2);
       if (!p.isBot) {
         this.emit({ type: "seer_result", day: this.day, target: action.target,
           isWolf: isWolf(t.role) }, seat);
@@ -237,7 +244,26 @@ class Game {
       }
     }
     this.lastGuardTarget = this.night.guardTarget;
+    // MVP scoring: witch/guard/wolves
+    if (this.night.witchSave && wt) {
+      const w = this.players.find((q) => q.role === "女巫");
+      if (w) this.addScore(w.seat, 2);
+    }
+    if (this.night.witchPoison) {
+      const w = this.players.find((q) => q.role === "女巫");
+      const t = this.bySeat(this.night.witchPoison);
+      if (w && t) this.addScore(w.seat, isWolf(t.role) ? 3 : -2);
+    }
+    if (wt && this.night.guardTarget === wt && !this.night.witchSave) {
+      const gd = this.players.find((q) => q.role === "守衛");
+      if (gd) this.addScore(gd.seat, 2);
+    }
+    if (deaths.some((d) => d.cause === "wolf_kill")) {
+      this.aliveWolves().forEach((w) => this.addScore(w.seat, 1));
+    }
     deaths.forEach((d) => { const p = this.bySeat(d.seat); if (p) p.alive = false; });
+    this.logEv("第" + this.day + "夜：" + (deaths.length
+      ? deaths.map((d) => d.seat + "號出局").join("、") : "平安夜"));
     this.lastDeaths = deaths;
     this.phase = "day";
     this.emit({ type: "day_announce", day: this.day, deaths,
@@ -317,7 +343,14 @@ class Game {
       else if (tally[t] === bestN) tie = true;
     });
     const exiled = tie ? null : best;
-    if (exiled) this.bySeat(exiled).alive = false;
+    if (exiled) {
+      const ex = this.bySeat(exiled);
+      Object.entries(this.votes).forEach(([seat, t]) => {
+        if (t === exiled) this.addScore(Number(seat), isWolf(ex.role) ? 2 : -1);
+      });
+      ex.alive = false;
+      this.logEv("第" + this.day + "日投票：" + exiled + "號被放逐");
+    } else this.logEv("第" + this.day + "日投票：無人被放逐");
     this.emit({ type: "vote_result", day: this.day, votes: this.votes,
       tally, exiled, tie });
     if (this.checkWin()) return;
@@ -385,7 +418,18 @@ class Game {
     this.phase = "ended";
     this.winner = winner;
     this.clearTimer();
-    this.emit({ type: "game_over", winner, day: this.day,
+    this.players.forEach((p) => {
+      if (p.alive) this.addScore(p.seat, 1);
+      if ((winner === "wolf") === isWolf(p.role)) this.addScore(p.seat, 2);
+    });
+    const ranked = this.players.map((p) => ({ seat: p.seat, name: p.name,
+      role: p.role, score: this.stats[p.seat] || 0 }))
+      .sort((a, b) => b.score - a.score || a.seat - b.seat);
+    this.mvp = ranked[0] || null;
+    this.logEv("遊戲結束：" + (winner === "wolf" ? "狼人勝" : "好人勝") +
+      (this.mvp ? " · MVP " + this.mvp.seat + "號 " + this.mvp.name : ""));
+    this.emit({ type: "game_over", winner, day: this.day, mvp: this.mvp,
+      scores: ranked, log: this.log,
       roles: this.players.map((p) => ({ seat: p.seat, name: p.name, role: p.role, alive: p.alive })) });
     return true;
   }
