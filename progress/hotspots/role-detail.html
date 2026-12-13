@@ -11,7 +11,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100vh*607/1080));width:min(100vw,calc(100dvh*607/1080));height:min(100vh,calc(100vw*1080/607));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .titlebar{display:flex;align-items:center;gap:10px;padding:6px 14px}
 .avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
@@ -117,6 +117,28 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-vis
 #scroll::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#c9a227,#6b5316);border-radius:2px}
 #okBtn{color:#fff3c4;text-shadow:0 1px 2px rgba(58,36,5,.95),0 -1px 2px rgba(58,36,5,.75),1px 0 2px rgba(58,36,5,.75),-1px 0 2px rgba(58,36,5,.75)}
 </style>
+<style>/* recheck-2026-12-13-1725 role-detail spacing */
+
+/* role-detail 間距：介紹框頂裝飾線唔穿標題、卡同文拉開、尾字唔俾底欄切 */
+#scroll{padding:14px 20px 46px !important;scroll-padding-bottom:46px !important;scrollbar-width:thin !important;scrollbar-color:#8a6d1f #160a2e !important}
+#scroll::-webkit-scrollbar{width:6px !important}
+#scroll::-webkit-scrollbar-track{background:#160a2e !important;border-radius:3px !important}
+#scroll::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a8842a,#5e470f) !important;border-radius:3px !important;border:1px solid #2a1a4d !important}
+.cardart{margin:4px auto 6px !important}
+.cardart .cap{padding:10px 8px 12px !important}
+.doc{margin-top:16px !important;padding:24px 18px 18px !important}
+.doc h2{margin:14px 0 8px !important;line-height:1.4 !important}
+.doc h2:first-child{margin-top:0 !important}
+.doc p{line-height:1.85 !important}
+.bigbtn{margin-top:16px !important}
+
+</style>
+<style>/* recheck2 role h2 mask */
+
+.doc h2{position:relative !important;z-index:1 !important;background:#18102a !important;padding:3px 2px !important;border-radius:3px !important}
+
+</style>
+<link rel="stylesheet" href="assets/mobile-375-430.css">
 </head>
 <body>
 <div id="phone">

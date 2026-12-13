@@ -11,7 +11,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100vh*607/1080));width:min(100vw,calc(100dvh*607/1080));height:min(100vh,calc(100vw*1080/607));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .icons a img{width:22px;height:22px;vertical-align:middle}
 a{color:#f5d76e;text-decoration:none}
 /* 頂欄框：Leung 設計 206/207（topbar206-frame.png，1206x300，同尺寸全頁一致） */
@@ -225,12 +225,22 @@ h1,h2,h3,h4{font-weight:900 !important}
 :where(button){text-align:center}
 #phone .gamebar .room,#cine .cine-room{font-weight:700}
 </style>
+<link rel="stylesheet" href="assets/mobile-375-430.css">
+<style>/* mobile-375-430 draw-card: 牌扇同cine牌縮5% */
+@media (max-width:430px){
+.arc{transform:scale(.95);transform-origin:0 0}
+#cine .fc{width:15.675cqw !important}
+#cine .cine-centre{width:43.7cqw !important}
+.reveal{padding:18px 16px calc(18px + env(safe-area-inset-bottom)) !important}
+.reveal .rcard{max-height:calc(100dvh - 36px);overflow-y:auto}
+}
+</style>
 </head>
 <body>
 <div id="phone">
   <div class="gamebar">
     <img class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
-    <div class="room">房號 2408<br><span id="modeLabel">香港狼人殺</span><div class="who2">阿傑 · <b>Lv.1</b> · 信譽分 100</div></div>
+    <div class="room">房號 <span id="roomNo">—</span><br><span id="modeLabel">香港狼人殺</span><div class="who2">阿傑 · <b>Lv.1</b> · 信譽分 100</div></div>
     <div class="phase"><b>開局準備 · 抽取底牌</b><span id="timer">00:15</span></div>
     <div class="icons"><img class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" aria-label="設定"><img src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a class="exit" href="index.html" aria-label="退出"><img src="assets/crops/audit2G-ic-exit.png" alt="退出"></a></div>
   </div>
@@ -269,7 +279,7 @@ h1,h2,h3,h4{font-weight:900 !important}
     <div class="cine-flash" aria-hidden="true"></div>
     <div class="cine-top">
       <img class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
-      <div class="cine-room" id="cineRoom">房號 2408<br>香港狼人殺</div>
+      <div class="cine-room" id="cineRoom">房號 —<br>香港狼人殺</div>
       <div class="cine-plaque" id="cinePlaque">等待開局 —/—</div>
       <div class="cine-icons"><img class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" id="cineGear" aria-label="設定"><img src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a href="index.html" id="cineExit" aria-label="退出"><img src="assets/crops/audit2G-ic-exit.png" alt="退出"></a></div>
     </div>
@@ -374,6 +384,7 @@ const boardKnown = !!DECKS[boardId];
 const deck = (DECKS[boardId] || DECKS["12-wolfking-guard"]).slice();
 /* 人數跟牌堆走，唔再寫死 12 人 */
 document.getElementById("modeLabel").textContent = deck.length + "人香港狼人殺";
+document.getElementById("roomNo").textContent = params.get("room") || "—";
 document.getElementById("sysDeck").textContent = deck.length + "張底牌已洗勻";
 document.getElementById("seatCount").textContent = "已入座 " + deck.length + " / " + deck.length;
 if (!boardKnown) showToast("未識別板子，已用預設 12人狼王守衛。");
@@ -445,10 +456,12 @@ function showToast(html, ms) {
   clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, ms || 3500);
 }
 function goNight() {
-  var room = params.get("room") || "2408";
+  var room = params.get("room") || "";
   /* 抽完底牌入黑夜（night.html），帶埋阿傑抽到嘅角色；警長規則跟 ?sheriff= */
   var sheriff = params.get("sheriff") || (deck.length === 8 ? "none" : deck.length === 10 ? "optional" : "");
-  var href = "night.html?room=" + encodeURIComponent(room) + "&board=" + encodeURIComponent(boardId) + "&role=" + encodeURIComponent(drawnRole || "");
+  /* 新局：清走舊局 session + 派 fresh token，夜晚必由第1夜起，唔殘留舊房/舊夜數 */
+  try { sessionStorage.removeItem("hk-game-v1"); sessionStorage.removeItem("hk-game-result"); } catch (e) {}
+  var href = "night.html?room=" + encodeURIComponent(room) + "&board=" + encodeURIComponent(boardId) + "&role=" + encodeURIComponent(drawnRole || "") + "&playerCount=" + deck.length + "&night=1&fresh=" + Date.now();
   if (sheriff) href += "&sheriff=" + encodeURIComponent(sheriff);
   if (params.get("pw")) href += "&pw=" + encodeURIComponent(params.get("pw"));
   location.href = href;
@@ -464,7 +477,7 @@ drawnRole = deck[0];
   var role = drawnRole;
   var art = ROLE_ART[role] || [1, "狼人"];
   var artUrl = roleArtUrl(role);
-  document.getElementById("cineRoom").innerHTML = "房號 " + (params.get("room") || "2408") + "<br>" + deck.length + "人香港狼人殺";
+  document.getElementById("cineRoom").innerHTML = "房號 " + (params.get("room") || "—") + "<br>" + deck.length + "人香港狼人殺";
   document.getElementById("cinePlaque").textContent = "等待開局 " + deck.length + "/" + deck.length;
   document.getElementById("arc").style.pointerEvents = "none"; /* cinematic 派牌，底層牌弧唔再揀牌 */
   var cineArt = document.getElementById("cineArt");

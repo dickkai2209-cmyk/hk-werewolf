@@ -12,7 +12,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100vh * 607 / 1080));width:min(100vw,calc(100dvh * 607 / 1080));height:min(100vh,calc(100vw * 1080 / 607));height:min(100dvh,calc(100vw * 1080 / 607));overflow:hidden;background:url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 /* 頂欄（2026-12-11 頂欄統一：跟 54 號圖裁圖，全站標準見 layout-guard.css §7）：
    頭像改做 54px 圓形金環（唔再係八角框），LV 菱形徽章「1」貼右下角；
    阿傑改做普通金字（唔再係深紫絲帶橫幅），膠囊／齒輪／郵件／綠訊號順序不變。
@@ -301,7 +301,13 @@ main{overflow:hidden !important;padding:2px 6px 6px 12px !important}
 .burst{position:absolute;width:5px;height:5px;border-radius:50%;background:#ffe9a3;pointer-events:none;z-index:7;animation:hk-burst .7s ease-out forwards}
 @keyframes hk-burst{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
 @media (prefers-reduced-motion:reduce){#homeChar,#homePet,#homeChar img{animation:none !important}}
-</style></head>
+</style><style>/* fix5-2026-12-13: 中央名片彈窗唔再俾寵物/人物/頂欄壓住(z被共用層壓到1) */
+#phone #pcOverlay{z-index:55 !important;padding-top:164px !important}
+#phone .pc-card{width:min(300px,92%) !important}
+#phone #pcToast{z-index:70 !important}
+</style>
+<link rel="stylesheet" href="assets/mobile-375-430.css">
+</head>
 <body>
 <div id="phone">
 <div class="topbar"><a class="avatar" href="#playercard" id="pcOpen" aria-label="玩家頭像／阿傑"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><a class="taskbtn-hp" href="tasks.html"><img class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">任務<span class="bdg">3</span></a><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><div class="topdiv"></div></div>

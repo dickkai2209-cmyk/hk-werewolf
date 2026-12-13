@@ -11,7 +11,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100vh*607/1080));width:min(100vw,calc(100dvh*607/1080));height:min(100vh,calc(100vw*1080/607));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
 .bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
 .bottomnav .navrow{display:flex}
@@ -128,11 +128,17 @@ h1,h2,h3,h4{font-weight:900 !important}
 #phone .pill,#phone .bdg,#phone .hk-mail-badge{font-variant-numeric:tabular-nums}
 :where(button){text-align:center}
 </style>
-<style>/* fix4-2026-12-13 */
+<style>/* fix6-2026-12-13: 大廳插畫入框裁切(三頁一致110x110),唔溢出框/唔遮字;
+   introart overflow:hidden 裁走圖邊框飾,文字z-index喺圖上面,長句可換行唔走入圖底 */
 #phone .introcard{overflow:hidden !important;padding-right:126px !important}
-#phone .introcard img{height:110px !important;width:110px !important;object-fit:cover !important;right:4px !important;bottom:4px !important;border-radius:6px}
+#phone .introcard .introart{position:absolute !important;right:4px !important;bottom:4px !important;width:110px !important;height:110px !important;overflow:hidden !important;border-radius:6px !important;pointer-events:none}
+#phone .introcard .introart img{position:absolute !important;width:122px !important;height:122px !important;left:-3px !important;top:-6px !important;right:auto !important;bottom:auto !important;max-width:none !important;object-fit:fill !important;border-radius:0 !important}
+#phone .introcard h2,#phone .introcard .sub,#phone .introcard .online{position:relative;z-index:1}
+#phone .introcard .sub,#phone .introcard .online{white-space:normal !important}
 #phone .introcard .online{font-size:13px !important}
+@media (max-width:380px){#phone .introcard .sub{font-size:11px !important}}
 </style>
+<link rel="stylesheet" href="assets/mobile-375-430.css">
 </head>
 <body>
 <div id="phone">
@@ -144,7 +150,7 @@ h1,h2,h3,h4{font-weight:900 !important}
     <h2>6人新手場</h2>
     <div class="sub">6人新手局·2狼預獵·基礎規則</div>
     <div class="online">本機 Bot 大堂 · 未接伺服器</div>
-    <img src="assets/crops/fav-seer.png" alt="占卜少女">
+    <span class="introart"><img src="assets/crops/fav-seer.png" alt="占卜少女"></span>
   </div>
   <a class="tutrow" href="tutorial.html">新手教學引導 · 3分鐘學識玩 ›</a>
   <div class="seclabel"><span>推薦房間</span></div>
@@ -186,7 +192,9 @@ document.getElementById("quickMatch").addEventListener("click", function(){
   toast("本機快速配對：Bot 房 #" + (rec ? rec.code : pick.room) + "（" + pick.name + "）");
   setTimeout(function(){
     location.href = rec ? HKLocalRoom.url(rec)
-      : "lobby-12.html?room=" + pick.room + "&board=" + encodeURIComponent(pick.board) + "&view=player&local=1";
+      : (pick.board.indexOf("6-") === 0 ? "lobby-6.html"
+        : (pick.board.indexOf("8-") === 0 || pick.board.indexOf("10-") === 0) ? "lobby-fun.html" : "lobby-12.html")
+        + "?room=" + pick.room + "&board=" + encodeURIComponent(pick.board) + "&view=player&local=1";
   }, 700);
 });
 </script>
