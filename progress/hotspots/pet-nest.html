@@ -223,11 +223,12 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
 <style>/* Leung 2026-12-13: 中間卡唔好外框套卡,照第三圖全幅展示 */.stage{left:25% !important;width:50% !important;height:auto !important;aspect-ratio:2/3;border:0 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;overflow:visible !important}.stage .art,.stage .art.card{inset:0;width:100%;height:100%;object-fit:cover !important;object-position:center;background:transparent !important;animation:none !important}.stage .rib{left:10px !important;right:auto !important;top:12px !important}.stage .info{padding:26px 14px 12px}
-/* Leung 2026-12-13: 「我的萌寵」上邊黃線收窄置中,唔超過寵物卡(卡 6.22%–93.28%):
-   底圖焗入嘅全闊線,左右超出 8%–92% 嘅段用羽化夜空色遮走,線身置中保留 */
-.mypets-line-mask{position:absolute;top:59.6%;height:2.8%;width:8.2%;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(24,17,54,0),#1c1444 32%,#211750 55%,rgba(33,23,80,0))}
-.mypets-line-mask.l{left:0;-webkit-mask-image:linear-gradient(90deg,#000 72%,transparent);mask-image:linear-gradient(90deg,#000 72%,transparent)}
-.mypets-line-mask.r{right:0;-webkit-mask-image:linear-gradient(270deg,#000 72%,transparent);mask-image:linear-gradient(270deg,#000 72%,transparent)}</style></head>
+/* Leung 2026-12-13: 「我的萌寵」上邊黃線唔好超過標題,收窄至標題闊度內
+   (標題連肉球約 35.5%–64.5%):底圖焗入嘅全闊線(y≈59.3%)左右超出標題嘅段
+   用羽化夜空色遮走,只保留標題闊度內一段 */
+.mypets-line-mask{position:absolute;top:58.55%;height:2.3%;width:35.5%;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(38,51,110,0),#26336e 30%,#26336e 70%,rgba(38,51,110,0))}
+.mypets-line-mask.l{left:0;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent)}
+.mypets-line-mask.r{right:0;-webkit-mask-image:linear-gradient(270deg,#000 90%,transparent);mask-image:linear-gradient(270deg,#000 90%,transparent)}</style></head>
 <body>
 <div id="phone">
   <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
