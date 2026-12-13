@@ -616,6 +616,7 @@ renderSeats(false);
 <script src="assets/server-client.js"></script>
 <script src="assets/voice.js"></script>
 <script src="assets/real-room.js"></script>
+<script src="assets/invite-presence.js"></script>
 <script>
 /* Group A 多人伺服器 hook：試連伺服器，連唔到保持本機 Bot 房誠實標示，
    本機流程不變。連到先顯示伺服器已連接（真人房經 HKServer 開/入）。 */
@@ -630,5 +631,24 @@ renderSeats(false);
 });})();
 </script>
 <script src="assets/avatar-apply.js"></script>
+<style id="font-audit-b-20261213">
+/* 字體統一 B組 2026-12-13：暗黑哥德金／網易狼人殺感。
+   全站同一家族 Noto Serif TC（唔再混 Sans/Georgia/Arial）；
+   金字標題／主按鈕 900、正文 700（Serif 字面只有 700/900，600 會配 700 面，唔做假粗）。 */
+html body,html body *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important}
+html body{font-weight:700;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-synthesis:none}
+html body button,html body input,html body textarea,html body select{font-weight:700;text-align:center}
+html body h1,html body h2,html body h3{font-weight:900}
+html body .goldbtn,html body .bigbtn,html body .lobbybtn,html body .gbtn{font-weight:900 !important}
+html body .tabs button,html body .tab{font-weight:900 !important}
+html body .topbar .who .nm{font-weight:900 !important}
+html body .bottomnav .navrow a{font-weight:700 !important}
+html body .bottomnav .navrow a.on{font-weight:900 !important}
+html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:700}
+html body p{line-height:1.55}
+html body .dodge,html body .exit{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:700}
+html body .panel .rows,html body .panel .rows *{letter-spacing:0 !important;line-height:1.5}
+html body .gamebar .room{letter-spacing:0 !important}
+</style>
 </body>
 </html>
