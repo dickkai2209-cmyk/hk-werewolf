@@ -12,6 +12,7 @@
   var peers = {}; // seat -> RTCPeerConnection
   var audios = {}; // seat -> <audio>
   var muted = true;
+  var micAllowed = true; // 控麥: server policy (host mute / speech order / night)
   var speakingFns = [];
   var muteFns = [];
   var analyser = null, rafId = null, lastSpeaking = false;
@@ -116,7 +117,7 @@
         var sum = 0;
         for (var i = 0; i < data.length; i++) { var v = (data[i] - 128) / 128; sum += v * v; }
         var rms = Math.sqrt(sum / data.length);
-        var speaking = !muted && rms > 0.04;
+        var speaking = !muted && micAllowed && rms > 0.04;
         if (speaking !== lastSpeaking) {
           lastSpeaking = speaking;
           notifySpeaking(mySeat(), speaking);
@@ -169,14 +170,32 @@
     },
     setMuted: function (m) {
       muted = !!m;
-      if (stream) stream.getAudioTracks().forEach(function (t) { t.enabled = !muted; });
+      var eff = muted || !micAllowed;
+      if (stream) stream.getAudioTracks().forEach(function (t) { t.enabled = !eff; });
       if (window.HKServer && HKServer.isOnline()) {
-        HKServer.voiceSignal("mute", null, null, { muted: muted });
+        HKServer.voiceSignal("mute", null, null, { muted: eff });
       }
-      return muted;
+      return eff;
     },
+    /* 控麥: allowed=false forces mic off even if user unmuted;
+       restoring allowed re-enables only if user had unmuted. */
+    setMicAllowed: function (allowed) {
+      var next = !!allowed;
+      if (next === micAllowed) return micAllowed;
+      micAllowed = next;
+      var eff = muted || !micAllowed;
+      if (stream) stream.getAudioTracks().forEach(function (t) { t.enabled = !eff; });
+      if (window.HKServer && HKServer.isOnline() && started) {
+        HKServer.voiceSignal("mute", null, null, { muted: eff });
+      }
+      muteFns.slice().forEach(function (fn) {
+        try { fn(mySeat(), eff); } catch (e) {} });
+      return micAllowed;
+    },
+    micAllowed: function () { return micAllowed; },
+    userMuted: function () { return muted; },
     toggleMute: function () { return window.HKVoice.setMuted(!muted); },
-    isMuted: function () { return muted; },
+    isMuted: function () { return muted || !micAllowed; },
     isStarted: function () { return started; },
     onSpeaking: function (fn) { ensureListening(); speakingFns.push(fn); },
     onMute: function (fn) { ensureListening(); muteFns.push(fn); },
