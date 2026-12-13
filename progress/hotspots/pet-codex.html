@@ -11,7 +11,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#2c1a4a 0%,#1a0f30 45%,#100818 78%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100vh*607/1080));width:min(100vw,calc(100dvh*607/1080));height:min(100vh,calc(100vw*1080/607));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#2c1a4a 0%,#1a0f30 45%,#100818 78%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 a{color:#f5d76e;text-decoration:none}
 /* 設計 152 外框：四邊直接裁圖（576×1024 低清來源，裁圖偏軟） */
 .frame{position:absolute;z-index:6;pointer-events:none;display:block}
@@ -127,6 +127,7 @@ body .backchev img{width:26px}
 .pet .equipbtn.on{background:#d4af37;color:#3a2405}
 .pet .equipbtn:active{transform:translateX(-50%) scale(.94)}
 </style>
+<link rel="stylesheet" href="assets/mobile-375-430.css">
 </head>
 <body>
 <div id="phone">
