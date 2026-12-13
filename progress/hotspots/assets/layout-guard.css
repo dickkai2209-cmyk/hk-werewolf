@@ -534,3 +534,7 @@ html body #phone .topbar .taskbtn,html body #phone .topbar .taskbtn-hp{display:n
   mask-composite:intersect}
 
 .hk-battery{font-size:9.5px;padding:1px 4px;gap:2px}.hk-battery .bat{width:16px}
+
+/* 27. 頭像框陰影清走(Leung 2026-12-13):全站頭像/框無 box/drop shadow */
+.topbar .avatar,.topbar .avatar img,.topbar .avatar .lv,.hk-frameov,.seat .av,.seat .av img,.pav,.pav img{
+  box-shadow:none !important;filter:none !important}
