@@ -362,12 +362,14 @@ function fallbackCopy(txt, msg) {
   catch (e) { showToast("複製唔到，請手動複製。"); }
 }
 
-/* 圓形座位（同 night.html 嘅圓形數學：x=50+40cos，y=40+29sin） */
+/* 6人座位（2026-12-13 Leung）：六角形上三下三，角度 -150/-90/-30/30/90/150
+   順時針等距 60°，沿用原橢圓（cx49.75 cy48.28 rx38.56 ry23.79）圍住中央面板，
+   頭像間距一致、形成圓圈感。1左上 2正上 3右上 4右下 5正下 6左下。 */
 var stage = document.getElementById("stage");
 function renderSeats(fillAll) {
   stage.querySelectorAll(".seat").forEach(function (el) { el.remove(); });
   for (var s = 1; s <= n; s++) {
-    var ang = (-75 + (s - 1) * 360 / n) * Math.PI / 180;
+    var ang = (-150 + (s - 1) * 60) * Math.PI / 180;
     var x = 49.75 + 38.56 * Math.cos(ang), y = 48.28 + 23.79 * Math.sin(ang);
     var isMe = (s === 4);
     var isEmpty = !fillAll && EMPTY.indexOf(s) !== -1;

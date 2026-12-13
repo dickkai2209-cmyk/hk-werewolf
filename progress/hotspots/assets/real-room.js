@@ -94,7 +94,8 @@
     state.players.forEach(function (p) { bySeat[p.seat] = p; });
     var mySeat = state.you && state.you.seat;
     for (var s = 1; s <= n; s++) {
-      var ang = (-75 + (s - 1) * 360 / n) * Math.PI / 180;
+      /* 6人房：六角形上三下三（-150 起順時針等距60°）；其他人數維持原角度 */
+      var ang = ((n === 6 ? -150 + (s - 1) * 60 : -75 + (s - 1) * 360 / n)) * Math.PI / 180;
       var x = 49.75 + 38.56 * Math.cos(ang), y = 48.28 + 23.79 * Math.sin(ang);
       var p = bySeat[s];
       var d = document.createElement("div");

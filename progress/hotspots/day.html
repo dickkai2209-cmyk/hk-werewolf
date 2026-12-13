@@ -268,7 +268,8 @@ function renderSeats(opts) {
     // Ring geometry measured from designs 113/115/117 (1206x2144, x390/1206):
     // seat 1 top-right, seat 12 top-left, ellipse cx 50% rx 40.4%,
     // avatar-centre cy 339.5 (div-top cy 53.75%) ry 37.7% of stage.
-    var ang = (-75 + i * 360 / n) * Math.PI / 180;
+    /* 6人局：六角形上三下三（-150 起順時針等距60°）；其他人數維持原角度 */
+    var ang = ((n === 6 ? -150 + i * 60 : -75 + i * 360 / n)) * Math.PI / 180;
     var x = 50 + 40.4 * Math.cos(ang), y = 53.75 + 37.7 * Math.sin(ang);
     var isRaised = !!(opts.raised && opts.raised[p.seat]);
     var isSheriff = p.seat === g.sheriffSeat;

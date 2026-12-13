@@ -220,7 +220,8 @@ stage.querySelectorAll(".seat").forEach(function (el) { el.remove();});
 var n = g.players.length;
 var POS213 = {12:[39.1,25.05],1:[59.9,25.05],11:[20.3,32.1],2:[79.8,32.1],10:[10.5,43.15],3:[89.6,43.15],9:[10.5,56.5],4:[89.6,56.5],8:[20.9,68.2],5:[79.2,68.2],7:[39.6,73.15],6:[60.4,73.15]};
 g.players.forEach(function (p, i) {
-var ang = (-90 + (i + 0.5) * 360 / n) * Math.PI / 180;
+/* 6人局：六角形上三下三（-150 起順時針等距60°）；12人 POS213 同其他人數不變 */
+var ang = ((n === 6 ? -150 + i * 60 : -90 + (i + 0.5) * 360 / n)) * Math.PI / 180;
 var pos = (n === 12 && POS213[p.seat]) ? POS213[p.seat] : [50 + 39.5 * Math.cos(ang), 49.1 + 24.1 * Math.sin(ang)];
 var x = pos[0], y = pos[1];
 var d = document.createElement("div");
