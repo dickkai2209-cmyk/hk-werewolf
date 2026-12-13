@@ -320,19 +320,34 @@ d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p
 stage.appendChild(d);
 });
 }
-var timerInt = null;
-function startTimer(secs, onExpire) {
-clearInterval(timerInt);
-var el = document.getElementById("timer");
-el.classList.remove("low");
-el.textContent = "00:" + String(secs).padStart(2, "0");
-timerInt = setInterval(function () {
-secs--;
-if (secs <= 0) { clearInterval(timerInt); el.textContent = "00:00"; el.classList.add("low"); if (onExpire) onExpire(); return;}
-el.textContent = "00:" + String(secs).padStart(2, "0");
-if (secs <= 5) el.classList.add("low");
-}, 1000);
+var timerInt = null, timerDeadline = 0, timerExpire = null, timerGen = 0;
+function fmtTimer(ms) { var s = Math.max(0, Math.ceil(ms / 1000));
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
+function timerTick(gen) {
+  if (gen !== timerGen || !timerInt) return;
+  var el = document.getElementById("timer");
+  var left = timerDeadline - Date.now();
+  if (left <= 0) { clearInterval(timerInt); timerInt = null;
+    el.textContent = "00:00"; el.classList.add("low");
+    var cb = timerExpire; timerExpire = null; if (cb) cb(); return; }
+  el.textContent = fmtTimer(left);
+  el.classList.toggle("low", left <= 5000);
 }
+/* deadline 校正：切頁/背景返嚟跟真實時間，唔靠 interval 次數 */
+function startTimer(secs, onExpire) {
+  clearInterval(timerInt);
+  var gen = ++timerGen;
+  timerDeadline = Date.now() + secs * 1000;
+  timerExpire = onExpire || null;
+  var el = document.getElementById("timer");
+  el.classList.remove("low");
+  el.textContent = fmtTimer(secs * 1000);
+  timerInt = setInterval(function () { timerTick(gen); }, 200);
+}
+function stopTimer() { clearInterval(timerInt); timerInt = null; timerGen++; timerExpire = null; }
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && timerInt) timerTick(timerGen);
+});
 function setPhase(name) { document.getElementById("phaseName").textContent = "第" + g.day + "夜 · " + name;}
 function setPanel(title, html, btns, more, padLabel) {
 document.getElementById("panelTitleText").textContent = title;
@@ -352,7 +367,19 @@ btns.forEach(function (b) {
 var btn = document.createElement("button");
 btn.type = "button"; btn.className = (b.ghost? "ghostbtn": ("goldbtn" + (b.red? " red": ""))) + (b.status? " status": ""); btn.textContent = b.label;
 if (b.disabled) btn.disabled = true;
-if (b.onClick) btn.addEventListener("click", b.onClick);
+if (b.onClick) btn.addEventListener("click", function () {
+  if (btn.disabled) return;
+  if (b.keepEnabled) { b.onClick(); return; }
+  /* P0: 確認掣一撳即 disable 全排 + settled guard，雙擊唔重複結算；
+     handler 回傳 false（未揀座位）先解鎖俾玩家再揀 */
+  if (wrap.dataset.settled) return;
+  wrap.dataset.settled = "1";
+  wrap.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+  if (b.onClick() === false) {
+    delete wrap.dataset.settled;
+    wrap.querySelectorAll("button").forEach(function (x, i) { x.disabled = !!(btns[i] && btns[i].disabled); });
+  }
+});
 wrap.appendChild(btn);
 });
 document.getElementById("panelMore").textContent = (more || "").replace(/^[\u2304\u2612\u25bc\s]+/, "");
@@ -411,12 +438,12 @@ if (cfg.item) h += "<p>道具：<span class=\"gold\">" + myChoices.blackMarketIt
 return h;
 }
 var settled = false, advanced = false;
-function advance() { if (advanced) return; advanced = true; nextStep();}
+function advance() { if (advanced) return; advanced = true; advanceOnce(); }
 function confirm() {
 if (settled) return;
 var need = cfg.two? 2: 1;
-if (picks.length < need) { toast("請先撳" + (cfg.two? "兩個": "一個") + "座位。"); return;}
-settled = true; clearInterval(timerInt);
+if (picks.length < need) { toast("請先撳" + (cfg.two? "兩個": "一個") + "座位。"); return false;}
+settled = true; stopTimer();
 myChoices[cfg.key] = cfg.two? picks.slice(): picks[0];
 // confirm 先播自己技能動畫（secret，僅本人），showRole 結果喺動畫後先出
 var fx = skillFxRole(cfg.role, { module: cfg.module, skill: cfg.skill,
@@ -435,11 +462,11 @@ return;
 fx.then(advance);
 }
 var btns = [{ label: "確認", onClick: confirm }];
-if (cfg.item) btns.push({ label: "切換道具", ghost: true, onClick: function () { if (settled) return;
+if (cfg.item) btns.push({ label: "切換道具", ghost: true, keepEnabled: true, onClick: function () { if (settled) return;
 var items = ["查驗", "毒藥", "免放逐"];
 myChoices.blackMarketItem = items[(items.indexOf(myChoices.blackMarketItem) + 1) % 3];
 document.getElementById("panelBody").innerHTML = bodyHtml();}});
-btns.push({ label: "唔行動", ghost: true, onClick: function () { if (settled) return; settled = true; clearInterval(timerInt); myChoices[cfg.key] = cfg.two? null: 0; advance();}});
+btns.push({ label: "唔行動", ghost: true, onClick: function () { if (settled) return; settled = true; stopTimer(); myChoices[cfg.key] = cfg.two? null: 0; advance();}});
 setPanel(cfg.title, bodyHtml(), btns, "⌄ 下拉查看昨夜紀錄");
 window.__onSeat = function (seat) {
 if (settled) return;
@@ -456,7 +483,13 @@ document.getElementById("panelBody").innerHTML = bodyHtml();
 };
 startTimer(20, function () { if (settled) return; settled = true; myChoices[cfg.key] = cfg.two? null: 0; advance();});
 }
-var stepIdx = 0, selSeat = 0;
+var stepIdx = 0, selSeat = 0, stepDone = false;
+/* P0: 每步只准推進一次（雙擊/計時到期/動畫回呼邊個先到都唔重複） */
+function advanceOnce() {
+  if (stepDone) return;
+  stepDone = true; stopTimer(); window.__onSeat = null;
+  nextStep();
+}
 function aliveNotMe(s) { var p = G.player(g, s); return p && p.alive;}
 function nextStep() {
 stepIdx++;
@@ -468,8 +501,8 @@ setPhase(title); renderSeats(0, 0);
 setPanel(title, "<p>[MC系統] " + line + "</p>", [], "⌄ 下拉查看昨夜紀錄");
 var _jid = {"狼人睜眼":"wolf_open","預言家睜眼":"seer_open","女巫行動":"witch_open","守衛守護":"guard_open"}[title];
 if (_jid && window.HKJudge) HKJudge.say(_jid); else speak(line);
-startTimer(3, null);
-setTimeout(nextStep, ms || 1800);
+/* Bot 步驟顯示倒數同實際等待一致；到期經 deadline 推進，無遺留 timeout 連環截斷下一步 */
+startTimer((ms || 1800) / 1000, advanceOnce);
 }
 // 狼人密聊內容全部嚟自 live 狀態：隊友座位＋bot 預選目標＋玩家自己嘅選擇，唔捏造對白
 function wolfBodyHtml() {
@@ -482,6 +515,7 @@ else h += "<p>[系統] 撳一個座位，揀今晚要落刀嘅玩家（唔可以
 return h;
 }
 function runStep(step) {
+stepDone = false; stopTimer();
 selSeat = 0; seatLabel = { seat: 0, text: "", red: false };
 currentStep = step;
 var myRole = me.role;
@@ -491,8 +525,8 @@ if (G.isWolf(myRole) && myRole !== "石像鬼") {
 if (!me.alive) { autoStep("狼人睜眼", "狼人正在選擇今晚嘅目標……", 1800); return;}
 setPhase("狼人睜眼"); renderSeats(0, 0);
 setPanel("狼人密聊 · 落刀", wolfBodyHtml(), [
-{ label: "確認落刀", red: true, onClick: function () { if (!selSeat) { toast("請先撳一個座位。"); return;} myChoices.wolfVictim = selSeat; myChoices.wolfEmpty = false; var t=selSeat; skillFx({role:me.role,module:"claw",skill:"血月突襲",targetSeat:t,visibility:"wolf-team",actorSeat:g.mySeat}).then(nextStep);}},
-{ label: "空刀", ghost: true, onClick: function () { myChoices.wolfVictim = 0; myChoices.wolfEmpty = true; nextStep();}}
+{ label: "確認落刀", red: true, onClick: function () { if (!selSeat) { toast("請先撳一個座位。"); return false;} stopTimer(); window.__onSeat = null; myChoices.wolfVictim = selSeat; myChoices.wolfEmpty = false; var t=selSeat; skillFx({role:me.role,module:"claw",skill:"血月突襲",targetSeat:t,visibility:"wolf-team",actorSeat:g.mySeat}).then(advanceOnce);}},
+{ label: "空刀", ghost: true, onClick: function () { stopTimer(); myChoices.wolfVictim = 0; myChoices.wolfEmpty = true; advanceOnce();}}
 ], "⌄ 下拉查看更多密聊紀錄");
 if (window.HKJudge) HKJudge.say("wolf_open");
 window.__onSeat = function (s) {
@@ -502,7 +536,7 @@ selSeat = s; seatLabel = { seat: s, text: "預選 " + s + "號", red: true }; re
 document.getElementById("panelBody").innerHTML = wolfBodyHtml();
 document.querySelector("#panelBtns .goldbtn").textContent = "確認落刀（" + s + "號）";
 };
-startTimer(25, function () { myChoices.wolfVictim = botCh.wolfVictim || 0; nextStep();});
+startTimer(25, function () { if (stepDone) return; myChoices.wolfVictim = botCh.wolfVictim || 0; myChoices.wolfEmpty = !myChoices.wolfVictim; advanceOnce();});
 } else {
 autoStep("狼人睜眼", "狼人正在選擇今晚嘅目標……", 2000);
 }
@@ -510,8 +544,8 @@ autoStep("狼人睜眼", "狼人正在選擇今晚嘅目標……", 2000);
 if (myRole === "預言家" && me.alive) {
 setPhase("預言家睜眼"); renderSeats(0, 0);
 setPanel("預言家 · 查驗", "<p>[系統] 請撳一個座位查驗佢嘅身份（唔可以查自己）。</p>" + seerHistHtml(), [
-{ label: "確認查驗", onClick: function () { if (!selSeat) { toast("請先撳一個座位。"); return;} confirmSeer(selSeat);}},
-{ label: "放棄查驗", ghost: true, onClick: function () { myChoices.seerTarget = 0; nextStep();}}
+{ label: "確認查驗", onClick: function () { if (!selSeat) { toast("請先撳一個座位。"); return false;} stopTimer(); window.__onSeat = null; confirmSeer(selSeat);}},
+{ label: "放棄查驗", ghost: true, onClick: function () { stopTimer(); myChoices.seerTarget = 0; advanceOnce();}}
 ], "⌄ 下拉查看查驗紀錄");
 if (window.HKJudge) HKJudge.say("seer_open");
 window.__onSeat = function (s) {
@@ -519,7 +553,7 @@ if (s === g.mySeat ||!aliveNotMe(s)) { toast("唔可以查呢個座位。"); ret
 selSeat = s; seatLabel = { seat: 0, text: "", red: false }; renderSeats(0, selSeat);
 document.querySelector("#panelBtns .goldbtn").textContent = "確認查驗（" + s + "號）";
 };
-startTimer(20, function () { myChoices.seerTarget = 0; nextStep();});
+startTimer(20, function () { if (stepDone) return; myChoices.seerTarget = 0; advanceOnce();});
 } else {
 autoStep("預言家睜眼", "預言家正在查驗身份……", 1800);
 }
@@ -532,13 +566,17 @@ var html = "<p>[系統] 今晚倒牌嘅係 " + (vp? "<span class=\"gold\">" + vp
 (g.witchSaveUsed? "<p>解藥已經用咗。</p>": "<p>你有一瓶解藥，可以救返佢。</p>") +
 (g.witchPoisonUsed? "<p>毒藥已經用咗。</p>": "<p>你有一瓶毒藥，可以毒死一個玩家（撳座位再撳毒殺）。</p>");
 var btns = [];
-if (victim &&!g.witchSaveUsed) btns.push({ label: "救人（解藥）", onClick: function () { myChoices.witchSave = true; myChoices.witchPoison = 0; skillFx({role:"女巫",module:"heal",skill:"聖泉解救",targetSeat:victim,visibility:"secret",actorSeat:g.mySeat}).then(nextStep);}});
-if (!g.witchPoisonUsed) btns.push({ label: "毒殺", onClick: function () { if (!selSeat) { toast("請先撳一個座位做毒殺目標，或者撳唔行動。"); return;} myChoices.witchPoison = selSeat; var pt=selSeat; skillFx({role:"女巫",module:"poison",skill:"劇毒侵蝕",targetSeat:pt,visibility:"secret",actorSeat:g.mySeat}).then(nextStep);}});
-btns.push({ label: "唔行動", ghost: true, onClick: function () { nextStep();}});
+var selfSaveBlocked = victim === g.mySeat && g.day === 1;
+if (selfSaveBlocked && !g.witchSaveUsed) {
+  html += "<p>首夜唔可以自救，解藥唔可以用喺自己身上。</p>";
+  btns.push({ label: "首夜唔可自救", disabled: true, onClick: function () { return false; } });
+} else if (victim &&!g.witchSaveUsed) btns.push({ label: "救人（解藥）", onClick: function () { stopTimer(); window.__onSeat = null; myChoices.witchSave = true; myChoices.witchPoison = 0; skillFx({role:"女巫",module:"heal",skill:"聖泉解救",targetSeat:victim,visibility:"secret",actorSeat:g.mySeat}).then(advanceOnce);}});
+if (!g.witchPoisonUsed) btns.push({ label: "毒殺", onClick: function () { if (!selSeat) { toast("請先撳一個座位做毒殺目標，或者撳唔行動。"); return false;} stopTimer(); window.__onSeat = null; myChoices.witchSave = false; myChoices.witchPoison = selSeat; var pt=selSeat; skillFx({role:"女巫",module:"poison",skill:"劇毒侵蝕",targetSeat:pt,visibility:"secret",actorSeat:g.mySeat}).then(advanceOnce);}});
+btns.push({ label: "唔行動", ghost: true, onClick: function () { stopTimer(); myChoices.witchSave = false; myChoices.witchPoison = 0; advanceOnce();}});
 setPanel("女巫 · 救人／毒藥", html, btns, "⌄ 下拉查看昨夜紀錄");
 if (window.HKJudge) HKJudge.say("witch_open");
 window.__onSeat = function (s) { if (!aliveNotMe(s) || s === g.mySeat) { toast("唔可以毒呢個座位。"); return;} selSeat = s; renderSeats(victim || 0, 0); toast("已選 " + s + "號做毒殺目標，撳「毒殺」確認。");};
-startTimer(20, function () { nextStep();});
+startTimer(20, function () { if (stepDone) return; myChoices.witchSave = false; myChoices.witchPoison = 0; advanceOnce();});
 } else {
 autoStep("女巫行動", "女巫正在決定救人定毒藥……", 1800);
 }
@@ -546,12 +584,12 @@ autoStep("女巫行動", "女巫正在決定救人定毒藥……", 1800);
 if (myRole === "守衛" && me.alive) {
 setPhase("守衛守護"); renderSeats(0, 0);
 setPanel("守衛 · 守護", "<p>[系統] 請撳一個座位，今晚守護佢（包括自己）。</p>", [
-{ label: "確認守護", onClick: function () { if (!selSeat) { toast("請先撳一個座位。"); return;} myChoices.guardProtect = selSeat; var gt=selSeat; skillFx({role:"守衛",module:"shield",skill:"聖盾守護",targetSeat:gt,visibility:"secret",actorSeat:g.mySeat}).then(nextStep);}},
-{ label: "唔守護", ghost: true, onClick: function () { nextStep();}}
+{ label: "確認守護", onClick: function () { if (!selSeat) { toast("請先撳一個座位。"); return false;} stopTimer(); window.__onSeat = null; myChoices.guardProtect = selSeat; var gt=selSeat; skillFx({role:"守衛",module:"shield",skill:"聖盾守護",targetSeat:gt,visibility:"secret",actorSeat:g.mySeat}).then(advanceOnce);}},
+{ label: "唔守護", ghost: true, onClick: function () { stopTimer(); myChoices.guardProtect = 0; advanceOnce();}}
 ], "⌄ 下拉查看昨夜紀錄");
 if (window.HKJudge) HKJudge.say("guard_open");
 window.__onSeat = function (s) { if (!aliveNotMe(s)) { toast("唔可以守護呢個座位。"); return;} if (g.day > 1 && s === g.guardLastProtect) { toast("唔可以連續兩晚守同一人。"); return;} selSeat = s; renderSeats(selSeat, 0); document.querySelector("#panelBtns .goldbtn").textContent = "確認守護（" + s + "號）";};
-startTimer(20, function () { myChoices.guardProtect = 0; nextStep();});
+startTimer(20, function () { if (stepDone) return; myChoices.guardProtect = 0; advanceOnce();});
 } else {
 autoStep("守衛守護", "守衛正在選擇守護目標……", 1800);
 }
@@ -572,13 +610,15 @@ seatLabel = { seat: seat, text: "查驗：" + (res === "金水"? "好人（金�
 renderSeats(0, seat);
 var resHtml = res === "金水"? "<span class=\"good\">【好人陣營 · 金水】</span>": "<span class=\"bad\">【狼人陣營 · 查殺】</span>";
 setPanel("預言家 · 查驗結果", "<p>[系統] 今晚查驗 <span class=\"gold\">" + seat + "號玩家</span>：<br>身份為" + resHtml + "</p>" + seerHistHtml({ day: g.day, seat: seat, result: res }), [
-{ label: "確認", onClick: function () { nextStep();}}
+{ label: "確認", onClick: function () { stopTimer(); advanceOnce();}}
 ], "⌄ 下拉查看查驗紀錄", "查驗完成");
 if (window.HKJudge) HKJudge.say(res === "查殺" ? "seer_wolf" : "seer_good");
-startTimer(20, function () { nextStep();});
+startTimer(20, advanceOnce);
 }
+var nightFinished = false;
 function finishNight() {
-clearInterval(timerInt);
+if (nightFinished) return; nightFinished = true;
+stopTimer();
 window.__onSeat = null;
 var ch = {};
 Object.keys(botCh).forEach(function (k) { ch[k] = botCh[k];});
@@ -600,11 +640,15 @@ g.dayPhase = (!w && g.day === 1 && g.sheriffOn &&!g.election)? "sheriff-raise": 
 g.speakIdx = 0; g.speakLines = []; g.speakOrder = [];
 save();
 setPhase("天亮了");
-setPanel("天亮了", "<p>[MC系統] 天亮了，昨晚 " + (res.deaths.length? res.deaths.map(function (s) { return s + "號";}).join("、") + " 倒牌": "平安夜，無人倒牌") + "。</p><p>去白天公佈死訊。</p>", [
-{ label: "進入白天", onClick: function () { location.href = "day.html";}}
+/* P1: 夜晚結束唔公布死訊；天亮先上警，警長/警徽流失後白天先公布 */
+var dawnGo = false;
+function goDay() { if (dawnGo) return; dawnGo = true; stopTimer(); location.href = "day.html"; }
+setPanel("天亮了", "<p>[MC系統] 天亮了。</p><p>" +
+  (g.dayPhase === "sheriff-raise" ? "先上警競選警長，死訊之後先公布。" : "死訊將於白天公布。") + "</p>", [
+{ label: "進入白天", onClick: goDay }
 ], "", "夜晚結束");
 if (window.HKJudge) HKJudge.say("dawn");
-startTimer(10, function () { location.href = "day.html";});
+startTimer(10, goDay);
 }
 // 特殊白板角色：玩家係該角色且存活，夜晚開始播一次自己技能動畫
 // （secret；引擎認得嘅狼隊角色 wolf-team）。bot 係白板角色唔播，唔洩露身份。

@@ -452,22 +452,30 @@ deck.forEach(function (role, i) {
   });
   arc.appendChild(card);
 });
-/* 計時 00:15，每秒跳一次，數到 00:00 停低並提示 */
-let secs = 15;
+/* 計時 00:15 deadline 校正；到期自動入夜，唔凍結喺 00:00 */
 const timerEl = document.getElementById("timer");
-const tick = setInterval(function () {
-  secs--;
-  if (secs <= 0) {
-    secs = 0;
+const drawDeadline = Date.now() + 15000;
+let drawTimerDone = false;
+function drawTick() {
+  if (drawTimerDone) return;
+  const left = drawDeadline - Date.now();
+  if (left <= 0) {
+    drawTimerDone = true;
     clearInterval(tick);
     timerEl.textContent = "00:00";
     timerEl.classList.add("low");
-    if (!drawn) document.getElementById("hint").textContent = "時間到 — 請撳一張牌抽底牌";
+    document.getElementById("hint").textContent = "時間到 — 自動進入黑夜";
+    goNight();
     return;
   }
+  const secs = Math.ceil(left / 1000);
   timerEl.textContent = "00:" + String(secs).padStart(2, "0");
-  if (secs <= 5) timerEl.classList.add("low");
-}, 1000);
+  timerEl.classList.toggle("low", left <= 5000);
+}
+const tick = setInterval(drawTick, 200);
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) drawTick();
+});
 document.getElementById("revealOk").addEventListener("click", function () {
   document.getElementById("reveal").classList.remove("show");
 });
@@ -476,7 +484,12 @@ function showToast(html, ms) {
   t.innerHTML = html; t.classList.add("show");
   clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, ms || 3500);
 }
+let goNightDone = false;
 function goNight() {
+  if (goNightDone) return; goNightDone = true;
+  drawTimerDone = true; clearInterval(tick);
+  document.getElementById("readyBtn").disabled = true;
+  document.getElementById("cineGo").disabled = true;
   var room = params.get("room") || "";
   /* 抽完底牌入黑夜（night.html），帶埋阿傑抽到嘅角色；警長規則跟 ?sheriff= */
   var sheriff = params.get("sheriff") || (deck.length === 8 ? "none" : deck.length === 10 ? "optional" : "");
@@ -500,8 +513,9 @@ drawnRole = deck[0];
   var artUrl = roleArtUrl(role);
   document.getElementById("cineRoom").innerHTML = "房號 " + (params.get("room") || "—") + "<br>" + deck.length + "人香港狼人殺";
   document.getElementById("cinePlaque").textContent = "等待開局 " + deck.length + "/" + deck.length;
-  document.getElementById("cineSkill").innerHTML = skillHtml(role);
-  document.getElementById("revealSkill").innerHTML = skillHtml(role);
+  /* 技能描述翻卡後先填入 DOM，翻卡前唔洩露身份 */
+  document.getElementById("cineSkill").innerHTML = "";
+  document.getElementById("revealSkill").innerHTML = "";
   document.getElementById("arc").style.pointerEvents = "none"; /* cinematic 派牌，底層牌弧唔再揀牌 */
   var cineArt = document.getElementById("cineArt");
   cineArt.alt = ""; cineArt.onload = function(){ cineArt.classList.add("loaded"); }; cineArt.onerror = function(){ cineArt.onerror = null; cineArt.src = CARD_BACK_SRC; cineArt.classList.add("loaded"); }; cineArt.src = artUrl; if (cineArt.complete && cineArt.naturalWidth) cineArt.classList.add("loaded");
@@ -552,7 +566,12 @@ drawnRole = deck[0];
     if (cineRevealed) return;
     cineRevealed = true;
     drawn = true;
-    clearInterval(tick);
+    /* 計時繼續行，到期自動入夜（唔停表凍結） */
+    var cs = document.getElementById("cineSkill");
+    cs.innerHTML = skillHtml(role);
+    cs.style.animation = "none"; cs.style.opacity = "1";
+    cs.style.transform = "translateX(-50%)";
+    document.getElementById("revealSkill").innerHTML = skillHtml(role);
     document.getElementById("hint").textContent = "你的身份係「" + role + "」，切勿俾人偷睇";
     document.getElementById("readyBtn").disabled = false;
     document.getElementById("revealArt").src = artUrl;

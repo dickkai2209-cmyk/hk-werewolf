@@ -339,6 +339,7 @@ skillBtn.addEventListener("click", function () {
 });
 var stage = document.getElementById("stage");
 var speakingSeat = 0, selSeat = 0, raiseMap = null, myRaise = null;
+var myMicStream = null, micToken = 0, currentSayLine = null;
 function renderSeats(opts) {
   opts = opts || {};
   stage.querySelectorAll(".seat").forEach(function (el) { el.remove(); });
@@ -392,19 +393,35 @@ function renderSeats(opts) {
   });
   if (window.__paintNotes) window.__paintNotes();
 }
-var timerInt = null, stepTimer = null;
+var timerInt = null, timerDeadline = 0, timerExpire = null, timerGen = 0;
+function fmtTimer(ms) { var s = Math.max(0, Math.ceil(ms / 1000));
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
+function timerTick(gen) {
+  if (gen !== timerGen || !timerInt) return;
+  var el = document.getElementById("timer");
+  var left = timerDeadline - Date.now();
+  if (left <= 0) { clearInterval(timerInt); timerInt = null;
+    el.textContent = "00:00"; el.classList.add("low");
+    var cb = timerExpire; timerExpire = null; if (cb) cb(); return; }
+  el.textContent = fmtTimer(left);
+  el.classList.toggle("low", left <= 5000);
+}
+/* deadline 校正：切頁/背景返嚟跟真實時間，唔靠 interval 次數 */
 function startTimer(secs, onExpire) {
   clearInterval(timerInt);
+  var gen = ++timerGen;
+  timerDeadline = Date.now() + secs * 1000;
+  timerExpire = onExpire || null;
   var el = document.getElementById("timer");
   el.classList.remove("low");
-  el.textContent = "0" + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
-  timerInt = setInterval(function () {
-    secs--;
-    if (secs <= 0) { clearInterval(timerInt); el.textContent = "00:00"; el.classList.add("low"); if (onExpire) onExpire(); return; }
-    el.textContent = "0" + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
-    if (secs <= 5) el.classList.add("low");
-  }, 1000);
+  el.textContent = fmtTimer(secs * 1000);
+  timerInt = setInterval(function () { timerTick(gen); }, 200);
 }
+function stopTimer() { clearInterval(timerInt); timerInt = null; timerGen++; timerExpire = null; }
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && timerInt) timerTick(timerGen);
+});
+var stepTimer = null;
 function clearStepTimer() { if (stepTimer) { clearTimeout(stepTimer); stepTimer = null; } }
 function setPhase(name) { document.getElementById("phaseName").textContent = "第" + g.day + "日 · " + name; }
 var ICON_STAR = '<svg viewBox="0 0 24 24" fill="#f5d76e"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>';
@@ -414,12 +431,23 @@ function setPanel(title, html, btns, more, icon) {
   document.getElementById("panelTitle").textContent = title;
   document.getElementById("panelIcon").innerHTML = icon || "";
   document.getElementById("panelBody").innerHTML = html;
-  var wrap = document.getElementById("panelBtns"); wrap.innerHTML = "";
+  var wrap = document.getElementById("panelBtns"); wrap.innerHTML = ""; delete wrap.dataset.settled;
   (btns || []).forEach(function (b) {
     var btn = document.createElement("button");
     btn.type = "button"; btn.className = b.cls || (b.ghost ? "ghostbtn" : "goldbtn"); btn.textContent = b.label;
     if (b.disabled) btn.disabled = true;
-    btn.addEventListener("click", b.onClick);
+    btn.addEventListener("click", function () {
+      if (btn.disabled) return;
+      if (b.keepEnabled) { b.onClick(); return; }
+      /* P0: 繼續/確認掣一撳即 disable 全排，雙擊唔跳過一日 */
+      if (wrap.dataset.settled) return;
+      wrap.dataset.settled = "1";
+      wrap.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+      if (b.onClick() === false) {
+        delete wrap.dataset.settled;
+        wrap.querySelectorAll("button").forEach(function (x, i) { x.disabled = !!((btns || [])[i] && btns[i].disabled); });
+      }
+    });
     wrap.appendChild(btn);
   });
   document.getElementById("panelMore").textContent = (more || "").replace(/^[\u2304\u2612\u25bc\s]+/, "");
@@ -474,12 +502,21 @@ function setStandee(who, petSrc, seat) {
 function setMidGold(gold) { /* 170 own-speaking: large gold plaques; other states: small plaques (168/169/172/173) */ document.getElementById("midbtns").classList.toggle("big", !!gold); }
 function setVotePlaques(btns) {
   var wrap = document.getElementById("votePlaques");
-  wrap.innerHTML = "";
+  wrap.innerHTML = ""; delete wrap.dataset.settled;
   (btns || []).forEach(function (b) {
     var btn = document.createElement("button");
     btn.type = "button"; btn.className = b.ghost ? "vp-dark" : "vp-gold"; btn.textContent = b.label;
     if (b.disabled) btn.disabled = true;
-    btn.addEventListener("click", b.onClick);
+    btn.addEventListener("click", function () {
+      if (btn.disabled) return;
+      if (wrap.dataset.settled) return;
+      wrap.dataset.settled = "1";
+      wrap.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+      if (b.onClick() === false) {
+        delete wrap.dataset.settled;
+        wrap.querySelectorAll("button").forEach(function (x, i) { x.disabled = !!((btns || [])[i] && btns[i].disabled); });
+      }
+    });
     wrap.appendChild(btn);
   });
   var show = !!(btns && btns.length);
@@ -534,15 +571,19 @@ function phaseRaise() {
   ], "⌄ 下拉查看本局規則", ICON_STAR);
   if (window.HKJudge) HKJudge.say("sheriff_run");
   startTimer(15, function () { if (g.dayPhase === "sheriff-raise") { myRaise = false; finishRaise(); } });
+  var raiseDone = false;
   function finishRaise() {
-    clearInterval(timerInt);
+    if (raiseDone) return; raiseDone = true;
+    stopTimer();
     raiseMap[g.mySeat] = !!myRaise;
     renderSeats({ raised: raiseMap });
     var cands = Object.keys(raiseMap).map(Number).filter(function (s) { return raiseMap[s]; });
+    var goDone = false;
+    function goVote() { if (goDone) return; goDone = true; stopTimer(); clearStepTimer(); phaseSheriffVote(cands); }
     setPanel("警長競選 · 舉手上警",
       "<p>[MC系統] 上警嘅有：" + (cands.length ? cands.map(function (s) { return s + "號"; }).join("、") : "無人上警") + "。</p>",
-      [{ label: "繼續", onClick: function () { phaseSheriffVote(cands); } }], "⌄ 下拉查看本局規則", ICON_STAR);
-    stepTimer = setTimeout(function () { if (g.dayPhase === "sheriff-raise") phaseSheriffVote(cands); }, window.__hkFast ? 500 : 2500);
+      [{ label: "繼續", onClick: goVote }], "⌄ 下拉查看本局規則", ICON_STAR);
+    startTimer(window.__hkFast ? 0.5 : 2.5, goVote);
   }
 }
 // ---------- 警長投票（圖 05，含警徽流） ----------
@@ -551,15 +592,17 @@ function phaseSheriffVote(cands) {
   g.dayPhase = "sheriff-vote"; save();
   setPhase("警長投票"); renderSeats({ raised: arrayToMap(cands, true), showDown: true }); setMidGold(false);
   if (!cands.length) {
-    setPanel("警長投票 · 警徽流", "<p>[MC系統] 無人上警，呢局無警長。</p>", [{ label: "繼續", onClick: function () { phaseDeath(); } }], "", ICON_STAR);
-    stepTimer = setTimeout(function () { if (g.dayPhase === "sheriff-vote") phaseDeath(); }, 2000);
+    var goD1 = false; function goDeath1() { if (goD1) return; goD1 = true; stopTimer(); phaseDeath(); }
+    setPanel("警長投票 · 警徽流", "<p>[MC系統] 無人上警，呢局無警長。</p>", [{ label: "繼續", onClick: goDeath1 }], "", ICON_STAR);
+    startTimer(2, goDeath1);
     return;
   }
   if (cands.length === 1) {
     G.sheriffElection(g, arrayToMap(cands, true), {}); refreshSkillBtn(); skillFx({role:G.player(g,cands[0]).role,art:G.player(g,cands[0]).avatar,module:"sheriff",faction:"good",skill:"警長當選",banner:"【"+cands[0]+"號】當選警長",targetSeat:cands[0],visibility:"public",actorSeat:cands[0]});
-    setPanel("警長投票 · 警徽流", "<p>[MC系統] 只有 " + cands[0] + "號 上警，直接當選警長。</p>", [{ label: "繼續", onClick: function () { phaseDeath(); } }], "", ICON_STAR);
+    var goD2 = false; function goDeath2() { if (goD2) return; goD2 = true; stopTimer(); phaseDeath(); }
+    setPanel("警長投票 · 警徽流", "<p>[MC系統] 只有 " + cands[0] + "號 上警，直接當選警長。</p>", [{ label: "繼續", onClick: goDeath2 }], "", ICON_STAR);
     renderSeats({});
-    stepTimer = setTimeout(function () { if (g.dayPhase === "sheriff-vote") phaseDeath(); }, 2000);
+    startTimer(2, goDeath2);
     return;
   }
   var iAmCand = cands.indexOf(g.mySeat) !== -1;
@@ -580,7 +623,7 @@ function phaseSheriffVote(cands) {
     "<p>候選人：" + cands.map(function (s) { return s + "號 " + G.player(g, s).name; }).join("、") + "</p>", [],
     "⌄ 下拉查看警上發言紀錄", ICON_STAR);
   setVotePlaques([
-    { label: "確認投票", disabled: iAmCand || !meAlive(), onClick: function () { if (!selSeat) { toast("請先撳一個候選人。"); return; } finishSheriffVote(selSeat); } },
+    { label: "確認投票", disabled: iAmCand || !meAlive(), onClick: function () { if (!selSeat) { toast("請先撳一個候選人。"); return false; } finishSheriffVote(selSeat); } },
     { label: "棄票", ghost: true, disabled: iAmCand || !meAlive(), onClick: function () { finishSheriffVote(0); } }
   ]);
   if (window.HKJudge) HKJudge.say("sheriff_vote");
@@ -592,12 +635,14 @@ function phaseSheriffVote(cands) {
     document.getElementById("panelBody").scrollTop = 0;
   };
   if (iAmCand || !meAlive()) {
-    stepTimer = setTimeout(function () { finishSheriffVote(0); }, 2500);
+    startTimer(2.5, function () { finishSheriffVote(0); });
   } else {
     startTimer(15, function () { finishSheriffVote(selSeat || 0); });
   }
+  var sheriffVoteDone = false;
   function finishSheriffVote(myVote) {
-    clearInterval(timerInt); clearStepTimer(); window.__onSeat = null; hideVotePlaques();
+    if (sheriffVoteDone) return; sheriffVoteDone = true;
+    stopTimer(); clearStepTimer(); window.__onSeat = null; hideVotePlaques();
     var votes = {};
     G.aliveSeats(g).forEach(function (s) {
       if (cands.indexOf(s) !== -1) return;
@@ -609,10 +654,11 @@ function phaseSheriffVote(cands) {
     if (el.winner) skillFx({role:G.player(g,el.winner).role,art:G.player(g,el.winner).avatar,module:"sheriff",faction:"good",skill:"警長當選",banner:"【"+el.winner+"號】當選警長",targetSeat:el.winner,visibility:"public",actorSeat:el.winner});
     var winTxt = el.winner ? el.winner + "號 " + G.player(g, el.winner).name + " 當選警長（" + (el.tally[el.winner] || 0) + "票）" : "平票，無人當選警長";
     var tallyTxt = cands.map(function (s) { return s + "號：" + (el.tally[s] || 0) + "票"; }).join("　");
+    var goD3 = false; function goDeath3() { if (goD3) return; goD3 = true; stopTimer(); phaseDeath(); }
     setPanel("警長投票 · 警徽流", "<p>[MC系統] " + winTxt + "。</p><p>" + tallyTxt + "</p>",
-      [{ label: "繼續", onClick: function () { phaseDeath(); } }], "⌄ 下拉查看警上發言紀錄", ICON_STAR);
+      [{ label: "繼續", onClick: goDeath3 }], "⌄ 下拉查看警上發言紀錄", ICON_STAR);
     if (el.winner && window.HKJudge) HKJudge.say("sheriff_elected"); else speak(winTxt + "。");
-    stepTimer = setTimeout(function () { if (g.dayPhase === "sheriff-vote") phaseDeath(); }, 3000);
+    startTimer(3, goDeath3);
   }
 }
 function arrayToMap(arr, v) { var m = {}; arr.forEach(function (s) { m[s] = v; }); return m; }
@@ -620,7 +666,9 @@ function arrayToMap(arr, v) { var m = {}; arr.forEach(function (s) { m[s] = v; }
 // ---------- 玩家開槍揀目標（獵人／狼王，Group D） ----------
 // 夜死：引擎 pendingShot；放逐：afterTally 先揀先 applyExile。
 function gunPicker(role, done) {
-  clearInterval(timerInt); clearStepTimer();
+  stopTimer(); clearStepTimer();
+  var gunDone = false;
+  function doneOnce(t) { if (gunDone) return; gunDone = true; stopTimer(); window.__onSeat = null; done(t); }
   selSeat = 0;
   setPhase(role + "開槍");
   renderSeats({}); setMidGold(false);
@@ -630,10 +678,10 @@ function gunPicker(role, done) {
       "<p>[MC系統] 你係" + role + "，出局時可以開槍帶走一位存活玩家。撳座位揀目標，再撳確認開槍；或者唔開槍。</p>" +
       (selSeat ? "<p>已揀：<span class=\"gold\">" + selSeat + "號 " + G.player(g, selSeat).name + "</span></p>" : "<p>未揀目標。</p>"),
       [{ label: selSeat ? "確認開槍（" + selSeat + "號）" : "確認開槍", cls: "goldbtn", onClick: function () {
-          if (!selSeat) { toast("請先撳一個座位揀開槍目標。"); return; }
-          var t = selSeat; window.__onSeat = null; done(t);
+          if (!selSeat) { toast("請先撳一個座位揀開槍目標。"); return false; }
+          doneOnce(selSeat);
         } },
-       { label: "唔開槍", ghost: true, onClick: function () { window.__onSeat = null; done(0); } }],
+       { label: "唔開槍", ghost: true, onClick: function () { doneOnce(0); } }],
       "", ICON_SPK);
   }
   window.__onSeat = function (seat) {
@@ -643,7 +691,7 @@ function gunPicker(role, done) {
     paint();
   };
   paint();
-  startTimer(30, function () { window.__onSeat = null; done(selSeat || 0); });
+  startTimer(30, function () { doneOnce(selSeat || 0); });
 }
 
 // ---------- 公佈死訊（圖 01） ----------
@@ -661,7 +709,10 @@ function phaseDeath() {
     deadTxt = "<p>[MC系統] 昨晚平安夜，無人倒牌。</p>";
   } else {
     deadTxt = "<p>[MC系統] 昨晚 " + deaths.map(function (s) { return s + "號玩家"; }).join("、") + "倒牌" +
-      (g.day === 1 ? "，首夜有遺言（120秒）" : "，有遺言（60秒）") + "。</p>";
+      (g.day === 1 ? "，首夜有遺言" : "，有遺言") + "（倒數見上方計時器，結束自動發言）。</p>";
+    deaths.forEach(function (ds) { var dp2 = G.player(g, ds);
+      if (dp2 && dp2.deathReason && dp2.deathReason.indexOf("槍殺") !== -1)
+        deadTxt += "<p>[MC系統] 獵人／狼王開槍帶走 " + ds + "號。</p>"; });
     if (g.sheriffSeat) deadTxt += "<p>警長 " + g.sheriffSeat + "號決定：警左發言。</p>";
     var d = G.player(g, deaths[0]);
     deadTxt += "<p>「我係 " + deaths[0] + "號好人，昨晚倒牌無乜視角……」</p>";
@@ -685,7 +736,7 @@ function phaseDeath() {
     setPanel("天亮了 · 昨夜死訊", deadTxt, [], "⌄ 下拉查看昨夜紀錄", ICON_SPK);
     dawnFx();
     if (window.HKJudge) HKJudge.say("death_announce");
-    stepTimer = setTimeout(function () {
+    startTimer((1600 + dawnFxCount * 2000) / 1000, function () {
       gunPicker(psRole, function (target) {
         var shotDeaths = G.applyPendingShot(g, target, Math.random);
         save();
@@ -693,11 +744,14 @@ function phaseDeath() {
         var msg = target && shotDeaths.length
           ? "<p>[MC系統] 你開槍帶走 " + shotDeaths.map(function (x) { return x + "號"; }).join("、") + "。</p>"
           : "<p>[MC系統] 你選擇唔開槍。</p>";
-        if (target && shotDeaths.length) { skillFx({role:psRole,module:"gun",skill:"開槍帶走",targetSeat:target,visibility:"public",actorSeat:g.mySeat}); fxDeaths(shotDeaths);}
+        if (target && shotDeaths.length) { skillFx({role:psRole,module:"gun",skill:"開槍帶走",targetSeat:target,visibility:"public",actorSeat:g.mySeat}); fxDeaths(shotDeaths);
+          toast(psRole + "開槍帶走 " + shotDeaths.join("、") + "號！"); speak(psRole + "開槍帶走" + shotDeaths.join("、") + "號。"); }
+        var goS = false; function goSpeak() { if (goS) return; goS = true; stopTimer(); if (checkWin()) return; phaseSpeak(); }
         setPanel(psRole + " · 開槍", msg,
-          [{ label: "繼續發言", cls: "goldbtn", onClick: function () { if (checkWin()) return; phaseSpeak(); } }], "", ICON_SPK);
+          [{ label: "繼續發言", cls: "goldbtn", onClick: goSpeak }], "", ICON_SPK);
+        startTimer(10, goSpeak);
       });
-    }, 1600 + dawnFxCount * 2000);
+    });
     return;
   }
   // Leung 2026-12-12: no 開始發言 button — speech auto-starts when the
@@ -711,7 +765,7 @@ function phaseDeath() {
 
 // ---------- 發言（圖 09） ----------
 function phaseSpeak() {
-  clearInterval(timerInt); clearStepTimer();
+  stopTimer(); clearStepTimer();
   g.dayPhase = "speak"; save();
   setPhase("發言");
   // 發言順序：警長左手邊開始，否則由 1 號開始；只限存活玩家
@@ -726,8 +780,10 @@ function phaseSpeak() {
   var boom = (me.role === "白狼王") ? null : G.botWhiteWolfBoom(g, Math.random);
   if (boom) {
     save();
+    var boomGo = false; function goBoomNight() { if (boomGo) return; boomGo = true; stopTimer(); if (checkWin()) return; nextNight(); }
     setPanel("白狼王自爆", "<p>[MC系統] " + boom.seat + "號係白狼王，自爆帶走 " + boom.target + "號！立即進入黑夜。</p>",
-      [{ label: "進入黑夜", cls: "goldbtn", onClick: function () { if (checkWin()) return; nextNight(); } }], "");
+      [{ label: "進入黑夜", cls: "goldbtn", onClick: goBoomNight }], "");
+    startTimer(10, goBoomNight);
     toast("白狼王自爆帶走 " + boom.target + "號！");
     fxDeaths(boom.deaths || [boom.target]);
     return;
@@ -742,8 +798,10 @@ function phaseSpeak() {
     toast("騎士決鬥：" + duel.dead + "號" + (duel.success ? "係狼，出局！" : "係好人，騎士出局！"));
     if (checkWin()) return;
     if (duel.goNight) {
+      var duelGo = false; function goDuelNight() { if (duelGo) return; duelGo = true; stopTimer(); nextNight(); }
       setPanel("騎士 · 決鬥", "<p>[MC系統] 騎士決鬥成功，" + duel.dead + "號係狼出局！立即進入黑夜。</p>",
-        [{ label: "進入黑夜", cls: "goldbtn", onClick: function () { nextNight(); } }], "");
+        [{ label: "進入黑夜", cls: "goldbtn", onClick: goDuelNight }], "");
+      startTimer(10, goDuelNight);
       return;
     }
     g.speakOrder = G.aliveSeats(g).sort(function (a, b) { return a - b; });
@@ -811,14 +869,20 @@ function nextSpeaker() {
       : G.botSpeakLine(g, Math.random);
     setPanel(seat + "號 正在發言", "<p>[系統] " + seat + "號發言中……</p><p>「" + escHtml(line) + "」</p>" + speakLinesHtml(),
       [], "⌄ 下拉查看更多發言紀錄", ICON_MIC);
-    startTimer(15, null);
-    stepTimer = setTimeout(function () { if (g.dayPhase === "speak") sayLine(seat, line); }, window.__hkFast ? 450 : (meAlive() ? 2600 : 900));
+    /* Bot 發言顯示倒數同實際一致（deadline 到期推進，唔留 stepTimer） */
+    startTimer(window.__hkFast ? 0.45 : (meAlive() ? 2.6 : 0.9),
+      function () { if (g.dayPhase === "speak") sayLine(seat, line); });
   }
-  var myMicStream = null;
+  var said = false;
   function openMyMic() {
     function setSt(t) { var el = document.getElementById("micStatus"); if (el) el.textContent = t; }
+    /* B3: 慢授權 race guard — resolve 時檢查仲係自己發言先開咪 */
+    var token = ++micToken, mySeatNow = seat;
+    function stillMine() { return token === micToken && speakingSeat === mySeatNow &&
+      mySeatNow === g.mySeat && g.dayPhase === "speak" && !said; }
     if (window.HKVoice && window.HKServer && HKServer.isOnline && HKServer.isOnline() && HKServer.room && HKServer.room()) {
       HKVoice.start().then(function (r) {
+        if (!stillMine()) { if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true); return; }
         if (r && r.ok) { HKVoice.setMuted(false); setSt("🎙 咪已開，講嘢啦（講完撳過咪）。"); }
         else setSt("🎙 " + ((r && r.message) || "開唔到咪，可用下面文字發言。"));
       });
@@ -826,22 +890,26 @@ function nextSpeaker() {
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setSt("🎙 此瀏覽器開唔到咪，可用下面文字發言。"); return; }
     navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then(function (stream) {
+      if (!stillMine()) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
       myMicStream = stream; setSt("🎙 咪已開，講嘢啦（講完撳過咪）。");
-    }).catch(function () { setSt("🎙 麥克風權限被拒，未有開咪，可用下面文字發言。"); });
+    }).catch(function () { if (stillMine()) setSt("🎙 麥克風權限被拒，未有開咪，可用下面文字發言。"); });
   }
   function closeMyMic() {
+    micToken++; /* 過咪即令未 resolve 嘅開咪失效 */
     if (myMicStream) { myMicStream.getTracks().forEach(function (t) { t.stop(); }); myMicStream = null; }
     if (window.HKVoice && HKVoice.isStarted && HKVoice.isStarted()) HKVoice.setMuted(true);
   }
   function sayLine(s, text) {
-    closeMyMic();
-    clearInterval(timerInt); clearStepTimer();
+    if (said) return; said = true;
+    closeMyMic(); /* 過咪關咪：track ended / HKVoice mute */
+    stopTimer(); clearStepTimer();
     g.speakLines.push({ seat: s, name: G.player(g, s).name, text: text });
     g.speakIdx++; save();
     nextSpeaker();
   }
   function startDuel() {
-    clearInterval(timerInt); clearStepTimer();
+    closeMyMic();
+    stopTimer(); clearStepTimer();
     selSeat = 0;
     setPanel("騎士 · 決鬥", "<p>[系統] 騎士決鬥：撳一個座位決鬥。目標係狼 → 狼出局；目標係好人 → 你出局。每局一次。</p>",
       [{ label: "取消", ghost: true, onClick: function () { nextSpeaker(); } }], "");
@@ -852,13 +920,17 @@ function nextSpeaker() {
       skillFx({role:"騎士",module:"duel",skill:"榮耀決鬥",targetSeat:s,visibility:"public",actorSeat:g.mySeat})
         .then(function () { return fxDeaths(r.deaths || [r.dead]); });
       save();
+      var duelDone = false;
+      function goDuel() { if (duelDone) return; duelDone = true; stopTimer(); if (checkWin()) return; if (r.success) nextNight(); else nextSpeaker(); }
       setPanel("騎士 · 決鬥", "<p>[MC系統] " + (r.success ? s + "號係狼，決鬥成功出局！立即進入黑夜。" : s + "號係好人，騎士 " + g.mySeat + "號出局！") + "</p>",
-        [{ label: r.success ? "進入黑夜" : "繼續發言", onClick: function () { if (checkWin()) return; if (r.success) nextNight(); else nextSpeaker(); } }], "");
+        [{ label: r.success ? "進入黑夜" : "繼續發言", onClick: goDuel }], "");
+      startTimer(10, goDuel);
       if (window.HKJudge) HKJudge.say("knight_duel");
     };
   }
   function startBoom() {
-    clearInterval(timerInt); clearStepTimer();
+    closeMyMic();
+    stopTimer(); clearStepTimer();
     selSeat = 0;
     setPanel("白狼王 · 自爆", "<p>[系統] 白狼王自爆：撳一個座位帶走佢，然後立即進入黑夜。</p>",
       [{ label: "取消", ghost: true, onClick: function () { nextSpeaker(); } }], "");
@@ -868,20 +940,24 @@ function nextSpeaker() {
       var r = G.whiteWolfBoom(g, g.mySeat, s, Math.random);
       save();
       fxDeaths(r.deaths || [s]);
+      var boomDone = false;
       setPanel("白狼王自爆", "<p>[MC系統] 你自爆帶走 " + s + "號！立即進入黑夜。</p>",
-        [{ label: "進入黑夜", cls: "goldbtn", onClick: function () { if (checkWin()) return; nextNight(); } }], "");
+        [{ label: "進入黑夜", cls: "goldbtn", onClick: function () { if (boomDone) return; boomDone = true; stopTimer(); if (checkWin()) return; nextNight(); } }], "");
+      startTimer(10, function () { if (boomDone) return; boomDone = true; if (checkWin()) return; nextNight(); });
     };
   }
+  currentSayLine = sayLine;
 }
 document.getElementById("passBtn").addEventListener("click", function () {
-  // 過咪：喺發言階段跳去下一個發言者
-  if (g.dayPhase === "speak") { g.speakIdx++; save(); nextSpeaker(); }
-  else toast("依家唔係發言階段。");
+  /* 過咪只限自己發言：關咪 + 記發言先去下一位；唔可以跳過其他人 */
+  if (g.dayPhase !== "speak") { toast("依家唔係發言階段。"); return; }
+  if (speakingSeat !== g.mySeat) { toast("未到你發言，唔可以過咪跳過其他人。"); return; }
+  if (currentSayLine) currentSayLine(g.mySeat, "（過麥）");
 });
 
 // ---------- 放逐投票（圖 04） ----------
 function phaseVote() {
-  clearInterval(timerInt); clearStepTimer();
+  stopTimer(); clearStepTimer();
   speakingSeat = 0;
   g.dayPhase = "vote"; save();
   setPhase("放逐投票"); renderSeats({}); setMidGold(false);
@@ -891,13 +967,13 @@ function phaseVote() {
   if (!meAlive() || me.idiotFlipped) {
     // 阿傑已出局／白癡翻牌無投票權：觀戰，bot 自動投完
     setPanel("放逐投票", "<p>[MC系統] " + (me.idiotFlipped && meAlive() ? "你已翻牌，失去投票權，觀戰中。" : "你已經出局，觀戰中。") + "其他玩家正在投票……</p>",
-      [{ label: "查看票型", onClick: function () { finishVote({}); } }], "⌄ 下拉查看本輪發言重點");
-    stepTimer = setTimeout(function () { if (g.dayPhase === "vote") finishVote({}); }, 2000);
+      [{ label: "查看票型", onClick: function () { finishVote(0); } }], "⌄ 下拉查看本輪發言重點");
+    startTimer(2, function () { if (g.dayPhase === "vote") finishVote(0); });
     return;
   }
   setPanel("放逐投票", "<p>[MC系統] 請撳頭像投票放逐可疑玩家。</p><p>目前投票進度：<span id=\"voteProg\">0 / " + alive.length + "</span></p>",
     [], "⌄ 下拉查看本輪發言重點");
-  setVotePlaques([{ label: "確認投票", onClick: function () { if (!selSeat) { toast("請先撳一個座位，或者撳棄票。"); return; } finishVote(selSeat); } },
+  setVotePlaques([{ label: "確認投票", onClick: function () { if (!selSeat) { toast("請先撳一個座位，或者撳棄票。"); return false; } finishVote(selSeat); } },
      { label: "棄票", ghost: true, onClick: function () { finishVote(0); } }]);
   if (window.HKJudge) HKJudge.say("vote_start");
   window.__onSeat = function (s) {
@@ -907,8 +983,10 @@ function phaseVote() {
     document.getElementById("panelBody").scrollTop = 0;
   };
   startTimer(30, function () { finishVote(selSeat || 0); });
+  var voteDone = false;
   function finishVote(myVote) {
-    clearInterval(timerInt); clearStepTimer(); window.__onSeat = null; hideVotePlaques();
+    if (voteDone) return; voteDone = true;
+    stopTimer(); clearStepTimer(); window.__onSeat = null; hideVotePlaques();
     var votes = {};
     G.aliveSeats(g).forEach(function (s) {
       if (s === g.mySeat) { if (myVote) votes[s] = myVote; return; }
@@ -943,18 +1021,23 @@ function phaseTally() {
   } else if (t.giftSaved) {
     resultHtml = "<p>[MC系統] 最高票玩家用咗黑市商人嘅免放逐道具，平安日，無人出局。</p>";
   } else if (exiled) {
-    resultHtml = "<p>[MC系統] <span class=\"gold\">" + exiled + "號放逐出局</span>，發表遺言（60秒）。</p><p>「我係 " + exiled + "號，遺言就係咁多……」</p>";
+    resultHtml = "<p>[MC系統] <span class=\"gold\">" + exiled + "號放逐出局</span>，發表遺言（倒數 10 秒，見上方計時器，結束自動繼續）。</p><p>「我係 " + exiled + "號，遺言就係咁多……」</p>";
     setStandee(exiled + "號 · 遺言中", "assets/crops/pet-crow.png", exiled);
   } else {
     resultHtml = "<p>[MC系統] 平票，平安日，無人出局。</p>";
   }
   setPanel("實時放逐票型", resultHtml + '<div class="divi"></div>' + lines,
     [{ label: exiled || t.idiotSaved || t.giftSaved ? "繼續" : "進入黑夜", cls: "goldbtn slim", onClick: function () { afterTally(); } },
-     { label: "查看戰況", cls: "ghostbtn slim", onClick: function () { toast("存活 " + G.aliveSeats(g).length + " 人，狼 " + G.wolfCount(g) + " 隻，好人 " + G.goodCount(g) + " 人。"); } }],
+     { label: "查看戰況", cls: "ghostbtn slim", keepEnabled: true, onClick: function () { toast("存活 " + G.aliveSeats(g).length + " 人，狼 " + G.wolfCount(g) + " 隻，好人 " + G.goodCount(g) + " 人。"); } }],
     "⌄ 下拉查看歷輪票型");
   if (exiled) fxDeathOnce(exiled); // 放逐結果已公佈先播（王子/聖徒/聖僧 bless 等）
   speak(exiled ? exiled + "號放逐出局。" : "平安日，無人出局。");
+  /* 票型頁 10 秒倒數自動推進（遺言真倒數）；撳繼續即停表，雙擊 guard */
+  startTimer(10, function () { afterTally(); });
+  var tallyDone = false;
   function afterTally() {
+    if (tallyDone) return; tallyDone = true;
+    stopTimer(); clearStepTimer();
     if (exiled === g.mySeat && (me.role === "獵人" || me.role === "狼王") && !g.lastExile) {
       gunPicker(me.role, function (target) {
         G.applyExile(g, Math.random, target ? { shotTarget: target } : { noShot: true });
@@ -966,14 +1049,26 @@ function phaseTally() {
     if (exiled) G.applyExile(g, Math.random);
     finishAfterExile(!!exiled);
   }
+  var exileDone = false;
   function finishAfterExile(exileApplied) {
+    if (exileDone) return; exileDone = true;
     save();
     var extraDeaths = (exileApplied && g.lastExile) ? g.lastExile.deaths : [];
     if (exileApplied && g.lastExile && g.lastExile.shot) {
-      var shooterSeat = exiled;
-      skillFx({role:G.player(g,shooterSeat).role,module:"gun",skill:"開槍帶走",targetSeat:g.lastExile.shot,visibility:"public",actorSeat:shooterSeat})
-        .then(function () { return fxDeaths(extraDeaths); })
-        .then(function () { if (checkWin()) return; nextNight(); });
+      var shooterSeat = exiled, shotSeat = g.lastExile.shot;
+      var shooterRole = G.player(g, shooterSeat).role;
+      /* 獵人/狼王開槍即時公布帶走邊個，先公布先入夜 */
+      renderSeats({});
+      toast(shooterRole + "開槍帶走 " + shotSeat + "號！");
+      speak(shooterRole + "開槍帶走" + shotSeat + "號。");
+      var goN = false;
+      function goNightAfterShot() { if (goN) return; goN = true; stopTimer(); if (checkWin()) return; nextNight(); }
+      setPanel(shooterRole + " · 開槍",
+        "<p>[MC系統] " + shooterSeat + "號「" + shooterRole + "」開槍帶走 <span class=\"gold\">" + shotSeat + "號</span>。</p>",
+        [{ label: "進入黑夜", cls: "goldbtn", onClick: goNightAfterShot }], "");
+      startTimer(10, goNightAfterShot);
+      skillFx({role:shooterRole,module:"gun",skill:"開槍帶走",targetSeat:shotSeat,visibility:"public",actorSeat:shooterSeat})
+        .then(function () { return fxDeaths(extraDeaths); });
       return;
     }
     fxDeaths(extraDeaths).then(function () {

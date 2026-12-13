@@ -17,6 +17,9 @@
   var muteFns = [];
   var analyser = null, rafId = null, lastSpeaking = false;
   var started = false;
+  var startPromise = null; // B6: start 並發鎖
+  var pendingSignals = []; // B1: 未 start 前到嘅 offer/ready/ice 唔掉棄，start 後重播
+  var pendingIce = {};
 
   function mySeat() {
     var r = window.HKServer && HKServer.room();
@@ -76,7 +79,12 @@
   }
   function onSignal(ev) {
     if (ev.type !== "voice") return;
-    if (!started && ev.kind !== "mute" && ev.kind !== "speaking") return;
+    if (!started && ev.kind !== "mute" && ev.kind !== "speaking") {
+      /* B1: 跳頁後語音未重連好，offer/ready/ice 先排隊唔掉棄 */
+      if (pendingSignals.length < 60) pendingSignals.push(ev);
+      ensureListening();
+      return;
+    }
     var from = ev.fromSeat;
     if (from === mySeat()) return;
     if (ev.kind === "ready") {
@@ -85,14 +93,26 @@
     } else if (ev.kind === "offer") {
       var pc = ensurePeer(from);
       pc.setRemoteDescription(ev.data)
-        .then(function () { return pc.createAnswer(); })
+        .then(function () {
+          (pendingIce[from] || []).forEach(function (c) {
+            pc.addIceCandidate(c).catch(function () {}); });
+          delete pendingIce[from];
+          return pc.createAnswer();
+        })
         .then(function (a) { return pc.setLocalDescription(a); })
         .then(function () { HKServer.voiceSignal("answer", from, pc.localDescription); })
         .catch(function () {});
     } else if (ev.kind === "answer") {
-      if (peers[from]) peers[from].setRemoteDescription(ev.data).catch(function () {});
+      if (peers[from]) peers[from].setRemoteDescription(ev.data).then(function () {
+        (pendingIce[from] || []).forEach(function (c) {
+          peers[from].addIceCandidate(c).catch(function () {}); });
+        delete pendingIce[from];
+      }).catch(function () {});
     } else if (ev.kind === "ice") {
-      if (peers[from] && ev.data) peers[from].addIceCandidate(ev.data).catch(function () {});
+      if (!ev.data) return;
+      if (peers[from] && peers[from].remoteDescription)
+        peers[from].addIceCandidate(ev.data).catch(function () {});
+      else (pendingIce[from] = pendingIce[from] || []).push(ev.data);
     } else if (ev.kind === "leave") {
       closePeer(from);
     } else if (ev.kind === "speaking") {
@@ -132,6 +152,13 @@
   window.HKVoice = {
     start: function () {
       if (started) return Promise.resolve({ ok: true });
+      if (startPromise) return startPromise; // B6 並發鎖：共用同一個 getUserMedia
+      startPromise = window.HKVoice._startOnce().then(function (r) {
+        startPromise = null; return r;
+      }, function (e) { startPromise = null; throw e; });
+      return startPromise;
+    },
+    _startOnce: function () {
       if (!window.HKServer || !HKServer.isOnline() || !HKServer.room()) {
         return Promise.resolve({ ok: false, reason: "no_server_room",
           message: "語音未接通：未入伺服器房間（本機 Bot 房無真人語音）。" });
@@ -146,11 +173,16 @@
           stream = s;
           started = true;
           muted = true;
+          micAllowed = true; // B7: 清走上一頁/上一局 stale 控麥狀態，之後由 server policy 再套
+          lastSpeaking = false;
           stream.getAudioTracks().forEach(function (t) { t.enabled = false; });
           ensureListening();
           HKServer.voiceSignal("ready", null, null, { muted: true });
           HKServer.voiceSignal("mute", null, null, { muted: true });
           watchSpeaking();
+          /* B1: 重播跳頁期間排隊嘅 offer/ready/ice，聽者都接得返 */
+          var queued = pendingSignals; pendingSignals = [];
+          queued.forEach(function (ev) { try { onSignal(ev); } catch (e) {} });
           return { ok: true };
         })
         .catch(function (e) {
@@ -159,17 +191,34 @@
         });
     },
     stop: function () {
+      /* B8: stop 前通知 speaking=false，唔留假發言燈 */
+      if (lastSpeaking) {
+        lastSpeaking = false;
+        notifySpeaking(mySeat(), false);
+        if (window.HKServer && HKServer.isOnline())
+          HKServer.voiceSignal("speaking", null, null, { speaking: false });
+      }
       if (window.HKServer && HKServer.isOnline()) {
+        HKServer.voiceSignal("mute", null, null, { muted: true });
         HKServer.voiceSignal("leave", null, null, {});
       }
       Object.keys(peers).forEach(function (s) { closePeer(s); });
       if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
       stream = null;
       started = false;
+      startPromise = null;
+      pendingSignals = []; pendingIce = {};
+      muted = true; micAllowed = true; // B7 reset stale 狀態
       if (rafId) clearTimeout(rafId);
     },
     setMuted: function (m) {
       muted = !!m;
+      if ((muted || !micAllowed) && lastSpeaking) {
+        lastSpeaking = false;
+        notifySpeaking(mySeat(), false);
+        if (window.HKServer && HKServer.isOnline() && started)
+          HKServer.voiceSignal("speaking", null, null, { speaking: false });
+      }
       var eff = muted || !micAllowed;
       if (stream) stream.getAudioTracks().forEach(function (t) { t.enabled = !eff; });
       if (window.HKServer && HKServer.isOnline()) {

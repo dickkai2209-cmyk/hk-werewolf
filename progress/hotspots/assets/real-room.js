@@ -21,6 +21,7 @@
     "assets/crops/avatar10-09.webp","assets/crops/avatar10-10.webp"];
   var state = null, myRole = null, prompt = null, voted = false, acted = false;
   var speaking = {}, mutedMap = {};
+  var currentSpeechSeat = 0, speechToken = 0, voiceEnsured = false;
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -72,7 +73,7 @@
     ".seat .rr-skull{font-size:34px;line-height:1;filter:grayscale(1)}" +
     ".seat .rr-mute{position:absolute;bottom:14px;right:2px;z-index:5;font-size:11px;" +
     "background:rgba(0,0,0,.72);border-radius:999px;padding:1px 4px;color:#ffb3b3;line-height:1.2}" +
-    "#rrPanel{position:absolute;left:50%;transform:translateX(-50%);bottom:86px;width:min(92%,340px);" +
+    "#rrPanel{position:absolute;left:50%;transform:translateX(-50%);bottom:178px;width:min(92%,340px);box-sizing:border-box;max-height:46dvh;overflow-y:auto;" +
     "z-index:60;background:linear-gradient(180deg,rgba(46,26,74,.97),rgba(16,8,26,.97));" +
     "border:1px solid rgba(212,175,55,.85);border-radius:12px;padding:12px;color:#f3e9c8;" +
     "font-family:'Noto Serif TC','Noto Sans TC',serif;text-align:center}" +
@@ -87,11 +88,11 @@
     "#rrPanel button.rr-wa{background:linear-gradient(180deg,#2ee06f,#128c4a);color:#fff;border-color:#7be495}" +
     "#rrPanel .rr-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px solid rgba(212,175,55,.25);font-size:13px;text-align:left}" +
     "#rrPanel .rr-row button{min-height:34px;font-size:12px;padding:4px 10px}" +
-    "#rrPanel .rr-free{flex:1 1 100%;display:flex;gap:6px;margin-top:2px}" +
+    "#rrPanel .rr-free{flex:1 1 100%;display:flex;gap:6px;margin-top:2px;min-width:0}" + "#rrPanel .rr-free button{flex:0 0 auto}" +
     "#rrPanel .rr-free input{flex:1;min-width:0;height:40px;padding:0 12px;border-radius:999px;border:1px solid rgba(212,175,55,.65);background:rgba(28,16,56,.92);color:#fff6d8;font-family:inherit;font-size:14px;outline:none}" +
     "#rrPanel .rr-free input::placeholder{color:rgba(232,220,192,.55)}" +
     "#rrPanel .rr-free input:focus{border-color:#f5d76e}" +
-    "#rrMicBtn{position:absolute;right:10px;bottom:150px;z-index:61;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(212,175,55,.85);background:rgba(24,10,40,.92);color:#f5d76e;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:13px;font-weight:700}";
+    "#rrMicBtn{position:absolute;right:10px;top:108px;z-index:61;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(212,175,55,.85);background:rgba(24,10,40,.92);color:#f5d76e;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:13px;font-weight:700}";
   document.head.appendChild(css);
 
   /* ---------- 座位渲染（lobby / night / day 共用 stage） ---------- */
@@ -192,6 +193,19 @@
       voiceLabel(b); renderSeats();
     }
   }
+  /* B1: 真人局跳頁（lobby->night->day）後自動接返語音，聽者都 start（靜音入場） */
+  function ensureVoice() {
+    if (voiceEnsured || !window.HKVoice) return;
+    if (!window.HKServer || !HKServer.isOnline() || !HKServer.room()) return;
+    voiceEnsured = true;
+    HKVoice.start().then(function (r) {
+      if (r && r.ok) {
+        var mine = state && state.you && currentSpeechSeat === state.you.seat;
+        if (!mine) HKVoice.setMuted(true);
+        applyMicPolicy();
+      } else voiceEnsured = false;
+    });
+  }
   if (window.HKVoice) {
     HKVoice.onSpeaking(function (seat, sp) { speaking[seat] = sp; renderSeats(); });
     HKVoice.onMute(function (seat, m) { mutedMap[seat] = m; renderSeats(); });
@@ -260,7 +274,7 @@
           panel("<h3>已投票</h3><p>" + (seat ? "投咗 " + seat + "號" : "棄票") + "，等其他玩家投票…</p>");
           return;
         }
-        if (act === "speech-done") { if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true); HKServer.speechDone(); hidePanel(); return; }
+        if (act === "speech-done") { speechToken++; currentSpeechSeat = 0; if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true); HKServer.speechDone(); hidePanel(); return; }
         if (acted) return; acted = true;
         var action = null;
         if (act === "guard") action = { kind: "guard", target: seat };
@@ -438,6 +452,7 @@
       state = ev;
       if (ev.you && ev.you.role) myRole = ev.you.role;
       renderSeats(); updateLobbyChrome(); applyMicPolicy();
+      if (page === "night.html" || page === "day.html") ensureVoice();
       if (page === "night.html" || page === "day.html") {
         var ph = $("phaseName");
         var phaseText = { night: "第" + ev.day + "夜", day: "第" + ev.day + "日",
@@ -495,7 +510,11 @@
         location.href = "day.html?srv=1&room=" + encodeURIComponent(state ? state.code : "");
       } else panel("<h3>第" + ev.day + "日</h3><p>" + deaths + "。</p>");
     } else if (ev.type === "speech_turn") {
+      currentSpeechSeat = ev.seat;
+      var myToken = ++speechToken;
       var mine = state && state.you && ev.seat === state.you.seat;
+      if (!mine && window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true); // 過咪關咪
+      ensureVoice();
       if (mine) {
         /* Leung: 輪到我發言開咪講嘢,唔係選擇句式 */
         panel('<h3>到你發言</h3><p id="rrMicStatus">🎙 開咪中…</p><div class="rr-btns">' +
@@ -507,6 +526,10 @@
           function setSt(t) { var el = $("rrMicStatus"); if (el) el.textContent = t; }
           if (!window.HKVoice) { setSt("🎙 語音模組未載入，可用下面文字發言。"); return; }
           HKVoice.start().then(function (r) {
+            /* B3: 慢授權 resolve 時仲係自己發言先開咪 */
+            var stillMine = myToken === speechToken && state && state.you &&
+              currentSpeechSeat === state.you.seat;
+            if (!stillMine) { if (HKVoice.isStarted()) HKVoice.setMuted(true); return; }
             if (r && r.ok) { HKVoice.setMuted(false); setSt("🎙 咪已開，講嘢啦（講完撳過咪）。"); }
             else setSt("🎙 " + ((r && r.message) || "開唔到咪，可用下面文字發言。"));
           });
@@ -676,10 +699,18 @@
         HKServer.spectate((params.get("room") || "").toUpperCase(), myName());
         panel("<h3>👁 觀戰中</h3><p>睇緊真人局，唔會見到任何人身份。</p>");
       } else HKServer.reconnect((params.get("room") || "").toUpperCase(), null);
+      setTimeout(ensureVoice, 600); // B1 跳頁自動接返（room_state 到咗再 ensure 一次）
     });
     var pass = $("passBtn");
     if (pass) pass.addEventListener("click", function (e) {
-      e.stopImmediatePropagation(); HKServer.speechDone(); toast("已過咪。");
+      e.stopImmediatePropagation();
+      /* 過咪只限自己發言 + 關咪 */
+      if (!state || !state.you || currentSpeechSeat !== state.you.seat) {
+        toast("未到你發言，唔可以過咪。"); return;
+      }
+      speechToken++; currentSpeechSeat = 0;
+      if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true);
+      HKServer.speechDone(); toast("已過咪，咪已關。");
     }, true);
     var skill = $("skillBtn");
     if (skill) skill.addEventListener("click", function (e) {

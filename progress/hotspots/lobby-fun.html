@@ -286,13 +286,21 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 #phone .dodge .cnt{display:flex !important;align-items:center;justify-content:center;top:auto !important;bottom:5px !important;right:5px !important;width:auto !important;min-width:26px;height:17px;padding:0 5px;border-radius:999px;background:rgba(20,10,36,.88) !important;border:1px solid rgba(212,175,55,.85) !important;font-size:10.5px !important;line-height:1 !important;color:#ffe9a8 !important;z-index:3}
 #phone .dodgeplaque .cnt{display:flex !important;align-items:center;justify-content:center;top:2px !important;right:6px !important;width:auto !important;min-width:24px;height:16px;padding:0 5px;border-radius:999px;background:rgba(20,10,36,.88) !important;border:1px solid rgba(212,175,55,.85) !important;font-size:10px !important;line-height:1 !important;color:#ffe9a8 !important;z-index:3}
 </style>
+<style>/* fix-audit-2026-12-14: 本機 Bot 後備提示（同 lobby-12） */
+#srvNotice{display:none;flex-direction:column;align-items:center;gap:5px;margin:7px 14px 0;
+padding:6px 8px;border:1px solid rgba(212,175,55,.8);border-radius:10px;background:rgba(20,10,36,.94);
+color:#ffe9a8;font-size:11px;line-height:1.35;font-weight:700;text-align:center}
+#srvNotice.show{display:flex}
+#srvNotice button{border:0;border-radius:999px;padding:5px 12px;background:linear-gradient(180deg,#f7dc8f,#c9a227);
+color:#241a05;font-size:11.5px;font-weight:900;cursor:pointer;white-space:nowrap}
+</style>
 </head>
 <body>
 <div id="phone">
   <div class="gamebar">
     <img loading="lazy" decoding="async" class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
     <div class="room">房號 <span id="roomNo">—</span> ·<br><span id="modeLabel">香港狼人殺</span></div>
-    <div class="phase"><span id="occCount">等待開局 10/12</span></div>
+    <div class="phase"><span id="occCount">本機Bot房</span></div>
     <div class="icons"><img loading="lazy" decoding="async" class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><button type="button" class="exit" id="leaveTopBtn" aria-label="離開"><img loading="lazy" decoding="async" src="assets/crops/qaA-lobby-ic-exit.png" alt=""></button></div>
   </div>
   <div class="stage" id="stage">
@@ -304,6 +312,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
         <img loading="lazy" decoding="async" class="divider" src="assets/crops/lobby204-divider.png" alt="" aria-hidden="true">
         <p class="sys"><span class="tag">[系統]</span> <span id="statusText"></span></p>
       </div>
+      <div id="srvNotice" role="status"><span>真人伺服器未開通<br>本機 Bot 房</span><button type="button" id="srvLocalBtn">改用本機 Bot</button></div>
       <div class="foot" id="panelFoot" style="display:none">請耐心等待其他玩家準備或加入…</div>
     </div>
     <div class="pwPill" id="pwPill"><span>房間密碼：<b class="gold" id="pwText"></b></span><button type="button" class="minibtn" id="copyPwBtn">複製密碼</button></div>
@@ -511,7 +520,7 @@ var shortBoard = boardName.replace(/^\d+人 · /, "").replace(/（[^）]*）$/, 
 var modeLabelText = n + "人" + shortBoard;
 document.getElementById("roomNo").textContent = room;
 document.getElementById("modeLabel").textContent = modeLabelText;
-document.getElementById("occCount").textContent = (view === "host" ? "等待玩家 " : "等待開局 ") + occupied + "/" + n;
+document.getElementById("occCount").textContent = "1真人·Bot補滿" + n + "人";
 function permSpeakText() { return (pw ? "密碼私房" : "公開房") + " · " + (speakMode === "free" ? "自由麥" : "輪流發言"); }
 var panelTitleEl = document.getElementById("panelTitle");
 if (view === "host") {
@@ -541,7 +550,7 @@ var isLocalRoom = params.get("local") === "1";
 try { var _lr = JSON.parse(localStorage.getItem("hk-local-room") || "null"); if (_lr && _lr.code === room) isLocalRoom = true; } catch (e) {}
 function updateStatus() {
   var base = view === "host"
-    ? ("撳「開始遊戲」即補 Bot 開局（已準備 " + readyCount() + "/" + n + "）")
+    ? ("撳「開始遊戲」即補 Bot 開局（1真人+Bot補滿" + n + "人）")
     : (myReady ? "已準備，房主（Bot）即將開局" : "歡迎加入，請準備迎接天黑");
   document.getElementById("statusText").textContent = base + (isLocalRoom ? " · 本機 Bot 房（未接伺服器）" : "");
 }
@@ -752,5 +761,31 @@ html body .dodge,html body .exit{font-family:"Noto Serif TC","Noto Sans TC",seri
 html body .panel .rows,html body .panel .rows *{letter-spacing:0 !important;line-height:1.5}
 html body .gamebar .room{letter-spacing:0 !important}
 </style>
+<script>
+/* fix-audit-2026-12-14: 真人伺服器未開通 -> 明確提示 + 本機 Bot 後備掣（同 lobby-12） */
+(function () {
+  var notice = document.getElementById("srvNotice");
+  var st = document.getElementById("statusText");
+  var params = new URLSearchParams(location.search);
+  var isSrv = !!params.get("srv");
+  function check() {
+    var t = st ? st.textContent : "";
+    if (isSrv && /伺服器已連接/.test(t) && !/連唔到|未接通/.test(t)) { notice.classList.remove("show"); return; }
+    if (!isSrv || /連唔到|未接通|未接伺服器|本機 Bot/.test(t)) notice.classList.add("show");
+  }
+  check();
+  if (st && window.MutationObserver) new MutationObserver(check).observe(st, { childList: true, characterData: true, subtree: true });
+  setInterval(check, 1000);
+  document.getElementById("srvLocalBtn").addEventListener("click", function () {
+    if (isSrv) {
+      var board = params.get("board") || "8-standard";
+      location.href = "lobby-fun.html?board=" + encodeURIComponent(board) + "&view=host&local=1";
+    } else {
+      var main = document.getElementById("mainBtn");
+      if (main) main.click();
+    }
+  });
+})();
+</script>
 </body>
 </html>
