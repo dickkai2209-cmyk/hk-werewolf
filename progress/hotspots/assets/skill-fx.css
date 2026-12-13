@@ -1,7 +1,7 @@
 /* HK狼人殺 — 技能發動動畫（Leung 2026-12-13：無圈圈、唔彈卡、角色立繪抽出）
    網易式演出：暗幕 / 角色立繪出場+鏡頭推近+技能動作+呼吸 / 粒子光束 / 金字橫幅+目標回饋。1.8s。 */
 #hkSkillFx{position:fixed;inset:0;z-index:9990;pointer-events:none;overflow:hidden;
-  background:rgba(10,8,20,0);transition:background .25s ease;font-family:"Noto Serif TC","Noto Sans TC",serif}
+  background:rgba(10,8,20,0);transition:background .25s ease;font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif}
 #hkSkillFx.on{background:rgba(10,8,20,.72)}
 /* 角色立繪：透明底本體，無卡框無卡面文字 */
 #hkSkillFx .fx-standee{position:absolute;left:50%;top:44%;height:min(52vh,440px);width:min(68vw,300px);

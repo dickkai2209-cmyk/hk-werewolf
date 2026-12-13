@@ -164,6 +164,19 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-vis
 #catnote{padding-left:26px;padding-right:26px}
 .detail .role .rn{padding:0 2px}
 </style>
+<style id="font-audit-a-2026-12-13">
+/* 字體審計A組 2026-12-13：暗黑哥德金統一家族 Noto Serif TC（自架只有700/900真字重，
+   故正文700、標題/金字900，唔用400/500/600/800假配重）；數字英文同家族。
+   fallback Sans TC→PingFang HK→微軟正黑，唔落 generic serif/系統預設/Arial。 */
+html body,html body *,html body *::before,html body *::after{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif !important}
+html body{font-weight:700}
+:where(button,a,input,select,textarea,label){font-weight:700}
+input::placeholder,textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-weight:700}
+h1,h2,h3,h4{font-weight:900 !important}
+#phone .pill,#phone .short,#phone .cval,#phone .empty,#phone .atext,#phone .pline,#phone .pity{font-weight:700}
+#phone .pill,#phone .bdg,#phone .hk-mail-badge{font-variant-numeric:tabular-nums}
+:where(button){text-align:center}
+</style>
 </head>
 <body>
 <div id="phone">

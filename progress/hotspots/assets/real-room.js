@@ -236,7 +236,10 @@
     var ws = $("rrPanel").querySelector("[data-rr-wolfsend]");
     if (ws) ws.addEventListener("click", function () {
       var inp = $("rrWolfText");
-      if (inp && inp.value.trim()) { HKServer.wolfChat(inp.value.trim()); inp.value = ""; }
+      if (inp && inp.value.trim()) {
+        if (HKServer.wolfChat(inp.value.trim())) inp.value = "";
+        else toast("未連接伺服器，狼隊訊息未傳出，請再試。");
+      }
     });
   }
   function wirePanelButtons() {
@@ -335,6 +338,7 @@
   }
   function showInvitePanel(code) {
     markNewbie("invite");
+    if (window.HKInvite) { HKInvite.showPanel({ code: code }); return; }
     var link = inviteLink(code);
     var text = "HK狼人殺真人房 " + code + "，撳連結即入房一齊玩（唔夠人 Bot 補位）：" + link;
     var wa = "https://wa.me/?text=" + encodeURIComponent(text);
@@ -596,7 +600,7 @@
     });
     var inv = $("inviteBtn");
     if (inv && !inv._rrInv) { inv._rrInv = true;
-      inv.textContent = "WhatsApp 邀請";
+      inv.textContent = "邀請好友";
       inv.addEventListener("click", function (e) {
         e.preventDefault(); e.stopImmediatePropagation();
         var code = state ? state.code : params.get("room");

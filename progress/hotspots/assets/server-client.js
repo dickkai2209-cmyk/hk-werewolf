@@ -140,6 +140,11 @@
     hostSpeechNext: function () { return send({ type: "host_speech_next" }); },
     spectate: function (code, name) { return send({ type: "spectate_room", code: code, name: name }); },
     wolfChat: function (text) { return send({ type: "wolf_chat", text: text }); },
+    presenceHello: function (info) { return send(Object.assign({ type: "presence_hello" }, info || {})); },
+    inviteDirectory: function (friendIds, guildId) {
+      return send({ type: "invite_directory", friendIds: friendIds || [], guildId: guildId || null }); },
+    roomInvite: function (toPlayerId) { return send({ type: "room_invite", toPlayerId: toPlayerId }); },
+    inviteDecline: function (toPlayerId) { return send({ type: "invite_decline", toPlayerId: toPlayerId }); },
     ready: function (ready) { return send({ type: "ready", ready: ready !== false }); },
     start: function () { return send({ type: "start" }); },
     nightAction: function (action) { return send({ type: "night_action", action: action }); },
