@@ -11,7 +11,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/lobby-bg-anime-hires.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .icons a img{width:22px;height:22px;vertical-align:middle}
 a{color:#f5d76e;text-decoration:none}
 /* 頂欄框：Leung 設計 206/207（topbar206-frame.png，1206x300，同尺寸全頁一致） */
@@ -69,7 +69,7 @@ a{color:#f5d76e;text-decoration:none}
 .ready:active:not(:disabled){transform:scale(.97)}
 .reveal{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(5,2,12,.92);padding:22px}
 .reveal.show{display:flex}
-.reveal .rcard{width:100%;max-width:420px;text-align:center;border:18px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 18px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.96),rgba(16,8,24,.98));padding:20px 16px}
+.reveal .rcard{width:100%;max-width:420px;text-align:center;border:18px solid transparent;border-image:url(assets/crops/lobby-panel-frame.png) 140 fill / 18px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.96),rgba(16,8,24,.98));padding:20px 16px}
 /* 官方卡原圖直接顯示，唔改卡框、唔加絲帶／大字（Leung 2026-12-12） */
 .reveal .rart{max-width:100%;max-height:64vh;width:auto;height:auto;object-fit:contain;display:block;margin:0 auto}
 .reveal .rwrap{position:relative}
@@ -360,8 +360,8 @@ const ROLE_ART = {
 const REMOTE = "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/";
 function roleArtUrl(role) { const a = ROLE_ART[role] || [1, "狼人"];
   /* uxF: 本地已有 001-007 用本地（快+離線），唔好等遠端先破圖洩露 alt */
-  if (a[0] >= 1 && a[0] <= 7) return "assets/roles/" + String(a[0]).padStart(3, "0") + ".webp";
-  return a[0] === 150 ? "assets/roles/150_黑市商人.jpg"
+  /* online: use remote official art */
+  return a[0] === 150 ? "assets/crops/cardback-original.webp"
     : REMOTE + encodeURIComponent(String(a[0]).padStart(3, "0") + "_" + a[1] + ".webp"); }
 function lobbyFor(boardId, count) {
   if (count === 6 || boardId.indexOf("-6") !== -1) return "lobby-6.html";
