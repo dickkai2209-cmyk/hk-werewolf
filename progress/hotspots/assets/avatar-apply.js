@@ -174,18 +174,6 @@
         ov.style.left = (ar.left - sr.left + ar.width / 2 - size / 2) + "px";
         ov.style.top = (ar.top - sr.top + ar.height / 2 - size / 2) + "px";
       });
-      /* 大廳自己立繪實色:char10 alpha半透明,同圖疊層合成 */
-      document.querySelectorAll(".seat.me .av img.standee").forEach(function (img) {
-        var av = img.parentNode;
-        if (av.getAttribute("data-hk-solid") === img.getAttribute("src")) return;
-        av.setAttribute("data-hk-solid", img.getAttribute("src"));
-        av.querySelectorAll(".hk-solid-clone").forEach(function (c) { c.remove(); });
-        for (var i = 0; i < 2; i++) {
-          var c = img.cloneNode(); c.className = "standee hk-solid-clone"; c.alt = "";
-          c.style.position = "absolute"; c.style.left = "0"; c.style.top = "0";
-          av.insertBefore(c, img);
-        }
-      });
     } finally { frameBusy = false; }
   }
   window.HKApplyFrame = applyFrame;

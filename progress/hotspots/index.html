@@ -361,6 +361,23 @@ main{overflow:hidden !important;padding:2px 6px 6px 12px !important}
 <div id="pcToast"></div>
 </div>
 <script>
+/* 新手贈送基礎陪伴寵（Leung 2026-12-13 建議）:首次入主頁贈 R 招財柴犬並設為出戰,只贈一次;已有寵/出戰唔贈。 */
+(function(){try{
+ if(window.HK_TESTER||localStorage.getItem("hk-starter-pet-gift"))return;
+ var owned={};try{owned=JSON.parse(localStorage.getItem("hk-owned-pets")||"{}")}catch(e){}
+ var has=Object.keys(owned).some(function(k){return owned[k]>0});
+ localStorage.setItem("hk-starter-pet-gift","1");
+ if(has||localStorage.getItem("hk-equipped-pet"))return;
+ owned["招財柴犬"]=1;localStorage.setItem("hk-owned-pets",JSON.stringify(owned));
+ localStorage.setItem("hk-equipped-pet","招財柴犬");
+ var t=document.createElement("div");t.id="starterGiftToast";
+ t.textContent="新手贈送 R 寵物・招財柴犬，已設為出戰";
+ t.style.cssText="position:absolute;left:50%;bottom:196px;transform:translateX(-50%);z-index:50;white-space:nowrap;padding:8px 14px;background:rgba(20,12,36,.95);border:1.5px solid #d4af37;border-radius:10px;color:#ffe9a3;font-size:12.5px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.5);transition:opacity .5s";
+ document.getElementById("phone").appendChild(t);
+ setTimeout(function(){t.style.opacity="0";setTimeout(function(){t.remove()},550)},3400);
+}catch(e){}})();
+</script>
+<script>
 /* 首頁人物出場:11角色(hk-equipped,預設阿傑)+單/雙站位+點擊彈跳星塵 */
 function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.createElement("span"); d.className="burst"; var a=(Math.PI*2*i/10)+Math.random()*.4, r=34+Math.random()*30; d.style.left=(50+Math.random()*20-10)+"%"; d.style.top=(38+Math.random()*24)+"%"; d.style.setProperty("--dx",Math.cos(a)*r+"px"); d.style.setProperty("--dy",Math.sin(a)*r-12+"px"); host.appendChild(d); setTimeout(function(x){x.remove();},760,d); } }
 (function(){
@@ -371,7 +388,7 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
   var stage=document.getElementById("homeStage"),btn=document.getElementById("homeChar"),img=document.getElementById("homeCharImg");
   if(!pet) stage.classList.add("solo");
   img.onerror=function(){img.onerror=null;img.src="assets/crops/ajie-fullbody-1024.webp";};
-  if(name!=="預設造型"&&name!=="阿傑"){for(var i=0;i<2;i++){var c=img.cloneNode();c.removeAttribute("id");c.setAttribute("aria-hidden","true");btn.insertBefore(c,img);}} img.src=CHARS[name]; Array.prototype.forEach.call(btn.querySelectorAll("img"),function(x){x.src=CHARS[name];}); img.alt=name==="預設造型"?"阿傑":name; btn.setAttribute("aria-label","出戰人物："+img.alt);
+  img.src=CHARS[name]; Array.prototype.forEach.call(btn.querySelectorAll("img"),function(x){x.src=CHARS[name];}); img.alt=name==="預設造型"?"阿傑":name; btn.setAttribute("aria-label","出戰人物："+img.alt);
   btn.addEventListener("click",function(){btn.classList.remove("bounce");void btn.offsetWidth;btn.classList.add("bounce");burst(btn);setTimeout(function(){btn.classList.remove("bounce");},500);});
 })();
 </script>
@@ -394,7 +411,7 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
   if (!el) return;
   var img = document.getElementById("homePetImg");
   /* 18隻分類:飛行懸空,其餘陸行;SSR金月/血月光環 */
-  var FLY = {"血月蝙仔":1,"占星貓頭鷹":1,"蜜絨絨":1,"聖光白鴿":1,"暗影烏鴉":1,"幽靈小狐":1};
+  var FLY = {"血月蝙仔":1,"占星貓頭鷹":1,"蜜絨絨":1,"聖光白鴿":1,"暗影烏鴉":1}; /* 地面13:月影狼寶/血月狼皇/幻夜獨角/女巫黑貓/翡翠小鹿/黃金幼獅/幽靈小狐/機械狼崽/熊貓/企鵝/月餅兔寶/熊啤啤/招財柴犬 */
   var SSR = {"月影狼寶":"ssr-gold","幻夜獨角":"ssr-gold","血月狼皇":"ssr-blood"};
   var LINES = {"月影狼寶":"今晚月色咁靚，一齊贏啦！","血月狼皇":"血月之下，邊個敢嚟？","幻夜獨角":"跟住星光，唔會迷路㗎。","血月蝙仔":"夜晚先係我嘅主場！","占星貓頭鷹":"我睇到今晚邊個係狼喇。","女巫黑貓":"噓…藥水就快煲好。","翡翠小鹿":"慢慢嚟，唔使急。","黃金幼獅":"吼！我大個咗好多㗎！","幽靈小狐":"你捉唔到我㗎～","機械狼崽":"系統正常，隨時出戰！","蜜絨絨":"嗡嗡～今日有冇花蜜呀？","聖光白鴿":"平安就係最好嘅消息。","熊貓":"食飽先有力玩㗎。","企鵝":"企定定，唔好跌親呀。","暗影烏鴉":"我喺暗處睇住晒。","月餅兔寶":"月餅要趁熱食呀！","熊啤啤":"攬攬先，唔好唔開心。","招財柴犬":"汪！今日運氣爆棚！"};
   var petStep = 0;
@@ -476,5 +493,6 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
 <script src="assets/server-client.js"></script>
 <script src="assets/invite-presence.js"></script>
 <script src="assets/avatar-apply.js"></script>
+<script src="assets/char-solid.js"></script>
 </body>
 </html>
