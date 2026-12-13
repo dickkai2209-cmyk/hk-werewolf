@@ -1,0 +1,986 @@
+'use strict';
+/**
+ * HK Werewolf — Apple / Google OAuth (Group C, server phase).
+ *
+ * Zero dependencies: Node built-ins + global fetch only.
+ *
+ * Router contract (Group A mounts this):
+ *   const { createOAuthRouter } = require('./oauth');
+ *   const oauth = createOAuthRouter(ctx);        // ctx = {config, sendJson, readBody, db}
+ *   if (await oauth(req, res, url)) return;      // true = handled, false = not our path
+ * `url` is a WHATWG URL. sendJson is called as sendJson(res, status, body).
+ * readBody(req) may return a parsed object or a raw string (JSON or
+ * application/x-www-form-urlencoded — Apple form_post needs the latter);
+ * if readBody is absent the request stream is read directly.
+ *
+ * Config is read from ctx.config / ctx.config.env / ctx.env / process.env
+ * (canonical env names below; camelCase aliases also accepted):
+ *   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
+ *   APPLE_CLIENT_ID   (Services ID, web flow)
+ *   APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY (p8 contents, \n-escaped ok)
+ *   APPLE_REDIRECT_URI, APPLE_BUNDLE_ID (native iOS audience)
+ *   CLIENT_URL        (web success redirect target; token goes in #fragment)
+ *   JWT_SECRET        (only for the fallback signer, see below)
+ *
+ * Endpoints:
+ *   GET  /api/auth/providers     honest enabled flags (+ missing env names)
+ *        Aliases GET /api/oauth/providers and GET /auth/providers serve the
+ *        same payload: Group B's auth router currently claims the whole
+ *        /api/auth/* prefix and 404s unknown paths before this router runs
+ *        (index.js order auth -> oauth), so until Group A/B reorder or add
+ *        a pass-through, clients should use an alias.
+ *   GET  /auth/google            302 to Google consent
+ *   GET  /auth/google/callback   code exchange + id_token verification
+ *   GET  /auth/apple             302 to Apple consent (web, form_post)
+ *   POST /auth/apple             native Sign in with Apple {identityToken}
+ *   GET|POST /auth/apple/callback  form_post (POST) or query (GET) code exchange
+ *
+ * Disabled provider => 503 {error:'provider_not_configured', provider, missing:[...]}.
+ * There is deliberately NO fake / demo login path.
+ *
+ * Token issuing: require('./auth').signToken(payload, secret) (Group B) with
+ * the secret from auth.resolveSecret(ctx.config), so OAuth tokens verify in
+ * Group B's own routes (and theirs verify here / in iap.js via
+ * auth.authenticate). ctx.signToken / ctx.auth.signToken injection overrides
+ * for tests. Without auth.js, a built-in HS256 signer keyed by JWT_SECRET
+ * (AUTH_SECRET / SESSION_SECRET also accepted) is used; with neither, login
+ * fails 503 auth_not_configured rather than minting an unverifiable token.
+ * Note Group B resolveSecret has a DEV fallback when JWT_SECRET is unset —
+ * JWT_SECRET must be set in production (auth.js warns).
+ *
+ * id_token verification depth (honest):
+ *   Google — RS256 signature verified against Google's JWKS
+ *     (https://www.googleapis.com/oauth2/v3/certs, kid-selected, cached 1h,
+ *     refetched once on unknown kid), plus iss / aud / exp / nonce checks.
+ *     Only if the JWKS fetch itself fails (network) do we fall back to
+ *     Google's tokeninfo endpoint, which validates server-side; a bad
+ *     signature never falls back.
+ *   Apple — same JWKS approach against https://appleid.apple.com/auth/keys,
+ *     iss https://appleid.apple.com, aud = APPLE_BUNDLE_ID (native) and/or
+ *     APPLE_CLIENT_ID (web). Apple publishes no tokeninfo equivalent.
+ *   Not done: certificate-chain / x5c validation (not applicable to these
+ *   JWKS id_tokens), revocation checks, and refresh-token storage. Google
+ *   refresh tokens are not requested (access_type=online); Apple refresh
+ *   token from the code exchange is discarded — account deletion / token
+ *   revocation (App Store requirement) will need it stored, see report.
+ *
+ * Account linking: users are matched by verified email via
+ * ctx.db.getUserByEmail, created via ctx.db.createUser({...}) when absent.
+ * An unverified email claim is rejected, never linked. Apple native tokens
+ * without an email claim create a provider-only user (email:null; if the db
+ * insists on an email, a clearly-invalid apple+<sub>@users.invalid address
+ * is used so it can never collide with a real mailbox).
+ */
+
+const crypto = require('node:crypto');
+
+/* ------------------------------------------------------------------ utils */
+
+function isPlainObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v) && !Buffer.isBuffer(v);
+}
+
+function camelOf(envName) {
+  return envName.toLowerCase().replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
+}
+
+/** Read a config value from ctx.config / ctx.config.env / ctx.env / process.env. */
+function cfg(ctx, envName, ...aliases) {
+  const keys = [envName, camelOf(envName), ...aliases];
+  const sources = [];
+  if (ctx) {
+    if (isPlainObject(ctx.config)) { sources.push(ctx.config); if (isPlainObject(ctx.config.env)) sources.push(ctx.config.env); }
+    if (isPlainObject(ctx.env)) sources.push(ctx.env);
+    sources.push(ctx);
+  }
+  sources.push(process.env);
+  for (const src of sources) {
+    for (const k of keys) {
+      const v = src[k];
+      if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+    }
+  }
+  return null;
+}
+
+function nowMs(ctx) {
+  if (ctx && typeof ctx.now === 'function') return ctx.now();
+  if (ctx && typeof ctx.now === 'number') return ctx.now;
+  return Date.now();
+}
+
+function fetchImpl(ctx) {
+  if (ctx && typeof ctx.fetch === 'function') return ctx.fetch;
+  return globalThis.fetch;
+}
+
+function httpError(status, code, extra = {}) {
+  const err = new Error(code);
+  err.status = status;
+  err.code = code;
+  err.extra = extra;
+  return err;
+}
+
+function sendJson(ctx, res, status, body) {
+  if (ctx && typeof ctx.sendJson === 'function') {
+    ctx.sendJson(res, status, body);
+    return;
+  }
+  const text = JSON.stringify(body);
+  if (typeof res.writeHead === 'function') {
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  } else {
+    res.statusCode = status;
+    if (typeof res.setHeader === 'function') res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  }
+  res.end(text);
+}
+
+function redirect(res, location) {
+  if (typeof res.writeHead === 'function') {
+    res.writeHead(302, { Location: location });
+    res.end();
+  } else if (typeof res.redirect === 'function') {
+    res.redirect(302, location);
+  } else {
+    res.statusCode = 302;
+    if (typeof res.setHeader === 'function') res.setHeader('Location', location);
+    res.end();
+  }
+}
+
+function normalizeBody(raw) {
+  if (raw === undefined || raw === null) return {};
+  if (Buffer.isBuffer(raw)) raw = raw.toString('utf8');
+  if (isPlainObject(raw)) {
+    // Group A's readBody returns {_raw: text} for non-JSON bodies (Apple
+    // form_post); some helpers wrap as {body: ...}. Our endpoints never take
+    // a lone `_raw`/`body` field, so unwrapping those shapes is safe.
+    if (Object.keys(raw).length === 1 && '_raw' in raw) return normalizeBody(raw._raw);
+    if (Object.keys(raw).length === 1 && 'body' in raw) return normalizeBody(raw.body);
+    return raw;
+  }
+  if (typeof raw === 'string') {
+    const text = raw.trim();
+    if (!text) return {};
+    try {
+      const parsed = JSON.parse(text);
+      return isPlainObject(parsed) ? parsed : { value: parsed };
+    } catch { /* fall through to form encoding */ }
+    const out = {};
+    for (const [k, v] of new URLSearchParams(text)) out[k] = v;
+    return out;
+  }
+  return {};
+}
+
+async function readBody(ctx, req) {
+  if (req && req.body !== undefined) return normalizeBody(req.body);
+  if (req && req.rawBody !== undefined) return normalizeBody(req.rawBody);
+  if (ctx && typeof ctx.readBody === 'function') return normalizeBody(await ctx.readBody(req));
+  if (req && typeof req[Symbol.asyncIterator] === 'function') {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > 1024 * 1024) throw httpError(413, 'body_too_large');
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    return normalizeBody(Buffer.concat(chunks).toString('utf8'));
+  }
+  return {};
+}
+
+function b64url(buf) {
+  return Buffer.from(buf).toString('base64url');
+}
+
+function decodeJwtPart(part) {
+  return JSON.parse(Buffer.from(part, 'base64url').toString('utf8'));
+}
+
+function decodeJwt(token) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 3) throw httpError(401, 'invalid_token', { reason: 'malformed' });
+  try {
+    return {
+      header: decodeJwtPart(parts[0]),
+      payload: decodeJwtPart(parts[1]),
+      signingInput: `${parts[0]}.${parts[1]}`,
+      signature: Buffer.from(parts[2], 'base64url'),
+    };
+  } catch {
+    throw httpError(401, 'invalid_token', { reason: 'malformed' });
+  }
+}
+
+/* ------------------------------------------------------- fallback HS256 JWT */
+
+function jwtSecret(ctx) {
+  return cfg(ctx, 'JWT_SECRET', 'AUTH_SECRET', 'SESSION_SECRET', 'tokenSecret');
+}
+
+function signHs256(payload, secret) {
+  const header = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const body = b64url(JSON.stringify(payload));
+  const sig = crypto.createHmac('sha256', secret).update(`${header}.${body}`).digest();
+  return `${header}.${body}.${b64url(sig)}`;
+}
+
+function verifyHs256(token, secret, ctx) {
+  const { header, payload, signingInput, signature } = decodeJwt(token);
+  if (header.alg !== 'HS256') throw httpError(401, 'invalid_token', { reason: 'alg' });
+  const expected = crypto.createHmac('sha256', secret).update(signingInput).digest();
+  if (signature.length !== expected.length || !crypto.timingSafeEqual(signature, expected)) {
+    throw httpError(401, 'invalid_token', { reason: 'signature' });
+  }
+  checkExp(payload, ctx);
+  return payload;
+}
+
+function checkExp(payload, ctx) {
+  const nowSec = Math.floor(nowMs(ctx) / 1000);
+  const skew = 60;
+  if (typeof payload.exp === 'number' && nowSec > payload.exp + skew) {
+    throw httpError(401, 'invalid_token', { reason: 'expired' });
+  }
+  if (typeof payload.nbf === 'number' && nowSec + skew < payload.nbf) {
+    throw httpError(401, 'invalid_token', { reason: 'not_yet_valid' });
+  }
+}
+
+/* ---------------------------------------------- Group B auth.js integration */
+
+function loadGroupBAuth() {
+  try {
+    // Lazy: auth.js is Group B's file and may not exist yet at require time
+    // of this module in a fresh checkout.
+    return require('./auth');
+  } catch {
+    return null;
+  }
+}
+
+function userIdOf(user) {
+  if (!user || typeof user !== 'object') return null;
+  const id = user.id ?? user.userId ?? user._id ?? user.uid ?? (user.user && (user.user.id ?? user.user.userId));
+  return id === undefined || id === null ? null : id;
+}
+
+function publicUser(user, provider) {
+  return {
+    id: userIdOf(user),
+    email: user.email || null,
+    name: user.name || user.displayName || null,
+    provider: provider || user.provider || user.authProvider || null,
+    avatarUrl: user.avatarUrl || user.picture || null,
+  };
+}
+
+function groupBSecret(ctx, groupB) {
+  if (groupB && typeof groupB.resolveSecret === 'function') {
+    return groupB.resolveSecret((ctx && ctx.config) || {});
+  }
+  return jwtSecret(ctx);
+}
+
+async function issueToken(ctx, user, provider) {
+  const id = userIdOf(user);
+  if (id === null) throw httpError(503, 'db_not_configured', { reason: 'createUser_returned_no_id' });
+  const nowSec = Math.floor(nowMs(ctx) / 1000);
+  const claims = {
+    sub: String(id),
+    userId: id,
+    id,
+    email: user.email || null,
+    name: user.name || user.displayName || null,
+    provider,
+    iat: nowSec,
+    exp: nowSec + 30 * 24 * 60 * 60,
+  };
+  const injected = (ctx && typeof ctx.signToken === 'function' && ctx.signToken)
+    || (ctx && ctx.auth && typeof ctx.auth.signToken === 'function' && ctx.auth.signToken)
+    || null;
+  if (injected) {
+    const out = await injected(claims, groupBSecret(ctx, loadGroupBAuth()));
+    if (typeof out === 'string' && out) return out;
+    if (out && typeof out.token === 'string' && out.token) return out.token;
+    throw httpError(503, 'auth_not_configured', { reason: 'signToken_returned_no_token' });
+  }
+  const groupB = loadGroupBAuth();
+  if (groupB && typeof groupB.signToken === 'function') {
+    // Group B signature: signToken(payload, secret, options). Passing the
+    // resolved secret is essential — without it tokens would not verify in
+    // Group B's routes.
+    return groupB.signToken(
+      { sub: String(id), provider, email: user.email || null, name: user.name || user.displayName || null },
+      groupBSecret(ctx, groupB),
+    );
+  }
+  const secret = jwtSecret(ctx);
+  if (!secret) throw httpError(503, 'auth_not_configured', { missing: ['JWT_SECRET'], reason: 'no_signToken_and_no_jwt_secret' });
+  return signHs256(claims, secret);
+}
+
+/**
+ * Verify a bearer token issued by issueToken / Group B.
+ * Returns {userId, payload} or null. Used by iap.js.
+ */
+async function verifyAuthToken(ctx, token) {
+  if (!token || typeof token !== 'string') return null;
+  const injected = (ctx && typeof ctx.verifyToken === 'function' && ctx.verifyToken)
+    || (ctx && ctx.auth && typeof ctx.auth.verifyToken === 'function' && ctx.auth.verifyToken)
+    || null;
+  let payload = null;
+  if (injected) {
+    try { payload = await injected(token, groupBSecret(ctx, loadGroupBAuth())); } catch { return null; }
+    if (!payload) return null;
+    if (payload === true) {
+      try { payload = decodeJwt(token).payload; } catch { return null; }
+    }
+    if (typeof payload === 'string' || typeof payload === 'number') payload = { sub: payload };
+    if (payload.user && typeof payload.user === 'object' && userIdOf(payload) === null) {
+      payload = { ...payload, ...payload.user };
+    }
+    try {
+      const decoded = decodeJwt(token).payload;
+      if (typeof decoded.exp === 'number') checkExp(decoded, ctx);
+    } catch (err) {
+      if (err && err.code === 'invalid_token' && err.extra && err.extra.reason === 'expired') return null;
+    }
+  } else {
+    const groupB = loadGroupBAuth();
+    if (groupB && typeof groupB.verifyToken === 'function') {
+      try { payload = groupB.verifyToken(token, groupBSecret(ctx, groupB)); } catch { return null; }
+    } else {
+      const secret = jwtSecret(ctx);
+      if (!secret) return null;
+      try { payload = verifyHs256(token, secret, ctx); } catch { return null; }
+    }
+  }
+  const userId = payload.sub ?? payload.userId ?? payload.id ?? payload.uid ?? null;
+  if (userId === null || userId === undefined || userId === '') return null;
+  return { userId, payload };
+}
+
+function bearerToken(req) {
+  const headers = (req && req.headers) || {};
+  const raw = headers.authorization || headers.Authorization || '';
+  const m = /^Bearer\s+(.+)$/i.exec(String(raw).trim());
+  return m ? m[1].trim() : null;
+}
+
+async function requireAuth(ctx, req) {
+  const token = bearerToken(req);
+  if (!token) return null;
+  const injected = ctx && (typeof ctx.verifyToken === 'function'
+    || (ctx.auth && typeof ctx.auth.verifyToken === 'function'));
+  if (!injected) {
+    const groupB = loadGroupBAuth();
+    // Group B authenticate also confirms the account still exists.
+    if (groupB && typeof groupB.authenticate === 'function'
+      && ctx && ctx.db && typeof ctx.db.getUserById === 'function') {
+      const user = await groupB.authenticate(req, { db: ctx.db, config: ctx.config || {} });
+      if (!user) return null;
+      return { userId: userIdOf(user), payload: { sub: String(userIdOf(user)) }, user };
+    }
+  }
+  return verifyAuthToken(ctx, token);
+}
+
+/* ---------------------------------------------------------- provider config */
+
+function googleConfig(ctx) {
+  const nested = (ctx && isPlainObject(ctx.config) && isPlainObject(ctx.config.google)) ? ctx.config.google : {};
+  const clientId = cfg(ctx, 'GOOGLE_CLIENT_ID') || nested.clientId || null;
+  const clientSecret = cfg(ctx, 'GOOGLE_CLIENT_SECRET') || nested.clientSecret || null;
+  const redirectUri = cfg(ctx, 'GOOGLE_REDIRECT_URI') || nested.redirectUri || null;
+  const missing = [];
+  if (!clientId) missing.push('GOOGLE_CLIENT_ID');
+  if (!clientSecret) missing.push('GOOGLE_CLIENT_SECRET');
+  if (!redirectUri) missing.push('GOOGLE_REDIRECT_URI');
+  return { clientId, clientSecret, redirectUri, missing, enabled: missing.length === 0 };
+}
+
+function appleConfig(ctx) {
+  const nested = (ctx && isPlainObject(ctx.config) && isPlainObject(ctx.config.apple)) ? ctx.config.apple : {};
+  const clientId = cfg(ctx, 'APPLE_CLIENT_ID') || nested.clientId || nested.servicesId || null;
+  const teamId = cfg(ctx, 'APPLE_TEAM_ID') || nested.teamId || null;
+  const keyId = cfg(ctx, 'APPLE_KEY_ID') || nested.keyId || null;
+  const privateKey = cfg(ctx, 'APPLE_PRIVATE_KEY') || nested.privateKey || null;
+  const redirectUri = cfg(ctx, 'APPLE_REDIRECT_URI') || nested.redirectUri || null;
+  const bundleId = cfg(ctx, 'APPLE_BUNDLE_ID') || nested.bundleId || null;
+  const webMissing = [];
+  if (!clientId) webMissing.push('APPLE_CLIENT_ID');
+  if (!teamId) webMissing.push('APPLE_TEAM_ID');
+  if (!keyId) webMissing.push('APPLE_KEY_ID');
+  if (!privateKey) webMissing.push('APPLE_PRIVATE_KEY');
+  if (!redirectUri) webMissing.push('APPLE_REDIRECT_URI');
+  // Native identity-token verification only needs an audience to check
+  // against Apple JWKS — no secret involved.
+  const nativeMissing = (bundleId || clientId) ? [] : ['APPLE_BUNDLE_ID|APPLE_CLIENT_ID'];
+  return {
+    clientId, teamId, keyId, privateKey, redirectUri, bundleId,
+    webMissing, nativeMissing,
+    webEnabled: webMissing.length === 0,
+    nativeEnabled: nativeMissing.length === 0,
+    enabled: webMissing.length === 0 || nativeMissing.length === 0,
+    missing: webMissing,
+  };
+}
+
+function clientUrl(ctx) {
+  const nested = (ctx && isPlainObject(ctx.config)) ? ctx.config.clientUrl || ctx.config.CLIENT_URL : null;
+  return cfg(ctx, 'CLIENT_URL') || nested || null;
+}
+
+function providersStatus(ctx) {
+  const g = googleConfig(ctx);
+  const a = appleConfig(ctx);
+  return {
+    google: { enabled: g.enabled, missing: g.missing },
+    apple: {
+      enabled: a.enabled,
+      webEnabled: a.webEnabled,
+      nativeEnabled: a.nativeEnabled,
+      missing: a.webMissing,
+      nativeMissing: a.nativeMissing,
+    },
+    clientUrlConfigured: Boolean(clientUrl(ctx)),
+  };
+}
+
+function notConfigured(provider, missing) {
+  return httpError(503, 'provider_not_configured', { provider, missing });
+}
+
+/* ------------------------------------------------------------------- state */
+
+function signState(ctx, secret, data) {
+  const payload = { ...data, n: crypto.randomBytes(16).toString('hex'), exp: Math.floor(nowMs(ctx) / 1000) + 600 };
+  const body = b64url(JSON.stringify(payload));
+  const sig = crypto.createHmac('sha256', secret).update(body).digest();
+  return { state: `${body}.${b64url(sig)}`, nonce: payload.n };
+}
+
+function verifyState(ctx, secret, state) {
+  if (!state || typeof state !== 'string') throw httpError(400, 'invalid_state');
+  const [body, sigPart] = state.split('.');
+  if (!body || !sigPart) throw httpError(400, 'invalid_state');
+  const expected = crypto.createHmac('sha256', secret).update(body).digest();
+  const given = Buffer.from(sigPart, 'base64url');
+  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
+    throw httpError(400, 'invalid_state');
+  }
+  let payload;
+  try { payload = decodeJwtPart(body); } catch { throw httpError(400, 'invalid_state'); }
+  if (typeof payload.exp === 'number' && Math.floor(nowMs(ctx) / 1000) > payload.exp) {
+    throw httpError(400, 'invalid_state', { reason: 'expired' });
+  }
+  return payload;
+}
+
+function sanitizeReturnTo(ctx, raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
+  const base = clientUrl(ctx);
+  if (base) {
+    try {
+      const target = new URL(raw);
+      if (target.origin === new URL(base).origin) return target.toString();
+    } catch { /* ignore */ }
+  }
+  return null;
+}
+
+function successRedirect(ctx, res, { token, provider, returnTo }) {
+  const base = returnTo || clientUrl(ctx);
+  if (!base) return false;
+  let target;
+  try {
+    target = new URL(base, clientUrl(ctx) || 'http://localhost');
+  } catch { return false; }
+  const isRelative = base.startsWith('/');
+  target.hash = `token=${encodeURIComponent(token)}&provider=${encodeURIComponent(provider)}`;
+  redirect(res, isRelative ? `${target.pathname}${target.search}${target.hash}` : target.toString());
+  return true;
+}
+
+/* ------------------------------------------------------------ JWKS verify */
+
+const jwksCache = new Map(); // url -> {fetchedAt, keys}
+
+async function fetchJwks(ctx, url, force = false) {
+  const cached = jwksCache.get(url);
+  if (!force && cached && nowMs(ctx) - cached.fetchedAt < 60 * 60 * 1000) return cached.keys;
+  let resp;
+  try {
+    resp = await fetchImpl(ctx)(url, { headers: { Accept: 'application/json' } });
+  } catch (err) {
+    throw httpError(502, 'jwks_unavailable', { reason: String(err && err.message || err) });
+  }
+  if (!resp || !resp.ok) throw httpError(502, 'jwks_unavailable', { status: resp && resp.status });
+  const data = await resp.json();
+  const keys = Array.isArray(data && data.keys) ? data.keys : [];
+  jwksCache.set(url, { fetchedAt: nowMs(ctx), keys });
+  return keys;
+}
+
+async function verifyRs256Jwks(ctx, token, { jwksUrl, issuers, audiences, nonce }) {
+  const { header, payload, signingInput, signature } = decodeJwt(token);
+  if (header.alg !== 'RS256') throw httpError(401, 'invalid_token', { reason: 'alg' });
+  if (!issuers.includes(payload.iss)) throw httpError(401, 'invalid_token', { reason: 'iss' });
+  const auds = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  if (!auds.some((a) => audiences.includes(a))) throw httpError(401, 'invalid_token', { reason: 'aud' });
+  checkExp(payload, ctx);
+  if (nonce && payload.nonce !== undefined && payload.nonce !== nonce) {
+    throw httpError(401, 'invalid_token', { reason: 'nonce' });
+  }
+  let keys = await fetchJwks(ctx, jwksUrl);
+  let jwk = keys.find((k) => k.kid === header.kid);
+  if (!jwk) {
+    keys = await fetchJwks(ctx, jwksUrl, true); // key rotation
+    jwk = keys.find((k) => k.kid === header.kid);
+  }
+  if (!jwk) throw httpError(401, 'invalid_token', { reason: 'unknown_kid' });
+  let ok = false;
+  try {
+    const key = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+    ok = crypto.verify('sha256', Buffer.from(signingInput), key, signature);
+  } catch {
+    ok = false;
+  }
+  if (!ok) throw httpError(401, 'invalid_token', { reason: 'signature' });
+  return payload;
+}
+
+async function verifyGoogleIdToken(ctx, idToken, clientId, nonce) {
+  try {
+    return await verifyRs256Jwks(ctx, idToken, {
+      jwksUrl: 'https://www.googleapis.com/oauth2/v3/certs',
+      issuers: ['https://accounts.google.com', 'accounts.google.com'],
+      audiences: [clientId],
+      nonce,
+    });
+  } catch (err) {
+    if (!err || err.code !== 'jwks_unavailable') throw err;
+    // JWKS unreachable: Google's tokeninfo validates the token server-side.
+    // (A signature failure above never reaches this fallback.)
+    let resp;
+    try {
+      resp = await fetchImpl(ctx)(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+    } catch {
+      throw err;
+    }
+    if (!resp || !resp.ok) throw httpError(401, 'invalid_token', { reason: 'tokeninfo_rejected' });
+    const payload = await resp.json();
+    if (payload.aud !== clientId) throw httpError(401, 'invalid_token', { reason: 'aud' });
+    if (!['https://accounts.google.com', 'accounts.google.com'].includes(payload.iss)) {
+      throw httpError(401, 'invalid_token', { reason: 'iss' });
+    }
+    if (payload.exp && Math.floor(nowMs(ctx) / 1000) > Number(payload.exp) + 60) {
+      throw httpError(401, 'invalid_token', { reason: 'expired' });
+    }
+    if (nonce && payload.nonce !== undefined && payload.nonce !== nonce) {
+      throw httpError(401, 'invalid_token', { reason: 'nonce' });
+    }
+    return payload;
+  }
+}
+
+async function verifyAppleIdToken(ctx, idToken, audiences, nonce) {
+  return verifyRs256Jwks(ctx, idToken, {
+    jwksUrl: 'https://appleid.apple.com/auth/keys',
+    issuers: ['https://appleid.apple.com'],
+    audiences: audiences.filter(Boolean),
+    nonce,
+  });
+}
+
+/* -------------------------------------------------------------- user upsert */
+
+function emailVerifiedFlag(v) {
+  if (v === undefined || v === null) return null;
+  if (v === true || v === 'true') return true;
+  if (v === false || v === 'false') return false;
+  return null;
+}
+
+async function upsertOAuthUser(ctx, profile) {
+  const db = ctx && ctx.db;
+  if (!db || typeof db.createUser !== 'function' || typeof db.getUserByEmail !== 'function') {
+    throw httpError(503, 'db_not_configured', { missing: ['db.getUserByEmail', 'db.createUser'] });
+  }
+  const email = profile.email ? String(profile.email).trim().toLowerCase() : null;
+  if (email && emailVerifiedFlag(profile.emailVerified) === false) {
+    throw httpError(403, 'email_not_verified', { provider: profile.provider });
+  }
+  let existing = null;
+  if (typeof db.getUserByProvider === 'function') {
+    try { existing = await db.getUserByProvider(profile.provider, profile.providerId); } catch { existing = null; }
+  }
+  if (!existing && email) existing = await db.getUserByEmail(email);
+  if (existing) {
+    // Link the provider identity for future logins (e.g. Apple without an
+    // email claim) without clobbering an existing provider link or the
+    // account's original provider (email/guest password login must keep
+    // working). Best-effort: linking failure must not block login.
+    const patch = {};
+    if (!existing.providerId && profile.providerId) patch.providerId = profile.providerId;
+    if (!existing.name && profile.name) patch.name = profile.name;
+    if (Object.keys(patch).length && typeof db.updateUser === 'function') {
+      try { existing = await db.updateUser(userIdOf(existing), patch) || existing; } catch { /* keep existing */ }
+    }
+    return { user: existing, created: false };
+  }
+
+  const record = {
+    email,
+    name: profile.name || null,
+    displayName: profile.name || null,
+    provider: profile.provider,
+    authProvider: profile.provider,
+    providerId: profile.providerId,
+    providerSub: profile.providerId,
+    avatarUrl: profile.picture || null,
+    picture: profile.picture || null,
+    emailVerified: emailVerifiedFlag(profile.emailVerified),
+  };
+  let user = null;
+  try {
+    user = await db.createUser(record);
+  } catch (err) {
+    if (!email) {
+      // db insists on an email: use a reserved-invalid address keyed by the
+      // stable provider subject; it can never receive mail or collide.
+      user = await db.createUser({ ...record, email: `${profile.provider}+${profile.providerId}@users.invalid` });
+    } else {
+      // Possible create race: someone created the account in between.
+      user = await db.getUserByEmail(email);
+      if (!user) throw err;
+      return { user, created: false };
+    }
+  }
+  if (!user || userIdOf(user) === null) {
+    if (email) user = await db.getUserByEmail(email);
+  }
+  if (!user || userIdOf(user) === null) {
+    throw httpError(503, 'db_not_configured', { reason: 'createUser_returned_no_id' });
+  }
+  return { user, created: true };
+}
+
+async function finishLogin(ctx, res, { profile, returnTo, native }) {
+  const { user, created } = await upsertOAuthUser(ctx, profile);
+  const token = await issueToken(ctx, user, profile.provider);
+  const pub = publicUser(user, profile.provider);
+  if (!native && successRedirect(ctx, res, { token, provider: profile.provider, returnTo })) return;
+  sendJson(ctx, res, 200, { ok: true, token, user: pub, provider: profile.provider, created });
+}
+
+/* ------------------------------------------------------------- Apple secret */
+
+function normalizePrivateKey(raw) {
+  let key = String(raw || '').trim().replace(/\\n/g, '\n');
+  if (key && !key.includes('BEGIN')) {
+    const b64 = key.replace(/\s+/g, '');
+    const lines = b64.match(/.{1,64}/g) || [];
+    key = `-----BEGIN PRIVATE KEY-----\n${lines.join('\n')}\n-----END PRIVATE KEY-----`;
+  }
+  return key;
+}
+
+function signEs256(header, payload, privateKeyPem) {
+  const signingInput = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(payload))}`;
+  const sig = crypto.sign('sha256', Buffer.from(signingInput), {
+    key: normalizePrivateKey(privateKeyPem),
+    dsaEncoding: 'ieee-p1363', // JOSE raw r||s, not DER
+  });
+  return `${signingInput}.${b64url(sig)}`;
+}
+
+/** Apple client_secret JWT for the web code exchange (ES256, .p8 key). */
+function makeAppleClientSecret(apple, ctx) {
+  const nowSec = Math.floor(nowMs(ctx) / 1000);
+  return signEs256(
+    { alg: 'ES256', kid: apple.keyId, typ: 'JWT' },
+    {
+      iss: apple.teamId,
+      iat: nowSec,
+      exp: nowSec + 30 * 60, // Apple allows up to 6 months; short-lived is safer
+      aud: 'https://appleid.apple.com',
+      sub: apple.clientId,
+    },
+    apple.privateKey,
+  );
+}
+
+/* ------------------------------------------------------------------- flows */
+
+async function exchangeForm(ctx, url, params, provider) {
+  let resp;
+  try {
+    resp = await fetchImpl(ctx)(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+      body: new URLSearchParams(params).toString(),
+    });
+  } catch (err) {
+    throw httpError(502, 'provider_unavailable', { provider, reason: String(err && err.message || err) });
+  }
+  let data = null;
+  try { data = await resp.json(); } catch { data = null; }
+  if (!resp.ok || !data || data.error) {
+    throw httpError(502, 'provider_token_exchange_failed', {
+      provider,
+      status: resp.status,
+      providerError: (data && (data.error_description || data.error)) || null,
+    });
+  }
+  return data;
+}
+
+function createOAuthRouter(ctx = {}, opts = {}) {
+  const context = { ...ctx, ...opts };
+
+  return async function oauthRouter(req, res, url) {
+    const pathname = (url && url.pathname ? url.pathname : '/').replace(/\/+$/, '') || '/';
+    const method = String((req && req.method) || 'GET').toUpperCase();
+    const routes = {
+      '/api/auth/providers': ['GET'],
+      '/api/oauth/providers': ['GET'],
+      '/auth/providers': ['GET'],
+      '/auth/google': ['GET'],
+      '/auth/google/callback': ['GET'],
+      '/auth/apple': ['GET', 'POST'],
+      '/auth/apple/callback': ['GET', 'POST'],
+    };
+    if (!(pathname in routes)) return false;
+
+    try {
+      if (!routes[pathname].includes(method)) {
+        sendJson(context, res, 405, { error: 'method_not_allowed', allow: routes[pathname] });
+        return true;
+      }
+
+      if (pathname === '/api/auth/providers' || pathname === '/api/oauth/providers'
+        || pathname === '/auth/providers') {
+        const status = providersStatus(context);
+        sendJson(context, res, 200, {
+          ok: true,
+          providers: status,
+          google: status.google.enabled,
+          apple: status.apple.enabled,
+        });
+        return true;
+      }
+
+      /* ---------------------------------------------------------- Google */
+      if (pathname === '/auth/google') {
+        const g = googleConfig(context);
+        if (!g.enabled) throw notConfigured('google', g.missing);
+        const returnTo = sanitizeReturnTo(context, url.searchParams.get('returnTo') || url.searchParams.get('redirect'));
+        const { state, nonce } = signState(context, g.clientSecret, { provider: 'google', returnTo });
+        const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+        authUrl.searchParams.set('client_id', g.clientId);
+        authUrl.searchParams.set('redirect_uri', g.redirectUri);
+        authUrl.searchParams.set('response_type', 'code');
+        authUrl.searchParams.set('scope', 'openid email profile');
+        authUrl.searchParams.set('state', state);
+        authUrl.searchParams.set('nonce', nonce);
+        authUrl.searchParams.set('access_type', 'online');
+        authUrl.searchParams.set('prompt', 'select_account');
+        redirect(res, authUrl.toString());
+        return true;
+      }
+
+      if (pathname === '/auth/google/callback') {
+        const g = googleConfig(context);
+        if (!g.enabled) throw notConfigured('google', g.missing);
+        const oauthError = url.searchParams.get('error');
+        if (oauthError) throw httpError(400, 'oauth_error', { provider: 'google', providerError: oauthError });
+        const code = url.searchParams.get('code');
+        if (!code) throw httpError(400, 'missing_code', { provider: 'google' });
+        const state = verifyState(context, g.clientSecret, url.searchParams.get('state'));
+        const tokens = await exchangeForm(context, 'https://oauth2.googleapis.com/token', {
+          code,
+          client_id: g.clientId,
+          client_secret: g.clientSecret,
+          redirect_uri: g.redirectUri,
+          grant_type: 'authorization_code',
+        }, 'google');
+        if (!tokens.id_token) throw httpError(502, 'provider_token_exchange_failed', { provider: 'google', reason: 'no_id_token' });
+        const claims = await verifyGoogleIdToken(context, tokens.id_token, g.clientId, state.n);
+        await finishLogin(context, res, {
+          native: false,
+          returnTo: state.returnTo || null,
+          profile: {
+            provider: 'google',
+            providerId: claims.sub,
+            email: claims.email || null,
+            emailVerified: claims.email_verified,
+            name: claims.name || null,
+            picture: claims.picture || null,
+          },
+        });
+        return true;
+      }
+
+      /* ----------------------------------------------------------- Apple */
+      if (pathname === '/auth/apple' && method === 'GET') {
+        const a = appleConfig(context);
+        if (!a.webEnabled) throw notConfigured('apple', a.webMissing);
+        const returnTo = sanitizeReturnTo(context, url.searchParams.get('returnTo') || url.searchParams.get('redirect'));
+        const secret = crypto.createHash('sha256').update(String(a.privateKey)).digest('hex');
+        const { state, nonce } = signState(context, secret, { provider: 'apple', returnTo });
+        const authUrl = new URL('https://appleid.apple.com/auth/authorize');
+        authUrl.searchParams.set('client_id', a.clientId);
+        authUrl.searchParams.set('redirect_uri', a.redirectUri);
+        authUrl.searchParams.set('response_type', 'code');
+        authUrl.searchParams.set('response_mode', 'form_post'); // required for name/email scope
+        authUrl.searchParams.set('scope', 'name email');
+        authUrl.searchParams.set('state', state);
+        authUrl.searchParams.set('nonce', nonce);
+        redirect(res, authUrl.toString());
+        return true;
+      }
+
+      if (pathname === '/auth/apple' && method === 'POST') {
+        const a = appleConfig(context);
+        if (!a.nativeEnabled) throw notConfigured('apple', a.nativeMissing);
+        const body = await readBody(context, req);
+        const identityToken = body.identityToken || body.idToken || body.id_token || body.token;
+        if (!identityToken) throw httpError(400, 'missing_identity_token', { provider: 'apple' });
+        const claims = await verifyAppleIdToken(context, identityToken, [a.bundleId, a.clientId], body.nonce || null);
+        // Name arrives only on first native authorisation, outside the token;
+        // it is display-only. Email is taken ONLY from the verified token —
+        // a body-supplied email must never drive account linking.
+        let name = null;
+        if (typeof body.name === 'string') name = body.name;
+        else if (body.fullName && typeof body.fullName === 'object') {
+          name = [body.fullName.givenName, body.fullName.familyName].filter(Boolean).join(' ') || null;
+        } else if (body.user && typeof body.user === 'object' && body.user.name) {
+          const n = body.user.name;
+          name = typeof n === 'string' ? n : [n.firstName, n.lastName].filter(Boolean).join(' ') || null;
+        }
+        await finishLogin(context, res, {
+          native: true,
+          profile: {
+            provider: 'apple',
+            providerId: claims.sub,
+            email: claims.email || null,
+            emailVerified: claims.email_verified,
+            name,
+            picture: null,
+          },
+        });
+        return true;
+      }
+
+      if (pathname === '/auth/apple/callback') {
+        const a = appleConfig(context);
+        if (!a.webEnabled) throw notConfigured('apple', a.webMissing);
+        // form_post arrives as POST urlencoded; a query-mode redirect as GET.
+        const body = method === 'POST' ? await readBody(context, req) : {};
+        const params = {
+          code: body.code || url.searchParams.get('code'),
+          state: body.state || url.searchParams.get('state'),
+          error: body.error || url.searchParams.get('error'),
+          user: body.user || url.searchParams.get('user'),
+        };
+        if (params.error) throw httpError(400, 'oauth_error', { provider: 'apple', providerError: params.error });
+        if (!params.code) throw httpError(400, 'missing_code', { provider: 'apple' });
+        const secret = crypto.createHash('sha256').update(String(a.privateKey)).digest('hex');
+        const state = verifyState(context, secret, params.state);
+        let clientSecret;
+        try {
+          clientSecret = makeAppleClientSecret(a, context);
+        } catch (err) {
+          throw httpError(503, 'provider_not_configured', {
+            provider: 'apple', missing: [], reason: 'APPLE_PRIVATE_KEY_unusable', detail: String(err && err.message || err),
+          });
+        }
+        const tokens = await exchangeForm(context, 'https://appleid.apple.com/auth/token', {
+          client_id: a.clientId,
+          client_secret: clientSecret,
+          code: params.code,
+          grant_type: 'authorization_code',
+          redirect_uri: a.redirectUri,
+        }, 'apple');
+        if (!tokens.id_token) throw httpError(502, 'provider_token_exchange_failed', { provider: 'apple', reason: 'no_id_token' });
+        const claims = await verifyAppleIdToken(context, tokens.id_token, [a.clientId], state.n);
+        // Apple sends the user's name only on the very first authorisation,
+        // in the form_post `user` JSON. Display-only, like native.
+        let name = null;
+        if (params.user) {
+          try {
+            const u = typeof params.user === 'string' ? JSON.parse(params.user) : params.user;
+            if (u && u.name) name = [u.name.firstName, u.name.lastName].filter(Boolean).join(' ') || null;
+          } catch { /* name is optional */ }
+        }
+        await finishLogin(context, res, {
+          native: false,
+          returnTo: state.returnTo || null,
+          profile: {
+            provider: 'apple',
+            providerId: claims.sub,
+            email: claims.email || null,
+            emailVerified: claims.email_verified,
+            name,
+            picture: null,
+          },
+        });
+        return true;
+      }
+
+      return false;
+    } catch (err) {
+      if (err && err.status && err.code) {
+        sendJson(context, res, err.status, { error: err.code, ...(err.extra || {}) });
+      } else {
+        if (context.logger && typeof context.logger.error === 'function') context.logger.error(err);
+        else console.error('[oauth]', err && err.message);
+        sendJson(context, res, 500, { error: 'internal_error' });
+      }
+      return true;
+    }
+  };
+}
+
+module.exports = createOAuthRouter;
+module.exports.createOAuthRouter = createOAuthRouter;
+module.exports.createOauthRouter = createOAuthRouter;
+module.exports.default = createOAuthRouter;
+module.exports._internals = {
+  cfg,
+  sendJson,
+  readBody,
+  normalizeBody,
+  googleConfig,
+  appleConfig,
+  providersStatus,
+  clientUrl,
+  issueToken,
+  verifyAuthToken,
+  requireAuth,
+  bearerToken,
+  userIdOf,
+  publicUser,
+  upsertOAuthUser,
+  makeAppleClientSecret,
+  normalizePrivateKey,
+  signEs256,
+  signHs256,
+  verifyHs256,
+  decodeJwt,
+  verifyRs256Jwks,
+  verifyGoogleIdToken,
+  verifyAppleIdToken,
+  signState,
+  verifyState,
+  httpError,
+  nowMs,
+  fetchImpl,
+  _clearJwksCache: () => jwksCache.clear(),
+};

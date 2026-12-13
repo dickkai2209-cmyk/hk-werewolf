@@ -1,0 +1,248 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert");
+const net = require("net");
+const crypto = require("crypto");
+const http = require("http");
+const { createServer } = require("../src/index");
+
+/* Raw RFC6455 client: manual handshake + masked frames (no deps). */
+class RawWs {
+  constructor(port) {
+    this.port = port;
+    this.messages = [];
+    this.waiters = [];
+    this.buffer = Buffer.alloc(0);
+    this.onMessage = null;
+  }
+  connect() {
+    return new Promise((resolve, reject) => {
+      const key = crypto.randomBytes(16).toString("base64");
+      this.socket = net.connect(this.port, "127.0.0.1", () => {
+        this.socket.write(
+          "GET /ws HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\n" +
+          "Connection: Upgrade\r\nSec-WebSocket-Key: " + key +
+          "\r\nSec-WebSocket-Version: 13\r\n\r\n");
+      });
+      let handshaken = false;
+      this.socket.on("data", (chunk) => {
+        if (!handshaken) {
+          const idx = chunk.indexOf("\r\n\r\n");
+          assert.ok(chunk.slice(0, idx).toString().includes("101"), "upgrade 101");
+          handshaken = true;
+          chunk = chunk.slice(idx + 4);
+          resolve();
+          if (!chunk.length) return;
+        }
+        this.buffer = Buffer.concat([this.buffer, chunk]);
+        this.drain();
+      });
+      this.socket.on("error", reject);
+    });
+  }
+  drain() {
+    for (;;) {
+      const buf = this.buffer;
+      if (buf.length < 2) return;
+      let len = buf[1] & 0x7f;
+      let off = 2;
+      if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); off = 4; }
+      else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); off = 10; }
+      if (buf.length < off + len) return;
+      const opcode = buf[0] & 0x0f;
+      const payload = buf.slice(off, off + len);
+      this.buffer = buf.slice(off + len);
+      if (opcode === 0x9) { this.sendFrame(0xA, payload); continue; }
+      if (opcode !== 0x1) continue;
+      const msg = JSON.parse(payload.toString("utf8"));
+      this.messages.push(msg);
+      this.waiters = this.waiters.filter((w) => !w(msg));
+      if (this.onMessage) this.onMessage(msg);
+    }
+  }
+  sendFrame(opcode, payload) {
+    const mask = crypto.randomBytes(4);
+    const len = payload.length;
+    let header;
+    if (len < 126) { header = Buffer.alloc(2); header[1] = 0x80 | len; }
+    else if (len < 65536) { header = Buffer.alloc(4); header[1] = 0x80 | 126; header.writeUInt16BE(len, 2); }
+    else { header = Buffer.alloc(10); header[1] = 0x80 | 127; header.writeBigUInt64BE(BigInt(len), 2); }
+    header[0] = 0x80 | opcode;
+    const masked = Buffer.from(payload);
+    for (let i = 0; i < masked.length; i++) masked[i] ^= mask[i % 4];
+    this.socket.write(Buffer.concat([header, mask, masked]));
+  }
+  send(obj) { this.sendFrame(0x1, Buffer.from(JSON.stringify(obj), "utf8")); }
+  waitFor(pred, what, timeoutMs) {
+    const found = this.messages.find(pred);
+    if (found) return Promise.resolve(found);
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("timeout waiting " + what +
+        "; got " + this.messages.map((m) => m.type).join(","))), timeoutMs || 5000);
+      this.waiters.push((msg) => {
+        if (pred(msg)) { clearTimeout(timer); resolve(msg); return true; }
+        return false;
+      });
+    });
+  }
+  close() { try { this.socket.destroy(); } catch (e) {} }
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function getJson(port, path) {
+  return new Promise((resolve, reject) => {
+    http.get({ host: "127.0.0.1", port, path }, (res) => {
+      let body = "";
+      res.on("data", (c) => { body += c; });
+      res.on("end", () => resolve({ status: res.statusCode, json: JSON.parse(body) }));
+    }).on("error", reject);
+  });
+}
+
+test("health + public config", async (t) => {
+  const app = createServer({ config: { port: 0, host: "127.0.0.1", staticDir: null, phaseTimeoutMs: 0 } });
+  const addr = await app.listen(0, "127.0.0.1");
+  t.after(() => app.close());
+  const health = await getJson(addr.port, "/health");
+  assert.strictEqual(health.status, 200);
+  assert.strictEqual(health.json.ok, true);
+  const cfg = await getJson(addr.port, "/api/config");
+  assert.strictEqual(cfg.json.multiplayer, true);
+  assert.strictEqual(cfg.json.voice, true);
+  assert.ok(cfg.json.boards.includes("12-standard"));
+  assert.ok(cfg.json.iceServers[0].urls.startsWith("stun:"));
+  assert.strictEqual(cfg.json.turnConfigured, false); // honest: no TURN env in test
+});
+
+test("2 clients create/join/ready/start, secret roles, night, speech, vote, reconnect, voice relay", async (t) => {
+  const app = createServer({
+    config: { port: 0, host: "127.0.0.1", staticDir: null, phaseTimeoutMs: 0 },
+    rnd: mulberry32(42),
+  });
+  const addr = await app.listen(0, "127.0.0.1");
+  t.after(() => app.close());
+
+  const a = new RawWs(addr.port);
+  const b = new RawWs(addr.port);
+  await a.connect(); await b.connect();
+  t.after(() => { a.close(); b.close(); });
+  const welcome = await a.waitFor((m) => m.type === "welcome", "welcome");
+  assert.ok(welcome.iceServers.length >= 1);
+
+  a.send({ type: "create_room", board: "6-rookie", name: "阿傑" });
+  const joinedA = await a.waitFor((m) => m.type === "room_joined", "a joined");
+  assert.match(joinedA.code, /^[A-Z2-9]{6}$/);
+  assert.strictEqual(joinedA.host, true);
+  assert.ok(joinedA.token.length >= 32);
+
+  b.send({ type: "join_room", code: joinedA.code, name: "小琳" });
+  const joinedB = await b.waitFor((m) => m.type === "room_joined", "b joined");
+  assert.strictEqual(joinedB.seat, 2);
+  assert.notStrictEqual(joinedB.token, joinedA.token);
+
+  // Voice signalling relay: mute broadcast + offer to one seat.
+  a.send({ type: "voice", kind: "mute", muted: false });
+  const muteEv = await b.waitFor((m) => m.type === "voice" && m.kind === "mute", "voice mute");
+  assert.strictEqual(muteEv.fromSeat, joinedA.seat);
+  assert.strictEqual(muteEv.muted, false);
+  a.send({ type: "voice", kind: "offer", toSeat: joinedB.seat, data: { sdp: "fake-offer" } });
+  const offerEv = await b.waitFor((m) => m.type === "voice" && m.kind === "offer", "voice offer");
+  assert.strictEqual(offerEv.data.sdp, "fake-offer");
+  b.send({ type: "voice", kind: "speaking", speaking: true });
+  await a.waitFor((m) => m.type === "voice" && m.kind === "speaking" && m.speaking, "speaking");
+
+  // Generic auto-driver: answer night prompts, speech turns, votes.
+  let stopped = false;
+  const seats = new Map([[a, joinedA.seat], [b, joinedB.seat]]);
+  const roles = new Map();
+  function drive(client) {
+    client.onMessage = (m) => {
+      if (stopped) return;
+      const mySeat = seats.get(client);
+      if (m.type === "your_role") roles.set(client, m);
+      if (m.type === "night_prompt") {
+        const others = [1, 2, 3, 4, 5, 6].filter((s) => s !== mySeat);
+        if (m.step === "guard") client.send({ type: "night_action", action: { kind: "guard", target: mySeat } });
+        else if (m.step === "wolves") {
+          const mates = (roles.get(client) || {}).wolfTeammates || [];
+          const target = others.find((s) => !mates.includes(s));
+          client.send({ type: "night_action", action: { kind: "wolf_kill", target } });
+        } else if (m.step === "witch") {
+          client.send({ type: "night_action", action: { kind: "witch", save: false, poison: null } });
+        } else if (m.step === "seer") {
+          client.send({ type: "night_action", action: { kind: "seer_check", target: others[0] } });
+        }
+      }
+      if (m.type === "speech_turn" && m.seat === mySeat) client.send({ type: "speech_done" });
+      if (m.type === "vote_begin") {
+        const target = m.candidates.find((s) => s !== mySeat);
+        client.send({ type: "vote", target });
+      }
+    };
+  }
+  drive(a); drive(b);
+
+  b.send({ type: "ready", ready: true });
+  await a.waitFor((m) => m.type === "room_state" &&
+    m.players.every((p) => p.ready), "all ready");
+  a.send({ type: "start" });
+
+  const roleA = await a.waitFor((m) => m.type === "your_role", "role a");
+  const roleB = await b.waitFor((m) => m.type === "your_role", "role b");
+  assert.ok(roleA.role && roleB.role);
+  // Secrets: no room_state leaks another player's role.
+  for (const [client, mine] of [[a, roleA], [b, roleB]]) {
+    for (const m of client.messages) {
+      if (m.type === "room_state") {
+        assert.ok(m.players.every((p) => !("role" in p)), "public players carry no role");
+        if (m.you && m.you.role) assert.strictEqual(m.you.role, mine.role);
+      }
+      if (m.type === "your_role") assert.strictEqual(m.seat, mine.seat);
+    }
+  }
+
+  const announce = await a.waitFor((m) => m.type === "day_announce", "day announce", 8000);
+  assert.strictEqual(announce.day, 1);
+  assert.ok(Array.isArray(announce.deaths));
+
+  const voteResult = await a.waitFor(
+    (m) => m.type === "vote_result" || m.type === "game_over", "vote result", 8000);
+  if (voteResult.type === "vote_result") {
+    assert.ok("exiled" in voteResult && "tally" in voteResult);
+  }
+  stopped = true;
+
+  // Reconnect B with its token: same seat, own role re-sent, state resync.
+  const roleBBefore = roleB.role;
+  b.close();
+  await new Promise((r) => setTimeout(r, 150));
+  const b2 = new RawWs(addr.port);
+  await b2.connect();
+  t.after(() => b2.close());
+  b2.send({ type: "reconnect", code: joinedA.code, token: joinedB.token });
+  const rejoined = await b2.waitFor((m) => m.type === "room_joined", "b rejoined");
+  assert.strictEqual(rejoined.seat, joinedB.seat);
+  const roleB2 = await b2.waitFor((m) => m.type === "your_role", "role b resent");
+  assert.strictEqual(roleB2.role, roleBBefore);
+  const stateB2 = await b2.waitFor((m) => m.type === "room_state" && m.started, "state resync");
+  assert.strictEqual(stateB2.you.seat, joinedB.seat);
+  assert.strictEqual(stateB2.you.role, roleBBefore);
+  assert.strictEqual(stateB2.players.length, 6); // bot-filled to board size
+  assert.ok(stateB2.players.filter((p) => p.isBot).length >= 4);
+
+  // Bad token is rejected.
+  const c = new RawWs(addr.port);
+  await c.connect();
+  t.after(() => c.close());
+  c.send({ type: "reconnect", code: joinedA.code, token: "wrong" });
+  const err = await c.waitFor((m) => m.type === "error", "bad token error");
+  assert.strictEqual(err.code, "bad_token");
+});

@@ -1,0 +1,350 @@
+"use strict";
+/* HK狼人殺 — room registry + WS message protocol (Group A).
+   Protocol (JSON text frames):
+   Client -> server:
+     {type:"create_room", board, name}        -> room_joined {code, seat, token, host:true}
+     {type:"join_room", code, name}           -> room_joined {code, seat, token, host:false}
+     {type:"reconnect", code, token}          -> room_joined + state (secrets re-sent to owner only)
+     {type:"ready", ready:true}
+     {type:"start"}                           host only; bots fill empty seats
+     {type:"night_action", action:{kind,target?,save?,poison?}}
+     {type:"speech_done"}
+     {type:"vote", target}                    target seat, 0 = abstain
+     {type:"chat", text}
+     {type:"voice", kind:"offer|answer|ice|mute|speaking|ready|leave",
+      toSeat?, data?, muted?, speaking?}      WebRTC mesh signalling relay
+     {type:"leave"}
+     {type:"ping"}                            -> {type:"pong"}
+   Server -> client: welcome, room_joined, room_state (personalized),
+     presence, game events from game-engine (your_role/seer_result/night_prompt
+     are seat-private), voice relay {type:"voice", fromSeat, kind, ...},
+     error {code}. Personalized state never contains another player's role
+     (except wolf teammates for a wolf, and all roles after game_over). */
+const crypto = require("crypto");
+const { DECKS, BOT_NAMES, isWolf, Game } = require("./game-engine");
+
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no I/L/O/0/1
+const ROOM_TTL_MS = 2 * 60 * 60 * 1000;
+
+class RoomManager {
+  constructor(config) {
+    this.config = config || {};
+    this.rooms = new Map(); // code -> room
+    this.sweep = setInterval(() => this.sweepRooms(), 60000);
+    if (this.sweep.unref) this.sweep.unref();
+  }
+  dispose() {
+    clearInterval(this.sweep);
+    for (const room of this.rooms.values()) if (room.game) room.game.dispose();
+    this.rooms.clear();
+  }
+  sweepRooms() {
+    const now = Date.now();
+    for (const [code, room] of this.rooms) {
+      const anyConnected = room.players.some((p) => !p.isBot && p.connected);
+      if (!anyConnected && now - room.touchedAt > ROOM_TTL_MS) {
+        if (room.game) room.game.dispose();
+        this.rooms.delete(code);
+      }
+    }
+  }
+  newCode() {
+    for (;;) {
+      let code = "";
+      const bytes = crypto.randomBytes(6);
+      for (let i = 0; i < 6; i++) code += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+      if (!this.rooms.has(code)) return code;
+    }
+  }
+  createRoom(board, hostName) {
+    if (!DECKS[board]) return { error: "unsupported_board" };
+    const room = {
+      code: this.newCode(),
+      board,
+      size: DECKS[board].length,
+      players: [], // {seat,name,isBot,connected,ready,host,token,conn,muted,speaking,botTakeover,role?,alive?}
+      game: null,
+      started: false,
+      touchedAt: Date.now(),
+    };
+    this.rooms.set(room.code, room);
+    const host = this.addHuman(room, hostName, true);
+    return { room, player: host };
+  }
+  addHuman(room, name, isHost) {
+    const seat = room.players.length + 1;
+    const player = {
+      seat,
+      name: String(name || ("玩家" + seat)).slice(0, 24),
+      isBot: false,
+      connected: false,
+      ready: !!isHost,
+      host: !!isHost,
+      token: crypto.randomBytes(24).toString("hex"),
+      conn: null,
+      muted: true,
+      speaking: false,
+      botTakeover: false,
+      alive: true,
+    };
+    room.players.push(player);
+    room.touchedAt = Date.now();
+    return player;
+  }
+  joinRoom(code, name) {
+    const room = this.rooms.get(String(code || "").toUpperCase());
+    if (!room) return { error: "room_not_found" };
+    if (room.started) return { error: "game_started" };
+    if (room.players.length >= room.size) return { error: "room_full" };
+    return { room, player: this.addHuman(room, name, false) };
+  }
+  reconnect(code, token) {
+    const room = this.rooms.get(String(code || "").toUpperCase());
+    if (!room) return { error: "room_not_found" };
+    const player = room.players.find((p) => !p.isBot && p.token === token);
+    if (!player) return { error: "bad_token" };
+    return { room, player };
+  }
+
+  /* ---- sending ---- */
+  sendTo(room, seat, obj) {
+    const p = room.players.find((q) => q.seat === seat);
+    if (p && p.conn) p.conn.send(obj);
+  }
+  broadcast(room, obj, exceptSeat) {
+    for (const p of room.players) {
+      if (p.isBot || !p.conn || p.seat === exceptSeat) continue;
+      p.conn.send(obj);
+    }
+  }
+  publicPlayer(p) {
+    return { seat: p.seat, name: p.name, isBot: p.isBot, connected: p.connected,
+      ready: p.ready, host: p.host, alive: p.alive !== false,
+      muted: !!p.muted, speaking: !!p.speaking, botTakeover: !!p.botTakeover };
+  }
+  /* Personalized snapshot: own role (+ wolf teammates) only. */
+  stateFor(room, seat) {
+    const me = room.players.find((p) => p.seat === seat);
+    const g = room.game;
+    const state = {
+      type: "room_state",
+      code: room.code,
+      board: room.board,
+      size: room.size,
+      started: room.started,
+      phase: g ? g.phase : "lobby",
+      day: g ? g.day : 0,
+      nightStep: g ? g.nightStep : null,
+      currentSpeaker: g ? g.currentSpeaker() : null,
+      winner: g ? g.winner : null,
+      lastDeaths: g ? g.lastDeaths : [],
+      sheriffEnabled: false,
+      players: room.players.map((p) => this.publicPlayer(p)),
+      you: me ? { seat: me.seat, host: me.host, ready: me.ready } : null,
+    };
+    if (me && room.started && me.role) {
+      state.you.role = me.role;
+      if (isWolf(me.role)) {
+        state.you.wolfTeammates = room.players.filter((q) => isWolf(q.role)).map((q) => q.seat);
+      }
+    }
+    if (g && g.phase === "ended") {
+      state.roles = room.players.map((p) => ({ seat: p.seat, name: p.name, role: p.role, alive: p.alive }));
+    }
+    return state;
+  }
+  broadcastState(room) {
+    for (const p of room.players) {
+      if (!p.isBot && p.conn) p.conn.send(this.stateFor(room, p.seat));
+    }
+  }
+
+  startGame(room, bySeat) {
+    if (room.started) return { error: "already_started" };
+    const host = room.players.find((p) => p.seat === bySeat);
+    if (!host || !host.host) return { error: "host_only" };
+    const humans = room.players.filter((p) => !p.isBot);
+    if (humans.some((p) => !p.ready)) return { error: "not_all_ready" };
+    // Bot fill to board size.
+    let botIdx = 0;
+    while (room.players.length < room.size) {
+      const seat = room.players.length + 1;
+      room.players.push({
+        seat, name: BOT_NAMES[botIdx++ % BOT_NAMES.length] + " (Bot)",
+        isBot: true, connected: true, ready: true, host: false, token: null,
+        conn: null, muted: true, speaking: false, botTakeover: false, alive: true,
+      });
+    }
+    room.started = true;
+    room.touchedAt = Date.now();
+    room.game = new Game(room.board, room.players, (ev, onlySeat) => {
+      if (onlySeat) this.sendTo(room, onlySeat, ev);
+      else this.broadcast(room, ev);
+      // Keep clients' snapshots fresh after public transitions.
+      if (["night_begin", "day_announce", "speech_turn", "vote_begin",
+           "vote_result", "game_over", "game_started"].includes(ev.type)) {
+        this.broadcastState(room);
+      }
+    }, { phaseTimeoutMs: this.config.phaseTimeoutMs || 0,
+         rnd: this.config.rnd });
+    this.broadcastState(room);
+    room.game.start();
+    return { ok: true };
+  }
+
+  /* ---- connection lifecycle ---- */
+  handleConnection(conn, iceServers) {
+    let room = null;
+    let me = null;
+    const err = (code) => conn.send({ type: "error", code });
+    conn.send({ type: "welcome", boards: Object.keys(DECKS), iceServers,
+      voice: "webrtc-mesh", sheriffEnabled: false });
+
+    const bind = (r, p) => {
+      // A reconnect replaces any stale socket for the same seat.
+      if (p.conn && p.conn !== conn) { try { p.conn.close(4000); } catch (e) {} }
+      room = r; me = p;
+      p.conn = conn; p.connected = true;
+      r.touchedAt = Date.now();
+      if (r.game) r.game.onReconnect(p.seat);
+      conn.send({ type: "room_joined", code: r.code, board: r.board, size: r.size,
+        seat: p.seat, token: p.token, host: p.host });
+      conn.send(this.stateFor(r, p.seat));
+      // Re-send private role on reconnect (owner only).
+      if (r.started && p.role) {
+        const ev = { type: "your_role", seat: p.seat, role: p.role };
+        if (isWolf(p.role)) ev.wolfTeammates = r.players.filter((q) => isWolf(q.role)).map((q) => q.seat);
+        conn.send(ev);
+      }
+      this.broadcast(r, { type: "presence", seat: p.seat, connected: true }, p.seat);
+      this.broadcastState(r);
+    };
+
+    conn.on("message", (text) => {
+      let msg;
+      try { msg = JSON.parse(text); } catch (e) { err("bad_json"); return; }
+      if (!msg || typeof msg.type !== "string") { err("bad_message"); return; }
+      try { this.dispatch(msg, { conn, err, bind, get room() { return room; }, get me() { return me; },
+        setRoom: (r, p) => { room = r; me = p; } }); }
+      catch (e) { err("server_error"); }
+    });
+
+    conn.on("close", () => {
+      if (!room || !me || me.conn !== conn) return;
+      me.conn = null;
+      me.connected = false;
+      me.speaking = false;
+      room.touchedAt = Date.now();
+      this.broadcast(room, { type: "presence", seat: me.seat, connected: false });
+      this.broadcast(room, { type: "voice", kind: "leave", fromSeat: me.seat });
+      if (room.started && room.game) {
+        room.game.onDisconnect(me.seat); // bot takeover flag + pending action
+      } else if (me.host) {
+        // Lobby host left: hand host to next connected human.
+        me.host = false;
+        const next = room.players.find((p) => !p.isBot && p.connected);
+        if (next) { next.host = true; next.ready = true; }
+      }
+      this.broadcastState(room);
+    });
+  }
+
+  dispatch(msg, ctx) {
+    const { conn, err } = ctx;
+    switch (msg.type) {
+      case "ping": conn.send({ type: "pong" }); return;
+      case "create_room": {
+        if (ctx.me) return err("already_in_room");
+        const r = this.createRoom(msg.board, msg.name);
+        if (r.error) return err(r.error);
+        ctx.bind(r.room, r.player);
+        return;
+      }
+      case "join_room": {
+        if (ctx.me) return err("already_in_room");
+        const r = this.joinRoom(msg.code, msg.name);
+        if (r.error) return err(r.error);
+        ctx.bind(r.room, r.player);
+        return;
+      }
+      case "reconnect": {
+        if (ctx.me) return err("already_in_room");
+        const r = this.reconnect(msg.code, msg.token);
+        if (r.error) return err(r.error);
+        ctx.bind(r.room, r.player);
+        return;
+      }
+    }
+    const room = ctx.room, me = ctx.me;
+    if (!room || !me) return err("not_in_room");
+    room.touchedAt = Date.now();
+    switch (msg.type) {
+      case "ready": {
+        if (room.started) return err("game_started");
+        me.ready = msg.ready !== false;
+        this.broadcastState(room);
+        return;
+      }
+      case "start": {
+        const r = this.startGame(room, me.seat);
+        if (r.error) return err(r.error);
+        return;
+      }
+      case "night_action": {
+        if (!room.game) return err("not_started");
+        const r = room.game.submitNightAction(me.seat, msg.action || {}, false);
+        if (r.error) return err(r.error);
+        conn.send({ type: "action_ok", kind: (msg.action || {}).kind || null });
+        return;
+      }
+      case "speech_done": {
+        if (!room.game) return err("not_started");
+        const r = room.game.speechDone(me.seat, false);
+        if (r.error) return err(r.error);
+        return;
+      }
+      case "vote": {
+        if (!room.game) return err("not_started");
+        const r = room.game.submitVote(me.seat, msg.target, false);
+        if (r.error) return err(r.error);
+        conn.send({ type: "vote_ok", target: msg.target });
+        return;
+      }
+      case "chat": {
+        const text = String(msg.text || "").slice(0, 500);
+        if (!text) return;
+        this.broadcast(room, { type: "chat", seat: me.seat, name: me.name, text });
+        return;
+      }
+      case "voice": {
+        // WebRTC mesh signalling relay. offer/answer/ice go to one seat;
+        // mute/speaking/ready/leave are room broadcasts.
+        const kind = msg.kind;
+        if (!["offer", "answer", "ice", "mute", "speaking", "ready", "leave"].includes(kind)) {
+          return err("bad_voice_kind");
+        }
+        if (kind === "mute") me.muted = msg.muted !== false;
+        if (kind === "speaking") me.speaking = !!msg.speaking;
+        const relay = { type: "voice", kind, fromSeat: me.seat,
+          data: msg.data || null, muted: !!me.muted, speaking: !!me.speaking };
+        if (kind === "offer" || kind === "answer" || kind === "ice") {
+          const target = room.players.find((p) => p.seat === msg.toSeat && !p.isBot);
+          if (!target) return err("bad_voice_target");
+          relay.toSeat = msg.toSeat;
+          this.sendTo(room, msg.toSeat, relay);
+        } else {
+          this.broadcast(room, relay, me.seat);
+          if (kind === "mute" || kind === "speaking") this.broadcastState(room);
+        }
+        return;
+      }
+      case "leave": {
+        conn.close(1000);
+        return;
+      }
+      default: return err("unknown_type");
+    }
+  }
+}
+
+module.exports = { RoomManager };
