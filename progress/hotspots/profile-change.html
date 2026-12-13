@@ -209,7 +209,8 @@ body .tabs button,body .tabs a{padding:0 11px;letter-spacing:0;text-indent:0}
 <div class="tabs"><a href="profile-change.html" id="tabChange" class="on">更換人物</a><a href="pet-nest.html">出戰萌寵</a><button data-frame2 id="tabFrame">頭像框</button><button data-records id="tabRecords">戰績紀錄</button></div>
 <main>
 <div class="scene" id="sceneBox"><img loading="lazy" decoding="async" class="hero-char hero-solid" src="assets/crops/ajie-fullbody-1024.webp" alt="" aria-hidden="true"><img loading="lazy" decoding="async" class="hero-char hero-solid" src="assets/crops/ajie-fullbody-1024.webp" alt="" aria-hidden="true"><img loading="lazy" decoding="async" id="heroImg" class="hero-char" src="assets/crops/ajie-fullbody-1024.webp" alt="預設造型"><img loading="lazy" decoding="async" id="scenePet" class="hero-pet" src="assets/crops/pet-moonwolf.png" alt="月影狼寶" style="display:none"></div>
-<div class="equipwrap" id="equipWrap"><div class="equip-ribbon" id="equipRibbon">目前出戰：預設造型</div><button class="gplaque" id="changeBtn">更換出戰造型</button></div>
+<!-- Leung 2026-12-13: 移除「更換出戰造型」掣,撳其他人物直接改變出戰造型 -->
+<div class="equipwrap" id="equipWrap"><div class="equip-ribbon" id="equipRibbon">目前出戰：預設造型</div></div>
 <div id="frameBox2" style="display:none"><div class="grid3" id="frameGrid"></div><p class="note">頭像框要去商城購買，買咗之後喺呢度裝備。</p></div>
 <div class="grid3" id="charGrid">
 <div class="item" data-char="血月伯爵"><img loading="lazy" decoding="async" class="cardart" src="assets/crops/char10-01-512.webp" alt="血月伯爵"><div class="cap"><div class="nm">血月伯爵</div><div class="st">前往商城</div></div></div>
@@ -309,11 +310,7 @@ paint();
 toast('已更換出戰造型：' + name + '。');
 });
 });
-document.getElementById('changeBtn').addEventListener('click', function () {
-showChange();
-document.getElementById('charGrid').scrollIntoView({ behavior: 'smooth', block: 'center' });
-toast('撳下面任何一個已擁有嘅人物就可以換上。');
-});
+/* 「更換出戰造型」掣已移除:上面撳任何已擁有人物即刻寫入 hk-equipped 直接改變 */
 /* ---- 分頁切換：更換人物 / 頭像框 / 戰績紀錄（出戰萌寵去 pet-nest.html） ---- */
 var view = 'change';
 function setTabs() {
