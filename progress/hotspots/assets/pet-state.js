@@ -67,7 +67,15 @@
     /* 出戰寵必然已擁有（舊存檔兼容）；新號無出戰寵，唔會因此有寵 */
     if (!tester()) {
       var eq = ls("hk-equipped-pet");
-      if (eq && BY_NAME[eq] && !(m[eq] > 0)) m[eq] = 1;
+      if (eq && BY_NAME[eq] && !(m[eq] > 0)) { m[eq] = 1; saveObj(ownedKey(), m); }
+      /* fix-audit-2026-12-14-b starter柴犬同步：首頁贈咗/出戰係柴犬，
+         小窩同圖鑑都要有；邊頁先入都補齊並寫返存檔 */
+      if (!Object.keys(m).some(function (k) { return m[k] > 0; }) && !eq && !ls("hk-starter-pet-gift")) {
+        m["招財柴犬"] = 1; saveObj(ownedKey(), m);
+        setLs("hk-equipped-pet", "招財柴犬"); setLs("hk-starter-pet-gift", "1");
+      } else if (ls("hk-starter-pet-gift") && eq === "招財柴犬" && !(m["招財柴犬"] > 0)) {
+        m["招財柴犬"] = 1; saveObj(ownedKey(), m);
+      }
     }
     return m;
   }

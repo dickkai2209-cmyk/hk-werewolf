@@ -385,7 +385,7 @@ var micOn = false;
 var EMPTY = view === "host" ? [n, n - 1] : [n, n - 1, 1];
 
 var NAMES = ["小琳", "阿軒", "Kiki", "大雄", "Shadow", "小夜", "夜神K", "小希", "阿明", "悠悠", "阿誠", "阿海"];
-var AVS = ["assets/crops/avatar10-01.webp", "assets/crops/avatar10-02.webp", "assets/crops/avatar10-03.webp", "assets/crops/avatar10-04.webp", "assets/crops/avatar10-05.webp", "assets/crops/avatar10-06.webp", "assets/crops/avatar10-07.webp", "assets/crops/avatar10-08.webp", "assets/crops/avatar10-09.webp", "assets/crops/avatar10-10.webp"];
+var AVS = ["assets/crops/avatar10-01.webp", "assets/crops/avatar10-02.webp", "assets/crops/avatar10-03.webp", "assets/crops/avatar10-04.webp", "assets/crops/avatar10-05.webp", "assets/crops/avatar10-06.webp", "assets/crops/avatar10-07.webp", "assets/crops/avatar10-08.webp", "assets/crops/avatar10-09.webp", "assets/crops/avatar10-10.webp", "assets/crops/char10-01-512.webp", "assets/crops/char10-06-512.webp"]; /* fix-audit-2026-12-14-b */
 var BOT_FIT = ["none","none","none","none","none","none","none","none","none","none"];
 function selfAvatarSrc() {
   try { var v = localStorage.getItem("hk-avatar");
@@ -394,8 +394,8 @@ function selfAvatarSrc() {
   return "assets/crops/ajie-avatar-256.webp";
 }
 function botFor(s) {
-  var i = view === "host" ? (s - 1) % 10 : (s + 7) % 10;
-  var av = AVS[i]; if (av === selfAvatarSrc()) av = AVS[(i + 1) % 10];
+  var i = view === "host" ? (s - 1) % 12 : (s + 7) % 12;
+  var av = AVS[i]; if (av === selfAvatarSrc()) av = AVS[(i + 1) % 12]; if (av === selfAvatarSrc()) av = AVS[(i + 2) % 12];
   return { name: NAMES[i], av: av, idx: i };
 }
 
@@ -508,7 +508,7 @@ function renderSeats(fillAll) {
       if (isMe && micOn) badge += '<img loading="lazy" decoding="async" class="micbadge" src="assets/crops/lobby139-ic-mic.png" alt="">';
       var fov = "";
       if (isMe) { var fi = frameImg(equippedFrame()); if (fi) fov = '<img loading="lazy" decoding="async" class="frameov" src="' + fi + '" alt="">'; }
-      var fit = (bot && BOT_FIT[bot.idx] !== 'none') ? ' style="transform-origin:0 0;transform:' + BOT_FIT[bot.idx] + '"' : '';
+      var fit = (bot && BOT_FIT[bot.idx] && BOT_FIT[bot.idx] !== 'none') ? ' style="transform-origin:0 0;transform:' + BOT_FIT[bot.idx] + '"' : '';
       d.innerHTML = badge + '<div class="av"><img loading="lazy" decoding="async" src="' + img + '" alt="' + nm + '"' + cls + fit + '>' + fov + '</div><img loading="lazy" decoding="async" class="ring" src="assets/crops/lobby139-ring-' + (isReady ? 'gold' : 'silver') + '.png" alt=""><span class="no">' + s + '</span>' + under + '<div class="nm">' + s + '號 · ' + nm + '</div>';
     }
     stage.appendChild(d);

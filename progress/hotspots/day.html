@@ -196,6 +196,12 @@ background-image:url(assets/crops/lobby139-panel.png) !important;background-size
 .seat .ribwrap.red{width:52px;height:17px;font-size:10.5px;background-size:112% 160% !important;background-position:center 28% !important}
 /* 正規向下箭咀 CSS chevron */
 .panel .more{display:flex;align-items:center;justify-content:center;gap:5px}
+/* fix-audit-2026-12-14-b 發言面板唔遮掣：面板內容區可縮、掣行固定唔被擠出、
+   左下過咪/技能掣升層+實底唔俾座位遮 */
+#panelBody{min-height:0 !important;padding-bottom:4px}
+#panelBtns{flex:none !important;position:relative;z-index:3}
+.midbtns{position:relative;z-index:8}
+.midbtns button{box-shadow:0 2px 6px rgba(0,0,0,.45)}
 .panel .more:not(:empty)::before{content:"";width:7px;height:7px;flex:none;border-right:2px solid #d8c690;border-bottom:2px solid #d8c690;transform:rotate(45deg) translateY(-2px)}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
@@ -465,13 +471,13 @@ function fitPanel() {
   var layoutH = p.scrollHeight - Math.max(0, b.scrollHeight - b.clientHeight);
   if (layoutH > p.clientHeight) {
     var extra = layoutH - p.clientHeight;
-    var nh = Math.max(16, Math.floor((b.clientHeight - extra) / 16) * 16);
+    var nh = Math.max(17, Math.floor((b.clientHeight - extra) / 17) * 17); /* fix-audit-2026-12-14-b 行高17唔切半行 */
     b.style.maxHeight = nh + "px";
   }
   // Flex shrink can also leave the body at a non-whole-line height
   // (e.g. 112px): clamp that too, so the clip never lands mid-glyph.
   if (b.scrollHeight > b.clientHeight) {
-    var nb = Math.max(16, Math.floor(b.clientHeight / 16) * 16);
+    var nb = Math.max(17, Math.floor(b.clientHeight / 17) * 17);
     if (nb < b.clientHeight) b.style.maxHeight = nb + "px";
   }
 }
@@ -632,6 +638,7 @@ function phaseSheriffVote(cands) {
     if (cands.indexOf(s) === -1) { toast("只可以投上警嘅候選人。"); return; }
     selSeat = s; renderSeats({ raised: arrayToMap(cands, true), showDown: true, selGold: s });
     document.querySelector("#votePlaques .vp-gold").textContent = "確認投票（" + s + "號）";
+    var _vp = document.getElementById("voteProg"); if (_vp) _vp.textContent = Math.min(alive.length, botVoted + 1) + " / " + alive.length;
     document.getElementById("panelBody").scrollTop = 0;
   };
   if (iAmCand || !meAlive()) {
@@ -982,10 +989,19 @@ function phaseVote() {
     document.querySelector("#votePlaques .vp-gold").textContent = "確認投票（" + s + "號）";
     document.getElementById("panelBody").scrollTop = 0;
   };
+  /* fix-audit-2026-12-14-b 投票進度真更新：bot陸續投，進度跟住上 */
+  var botVoted = 0, voteInt = setInterval(function () {
+    if (g.dayPhase !== "vote") { clearInterval(voteInt); return; }
+    if (botVoted < alive.length - 1) botVoted++;
+    var vp = document.getElementById("voteProg");
+    if (vp) vp.textContent = Math.min(alive.length, botVoted + (selSeat ? 1 : 0)) + " / " + alive.length;
+    if (botVoted >= alive.length - 1) clearInterval(voteInt);
+  }, 650);
   startTimer(30, function () { finishVote(selSeat || 0); });
   var voteDone = false;
   function finishVote(myVote) {
     if (voteDone) return; voteDone = true;
+    clearInterval(voteInt);
     stopTimer(); clearStepTimer(); window.__onSeat = null; hideVotePlaques();
     var votes = {};
     G.aliveSeats(g).forEach(function (s) {

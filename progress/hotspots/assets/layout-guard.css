@@ -538,3 +538,25 @@ html body #phone .topbar .taskbtn,html body #phone .topbar .taskbtn-hp{display:n
 /* 27. 頭像框陰影清走(Leung 2026-12-13):全站頭像/框無 box/drop shadow */
 .topbar .avatar,.topbar .avatar img,.topbar .avatar .lv,.hk-frameov,.seat .av,.seat .av img,.pav,.pav img{
   box-shadow:none !important;filter:none !important}
+
+/* 28. fix-audit-2026-12-14-b 頂欄迴避卡被齒輪遮：電量入欄後 1fr 欄變窄，
+   膠囊溢出壓住齒輪（99,999 同 0 都中）。收窄膠囊/間距/電量，數量完整顯示。 */
+html body #phone .topbar{column-gap:4px !important;padding-left:8px !important;padding-right:8px !important}
+html body #phone .topbar .pills{gap:3px !important;max-width:100% !important}
+html body #phone .topbar .pill{font-size:10px !important;padding:2px 5px !important;gap:3px !important}
+html body #phone .topbar .pill .pic{width:13px !important;height:13px !important}
+html body #phone .topbar .pill b{font-variant-numeric:tabular-nums !important}
+html body #phone .topbar .ic img{width:20px !important;height:20px !important}
+html body #phone .topbar .hk-battery{font-size:9px !important;gap:2px !important}
+html body #phone .topbar .hk-batt-ic{width:16px !important}
+@media (max-width:380px){
+ html body #phone .topbar .pill{font-size:9.5px !important;padding:2px 4px !important}
+ html body #phone .topbar .pill .pic{width:12px !important;height:12px !important}
+}
+html body #phone .topbar .pills{gap:2px !important}
+html body #phone .topbar .pill{padding:2px 4px !important}
+html body #phone .topbar .ic img{width:19px !important;height:19px !important}
+html[data-tester="1"] body #phone .topbar .pill{padding:2px 4px !important;font-size:9.5px !important}
+html[data-tester="1"] body #phone .topbar .pill .pic{width:12px !important;height:12px !important}
+html[data-tester="1"] body #phone .topbar .ic img{width:19px !important;height:19px !important}
+html body #phone .topbar .pills{transform:none !important;margin-left:0 !important;justify-self:start !important}

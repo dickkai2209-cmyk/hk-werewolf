@@ -101,6 +101,14 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
 .pet{animation:ux-pet-soft3 6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.pet{animation:none !important}}
 
+/* fix-audit-2026-12-14-b 圖鑑捲動減載+標籤唔被遮：停雙重呼吸動畫、離屏卡跳渲染、
+   篩選標籤行下移避開返回菱形、已收集徽章唔壓標題 */
+.pet{animation:none !important;content-visibility:auto;contain-intrinsic-size:auto 100px 150px}
+#grid img{animation:none !important}
+.tabs{padding-top:12px !important;position:relative;z-index:7}
+header .backchev{z-index:2}
+.collectbox{z-index:7}
+.pet .lock{bottom:17%}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">

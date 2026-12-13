@@ -153,7 +153,7 @@ a{color:#f5d76e;text-decoration:none}
 /* 紫色漩渦 */
 #cine .cine-swirl{position:absolute;left:50%;top:43cqh;width:150cqw;height:150cqw;z-index:2;pointer-events:none;animation:cineSwirlIn 1.1s ease both;animation-delay:calc(var(--d,4.55s) - var(--seek))}
 @keyframes cineSwirlIn{from{opacity:0;transform:translate(-50%,-50%) scale(.7)}to{opacity:.9;transform:translate(-50%,-50%) scale(1)}}
-#cine .cine-swirl i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,transparent 0deg,rgba(150,80,255,.5) 55deg,transparent 120deg,rgba(190,120,255,.42) 190deg,transparent 255deg,rgba(120,60,230,.5) 320deg,transparent 360deg);filter:blur(16px);animation:cineSwirlSpin 16s linear infinite;animation-delay:calc(var(--d,0s) - var(--seek))}
+#cine .cine-swirl i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,transparent 0deg,rgba(150,80,255,.5) 55deg,transparent 120deg,rgba(190,120,255,.42) 190deg,transparent 255deg,rgba(120,60,230,.5) 320deg,transparent 360deg);opacity:.55;animation:cineSwirlSpin 16s linear infinite;animation-delay:calc(var(--d,0s) - var(--seek))}
 @keyframes cineSwirlSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 /* 揭示爆光環 */
 #cine .cine-revealburst{position:absolute;left:50%;top:41cqh;width:130cqw;height:130cqw;z-index:7;pointer-events:none;background:radial-gradient(circle,rgba(255,248,210,.9) 0,rgba(245,215,110,.4) 30%,transparent 62%);mix-blend-mode:screen;animation:cineBurst 1s ease-out both;animation-delay:calc(var(--d,4.7s) - var(--seek))}
@@ -181,6 +181,7 @@ a{color:#f5d76e;text-decoration:none}
 #cine.done .cine-water,#cine.done .cine-fan,#cine.done .cine-centre,#cine.done .cine-burst,#cine.done .cine-spiral,#cine.done .cine-rune,#cine.done .cine-flash,#cine.done .cine-revealburst,#cine.done .cine-skip{animation:none!important;opacity:0!important}
 #cine.done .cine-swirl{animation:none!important;opacity:.9;transform:translate(-50%,-50%) scale(1)}
 #cine.done .cine-sparks{animation:none!important;opacity:.85}
+#cine.done .cine-stars i,#cine.done .cine-sparks i,#cine.done .cine-swirl i{animation:none!important} /* fix-audit-2026-12-14-b 揭示後停無限動畫 */
 #cine.done .cine-reveal{animation:none!important;opacity:1;transform:translateX(-50%);filter:drop-shadow(0 0 26px rgba(160,90,255,.65))}
 #cine.done .cine-go{animation:none!important;opacity:1;transform:translateX(-50%)}
 @media (prefers-reduced-motion: reduce){
@@ -521,7 +522,7 @@ drawnRole = deck[0];
   cineArt.alt = ""; cineArt.onload = function(){ cineArt.classList.add("loaded"); }; cineArt.onerror = function(){ cineArt.onerror = null; cineArt.src = CARD_BACK_SRC; cineArt.classList.add("loaded"); }; cineArt.src = artUrl; if (cineArt.complete && cineArt.naturalWidth) cineArt.classList.add("loaded");
   /* 星星 */
   var stars = document.getElementById("cineStars");
-  for (var s = 0; s < 36; s++) {
+  for (var s = 0; s < 14; s++) /* fix-audit-2026-12-14-b 93動畫減載 */ {
     var st = document.createElement("i");
     var sz = (Math.random() * 1.8 + 1).toFixed(1);
     st.style.left = (Math.random() * 100).toFixed(1) + "%";
@@ -553,7 +554,7 @@ drawnRole = deck[0];
   }
   /* 星塵 */
   var sparks = document.getElementById("cineSparks");
-  for (var k = 0; k < 28; k++) {
+  for (var k = 0; k < 12; k++) {
     var sp = document.createElement("i");
     var ssz = (Math.random() * 3 + 1.6).toFixed(1);
     sp.style.left = (8 + Math.random() * 84).toFixed(1) + "%";

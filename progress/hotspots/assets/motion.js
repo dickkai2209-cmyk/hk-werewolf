@@ -258,10 +258,12 @@
       if (/^(#|javascript:|mailto:|tel:)/i.test(href)) return;
       if (href.indexOf("://") !== -1 || href.charAt(0) === "/") return;
       if (!/\.html([?#]|$)/.test(href)) return;
+      /* fix-audit-2026-12-14-b: 底欄撳即跳唔等過場；其餘連結淡出縮至 90ms */
+      if (a.closest(".bottomnav")) return;
       e.preventDefault();
       leaving = true;
       document.body.classList.add("hk-leaving");
-      setTimeout(function () { window.location.href = href; }, 180);
+      setTimeout(function () { window.location.href = href; }, 90);
     });
   }
 })();
@@ -339,9 +341,8 @@
 /* hk-prefetch 2026-12-13: faster page switching */
 (function(){var seen={};function pf(h){if(!h||seen[h])return;seen[h]=1;var l=document.createElement('link');l.rel='prefetch';l.href=h;document.head.appendChild(l);}
 document.addEventListener('pointerdown',function(e){var a=e.target.closest&&e.target.closest('a[href$=".html"],a[href*=".html?"]');if(a)pf(a.getAttribute('href'));},true);
-document.addEventListener('mouseover',function(e){var a=e.target.closest&&e.target.closest('a[href$=".html"]');if(a)pf(a.getAttribute('href'));},true);
-function idle(){document.querySelectorAll('.bottomnav a[href]').forEach(function(a){pf(a.getAttribute('href'));});document.querySelectorAll('img:not([loading])').forEach(function(i){i.loading='lazy';i.decoding='async';});}
-if('requestIdleCallback' in window)requestIdleCallback(idle,{timeout:2000});else setTimeout(idle,800);})();
+/* fix-audit-2026-12-14-b: 唔再 idle 預載全部底欄頁搶頻寬/主線程，撳先預載 */
+document.querySelectorAll('img:not([loading])').forEach(function(i){i.loading='lazy';i.decoding='async';});})();
 
 /* hk-bottomnav-active 2026-12-13 修復第3項：底欄 active 隨頁高亮。
    各頁寫死嘅 .on 有漏（gacha/mail/minigames/寵物系/rules/topup 無 active）
@@ -383,6 +384,6 @@ if('requestIdleCallback' in window)requestIdleCallback(idle,{timeout:2000});else
  function hrefOf(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return null;var h=a.getAttribute('href');if(!h||h.indexOf('.html')===-1||/^(https?:)?\/\//.test(h))return null;return h;}
  document.addEventListener('pointerdown',function(e){var h=hrefOf(e);if(h)pre(h,true);},true);
  document.addEventListener('touchstart',function(e){var h=hrefOf(e);if(h)pre(h,true);},{capture:true,passive:true});
- function idle(){document.querySelectorAll('.bottomnav a[href]').forEach(function(a){pre(a.getAttribute('href'),false);});}
- if('requestIdleCallback' in window)requestIdleCallback(idle,{timeout:1500});else setTimeout(idle,600);
+ /* fix-audit-2026-12-14-b: 底欄即時按壓回饋 */
+ document.addEventListener('pointerdown',function(e){var a=e.target.closest&&e.target.closest('.bottomnav a[href]');if(a)a.classList.add('hk-pressed');},true);
 })();

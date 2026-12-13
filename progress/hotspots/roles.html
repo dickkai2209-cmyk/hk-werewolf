@@ -129,7 +129,7 @@ main{scroll-snap-type:y proximity;scroll-padding-top:10px}
 #phone .rcard{min-width:0;content-visibility:auto;contain-intrinsic-size:auto 100px 150px;touch-action:manipulation}
 #phone .rcard>img{opacity:0;transition:opacity .25s ease;background:transparent}
 #phone .rcard>img.loaded{opacity:1}
-#phone .rcard .rph{background:linear-gradient(110deg,#241243 30%,#3d2366 48%,#241243 66%);background-size:220% 100%;animation:rphShimmer 1.4s linear infinite}
+#phone .rcard .rph{background:linear-gradient(110deg,#241243 30%,#3d2366 48%,#241243 66%);background-size:220% 100%;animation:none} /* fix-audit-2026-12-14-b 150張shimmer停，捲動唔搶 */
 @keyframes rphShimmer{from{background-position:120% 0}to{background-position:-100% 0}}
 @media (prefers-reduced-motion:reduce){#phone .rcard .rph{animation:none}}
 #phone main{scroll-snap-type:none !important}

@@ -223,6 +223,11 @@ main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e8c95e,#8a6d1f)
 </style><style>/* Leung 2026-12-13: 商城人物分頁(精選唔出人物),7分頁一屏 */
 .tabs button.persontab{background:linear-gradient(180deg,#3d2366,#261344 55%,#170b30);border:1px solid #c9a227;border-radius:6px;color:#ffe9a8;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:14px;letter-spacing:2px}
 .tabs button.persontab.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04;border-color:#8a6d1f}
+/* fix-audit-2026-12-14-b 商城tab對版：人物未選時壓暗（之前金邊似已選、內容係精選）、
+   精選tab唔貼邊（左右留白加大） */
+.tabs{padding-left:16px !important;padding-right:16px !important}
+.tabs button.persontab:not(.on){background:linear-gradient(180deg,#241243,#170b30);border-color:rgba(201,162,39,.45);color:#b9a86a;opacity:.82}
+.tabs button.persontab.on{opacity:1;box-shadow:0 0 0 1px #ffe9a3,0 0 10px rgba(245,215,110,.55)}
 #pane-char .sec{margin:2px 0}
 </style></head>
 <body>

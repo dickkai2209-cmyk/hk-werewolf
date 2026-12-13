@@ -18,7 +18,7 @@
     "assets/crops/avatar10-03.webp","assets/crops/avatar10-04.webp",
     "assets/crops/avatar10-05.webp","assets/crops/avatar10-06.webp",
     "assets/crops/avatar10-07.webp","assets/crops/avatar10-08.webp",
-    "assets/crops/avatar10-09.webp","assets/crops/avatar10-10.webp"];
+    "assets/crops/avatar10-09.webp","assets/crops/avatar10-10.webp","assets/crops/char10-01-512.webp","assets/crops/char10-06-512.webp"]; /* fix-audit-2026-12-14-b */
   var state = null, myRole = null, prompt = null, voted = false, acted = false;
   var speaking = {}, mutedMap = {};
   var currentSpeechSeat = 0, speechToken = 0, voiceEnsured = false;
@@ -38,7 +38,7 @@
     if (p.avatar === "ajie") return "assets/crops/ajie-avatar-256.webp";
     if (p.avatar && /^a(0[1-9]|10)$/.test(p.avatar))
       return "assets/crops/avatar10-" + p.avatar.slice(1) + ".webp";
-    return AVS[(p.seat - 1) % 10];
+    return AVS[(p.seat - 1) % 12];
   }
   function toast(msg) {
     var t = $("toast");
