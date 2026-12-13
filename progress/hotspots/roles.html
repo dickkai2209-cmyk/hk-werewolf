@@ -135,12 +135,6 @@ main{scroll-snap-type:y proximity;scroll-padding-top:10px}
 #phone .rcard .no{padding:2px 0 0 !important;font-size:9.5px !important;letter-spacing:-.2px !important}
 #phone .rcard .no.no3{font-size:8.5px !important;letter-spacing:-.3px !important}
 </style>
-<style>/* card-frame-fix 2026-12-13: 立繪fallback唔再無框裸圖,補完整金框+名牌 */
-#phone .rcard.standee-fb{overflow:hidden;background:radial-gradient(ellipse at 50% 32%,#3d2366,#160b26 72%)}
-#phone .rcard.standee-fb>img{object-fit:contain;padding:10px 6px 30px}
-#phone .rcard.standee-fb::before{content:"";position:absolute;inset:3px;z-index:1;pointer-events:none;border:2px solid #c9a227;border-radius:6px;box-shadow:inset 0 0 0 1px #160b26,inset 0 0 0 3px rgba(201,162,39,.55)}
-#phone .rcard.standee-fb::after{content:attr(data-name);position:absolute;left:12%;right:12%;bottom:7px;z-index:1;pointer-events:none;text-align:center;font-family:"Noto Serif TC",serif;font-weight:900;font-size:14px;letter-spacing:3px;color:#ffe9a8;background:linear-gradient(180deg,#3d2366,#170d30);border:1px solid #c9a227;border-radius:3px;padding:2px 0 3px}
-</style>
 </head>
 <body>
 <div id="phone">
@@ -179,18 +173,28 @@ var FNAME = {god:"神職",wolf:"狼人",civ:"平民",neutral:"中立",third:"第
 var grid = document.getElementById("grid");
 /* proactive-verify-2026-12-13: 卡圖遠端失敗時跟 role-detail 同一條後備鏈
    (本地卡 -> 立繪),唔再即刻空白;No.150 本地卡未上線時最後先用卡背頂住,唔空白 */
+/* Leung 2026-12-13: 角色卡必須原卡連背景,唔用立繪fallback冇背景。
+   失敗只重試原卡:本地原卡(001-007有)->遠端原卡cache-bust重試x4退避,期間保留載入中底圖 */
 function hkRoleImgFallback(img){
   var card = img.closest(".rcard"), no = card ? parseInt(card.getAttribute("data-no"), 10) : 0;
   var no3 = String(no).padStart(3, "0");
-  var chain = ["assets/roles/" + no3 + ".webp", "assets/role-standee/" + no3 + ".webp"];
-  if (no === 150) chain.push("assets/crops/cardback-original.webp");
+  var orig = (ROLES[no-1]||{}).img || "";
   var step = parseInt(img.getAttribute("data-fb") || "0", 10);
-  if (step < chain.length) { img.setAttribute("data-fb", step + 1); if (chain[step].indexOf("role-standee") !== -1 && card) card.classList.add("standee-fb"); img.src = chain[step];
-    if (card && card.classList.contains("standee-fb") && !img.getAttribute("data-retry")) { img.setAttribute("data-retry","1"); var orig = (ROLES[no-1]||{}).img; if (orig) setTimeout(function(){ var t=new Image(); t.onload=function(){ img.src=orig; card.classList.remove("standee-fb"); }; t.src=orig; }, 4000); }
-    return; }
-  img.style.opacity = 0;
+  img.setAttribute("data-fb", step + 1);
   var small = img.previousElementSibling && img.previousElementSibling.querySelector("small");
-  if (small) small.textContent = "卡圖載入唔到，撳入睇介紹";
+  if (step === 0 && no <= 7) { img.src = "assets/roles/" + no3 + ".webp"; return; }
+  if (step < 5 && orig && orig.indexOf("http") === 0) {
+    if (small) small.textContent = "原卡載入中，重試緊…";
+    var delay = [800, 1600, 3200, 5000][Math.min(step,3)];
+    setTimeout(function(){
+      var probe = new Image();
+      probe.onload = function(){ img.src = orig; };
+      probe.onerror = function(){ hkRoleImgFallback(img); };
+      probe.src = orig + (orig.indexOf("?")>-1?"&":"?") + "retry=" + (step+1) + "-" + Date.now();
+    }, delay);
+    return;
+  }
+  if (small) small.textContent = "原卡載入唔到，撳入睇介紹";
 }
 var gridBuilt = false;
 function render(){

@@ -346,17 +346,12 @@ return REMOTE + encodeURIComponent(String(info.no).padStart(3, "0") + "_" + info
 }
 var artEl = document.getElementById("art");
 var loadEl = document.getElementById("artload");
-/* role-art-fallback-2026-12-13: 遠端->本地->立繪->遠端重試,逾時自動切,唔再空白 */
+/* Leung 2026-12-13: 必須原卡連背景,唔用立繪/卡背fallback。候選只得原卡重試 */
 function artCandidates(info) {
-  var no3 = String(info.no).padStart(3, "0"), list = [];
+  var no3 = String(info.no).padStart(3, "0"), list = [], remote = REMOTE + encodeURIComponent(no3 + "_" + info.file + ".webp");
   if (info.local) list.push(info.local);
-  list.push(REMOTE + encodeURIComponent(no3 + "_" + info.file + ".webp"));
-  list.push("assets/roles/" + no3 + ".webp");
-  list.push("assets/role-standee/" + no3 + ".webp");
-  list.push(REMOTE + encodeURIComponent(no3 + "_" + info.file + ".webp") + "?retry=1");
-  /* proactive-verify-2026-12-13: No.150 本地真卡未上線前,最後用卡背頂住唔空白;
-     cardback-original 而家係眼紋卡背,唔係黑市商人卡面,唔可以再做第一選擇 */
-  if (info.no === 150) list.push("assets/crops/cardback-original.webp");
+  if (info.no <= 7) list.push("assets/roles/" + no3 + ".webp");
+  if (info.no !== 150) { list.push(remote); list.push(remote + "?retry=1"); list.push(remote + "?retry=2"); list.push(remote + "?retry=3"); }
   return list.filter(function (v, i) { return list.indexOf(v) === i; });
 }
 function showArt(src, alt, info) {
