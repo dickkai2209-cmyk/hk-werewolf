@@ -425,16 +425,17 @@ function toast(html, ms) {
   /* 房間撳寵／詳情撳格 = 預覽（唔改 hk-equipped-pet） */
   document.querySelectorAll(".pet-hot").forEach(function (el) {
     el.addEventListener("click", function () {
-      showPet(el.getAttribute("data-pet"));
-      showView("detail");
+      var n = el.getAttribute("data-pet");
+      try { localStorage.setItem("hk-equipped-pet", n); } catch (e) {}
+      deployed = n; showPet(n); showView("detail");
     });
   });
   document.querySelectorAll(".slot").forEach(function (el) {
     el.addEventListener("click", function () {
       var n = el.getAttribute("data-pet");
-      showPet(n);
-      if (n === deployed) toast(n + " · 出戰中" + (HKPet.stars(n) ? " " + HKPet.starText(n) : "") + "，親密度 " + HKPet.intimacy(n) + "/" + HKPet.MAX_INTIMACY + "。");
-      else toast(n + " · 已預覽，撳「更換出戰」設為出戰。");
+      /* Leung 2026-12-13: 切換即刻出戰,唔彈黑色視窗,唔使再撳出戰 */
+      try { localStorage.setItem("hk-equipped-pet", n); } catch (e) {}
+      deployed = n; showPet(n);
     });
   });
 
@@ -442,11 +443,8 @@ function toast(html, ms) {
   document.getElementById("roomDeploy").addEventListener("click", function () { showView("detail"); });
   document.getElementById("deployBtn").addEventListener("click", function () {
     if (!preview) { toast("仲未有萌寵，抽到第一隻之後就可以更換出戰。<br><a href=\"gacha.html\">去扭蛋抽第一隻 &rarr;</a>"); return; }
-    if (preview === deployed) { toast(preview + " 已經係出戰緊。"); return; }
     try { localStorage.setItem("hk-equipped-pet", preview); } catch (e) {}
-    deployed = preview;
-    showPet(preview);
-    toast("已將「" + preview + "」設為出戰寵物。");
+    deployed = preview; showPet(preview);
   });
 
   /* 撳出戰大框：已出戰 → 突破頁；預覽未出戰 → 詳情頁 */
