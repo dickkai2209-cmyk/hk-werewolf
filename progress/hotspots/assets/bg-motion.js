@@ -11,7 +11,7 @@
   function build() {
     var phone = document.getElementById("phone");
     if (!phone || phone.querySelector(".hk-bgfx")) return;
-    var day = /^(lobby-|day\.html)/.test(page);
+    var day = false; /* 2026-12-13 全站夜晚維港，唔用日景動態 */
     var pet = /^pet-/.test(page);
     var fx = document.createElement("div");
     fx.className = "hk-bgfx" + (day ? " day" : "") + (pet ? " pet" : "");

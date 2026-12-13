@@ -12,7 +12,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
 body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:url(assets/crops/login217-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+#phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 /* 頂欄（2026-12-11 頂欄統一：跟 54 號圖裁圖，全站標準見 layout-guard.css §7）：
    頭像改做 54px 圓形金環（唔再係八角框），LV 菱形徽章「1」貼右下角；
    阿傑改做普通金字（唔再係深紫絲帶橫幅），膠囊／齒輪／郵件／綠訊號順序不變。
@@ -230,7 +230,24 @@ a.sc-btn:active,a.goldscroll:active{transform:scale(.96)}
 #phone .sc-mini img.dice{width:20px !important;height:20px !important}
 #phone .tutpill{right:6px !important;padding:5px 12px !important}
 </style>
-<style>/* 2026-12-13 remove tutorial/quick/newbie/reconnect: fill space */.home-upper{gap:12px !important;margin-top:26px !important}.home-upper .sc-create{margin-top:18px !important}.home-spacer{min-height:36px !important}</style></head>
+<style>/* 2026-12-13 remove tutorial/quick/newbie/reconnect: fill space */.home-upper{gap:12px !important;margin-top:26px !important}.home-upper .sc-create{margin-top:18px !important}.home-spacer{min-height:36px !important}</style><style>/* 2026-12-13 首頁一屏：唔捲、夜維港背景、開房跟房同行、商城規則窄間距 */
+main{overflow:hidden !important;padding:2px 6px 6px 12px !important}
+.home-logo{margin-top:2px !important}
+.home-logo .logo{width:108px !important}
+.home-btns{gap:5px !important;right:8px !important}
+.goldscroll,.goldscroll img{width:88px !important;height:26px !important}
+.home-upper{width:158px !important;margin-top:15px !important;gap:7px !important;margin-right:8px !important}
+.mode,.mode img{width:158px !important}
+.roomrow-home{display:flex;gap:2px;width:158px;flex:none;margin-top:0}
+.roomrow-home .sc-btn{flex:1 1 0;width:auto !important;height:30px !important}
+.roomrow-home .sc-btn img{width:100% !important;height:30px !important}
+.home-upper .sc-create{margin-top:0 !important}
+.home-spacer{flex:1;min-height:6px !important}
+.home-lower{gap:5px !important;margin-right:8px}
+.home-lower .sc-btn,.home-lower .sc-btn img{width:82px !important;height:30px !important}
+#homePet{bottom:70px !important}
+#homePet img{height:126px !important}
+</style></head>
 <body>
 <div id="phone">
 <div class="topbar"><a class="avatar" href="#playercard" id="pcOpen" aria-label="玩家頭像／阿傑"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><a class="taskbtn-hp" href="tasks.html"><img class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">任務<span class="bdg">3</span></a><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><div class="topdiv"></div></div>
@@ -243,8 +260,7 @@ a.sc-btn:active,a.goldscroll:active{transform:scale(.96)}
 <div class="modewrap"><a class="mode" href="hall-6.html"><img src="assets/crops/modecard-rookie.png" alt="新手場 基礎規則"></a></div>
 <a class="mode" href="hall-fun.html"><img src="assets/crops/modecard-fun.png" alt="娛樂場 休閒組局"></a>
 <a class="mode" href="hall-12.html"><img src="assets/crops/modecard-adv.png" alt="進階場 策略對抗"></a>
-<a class="sc-btn sc-create" href="create-room.html"><img src="assets/crops/shortcut-create.png" alt="開房"></a>
-<a class="sc-btn" href="join-room.html"><img src="assets/crops/shortcut-join.png" alt="跟房"></a>
+<div class="roomrow-home"><a class="sc-btn sc-create" href="create-room.html"><img src="assets/crops/shortcut-create.png" alt="開房"></a><a class="sc-btn sc-join" href="join-room.html"><img src="assets/crops/shortcut-join.png" alt="跟房"></a></div>
 </div>
 <div class="home-spacer"></div>
 <div class="home-lower">

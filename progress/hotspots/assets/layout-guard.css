@@ -337,3 +337,19 @@ html[data-hk-compact-pills="1"] .topbar .pill .pic{width:14px !important;height:
 /* 2026-12-13 topbar: only upper gold line, remove lower line site-wide */
 .topbar{border-bottom:none !important;box-shadow:none !important}
 .topbar .topdiv,.topbar + .topdiv,.topdiv{display:none !important}
+
+/* ---------- 14. 頂欄收細＋頭像框完整（2026-12-13 Leung） ----------
+   頭像框 218 完整金框唔俾屏邊裁：頭像右移留位俾框外伸部分，
+   加 CSS 金環保底（框圖載入唔到都唔會冇框）；Lv 六角牌收細；
+   名字框 164x42 收細做 138x35、字 20→16.5，任務牌跟住左移貼返；
+   頂欄總高 95→89。全站同一尺寸。 */
+.topbar{grid-template-rows:36px 7px 40px !important;min-height:89px !important}
+.topbar .avatar{margin-left:11px !important;overflow:visible !important}
+.avatar::before{background:url(crops/avatar-frame218-perf.webp) center/contain no-repeat !important;z-index:5 !important}
+.topbar .avatar img{border:2px solid #d4af37 !important;box-sizing:border-box !important}
+.topbar .avatar .lv{width:21px !important;height:23px !important;right:-9px !important;bottom:-3px !important}
+.topbar .avatar .lv i{font-size:7.5px !important}
+.topbar .who{width:138px !important;height:35px !important;margin-left:-34px !important;padding:0 30px 0 52px !important}
+.topbar .who .nm{font-size:16.5px !important;letter-spacing:2px !important}
+.topbar.single .nmplate{width:138px !important;height:35px !important;padding:0 30px 0 52px !important;font-size:16.5px !important}
+#phone .topbar .taskbtn-hp,.topbar .taskbtn{left:184px !important;top:52px !important}
