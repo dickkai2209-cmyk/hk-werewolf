@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 休閒小遊戲</title>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<link rel="stylesheet" href="assets/title-standard.css">
+<script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
+<style>
+/* ============================================================================
+   休閒小遊戲 minigames.html（2026-12-12，設計圖 103-minigames-target.jpg）
+   設計 576×1024；CSS px = 設計 px × 390/576（0.677）。
+   實測值（設計 103／127 → CSS px，127 px × 390/1206）：標題牌匾 200×58
+   （連上下卷草，牌身 193×42）；返回牌匾 89×34；今日獎勵牌匾 89×34
+   （寶箱焗入圖，文字 HTML）；分頁一條連續欄 354×34（舊三格分開已合併）；
+   遊戲行外框 544×176 → 368×119，
+   行距 12 → 8；行內畫 198×152 → 134×103（框內實際 132×95）；
+   遊戲名 ~30 → 20；模式 pill ~26高 → 20；簡介 ~17 → 12；金掣
+   140×34 → 95×23（實做 96×26，掣字 12）；底部邀請牌匾 381×60 → 258×41
+   （連翼裁切 420×80 → 284×54）。
+   共用殼（跟全站一致）：topbar 兩行 58px＋topdiv 2px、mg-head 頁頭 108px、
+   bottomnav 62px。設計本身係全屏無殼（1024 設計 px = 693 CSS px），加殼後
+   內容 664 CSS px > 可用 504 CSS px，所以本頁輕微碌動（約 160px），行高、
+   間距、比例一律唔壓縮遷就一屏。
+   ============================================================================ */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+a{color:#f5d76e;text-decoration:none}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}
+.ic img{width:22px;height:22px;display:block}
+/* 頂欄兩行化（2026-12-12：Leung 03:26「改做兩行頂欄，跟首頁一樣」。
+   之前單行 flex 頂欄令 128px 長絲帶塞爆 390px（總闊 461px），齒輪只剩 5px、
+   郵件＋訊號完全睇唔到。改返共用 guard §7 兩行 grid（同首頁／join-room 一樣），
+   頂欄維持 58px，絲帶／膠囊／齒輪／郵件／訊號全部齊晒。 */
+/* 頁頭（設計 103／127，2026-12-12）：吊星串＋標題牌匾＋返回牌匾＋今日獎勵牌匾＋燈籠，
+   全部由 127 號圖直接裁切（CSS px = 127 px × 390/1206）。mg-head 高 108（頁 y60–168），
+   分頁欄跟住喺 #scroll 入面。寶箱係焗入牌匾圖，「今日獎勵／2/5」保持 HTML（數字可改）。 */
+.mg-head{position:relative;flex:none;height:108px}
+.mg-garland-top{position:absolute;left:0;top:0;width:100%;height:23px;display:block;pointer-events:none}
+.mg-garland{position:absolute;top:23px;width:92px;height:17px;display:block;pointer-events:none}
+.mg-garland.gl{left:0}
+.mg-garland.gr{right:0;width:91px}
+.mg-star{position:absolute;top:33px;width:21px;height:20px;display:block;pointer-events:none}
+.mg-star.sl{left:76px}
+.mg-star.sr{right:76px}
+.mg-lantern{position:absolute;top:73px;width:16px;height:34px;display:block;pointer-events:none}
+.mg-lantern.ll{left:38px}
+.mg-lantern.lr{right:38px}
+.mg-back{position:absolute;left:4px;top:43px;width:89px;height:34px}
+.mg-back img{display:block;width:89px;height:34px}
+.mg-title{position:absolute;left:50%;top:30px;transform:translateX(-50%);width:200px;height:58px;margin:0}
+.mg-title img{display:block;width:200px;height:58px}
+.mg-reward{position:absolute;right:8px;top:42px;width:89px;height:34px}
+.mg-reward>img{position:absolute;inset:0;width:89px;height:34px;display:block}
+.mg-reward .rw-tx{position:absolute;left:38px;top:50%;transform:translateY(-50%);width:44px;display:flex;flex-direction:column;align-items:center;line-height:1.25;min-width:0}
+.mg-reward .rw-t{font-size:10px;color:#e8dcc0;white-space:nowrap}
+.mg-reward .rw-n{font-size:12px;color:#f5d76e;font-weight:700;white-space:nowrap}
+/* 主區：輕微碌動（見頭註高度預算） */
+#scroll{flex:1;overflow-y:auto;padding:0 0 12px;-webkit-overflow-scrolling:touch}
+/* 分頁：一條連續分段欄（設計 103／127）— 354×34、金邊＋暗底、選中金底白字；
+   兩端雕花帽（mg-tabcap-*，28×39，尖端伸出欄外 10px）、全部上面一粒金星（mg-tabstar，34×14）。
+   三段等寬（flex:1），分隔線係金色豎線。 */
+.tabs{position:relative;display:flex;height:34px;margin:2px 18px 0;border:1.5px solid rgba(212,175,55,.85);border-radius:4px;background:url(assets/pack/pill-dark-gothic.png) center/100% 100% no-repeat}
+.tab{flex:1;height:100%;border:0;background:transparent;color:#e8dcc0;font-family:inherit;font-size:13.5px;font-weight:700;letter-spacing:.5px;cursor:pointer;padding:0 8px;white-space:nowrap}/* qaD: tab text clear of end caps */
+.tab+.tab{border-left:1.5px solid rgba(212,175,55,.7)}
+.tab.on{background:linear-gradient(180deg,#c99a3f,#a87c22 55%,#8a6414);color:#fff8e0;text-shadow:0 1px 2px rgba(60,35,0,.65)}
+.tab:active{transform:scale(.97)}
+.tab-cap{position:absolute;top:-3px;width:28px;height:39px;z-index:2;pointer-events:none}
+.tab-cap.cap-l{left:-10px}
+.tab-cap.cap-r{right:-10px}
+.tab-star{position:absolute;left:42px;top:-16px;width:34px;height:14px;z-index:2;pointer-events:none}
+/* 遊戲行：設計外框 368×119、行距 8；9-slice 哥德金框（全站共用，border 12px） */
+.games{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.game{margin:0 11px;height:119px;border:12px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 12px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.88),rgba(16,8,24,.94))}
+.game[hidden]{display:none}
+.g-in{display:flex;gap:10px;height:100%;padding:2px 8px 2px 2px}
+/* 行內畫：132×95（框內實高）；設計畫 134×103，框邊食咗上下各 4px，cover 輕裁 */
+.art{position:relative;flex:none;width:132px;height:95px;border:1.5px solid rgba(212,175,55,.8);border-radius:8px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#3a2360 0%,#160a2e 70%)}
+.art>img.fill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.art.race{background:url(assets/01_HK_維多利亞港_夜.webp) center 65%/cover no-repeat}
+.art.race .pet1{position:absolute;left:2px;bottom:0;height:82%;width:auto;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+.art.race .pet2{position:absolute;right:0;bottom:0;height:74%;width:auto;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+.art.tarot img.card{position:absolute;bottom:6px;height:80%;width:auto;transform-origin:50% 100%}
+.art.tarot img.card.c1{left:28%;transform:translateX(-50%) rotate(-12deg)}
+.art.tarot img.card.c2{left:50%;transform:translateX(-50%)}
+.art.tarot img.card.c3{left:72%;transform:translateX(-50%) rotate(12deg)}
+.art.spy img.wolf{position:absolute;left:2px;bottom:2px;height:80%;width:auto;filter:drop-shadow(0 3px 6px rgba(0,0,0,.65))}
+.art.spy img.mic{position:absolute;right:5px;bottom:5px;height:62%;width:auto;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+.art.spy .qm{position:absolute;font-family:"Noto Serif TC",serif;font-size:20px;font-weight:900;color:#f5d76e;text-shadow:0 0 6px rgba(245,215,110,.7),0 1px 2px rgba(0,0,0,.9)}
+.art.spy .qm.q1{top:4px;left:8px}
+.art.spy .qm.q2{top:0;right:9px;font-size:16px}
+/* 行內文字：名 20px／pill 20高 11字／簡介 12px／金掣 96×26 12字 */
+.gtext{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:1px 0}
+.gname{font-family:"Noto Serif TC",serif;font-size:20px;font-weight:900;letter-spacing:1px;background:linear-gradient(180deg,#fff3c4,#f5d76e 45%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px rgba(24,6,44,.95)) drop-shadow(0 0 8px rgba(122,63,180,.45));white-space:nowrap}
+.mpill{align-self:flex-start;display:inline-flex;align-items:center;height:20px;padding:0 10px;border:1px solid rgba(212,175,55,.7);border-radius:999px;background:rgba(0,0,0,.45);font-size:11px;color:#f5d76e;white-space:nowrap}
+.desc{font-size:12px;color:#d8c690;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbtnrow{display:flex;justify-content:flex-end}
+.gbtn{flex:none;width:96px;height:26px;border:0;border-radius:6px;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat;color:#241a05;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;text-shadow:0 1px 0 rgba(255,240,190,.55)}
+.gbtn:active{transform:scale(.96)}
+/* 底部邀請牌匾：設計圖 103 直接裁切（連翼 420×80 → 284×54，邊緣羽化透底） */
+.invite{display:block;width:284px;margin:12px auto 0;flex:none}
+.invite img{display:block;width:284px;height:54px}
+.invite:active{transform:scale(.98)}
+/* Toast（站內共用式樣，見 pet-nest） */
+#toast{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
+#toast.show{display:block}
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+</style>
+<style>/* auditF-2026-12-12 page-local */
+
+.std-title,.std-title>span,.tab.on,.gname,.gbtn,.art.race .pet1,.art.race .pet2,.art.spy img.wolf,.art.spy img.mic,.art.spy .qm{filter:none!important;text-shadow:none!important;box-shadow:none!important}
+.gbtn::after{box-shadow:none!important;animation:none!important;content:none!important}
+.mg-garland-top{left:8px;width:calc(100% - 16px);object-fit:contain}
+.mg-reward .rw-tx{left:34px;width:42px}.mg-reward .rw-t{font-size:8.5px;letter-spacing:0}
+.tabs{background:linear-gradient(180deg,rgba(38,26,72,.96),rgba(18,12,40,.96))}
+.tab{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
+.tab.on{border:2px solid transparent;background-clip:padding-box}
+.gbtn{display:flex;align-items:center;justify-content:center;padding:0 0 7px;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
+
+</style>
+<style>/* taskC 2026-12-13 TEXT-AUDIT P2/P3 */
+.tab{font-size:14px} /* tab unify 14px */
+.mg-reward .rw-t{font-size:10px} /* <10px -> 10px */
+</style>
+<style>/* audit2-2026-12-13 GroupF page-local */
+.game{background:linear-gradient(180deg,rgba(38,24,66,.96),rgba(16,8,28,.97))}
+.mg-garland.gl{left:6px}.mg-garland.gr{right:6px}
+.mg-reward .rw-tx{top:46%;left:30px;width:46px}.mg-reward .rw-t{letter-spacing:-.5px}
+.tab:last-child{padding-right:16px}.tab:nth-child(4){padding-left:16px}
+.desc{margin-bottom:2px}.gbtn{height:25px}
+</style>
+
+<style>/* unfinishedC 2026-12-13 dice/invite overlay (page-local, no shadow) */
+#diceSheet,#inviteSheet{position:absolute;inset:0;z-index:130;display:none;align-items:center;justify-content:center;background:rgba(5,3,14,.78)}
+#diceSheet.show,#inviteSheet.show{display:flex}
+.mgsheet{width:calc(100% - 24px);max-width:366px;max-height:calc(100% - 40px);overflow-y:auto;padding:16px 16px 14px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:6px;font-family:"Noto Serif TC","Noto Sans TC",serif;text-align:center}
+.mgsheet h2{font-size:20px;font-weight:900;letter-spacing:2px;color:#f5d76e;margin-bottom:6px}
+.mgsheet .sub{font-size:12.5px;line-height:1.6;color:#d8c690}
+.dicerow{display:flex;justify-content:center;gap:8px;margin:8px 0 2px}
+.die{width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:40px;line-height:1;color:#f3e9c8;background:linear-gradient(180deg,#3a2566,#1d1138);border:1px solid #c9a227;border-radius:8px}
+.die.hit{color:#f5d76e;border-color:#ffe9a3;background:linear-gradient(180deg,#5a3d12,#2b1b08)}
+.dielabel{font-size:13px;font-weight:900;letter-spacing:1px;color:#e8dcc0;margin-top:10px}
+#diceLog{min-height:44px;margin:10px 0 2px;padding:8px 10px;border:1px solid rgba(212,175,55,.4);border-radius:4px;background:rgba(10,6,24,.65);font-size:14px;line-height:1.65;color:#f3e9c8}
+.bidctl{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px}
+.bidctl .step{width:36px;height:36px;border:1px solid #c9a227;border-radius:4px;background:transparent;color:#f0d98c;font-family:inherit;font-size:18px;font-weight:900;cursor:pointer;box-shadow:none}
+.bidctl .bidval{min-width:118px;font-size:17px;font-weight:900;color:#f5d76e}
+.facebtns{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.facebtns button{width:42px;height:38px;border:1px solid rgba(212,175,55,.55);border-radius:6px;background:rgba(10,6,24,.65);color:#e8dcc0;font-size:26px;line-height:1;cursor:pointer;box-shadow:none}
+.facebtns button.on{border-color:#ffe9a3;color:#f5d76e;background:linear-gradient(180deg,#5a3d12,#2b1b08)}
+.mgacts{display:flex;gap:10px;margin-top:12px}
+.mgacts button,.mgacts a{flex:1;height:38px;display:flex;align-items:center;justify-content:center;border-radius:4px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:1px;cursor:pointer;text-decoration:none;box-shadow:none;text-shadow:none}
+.mgacts .ghost{background:transparent;border:1px solid #c9a227;color:#f0d98c}
+.mgacts .gold{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;color:#2a1c04}
+.mgacts button:disabled{opacity:.45;cursor:not-allowed}
+#inviteCode{margin:12px auto 2px;padding:10px;border:1px dashed rgba(212,175,55,.7);border-radius:4px;font-size:20px;font-weight:900;letter-spacing:3px;color:#f5d76e;background:rgba(10,6,24,.65)}
+</style>
+<style>/* uxF-2026-12-13 hit-area>=44 (invisible, visual unchanged) + focus + reduced-motion */
+button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-within{outline:2px solid #ffe9a8;outline-offset:2px}.gbtn{position:relative}.gbtn::after{content:'';position:absolute;inset:-10px 0}.tab{position:relative}.tab::after{content:'';position:absolute;inset:-6px 0}.gname{filter:none}
+</style>
+</head>
+<body>
+<div id="phone">
+  <div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+  <div class="topdiv"></div>
+  <div class="mg-head">
+    <img class="mg-garland-top" src="assets/crops/mg-garland-top.png" alt="" aria-hidden="true">
+    <img class="mg-garland gl" src="assets/crops/mg-garland-l.png" alt="" aria-hidden="true">
+    <img class="mg-garland gr" src="assets/crops/mg-garland-r.png" alt="" aria-hidden="true">
+    <img class="mg-star sl" src="assets/crops/mg-star.png" alt="" aria-hidden="true">
+    <img class="mg-star sr" src="assets/crops/mg-star.png" alt="" aria-hidden="true">
+    <img class="mg-lantern ll" src="assets/crops/mg-lantern-l.png" alt="" aria-hidden="true">
+    <img class="mg-lantern lr" src="assets/crops/mg-lantern-r.png" alt="" aria-hidden="true">
+    <a class="mg-back" href="index.html" aria-label="返回"><img src="assets/crops/mg-back.png" alt="返回"></a>
+    <h1 class="std-title len5" style="position:absolute;left:50%;top:24px;transform:translateX(-50%)"><span>休閒小遊戲</span></h1>
+    <div class="mg-reward"><img src="assets/crops/qaD-mg-reward.png" alt=""><span class="rw-tx"><span class="rw-t">今日獎勵</span><span class="rw-n">2/5</span></span></div>
+  </div>
+  <main id="scroll">
+    <div class="tabs" role="tablist" aria-label="小遊戲分類">
+      <img class="tab-star" src="assets/crops/mg-tabstar.png" alt="" aria-hidden="true">
+      <img class="tab-cap cap-l" src="assets/crops/mg-tabcap-l.png" alt="" aria-hidden="true">
+      <img class="tab-cap cap-r" src="assets/crops/mg-tabcap-r.png" alt="" aria-hidden="true">
+      <button class="tab on" type="button" data-tab="all" role="tab" aria-selected="true">全部</button>
+      <button class="tab" type="button" data-tab="solo" role="tab" aria-selected="false">單機（1人）</button>
+      <button class="tab" type="button" data-tab="multi" role="tab" aria-selected="false">聯機（2-4人）</button>
+    </div>
+    <section class="games" aria-label="小遊戲列表">
+      <article class="game" data-mode="multi">
+        <div class="g-in">
+          <div class="art"><img class="fill" src="assets/crops/minigames-dice.jpg" alt="大話骰盅與骰子"></div>
+          <div class="gtext">
+            <h2 class="gname">狼王大話骰</h2>
+            <span class="mpill">2-4人聯機</span>
+            <p class="desc">港式派對吹牛 · 勝者贏金幣</p>
+            <div class="gbtnrow"><button class="gbtn goldbtn" type="button" data-game="狼王大話骰">開局對戰</button></div>
+          </div>
+        </div>
+      </article>
+      <article class="game" data-mode="both">
+        <div class="g-in">
+          <div class="art race"><img class="pet1" src="assets/crops/pet-moonwolf.png" alt="月影狼寶"><img class="pet2" src="assets/crops/pet-panda.png" alt="熊貓"></div>
+          <div class="gtext">
+            <h2 class="gname">萌寵維港賽跑</h2>
+            <span class="mpill">1-4人 · 單機/聯機</span>
+            <p class="desc">單機AI或好友競速 · 贏寵物糧</p>
+            <div class="gbtnrow"><a class="gbtn goldbtn" href="pet-race.html" style="display:flex;align-items:center;justify-content:center">立即開跑</a></div>
+          </div>
+        </div>
+      </article>
+      <article class="game" data-mode="solo">
+        <div class="g-in">
+          <div class="art tarot"><img class="card c1" src="assets/fullpack/card-back.png" alt=""><img class="card c2" src="assets/fullpack/card-back.png" alt=""><img class="card c3" src="assets/fullpack/card-back.png" alt="塔羅牌"></div>
+          <div class="gtext">
+            <h2 class="gname">塔羅記憶翻牌</h2>
+            <span class="mpill">單機 1人</span>
+            <p class="desc">限時配對挑戰 · 每日賺幣</p>
+            <div class="gbtnrow"><button class="gbtn goldbtn" type="button" data-game="塔羅記憶翻牌">單人挑戰</button></div>
+          </div>
+        </div>
+      </article>
+      <article class="game" data-mode="multi">
+        <div class="g-in">
+          <div class="art spy"><img class="wolf" src="assets/pack/shop_effects/vfx-05-shadow-wolf.png" alt="暗影狼"><img class="mic" src="assets/pack/shop_effects/vfx-03-mic-gold.png" alt="金咪"><span class="qm q1">?</span><span class="qm q2">?</span></div>
+          <div class="gtext">
+            <h2 class="gname">誰是臥底·快局</h2>
+            <span class="mpill">3-4人聯機</span>
+            <p class="desc">3分鐘極速推理 · 等局必玩</p>
+            <div class="gbtnrow"><button class="gbtn goldbtn" type="button" data-game="誰是臥底·快局">快速配對</button></div>
+          </div>
+        </div>
+      </article>
+    </section>
+    <a class="invite" href="friends.html"><img src="assets/crops/minigames-invite.png" alt="邀請好友開小遊戲房"></a>
+  </main>
+  <nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+  <div id="diceSheet" role="dialog" aria-modal="true" aria-label="狼王大話骰"><div class="mgsheet">
+<h2>狼王大話骰</h2><p class="sub">你 vs 電腦對手 · 各 5 粒骰<br>1 點係百搭（叫 1 點時唔百搭）· 贏一局 +50 幣（每日最多 5 次）</p>
+<div class="dielabel">電腦對手</div><div class="dicerow" id="botDice"></div>
+<div id="diceLog">撳「開新局」搖骰。</div>
+<div class="dielabel">你嘅骰</div><div class="dicerow" id="myDice"></div>
+<div class="bidctl"><button class="step" id="qtyMinus" type="button" aria-label="減少數量">−</button><span class="bidval" id="bidVal">叫 2 個 ⚁</span><button class="step" id="qtyPlus" type="button" aria-label="增加數量">＋</button></div>
+<div class="facebtns" id="faceBtns"></div>
+<div class="mgacts"><button class="ghost" id="diceClose" type="button">離開</button><button class="gold" id="diceStart" type="button">開新局</button></div>
+<div class="mgacts"><button class="gold" id="diceBid" type="button" disabled>叫價</button><button class="ghost" id="diceChallenge" type="button" disabled>開佢！</button></div>
+<p class="sub" id="diceStats" style="margin-top:10px"></p>
+</div></div>
+<div id="inviteSheet" role="dialog" aria-modal="true" aria-label="邀請好友"><div class="mgsheet">
+<h2>邀請好友開房</h2><p class="sub">將邀請碼俾朋友，佢哋入房時輸入就可以一齊玩。<br>邀請碼保存喺呢部裝置。</p>
+<div id="inviteCode">------</div>
+<div class="mgacts"><button class="ghost" id="inviteClose" type="button">關閉</button><button class="gold" id="inviteCopy" type="button">複製邀請</button></div>
+<div class="mgacts"><a class="ghost" href="friends.html">去好友頁</a><a class="gold" href="create-room.html">開房間</a></div>
+</div></div>
+<div id="toast"></div>
+</div>
+<script>
+function toast(html, ms) {
+var t = document.getElementById('toast');
+t.innerHTML = html;
+t.classList.add('show');
+clearTimeout(t._h);
+t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 4000);
+}
+/* 分頁篩選：全部／單機（solo＋both）／聯機（multi＋both）。四行尺寸、間距不變，只係隱藏。 */
+var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+var games = Array.prototype.slice.call(document.querySelectorAll('.game'));
+tabs.forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    tabs.forEach(function (b) { b.classList.toggle('on', b === btn); b.setAttribute('aria-selected', b === btn ? 'true' : 'false'); });
+    var tab = btn.getAttribute('data-tab');
+    games.forEach(function (g) {
+      var m = g.getAttribute('data-mode');
+      g.hidden = !(tab === 'all' || m === tab || m === 'both');
+    });
+  });
+});
+/* unfinishedC 2026-12-13：大話骰真玩法 vs bot；萌寵賽跑去 pet-race.html；
+   塔羅／臥底未可玩，誠實「即將推出」。今日獎勵讀真數（新號 0/5）。 */
+function fmt(n){return Number(n).toLocaleString('en-US');}
+function coinKey(){return window.HK_TESTER?'hk-coins-tester':'hk-coins';}
+function getCoins(){try{var v=localStorage.getItem(coinKey());if(v!==null)return Math.max(0,parseInt(v,10)||0);}catch(e){}return window.HK_TESTER?99999:0;}
+function setCoins(v){try{localStorage.setItem(coinKey(),String(Math.max(0,v)));}catch(e){}renderTop();}
+function balOf(base,def){try{var k=window.HK_TESTER?base+'-tester':base;var v=localStorage.getItem(k);if(v!==null)return Math.max(0,parseInt(v,10)||0);}catch(e){}return window.HK_TESTER?def:0;}
+function dailyReward(){
+var today=new Date().toDateString(),d=null;
+try{d=JSON.parse(localStorage.getItem('hk-minigame-daily')||'null');}catch(e){}
+if(!d||d.date!==today)d={date:today,count:0};
+return d;
+}
+function renderTop(){
+document.querySelectorAll('.pill').forEach(function(p){var b=p.querySelector('b');if(!b)return;var t=p.textContent;
+if(t.indexOf('水晶')!==-1)b.textContent=fmt(balOf('hk-crystals',99999));
+else if(t.indexOf('迴避卡')!==-1)b.textContent=fmt(balOf('hk-dodge-cards',99));
+else if(t.indexOf('幣')!==-1)b.textContent=fmt(getCoins());});
+var rw=document.querySelector('.rw-n');if(rw)rw.textContent=dailyReward().count+'/5';
+var nm=document.querySelector('.who .nm');
+try{var prof=JSON.parse(localStorage.getItem('hk-profile')||'{}');var an=prof.name||localStorage.getItem('hk-account-name');if(nm&&an)nm.textContent=an;}catch(e){}
+}
+document.addEventListener('DOMContentLoaded',renderTop);renderTop();
+Array.prototype.slice.call(document.querySelectorAll('button.gbtn')).forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    if(btn.getAttribute('data-game')==='狼王大話骰'){openDice();return;}
+    toast(btn.getAttribute('data-game') + '即將推出，敬請期待');
+  });
+});
+/* ---- 大話骰：2 人各 5 粒，1 點百搭（叫 1 唔百搭），叫價必須大過上一口 ---- */
+var FACES=['⚀','⚁','⚂','⚃','⚄','⚅'];
+var dice={my:[],bot:[],bid:null,turn:'me',over:true,qty:2,face:2};
+function roll5(){var a=[];for(var i=0;i<5;i++)a.push(1+Math.floor(Math.random()*6));return a;}
+function countFace(all,face){return all.filter(function(d){return d===face||(face!==1&&d===1);}).length;}
+function bidText(b){return b.qty+' 個 '+FACES[b.face-1];}
+function isHigher(q,f){if(!dice.bid)return q>=1;return q>dice.bid.qty||(q===dice.bid.qty&&f>dice.bid.face);}
+function diceStats(){try{return JSON.parse(localStorage.getItem('hk-dice-stats')||'{"w":0,"l":0}');}catch(e){return{w:0,l:0};}}
+function renderDice(reveal){
+document.getElementById('myDice').innerHTML=dice.my.map(function(d){
+var hit=reveal&&dice.bid&&(d===dice.bid.face||(dice.bid.face!==1&&d===1));
+return '<span class="die'+(hit?' hit':'')+'">'+FACES[d-1]+'</span>';}).join('')||'<span class="die">?</span>';
+document.getElementById('botDice').innerHTML=dice.bot.map(function(d){
+var hit=reveal&&dice.bid&&(d===dice.bid.face||(dice.bid.face!==1&&d===1));
+return '<span class="die'+(hit?' hit':'')+'">'+(reveal?FACES[d-1]:'?')+'</span>';}).join('')||'<span class="die">?</span>';
+document.getElementById('bidVal').textContent='叫 '+dice.qty+' 個 '+FACES[dice.face-1];
+document.querySelectorAll('#faceBtns button').forEach(function(b,i){b.classList.toggle('on',i+1===dice.face);});
+var myTurn=!dice.over&&dice.turn==='me';
+document.getElementById('diceBid').disabled=!(myTurn&&isHigher(dice.qty,dice.face));
+document.getElementById('diceChallenge').disabled=!(myTurn&&dice.bid&&dice.bid.by==='bot');
+var st=diceStats();
+document.getElementById('diceStats').textContent='戰績：勝 '+st.w+' · 負 '+st.l+' · 今日獎勵 '+dailyReward().count+'/5 · 幣 '+fmt(getCoins());
+}
+function diceLog(html){document.getElementById('diceLog').innerHTML=html;}
+function openDice(){document.getElementById('diceSheet').classList.add('show');renderDice(false);}
+function startDice(){
+dice.my=roll5();dice.bot=roll5();dice.bid=null;dice.over=false;dice.turn='me';dice.qty=2;dice.face=2;
+diceLog('新局開始，你先叫。睇住自己 5 粒，估全場有幾多粒。');
+renderDice(false);
+}
+function endDice(playerWon,reason){
+dice.over=true;
+var all=dice.my.concat(dice.bot),actual=dice.bid?countFace(all,dice.bid.face):0;
+var st=diceStats();if(playerWon)st.w++;else st.l++;
+try{localStorage.setItem('hk-dice-stats',JSON.stringify(st));}catch(e){}
+var reward='';
+if(playerWon){
+var d=dailyReward();
+if(d.count<5){d.count++;try{localStorage.setItem('hk-minigame-daily',JSON.stringify(d));}catch(e){}
+setCoins(getCoins()+50);reward='<br>獎勵 +50 幣（今日 '+d.count+'/5）';}
+else reward='<br>今日獎勵已領滿 5/5，今局無幣獎勵。';
+}
+diceLog(reason+'<br>全場實際有 <b>'+actual+' 個 '+FACES[dice.bid.face-1]+'</b>（叫 '+bidText(dice.bid)+'）。<br><b>'+(playerWon?'你贏咗！':'電腦贏咗。')+'</b>'+reward);
+renderDice(true);renderTop();
+}
+function botTurn(){
+if(dice.over)return;
+var b=dice.bid;
+var own=countFace(dice.bot,b.face);
+/* bot 估算：自己實數 + 對手 5 粒期望（百搭面約 1/3、1 點約 1/6） */
+var expected=own+5*(b.face===1?1/6:1/3);
+var bluff=Math.random()<0.15;
+if(!bluff&&b.qty>expected+1.2){endDice(b.qty<=countFace(dice.my.concat(dice.bot),b.face),'電腦唔信，開你！');return;}
+/* 加價：優先同數量升面，唔得就加一粒揀自己最強面 */
+var bestFace=2,bestCount=-1;
+for(var f=2;f<=6;f++){var c=countFace(dice.bot,f);if(c>bestCount){bestCount=c;bestFace=f;}}
+var q,f2;
+if(b.face<6&&Math.random()<0.55){q=b.qty;f2=b.face+1;}
+else{q=b.qty+1;f2=bestFace;}
+if(q>10){endDice(b.qty<=countFace(dice.my.concat(dice.bot),b.face),'電腦開你！');return;}
+dice.bid={qty:q,face:f2,by:'bot'};dice.turn='me';
+dice.qty=q;dice.face=f2;
+diceLog('電腦叫 <b>'+bidText(dice.bid)+'</b>。你加價定開佢？');
+renderDice(false);
+}
+(function buildFaceBtns(){
+var box=document.getElementById('faceBtns');
+FACES.forEach(function(face,i){
+var b=document.createElement('button');b.type='button';b.textContent=face;b.setAttribute('aria-label','叫 '+(i+1)+' 點');
+b.addEventListener('click',function(){dice.face=i+1;renderDice(false);});
+box.appendChild(b);
+});
+})();
+document.getElementById('qtyMinus').addEventListener('click',function(){dice.qty=Math.max(1,dice.qty-1);renderDice(false);});
+document.getElementById('qtyPlus').addEventListener('click',function(){dice.qty=Math.min(10,dice.qty+1);renderDice(false);});
+document.getElementById('diceStart').addEventListener('click',startDice);
+document.getElementById('diceClose').addEventListener('click',function(){document.getElementById('diceSheet').classList.remove('show');});
+document.getElementById('diceBid').addEventListener('click',function(){
+if(dice.over||dice.turn!=='me'||!isHigher(dice.qty,dice.face))return;
+dice.bid={qty:dice.qty,face:dice.face,by:'me'};dice.turn='bot';
+diceLog('你叫 <b>'+bidText(dice.bid)+'</b>，電腦諗緊…');
+renderDice(false);
+setTimeout(botTurn,650);
+});
+document.getElementById('diceChallenge').addEventListener('click',function(){
+if(dice.over||!dice.bid)return;
+var actual=countFace(dice.my.concat(dice.bot),dice.bid.face);
+endDice(actual<dice.bid.qty,'你開電腦！');
+});
+renderDice(false);
+/* ---- 邀請：本地邀請碼持久化 + 複製邀請文 ---- */
+function inviteCode(){
+var code=null;try{code=localStorage.getItem('hk-invite-code');}catch(e){}
+if(!code){code='HK'+Math.floor(100000+Math.random()*900000);try{localStorage.setItem('hk-invite-code',code);}catch(e){}}
+return code;
+}
+var inviteLink=document.querySelector('.invite');
+if(inviteLink)inviteLink.addEventListener('click',function(e){
+e.preventDefault();
+document.getElementById('inviteCode').textContent=inviteCode();
+document.getElementById('inviteSheet').classList.add('show');
+});
+document.getElementById('inviteClose').addEventListener('click',function(){document.getElementById('inviteSheet').classList.remove('show');});
+document.getElementById('inviteCopy').addEventListener('click',function(){
+var name='阿傑';try{name=localStorage.getItem('hk-account-name')||name;}catch(e){}
+var text=name+' 邀請你玩 HK狼人殺小遊戲房，邀請碼：'+inviteCode();
+function done(){toast('邀請文已複製，可以貼俾朋友。');}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){toast(text,6000);});}
+else toast(text,6000);
+});
+</script>
+<script src="assets/avatar-apply.js"></script>
+</body>
+</html>

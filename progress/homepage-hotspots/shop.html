@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 商城</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:radial-gradient(ellipse 100px 62px at 95px 215px,rgba(8,4,16,.96) 0%,rgba(8,4,16,.6) 55%,rgba(8,4,16,0) 78%),linear-gradient(rgba(8,4,16,.40),rgba(8,4,16,.25) 45%,rgba(8,4,16,.38)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none;display:block}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}
+.pills{display:flex;gap:4px}
+.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
+.pill b{color:#f5d76e}.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}.ic img{width:22px;height:22px;display:block}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
+.titlebar{display:flex;align-items:center;gap:0;padding:17px 14px 0}
+#phone .titlebar h1.std-title.shop-title{background-image:url(assets/crops/shop-title-standard-clean.png) !important;background-size:246px 63px !important}
+.plaquebtn{flex:none;display:block;text-decoration:none;margin-top:0}
+.plaquebtn img{display:block;width:58px;height:auto}
+.plaquebox{flex:1;min-width:0;text-align:center;height:63px}
+.plaque{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
+.tabs{display:flex;gap:4px;padding:9px 14px 0} /* auditC: 收窄令卡背第三行購買掣一屏見到 */
+.tabs button{flex:1;min-width:0;height:28px;padding:0;border:0;background:transparent;cursor:pointer}
+.tabs button img{width:100%;height:100%;object-fit:fill;display:block}
+.tabs button.on img{filter:drop-shadow(0 0 7px rgba(245,215,110,.65))}
+main{flex:1;overflow-y:auto;padding:8px 31px 12px; /* auditC */-webkit-overflow-scrolling:touch}
+.sec{display:flex;justify-content:center;margin:5px 0 5px;position:relative}
+.sec img{width:235px;max-width:100%;height:auto;display:block;position:relative;z-index:1}
+.sec img.secfull{width:292px}
+.sec:first-child{margin-top:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 13px} /* auditC */
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.item{border:5px solid transparent;border-image:url(assets/pack/frame-9slice-gothic.png) 140 fill / 5px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.90),rgba(16,8,24,.95));padding:1px 2px 3px;text-align:center;overflow:hidden;position:relative;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.item .nm{font-size:15px;color:#f3e2ae;font-weight:700;line-height:1.3;min-height:20px;letter-spacing:.5px;white-space:nowrap;margin:0 8px;padding-bottom:2px;border-bottom:1px solid rgba(212,175,55,.35)}
+.grid3 .item .nm{font-size:12.5px;letter-spacing:0;margin:0 4px} /* auditC: 黑玫瑰大小姐 81>74 超框 */
+#pane-scene .item .nm{font-size:13.5px;letter-spacing:0} /* qaC: 台灣・台北101星空 137>128 超框 */
+.item .art{position:relative;height:48px;overflow:hidden;margin:2px 0 0;}
+.grid3 .item .art{height:52px}
+.tall .item .art{height:48px}
+.item.person .art{height:auto;aspect-ratio:3/2}
+.grid3 .item.person .art{height:66px;aspect-ratio:auto}
+.item .art>img{width:100%;height:100%;object-fit:contain;object-position:50% 50%;display:block}
+.item.person .art>img{object-fit:cover;object-position:50% 0;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
+.item.scene .art{cursor:zoom-in}
+.item.scene .art>img{object-fit:cover;object-position:50% 68%}
+.item .pr{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:2px;min-height:17px;font-size:13px;font-weight:700;color:#f5d76e;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.9)}
+.item .pr .pic{height:16px;width:auto;display:block}
+.item .st{display:none}
+.buy{width:80px;height:23px;line-height:23px;padding:0;margin:3px auto 0;display:block;border:0;cursor:pointer;background:url(assets/crops/shop142-buy.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55);font-weight:700;font-size:14px;font-family:inherit}
+.grid3 .buy{width:74px}
+.buy:disabled{opacity:.72;cursor:default}
+.dntoggle{position:absolute;top:3px;right:3px;z-index:3;padding:1px 6px;border-radius:999px;border:1px solid rgba(212,175,55,.75);background:rgba(0,0,0,.68);color:#f5d76e;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit}
+.banner{display:block;margin-top:9px}
+.banner img{width:100%;height:auto;display:block}
+.item.row{display:flex;align-items:center;gap:8px;text-align:left;padding:7px 9px;margin-bottom:9px;min-height:94px}
+.item.row .icon{width:54px;height:54px;object-fit:contain;flex:none;display:block}
+.item.row .meta{flex:1;min-width:0}
+.item.row .meta .nm{font-size:16px;white-space:normal}
+.item.row .desc{font-size:11px;color:#d8c690;line-height:1.45;margin-top:3px}
+.item.row .prices{flex:none;display:flex;flex-direction:column;gap:6px}
+.pricebtn{width:104px;height:27px;border:0;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;padding:0 10px 0 26px;white-space:nowrap;background-size:100% 100%;background-repeat:no-repeat;background-color:transparent}
+.pricebtn.crystal{background-image:url(assets/crops/shop142-price-crystal.png);color:#f3e9c8;text-shadow:0 1px 3px #000}
+.pricebtn.coin{background-image:url(assets/crops/shop142-price-coin.png);color:#241a05}
+.pricebtn:disabled{opacity:.72;cursor:default}
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+#scenePreview{position:absolute;inset:0;z-index:120;display:none;background:#05030c;cursor:zoom-out}
+#scenePreview.show{display:block}
+#scenePreview img{width:100%;height:100%;object-fit:cover;display:block}
+#scenePreview .cap{position:absolute;left:0;right:0;bottom:34px;text-align:center;color:#f5d76e;font-size:17px;font-weight:700;text-shadow:0 2px 8px #000;pointer-events:none}
+#scenePreview .hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:rgba(243,233,200,.75);font-size:11px;pointer-events:none}
+#scenePreview .x{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(245,215,110,.8);background:rgba(0,0,0,.55);color:#f5d76e;font-size:18px;cursor:pointer;font-family:inherit}
+#toast{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;border-radius:10px;font-size:13px;line-height:1.6;text-align:center}
+#toast.show{display:block}#toast a{color:#8ecbff}
+
+/* audit2C 2026-12-13: borders/font/colour/no-shadow consistency (page-local) */
+.titlebar h1.std-title,.titlebar h1.std-title>span{filter:none !important}
+.tabs button.on img{filter:none}
+.item{box-shadow:none}
+.item .nm{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;height:22.5px}
+.item.row .meta .nm{height:auto}
+.grid3 .item .art{height:48px}
+.pricebtn.crystal,.pricebtn.coin{text-shadow:none}
+.sec img{width:292px}
+.item .pr,.buy,.pricebtn{text-shadow:none}
+.buy,.pricebtn{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
+.item.person .art>img{filter:none}
+#scenePreview .cap{text-shadow:none;background:rgba(16,8,24,.72);border:1px solid rgba(212,175,55,.55);border-radius:999px;left:50%;right:auto;transform:translateX(-50%);padding:4px 16px;white-space:nowrap}
+#scenePreview .hint{text-shadow:none}
+#toast{box-shadow:none}
+.pricebtn{line-height:25px;padding-bottom:2px}
+#pane-effect .sec{margin:2px 0}
+#pane-effect .grid2{gap:6px 13px}
+#pane-effect .grid3{gap:6px}
+#pane-featured .banner{margin-top:5px}
+#pane-featured .sec{margin:2px 0}
+
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<link rel="stylesheet" href="assets/title-standard.css">
+<script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
+
+<style>/* unfinishedC 2026-12-13 shop purchase sheet (page-local, no shadow) */
+#buySheet{position:absolute;inset:0;z-index:130;display:none;align-items:flex-end;justify-content:center;background:rgba(5,3,14,.72)}
+#buySheet.show{display:flex}
+#buySheet .sheet{width:calc(100% - 24px);max-width:366px;margin-bottom:74px;padding:16px 16px 14px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:6px;font-family:"Noto Serif TC","Noto Sans TC",serif;text-align:center}
+#buySheet h2{font-size:19px;font-weight:900;letter-spacing:2px;color:#f5d76e;margin-bottom:8px}
+#buySheet .row{display:flex;justify-content:space-between;gap:12px;padding:6px 4px;border-top:1px solid rgba(212,175,55,.3);font-size:14px;color:#e8dcc0}
+#buySheet .row b{color:#f5d76e}
+#buySheet .note{font-size:12.5px;line-height:1.6;color:#d8c690;margin:8px 0 2px}
+#buySheet .acts{display:flex;gap:10px;margin-top:12px}
+#buySheet .acts button,#buySheet .acts a{flex:1;height:38px;display:flex;align-items:center;justify-content:center;border-radius:4px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:1px;cursor:pointer;text-decoration:none;box-shadow:none;text-shadow:none}
+#buySheet .cancel{background:transparent;border:1px solid #c9a227;color:#f0d98c}
+#buySheet .confirm{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;color:#2a1c04}
+#buySheet .confirm:disabled{opacity:.45;cursor:not-allowed}
+</style>
+<style>/* uxC 2026-12-13: 觸控區擴至約44px（隱形::after，視覺尺寸/版式不變）+ focus可見 */
+.pill{position:relative}.pill::after{content:"";position:absolute;inset:-10px -2px}
+.ic{position:relative}.ic::after{content:"";position:absolute;inset:-10px -8px}
+button:focus-visible,a:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.pill,.ic,.plaquebtn,.ratebtn,.chipbtn,.bannerbtn,.pity,.pull,.buy,.pricebtn,.passbtn,.backbtn,.tabs button{transition:none !important}}
+</style>
+<style>/* uxC shop */
+.plaquebtn{position:relative}.plaquebtn::after{content:"";position:absolute;inset:-9px -4px}
+.tabs button{position:relative}.tabs button::after{content:"";position:absolute;inset:-8px -2px}
+.buy{position:relative}.buy::after{content:"";position:absolute;inset:-13px -6px -11px} /* 下擴俾卡overflow裁走，上擴補返 */
+.pricebtn{position:relative}.pricebtn::after{content:"";position:absolute;inset:-8px -4px}
+.item.row .prices{gap:16px} /* uxC: 水晶/幣雙掣中心距33->43px，減誤觸；行高94不變 */
+.dntoggle::after{content:"";position:absolute;inset:-13px -10px}
+#buySheet .acts button,#buySheet .acts a{height:48px} /* uxC: 付費確認掣38->48 */
+#scenePreview .x{width:44px;height:44px}
+</style>
+</head>
+<body>
+<div id="phone">
+<div class="topbar"><a class="avatar" href="player-card.html" aria-label="玩家頭像／阿傑"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a>
+<div class="who"><div class="nm">阿傑 </div></div>
+<div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop.html?tab=items"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topdiv"></div>
+<div class="titlebar"><a class="plaquebtn" href="index.html" aria-label="返回"><img src="assets/crops/shop208-back.png" alt="返回"></a><h1 class="std-title shop-title"><span>商城</span></h1><a class="plaquebtn" href="gacha.html" aria-label="扭蛋"><img src="assets/crops/shop208-gacha.png" alt="扭蛋"></a></div>
+<div class="tabs"><button type="button" data-tab="featured" aria-label="精選"><img src="assets/crops/shop142-tab-featured-on.png" alt="精選"></button><button type="button" data-tab="frame" aria-label="頭像框"><img src="assets/crops/shop142-tab-frame-off.png" alt="頭像框"></button><button type="button" data-tab="back" aria-label="卡背"><img src="assets/crops/shop142-tab-back-off.png" alt="卡背"></button><button type="button" data-tab="scene" aria-label="場景"><img src="assets/crops/shop142-tab-scene-off.png" alt="場景"></button><button type="button" data-tab="effect" aria-label="特效"><img src="assets/crops/shop142-tab-effect-off.png" alt="特效"></button><button type="button" data-tab="items" aria-label="道具"><img src="assets/crops/shop142-tab-items-off.png" alt="道具"></button></div>
+<main><div class="tabpane" id="pane-featured"><div class="grid2 tall"><div class="item "><div class="nm">狼王金冠框</div><div class="art"><img src="assets/crops/shop208-frame-1.png" alt="狼王金冠框"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 500 水晶</div><button class="buy" data-buy="狼王金冠框" data-price="500" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">星夜維港卡背</div><div class="art"><img src="assets/crops/shop208-cardback-1.png" alt="星夜維港卡背"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="星夜維港卡背" data-price="480" data-cur="crystal" data-cardback="starry-harbour">購買</button><div class="st"></div></div><div class="item "><div class="nm">迴避卡 x3</div><div class="art"><img src="assets/crops/shop142-featured-escape3.png" alt="迴避卡 x3"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 300 水晶</div><button class="buy" data-buy="迴避卡 x3" data-price="300" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月登場特效</div><div class="art"><img src="assets/crops/shop142-featured-bloodmoon.png" alt="血月登場特效"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 880 水晶</div><button class="buy" data-buy="血月登場特效" data-price="880" data-cur="crystal">購買</button><div class="st"></div></div></div><a class="banner" href="topup.html" aria-label="首充水晶雙倍回饋，去水晶儲值"><img src="assets/crops/shop142-featured-banner.png" alt="首充水晶雙倍回饋 · 限時特惠 · 儲值"></a><div class="sec"><img class="secfull" src="assets/crops/shop-div-limited-full.png" alt="限定人物"></div>
+<div class="grid2"><div class="item person"><div class="nm">血月伯爵</div><div class="art"><img src="assets/crops/char10-01-512.webp" alt="血月伯爵"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="血月伯爵" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">星辰占卜師</div><div class="art"><img src="assets/crops/char10-02-512.webp" alt="星辰占卜師"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="星辰占卜師" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div></div>
+<div class="sec"><img class="secfull" src="assets/crops/shop-div-popular-full.png" alt="人氣造型"></div>
+<div class="grid3"><div class="item person"><div class="nm">霓虹夜行者</div><div class="art"><img src="assets/crops/char10-03-512.webp" alt="霓虹夜行者"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 280 水晶</div><button class="buy" data-buy="霓虹夜行者" data-price="280" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">緋紅女武神</div><div class="art"><img src="assets/crops/char10-04-512.webp" alt="緋紅女武神"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="緋紅女武神" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">銀翼審判官</div><div class="art"><img src="assets/crops/char10-05-512.webp" alt="銀翼審判官"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="銀翼審判官" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div></div>
+<div class="sec" id="sec-featured"><img class="secfull" src="assets/crops/shop-div-featured-full.png" alt="精選造型"></div>
+<div class="grid3"><div class="item person"><div class="nm">翡翠蝶姬</div><div class="art"><img src="assets/crops/char10-06-512.webp" alt="翡翠蝶姬"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 280 水晶</div><button class="buy" data-buy="翡翠蝶姬" data-price="280" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">幽藍魔導士</div><div class="art"><img src="assets/crops/char10-07-512.webp" alt="幽藍魔導士"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 280 水晶</div><button class="buy" data-buy="幽藍魔導士" data-price="280" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">月見巫女</div><div class="art"><img src="assets/crops/char10-10-512.webp" alt="月見巫女"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="月見巫女" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">黑玫瑰大小姐</div><div class="art"><img src="assets/crops/char10-08-512.webp" alt="黑玫瑰大小姐"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="黑玫瑰大小姐" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">機械狼獵手</div><div class="art"><img src="assets/crops/char10-09-512.webp" alt="機械狼獵手"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="機械狼獵手" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div></div></div><div class="tabpane" id="pane-frame" style="display:none"><div class="grid2"><div class="item "><div class="nm">狼王金冠框</div><div class="art"><img src="assets/crops/shop208-frame-1.png" alt="狼王金冠框"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 500 水晶</div><button class="buy" data-buy="狼王金冠框" data-price="500" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月狼瞳框</div><div class="art"><img src="assets/crops/shop208-frame-2.png" alt="血月狼瞳框"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 680 水晶</div><button class="buy" data-buy="血月狼瞳框" data-price="680" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">星月法陣框</div><div class="art"><img src="assets/crops/shop208-frame-3.png" alt="星月法陣框"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 420 水晶</div><button class="buy" data-buy="星月法陣框" data-price="420" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">幻影羽翼框</div><div class="art"><img src="assets/crops/shop208-frame-4.png" alt="幻影羽翼框"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 580 水晶</div><button class="buy" data-buy="幻影羽翼框" data-price="580" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">翡翠秘境框</div><div class="art"><img src="assets/crops/shop208-frame-5.png" alt="翡翠秘境框"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="翡翠秘境框" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">經典銀月框</div><div class="art"><img src="assets/crops/shop208-frame-6.png" alt="經典銀月框"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 1,200 幣</div><button class="buy" data-buy="經典銀月框" data-price="1200" data-cur="coin">購買</button><div class="st"></div></div></div></div><div class="tabpane" id="pane-back" style="display:none"><div class="grid2"><div class="item "><div class="nm">星夜維港卡背</div><div class="art"><img src="assets/crops/shop208-cardback-1.png" alt="星夜維港卡背"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="星夜維港卡背" data-price="480" data-cur="crystal" data-cardback="starry-harbour">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月狼皇卡背</div><div class="art"><img src="assets/crops/shop208-cardback-2.png" alt="血月狼皇卡背"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 680 水晶</div><button class="buy" data-buy="血月狼皇卡背" data-price="680" data-cur="crystal" data-cardback="bloodmoon-wolfking">購買</button><div class="st"></div></div><div class="item "><div class="nm">紫金法陣卡背</div><div class="art"><img src="assets/crops/shop208-cardback-3.png" alt="紫金法陣卡背"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="紫金法陣卡背" data-price="380" data-cur="crystal" data-cardback="violet-gold-array">購買</button><div class="st"></div></div><div class="item "><div class="nm">幻影羽翼卡背</div><div class="art"><img src="assets/crops/shop208-cardback-4.png" alt="幻影羽翼卡背"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 520 水晶</div><button class="buy" data-buy="幻影羽翼卡背" data-price="520" data-cur="crystal" data-cardback="phantom-wings">購買</button><div class="st"></div></div><div class="item "><div class="nm">翡翠秘境卡背</div><div class="art"><img src="assets/crops/shop208-cardback-5.png" alt="翡翠秘境卡背"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="翡翠秘境卡背" data-price="320" data-cur="crystal" data-cardback="jade-secret">購買</button><div class="st"></div></div><div class="item "><div class="nm">經典暗紋卡背</div><div class="art"><img src="assets/crops/shop208-cardback-6.png" alt="經典暗紋卡背"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 1,200 幣</div><button class="buy" data-buy="經典暗紋卡背" data-price="1200" data-cur="coin" data-cardback="classic-darkpattern">購買</button><div class="st"></div></div><div class="item "><div class="nm">原始卡背</div><div class="art"><img src="assets/crops/cardback-original.webp" alt="原始卡背"></div><div class="pr">免費 · 預設卡背</div><button class="buy" data-buy="原始卡背" data-cardback="original">購買</button><div class="st"></div></div><div class="item "><div class="nm">月亮星辰卡背</div><div class="art"><img src="assets/crops/cardback-01-moonstars.png" alt="月亮星辰卡背"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="月亮星辰卡背" data-price="480" data-cur="crystal" data-cardback="moonstars">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月狼卡背</div><div class="art"><img src="assets/crops/cardback-02-bloodwolf.png" alt="血月狼卡背"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="血月狼卡背" data-price="480" data-cur="crystal" data-cardback="bloodwolf">購買</button><div class="st"></div></div><div class="item "><div class="nm">金玫瑰卡背</div><div class="art"><img src="assets/crops/cardback-03-goldrose.png" alt="金玫瑰卡背"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="金玫瑰卡背" data-price="480" data-cur="crystal" data-cardback="goldrose">購買</button><div class="st"></div></div><div class="item "><div class="nm">紫水晶卡背</div><div class="art"><img src="assets/crops/cardback-04-amethyst.png" alt="紫水晶卡背"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="紫水晶卡背" data-price="480" data-cur="crystal" data-cardback="amethyst">購買</button><div class="st"></div></div><div class="item "><div class="nm">齒輪時鐘卡背</div><div class="art"><img src="assets/crops/cardback-05-clockwork.png" alt="齒輪時鐘卡背"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="齒輪時鐘卡背" data-price="480" data-cur="crystal" data-cardback="clockwork">購買</button><div class="st"></div></div><div class="item "><div class="nm">星盤卡背</div><div class="art"><img src="assets/crops/cardback-06-zodiac.png" alt="星盤卡背"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="星盤卡背" data-price="480" data-cur="crystal" data-cardback="zodiac">購買</button><div class="st"></div></div></div></div><div class="tabpane" id="pane-scene" style="display:none"><div class="grid2"><div class="item scene"><div class="nm">香港・山頂景</div><div class="art"><button class="dntoggle" type="button" title="切換日／夜" aria-label="切換日／夜">☾</button><img class="sceneimg" data-night="assets/scenes/scene-peak-night.webp" data-day="assets/scenes/scene-peak-day.webp" src="assets/scenes/scene-peak-night.webp" alt="香港・山頂景"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 680 水晶</div><button class="buy" data-buy="香港・山頂景" data-price="680" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">香港・霓虹旺角</div><div class="art"><button class="dntoggle" type="button" title="切換日／夜" aria-label="切換日／夜">☾</button><img class="sceneimg" data-night="assets/scenes/scene-mongkok-night.webp" data-day="assets/scenes/scene-mongkok-day.webp" src="assets/scenes/scene-mongkok-night.webp" alt="香港・霓虹旺角"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 580 水晶</div><button class="buy" data-buy="香港・霓虹旺角" data-price="580" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">台灣・九份山城</div><div class="art"><button class="dntoggle" type="button" title="切換日／夜" aria-label="切換日／夜">☾</button><img class="sceneimg" data-night="assets/scenes/scene-jiufen-night.webp" data-day="assets/scenes/scene-jiufen-day.webp" src="assets/scenes/scene-jiufen-night.webp" alt="台灣・九份山城"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 680 水晶</div><button class="buy" data-buy="台灣・九份山城" data-price="680" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">台灣・台北101星空</div><div class="art"><button class="dntoggle" type="button" title="切換日／夜" aria-label="切換日／夜">☾</button><img class="sceneimg" data-night="assets/scenes/scene-taipei101-night.webp" data-day="assets/scenes/scene-taipei101-day.webp" src="assets/scenes/scene-taipei101-night.webp" alt="台灣・台北101星空"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 620 水晶</div><button class="buy" data-buy="台灣・台北101星空" data-price="620" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">日本・京都鳥居</div><div class="art"><button class="dntoggle" type="button" title="切換日／夜" aria-label="切換日／夜">☾</button><img class="sceneimg" data-night="assets/scenes/scene-kyoto-night.webp" data-day="assets/scenes/scene-kyoto-day.webp" src="assets/scenes/scene-kyoto-night.webp" alt="日本・京都鳥居"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 780 水晶</div><button class="buy" data-buy="日本・京都鳥居" data-price="780" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">日本・富士山月</div><div class="art"><button class="dntoggle" type="button" title="切換日／夜" aria-label="切換日／夜">☾</button><img class="sceneimg" data-night="assets/scenes/scene-fuji-night.webp" data-day="assets/scenes/scene-fuji-day.webp" src="assets/scenes/scene-fuji-night.webp" alt="日本・富士山月"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 880 水晶</div><button class="buy" data-buy="日本・富士山月" data-price="880" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">維多利亞港</div><div class="art"><button class="dntoggle" type="button" title="切換日／夜" aria-label="切換日／夜">☾</button><img class="sceneimg" data-night="assets/scenes/scene-victoria-night.webp" data-day="assets/scenes/scene-victoria-day.webp" src="assets/scenes/scene-victoria-night.webp" alt="維多利亞港"></div><div class="pr">免費 · 預設場景</div><button class="buy" data-buy="維多利亞港" disabled>使用中</button><div class="st">使用中 · 預設場景</div></div></div></div><div class="tabpane" id="pane-effect" style="display:none"><div class="sec"><img src="assets/crops/shop142-div-entrance.png" alt="出場特效"></div><div class="grid2"><div class="item "><div class="nm">血月登場特效</div><div class="art"><img src="assets/crops/shop142-fx-bloodmoon.png" alt="血月登場特效"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 880 水晶</div><button class="buy" data-buy="血月登場特效" data-price="880" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">星辰降臨特效</div><div class="art"><img src="assets/crops/shop142-fx-galaxy.png" alt="星辰降臨特效"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 780 水晶</div><button class="buy" data-buy="星辰降臨特效" data-price="780" data-cur="crystal">購買</button><div class="st"></div></div></div><div class="sec"><img src="assets/crops/shop142-div-speaking.png" alt="發言中特效"></div><div class="grid3"><div class="item "><div class="nm">金色聲浪</div><div class="art"><img src="assets/crops/shop142-fx-speak-1.png" alt="金色聲浪"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="金色聲浪" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">紫晶光環</div><div class="art"><img src="assets/crops/shop142-fx-speak-2.png" alt="紫晶光環"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 420 水晶</div><button class="buy" data-buy="紫晶光環" data-price="420" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">暗影狼嘯</div><div class="art"><img src="assets/crops/shop142-fx-speak-3.png" alt="暗影狼嘯"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="暗影狼嘯" data-price="480" data-cur="crystal">購買</button><div class="st"></div></div></div><div class="sec"><img src="assets/crops/shop142-div-chatframe.png" alt="文字框特效"></div><div class="grid3"><div class="item "><div class="nm">古金卷軸框</div><div class="art"><img src="assets/crops/shop142-fx-chat-1.png" alt="古金卷軸框"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="古金卷軸框" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月霓虹框</div><div class="art"><img src="assets/crops/shop142-fx-chat-2.png" alt="血月霓虹框"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 360 水晶</div><button class="buy" data-buy="血月霓虹框" data-price="360" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">星空流光框</div><div class="art"><img src="assets/crops/shop142-fx-chat-3.png" alt="星空流光框"></div><div class="pr"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 400 水晶</div><button class="buy" data-buy="星空流光框" data-price="400" data-cur="crystal">購買</button><div class="st"></div></div></div></div><div class="tabpane" id="pane-items" style="display:none"><div class="item row"><img class="icon" src="assets/crops/shop142-item-1.png" alt="身份迴避卡"><div class="meta"><div class="nm">身份迴避卡</div><div class="desc">開局前避開指定身份</div></div><div class="prices"><button class="pricebtn crystal" data-buy="身份迴避卡" data-price="120" data-cur="crystal">120 水晶</button><button class="pricebtn coin" data-buy="身份迴避卡" data-price="1200" data-cur="coin">1,200 幣</button></div><div class="st"></div></div><div class="item row"><img class="icon" src="assets/crops/shop142-item-2.png" alt="雙倍經驗卡"><div class="meta"><div class="nm">雙倍經驗卡</div><div class="desc">對局結束經驗值 ×2</div></div><div class="prices"><button class="pricebtn crystal" data-buy="雙倍經驗卡" data-price="100" data-cur="crystal">100 水晶</button><button class="pricebtn coin" data-buy="雙倍經驗卡" data-price="1000" data-cur="coin">1,000 幣</button></div><div class="st"></div></div><div class="item row"><img class="icon" src="assets/crops/shop142-item-3.png" alt="幸運金幣袋"><div class="meta"><div class="nm">幸運金幣袋</div><div class="desc">隨機開出 500–2,000 幣</div></div><div class="prices"><button class="pricebtn crystal" data-buy="幸運金幣袋" data-price="80" data-cur="crystal">80 水晶</button><button class="pricebtn coin" data-buy="幸運金幣袋" data-price="800" data-cur="coin">800 幣</button></div><div class="st"></div></div><div class="item row"><img class="icon" src="assets/crops/shop142-item-4.png" alt="超值道具禮包"><div class="meta"><div class="nm">超值道具禮包</div><div class="desc">含迴避卡×3 + 經驗卡×3</div></div><div class="prices"><button class="pricebtn crystal" data-buy="超值道具禮包" data-price="300" data-cur="crystal">300 水晶</button><button class="pricebtn coin" data-buy="超值道具禮包" data-price="3000" data-cur="coin">3,000 幣</button></div><div class="st"></div></div></div></main>
+<nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a class="on" href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+<div id="scenePreview" role="dialog" aria-label="場景預視"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="><div class="cap"></div><div class="hint">撳任何位置關閉預視</div><button class="x" type="button" aria-label="關閉預視">✕</button></div>
+<div id="buySheet" role="dialog" aria-modal="true" aria-label="購買確認"><div class="sheet"><h2 id="bsTitle">購買確認</h2><div id="bsRows"></div><p class="note" id="bsNote"></p><div class="acts" id="bsActs"></div></div></div>
+<div id="toast"></div>
+</div>
+<script>
+function toast(html, ms) {
+var t = document.getElementById('toast');
+t.innerHTML = html;
+t.classList.add('show');
+clearTimeout(t._h);
+t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 3000);
+}
+function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }
+
+/* unfinishedC 2026-12-13 本地經濟（誠實 localStorage，無伺服器）：
+   水晶 hk-crystals／測試 hk-crystals-tester（同扭蛋共用，預設 0／99,999）；
+   幣 hk-coins／hk-coins-tester（教學局寫 hk-coins，預設 0／99,999）；
+   迴避卡 hk-dodge-cards／-tester（預設 0／99）；經驗卡 hk-exp-cards／-tester。
+   測試模式只扣測試餘額，唔污染新號；新號零狀態不變。 */
+var CUR = {
+crystal: {label:'水晶', key:function(){return window.HK_TESTER?'hk-crystals-tester':'hk-crystals';}, def:function(){return window.HK_TESTER?99999:0;}},
+coin: {label:'幣', key:function(){return window.HK_TESTER?'hk-coins-tester':'hk-coins';}, def:function(){return window.HK_TESTER?99999:0;}},
+dodge: {label:'迴避卡', key:function(){return window.HK_TESTER?'hk-dodge-cards-tester':'hk-dodge-cards';}, def:function(){return window.HK_TESTER?99:0;}},
+exp: {label:'雙倍經驗卡', key:function(){return window.HK_TESTER?'hk-exp-cards-tester':'hk-exp-cards';}, def:function(){return window.HK_TESTER?99:0;}}
+};
+function bal(cur){try{var v=localStorage.getItem(CUR[cur].key());if(v!==null)return Math.max(0,parseInt(v,10)||0);}catch(e){}return CUR[cur].def();}
+function setBal(cur,v){try{localStorage.setItem(CUR[cur].key(),String(Math.max(0,v)));}catch(e){}renderPills();}
+function fmt(n){return Number(n).toLocaleString('en-US');}
+function renderPills(){
+document.querySelectorAll('.pill').forEach(function(p){var b=p.querySelector('b');if(!b)return;var t=p.textContent;
+if(t.indexOf('水晶')!==-1)b.textContent=fmt(bal('crystal'));
+else if(t.indexOf('迴避卡')!==-1)b.textContent=fmt(bal('dodge'));
+else if(t.indexOf('幣')!==-1)b.textContent=fmt(bal('coin'));});
+var nm=document.querySelector('.who .nm');
+try{var prof=JSON.parse(localStorage.getItem('hk-profile')||'{}');var an=prof.name||localStorage.getItem('hk-account-name');if(nm&&an)nm.textContent=an;}catch(e){}
+}
+document.addEventListener('DOMContentLoaded',renderPills);
+var PERSONS=['血月伯爵','星辰占卜師','霓虹夜行者','緋紅女武神','銀翼審判官','翡翠蝶姬','幽藍魔導士','黑玫瑰大小姐','機械狼獵手','月見巫女'];
+var FRAMES=['狼王金冠框','血月狼瞳框','星月法陣框','幻影羽翼框','翡翠秘境框','經典銀月框'];
+/* 商城框名同 profile-change 框名唔同名：裝備時同時寫對應框名入 hk-equipped-frame，
+   令更換人物頁真係顯示到（對應按主題，待 Leung 確認命名統一）。 */
+var FRAME_PROFILE={'狼王金冠框':'皇冠頭像框','血月狼瞳框':'血玫瑰頭像框','星月法陣框':'星穹頭像框','翡翠秘境框':'翡翠頭像框','經典銀月框':'新月頭像框'};
+var SCENES=['香港・山頂景','香港・霓虹旺角','台灣・九份山城','台灣・台北101星空','日本・京都鳥居','日本・富士山月','維多利亞港'];
+var EFFECTS=['血月登場特效','星辰降臨特效','金色聲浪','紫晶光環','暗影狼嘯','古金卷軸框','血月霓虹框','星空流光框'];
+var CONSUMABLES={'迴避卡 x3':{grant:function(){setBal('dodge',bal('dodge')+3);return '迴避卡 +3（持有 '+fmt(bal('dodge'))+'）';}},
+'身份迴避卡':{count:function(){return bal('dodge');},grant:function(){setBal('dodge',bal('dodge')+1);return '迴避卡 +1（持有 '+fmt(bal('dodge'))+'）';}},
+'雙倍經驗卡':{count:function(){return bal('exp');},grant:function(){setBal('exp',bal('exp')+1);return '雙倍經驗卡 +1（持有 '+fmt(bal('exp'))+'）';}},
+'幸運金幣袋':{grant:function(){var n=500+Math.floor(Math.random()*1501);setBal('coin',bal('coin')+n);return '開出 '+fmt(n)+' 幣（幣 '+fmt(bal('coin'))+'）';}},
+'超值道具禮包':{grant:function(){setBal('dodge',bal('dodge')+3);setBal('exp',bal('exp')+3);return '迴避卡 +3、雙倍經驗卡 +3';}}};
+function categoryOf(name,btn){
+if(btn&&btn.getAttribute('data-cardback'))return 'cardback';
+if(PERSONS.indexOf(name)!==-1)return 'person';
+if(FRAMES.indexOf(name)!==-1)return 'frame';
+if(SCENES.indexOf(name)!==-1)return 'scene';
+if(EFFECTS.indexOf(name)!==-1)return 'effect';
+if(CONSUMABLES[name])return 'item';
+return 'other';
+}
+function equippedName(cat){
+try{
+if(cat==='person')return localStorage.getItem('hk-equipped')||'預設造型';
+if(cat==='frame')return localStorage.getItem('hk-equipped-shop-frame')||'';
+if(cat==='scene')return localStorage.getItem('hk-equipped-scene')||'維多利亞港';
+if(cat==='effect')return localStorage.getItem('hk-equipped-effect')||'';
+}catch(e){}
+return '';
+}
+function equip(name,btn){
+var cat=categoryOf(name,btn);
+try{
+if(cat==='cardback')localStorage.setItem('hk-equipped-cardback',btn.getAttribute('data-cardback'));
+else if(cat==='person')localStorage.setItem('hk-equipped',name);
+else if(cat==='frame'){localStorage.setItem('hk-equipped-shop-frame',name);if(FRAME_PROFILE[name])localStorage.setItem('hk-equipped-frame',FRAME_PROFILE[name]);}
+else if(cat==='scene')localStorage.setItem('hk-equipped-scene',name);
+else if(cat==='effect')localStorage.setItem('hk-equipped-effect',name);
+}catch(e){}
+paintOwned();
+return cat;
+}
+function persistOwned(name){
+var extra=loadJSON('hk-owned-extra',[]);
+if(extra.indexOf(name)===-1){extra.push(name);try{localStorage.setItem('hk-owned-extra',JSON.stringify(extra));}catch(e){}}
+}
+
+var DEFAULT_OWNED = ['維多利亞港', '原始卡背'];
+function ownedList() {
+var extra = loadJSON('hk-owned-extra', []);
+var all = DEFAULT_OWNED.slice();
+extra.forEach(function (n) { if (all.indexOf(n) === -1) all.push(n); });
+return all;
+}
+var NAME_ALIAS = {'香港・山頂景':'香港・山頂夜景','日本・富士山月':'日本・富士山月夜'};
+function isOwned(name) {
+if (NAME_ALIAS[name] && ownedList().indexOf(NAME_ALIAS[name]) !== -1) return true;
+/* 測試模式：全商城已擁有（新商品名唔喺 tester.js 舊名單入面，喺本頁補齊；唔改共用 tester.js） */
+if (window.HK_TESTER) return true;
+return ownedList().indexOf(name) !== -1;
+}
+function equippedBack() {
+try { return localStorage.getItem('hk-equipped-cardback') || 'original'; } catch (e) { return 'original'; }
+}
+function paintOwned() {
+var scenePreview = document.getElementById('scenePreview');
+document.querySelectorAll('.item.scene .art').forEach(function (art) {
+art.addEventListener('click', function (e) {
+if (e.target.closest('.dntoggle')) return;
+var img = art.querySelector('.sceneimg');
+var item = art.closest('.item');
+scenePreview.querySelector('img').src = img.src;
+scenePreview.querySelector('img').alt = img.alt;
+scenePreview.querySelector('.cap').textContent = item.querySelector('.nm').textContent;
+scenePreview.classList.add('show');
+});
+});
+scenePreview.addEventListener('click', function () { scenePreview.classList.remove('show'); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') scenePreview.classList.remove('show'); });
+document.querySelectorAll('[data-buy]').forEach(function (btn) {
+var name = btn.getAttribute('data-buy');
+var cb = btn.getAttribute('data-cardback');
+var cat = categoryOf(name, btn);
+var st = btn.closest('.item') ? btn.closest('.item').querySelector('.st') : null;
+var isPriceBtn = btn.classList.contains('pricebtn');
+if (cat === 'item') {
+btn.disabled = false;
+if (!isPriceBtn) btn.textContent = '購買';
+if (st) { var c = CONSUMABLES[name].count; st.textContent = c ? '持有 x' + fmt(c()) : ''; }
+return;
+}
+var eqNow = cb ? (equippedBack() === cb) : (equippedName(cat) === name);
+if (eqNow) { btn.textContent = '使用中'; btn.disabled = true; if (st) st.textContent = '使用中'; }
+else if (isOwned(name)) { btn.textContent = '裝備'; btn.disabled = false; if (st) st.textContent = '已擁有'; }
+else { btn.textContent = '購買'; btn.disabled = false; if (st) st.textContent = ''; }
+});
+renderPills();
+}
+window.paintOwned = paintOwned;
+paintOwned();
+document.querySelectorAll('.dntoggle').forEach(function (btn) {
+btn.addEventListener('click', function () {
+var img = btn.closest('.art').querySelector('.sceneimg');
+var night = btn.textContent === '☾';
+img.src = night ? img.getAttribute('data-day') : img.getAttribute('data-night');
+btn.textContent = night ? '☀' : '☾';
+});
+});
+/* 購買確認 sheet：扣數／入帳全部本地 localStorage，唔扮伺服器交易 */
+var pendingBuy = null;
+function closeSheet(){document.getElementById('buySheet').classList.remove('show');pendingBuy=null;}
+function openSheet(title,rows,note,acts){
+document.getElementById('bsTitle').textContent=title;
+document.getElementById('bsRows').innerHTML=rows.map(function(r){return '<div class="row"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>';}).join('');
+document.getElementById('bsNote').innerHTML=note||'';
+var box=document.getElementById('bsActs');box.innerHTML='';
+acts.forEach(function(a){
+var el=document.createElement(a.href?'a':'button');
+el.className=a.cls;el.textContent=a.text;
+if(a.href)el.href=a.href;else{el.type='button';if(a.id)el.id=a.id;if(a.disabled)el.disabled=true;el.addEventListener('click',a.fn);}
+box.appendChild(el);
+});
+document.getElementById('buySheet').classList.add('show');
+}
+document.getElementById('buySheet').addEventListener('click',function(e){if(e.target===this)closeSheet();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet();});
+function doPurchase(){
+if(!pendingBuy)return;
+var name=pendingBuy.name,price=pendingBuy.price,cur=pendingBuy.cur,btn=pendingBuy.btn;
+if(bal(cur)<price){closeSheet();toast(CUR[cur].label+'不足，購買已取消。');return;}
+setBal(cur,bal(cur)-price);
+var cat=categoryOf(name,btn),grantText='';
+if(cat==='item'){grantText=CONSUMABLES[name].grant();}
+else{persistOwned(name);}
+paintOwned();
+var rows=[['商品',name],['已扣除',fmt(price)+' '+CUR[cur].label],[CUR[cur].label+'餘額',fmt(bal(cur))]];
+if(grantText)rows.push(['已入帳',grantText]);
+var acts=[];
+if(cat!=='item'&&cat!=='other'){
+acts.push({text:'立即裝備',cls:'confirm',id:'bsEquip',fn:function(){equip(name,btn);closeSheet();toast('已裝備「'+name+'」。');}});
+}
+acts.push({text:'收好',cls:acts.length?'cancel':'confirm',id:'bsDone',fn:closeSheet});
+openSheet('購買成功',rows,cat==='item'?'道具已入帳到本地背包。':'已擁有並保存喺呢部裝置。',acts);
+pendingBuy=null;
+}
+document.querySelectorAll('[data-buy]').forEach(function (btn) {
+btn.addEventListener('click', function () {
+var name = btn.getAttribute('data-buy');
+var price = parseInt(btn.getAttribute('data-price')||'0',10);
+var cur = btn.getAttribute('data-cur') || 'crystal';
+var cat = categoryOf(name, btn);
+if (cat !== 'item' && isOwned(name)) {
+equip(name, btn);
+toast('已裝備「' + name + '」。');
+return;
+}
+if (!price) { toast('「' + name + '」價格待確認，未可以購買。'); return; }
+var have = bal(cur), enough = have >= price;
+pendingBuy = {name:name,price:price,cur:cur,btn:btn};
+var rows=[['商品',name],['價格',fmt(price)+' '+CUR[cur].label],['目前'+CUR[cur].label,fmt(have)],['購買後',enough?fmt(have-price):'不足']];
+var acts=[{text:'取消',cls:'cancel',id:'bsCancel',fn:closeSheet}];
+if(enough)acts.push({text:'確認購買',cls:'confirm',id:'bsConfirm',fn:doPurchase});
+else if(cur==='crystal')acts.push({text:'去水晶儲值',cls:'confirm',href:'topup.html'});
+else acts.push({text:'去小遊戲賺幣',cls:'confirm',href:'minigames.html'});
+openSheet('購買確認',rows,enough?'確認後即時扣除'+CUR[cur].label+'並入帳（本地保存）。':CUR[cur].label+'不足，唔會扣除任何'+CUR[cur].label+'。',acts);
+});
+});
+var TAB_KEYS = ['featured', 'frame', 'back', 'scene', 'effect', 'items'];
+function activateTab(tab) {
+if (tab === 'char') tab = 'featured'; /* 人物已併入精選（設計 208 六分頁），舊連結照去精選 */
+if (TAB_KEYS.indexOf(tab) === -1) tab = 'featured';
+document.querySelectorAll('[data-tab]').forEach(function (b) {
+var k = b.getAttribute('data-tab');
+var on = k === tab;
+b.classList.toggle('on', on);
+var img = b.querySelector('img');
+img.src = 'assets/crops/shop142-tab-' + k + (on ? '-on.png' : '-off.png'); /* audit2C: 六分頁統一 142 版 188x88，208 featured/back 裁圖較高會拉歪、back 有紫色碎片 */
+});
+document.querySelectorAll('.tabpane').forEach(function (p) { p.style.display = (p.id === 'pane-' + tab) ? 'block' : 'none'; });
+document.querySelector('main').scrollTop = 0;
+}
+document.querySelectorAll('[data-tab]').forEach(function (btn) {
+btn.addEventListener('click', function () {
+activateTab(btn.getAttribute('data-tab'));
+try { history.replaceState(null, '', '?tab=' + btn.getAttribute('data-tab')); } catch (e) {}
+});
+});
+activateTab(new URLSearchParams(location.search).get('tab') || 'featured');
+if (location.hash === '#sec-featured') {
+activateTab('featured');
+var sec = document.getElementById('sec-featured');
+if (sec) sec.scrollIntoView();
+}
+</script>
+<script src="assets/avatar-apply.js"></script>
+</body>
+</html>

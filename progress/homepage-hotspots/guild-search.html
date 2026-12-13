@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 尋找公會</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.54),rgba(8,4,16,.36) 42%,rgba(8,4,16,.56)),url(assets/crops/guild-hall-bg-1170x2080.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}
+.ic img{width:22px;height:22px;display:block}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
+.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}
+.pills{display:flex;gap:4px}
+.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
+.pill b{color:#f5d76e}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
+/* 設計 197（576×1024，低解，裁圖偏軟）直接裁圖：標題牌匾 300×108、返回牌 102×48，顯示 203／64px */
+.titlebar{position:relative;flex:none;height:74px}
+.titlebar h1{display:flex;justify-content:center}
+.titlebar h1 img{display:block;width:203px;height:auto}
+.backbtn{position:absolute;left:11px;top:50%;transform:translateY(-50%);display:block;z-index:2}
+.backbtn img{display:block;width:64px;height:auto}
+.backbtn:active{transform:translateY(-50%) scale(.96)}
+main{flex:1;min-height:0;display:flex;flex-direction:column;padding:2px 12px 0}
+.searchrow{display:flex;gap:9px;align-items:center;flex:none}
+.searchrow input{flex:1;min-width:0;height:34px;padding:0 13px;border-radius:8px;border:1.5px solid rgba(212,175,55,.65);background:rgba(18,12,38,.88);color:#f3e9c8;font-size:14px;outline:none;box-shadow:inset 0 2px 8px rgba(0,0,0,.55)}
+.searchrow input::placeholder{color:#9a8fb5}
+.goldbtn{border:0;background-color:transparent;background-size:100% 100%;background-repeat:no-repeat;background-position:center;color:#3a2703;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;cursor:pointer;text-align:center;text-shadow:0 1px 0 rgba(255,240,190,.6);display:flex;align-items:center;justify-content:center;text-decoration:none}
+.goldbtn:active{transform:scale(.96)}
+.searchbtn{flex:none;width:77px;height:35px;background-image:url(assets/crops/guild197-btn-search.png);font-size:16px;letter-spacing:2px;padding-left:2px}
+.tabs{display:flex;gap:5px;margin-top:11px;flex:none}
+.tabs button{flex:1;height:45px;padding:0 0 3px;border:0;cursor:pointer;background-color:transparent;background-size:100% 100%;background-repeat:no-repeat;background-position:center;background-image:url(assets/crops/guild197-tab-dark.png);color:#e8dcc0;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:16px;font-weight:900;letter-spacing:1px;white-space:nowrap;text-shadow:0 2px 3px rgba(0,0,0,.8)}
+.tabs button.on{background-image:url(assets/crops/guild197-tab-gold.png);color:#3a2703;text-shadow:0 1px 0 rgba(255,240,190,.6)}
+.tabs button:active{transform:scale(.97)}
+#glist{flex:1;min-height:0;overflow-y:auto;margin-top:11px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#glist::-webkit-scrollbar{display:none}
+/* 公會行：197 行框 9-slice（240×160，slice 48／顯示邊 17px），四行統一 71px 高 */
+.gcard{position:relative;flex:none;height:71px;border:20px solid transparent;border-image:url(assets/crops/guild197-card-frame.png) 48 fill / 20px stretch}
+.gcrest{position:absolute;left:2px;top:50%;transform:translateY(-50%);width:53px;height:55px;object-fit:contain;display:block;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+.ginfo{position:absolute;left:62px;right:82px;top:50%;transform:translateY(-50%);min-width:0}
+.gname{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:19px;font-weight:900;letter-spacing:1px;color:#f7ead0;text-shadow:0 2px 4px rgba(0,0,0,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gsub{font-size:12.5px;color:#e3d5ae;margin-top:3px;text-shadow:0 1px 3px rgba(0,0,0,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcard .goldbtn{position:absolute;right:1px;top:50%;transform:translateY(-50%);width:74px;height:31px;background-image:url(assets/crops/guild197-btn-gold.png);font-size:15px;letter-spacing:3px;padding-left:3px}
+.gcard .goldbtn:active{transform:translateY(-50%) scale(.95)}
+.empty{flex:none;height:71px;border:20px solid transparent;border-image:url(assets/crops/guild197-card-frame.png) 48 fill / 20px stretch;display:flex;align-items:center;justify-content:center;color:#b9a86a;font-size:14px}
+.createwrap{flex:none;display:flex;justify-content:center;padding:10px 0 15px}
+#newGuild{width:163px;height:42px;background-image:url(assets/crops/guild197-btn-wide.png);font-size:17px;letter-spacing:2px;padding-left:2px}
+/* 建立新公會表單：浮層卡，唔推版式 */
+.newform{display:none;position:absolute;left:22px;right:22px;bottom:132px;z-index:50;border:20px solid transparent;border-image:url(assets/crops/guild197-card-frame.png) 48 fill / 20px stretch;padding:4px 6px 8px}
+.newform.open{display:block}
+.newform .ft{font-family:"Noto Serif TC",serif;font-weight:900;color:#f5d76e;font-size:16px;letter-spacing:2px;margin-bottom:9px;text-shadow:0 2px 3px rgba(0,0,0,.8)}
+.newform input{width:100%;height:36px;padding:0 12px;border-radius:8px;border:1.5px solid rgba(212,175,55,.55);background:rgba(10,6,24,.85);color:#f3e9c8;font-size:14px;outline:none}
+.newform input::placeholder{color:#8a7d5a}
+.newform input+input{margin-top:8px}
+.newform .frow{display:flex;gap:9px;margin-top:11px}
+.newform .frow .goldbtn{flex:1;height:36px;background-image:url(assets/crops/guild197-btn-wide.png);font-size:15px;letter-spacing:3px;padding-left:3px}
+.newform .ghostbtn{flex:1;height:36px;border:0;background:transparent url(assets/crops/guild197-tab-dark.png) center/100% 100% no-repeat;color:#e8dcc0;font-family:"Noto Serif TC",serif;font-weight:900;font-size:15px;letter-spacing:3px;cursor:pointer}
+.newform .ghostbtn:active{transform:scale(.96)}
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
+
+/* Leung 19:01: no shadows, plaque text font matches frame */
+body .goldbtn,body .tabs button,body .ghostbtn{position:relative;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b)!important;border:1px solid #8a6d1f;outline:1px solid rgba(122,90,8,.55);outline-offset:-4px;border-radius:3px;color:#2a1c04;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:1px!important;text-indent:1px!important;line-height:1;padding:0;text-shadow:none!important;box-shadow:none!important;filter:none!important;display:flex;align-items:center;justify-content:center}
+body .tabs button,body .ghostbtn{background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243)!important;border-color:#c9a227;outline-color:rgba(212,175,55,.35);color:#e8d9ae}
+body .tabs button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b)!important;border-color:#8a6d1f;outline-color:rgba(122,90,8,.55);color:#2a1c04}
+body .goldbtn::before,body .tabs button::before,body .ghostbtn::before{content:"";position:absolute;left:6px;top:50%;width:5px;height:5px;background:#7a5a08;transform:translateY(-50%) rotate(45deg)}
+body .goldbtn::after,body .tabs button::after,body .ghostbtn::after{content:""!important;position:absolute!important;right:6px;left:auto;top:50%;width:5px;height:5px;background:#7a5a08;transform:translateY(-50%) rotate(45deg);box-shadow:none!important;animation:none!important;opacity:1!important;border-radius:0}
+body .tabs button::before,body .ghostbtn::before{background:#d4af37}
+body .tabs button::after,body .ghostbtn::after{background:#d4af37}
+body .tabs button.on::before,body .tabs button.on::after{background:#7a5a08}
+body .headname,body .headsub,body .atitle,body .atext,body .findlink,body .roomname,body .roomcount,body .ptitle,body .pline,body .pempty,body .gname,body .gsub,body .ft{text-shadow:none!important}
+body .roomname{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
+body .headcrest,body .gcrest,body .divider img{filter:none!important}
+body .std-title,body .std-title>span{filter:none!important}
+body .bottomnav .navrow a img,body .bottomnav .navrow a.on img{filter:none!important}
+body .bottomnav .navrow a.on{background:none}
+body .searchrow input,body .newform input{box-shadow:none!important}
+.backbtn{width:64px;height:30px;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:3px;color:#e8d9ae;font-family:"Noto Serif TC",serif;font-weight:900;font-size:14px;letter-spacing:1px;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.divider .divtext{display:flex;align-items:center;gap:10px;color:#f5d76e;font-family:"Noto Serif TC",serif;font-weight:900;font-size:16px;letter-spacing:2px;text-indent:2px;white-space:nowrap}
+.divider .divtext::before,.divider .divtext::after{content:"";width:64px;height:1px;background:linear-gradient(90deg,transparent,#c9a227)}
+.divider .divtext::after{background:linear-gradient(90deg,#c9a227,transparent)}
+body .titlebar h1.std-title{background-image:url(assets/crops/qa-guild-title-blank.png)!important}
+
+/* auditE 2026-12-12: all 4 guild cards + create button fit first screen like design 197
+   (4th card was cut by the button, list scrolled 19px) */
+.gcard,.empty{height:66px}
+#glist{gap:7px}
+
+.gname{filter:none!important} /* auditE: no purple glow shadow (fonts.css) */
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<link rel="stylesheet" href="assets/title-standard.css">
+<script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
+<style>/* taskC 2026-12-13 TEXT-AUDIT P2/P3 */
+.tabs button{font-size:14px!important} /* unify with guild.html tab 14px */
+</style>
+<style>/* audit2E 2026-12-13 round2: borders/fineness/text/font/colour/consistency */
+
+.gcard,.empty,.newform{background:linear-gradient(180deg,#1d1238,#120826)}
+.tabs button{height:38px;padding:0 13px}
+.searchrow input{height:36px;border:1px solid rgba(201,162,39,.65);border-radius:3px;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:700}
+.searchrow input::placeholder{color:#a99bc4}
+.searchbtn{height:36px}
+.gname{font-size:18px;letter-spacing:.5px}
+.gsub{color:#d8c690}
+.newform input{border-radius:3px;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:700}
+
+</style>
+<style>/* ux-audit-E 2026-12-13: 44px targets, input 16px, reduced-motion */
+body .backbtn{height:44px}
+body .tabs button{height:44px}
+body .searchrow input{height:44px;font-size:16px}
+body .searchbtn{height:44px;min-width:76px}
+body .gcard{height:76px}
+body .gcard .goldbtn{height:44px;width:78px}
+body .gsub{white-space:normal;line-height:1.35} /* stop ellipsis hiding join rule */
+body .createwrap .goldbtn{min-height:48px;padding:0 22px}
+body .newform input{height:48px;font-size:16px}
+body .newform .frow .goldbtn,body .newform .ghostbtn{height:48px}
+@media (prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="phone">
+<div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topdiv"></div>
+<div class="titlebar"><a class="backbtn" href="index.html" aria-label="返回">‹ 返回</a><h1 class="std-title"><span>尋找公會</span></h1></div>
+<main>
+  <div class="searchrow">
+    <input type="search" id="gq" placeholder="搜尋公會名稱或ID..." aria-label="搜尋公會">
+    <button class="goldbtn searchbtn" id="gsearchBtn" type="button">搜尋</button>
+  </div>
+  <div class="tabs" id="gtabs">
+    <button data-t="rec" class="on" type="button">推薦公會</button>
+    <button data-t="active" type="button">活躍排行</button>
+    <button data-t="free" type="button">自由加入</button>
+  </div>
+  <div id="glist"></div>
+  <div class="createwrap"><button class="goldbtn" id="newGuild" type="button">建立新公會</button></div>
+</main>
+<div class="newform" id="newForm">
+  <div class="ft">建立新公會</div>
+  <input type="text" id="ngName" placeholder="公會名稱" maxlength="20" aria-label="公會名稱">
+  <input type="text" id="ngDesc" placeholder="公會簡介（選填）" maxlength="60" aria-label="公會簡介">
+  <div class="frow">
+    <button class="goldbtn" id="ngCreate" type="button">建立</button>
+    <button class="ghostbtn" id="ngCancel" type="button">取消</button>
+  </div>
+</div>
+<nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html" class="on"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+<div class="toast" id="toast"></div>
+</div>
+<script src="assets/hk-state.js"></script>
+<script>
+var H = window.HKState;
+function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},3200);}
+var curT = "rec";
+function render(){
+  var q = (document.getElementById("gq").value || "").trim();
+  var g = H.guildState();
+  var list = H.allGuilds();
+  if (curT === "active") list = list.slice().sort(function(a,b){ return b.activity - a.activity; });
+  if (curT === "free") list = list.filter(function(x){ return x.mode === "join"; });
+  if (q) list = list.filter(function(x){ return x.name.indexOf(q) !== -1; });
+  var el = document.getElementById("glist");
+  el.innerHTML = (g.joinedId ? '<div class="empty" style="min-height:0;padding:10px">你而家喺「' + H.esc((H.myGuild()||{}).name || "") + '」，加入其他公會會自動退出而家嗰個。</div>' : '') +
+    (list.map(function(x){
+      var isMine = g.joinedId === x.id;
+      var applied = g.applied.indexOf(x.id) !== -1;
+      var btn;
+      if (isMine) btn = '<a class="goldbtn" href="guild.html" style="text-decoration:none">已加入 ›</a>';
+      else if (applied) btn = '<button class="goldbtn" type="button" disabled>已申請</button>';
+      else if (x.mode === "join") btn = '<button class="goldbtn" type="button" data-join="' + H.esc(x.id) + '">加入</button>';
+      else btn = '<button class="goldbtn" type="button" data-apply="' + H.esc(x.id) + '">申請</button>';
+      return '<div class="gcard"><img class="gcrest" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
+        '<div class="ginfo"><div class="gname">' + H.esc(x.name) + '</div>' +
+        '<div class="gsub">LV.' + x.lv + ' · ' + x.members + '/' + x.cap + ' 人 · ' + H.esc(x.note) + ' · 活躍 ' + H.fmt(x.activity) + (x.custom ? ' · 你建立' : ' · 本機演示') + '</div></div>' + btn + '</div>';
+    }).join("") || '<div class="empty">搵唔到符合嘅公會。</div>');
+  el.querySelectorAll("[data-join]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id = b.getAttribute("data-join");
+      var guild = H.allGuilds().filter(function(x){ return x.id === id; })[0];
+      H.joinGuild(id);
+      H.addMail("已加入公會「" + guild.name + "」", "歡迎加入「" + guild.name + "」！去公會頁簽到、捐獻同做公會任務可以賺貢獻。", null);
+      render();
+      toast("已加入「" + guild.name + "」。");
+    });
+  });
+  el.querySelectorAll("[data-apply]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id = b.getAttribute("data-apply");
+      var guild = H.allGuilds().filter(function(x){ return x.id === id; })[0];
+      var g2 = H.guildState();
+      if (g2.applied.indexOf(id) === -1) g2.applied.push(id);
+      H.saveGuild(g2);
+      /* 本機演示公會即時審核，誠實標示，唔扮真人審核 */
+      H.joinGuild(id);
+      H.addMail("公會申請已批准", "「" + guild.name + "」已批准你嘅申請（本機演示即時審核）。去公會頁簽到同做任務啦。", null);
+      render();
+      toast("已送出申請，「" + guild.name + "」本機演示即時批准，已加入。");
+    });
+  });
+}
+document.getElementById("gtabs").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-t]"); if(!b) return;
+  curT = b.getAttribute("data-t");
+  document.querySelectorAll("#gtabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
+  render();
+});
+document.getElementById("gq").addEventListener("input", render);
+document.getElementById("gsearchBtn").addEventListener("click", render);
+document.getElementById("newGuild").addEventListener("click", function(){
+  document.getElementById("newForm").classList.toggle("open");
+  document.getElementById("ngName").focus();
+});
+document.getElementById("ngCancel").addEventListener("click", function(){
+  document.getElementById("newForm").classList.remove("open");
+});
+document.getElementById("ngCreate").addEventListener("click", function(){
+  var name = (document.getElementById("ngName").value || "").trim();
+  var desc = (document.getElementById("ngDesc").value || "").trim();
+  if (!name) { toast("請輸入公會名稱"); return; }
+  if (H.allGuilds().some(function(x){ return x.name === name; })) { toast("已有同名公會"); return; }
+  var guild = H.createGuild(name, desc);
+  document.getElementById("ngName").value = "";
+  document.getElementById("ngDesc").value = "";
+  document.getElementById("newForm").classList.remove("open");
+  render();
+  toast("已建立公會「" + guild.name + "」，你係會長（本機公會）。");
+});
+render(); H.paint();
+</script>
+<script src="assets/avatar-apply.js"></script>
+</body>
+</html>

@@ -1,0 +1,415 @@
+/* ============================================================================
+   HK狼人殺 — 共用動態系統 (B+C 計劃 · C 部分：遊戲感動態)
+   檔案：homepage-hotspots/assets/motion.css
+   原則：只做動態（transform / opacity），唔郁版式、尺寸、間距、顏色、
+   字體、圖片、文字內容同零狀態數值。無新增外部資源。
+   由 motion.js 配合：入場/離場、粒子畫布、音效（WebAudio 合成）。
+   ============================================================================ */
+
+/* ---------- 1. 入場：淡入 + 輕微放大（#phone 全頁） ---------- */
+#phone {
+  animation: hk-enter .45s ease-out;
+}
+@keyframes hk-enter {
+  from { opacity: 0; transform: scale(.985); }
+  to   { opacity: 1; transform: scale(1); }
+}
+/* 離場：motion.js 撳內部連結時喺 body 加 .hk-leaving，180ms 後跳頁 */
+body.hk-leaving #phone {
+  opacity: 0;
+  transform: scale(.985);
+  transition: opacity .18s ease, transform .18s ease;
+}
+
+/* ---------- 2. 金色光暈脈衝：主按掣 ---------- */
+/* 光暈用 ::after + box-shadow，本身透明，只做 opacity 動畫；
+   isolation 令光暈留喺掣後面，唔會遮住掣面文字。
+   2026-12-12 P1 fix：inset 由 -5px 改做 0——舊嘅 -5px 令 ::after 每邊
+   伸出掣外 5px，絕對定位偽元素計入 scrollable overflow，令全站金掣
+   scrollWidth−clientWidth 一律 +5px（TEXT-AUDIT §3.1）。光暈本身係
+   box-shadow（0 0 18px 4px），唔使靠加大個盒先畫到出嚟；改 0 之後
+   box-shadow 照樣喺掣外發光，只係光暈邊收窄 5px（18px blur 下肉眼
+   幾乎無分別），掣字位置／置中完全唔郁。唔可以用 overflow:hidden
+   修——會裁走成個光暈。 */
+.goldbtn, .bigbtn, .gbtn.buy, .gbtn.small, .pull, .goldscroll, .choose, .rbtn {
+  position: relative;
+  isolation: isolate;
+}
+.goldbtn::after,
+.bigbtn:not(.red):not(.ghost)::after,
+.gbtn.buy::after,
+.gbtn.small::after,
+.pull::after,
+.goldscroll::after,
+.choose::after,
+.rbtn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  box-shadow: 0 0 18px 4px rgba(245, 215, 110, .5);
+  opacity: 0;
+  z-index: -1;
+  pointer-events: none;
+  animation: hk-halo 3s ease-in-out infinite;
+}
+@keyframes hk-halo {
+  0%, 100% { opacity: 0; }
+  50%      { opacity: .45; }
+}
+/* 停用 / 不可用狀態：唔脈衝 */
+.goldbtn:disabled::after, .goldbtn[aria-disabled="true"]::after,
+.bigbtn:disabled::after, .bigbtn[aria-disabled="true"]::after,
+.gbtn:disabled::after, .gbtn[aria-disabled="true"]::after,
+.pull:disabled::after, .pull[aria-disabled="true"]::after,
+.goldscroll:disabled::after, .goldscroll[aria-disabled="true"]::after,
+.choose:disabled::after, .choose[aria-disabled="true"]::after,
+.rbtn:disabled::after, .rbtn[aria-disabled="true"]::after {
+  animation: none;
+  opacity: 0;
+}
+
+/* ---------- 3. 按掣回饋：撳落去縮細 + 光啲 ---------- */
+/* 已有 :active 規則嘅掣（.bigbtn/.choose/.rcard/.hs 等）用返佢哋自己嗰套，
+   呢度只補返未有回饋嘅掣。 */
+button:active,
+a.goldbtn:active,
+a.gbtn:active,
+a.bigbtn:active {
+  transform: scale(.96);
+  filter: brightness(1.15);
+}
+/* 卡片類可撳元素（寵物圖鑑格；角色格 .rcard 本身已有 :active） */
+.pcard:active {
+  transform: scale(.97);
+}
+
+/* ---------- 4. 粒子畫布（motion.js 建立，fixed 全屏，唔擋撳掣） ---------- */
+#hk-particles {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* ---------- 5. 抽牌：翻牌順滑啲 + 翻好咗有金光 ---------- */
+.card .inner {
+  transition: transform .7s cubic-bezier(.25, .8, .3, 1.15);
+}
+.card.flipped {
+  filter: drop-shadow(0 0 12px rgba(245, 215, 110, .5));
+}
+/* 全屏揭示：張卡彈入 */
+.reveal.show .rcard {
+  animation: hk-sheet-in .45s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.reveal.show .rart {
+  animation: hk-pop .5s cubic-bezier(.2, .9, .3, 1.35) .08s both;
+}
+
+/* ---------- 6. 彈窗 / 揭示：彈入 + 扭蛋結果逐格彈出 ---------- */
+.modal.show .sheet {
+  animation: hk-sheet-in .35s cubic-bezier(.2, .9, .3, 1.15) both;
+}
+#resultModal.show .res {
+  animation: hk-pop .45s cubic-bezier(.2, .9, .3, 1.35) both;
+}
+#resultModal.show .res:nth-child(1)  { animation-delay: .02s; }
+#resultModal.show .res:nth-child(2)  { animation-delay: .07s; }
+#resultModal.show .res:nth-child(3)  { animation-delay: .12s; }
+#resultModal.show .res:nth-child(4)  { animation-delay: .17s; }
+#resultModal.show .res:nth-child(5)  { animation-delay: .22s; }
+#resultModal.show .res:nth-child(6)  { animation-delay: .27s; }
+#resultModal.show .res:nth-child(7)  { animation-delay: .32s; }
+#resultModal.show .res:nth-child(8)  { animation-delay: .37s; }
+#resultModal.show .res:nth-child(9)  { animation-delay: .42s; }
+#resultModal.show .res:nth-child(10) { animation-delay: .47s; }
+
+@keyframes hk-sheet-in {
+  from { opacity: 0; transform: translateY(14px) scale(.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes hk-pop {
+  0%   { opacity: 0; transform: scale(.55); }
+  60%  { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* ---------- 7. Toast 滑入 ---------- */
+/* 兩種 toast 機制（#toast 用 .show 切換 display；.toast 用行內 style.display）
+   都係由 display:none 變可見嗰陣觸發呢個 animation，唔使改佢哋嘅 JS。 */
+#toast, .toast {
+  animation: hk-toast-in .3s ease-out;
+}
+@keyframes hk-toast-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* ---------- 8. 減動效偏好：全部動畫停用，粒子唔出 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  #hk-particles {
+    display: none !important;
+  }
+  body.hk-leaving #phone {
+    transition: none;
+  }
+}
+
+/* ---------- 9. 所有寵物動態（Leung 2026-12-12 19:19「所有寵物動態」） ----------
+   覆蓋：萌寵小窩（大框＋格仔＋18 隻 strip）、寵物圖鑑格、寵物詳情大卡、
+   萌寵突破、派遣任務、首頁出戰寵、扭蛋結果、更換人物場景寵、賽跑、
+   小遊戲賽跑圖、大廳寵物選擇格。商城無寵物商品、profile 無寵物圖（只有分頁）。
+   原則：只用 transform / opacity；全卡圖喺框入面呼吸縮放（框唔郁、唔露邊），
+   透明 sprite 浮動＋輕傾（等比，唔拉歪）；格仔用 nth-child 錯開延遲/週期，
+   唔會成排同步；撳落去彈跳；prefers-reduced-motion 全部停。 */
+
+/* 9a. 全卡圖：框內呼吸（scale 1.045↔1.075 蓋住邊，輕微上下浮） */
+@keyframes hk-pet-card-breathe {
+  0%, 100% { transform: translateY(0) scale(1.045); }
+  50%      { transform: translateY(-1.6%) scale(1.075); }
+}
+.stage .art,
+#grid img[src*="assets/crops/pet"],
+.slot img,
+.slot-pet img,
+#art {
+  animation: hk-pet-card-breathe 4.6s ease-in-out infinite;
+  will-change: transform;
+}
+/* 大框/詳情大卡慢啲、幅度細啲，唔搶眼 */
+.stage .art, #art { animation-duration: 6.5s; }
+
+/* 9b. 透明 sprite：浮動＋呼吸＋偶爾輕傾 */
+@keyframes hk-pet-float {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  30%      { transform: translateY(-4px) rotate(-1.4deg) scale(1.015); }
+  55%      { transform: translateY(-5px) rotate(0deg) scale(1.02); }
+  80%      { transform: translateY(-2px) rotate(1.4deg) scale(1.01); }
+}
+#homePetImg,
+.hero-pet,
+#brkPet,
+#matPet,
+.results .res .ch img,
+.racer img,
+.art.race .pet1,
+.art.race .pet2,
+img.contain[src*="assets/crops/pet-"] {
+  animation: hk-pet-float 3.8s ease-in-out infinite;
+  will-change: transform;
+}
+#homePetImg { animation-duration: 4.4s; }
+#brkPet { animation-duration: 5s; }
+.art.race .pet2 { animation-delay: -1.9s; animation-duration: 4.3s; }
+
+/* 9c. 光暈脈衝（opacity only，唔用 filter）：
+   大框/首頁出戰寵/扭蛋結果格加一層金色柔光呼吸 */
+@keyframes hk-pet-glow {
+  0%, 100% { opacity: .12; }
+  50%      { opacity: .34; }
+}
+.stage::after,
+#homePet::after,
+.results .res .ch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%, rgba(245,215,110,.55), rgba(245,215,110,0) 62%);
+  animation: hk-pet-glow 4.6s ease-in-out infinite;
+}
+.stage::after { z-index: 1; }
+#homePet { position: absolute; }
+#homePet::after { inset: -6% -10% 12%; z-index: -1; }
+.results .res .ch { position: relative; }
+.results .res .ch::after { border-radius: 50%; }
+
+/* 9d. 格仔錯開：延遲＋週期微差，成排唔同步 */
+#grid > *:nth-child(3n+2) img, #slotStrip .slot:nth-child(3n+2) img,
+.results .res:nth-child(3n+2) .ch img { animation-delay: -1.5s; animation-duration: 5.1s; }
+#grid > *:nth-child(3n) img, #slotStrip .slot:nth-child(3n) img,
+.results .res:nth-child(3n) .ch img { animation-delay: -3s; animation-duration: 4.2s; }
+#grid > *:nth-child(4n+1) img, #slotStrip .slot:nth-child(4n+1) img { animation-delay: -.8s; }
+.slot:nth-of-type(2) img { animation-delay: -2.2s; }
+.slot:nth-of-type(3) img { animation-delay: -1.1s; animation-duration: 5.3s; }
+.slot:nth-of-type(4) img { animation-delay: -3.4s; }
+.racer:nth-child(2) img { animation-delay: -.7s; }
+.racer:nth-child(3) img { animation-delay: -1.4s; }
+.racer:nth-child(4) img { animation-delay: -2.1s; }
+.racer:nth-child(5) img { animation-delay: -2.8s; }
+
+/* 9e. 撳/hover 彈跳（互動位） */
+@keyframes hk-pet-bounce {
+  0% { transform: translateY(0) scale(1.06); }
+  35% { transform: translateY(-7%) scale(1.1) rotate(-2deg); }
+  65% { transform: translateY(1%) scale(1.04) rotate(1deg); }
+  100% { transform: translateY(0) scale(1.06); }
+}
+.slot:active img, .slot-pet:active img, #grid > *:active img {
+  animation: hk-pet-bounce .5s ease-out;
+}
+#homePet:active #homePetImg, .stage:active .art {
+  animation: hk-pet-bounce .55s ease-out;
+}
+@media (hover: hover) {
+  .slot:hover img, .slot-pet:hover img, #grid > *:hover img {
+    animation-duration: 2.2s;
+  }
+}
+
+/* 9f. 減動效：寵物動畫全部停（同 §8 一致，呢度再明確一次） */
+@media (prefers-reduced-motion: reduce) {
+  .stage .art, #grid img[src*="assets/crops/pet"],
+  .slot img, .slot-pet img, #art,
+  #homePetImg, .hero-pet, #brkPet, #matPet,
+  .results .res .ch img, .racer img,
+  .art.race .pet1, .art.race .pet2,
+  img.contain[src*="assets/crops/pet-"],
+  .stage::after, #homePet::after, .results .res .ch::after {
+    animation: none !important;
+  }
+}
+
+/* ---------- 10. 所有 1:1 人物動態（Leung 2026-12-12 19:20「所有1:1人物動態」） ----------
+   覆蓋：更換人物 hero＋造型卡＋頭像選擇格、商城人物商品、首頁模式卡人物、
+   白天法官 standee、結算玩家卡角色圖、角色詳情大卡、角色圖鑑格、
+   板子行招牌人物（subtle）。原則同 §9 寵物：只用 transform / opacity；
+   等比呼吸浮動唔拉歪、框唔郁；格仔 nth-child 錯開延遲/週期唔同步；
+   撳落去彈跳；prefers-reduced-motion 全部停。 */
+
+/* 10a. 人物呼吸浮動（透明立繪/1:1 圖：輕浮＋呼吸＋偶爾輕傾） */
+@keyframes hk-char-float {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  30%      { transform: translateY(-3px) rotate(-.8deg) scale(1.012); }
+  55%      { transform: translateY(-4px) rotate(0deg) scale(1.016); }
+  80%      { transform: translateY(-1.5px) rotate(.8deg) scale(1.008); }
+}
+/* hero 本來 translateX(-50%) 置中，keyframes 要保留 */
+@keyframes hk-char-hero {
+  0%, 100% { transform: translateX(-50%) translateY(0) rotate(0deg) scale(1); }
+  30%      { transform: translateX(-50%) translateY(-3px) rotate(-.7deg) scale(1.012); }
+  55%      { transform: translateX(-50%) translateY(-4px) rotate(0deg) scale(1.016); }
+  80%      { transform: translateX(-50%) translateY(-1.5px) rotate(.7deg) scale(1.008); }
+}
+.hero-char { animation: hk-char-hero 4.8s ease-in-out infinite; will-change: transform; }
+.standee .fig { animation: hk-char-float 5.2s ease-in-out infinite; will-change: transform; }
+
+/* 10b. 卡內人物圖：框內呼吸（scale 蓋邊，唔露底、唔拉歪） */
+@keyframes hk-char-card-breathe {
+  0%, 100% { transform: translateY(0) scale(1.03); }
+  50%      { transform: translateY(-1.4%) scale(1.058); }
+}
+.item > img.cardart,
+.item.person .art img,
+.scard .art,
+img#art[alt="角色卡"] {
+  animation: hk-char-card-breathe 5s ease-in-out infinite;
+  will-change: transform;
+}
+img#art[alt="角色卡"] { animation-duration: 6.5s; }
+.scard.mvp .art { animation-duration: 4.2s; }
+
+/* 10c. 圖鑑格/頭像格/模式卡：細幅呼吸（唔搶鄰格） */
+@keyframes hk-char-cell-breathe {
+  0%, 100% { transform: scale(1.012); }
+  50%      { transform: scale(1.038) translateY(-.8%); }
+}
+.rcard > img,
+.avpick-cell img,
+.mode img {
+  animation: hk-char-cell-breathe 5.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* 10d. 板子行招牌人物：最 subtle（背景融合圖，輕微浮沉） */
+@keyframes hk-char-row-drift {
+  0%, 100% { transform: translateY(0) scale(1.01); }
+  50%      { transform: translateY(-2px) scale(1.025); }
+}
+.rowillu .crop img { animation: hk-char-row-drift 6s ease-in-out infinite; will-change: transform; }
+.rowillu .crop + .crop img { animation-delay: -3s; animation-duration: 6.8s; }
+
+/* 10e. 光暈脈衝（opacity only）：hero 場景＋角色詳情大卡金色柔光呼吸 */
+@keyframes hk-char-glow {
+  0%, 100% { opacity: .10; }
+  50%      { opacity: .30; }
+}
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 40%, rgba(245,215,110,.5), rgba(245,215,110,0) 60%);
+  animation: hk-char-glow 4.8s ease-in-out infinite;
+}
+
+/* 10f. 格仔錯開：延遲＋週期微差，成排唔同步 */
+.grid3 .item:nth-child(3n+2) > img.cardart,
+#wolfGrid .scard:nth-child(3n+2) .art, #goodGrid .scard:nth-child(3n+2) .art,
+.rcard:nth-child(3n+2) > img, .avpick-cell:nth-child(3n+2) img {
+  animation-delay: -1.7s; animation-duration: 5.7s;
+}
+.grid3 .item:nth-child(3n) > img.cardart,
+#wolfGrid .scard:nth-child(3n) .art, #goodGrid .scard:nth-child(3n) .art,
+.rcard:nth-child(3n) > img, .avpick-cell:nth-child(3n) img {
+  animation-delay: -3.4s; animation-duration: 4.6s;
+}
+.item.person:nth-of-type(2) .art img { animation-delay: -1.2s; }
+.item.person:nth-of-type(3) .art img { animation-delay: -2.6s; animation-duration: 5.6s; }
+.item.person:nth-of-type(4) .art img { animation-delay: -3.9s; }
+.mode:nth-of-type(2) img { animation-delay: -1.8s; }
+.mode:nth-of-type(3) img { animation-delay: -3.6s; animation-duration: 6s; }
+
+/* 10g. 撳/hover 彈跳（互動位） */
+@keyframes hk-char-bounce {
+  0% { transform: translateY(0) scale(1.04); }
+  35% { transform: translateY(-6%) scale(1.08) rotate(-1.6deg); }
+  65% { transform: translateY(1%) scale(1.02) rotate(.8deg); }
+  100% { transform: translateY(0) scale(1.04); }
+}
+.item:active > img.cardart, .item.person:active .art img,
+.rcard:active > img, .avpick-cell:active img, .mode:active img {
+  animation: hk-char-bounce .5s ease-out;
+}
+@media (hover: hover) {
+  .item:hover > img.cardart, .item.person:hover .art img,
+  .rcard:hover > img, .avpick-cell:hover img {
+    animation-duration: 2.6s;
+  }
+}
+
+/* 10h. 減動效：人物動畫全部停 */
+@media (prefers-reduced-motion: reduce) {
+  .hero-char, .standee .fig,
+  .item > img.cardart, .item.person .art img, .scard .art,
+  img#art[alt="角色卡"], .rcard > img, .avpick-cell img,
+  .mode img, .rowillu .crop img, .scene::after {
+    animation: none !important;
+  }
+}
+
+/* 9g. 小窩房間/探訪：寵物焗入場景底圖，成幅場景極輕呼吸＋光暈，
+   焦點放寵物區（origin 65%），幅度細到唔覺房間郁、只覺畫面活 */
+@keyframes hk-pet-scene-breathe {
+  0%, 100% { transform: scale(1.012) translateY(0); }
+  50%      { transform: scale(1.028) translateY(-0.4%); }
+}
+#view-room .bg, #view-visit .bg {
+  animation: hk-pet-scene-breathe 7s ease-in-out infinite;
+  transform-origin: 50% 65%;
+  will-change: transform;
+}
+#view-visit .bubble-wrap {
+  animation: hk-pet-float 4.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  #view-room .bg, #view-visit .bg, #view-visit .bubble-wrap {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HK狼人殺 — 商城</title>
+<script>
+/* 商城已合併入 shop.html（人物／精選／頭像框／卡背／場景／特效／道具七分頁）；
+   本頁保留舊連結跳轉，tab 同 tester 參數照傳。 */
+(function () {
+var q = new URLSearchParams(location.search);
+var tab = q.get('tab') || 'char';
+var out = new URLSearchParams();
+out.set('tab', tab);
+if (q.get('tester') !== null) out.set('tester', q.get('tester'));
+location.replace('shop.html?' + out.toString() + location.hash);
+})();
+</script>
+</head>
+<body><p><a href="shop.html">去商城 →</a></p></body>
+</html>

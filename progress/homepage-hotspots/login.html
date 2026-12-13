@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0618">
+<title>HK狼人殺 — 登入</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Serif TC","Noto Sans TC","PingFang HK",serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:url(assets/crops/login217-bg.webp) center/100% 100% no-repeat}
+.hot{position:absolute;background:transparent;border:0;cursor:pointer;padding:0}
+.hot:active{transform:scale(.985)}
+#appleBtn{left:21.5%;width:57%;top:65.0%;height:5.4%}
+#googleBtn{left:21.5%;width:57%;top:72.2%;height:5.4%}
+#guestBtn{left:21.5%;width:57%;top:82.1%;height:5.4%}
+#consentChk{left:18.8%;width:4.6%;top:94.1%;height:2.6%}
+#consentChk .box{position:absolute;inset:0;border:2px solid #d8b45a;border-radius:3px;background:rgba(10,6,24,.92);color:#f5d76e;font-size:15px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center}
+#termsLink{left:41%;width:15%;top:94.1%;height:2.6%}
+#privacyLink{left:59.5%;width:15%;top:94.1%;height:2.6%}
+#toast{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center;font-family:"Noto Sans TC",sans-serif}
+#toast.show{display:block}
+</style>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/bg-motion.css">
+<script src="assets/bg-motion.js" defer></script>
+<script src="assets/tester.js"></script>
+<style>/* auditF-2026-12-12 page-local */
+
+#consentChk{top:94.85%}
+#termsLink,#privacyLink{top:94.85%}
+.hk-bgfx .cloud,.hk-bgfx .water{display:none!important}
+#toast{box-shadow:none!important}
+
+</style>
+
+<style>/* unfinishedC 2026-12-13 guest account sheet (page-local, no shadow) */
+#guestChip{position:absolute;left:50%;top:5.5%;transform:translateX(-50%);z-index:20;display:none;padding:7px 14px;border:1px solid rgba(212,175,55,.75);border-radius:999px;background:rgba(16,8,32,.88);color:#f5d76e;font-size:13px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+#guestChip.show{display:block}
+#guestSheet{position:absolute;inset:0;z-index:130;display:none;align-items:flex-end;justify-content:center;background:rgba(5,3,14,.72)}
+#guestSheet.show{display:flex}
+#guestSheet .sheet{width:calc(100% - 24px);max-width:366px;margin-bottom:9%;padding:16px 16px 14px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:6px;text-align:center}
+#guestSheet h2{font-size:19px;font-weight:900;letter-spacing:2px;color:#f5d76e;margin-bottom:8px}
+#guestSheet .sub{font-size:12.5px;line-height:1.65;color:#d8c690}
+#guestSheet label{display:block;margin:12px 0 6px;font-size:13px;font-weight:900;letter-spacing:1px;color:#e8dcc0;text-align:left}
+#guestName{width:100%;height:42px;padding:0 12px;border:1px solid #c9a227;border-radius:4px;background:rgba(10,6,24,.8);color:#f3e9c8;font-family:inherit;font-size:17px;font-weight:900;text-align:center;outline:none;box-shadow:none}
+#guestSheet .acts{display:flex;gap:10px;margin-top:14px}
+#guestSheet .acts button{flex:1;height:40px;border-radius:4px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:1px;cursor:pointer;box-shadow:none;text-shadow:none}
+#guestSheet .cancel{background:transparent;border:1px solid #c9a227;color:#f0d98c}
+#guestSheet .confirm{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;color:#2a1c04}
+</style>
+<style>/* serverD 2026-12-13 email login/register in guest sheet (gold frame, no shadow) */
+#guestSheet .sheet{margin-bottom:4%}
+#guestSheet .divider{display:flex;align-items:center;gap:10px;margin:14px 0 2px;color:#c9a227;font-size:12px;font-weight:900;letter-spacing:2px}
+#guestSheet .divider::before,#guestSheet .divider::after{content:"";flex:1;border-top:1px solid rgba(201,162,39,.55)}
+#guestSheet .mailnote{font-size:11.5px;line-height:1.6;color:#d8c690;margin-top:6px}
+#guestSheet input.mail{width:100%;height:40px;margin-top:8px;padding:0 12px;border:1px solid #c9a227;border-radius:4px;background:rgba(10,6,24,.8);color:#f3e9c8;font-family:"Noto Sans TC",sans-serif;font-size:15px;text-align:center;outline:none;box-shadow:none}
+#guestSheet input.mail::placeholder{color:#9a8a5f}
+#guestSheet .mailacts{display:flex;gap:10px;margin-top:10px}
+#guestSheet .mailacts button{flex:1;height:38px;border-radius:4px;font-family:inherit;font-weight:900;font-size:14.5px;letter-spacing:1px;cursor:pointer;box-shadow:none;text-shadow:none}
+#guestSheet .mailacts .login{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;color:#2a1c04}
+#guestSheet .mailacts .reg{background:transparent;border:1px solid #c9a227;color:#f0d98c}
+#guestSheet button:disabled{opacity:.45;cursor:not-allowed}
+</style>
+<script>/* serverD: cloud-save.js 讀 window.HK_API_BASE，跟 hk-server-url/?server= 對齊 */
+try{var _q=new URLSearchParams(location.search).get("server");var _s=_q||localStorage.getItem("hk-server-url");if(_s)window.HK_API_BASE=_s.replace(/\/+$/,"");}catch(e){}</script>
+<style>/* uxF-2026-12-13 hit-area>=44 (invisible, visual unchanged) + focus + reduced-motion */
+button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-within{outline:2px solid #ffe9a8;outline-offset:2px}#appleBtn{top:64.5%;height:6.4%}#googleBtn{top:71.7%;height:6.4%}#guestBtn{top:81.6%;height:6.4%}#consentChk{left:16.5%;width:9%;top:93%;height:6.4%}#consentChk .box{inset:auto;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}#termsLink,#privacyLink{top:93%;height:6.4%}
+</style>
+</head>
+<body>
+<div id="phone">
+  <button class="hot" id="appleBtn" type="button" aria-label="使用 Apple 帳號登入"></button>
+  <button class="hot" id="googleBtn" type="button" aria-label="使用 Google 帳號登入"></button>
+  <button class="hot" id="guestBtn" type="button" aria-label="遊客快速體驗"></button>
+  <button class="hot" id="consentChk" type="button" role="checkbox" aria-checked="true" aria-label="同意服務條款與私隱政策"><span class="box" id="consentBox">✓</span></button>
+  <a class="hot" id="termsLink" href="terms.html?from=login" aria-label="服務條款"></a>
+  <a class="hot" id="privacyLink" href="terms.html?tab=privacy&amp;from=login" aria-label="私隱政策"></a>
+  <div id="guestChip"></div>
+<div id="guestSheet" role="dialog" aria-modal="true" aria-label="遊客帳號"><div class="sheet">
+<h2 id="guestTitle">遊客快速體驗</h2>
+<p class="sub" id="guestSub">遊客帳號同進度保存喺呢部裝置（localStorage），唔使註冊。換裝置或清瀏覽器資料會唔見；下面填電郵可升級正式帳號綁定進度。</p>
+<label for="guestName">帳號名稱</label>
+<input id="guestName" type="text" maxlength="12" autocomplete="off" placeholder="阿傑">
+<div class="acts"><button class="cancel" id="guestCancel" type="button">取消</button><button class="confirm" id="guestConfirm" type="button">開始遊戲</button></div>
+<div class="divider">電郵帳號</div>
+<p class="mailnote" id="mailNote">用電郵註冊／登入正式帳號，進度可雲端同步；遊客進度會綁定到正式帳號。</p>
+<input class="mail" id="mailEmail" type="email" autocomplete="email" placeholder="電郵地址" aria-label="電郵地址">
+<input class="mail" id="mailPass" type="password" autocomplete="current-password" placeholder="密碼（至少 6 位）" aria-label="密碼">
+<div class="mailacts"><button class="login" id="mailLogin" type="button">電郵登入</button><button class="reg" id="mailRegister" type="button">註冊／升級</button></div>
+</div></div>
+<div id="toast"></div>
+</div>
+<script src="assets/cloud-save.js"></script>
+<script>
+var consent = true;
+function showToast(msg, ms) {
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, ms || 3000);
+}
+document.getElementById("consentChk").addEventListener("click", function () {
+  consent = !consent;
+  this.setAttribute("aria-checked", consent ? "true" : "false");
+  document.getElementById("consentBox").textContent = consent ? "✓" : "";
+});
+function needConsent() {
+  if (!consent) { showToast("請先勾選同意《服務條款》與《私隱政策》。"); return true; }
+  return false;
+}
+/* unfinishedC 2026-12-13：遊客帳號本地持久化。
+   hk-account {type,id,name,createdAt,lastLoginAt} + hk-account-name + hk-guest-id + hk-guest。
+   Apple/Google 未接後端，誠實提示，唔建立假帳號。 */
+function loadAccount() {
+  try { var v = JSON.parse(localStorage.getItem("hk-account") || "null"); if (v && v.type === "guest" && v.id) return v; } catch (e) {}
+  return null;
+}
+function renderGuestChip() {
+  var acc = loadAccount(), chip = document.getElementById("guestChip");
+  if (acc) { chip.textContent = "遊客帳號：" + acc.name + " · 已保存"; chip.classList.add("show"); }
+}
+renderGuestChip();
+/* serverD 2026-12-13：伺服器接線（合約：base = ?server= 或 localStorage hk-server-url，
+   未設定就用同源相對路徑；GET /api/auth/providers、/auth/google、/auth/apple、
+   POST /api/auth/register|login|guest -> {token,user}）。伺服器未起／未設定一律誠實提示，
+   唔建立假帳號。window.HKCloud（cloud-save.js）存在就用佢 pull，冇就跳過。 */
+var HKNet = (function () {
+  function base() {
+    try {
+      var q = new URLSearchParams(location.search).get("server");
+      if (q) return q.replace(/\/+$/, "");
+      var s = localStorage.getItem("hk-server-url");
+      if (s) return s.replace(/\/+$/, "");
+    } catch (e) {}
+    return "";
+  }
+  function req(method, path, body, ms) {
+    if (!base() && !window.HKCloud) return Promise.reject({ unreachable: true, unconfigured: true });
+    var ctl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, ms || 6000) : null;
+    var opt = { method: method, headers: { "Content-Type": "application/json" } };
+    try { var tk = localStorage.getItem("hk-auth-token"); if (tk) opt.headers.Authorization = "Bearer " + tk; } catch (e) {}
+    if (body !== undefined) opt.body = JSON.stringify(body);
+    if (ctl) opt.signal = ctl.signal;
+    return fetch(base() + path, opt).then(function (r) {
+      if (timer) clearTimeout(timer);
+      return r.text().then(function (txt) {
+        var data = null; try { data = JSON.parse(txt); } catch (e) {}
+        if (data === null) throw { unreachable: true, status: r.status };
+        return { ok: r.ok, status: r.status, data: data };
+      });
+    }, function (err) { if (timer) clearTimeout(timer); throw { unreachable: true, err: err }; });
+  }
+  return { base: base, req: req };
+})();
+function serverMissing(what) {
+  return "連唔到伺服器（" + (HKNet.base() ? HKNet.base() : "未設定伺服器位址") + "），" + what + "未接通，唔會建立假帳號。可以先用遊客體驗，或喺設定填伺服器位址。";
+}
+function saveServerAccount(data, fallbackName, fallbackType) {
+  var user = (data && data.user) || {};
+  var name = String(user.name || fallbackName || "阿傑").slice(0, 12);
+  var type = user.provider || fallbackType || "email";
+  try {
+    if (data && data.token) localStorage.setItem("hk-auth-token", data.token);
+    localStorage.setItem("hk-account", JSON.stringify({
+      type: type, id: user.id || user.email || "", name: name,
+      email: user.email || "", provider: user.provider || type,
+      createdAt: user.createdAt || new Date().toISOString(), lastLoginAt: new Date().toISOString()
+    }));
+    localStorage.setItem("hk-account-name", name);
+    var prof = {}; try { prof = JSON.parse(localStorage.getItem("hk-profile") || "{}"); } catch (e2) {}
+    prof.name = name; localStorage.setItem("hk-profile", JSON.stringify(prof));
+    localStorage.setItem("hk-terms-agreed", "1");
+    if (type !== "guest") localStorage.removeItem("hk-guest");
+  } catch (e) {}
+  return name;
+}
+function finishLogin(data, fallbackName, fallbackType) {
+  saveServerAccount(data, fallbackName, fallbackType);
+  var go = function () { location.href = "index.html"; };
+  if (window.HKCloud && typeof window.HKCloud.pull === "function") {
+    Promise.resolve().then(function () { return window.HKCloud.pull(); }).then(go, go);
+    setTimeout(go, 2500);
+  } else go();
+}
+/* OAuth 回跳：伺服器帶 ?token=（或 #token=）返嚟就存 token 入遊戲；?auth_error= 誠實顯示。 */
+(function () {
+  try {
+    var q = new URLSearchParams(location.search);
+    var h = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+    var tk = q.get("token") || h.get("token");
+    var err = q.get("auth_error") || h.get("auth_error");
+    if (err) showToast("登入失敗：" + err + "。唔會建立假帳號，可以先用遊客體驗。", 4600);
+    if (tk) {
+      try { localStorage.setItem("hk-auth-token", tk); localStorage.setItem("hk-terms-agreed", "1"); } catch (e) {}
+      showToast("登入成功，入緊遊戲…", 2000);
+      setTimeout(function () { location.href = "index.html"; }, 600);
+    }
+  } catch (e) {}
+})();
+var providersP = null;
+function fetchProviders() {
+  if (!providersP) providersP = HKNet.req("GET", "/api/auth/providers").then(function (r) {
+    if (!r.ok) throw { unreachable: true, status: r.status };
+    return r.data || {};
+  });
+  return providersP;
+}
+function oauthStart(kind) {
+  if (needConsent()) return;
+  var label = kind === "apple" ? "Apple" : "Google";
+  var missing = kind === "apple"
+    ? "伺服器未設定 Sign in with Apple（APPLE_CLIENT_ID／Services ID）"
+    : "伺服器未設定 Google OAuth（GOOGLE_CLIENT_ID／GOOGLE_CLIENT_SECRET）";
+  showToast("檢查緊 " + label + " 登入設定…", 2500);
+  fetchProviders().then(function (p) {
+    var cfg = p && p[kind];
+    if (cfg && cfg.enabled) { location.href = HKNet.base() + "/auth/" + kind; }
+    else showToast(label + " 登入未啟用：" + missing + "。唔會建立假帳號，可以先用遊客或電郵登入。", 4800);
+  }, function () { providersP = null; showToast(serverMissing(label + " 登入"), 4800); });
+}
+document.getElementById("appleBtn").addEventListener("click", function () { oauthStart("apple"); });
+document.getElementById("googleBtn").addEventListener("click", function () { oauthStart("google"); });
+/* 電郵登入／註冊（遊客升級：帶 guestId 畀伺服器綁定本機進度） */
+function mailAuth(mode) {
+  if (needConsent()) return;
+  var email = document.getElementById("mailEmail").value.trim();
+  var pass = document.getElementById("mailPass").value;
+  var name = document.getElementById("guestName").value.trim().slice(0, 12) || "阿傑";
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { showToast("請填正確電郵地址。"); return; }
+  if (mode === "register" && pass.length < 6) { showToast("密碼至少 6 位。"); return; }
+  if (!pass) { showToast("請填密碼。"); return; }
+  if (!HKNet.base()) { showToast(serverMissing("電郵" + (mode === "register" ? "註冊" : "登入")), 4800); return; }
+  var btns = [document.getElementById("mailLogin"), document.getElementById("mailRegister")];
+  btns.forEach(function (b) { b.disabled = true; });
+  var acc = loadAccount();
+  var hasToken = false; try { hasToken = !!localStorage.getItem("hk-auth-token"); } catch (e) {}
+  showToast(mode === "register" ? "註冊緊…" : "登入緊…", 4000);
+  var job;
+  if (window.HKCloud && typeof window.HKCloud[mode] === "function") {
+    /* cloud-save.js：register/login 成功後自動 merge 本機進度上雲；
+       有伺服器遊客 token 就用 upgrade 綁定嗰個帳號。 */
+    if (mode === "register" && hasToken && acc && acc.type === "guest" && typeof window.HKCloud.upgrade === "function") {
+      job = window.HKCloud.upgrade(email, pass, name);
+    } else {
+      job = mode === "register" ? window.HKCloud.register(email, pass, name) : window.HKCloud.login(email, pass);
+    }
+    job = Promise.resolve(job).then(function (data) { return { ok: true, data: data }; },
+      function (err) { return { ok: false, status: err && err.status, data: { error: err && err.message }, unreachable: !(err && err.status) }; });
+  } else {
+    var body = { email: email, password: pass, name: name };
+    if (mode === "register" && acc && acc.id) body.guestId = acc.id;
+    job = HKNet.req("POST", "/api/auth/" + mode, body).then(function (r) { return r; },
+      function () { return { unreachable: true }; });
+  }
+  job.then(function (r) {
+    btns.forEach(function (b) { b.disabled = false; });
+    if (r.ok && r.data && r.data.token) {
+      showToast((mode === "register" ? "註冊成功" : "登入成功") + "，入緊遊戲…", 2000);
+      finishLogin(r.data, name, "email");
+    } else if (r.unreachable) {
+      showToast(serverMissing("電郵" + (mode === "register" ? "註冊" : "登入")), 4800);
+    } else {
+      var msg = (r.data && (r.data.error || r.data.message)) || ("伺服器回應 " + r.status);
+      showToast((mode === "register" ? "註冊" : "登入") + "失敗：" + msg + "。唔會建立假帳號。", 4600);
+    }
+  });
+}
+document.getElementById("mailLogin").addEventListener("click", function () { mailAuth("login"); });
+document.getElementById("mailRegister").addEventListener("click", function () { mailAuth("register"); });
+document.getElementById("guestBtn").addEventListener("click", function () {
+  if (needConsent()) return;
+  var acc = loadAccount();
+  var name = "";
+  try { name = localStorage.getItem("hk-account-name") || ""; } catch (e) {}
+  document.getElementById("guestName").value = (acc && acc.name) || name || "阿傑";
+  document.getElementById("guestTitle").textContent = acc ? "繼續遊客帳號" : "遊客快速體驗";
+  document.getElementById("guestConfirm").textContent = acc ? "繼續遊戲" : "開始遊戲";
+  if (acc) document.getElementById("guestSub").textContent = "已保存嘅遊客帳號（" + acc.id + "）。可以改名，或者直接繼續，進度保存喺呢部裝置。";
+  document.getElementById("mailNote").textContent = acc
+    ? "升級正式帳號：填電郵註冊，遊客進度（" + acc.id + "）會綁定到正式帳號，可雲端同步。"
+    : "用電郵註冊／登入正式帳號，進度可雲端同步；遊客進度會綁定到正式帳號。";
+  document.getElementById("guestSheet").classList.add("show");
+});
+document.getElementById("guestCancel").addEventListener("click", function () {
+  document.getElementById("guestSheet").classList.remove("show");
+});
+document.getElementById("guestSheet").addEventListener("click", function (e) {
+  if (e.target === this) this.classList.remove("show");
+});
+document.getElementById("guestConfirm").addEventListener("click", function () {
+  var name = document.getElementById("guestName").value.trim().slice(0, 12) || "阿傑";
+  var acc = loadAccount(), now = new Date().toISOString();
+  if (!acc) {
+    var id = "HK" + Math.floor(100000 + Math.random() * 900000);
+    acc = { type: "guest", id: id, name: name, createdAt: now, lastLoginAt: now };
+  } else { acc.name = name; acc.lastLoginAt = now; }
+  try {
+    localStorage.setItem("hk-account", JSON.stringify(acc));
+    localStorage.setItem("hk-account-name", name);
+    var prof = {}; try { prof = JSON.parse(localStorage.getItem("hk-profile") || "{}"); } catch (e2) {}
+    prof.name = name; localStorage.setItem("hk-profile", JSON.stringify(prof));
+    localStorage.setItem("hk-guest-id", acc.id);
+    localStorage.setItem("hk-guest", "1");
+    localStorage.setItem("hk-terms-agreed", "1");
+  } catch (e) {}
+  /* serverD：試下伺服器遊客帳號（POST /api/auth/guest），最多等 1.5 秒；
+     伺服器未起就照入本機遊客，唔阻礙、唔扮已連伺服器。 */
+  var went = false, go = function () { if (!went) { went = true; location.href = "index.html"; } };
+  if (!HKNet.base()) { go(); return; }
+  setTimeout(go, 1500);
+  var job = (window.HKCloud && typeof window.HKCloud.guest === "function")
+    ? Promise.resolve(window.HKCloud.guest(name)).then(function (d) { return { ok: true, data: d }; }, function () { return { ok: false }; })
+    : HKNet.req("POST", "/api/auth/guest", { name: name }, 1400);
+  job.then(function (r) {
+    if (r.ok && r.data && r.data.token) {
+      try { localStorage.setItem("hk-auth-token", r.data.token); } catch (e) {}
+    }
+    go();
+  }, go);
+});
+</script>
+</body>
+</html>

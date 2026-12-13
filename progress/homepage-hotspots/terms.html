@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 條款與私隱</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(6,4,20,.58),rgba(6,4,20,.28) 42%,rgba(6,4,20,.38)),url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+a{color:#f5d76e;text-decoration:none}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}.who .rep{font-size:11px;color:#d8c690}
+.pills{margin-left:auto;display:flex;gap:6px;align-items:center}
+.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
+.pill b{color:#f5d76e}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}
+.ic img{width:22px;height:22px;display:block}
+/* 標題牌匾（設計圖 164 直接裁圖）＋返回牌匾 */
+.titlebar{position:relative;flex:none;height:63px;display:flex;align-items:center;justify-content:center}
+.titlebar h1{line-height:0}
+.titlebar h1 img{width:210px;height:auto;display:block}
+.titlebar .back163{position:absolute;left:12px;top:50%;transform:translateY(-50%);line-height:0;z-index:2}
+.titlebar .back163 img{width:63px;height:auto;display:block}
+.titlebar .back163:active{transform:translateY(-50%) scale(.96)}
+/* 分頁牌匾：金／暗裁圖（字已抹走，HTML 字疊上；左右鏡像共用同一套裁圖） */
+.subtabs{flex:none;display:flex;justify-content:center;padding:4px 18px 0}
+.subtabs button{position:relative;width:166px;height:37px;border:0;background:transparent;cursor:pointer;font-family:inherit;padding:0}
+.subtabs button+button{margin-left:-16px}
+.subtabs button img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.subtabs button img.flip{transform:scaleX(-1)}
+.subtabs button span{position:relative;z-index:2;font-size:16.5px;font-weight:700;color:#cdb27c;letter-spacing:1px}
+.subtabs button.on{z-index:2}
+.subtabs button.on span{color:#3d2a06}
+#scroll{flex:1;overflow-y:auto;padding:16px 18px 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;display:flex;flex-direction:column}
+#scroll::-webkit-scrollbar{display:none}
+/* 文件框：金邊＋四角卷草裁圖（同設定頁統一） */
+.doc{position:relative;flex:1;border:1.5px solid rgba(201,162,39,.8);background:linear-gradient(180deg,rgba(18,12,40,.80),rgba(13,9,34,.68));padding:20px 19px 16px;display:flex;flex-direction:column}
+.doc .corner{position:absolute;width:42px;height:auto;display:block;z-index:1;pointer-events:none}
+.doc .corner.tl{top:-3px;left:-3px}
+.doc .corner.tr{top:-3px;right:-3px;transform:scaleX(-1)}
+.doc .corner.bl{bottom:-3px;left:-3px;transform:scaleY(-1)}
+.doc .corner.br{bottom:-3px;right:-3px;transform:scale(-1,-1)}
+.doc h2{font-size:17px;color:#eccd85;margin:17px 0 6px;font-weight:700}
+.doc h2:first-of-type{margin-top:0}
+.doc p{font-size:15px;line-height:1.72;color:#f5efe0;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.doc .draft{font-size:12px;color:#ffb84d;border:1px dashed rgba(255,184,77,.7);border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.7;font-weight:400}
+.doc .eff{margin-top:auto;padding-top:26px;font-size:12px;color:#e6d9b8;text-align:center;line-height:1.7;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.agree{flex:none;display:flex;justify-content:center;padding:10px 16px 10px}
+.bigbtn{width:174px;height:39px;border:0;cursor:pointer;background:url(assets/crops/settings163-btn-agree.png) center/100% 100% no-repeat transparent;font-size:0;color:transparent}
+.bigbtn:active{transform:scale(.97)}
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<link rel="stylesheet" href="assets/title-standard.css">
+<script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
+<style>
+/* 2026-12-12 Leung sweep: no shadows, serif plaque font inside frames */
+.std-title{filter:none!important}
+.std-title>span{filter:none!important;text-shadow:none!important;letter-spacing:1px}
+.goldbtn::after,.bigbtn::after{box-shadow:none!important;animation:none!important}
+.topbar img,.pill img,.bottomnav .navrow a img,.bottomnav .navrow a.on img,.back163 img,.sechead,.corner{filter:none!important}.topbar .avatar,.topbar .avatar .lv,.topbar .who .lv,.topbar .who{box-shadow:none!important}.bottomnav .navrow a{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
+</style>
+<style>.doc p,.doc .eff{text-shadow:none!important}.doc h2,.subtabs button span{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}.subtabs button span{letter-spacing:1px}</style>
+<style>/* auditF-2026-12-12 page-local */
+
+#scroll{padding-top:12px}
+.doc{padding:16px 18px 12px}
+.doc h2{font-size:16px;margin:12px 0 5px}
+.doc p{font-size:14.5px;line-height:1.62}
+.doc .draft{padding:7px 9px;margin-bottom:10px;line-height:1.6}
+.doc .eff{padding-top:14px}
+
+</style>
+<style>/* audit2-2026-12-13 GroupF page-local */
+.doc{background:linear-gradient(180deg,rgba(20,14,44,.96),rgba(13,9,34,.97))}
+</style>
+<style>/* uxF-2026-12-13 hit-area>=44 (invisible, visual unchanged) + focus + reduced-motion */
+button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-within{outline:2px solid #ffe9a8;outline-offset:2px}.subtabs button{position:relative}.subtabs button::after{content:'';position:absolute;inset:-4px 0}.bigbtn{position:relative}.bigbtn::after{content:'';position:absolute;inset:-3px 0}
+</style>
+</head>
+<body>
+<div id="phone">
+  <div class="topbar">
+    <div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div>
+    <div class="who"><span class="nm">阿傑</span></div>
+    <div class="pills">
+      <a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a>
+      <a class="pill" href="shop.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a>
+      <a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a>
+    </div>
+    <a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a>
+    <a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號" style="display:flex;align-items:center"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><rect x="0" y="9" width="3" height="5" rx="1" fill="#f5d76e"/><rect x="5" y="6" width="3" height="8" rx="1" fill="#f5d76e"/><rect x="10" y="3" width="3" height="11" rx="1" fill="#f5d76e"/><rect x="15" y="0" width="3" height="14" rx="1" fill="#f5d76e"/></svg></span>
+  </div>
+<div class="topdiv"></div>
+  <div class="titlebar">
+    <a class="back163" href="settings.html" aria-label="返回"><img src="assets/crops/settings163-back.png" alt="返回"></a>
+    <h1 class="std-title len5"><span>條款與私隱</span></h1>
+  </div>
+  <nav class="subtabs" id="tabs">
+    <button data-tab="terms" class="on" type="button"><img src="assets/crops/settings163-tab-gold.png" alt=""><span>服務條款</span></button>
+    <button data-tab="privacy" type="button"><img src="assets/crops/settings163-tab-dark.png" alt=""><span>私隱政策</span></button>
+  </nav>
+  <div id="scroll">
+    <div class="doc" id="termsDoc"><img class="corner tl" src="assets/crops/settings163-corner.png" alt=""><img class="corner tr" src="assets/crops/settings163-corner.png" alt=""><img class="corner bl" src="assets/crops/settings163-corner.png" alt=""><img class="corner br" src="assets/crops/settings163-corner.png" alt="">
+      <h2>1. 遊戲行為規範</h2>
+      <p>請尊重其他玩家，禁止外掛、洗分、場外作弊或惡意騷擾，違者將視情況封號處理。</p>
+      <h2>2. 虛擬物品與代幣</h2>
+      <p>水晶、幣及迴避卡等道具僅限遊戲內使用，除法律另有規定外，一經兌換恕不退換。</p>
+      <h2>3. 個人私隱與語音</h2>
+      <p>對局語音僅作即時通話與轉文字用途，我們嚴格加密保護帳號資料，絕不擅自外洩。</p>
+      <p class="eff">版本生效日期：2026年12月 · 香港狼人殺營運團隊</p>
+    </div>
+    <div class="doc" id="privacyDoc" style="display:none"><img class="corner tl" src="assets/crops/settings163-corner.png" alt=""><img class="corner tr" src="assets/crops/settings163-corner.png" alt=""><img class="corner bl" src="assets/crops/settings163-corner.png" alt=""><img class="corner br" src="assets/crops/settings163-corner.png" alt="">
+      <div class="draft">草稿待法務確認：以下私隱政策係按服務條款第 3 條寫嘅通用草稿，未經法務確認，唔可以當作正式法律文件。公司註冊資料等詳情一律未填。</div>
+      <h2>1. 我們收集甚麼資料</h2>
+      <p>帳號資料（暱稱、等級、遊戲紀錄）同對局語音。對局語音僅作即時通話與轉文字用途。</p>
+      <h2>2. 資料如何保護</h2>
+      <p>我們嚴格加密保護帳號資料，絕不擅自外洩，亦唔會將語音內容用作通話及轉文字以外嘅用途。</p>
+      <h2>3. 你的權利</h2>
+      <p>你可以隨時喺設定入面要求查看、更正或刪除帳號資料；刪除帳號嘅流程待確認。</p>
+      <h2>4. 聯絡我們</h2>
+      <p>如對私隱有疑問，請透過遊戲內客服支援聯絡營運團隊。</p>
+      <p class="eff">版本生效日期：2026年12月 · 香港狼人殺營運團隊</p>
+    </div>
+  </div>
+  <div class="agree"><button class="bigbtn" id="agreeBtn" type="button" aria-label="我已閱讀並同意">我已閱讀並同意</button></div>
+  <nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html" class="on"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+</div>
+<script>
+function showTab(tab) {
+  document.getElementById("termsDoc").style.display = tab === "terms" ? "flex" : "none";
+  document.getElementById("privacyDoc").style.display = tab === "privacy" ? "flex" : "none";
+  document.querySelectorAll("#tabs button").forEach(function (b, i) {
+    var on = b.getAttribute("data-tab") === tab;
+    b.classList.toggle("on", on);
+    /* 金牌裁圖尖端向左、暗牌尖端向右；右邊分頁金牌要鏡像，左邊分頁暗牌要鏡像 */
+    var img = b.querySelector("img");
+    img.src = on ? "assets/crops/settings163-tab-gold.png" : "assets/crops/settings163-tab-dark.png";
+    img.classList.toggle("flip", (i === 1 && on) || (i === 0 && !on));
+  });
+}
+document.getElementById("tabs").addEventListener("click", function (e) {
+  const btn = e.target.closest("button[data-tab]");
+  if (btn) showTab(btn.getAttribute("data-tab"));
+});
+document.getElementById("agreeBtn").addEventListener("click", function () {
+  try { localStorage.setItem("hk-terms-agreed", "1"); } catch (err) {}
+  /* 由登入流程入嚟就去首頁，唔係落喺設定 */
+  var fromLogin = new URLSearchParams(location.search).get("from") === "login" || document.referrer.indexOf("login.html") !== -1;
+  location.href = fromLogin ? "index.html" : "settings.html";
+});
+/* 支援 terms.html?tab=privacy（登入頁「私隱政策」連結） */
+if (new URLSearchParams(location.search).get("tab") === "privacy") showTab("privacy");
+</script>
+<script src="assets/avatar-apply.js"></script>
+</body>
+</html>
