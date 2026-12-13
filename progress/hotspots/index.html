@@ -336,6 +336,13 @@ html[data-hk-frame] #phone .topbar .avatar::before{width:158% !important;height:
 #phone .bottomnav .navrow a{gap:1px !important;font-size:15px !important}
 #phone .bottomnav .navrow a img{width:34px !important;height:34px !important}
 </style>
+<style>/* 2026-12-13 Leung: 主頁任務框再細啲 + 名字框上移貼近金線 (page-local)
+   任務牌 92x30 -> 76x25,中心保持 x230,紅徽 18->15;
+   名字框上移 4px,頂邊距金線底由 ~5.5px 收窄到 ~1.5px,唔壓線。 */
+#phone .topbar .who{transform:translateY(-4px)}
+#phone .topbar .taskbtn-hp{left:192px !important;top:54px !important;width:76px !important;height:25px !important}
+#phone .topbar .taskbtn-hp .bdg{right:-6px !important;top:-7px !important;width:15px !important;height:15px !important;font-size:10px !important;line-height:15px !important}
+</style>
 </head>
 <body>
 <div id="phone">
