@@ -5,6 +5,11 @@
      {type:"create_room", board, name}        -> room_joined {code, seat, token, host:true}
      {type:"join_room", code, name}           -> room_joined {code, seat, token, host:false}
      {type:"reconnect", code, token}          -> room_joined + state (secrets re-sent to owner only)
+     {type:"quick_match", board, name}       -> join open public room or create one (Bot fill)
+     {type:"host_mute", seat, muted}          host only: mute/unmute a player
+     {type:"host_speech_next"}               host only: skip current speaker
+     {type:"spectate_room", code, name}       watch started game (no role secrets)
+     {type:"wolf_chat", text}                 wolves only, night only
      {type:"ready", ready:true}
      {type:"start"}                           host only; bots fill empty seats
      {type:"night_action", action:{kind,target?,save?,poison?}}
@@ -56,7 +61,7 @@ class RoomManager {
       if (!this.rooms.has(code)) return code;
     }
   }
-  createRoom(board, hostName, avatar) {
+  createRoom(board, hostName, avatar, isPublic) {
     if (!DECKS[board]) return { error: "unsupported_board" };
     const room = {
       code: this.newCode(),
@@ -65,6 +70,8 @@ class RoomManager {
       players: [], // {seat,name,isBot,connected,ready,host,token,conn,muted,speaking,botTakeover,role?,alive?}
       game: null,
       started: false,
+      public: !!isPublic,
+      spectators: [],
       touchedAt: Date.now(),
     };
     this.rooms.set(room.code, room);
@@ -86,6 +93,7 @@ class RoomManager {
       muted: true,
       speaking: false,
       botTakeover: false,
+      hostMuted: false,
       alive: true,
     };
     room.players.push(player);
@@ -98,6 +106,34 @@ class RoomManager {
     if (room.started) return { error: "game_started" };
     if (room.players.length >= room.size) return { error: "room_full" };
     return { room, player: this.addHuman(room, name, false, avatar) };
+  }
+  /* 一鍵湊局: join the fullest open public room for the board,
+     otherwise create a new public room. Empty seats Bot-fill on start. */
+  quickMatch(board, name, avatar) {
+    if (!DECKS[board]) return { error: "unsupported_board" };
+    let best = null;
+    for (const room of this.rooms.values()) {
+      if (!room.public || room.started || room.board !== board) continue;
+      const humans = room.players.filter((q) => !q.isBot);
+      if (humans.length >= room.size) continue;
+      if (!humans.some((q) => q.connected)) continue;
+      if (!best || humans.length > best.players.filter((q) => !q.isBot).length) best = room;
+    }
+    if (best) return { room: best, player: this.addHuman(best, name, false, avatar), matched: true };
+    const r = this.createRoom(board, name, avatar, true);
+    if (r.error) return r;
+    r.matched = false;
+    return r;
+  }
+  /* 控麥 policy: lobby/ended free; speech only current speaker;
+     night/day/vote everyone muted (non-speakers auto-muted). */
+  micAllowed(room, p) {
+    if (p.isBot || p.hostMuted) return false;
+    if (!room.started || !room.game) return true;
+    const g = room.game;
+    if (g.phase === "ended") return true;
+    if (g.phase === "speech") return p.alive !== false && g.currentSpeaker() === p.seat;
+    return false;
   }
   reconnect(code, token) {
     const room = this.rooms.get(String(code || "").toUpperCase());
@@ -117,11 +153,15 @@ class RoomManager {
       if (p.isBot || !p.conn || p.seat === exceptSeat) continue;
       p.conn.send(obj);
     }
+    // Spectators get public events only (private events use sendTo).
+    for (const s of room.spectators || []) if (s.conn) s.conn.send(obj);
   }
-  publicPlayer(p) {
+  publicPlayer(p, room) {
     return { seat: p.seat, name: p.name, avatar: p.avatar || null, isBot: p.isBot, connected: p.connected,
       ready: p.ready, host: p.host, alive: p.alive !== false,
-      muted: !!p.muted, speaking: !!p.speaking, botTakeover: !!p.botTakeover };
+      muted: !!p.muted, speaking: !!p.speaking, botTakeover: !!p.botTakeover,
+      hostMuted: !!p.hostMuted,
+      micAllowed: room ? this.micAllowed(room, p) : !p.hostMuted };
   }
   /* Personalized snapshot: own role (+ wolf teammates) only. */
   stateFor(room, seat) {
@@ -138,10 +178,15 @@ class RoomManager {
       nightStep: g ? g.nightStep : null,
       currentSpeaker: g ? g.currentSpeaker() : null,
       winner: g ? g.winner : null,
+      log: g ? g.log : [],
+      mvp: g ? g.mvp : null,
+      spectators: (room.spectators || []).length,
       lastDeaths: g ? g.lastDeaths : [],
       sheriffEnabled: false,
-      players: room.players.map((p) => this.publicPlayer(p)),
-      you: me ? { seat: me.seat, host: me.host, ready: me.ready } : null,
+      public: !!room.public,
+      players: room.players.map((p) => this.publicPlayer(p, room)),
+      you: me ? { seat: me.seat, host: me.host, ready: me.ready,
+        hostMuted: !!me.hostMuted, micAllowed: this.micAllowed(room, me) } : null,
     };
     if (me && room.started && me.role) {
       state.you.role = me.role;
@@ -158,6 +203,9 @@ class RoomManager {
     for (const p of room.players) {
       if (!p.isBot && p.conn) p.conn.send(this.stateFor(room, p.seat));
     }
+    for (const s of room.spectators || []) {
+      if (s.conn) { const st = this.stateFor(room, 0); st.spectator = true; s.conn.send(st); }
+    }
   }
 
   startGame(room, bySeat) {
@@ -173,7 +221,7 @@ class RoomManager {
       room.players.push({
         seat, name: BOT_NAMES[botIdx++ % BOT_NAMES.length] + " (Bot)",
         isBot: true, connected: true, ready: true, host: false, token: null,
-        conn: null, muted: true, speaking: false, botTakeover: false, alive: true,
+        conn: null, muted: true, speaking: false, botTakeover: false, hostMuted: false, alive: true,
       });
     }
     room.started = true;
@@ -201,7 +249,7 @@ class RoomManager {
     conn.send({ type: "welcome", boards: Object.keys(DECKS), iceServers,
       voice: "webrtc-mesh", sheriffEnabled: false });
 
-    const bind = (r, p) => {
+    const bind = (r, p, extra) => {
       // A reconnect replaces any stale socket for the same seat.
       if (p.conn && p.conn !== conn) { try { p.conn.close(4000); } catch (e) {} }
       room = r; me = p;
@@ -209,8 +257,8 @@ class RoomManager {
       r.touchedAt = Date.now();
       if (r.game) r.game.onReconnect(p.seat);
       if (p._takeoverTimer) { clearTimeout(p._takeoverTimer); p._takeoverTimer = null; }
-      conn.send({ type: "room_joined", code: r.code, board: r.board, size: r.size,
-        seat: p.seat, token: p.token, host: p.host });
+      conn.send(Object.assign({ type: "room_joined", code: r.code, board: r.board, size: r.size,
+        seat: p.seat, token: p.token, host: p.host, public: !!r.public }, extra || {}));
       conn.send(this.stateFor(r, p.seat));
       // Page navigation (lobby->night->day) reconnects: resend the
       // current private night prompt / speech turn / vote to this seat.
@@ -225,17 +273,33 @@ class RoomManager {
       this.broadcastState(r);
     };
 
+    const bindSpectator = (r, name) => {
+      room = r;
+      me = { seat: 0, spectator: true, name: String(name || "觀眾").slice(0, 24), conn };
+      r.spectators.push(me);
+      r.touchedAt = Date.now();
+      conn.send({ type: "room_joined", code: r.code, board: r.board, size: r.size,
+        seat: 0, spectator: true, host: false, public: !!r.public });
+      const st = this.stateFor(r, 0); st.spectator = true; conn.send(st);
+      this.broadcastState(r);
+    };
     conn.on("message", (text) => {
       let msg;
       try { msg = JSON.parse(text); } catch (e) { err("bad_json"); return; }
       if (!msg || typeof msg.type !== "string") { err("bad_message"); return; }
-      try { this.dispatch(msg, { conn, err, bind, get room() { return room; }, get me() { return me; },
+      try { this.dispatch(msg, { conn, err, bind, bindSpectator, get room() { return room; }, get me() { return me; },
         setRoom: (r, p) => { room = r; me = p; } }); }
       catch (e) { err("server_error"); }
     });
 
     conn.on("close", () => {
-      if (!room || !me || me.conn !== conn) return;
+      if (!room || !me) return;
+      if (me.spectator) {
+        room.spectators = (room.spectators || []).filter((s) => s !== me);
+        this.broadcastState(room);
+        return;
+      }
+      if (me.conn !== conn) return;
       me.conn = null;
       me.connected = false;
       me.speaking = false;
@@ -272,9 +336,23 @@ class RoomManager {
       case "ping": conn.send({ type: "pong" }); return;
       case "create_room": {
         if (ctx.me) return err("already_in_room");
-        const r = this.createRoom(msg.board, msg.name, msg.avatar);
+        const r = this.createRoom(msg.board, msg.name, msg.avatar, msg.public);
         if (r.error) return err(r.error);
         ctx.bind(r.room, r.player);
+        return;
+      }
+      case "quick_match": {
+        if (ctx.me) return err("already_in_room");
+        const r = this.quickMatch(msg.board, msg.name, msg.avatar);
+        if (r.error) return err(r.error);
+        ctx.bind(r.room, r.player, { matched: !!r.matched, quickMatch: true });
+        return;
+      }
+      case "spectate_room": {
+        if (ctx.me) return err("already_in_room");
+        const room = this.rooms.get(String(msg.code || "").toUpperCase());
+        if (!room) return err("room_not_found");
+        ctx.bindSpectator(room, msg.name);
         return;
       }
       case "join_room": {
@@ -294,6 +372,7 @@ class RoomManager {
     }
     const room = ctx.room, me = ctx.me;
     if (!room || !me) return err("not_in_room");
+    if (me.spectator && msg.type !== "leave") return err("spectator_only");
     room.touchedAt = Date.now();
     switch (msg.type) {
       case "ready": {
@@ -305,6 +384,28 @@ class RoomManager {
       case "start": {
         const r = this.startGame(room, me.seat);
         if (r.error) return err(r.error);
+        return;
+      }
+      case "host_mute": {
+        if (!me.host) return err("host_only");
+        const target = room.players.find((q) => q.seat === msg.seat && !q.isBot);
+        if (!target) return err("bad_target");
+        if (target.seat === me.seat) return err("bad_target");
+        target.hostMuted = msg.muted !== false;
+        if (target.hostMuted) { target.muted = true; target.speaking = false; }
+        this.broadcast(room, { type: "mic_control", seat: target.seat,
+          hostMuted: target.hostMuted, micAllowed: this.micAllowed(room, target),
+          bySeat: me.seat });
+        this.broadcastState(room);
+        return;
+      }
+      case "host_speech_next": {
+        if (!me.host) return err("host_only");
+        if (!room.game || room.game.phase !== "speech") return err("not_speech");
+        const cur = room.game.currentSpeaker();
+        if (cur === null) return err("not_speech");
+        room.game.speechDone(cur, true);
+        this.broadcastState(room);
         return;
       }
       case "night_action": {
@@ -327,6 +428,18 @@ class RoomManager {
         conn.send({ type: "vote_ok", target: msg.target });
         return;
       }
+      case "wolf_chat": {
+        if (!room.game || room.game.phase !== "night") return err("not_night");
+        if (!isWolf(me.role) || me.alive === false) return err("not_wolf");
+        const text = String(msg.text || "").slice(0, 200);
+        if (!text) return;
+        for (const w of room.players) {
+          if (!w.isBot && w.conn && isWolf(w.role)) {
+            w.conn.send({ type: "wolf_chat", seat: me.seat, name: me.name, text });
+          }
+        }
+        return;
+      }
       case "chat": {
         const text = String(msg.text || "").slice(0, 500);
         if (!text) return;
@@ -340,7 +453,14 @@ class RoomManager {
         if (!["offer", "answer", "ice", "mute", "speaking", "ready", "leave"].includes(kind)) {
           return err("bad_voice_kind");
         }
-        if (kind === "mute") me.muted = msg.muted !== false;
+        if (kind === "mute") {
+          me.muted = msg.muted !== false;
+          if (!me.muted && !this.micAllowed(room, me)) {
+            me.muted = true; me.speaking = false;
+            conn.send({ type: "mic_control", seat: me.seat, hostMuted: !!me.hostMuted,
+              micAllowed: false, forced: true });
+          }
+        }
         if (kind === "speaking") me.speaking = !!msg.speaking;
         const relay = { type: "voice", kind, fromSeat: me.seat,
           data: msg.data || null, muted: !!me.muted, speaking: !!me.speaking };
