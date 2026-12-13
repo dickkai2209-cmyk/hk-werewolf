@@ -86,6 +86,10 @@
     "#rrPanel button.rr-wa{background:linear-gradient(180deg,#2ee06f,#128c4a);color:#fff;border-color:#7be495}" +
     "#rrPanel .rr-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px solid rgba(212,175,55,.25);font-size:13px;text-align:left}" +
     "#rrPanel .rr-row button{min-height:34px;font-size:12px;padding:4px 10px}" +
+    "#rrPanel .rr-free{flex:1 1 100%;display:flex;gap:6px;margin-top:2px}" +
+    "#rrPanel .rr-free input{flex:1;min-width:0;height:40px;padding:0 12px;border-radius:999px;border:1px solid rgba(212,175,55,.65);background:rgba(28,16,56,.92);color:#fff6d8;font-family:inherit;font-size:14px;outline:none}" +
+    "#rrPanel .rr-free input::placeholder{color:rgba(232,220,192,.55)}" +
+    "#rrPanel .rr-free input:focus{border-color:#f5d76e}" +
     "#rrMicBtn{position:absolute;right:10px;bottom:150px;z-index:61;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(212,175,55,.85);background:rgba(24,10,40,.92);color:#f5d76e;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:13px;font-weight:700}";
   document.head.appendChild(css);
 
@@ -490,10 +494,12 @@
     } else if (ev.type === "speech_turn") {
       var mine = state && state.you && ev.seat === state.you.seat;
       if (mine) {
-        panel('<h3>到你發言</h3><p>開麥講，或者撳句式卡快發：</p><div class="rr-btns">' +
+        panel('<h3>到你發言</h3><p>開麥講、撳句式卡快發，或者自由輸入：</p><div class="rr-btns">' +
           PHRASES.map(function (t, i) {
             return '<button type="button" data-rr-phrase="' + i + '">' + esc(t) + "</button>";
           }).join("") +
+          '<div class="rr-free"><input type="text" id="rrFreeSpeak" maxlength="60" placeholder="自由輸入發言…" aria-label="自由輸入發言">' +
+          '<button type="button" data-rr-freesend="1">發送</button></div>' +
           '<button type="button" class="rr-gold" data-rr-act="speech-done">講完過咪</button></div>');
         wirePanelButtons();
         $("rrPanel").querySelectorAll("button[data-rr-phrase]").forEach(function (b) {
@@ -502,6 +508,16 @@
             toast("已發句式卡。");
           });
         });
+        var freeIn = $("rrFreeSpeak");
+        function sendFree() {
+          var text = freeIn ? (freeIn.value || "").trim().slice(0, 60) : "";
+          if (!text) { toast("請先輸入發言內容。"); if (freeIn) freeIn.focus(); return; }
+          HKServer.chat(text); freeIn.value = ""; toast("已發送。");
+        }
+        var freeBtn = $("rrPanel").querySelector("[data-rr-freesend]");
+        if (freeBtn) freeBtn.addEventListener("click", sendFree);
+        if (freeIn) freeIn.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { e.preventDefault(); sendFree(); } });
       } else panel("<h3>" + ev.seat + "號發言中</h3><p>聽緊…</p>");
     } else if (ev.type === "vote_begin") {
       var meP = state && state.players.filter(function (p) {

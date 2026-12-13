@@ -342,3 +342,33 @@ document.addEventListener('pointerdown',function(e){var a=e.target.closest&&e.ta
 document.addEventListener('mouseover',function(e){var a=e.target.closest&&e.target.closest('a[href$=".html"]');if(a)pf(a.getAttribute('href'));},true);
 function idle(){document.querySelectorAll('.bottomnav a[href]').forEach(function(a){pf(a.getAttribute('href'));});document.querySelectorAll('img:not([loading])').forEach(function(i){i.loading='lazy';i.decoding='async';});}
 if('requestIdleCallback' in window)requestIdleCallback(idle,{timeout:2000});else setTimeout(idle,800);})();
+
+/* hk-bottomnav-active 2026-12-13 修復第3項：底欄 active 隨頁高亮。
+   各頁寫死嘅 .on 有漏（gacha/mail/minigames/寵物系/rules/topup 無 active）
+   有錯（settings/terms 寫死首頁）；統一按現頁檔名重定，唔卡喺板子／首頁。
+   子頁歸屬：角色圖鑑系→角色、個人系（檔案/任務/設定/條款）→我的、
+   其餘首頁入口（大廳/公會/排名/商城/扭蛋/寵物/郵件/小遊戲/規則/儲值）→首頁。 */
+(function () {
+  var MAP = {
+    "roles.html": "roles.html", "role-detail.html": "roles.html",
+    "boards.html": "boards.html",
+    "friends.html": "friends.html",
+    "profile.html": "profile.html", "profile-change.html": "profile.html",
+    "tasks.html": "profile.html", "settings.html": "profile.html",
+    "terms.html": "profile.html"
+  };
+  function apply() {
+    var page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+    if (!page) page = "index.html";
+    var target = MAP[page] || "index.html";
+    document.querySelectorAll(".bottomnav .navrow a[href], .bottomnav.navrow a[href]").forEach(function (a) {
+      var href = (a.getAttribute("href") || "").split(/[?#]/)[0].split("/").pop().toLowerCase();
+      var on = href === target;
+      a.classList.toggle("on", on);
+      if (on) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply);
+  else apply();
+})();

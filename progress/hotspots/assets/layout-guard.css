@@ -368,3 +368,13 @@ html[data-hk-frame="6"] .avatar::before{background-image:url(crops/shop208-frame
 .seat .av img.frameov{display:none !important}
 .seat.me .av{position:relative !important;z-index:2 !important}
 .hk-frameov{position:absolute;object-fit:cover;z-index:1;pointer-events:none}
+
+/* ---------- 16. 底欄 active 高亮（2026-12-13 修復第3項） ----------
+   第 257-260 行清走金光暈／陰影之後，active 只剩字重分別，睇唔出邊頁。
+   motion.js 已按現頁重定 .on；呢度俾返清楚但無 glow 無 shadow 嘅高亮：
+   非 active 暗金＋圖示半暗，active 亮金字＋暗金底＋底部金線。 */
+.bottomnav .navrow a,.bottomnav.navrow a{position:relative !important;color:#a8894a !important}
+.bottomnav .navrow a img,.bottomnav.navrow a img{opacity:.55 !important}
+.bottomnav .navrow a.on,.bottomnav.navrow a.on{color:#ffe9a8 !important;background:linear-gradient(180deg,rgba(212,175,55,.22),rgba(212,175,55,.06)) !important}
+.bottomnav .navrow a.on img,.bottomnav.navrow a.on img{opacity:1 !important}
+.bottomnav .navrow a.on::after,.bottomnav.navrow a.on::after{content:"";position:absolute;left:20%;right:20%;bottom:2px;height:2px;border-radius:1px;background:#f5d76e}

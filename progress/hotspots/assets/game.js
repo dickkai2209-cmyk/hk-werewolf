@@ -1166,12 +1166,51 @@
     "我係好人，大家唔好投我，留返票投真狼。",
     "呢局節奏好快，我仲消化緊上一輪嘅發言。"
   ];
-  function botSpeakLine(rnd) { return pick(SPEAK_LINES, rnd); }
+  /* 台詞上下文過濾（2026-12-13 修復第2項）：
+     第1天未有任何投票，唔可以講昨夜／尋晚票型（連「上一輪」都未有）；
+     昨夜有人倒牌，唔可以講「昨晚咩都冇發生」；
+     無警長（6人新手場／8人場／警長已出局未移交）唔可以講跟警長。 */
+  function speakCtx(g) {
+    if (!g || typeof g !== "object") return { day: 99, deaths: [], hasSheriff: true };
+    var sh = g.sheriffSeat ? player(g, g.sheriffSeat) : null;
+    return {
+      day: g.day || 1,
+      deaths: (g.lastNight && g.lastNight.deaths) || [],
+      hasSheriff: !!(sh && sh.alive)
+    };
+  }
+  function lineAllowed(line, ctx) {
+    if (ctx.day <= 1 && /票型|跟票|上一輪/.test(line)) return false;
+    if (ctx.deaths.length && /咩都冇發生|乜都冇發生|冇發生|平安夜|無人倒牌/.test(line)) return false;
+    if (!ctx.hasSheriff && /警長/.test(line)) return false;
+    return true;
+  }
+  function botSpeakLine(g, rnd) {
+    if (typeof g === "function") { rnd = g; g = null; }
+    rnd = rnd || Math.random;
+    var ctx = speakCtx(g);
+    var pool = SPEAK_LINES.filter(function (l) { return lineAllowed(l, ctx); });
+    return pick(pool.length ? pool : SPEAK_LINES, rnd);
+  }
   var MY_SPEAK_LINES = [
     "我係好人，尋晚冇咩視角，聽大家講先。",
     "我覺得要睇票型，唔好畀人帶風向。",
     "我跟警長，呢輪我會投最可疑嗰個。"
   ];
+  /* 快速語句跟同一套過濾；被濾走嘅位用中性句補返，維持 3 句揀。 */
+  var MY_SPEAK_FILL = [
+    "我先聽大家發言，唔急住表態。",
+    "我留意吓邊個發言前後矛盾。",
+    "今日先搵最可疑嗰個，唔好亂投。"
+  ];
+  function mySpeakLines(g) {
+    var ctx = speakCtx(g);
+    var out = MY_SPEAK_LINES.filter(function (l) { return lineAllowed(l, ctx); });
+    for (var i = 0; out.length < 3 && i < MY_SPEAK_FILL.length; i++) {
+      if (lineAllowed(MY_SPEAK_FILL[i], ctx) && out.indexOf(MY_SPEAK_FILL[i]) === -1) out.push(MY_SPEAK_FILL[i]);
+    }
+    return out;
+  }
   function claimLines(g) {
     ensureState(g);
     return g.claims.filter(function (c) { return c.day === g.day; }).map(function (c) {
@@ -1279,7 +1318,7 @@
     passSheriff: passSheriff, onSheriffDeath: onSheriffDeath,
     botVoteTarget: botVoteTarget, exileTally: exileTally, applyExile: applyExile,
     knightDuel: knightDuel, botKnightDuel: botKnightDuel,
-    whiteWolfBoom: whiteWolfBoom, botWhiteWolfBoom: botWhiteWolfBoom, botSpeakLine: botSpeakLine,
+    whiteWolfBoom: whiteWolfBoom, botWhiteWolfBoom: botWhiteWolfBoom, botSpeakLine: botSpeakLine, mySpeakLines: mySpeakLines,
     computeScores: computeScores, buildResult: buildResult, simulateGame: simulateGame,
     shuffle: shuffle, mulberry32: mulberry32 };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
