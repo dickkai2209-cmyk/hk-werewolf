@@ -119,7 +119,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-vis
 main{scroll-snap-type:y proximity;scroll-padding-top:10px}
 .rcard{scroll-snap-align:start}
 </style>
+<link rel="preconnect" href="https://dickkai2209-cmyk.github.io" crossorigin>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
+<style>/* roles-perf-2026-12-13: 按掣delay修復-150卡唔再全動畫/搶載 */
+#phone .rcard>img{animation:none !important}
+#phone .rcard{content-visibility:auto;contain-intrinsic-size:auto 150px;touch-action:manipulation}
+#phone main{scroll-snap-type:none !important}
+#phone .rcard{scroll-snap-align:none !important}
+#phone .tabs button,#phone .bottomnav a{touch-action:manipulation}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -169,7 +177,7 @@ function render(){
     return '<div class="rcard" data-no="' + r.no + '" data-f="' + r.f + '" data-name="' + r.name + '" role="button" aria-label="No.' + r.no + ' ' + r.name + '">' +
       '<span class="no ' + r.f + (r.no >= 100 ? ' no3' : '') + '">No.' + r.no + '</span>' +
       '<span class="rph" aria-hidden="true">' + r.name + '<small>卡圖載入中…</small></span>' +
-      '<img src="' + r.img + '" alt="' + r.name + '"' + (i < 12 ? ' fetchpriority="high"' : ' loading="lazy"') + ' onerror="this.style.opacity=0;this.previousElementSibling.querySelector(\'small\').textContent=\'卡圖載入唔到，撳入睇介紹\'"></div>';
+      '<img src="' + r.img + '" alt="' + r.name + '"' + (i < 6 ? ' fetchpriority="high" decoding="async"' : ' loading="lazy" decoding="async"') + ' onerror="this.style.opacity=0;this.previousElementSibling.querySelector(\'small\').textContent=\'卡圖載入唔到，撳入睇介紹\'"></div>';
   }).join("");
 }
 grid.addEventListener("click", function(e){

@@ -52,7 +52,17 @@
     ".hkav-actions{display:flex;gap:10px;margin-top:10px}",
     ".hkav-btn{flex:1;height:34px;padding:0 12px;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;border-radius:3px;color:#2a1c04;font-family:inherit;font-weight:900;font-size:14px;letter-spacing:1px;cursor:pointer;box-shadow:none;text-shadow:none}",
     ".hkav-btn.ghost{background:transparent;border:1px solid #c9a227;color:#f0d98c}",
-    ".topbar .avatar{cursor:pointer}"
+    ".topbar .avatar{cursor:pointer}",
+    ".hkav-tabs{display:flex;gap:8px;margin-bottom:10px}",
+    ".hkav-tab{flex:1;height:32px;background:transparent;border:1px solid #c9a227;border-radius:3px;color:#f0d98c;font-family:inherit;font-weight:900;font-size:14px;cursor:pointer;box-shadow:none}",
+    ".hkav-tab.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04}",
+    ".hkav-fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}",
+    ".hkav-fcell{position:relative;padding:0;border:none;background:transparent;cursor:pointer;aspect-ratio:1;box-shadow:none}",
+    ".hkav-fcell .fav{position:absolute;left:50%;top:50%;width:58%;height:58%;transform:translate(-50%,-50%);border-radius:50%;object-fit:cover}",
+    ".hkav-fcell .ffr{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}",
+    ".hkav-fcell .flab{position:absolute;left:0;right:0;bottom:-2px;font-size:10px;font-weight:900;color:#e8d9ae;text-shadow:0 1px 2px #000}",
+    ".hkav-fcell.on{outline:2px solid #ffe9a3;outline-offset:3px;border-radius:6px}",
+    ".hkav-fcell.locked{opacity:.55}"
   ].join("\n");
   var back = null;
   function build() {
@@ -64,7 +74,10 @@
       '<div class="hkav-box" role="dialog" aria-label="頭像編輯">' +
       '<div class="hkav-head"><span class="hkav-title">頭像編輯</span>' +
       '<button type="button" class="hkav-close" id="hkAvClose" aria-label="關閉">✕</button></div>' +
+      '<div class="hkav-tabs"><button type="button" class="hkav-tab on" id="hkAvTabAv">頭像</button>' +
+      '<button type="button" class="hkav-tab" id="hkAvTabFr">頭像框</button></div>' +
       '<div class="hkav-grid" id="hkAvGrid"></div>' +
+      '<div class="hkav-fgrid" id="hkAvFGrid" style="display:none"></div>' +
       '<div class="hkav-name" id="hkAvName"></div>' +
       '<div class="hkav-actions"><button type="button" class="hkav-btn" id="hkAvRandom">🎲 隨機骰</button>' +
       '<button type="button" class="hkav-btn ghost" id="hkAvDone">完成</button></div></div>';
@@ -77,6 +90,8 @@
       pick(pool[Math.floor(Math.random() * pool.length)].id);
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    back.querySelector("#hkAvTabAv").addEventListener("click", function () { showTab(false); });
+    back.querySelector("#hkAvTabFr").addEventListener("click", function () { showTab(true); });
     return back;
   }
   function render() {
@@ -96,7 +111,55 @@
     var a = LIST.filter(function (x) { return x.id === id; })[0];
     if (window.toast) toast("已更換頭像：" + a.name + "。");
   }
-  function open() { build(); render(); back.classList.add("on"); }
+  var FRAMES = [
+    { name: "新月頭像框", no: 6, img: "assets/crops/shop208-frame-6.png" },
+    { name: "血玫瑰頭像框", no: 2, img: "assets/crops/shop208-frame-2.png" },
+    { name: "星穹頭像框", no: 3, img: "assets/crops/shop208-frame-3.png" },
+    { name: "翡翠頭像框", no: 5, img: "assets/crops/shop208-frame-5.png" },
+    { name: "銀狼頭像框", no: 4, img: "assets/crops/shop208-frame-4.png" },
+    { name: "皇冠頭像框", no: 1, img: "assets/crops/shop208-frame-1.png" }
+  ];
+  function frameOwned(name) {
+    if (window.HK_TESTER) return true;
+    try { return JSON.parse(localStorage.getItem("hk-owned-extra") || "[]").indexOf(name) !== -1; } catch (e) { return false; }
+  }
+  function renderFrames() {
+    var grid = back.querySelector("#hkAvFGrid"), cur = frameNo();
+    var cells = [{ name: "預設框", no: 0, img: "" }].concat(FRAMES);
+    grid.innerHTML = cells.map(function (f) {
+      var owned = f.no === 0 || frameOwned(f.name);
+      var fr = f.no ? '<img class="ffr" src="' + ((window.HK_FRAME_DATA || {})[f.no] || f.img) + '" alt="">' : "";
+      return '<button type="button" class="hkav-fcell' + (f.no === cur ? " on" : "") + (owned ? "" : " locked") +
+        '" data-frame="' + f.name + '" data-no="' + f.no + '" aria-label="' + f.name + '">' +
+        '<img class="fav" src="' + src() + '" alt="">' + fr +
+        '<span class="flab">' + (owned ? f.name.replace("頭像框", "") : "前往商城") + "</span></button>";
+    }).join("");
+    back.querySelector("#hkAvName").textContent = "目前頭像框：" +
+      (cur ? FRAMES.filter(function (f) { return f.no === cur; })[0].name : "預設框");
+    grid.querySelectorAll("[data-frame]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var name = b.getAttribute("data-frame"), no = +b.getAttribute("data-no");
+        if (no && !frameOwned(name)) { location.href = "shop.html"; return; }
+        try {
+          if (no) localStorage.setItem("hk-equipped-frame", name);
+          else { localStorage.removeItem("hk-equipped-frame"); localStorage.removeItem("hk-equipped-shop-frame"); }
+        } catch (e) {}
+        if (no && !window.HK_FRAME_DATA) loadFrameData(renderFrames); else applyFrame();
+        renderFrames();
+        if (window.toast) toast("已更換頭像框：" + name + "。");
+      });
+    });
+  }
+  function showTab(frames) {
+    back.querySelector("#hkAvTabAv").classList.toggle("on", !frames);
+    back.querySelector("#hkAvTabFr").classList.toggle("on", frames);
+    back.querySelector("#hkAvGrid").style.display = frames ? "none" : "";
+    back.querySelector("#hkAvFGrid").style.display = frames ? "" : "none";
+    back.querySelector("#hkAvRandom").style.display = frames ? "none" : "";
+    if (frames) { if (!window.HK_FRAME_DATA) loadFrameData(renderFrames); renderFrames(); }
+    else render();
+  }
+  function open() { build(); showTab(false); back.classList.add("on"); }
   function close() { if (back) back.classList.remove("on"); }
   function ensureTaskPlaque() {
     /* Leung 2026-12-13: corner task plaque missing on guild etc. Standard

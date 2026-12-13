@@ -138,6 +138,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-vis
 .doc h2{position:relative !important;z-index:1 !important;background:#18102a !important;padding:3px 2px !important;border-radius:3px !important}
 
 </style>
+<link rel="preconnect" href="https://dickkai2209-cmyk.github.io" crossorigin>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
 </head>
 <body>
@@ -148,7 +149,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-vis
 <div id="scroll">
 <div class="cardart">
 <div class="artload" id="artload">載入角色卡…</div>
-<img loading="lazy" decoding="async" id="art" alt="角色卡">
+<img loading="eager" fetchpriority="high" decoding="async" id="art" alt="角色卡">
 <div class="cap"><b id="capName">—</b><span id="capSub"></span></div>
 </div>
 <div class="doc" id="doc"></div>
@@ -345,11 +346,43 @@ return REMOTE + encodeURIComponent(String(info.no).padStart(3, "0") + "_" + info
 }
 var artEl = document.getElementById("art");
 var loadEl = document.getElementById("artload");
-function showArt(src, alt) {
-  artEl.onload = function () { loadEl.style.display = "none"; artEl.style.display = "block"; };
-  artEl.onerror = function () { loadEl.innerHTML = "角色卡圖片載入唔到<br>撳呢度重試"; artEl.style.display = "none"; loadEl.style.display = "flex"; };
+/* role-art-fallback-2026-12-13: 遠端->本地->立繪->遠端重試,逾時自動切,唔再空白 */
+function artCandidates(info) {
+  var no3 = String(info.no).padStart(3, "0"), list = [];
+  if (info.local) list.push(info.local);
+  list.push(REMOTE + encodeURIComponent(no3 + "_" + info.file + ".webp"));
+  list.push("assets/roles/" + no3 + ".webp");
+  list.push("assets/role-standee/" + no3 + ".webp");
+  list.push(REMOTE + encodeURIComponent(no3 + "_" + info.file + ".webp") + "?retry=1");
+  return list.filter(function (v, i) { return list.indexOf(v) === i; });
+}
+function showArt(src, alt, info) {
+  var list = info ? artCandidates(info) : [src], idx = 0, timer = null, done = false;
   artEl.alt = alt;
-  artEl.src = src;
+  function fail() {
+    if (done) return;
+    idx++;
+    if (idx < list.length) { tryLoad(); return; }
+    done = true; clearTimeout(timer);
+    loadEl.innerHTML = "角色卡圖片載入唔到<br>撳呢度重試";
+    artEl.style.display = "none"; loadEl.style.display = "flex";
+  }
+  function tryLoad() {
+    clearTimeout(timer);
+    loadEl.textContent = "載入角色卡…"; loadEl.style.display = "flex";
+    timer = setTimeout(fail, 7000);
+    var probe = new Image();
+    probe.onload = function () {
+      if (done) return;
+      artEl.src = list[idx];
+      var show = function () { if (done) return; done = true; clearTimeout(timer);
+        artEl.style.display = "block"; loadEl.style.display = "none"; };
+      if (artEl.decode) artEl.decode().then(show, show); else show();
+    };
+    probe.onerror = fail;
+    probe.src = list[idx];
+  }
+  tryLoad();
 }
 function render(name, info) {
 if (!name) {
@@ -362,7 +395,7 @@ if (!name) {
 document.getElementById("capName").textContent = name;
 if (info) {
 document.getElementById("capSub").textContent = (info.faction || "") + " · 官方卡 No." + info.no;
-try { showArt(artURL(info), name); }
+try { showArt(artURL(info), name, info); }
 catch (e) { loadEl.textContent = "角色卡圖片待同步"; artEl.style.display = "none"; loadEl.style.display = "flex"; }
 } else {
 document.getElementById("capSub").textContent = "官方卡編號待查";
@@ -376,7 +409,7 @@ document.getElementById("doc").innerHTML = "<h2>介紹</h2><p>" + descHtml + "</
 }
 /* 確認掣先註冊：就算 render() 將來再出錯，掣都唔會死埋。 */
 document.getElementById("okBtn").addEventListener("click", function () { location.href = "roles.html";});
-loadEl.addEventListener("click", function(){ var info=resolveRole(roleName); if(info){ loadEl.textContent="載入角色卡…"; showArt(artURL(info), roleName); } else { location.href = "roles.html"; } });
+loadEl.addEventListener("click", function(){ var info=resolveRole(roleName); if(info){ loadEl.textContent="載入角色卡…"; showArt(artURL(info), roleName, info); } else { location.href = "roles.html"; } });
 render(roleName, resolveRole(roleName));
 /* 索引已內嵌喺上面 ROLE_MAP，唔再 fetch（免二次 render／雙重前綴 404）。 */
 </script>
