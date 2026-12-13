@@ -153,6 +153,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
 .scard.has2 .score{left:36px}
 #hk-judge-line{font-size:12.5px !important;max-width:86% !important;padding:5px 11px !important;line-height:1.5 !important}
 </style>
+<style>/* fix4-2026-12-13 */
+.secbanner.gold::before{content:none !important}
+main{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+main::-webkit-scrollbar{display:none}
+#rewardPanel{flex:none;margin:6px 13px 2px;padding:9px 12px;background:linear-gradient(180deg,rgba(43,27,77,.96),rgba(20,12,40,.97));border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:4px;font-family:"Noto Serif TC","Noto Sans TC",serif}
+#rewardPanel .rt{font-size:13px;font-weight:900;letter-spacing:2px;color:#f5d76e;text-align:center;margin-bottom:6px}
+#rewardPanel .rrow{display:flex;gap:8px}
+#rewardPanel .rcell{flex:1;text-align:center;padding:6px 2px;background:rgba(0,0,0,.35);border:1px solid rgba(212,175,55,.4);border-radius:3px}
+#rewardPanel .rlb{font-size:11px;color:#cbbd92;font-weight:700}
+#rewardPanel .rvl{font-size:16px;color:#ffe9a8;font-weight:900;margin-top:2px;white-space:nowrap}
+#rewardPanel .rnote{font-size:11.5px;color:#d8c690;text-align:center;margin-top:6px;line-height:1.5}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -165,6 +177,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
 <div class="secbanner wolf"><img class="plaque" src="assets/crops/settle171-wolf-plaque.png" alt=""><div class="wtext"><img class="wicon" src="assets/crops/settle171-wolficon.png" alt=""><span id="loseText">狼人陣營 失敗</span></div></div>
 <div class="sgrid" id="wolfGrid"></div>
 <div class="secbanner gold"><img class="plaque" src="assets/crops/settle171-gold-plaque.png" alt=""><span id="bestText">最佳評選</span></div>
+<div id="rewardPanel" hidden></div>
 <div class="sgrid" id="goodGrid"></div>
 <div id="emptyPanel"><div><div class="t">尚未有對局結算</div><div class="d">完成一局狼人殺之後，<br>呢度會顯示各玩家身份、評分同最佳評選。</div></div></div>
 <div class="countdown"><b id="cdNum">18</b>秒後自動繼續</div>
@@ -181,6 +194,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
 <div class="rowbtns"><button type="button" id="reportCancel">取消</button><button type="button" id="reportSave">記錄舉報</button></div>
 </div></div>
 </div>
+<script src="assets/hk-state.js"></script>
 <script>
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},2400);}
 document.getElementById("reportBtn").addEventListener("click", function(){
@@ -327,6 +341,48 @@ var wolves = r.players.filter(function (x) { return x.faction === "wolf";});
 var goods = r.players.filter(function (x) { return x.faction!== "wolf";});
 document.getElementById("wolfGrid").innerHTML = wolves.map(cardHTML).join("");
 document.getElementById("goodGrid").innerHTML = goods.map(cardHTML).join("");
+/* fix4 獎勵明細（橫幅下方）：金幣／經驗／任務進度，真入帳一次（id 去重），覆盤模式唔派 */
+(function(){
+  var panel = document.getElementById("rewardPanel");
+  var isMvp = r.mvpSeat === r.mySeat;
+  var coins = (r.myWin ? 200 : 80) + (isMvp ? 50 : 0);
+  var exp = (r.myWin ? 60 : 30) + (isMvp ? 20 : 0);
+  var rid = r.id || ((r.room || "") + "-" + (r.board || "") + "-" + (r.ts || ""));
+  var H = window.HKState;
+  var doneIds = [];
+  try { doneIds = JSON.parse(localStorage.getItem("hk-settle-rewarded") || "[]"); if (!Array.isArray(doneIds)) doneIds = []; } catch (e) {}
+  var already = doneIds.indexOf(rid) !== -1;
+  var expKey = H ? H.skey("hk-exp") : "hk-exp";
+  var expTotal = parseInt(localStorage.getItem(expKey) || "0", 10) || 0;
+  var note;
+  if (already) {
+    note = "獎勵已入帳（唔會重複派）· 累計經驗 " + expTotal;
+  } else if (isReview) {
+    note = "覆盤模式：只顯示明細，唔會入帳";
+  } else if (H) {
+    H.grant({ coins: coins });
+    expTotal += exp;
+    try { localStorage.setItem(expKey, String(expTotal)); } catch (e) {}
+    H.bump("games");
+    if (r.players.length === 12) H.bump("games12");
+    if (isMvp) H.bump("mvp");
+    doneIds.unshift(rid);
+    try { localStorage.setItem("hk-settle-rewarded", JSON.stringify(doneIds.slice(0, 50))); } catch (e) {}
+    note = "已入帳 · 累計經驗 " + expTotal;
+  } else {
+    note = "狀態未載入，獎勵未入帳";
+  }
+  var st = H ? H.stats() : null;
+  var taskText = r.players.length === 12
+    ? "每日進階場 " + Math.min(1, st ? st.daily.games12 : 0) + "/1"
+    : "今日對局 " + (st ? st.daily.games : 0) + " 場";
+  panel.innerHTML = '<div class="rt">— 本局獎勵 —</div><div class="rrow">' +
+    '<div class="rcell"><div class="rlb">金幣</div><div class="rvl">+' + coins + '</div></div>' +
+    '<div class="rcell"><div class="rlb">經驗</div><div class="rvl">+' + exp + '</div></div>' +
+    '<div class="rcell"><div class="rlb">任務進度</div><div class="rvl" style="font-size:13px">' + taskText + '</div></div>' +
+    '</div><div class="rnote">' + note + ' · 去「我的任務」領任務獎勵</div>';
+  panel.hidden = false;
+})();
 })();
 </script>
 <style id="font-audit-c-20261213">

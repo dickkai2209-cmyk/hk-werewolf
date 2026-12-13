@@ -119,6 +119,9 @@ body .tabs button{padding:0 11px;letter-spacing:0;text-indent:0}
 body .mebar .mn{left:34px}
 body .mebar .ms{right:34px}
 </style>
+<style>/* fix4-2026-12-13 */
+main{padding-bottom:20px;scroll-padding-bottom:20px}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -182,7 +185,10 @@ function render(){
   if (curT === "ladder") {
     var list = ladderList();
     var rows = list.slice(3);
-    if (!rows.some(function(r){ return r.me; })) rows = rows.concat([list.filter(function(r){ return r.me; })[0]]);
+    /* fix4: 0 分 = 未上榜，唔入榜行，同底欄「未上榜」一致；有分先排入 */
+    rows = rows.filter(function(r){ return !r.me || r.score > 0; });
+    if (list.some(function(r){ return r.me && r.score > 0; }) && !rows.some(function(r){ return r.me; }))
+      rows = rows.concat([list.filter(function(r){ return r.me; })[0]]);
     el.innerHTML = note + '<div class="ladder"><div class="podium">' +
       '<img class="pod2" src="assets/crops/ranking196-pod2.png" alt="第2名 小琳 2,810 分（本機演示）">' +
       '<img class="pod1" src="assets/crops/ranking196-pod1.png" alt="第1名 夜神K 2,980 分（本機演示）">' +
@@ -194,7 +200,7 @@ function render(){
     var bots = H.DEMO_PLAYERS.map(function(p){
       return { name:p.name, score:p.score, games:p.games, winRate:p.winRate, guild:p.guild || "", av:p.av, demo:true };
     });
-    var all = bots.concat([selfRow()]).sort(function(a,b){
+    var all = bots.concat(selfRow().games > 0 ? [selfRow()] : []).sort(function(a,b){ /* fix4: 未有對局唔入勝率榜 */
       return (b.winRate === null ? -1 : b.winRate) - (a.winRate === null ? -1 : a.winRate);
     });
     el.innerHTML = note + all.map(function(r, i){
@@ -218,8 +224,7 @@ function render(){
       return { name:f.name, score:f.score || 0, games:f.games || 0, winRate:f.winRate, guild:f.guild || "", av:f.av, demo:!!f.demo };
     });
     if (!friends.length) {
-      el.innerHTML = note + '<div class="empty">暫時未有好友。<br>去好友頁加好友，呢度會即時排行。</div>' +
-        rowHTML(selfRow(), 1, H.fmt(selfRow().score) + " 分");
+      el.innerHTML = note + '<div class="empty">暫時未有好友。<br>去好友頁加好友，呢度會即時排行。</div>'; /* fix4: 0分唔扮好友榜第1 */
     } else {
       var allF = friends.concat([selfRow()]).sort(function(a,b){ return b.score - a.score; });
       el.innerHTML = note + allF.map(function(r, i){

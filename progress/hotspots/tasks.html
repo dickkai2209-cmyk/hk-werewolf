@@ -152,7 +152,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
 <main>
 <div id="resetLine">每日 00:00 重置</div>
 <div class="signpanel"><div class="signin">
-<div class="day today" data-signin="0" role="button" aria-label="第1天簽到 300水晶"><span class="dlabel">第1天</span><img class="dicon" src="assets/crops/tasks144-sign-ic1.png" alt=""><span class="drw">300水晶</span><span class="ck claim" data-signin-label>[可領取]</span></div>
+<div class="day today" data-signin="0" role="button" aria-label="第1天簽到 300水晶"><span class="dlabel">第1天</span><img class="dicon" src="assets/crops/tasks144-sign-ic1.png" alt=""><span class="drw">300水晶</span><span class="ck claim" data-signin-label>可領取</span></div>
 <div class="day" data-signin="1" role="button" aria-label="第2天簽到 300水晶"><span class="dlabel">第2天</span><img class="dicon" src="assets/crops/tasks144-sign-ic2.png" alt=""><span class="drw">300水晶</span><span class="ck"></span></div>
 <div class="day" data-signin="2" role="button" aria-label="第3天簽到 雙倍卡加300幣"><span class="dlabel">第3天</span><img class="dicon" src="assets/crops/tasks144-sign-ic3.png" alt=""><span class="drw">雙倍卡+<br>300幣</span><span class="ck"></span></div>
 <div class="day" data-signin="3" role="button" aria-label="第4天簽到 迴避卡兩張"><span class="dlabel">第4天</span><img class="dicon" src="assets/crops/tasks144-sign-ic4.png" alt=""><span class="drw">迴避卡×2</span><span class="ck"></span></div>
@@ -273,7 +273,7 @@ function paintSignin() {
     el.classList.toggle('done', done);
     el.classList.toggle('today', d === next);
     if (lab) {
-      lab.textContent = done ? '✓' : (d === next ? '[可領取]' : '');
+      lab.textContent = done ? '✓' : (d === next ? '可領取' : '');
       lab.classList.toggle('claim', d === next);
     }
   });
@@ -288,6 +288,12 @@ document.querySelectorAll('[data-signin]').forEach(function (el) {
     st.claimed.push(d); st.last = H.today();
     H.save(H.skey('hk-signin'), st);
     var got = H.grant(SIGNIN_REWARDS[d]);
+    /* fix4: 簽到即時領取 — 每日上線簽到任務 100 金幣同步入帳，唔使再撳多下 */
+    var cm = claimedMap();
+    if (cm['daily-0'] !== periodOf('daily')) {
+      cm['daily-0'] = periodOf('daily'); H.save(H.skey('hk-tasks-claimed'), cm);
+      got += '、' + H.grant({ coins: 100 }) + '（每日簽到任務）';
+    }
     paintSignin(); renderTasks();
     toast('簽到第 ' + (d + 1) + ' 天：' + got + '，已入帳。');
   });
