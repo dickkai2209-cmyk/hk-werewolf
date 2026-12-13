@@ -441,3 +441,15 @@ html[data-hk-frame] .seat.me.dead .hk-frameov{filter:grayscale(.9);opacity:.55}
 html[data-hk-frame] .seat.me .no,html[data-hk-frame] .seat.me .badge,html[data-hk-frame] .seat.me .mebadge,html[data-hk-frame] .seat.me .handbadge,html[data-hk-frame] .seat.me .micbadge,html[data-hk-frame] .seat.me .sic{z-index:6 !important}
 html[data-hk-frame] .seat.me .ribwrap,html[data-hk-frame] .seat.me .ribimg,html[data-hk-frame] .seat.me .rib,html[data-hk-frame] .seat.me .tlabel,html[data-hk-frame] .seat.me .nm,html[data-hk-frame] .seat.me .t{position:relative;z-index:6}
 html[data-hk-frame] .topbar .pills{position:relative;z-index:6}
+
+/* ---------- 20. 底欄金色圖示統一（2026-12-13 Leung 照設計） ----------
+   映射：首頁城堡／角色狼頭／板子卡牌／好友雙人／我的盾，
+   全用 nav-gold-* 同一套金色圖。五粒同盒 30×30、同亮度同不透明，
+   非當前唔再去飽和壓暗變灰；當前頁只靠亮金字＋暗金底＋底部金線分。 */
+.bottomnav .navrow a,.bottomnav.navrow a{color:#e8d9a8 !important}
+#phone .bottomnav .navrow a img,.bottomnav .navrow a img,.bottomnav.navrow a img,
+.bottomnav .navrow a:not(.on) img,.bottomnav.navrow a:not(.on) img,
+.bottomnav .navrow a.on img,.bottomnav.navrow a.on img{
+  width:30px !important;height:30px !important;object-fit:contain !important;
+  opacity:1 !important;filter:brightness(1.06) saturate(1.05) !important}
+.bottomnav .navrow a.on,.bottomnav.navrow a.on{color:#ffe9a8 !important}
