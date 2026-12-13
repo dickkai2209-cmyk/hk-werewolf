@@ -1,0 +1,501 @@
+"use strict";
+/* Accounts + cloud save HTTP router (Group B).
+ *
+ * Mounted by Group A's index.js:
+ *   const { createAuthRouter } = require("./auth");
+ *   const authRouter = createAuthRouter(ctx);   // ctx = { config, sendJson, readBody, db }
+ *   if (await authRouter(req, res, url)) return; // true = handled
+ *
+ * ctx contract (all optional except as noted; sensible fallbacks built in):
+ *   config   { jwtSecret | JWT_SECRET, trustProxy } — secret falls back to
+ *            process.env.JWT_SECRET, then a DEV fallback (config.
+ *            jwtSecretIsDevFallback is set true and a warning is logged;
+ *            Group A should surface that in /health and refuse the fallback
+ *            in production). Set trustProxy (or TRUST_PROXY=1) behind
+ *            Render/a proxy so rate limiting sees the real client IP.
+ *   sendJson(res, status, obj)
+ *   readBody(req) -> parsed JSON object | string | Buffer (may throw)
+ *   db       store from db.js getDb() (defaults to getDb())
+ *
+ * Endpoints (JSON in/out; errors { error: "<code>", message }):
+ *   POST   /api/auth/register {email,password,name?}      -> 201 {token,user}
+ *   POST   /api/auth/login    {email,password}            -> 200 {token,user}
+ *   POST   /api/auth/guest    {name?}                     -> 201 {token,user}
+ *   POST   /api/auth/upgrade  {email,password,name?} auth -> 200 {token,user}
+ *          (guest accounts only; same user id, save preserved)
+ *   GET    /api/auth/me                             auth  -> 200 {user}
+ *   POST   /api/auth/logout                               -> 200 {ok:true}
+ *          (stateless: client deletes its token; nothing to revoke server-side)
+ *   DELETE /api/auth/account                        auth  -> 200 {ok,deleted}
+ *          (deletes user + save + purchase records)
+ *   GET    /api/save                                auth  -> 200 {data,version,updatedAt}
+ *          (no save yet: {data:null,version:0,updatedAt:null})
+ *   PUT    /api/save {data,baseVersion?}            auth  -> 200 {version,updatedAt}
+ *          baseVersion given and stale -> 409 {error:"version_conflict",
+ *          serverVersion, serverUpdatedAt, data:<server data>} so the client
+ *          can merge; baseVersion omitted = unconditional last-write-wins.
+ *   POST   /api/save/merge {data}                   auth  -> 200 {data,version,updatedAt}
+ *          merge strategy documented in save.js.
+ * user = {id,email,name,provider,createdAt} — passHash is never returned.
+ * Auth: Authorization: Bearer <JWT HS256, 30-day expiry>.
+ * Login rate limit: 10 failed attempts / 15 min per (IP+email), plus 60
+ * failed / 15 min per IP; success clears the (IP+email) counter; 429 with
+ * retryAfterSec. In-memory only (single-process assumption, documented).
+ */
+const crypto = require("crypto");
+const { getDb } = require("./db");
+const { sanitizeSaveData, mergeSaveData } = require("./save");
+
+const TOKEN_TTL_SEC = 30 * 24 * 3600;
+const DEV_SECRET = "hk-werewolf-dev-secret-change-me";
+let devSecretWarned = false;
+
+/* ---------------- passwords (scrypt + salt) ---------------- */
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16);
+  const N = 16384, r = 8, p = 1, keylen = 64;
+  const hash = crypto.scryptSync(String(password), salt, keylen, { N, r, p });
+  return ["scrypt", N, r, p, salt.toString("base64"), hash.toString("base64")].join("$");
+}
+function verifyPassword(password, stored) {
+  try {
+    if (typeof stored !== "string") return false;
+    const parts = stored.split("$");
+    if (parts.length !== 6 || parts[0] !== "scrypt") return false;
+    const N = parseInt(parts[1], 10), r = parseInt(parts[2], 10),
+      p = parseInt(parts[3], 10);
+    const salt = Buffer.from(parts[4], "base64");
+    const expected = Buffer.from(parts[5], "base64");
+    if (!N || !r || !p || !salt.length || !expected.length) return false;
+    const actual = crypto.scryptSync(String(password), salt, expected.length, { N, r, p });
+    return crypto.timingSafeEqual(actual, expected);
+  } catch (_) { return false; }
+}
+
+/* ---------------- JWT HS256 (crypto only) ---------------- */
+function b64url(buf) {
+  return Buffer.from(buf).toString("base64")
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64urlDecode(str) {
+  let s = String(str).replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  return Buffer.from(s, "base64");
+}
+function signToken(payload, secret, options) {
+  const opts = options || {};
+  const now = Math.floor(Date.now() / 1000);
+  const body = Object.assign({}, payload, {
+    iat: now,
+    exp: now + (opts.expiresInSec || TOKEN_TTL_SEC),
+  });
+  const head = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const data = head + "." + b64url(JSON.stringify(body));
+  const sig = crypto.createHmac("sha256", String(secret)).update(data).digest();
+  return data + "." + b64url(sig);
+}
+function verifyToken(token, secret) {
+  const fail = (code, msg) => { const e = new Error(msg); e.code = code; throw e; };
+  if (typeof token !== "string") fail("TOKEN_INVALID", "invalid token");
+  const parts = token.split(".");
+  if (parts.length !== 3) fail("TOKEN_INVALID", "invalid token");
+  let header, payload;
+  try {
+    header = JSON.parse(b64urlDecode(parts[0]).toString("utf8"));
+    payload = JSON.parse(b64urlDecode(parts[1]).toString("utf8"));
+  } catch (_) { fail("TOKEN_INVALID", "invalid token"); }
+  if (!header || header.alg !== "HS256") fail("TOKEN_INVALID", "invalid token");
+  const expected = crypto.createHmac("sha256", String(secret))
+    .update(parts[0] + "." + parts[1]).digest();
+  const actual = b64urlDecode(parts[2]);
+  if (actual.length !== expected.length ||
+      !crypto.timingSafeEqual(actual, expected)) {
+    fail("TOKEN_INVALID", "invalid token");
+  }
+  const now = Math.floor(Date.now() / 1000);
+  if (typeof payload.exp !== "number" || payload.exp <= now) {
+    fail("TOKEN_EXPIRED", "token expired");
+  }
+  return payload;
+}
+
+/* ---------------- helpers ---------------- */
+function publicUser(u) {
+  if (!u) return null;
+  return {
+    id: u.id, email: u.email || null, name: u.name || null,
+    provider: u.provider, createdAt: u.createdAt,
+  };
+}
+function validEmail(email) {
+  return typeof email === "string" && email.length <= 254 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+function validPassword(pw) {
+  return typeof pw === "string" && pw.length >= 8 && pw.length <= 128;
+}
+function cleanName(name, fallback) {
+  if (typeof name !== "string") return fallback;
+  const n = name.trim().slice(0, 24);
+  return n || fallback;
+}
+function resolveSecret(config) {
+  const cfg = config || {};
+  const secret = cfg.jwtSecret || cfg.JWT_SECRET || process.env.JWT_SECRET;
+  if (secret) {
+    cfg.jwtSecretIsDevFallback = false;
+    return String(secret);
+  }
+  cfg.jwtSecretIsDevFallback = true;
+  if (!devSecretWarned) {
+    devSecretWarned = true;
+    console.warn("[auth] JWT_SECRET not set — using DEV fallback secret. " +
+      "Set JWT_SECRET in production; tokens signed with the fallback are forgeable.");
+  }
+  return DEV_SECRET;
+}
+
+/* ---------------- router ---------------- */
+function createAuthRouter(ctx) {
+  const context = ctx || {};
+  const config = context.config || {};
+  const secret = resolveSecret(config);
+  const db = context.db || getDb();
+  const trustProxy = config.trustProxy !== undefined
+    ? !!config.trustProxy : process.env.TRUST_PROXY === "1";
+
+  const sendJson = typeof context.sendJson === "function"
+    ? context.sendJson
+    : function (res, status, obj) {
+        const body = JSON.stringify(obj);
+        res.writeHead(status, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Content-Length": Buffer.byteLength(body),
+        });
+        res.end(body);
+      };
+
+  async function readJsonBody(req) {
+    if (typeof context.readBody === "function") {
+      const raw = await context.readBody(req);
+      if (raw === null || raw === undefined || raw === "") return {};
+      if (typeof raw === "object" && !Buffer.isBuffer(raw)) return raw;
+      const text = Buffer.isBuffer(raw) ? raw.toString("utf8") : String(raw);
+      if (!text.trim()) return {};
+      return JSON.parse(text); /* throws -> 400 */
+    }
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > 1024 * 1024) {
+        const e = new Error("request body too large"); e.code = "BODY_TOO_LARGE";
+        throw e;
+      }
+      chunks.push(chunk);
+    }
+    const text = Buffer.concat(chunks).toString("utf8");
+    if (!text.trim()) return {};
+    return JSON.parse(text);
+  }
+
+  function clientIp(req) {
+    if (trustProxy && req.headers && req.headers["x-forwarded-for"]) {
+      return String(req.headers["x-forwarded-for"]).split(",")[0].trim();
+    }
+    if (req.socket && req.socket.remoteAddress) return req.socket.remoteAddress;
+    if (req.headers && req.headers["x-forwarded-for"]) {
+      return String(req.headers["x-forwarded-for"]).split(",")[0].trim();
+    }
+    return "unknown";
+  }
+
+  /* login rate limit: failed attempts, in-memory */
+  const failures = new Map(); /* key -> {count, firstAt} */
+  const WINDOW_MS = 15 * 60 * 1000;
+  function rateCheck(key, limit) {
+    const rec = failures.get(key);
+    if (!rec) return 0;
+    if (Date.now() - rec.firstAt > WINDOW_MS) { failures.delete(key); return 0; }
+    if (rec.count >= limit) {
+      return Math.ceil((rec.firstAt + WINDOW_MS - Date.now()) / 1000);
+    }
+    return 0;
+  }
+  function rateFail(key) {
+    const rec = failures.get(key);
+    if (!rec || Date.now() - rec.firstAt > WINDOW_MS) {
+      failures.set(key, { count: 1, firstAt: Date.now() });
+    } else rec.count += 1;
+    if (failures.size > 10000) { /* bound memory under attack */
+      const cutoff = Date.now() - WINDOW_MS;
+      for (const [k, v] of failures) if (v.firstAt < cutoff) failures.delete(k);
+    }
+  }
+
+  async function requireUser(req, res) {
+    const header = (req.headers && (req.headers.authorization ||
+      req.headers.Authorization)) || "";
+    const m = /^Bearer\s+(.+)$/i.exec(String(header).trim());
+    if (!m) {
+      sendJson(res, 401, { error: "unauthorized", message: "login required" });
+      return null;
+    }
+    let payload;
+    try { payload = verifyToken(m[1].trim(), secret); }
+    catch (err) {
+      sendJson(res, 401, {
+        error: err.code === "TOKEN_EXPIRED" ? "token_expired" : "unauthorized",
+        message: err.message,
+      });
+      return null;
+    }
+    const user = await db.getUserById(payload.sub);
+    if (!user) {
+      sendJson(res, 401, { error: "unauthorized", message: "account not found" });
+      return null;
+    }
+    return user;
+  }
+
+  function issueToken(user) {
+    return signToken({ sub: user.id, provider: user.provider }, secret);
+  }
+  function fail(res, status, code, message, extra) {
+    sendJson(res, status, Object.assign({ error: code, message }, extra || {}));
+  }
+
+  const routes = {
+    "POST /api/auth/register": async (req, res) => {
+      const body = await readJsonBody(req);
+      if (!validEmail(body.email)) return fail(res, 400, "invalid_email", "valid email required");
+      if (!validPassword(body.password)) {
+        return fail(res, 400, "invalid_password", "password must be 8-128 characters");
+      }
+      const email = body.email.trim().toLowerCase();
+      if (await db.getUserByEmail(email)) {
+        return fail(res, 409, "email_taken", "email already registered");
+      }
+      let user;
+      try {
+        user = await db.createUser({
+          email, passHash: hashPassword(body.password), provider: "email",
+          name: cleanName(body.name, email.split("@")[0]),
+        });
+      } catch (err) {
+        if (err.code === "EMAIL_TAKEN") {
+          return fail(res, 409, "email_taken", "email already registered");
+        }
+        throw err;
+      }
+      sendJson(res, 201, { token: issueToken(user), user: publicUser(user) });
+    },
+
+    "POST /api/auth/login": async (req, res) => {
+      const body = await readJsonBody(req);
+      const email = typeof body.email === "string"
+        ? body.email.trim().toLowerCase() : "";
+      const ip = clientIp(req);
+      const keyPair = ip + "|" + email;
+      const retry = rateCheck(keyPair, 10) || rateCheck("ip|" + ip, 60);
+      if (retry) {
+        return fail(res, 429, "rate_limited",
+          "too many failed login attempts, try again later",
+          { retryAfterSec: retry });
+      }
+      const user = email ? await db.getUserByEmail(email) : null;
+      const ok = !!(user && user.passHash &&
+        typeof body.password === "string" &&
+        verifyPassword(body.password, user.passHash));
+      if (!ok) {
+        rateFail(keyPair); rateFail("ip|" + ip);
+        return fail(res, 401, "invalid_credentials", "email or password incorrect");
+      }
+      failures.delete(keyPair);
+      sendJson(res, 200, { token: issueToken(user), user: publicUser(user) });
+    },
+
+    "POST /api/auth/guest": async (req, res) => {
+      const body = await readJsonBody(req);
+      const user = await db.createUser({
+        email: null, passHash: null, provider: "guest",
+        providerId: crypto.randomBytes(12).toString("hex"),
+        name: cleanName(body.name, "阿傑"),
+      });
+      sendJson(res, 201, { token: issueToken(user), user: publicUser(user) });
+    },
+
+    "POST /api/auth/upgrade": async (req, res) => {
+      const user = await requireUser(req, res);
+      if (!user) return;
+      if (user.provider !== "guest") {
+        return fail(res, 409, "already_registered", "account is not a guest account");
+      }
+      const body = await readJsonBody(req);
+      if (!validEmail(body.email)) return fail(res, 400, "invalid_email", "valid email required");
+      if (!validPassword(body.password)) {
+        return fail(res, 400, "invalid_password", "password must be 8-128 characters");
+      }
+      const email = body.email.trim().toLowerCase();
+      const taken = await db.getUserByEmail(email);
+      if (taken && taken.id !== user.id) {
+        return fail(res, 409, "email_taken", "email already registered");
+      }
+      let updated;
+      try {
+        updated = await db.updateUser(user.id, {
+          email, passHash: hashPassword(body.password), provider: "email",
+          providerId: null,
+          name: cleanName(body.name, user.name),
+        });
+      } catch (err) {
+        if (err.code === "EMAIL_TAKEN") {
+          return fail(res, 409, "email_taken", "email already registered");
+        }
+        throw err;
+      }
+      sendJson(res, 200, { token: issueToken(updated), user: publicUser(updated) });
+    },
+
+    "GET /api/auth/me": async (req, res) => {
+      const user = await requireUser(req, res);
+      if (!user) return;
+      sendJson(res, 200, { user: publicUser(user) });
+    },
+
+    "POST /api/auth/logout": async (req, res) => {
+      /* Stateless JWT: nothing to revoke. Client deletes hk-auth-token. */
+      sendJson(res, 200, { ok: true });
+    },
+
+    "DELETE /api/auth/account": async (req, res) => {
+      const user = await requireUser(req, res);
+      if (!user) return;
+      await db.deleteUser(user.id); /* user + save + purchases */
+      sendJson(res, 200, { ok: true, deleted: true });
+    },
+
+    "GET /api/save": async (req, res) => {
+      const user = await requireUser(req, res);
+      if (!user) return;
+      const save = await db.getSave(user.id);
+      if (!save) {
+        return sendJson(res, 200, { data: null, version: 0, updatedAt: null });
+      }
+      sendJson(res, 200, {
+        data: save.data, version: save.version, updatedAt: save.updatedAt,
+      });
+    },
+
+    "PUT /api/save": async (req, res) => {
+      const user = await requireUser(req, res);
+      if (!user) return;
+      const body = await readJsonBody(req);
+      let clean;
+      try { clean = sanitizeSaveData(body.data); }
+      catch (err) {
+        return fail(res, err.code === "SAVE_TOO_LARGE" ? 413 : 400,
+          (err.code || "invalid_save").toLowerCase(), err.message);
+      }
+      const baseVersion = body.baseVersion === undefined ||
+        body.baseVersion === null ? undefined : Number(body.baseVersion);
+      if (baseVersion !== undefined &&
+          (!Number.isInteger(baseVersion) || baseVersion < 0)) {
+        return fail(res, 400, "invalid_version", "baseVersion must be a non-negative integer");
+      }
+      try {
+        const saved = await db.upsertSave(user.id, clean.data, baseVersion);
+        sendJson(res, 200, {
+          version: saved.version, updatedAt: saved.updatedAt,
+          removedKeys: clean.removed,
+        });
+      } catch (err) {
+        if (err.code === "VERSION_CONFLICT") {
+          return fail(res, 409, "version_conflict",
+            "save was updated elsewhere; merge or reload", {
+              serverVersion: err.serverVersion,
+              serverUpdatedAt: err.serverUpdatedAt,
+              data: err.serverData,
+            });
+        }
+        throw err;
+      }
+    },
+
+    "POST /api/save/merge": async (req, res) => {
+      const user = await requireUser(req, res);
+      if (!user) return;
+      const body = await readJsonBody(req);
+      let clean;
+      try { clean = sanitizeSaveData(body.data); }
+      catch (err) {
+        return fail(res, err.code === "SAVE_TOO_LARGE" ? 413 : 400,
+          (err.code || "invalid_save").toLowerCase(), err.message);
+      }
+      const cur = await db.getSave(user.id);
+      const merged = mergeSaveData(cur ? cur.data : {}, clean.data);
+      const saved = await db.upsertSave(user.id, merged);
+      sendJson(res, 200, {
+        data: saved.data, version: saved.version, updatedAt: saved.updatedAt,
+        removedKeys: clean.removed,
+      });
+    },
+  };
+
+  return async function authRouter(req, res, url) {
+    let pathname;
+    try {
+      pathname = typeof url === "string"
+        ? new URL(url, "http://localhost").pathname
+        : (url && url.pathname) || new URL(req.url, "http://localhost").pathname;
+    } catch (_) { pathname = String(req.url || "").split("?")[0]; }
+    if (!pathname.startsWith("/api/auth/") && pathname !== "/api/save" &&
+        !pathname.startsWith("/api/save/")) {
+      return false;
+    }
+    const method = String(req.method || "GET").toUpperCase();
+    const handler = routes[method + " " + pathname];
+    if (!handler) {
+      const known = Object.keys(routes).some(
+        (k) => k.endsWith(" " + pathname));
+      fail(res, known ? 405 : 404,
+        known ? "method_not_allowed" : "not_found",
+        known ? "method not allowed" : "not found");
+      return true;
+    }
+    try {
+      await handler(req, res);
+    } catch (err) {
+      if (err && err.code === "BODY_TOO_LARGE") {
+        fail(res, 413, "body_too_large", "request body too large");
+      } else if (err instanceof SyntaxError) {
+        fail(res, 400, "invalid_json", "request body is not valid JSON");
+      } else {
+        console.error("[auth] unhandled error:", err);
+        if (!res.headersSent) fail(res, 500, "server_error", "internal server error");
+      }
+    }
+    return true;
+  };
+}
+
+/** For other groups (e.g. Group C purchases): resolve the Bearer user or null.
+ *  authenticate(req, { db, secret|config }) -> user | null (never throws). */
+async function authenticate(req, options) {
+  const opts = options || {};
+  try {
+    const header = (req.headers && req.headers.authorization) || "";
+    const m = /^Bearer\s+(.+)$/i.exec(String(header).trim());
+    if (!m) return null;
+    const secret = opts.secret || resolveSecret(opts.config || {});
+    const payload = verifyToken(m[1].trim(), secret);
+    const db = opts.db || getDb();
+    return (await db.getUserById(payload.sub)) || null;
+  } catch (_) { return null; }
+}
+
+module.exports = {
+  createAuthRouter, verifyToken, signToken,
+  hashPassword, verifyPassword, publicUser, authenticate,
+  resolveSecret, TOKEN_TTL_SEC,
+};

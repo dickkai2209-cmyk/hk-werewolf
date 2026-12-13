@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 萌寵小窩</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));width:min(100vw,calc(100vh*607/1080));height:min(100dvh,calc(100vw*1080/607));height:min(100vh,calc(100vw*1080/607));overflow:hidden;background:#160b28;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.who{flex:1;min-width:0}
+.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}
+.pill .pic{height:16px;width:auto;display:block}
+.ic{text-decoration:none;display:flex;align-items:center}
+.ic img{width:22px;height:22px;display:block}
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+a{color:#f5d76e;text-decoration:none}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;flex:none;position:relative}
+.avatar b{position:absolute;right:-4px;bottom:-4px;background:#c9a227;color:#241a05;font-size:10px;border-radius:999px;padding:1px 5px}
+.who .lv{font-size:11px;color:#241a05;background:#f5d76e;border-radius:999px;padding:1px 6px;font-weight:700;margin-left:2px;vertical-align:1px}.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}.pills{display:flex;gap:4px}
+.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
+.pill b{color:#f5d76e}
+
+/* ===== 三個 view（設計 151 房間／154 詳情／149 探訪）=====
+   全部配件係設計圖直接裁出嚟（assets/crops/petnest151-*），
+   用 % 座標按設計圖原位疊返喺場景底圖上面，唔用 CSS 仿畫。
+   151 係 576×1024 低解，裁圖會軟啲；154／149 係 1206 闊。
+   demo 數一律唔抄：
+   新號零狀態＋誠實空狀態，測試模式 18/18、月影狼寶出戰、進度保持 0。 */
+.view{flex:1;position:relative;overflow:hidden;display:none}
+.view.on{display:block}
+.view .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
+.hot{position:absolute;display:block;border:0;padding:0;background:transparent;cursor:pointer;font-size:0;color:transparent;text-decoration:none;font-family:inherit}
+.hot img{width:100%;height:100%;display:block}
+.hot:active{transform:scale(.96)}
+.plaqueimg{position:absolute;display:block;pointer-events:none}
+
+/* 房間空狀態（新號）：蓋住地毯上焗入嘅示範寵物，誠實顯示未有萌寵 */
+.room-empty{position:absolute;left:12.15%;top:49.5%;width:75.69%;height:34.3%;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(180deg,#1d0f38,#120826);border:2px dashed rgba(212,175,55,.7);border-radius:16px;text-align:center;padding:16px}
+.room-empty p{font-size:14px;line-height:1.7;color:#f3e9c8}
+.room-empty .go{display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 30px;border-radius:6px;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;font-size:15px;font-weight:700;text-decoration:none;text-shadow:0 1px 2px rgba(255,243,196,.55)}
+body.fresh .room-empty{display:flex}
+body.fresh .pet-hot{display:none}
+
+/* 詳情：出戰大框（蓋住設計圖焗入嘅示範卡，顯示真實預覽寵） */
+.stage{position:absolute;left:26.12%;top:13.62%;width:47.68%;height:42.57%;overflow:hidden;border-radius:10px;background:#140a26;box-shadow:0 0 0 2px rgba(212,175,55,.85),0 8px 22px rgba(0,0,0,.6);cursor:pointer}
+.stage .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;display:block}
+.stage .art.card{object-fit:contain;object-position:center;background:radial-gradient(ellipse at 50% 35%,#2c1a4d 0%,#140a26 75%)}
+.stage .rib{position:absolute;top:10px;left:0;z-index:3;background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;font-size:12px;font-weight:700;padding:3px 12px 3px 10px;border-radius:0 999px 999px 0;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.stage .info{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:22px 12px 10px;background:linear-gradient(180deg,transparent,rgba(10,4,22,.94) 38%);text-align:center}
+.stage .pname{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:17px;font-weight:700;color:#f5d76e;text-shadow:0 1px 3px rgba(0,0,0,.9);letter-spacing:1px}
+.stage .intim{display:flex;align-items:center;gap:5px;margin-top:5px}
+.stage .intim svg{flex:none}
+.stage .ibar{flex:1;height:13px;border-radius:999px;background:rgba(0,0,0,.6);border:1px solid rgba(212,175,55,.55);overflow:hidden;position:relative}
+.stage .ibar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e08ae0,#b678e0)}
+.stage .ibar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+.stage .emptybox{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;background:radial-gradient(ellipse at 50% 35%,#2c1a4d 0%,#140a26 78%)}
+.stage .emptybox p{font-size:14px;line-height:1.7;color:#f3e9c8}
+.stage .emptybox .go{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 26px;border-radius:6px;background:url(assets/pack/btn-gold-scroll.png) center/100% 100% no-repeat transparent;color:#241a05;font-size:14px;font-weight:700;text-decoration:none}
+body.fresh .stage{cursor:default}
+body.fresh .stage .art,body.fresh .stage .rib,body.fresh .stage .info{display:none}
+body.fresh .stage .emptybox{display:flex}
+/* 圖鑑計數（真實擁有數，疊喺裁圖牌匾上） */
+.codex-num{position:absolute;left:84.4%;top:7.3%;width:11%;text-align:center;font-size:12px;font-weight:700;color:#f5d76e;text-shadow:0 1px 2px rgba(0,0,0,.9);pointer-events:none}
+/* 我的萌寵 4 格：完整卡圖（17 張新卡＋月影狼寶舊卡） */
+.slot{position:absolute;top:66.69%;width:19.9%;height:18.16%;border:0;padding:0;background:transparent;cursor:pointer;border-radius:8px;overflow:hidden;font-family:inherit}
+.slot img{width:100%;height:100%;object-fit:cover;display:block}
+.slot .eq{position:absolute;top:4px;right:4px;z-index:2;background:#f5d76e;color:#241a05;font-size:9px;font-weight:700;padding:1px 5px;border-radius:999px}
+.slot.on{box-shadow:0 0 14px rgba(245,215,110,.75),0 0 4px rgba(245,215,110,.9)}
+.slot:active{transform:scale(.97)}
+#slotStrip{position:absolute;top:66.69%;left:4%;right:4%;height:18.16%;display:none;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px;scrollbar-width:none}
+#slotStrip::-webkit-scrollbar{display:none}
+#slotStrip .slot{position:relative;top:auto;flex:0 0 19.9%;width:19.9%;height:100%}
+body.tester-all .slot-static{display:none}
+body.tester-all #slotStrip{display:flex}
+.slot-empty{position:absolute;top:66.69%;width:19.9%;height:18.16%;display:none;align-items:center;justify-content:center;border:2px dashed rgba(212,175,55,.55);border-radius:8px;background:linear-gradient(180deg,#1d0f38,#120826);color:#8a7d5a;font-size:20px}
+body.fresh .slot{display:none}
+body.fresh .slot-empty{display:flex}
+
+/* 探訪：標題／人氣係 HTML 字疊喺抹走 demo 字嘅牌匾裁圖上 */
+.visit-title-tx{position:absolute;left:29.9%;top:5.1%;width:40.6%;text-align:center;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:21px;font-weight:700;letter-spacing:2px;color:#f5d76e;text-shadow:0 2px 4px rgba(0,0,0,.85);pointer-events:none;white-space:nowrap}
+.visit-pop-tx{position:absolute;left:86.8%;top:4.6%;width:11.4%;text-align:center;color:#f5d76e;pointer-events:none;line-height:1.25}
+.visit-pop-tx small{display:block;font-size:11px;letter-spacing:2px}
+.visit-pop-tx b{font-size:16px}
+.visit-line{position:absolute;left:19.9%;top:84.11%;width:60.95%;height:4.54%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2b1a12,#20130d);border-radius:999px;font-size:13px;color:#e8dcc0;letter-spacing:1px}
+.bubble-wrap{position:absolute;left:48.42%;top:46.08%;width:29.35%;height:8.4%;pointer-events:none}
+.bubble-wrap img{width:100%;height:100%;display:block}
+.bubble-wrap.pop{animation:bubblePop .45s ease}
+@keyframes bubblePop{0%{transform:scale(1)}40%{transform:scale(1.07) rotate(-1deg)}100%{transform:scale(1)}}
+
+#toast{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
+#toast.show{display:block}
+#toast{pointer-events:none}#toast a{pointer-events:auto;color:#f5d76e;text-decoration:underline}
+/* Leung 2026-12-12: 小窩標題縮細入框置中留邊（三態） */
+.view .std-title>span{font-size:21px !important}
+
+/* audit 2026-12-12 Group D: visit baked plaques (小琳 title/返回/人氣1,280) were
+   showing through live overlays as double text — opaque backings sized to the
+   live plaques cover the baked ones; back/pop realigned onto baked positions */
+.visit-backing{position:absolute;display:block;background:radial-gradient(ellipse at 50% 40%,#2c1a4d,#1a0f30 78%);pointer-events:none}
+.vb-title{left:50%;top:2.72%;width:246px;height:63px;transform:translateX(-50%);border-radius:20px}
+.vb-back{left:1.6%;top:5.4%;width:20.2%;height:5.9%;border-radius:10px}
+.vb-pop{left:77.2%;top:4%;width:22.8%;height:8.6%;border-radius:12px}
+#view-visit .visit-pop-tx{top:5.6%}
+/* tester 18-strip: opaque backing so baked design cards do not show in gaps */
+#slotStrip{background:linear-gradient(180deg,rgba(16,8,32,.92),rgba(16,8,32,.96));border-radius:10px}
+@keyframes hk-pet-soft{0%,100%{transform:translateY(0) scale(.992)}50%{transform:translateY(-1.2%) scale(1.004)}}
+/* full cards: breathe without cropping frame/ribbon/nameplate */
+.stage .art,.slot img{animation:hk-pet-soft 5.2s ease-in-out infinite !important}
+.slot:nth-child(2n) img{animation-delay:-1.3s}.slot:nth-child(3n) img{animation-delay:-2.6s}
+/* no shadows; selection = gold outline; framed/empty text serif centred */
+.stage{box-shadow:0 0 0 2px rgba(212,175,55,.85)}
+.stage::after{display:none}
+.stage .rib{box-shadow:none}
+.slot.on{box-shadow:none;outline:2px solid #f5d76e;outline-offset:-2px}
+.room-empty p,.stage .emptybox p{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:700}
+.room-empty .go,.stage .emptybox .go{text-shadow:none;font-family:"Noto Serif TC","Noto Sans TC",serif}
+.stage .pname,.stage .ibar span,.codex-num,.visit-title-tx{text-shadow:none}
+@media (prefers-reduced-motion:reduce){.stage .art,.slot img{animation:none !important}}
+
+
+/* audit round2: backing blends with arch, covers baked back top edge; title shadow off */
+.visit-backing{background:radial-gradient(ellipse at 50% 40%,#3d2766,#2a1845 80%)}
+.vb-title{width:234px;height:56px;top:calc(2.72% + 3px);border-radius:26px}
+.vb-back{left:1.8%;top:4.4%;width:19.6%;height:7.2%}
+.vb-pop{border-radius:16px}
+.std-title,.std-title>span,.stage .pname{filter:none !important;text-shadow:none !important}
+
+.vb-back{top:3.4%;height:8.8%}
+
+/* audit2 2026-12-13 Group D */
+.view .std-title>span{font-size:26px !important}
+.view .std-title.len7>span{font-size:20px !important;transform:translateY(3px);letter-spacing:0}
+#phone:has(>.topbar)>.tester-badge{left:8px !important;right:auto !important;top:102px !important}
+.visit-backing{background:radial-gradient(ellipse at 50% 40%,#34205c,#241243 82%);-webkit-mask-image:radial-gradient(ellipse 74% 76% at 50% 50%,#000 60%,transparent 98%);mask-image:radial-gradient(ellipse 74% 76% at 50% 50%,#000 60%,transparent 98%)}
+#view-visit .visit-pop-tx{left:84.4%;width:12.2%;top:5.3%;font-family:"Noto Serif TC","Noto Sans TC",serif}
+.visit-pop-tx small{letter-spacing:1px}.visit-pop-tx b{font-size:15px}
+.codex-num{left:82.2%;font-family:"Noto Serif TC","Noto Sans TC",serif}
+.stage{border:2px solid rgba(212,175,55,.85);box-shadow:none}
+.stage .rib{left:auto;right:8px;top:8px;border-radius:999px;font-family:"Noto Serif TC","Noto Sans TC",serif}
+.slot .eq{font-family:"Noto Serif TC","Noto Sans TC",serif;border:1px solid rgba(90,58,8,.55)}
+#slotStrip .slot{flex:0 0 77px}
+#slotStrip{-webkit-mask-image:linear-gradient(90deg,#000 93%,transparent);mask-image:linear-gradient(90deg,#000 93%,transparent)}
+@keyframes hk-pet-soft2{0%,100%{transform:translateY(0) scale(.994)}50%{transform:translateY(-.7%) scale(1)}}
+.slot{animation:hk-pet-soft2 5.2s ease-in-out infinite}
+.slot img{animation:none !important}
+.stage .art{animation:hk-pet-soft2 5.2s ease-in-out infinite !important}
+.room-empty{border-width:1.5px;border-radius:12px}
+.slot-empty{border-width:1.5px}
+.visit-line{font-family:"Noto Serif TC","Noto Sans TC",serif}
+@media (prefers-reduced-motion:reduce){.slot,.stage .art{animation:none !important}}
+
+/* phase1 art 2026-12-13: new clean pet-home room bg (no baked pets/UI);
+   UI hotspots unchanged, pet sprites now live imgs on floor/mantel */
+#view-room .bg{object-fit:cover}
+.pet-hot img{object-fit:contain;object-position:center bottom;pointer-events:none}
+#view-room .room-empty{left:16%;top:57%;width:68%;height:25%}
+
+/* audit2b */
+#phone:has(>.topbar)>.tester-badge{top:94px !important}
+.visit-backing{-webkit-mask-image:linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent),linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent),linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
+.slot img{object-fit:contain;background:transparent}
+
+/* ux-audit-2026-12-13 Group D: >=44px touch targets via transparent hit-area
+   (visual crop size unchanged, no distortion), visible keyboard focus */
+.ic{position:relative}
+.ic::after{content:"";position:absolute;inset:-10px -9px}
+a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.hot:active,.slot:active{transform:none}}
+
+/* room pets were static: gentle staggered idle bob (pet-home convention) */
+@keyframes ux-pet-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.pet-hot img{animation:ux-pet-bob 4.6s ease-in-out infinite}
+.pet-hot:nth-of-type(2) img{animation-delay:-1.1s}
+@media (prefers-reduced-motion:reduce){.pet-hot img,.bubble-wrap.pop{animation:none !important}}
+/* small hotspots: expand hit area only */
+#view-room .hot[href="index.html"]::after,#view-room .hot[href="pet-dispatch.html"]::after,
+#detailBack::after,#codexBadge::after,#visitBack::after{content:"";position:absolute;inset:-8px 0}
+#roomDispatch::after,#roomDeploy::after,#view-room .hot[href="gacha.html"]::after,
+#deployBtn::after,#view-detail .hot[href="gacha.html"]::after{content:"";position:absolute;inset:-3px 0}
+/* fresh empty slab: shorter, fireplace visible, CTA 44px */
+#view-room .room-empty{top:59%;height:20%;gap:10px}
+.room-empty .go{height:44px;flex:none}
+.stage .emptybox .go{height:44px}
+.slot .eq{font-size:10px}
+.stage .ibar span{font-size:11px}
+/* visit: feather the baked-cover backings harder, pop text inside plaque */
+.visit-backing{-webkit-mask-image:radial-gradient(ellipse 72% 78% at 50% 50%,#000 52%,transparent 96%);mask-image:radial-gradient(ellipse 72% 78% at 50% 50%,#000 52%,transparent 96%)}
+#view-visit .visit-pop-tx{left:84.5%;width:12%}
+
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<link rel="stylesheet" href="assets/title-standard.css">
+<script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
+<script src="assets/pet-state.js"></script>
+</head>
+<body>
+<div id="phone">
+  <div class="topbar"><div class="avatar"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topdiv"></div>
+
+  <!-- ===== 房間（設計 151）===== -->
+  <section class="view" id="view-room" aria-label="萌寵小窩房間">
+    <img class="bg" src="assets/crops/pet-home-bg-1170x2080.webp" alt="">
+    <a class="hot" href="index.html" aria-label="返回" style="left:3%;top:3.84%;width:18%;height:5.52%"><img src="assets/crops/petnest151-room-back.png" alt="返回"></a>
+    <h1 class="std-title" style="position:absolute;left:50%;top:0.96%;transform:translateX(-50%)"><span>萌寵小窩</span></h1>
+    <a class="hot" href="pet-dispatch.html" aria-label="旅行手賬" style="left:78.6%;top:3.84%;width:20%;height:5.76%"><img src="assets/crops/petnest151-room-journal.png" alt="旅行手賬"></a>
+    <a class="hot" href="shop-items.html" aria-label="背包" style="left:82.29%;top:13.45%;width:16.67%;height:12%"><img src="assets/crops/petnest151-medal-bag-alpha.png" alt="背包"></a>
+    <a class="hot" href="shop.html" aria-label="商店" style="left:82.29%;top:26.41%;width:16.67%;height:11.76%"><img src="assets/crops/petnest151-medal-shop-alpha.png" alt="商店"></a>
+    <a class="hot" href="pet-codex.html" aria-label="圖鑑" style="left:82.29%;top:38.18%;width:16.67%;height:11.28%"><img src="assets/crops/petnest151-medal-codex-alpha.png" alt="圖鑑"></a>
+    <button class="hot pet-hot" type="button" data-pet="月影狼寶" aria-label="月影狼寶" style="left:3%;top:68%;width:31%;height:21%"><img src="assets/crops/pet-moonwolf.png" alt=""></button>
+    <button class="hot pet-hot" type="button" data-pet="占星貓頭鷹" aria-label="占星貓頭鷹" style="left:57%;top:39.5%;width:23%;height:14.5%"><img src="assets/crops/pet-owl.png" alt=""></button>
+    <button class="hot pet-hot" type="button" data-pet="血月蝙仔" aria-label="血月蝙仔" style="left:5%;top:29%;width:27%;height:15%"><img src="assets/crops/pet-bat.png" alt=""></button>
+    <button class="hot pet-hot" type="button" data-pet="女巫黑貓" aria-label="女巫黑貓" style="left:66%;top:70%;width:30%;height:19%"><img src="assets/crops/pet-blackcat.png" alt=""></button>
+    <div class="room-empty">
+      <p>暫未有萌寵<br>抽到第一隻之後，佢就會住喺度。</p>
+      <a class="go" href="gacha.html">去盲盒抽寵</a>
+    </div>
+    <button class="hot" id="roomDispatch" type="button" aria-label="派遣旅行" style="left:2.43%;top:90.28%;width:30.9%;height:7.44%"><img src="assets/crops/petnest151-btn-dispatch.png" alt="派遣旅行"></button>
+    <button class="hot" id="roomDeploy" type="button" aria-label="更換出戰" style="left:33.33%;top:90.28%;width:33.33%;height:7.44%"><img src="assets/crops/petnest151-btn-deploy.png" alt="更換出戰"></button>
+    <a class="hot" href="gacha.html" aria-label="盲盒抽寵" style="left:67.01%;top:90.28%;width:30.56%;height:7.44%"><img src="assets/crops/petnest151-btn-gacha.png" alt="盲盒抽寵"></a>
+  </section>
+
+  <!-- ===== 詳情（設計 154）===== -->
+  <section class="view" id="view-detail" aria-label="萌寵小窩詳情">
+    <img class="bg" src="assets/crops/petnest151-detail-bg.jpg" alt="">
+    <button class="hot" id="detailBack" type="button" aria-label="返回" style="left:2.49%;top:4.09%;width:18.41%;height:5.33%"><img src="assets/crops/petnest151-detail-back.png" alt="返回"></button>
+    <h1 class="std-title" style="position:absolute;left:50%;top:2.16%;transform:translateX(-50%)"><span>萌寵小窩</span></h1>
+    <a class="hot" id="codexBadge" href="pet-codex.html" aria-label="圖鑑" style="left:77.11%;top:4.09%;width:20.4%;height:5.9%"><img src="assets/crops/petnest151-detail-codex.png" alt="圖鑑"></a>
+    <span class="codex-num" id="codexBadgeNum">0/18</span>
+    <div class="stage" id="stageFrame" role="button" aria-label="出戰萌寵">
+      <img class="art" id="stageArt" src="assets/crops/petnest151-card-moonwolf.jpg" alt="月影狼寶">
+      <span class="rib" id="stageRib">出戰中</span>
+      <div class="info">
+        <div class="pname" id="stageName">月影狼寶</div>
+        <div class="intim">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="#f0a6d8" aria-hidden="true"><circle cx="7" cy="9" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="17" cy="9" r="2.2"/><path d="M12 11.5c-3 0-5.5 2.3-5.5 4.3 0 1.6 1.2 2.7 2.8 2.7 1 0 1.7-.5 2.7-.5s1.7.5 2.7.5c1.6 0 2.8-1.1 2.8-2.7 0-2-2.5-4.3-5.5-4.3z"/></svg>
+          <div class="ibar"><i id="intimFill"></i><span id="intimTx">親密度 0/500</span></div>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="#f0a6d8" aria-hidden="true"><circle cx="7" cy="9" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="17" cy="9" r="2.2"/><path d="M12 11.5c-3 0-5.5 2.3-5.5 4.3 0 1.6 1.2 2.7 2.8 2.7 1 0 1.7-.5 2.7-.5s1.7.5 2.7.5c1.6 0 2.8-1.1 2.8-2.7 0-2-2.5-4.3-5.5-4.3z"/></svg>
+        </div>
+      </div>
+      <div class="emptybox">
+        <p>暫未有出戰萌寵</p>
+        <a class="go" href="gacha.html">去扭蛋</a>
+      </div>
+    </div>
+    <button class="hot" id="feedBtn" type="button" aria-label="餵食養成" style="left:3.98%;top:46.65%;width:17.74%;height:11.58%"><img src="assets/crops/petnest151-medal-feed.png" alt="餵食養成"></button>
+    <button class="hot" id="travelBtn" type="button" aria-label="派遣旅行" style="left:78.28%;top:46.65%;width:17.74%;height:11.58%"><img src="assets/crops/petnest151-medal-travel.png" alt="派遣旅行"></button>
+    <button class="slot slot-static" type="button" data-pet="月影狼寶" aria-label="月影狼寶" style="left:6.22%"><img src="assets/crops/petnest151-card-moonwolf.jpg" alt="月影狼寶"></button>
+    <button class="slot slot-static" type="button" data-pet="血月蝙仔" aria-label="血月蝙仔" style="left:29.02%"><img src="assets/crops/pet-card-bat.jpg" alt="血月蝙仔"></button>
+    <button class="slot slot-static" type="button" data-pet="占星貓頭鷹" aria-label="占星貓頭鷹" style="left:51.41%;width:19.49%"><img src="assets/crops/pet-card-owl.jpg" alt="占星貓頭鷹"></button>
+    <button class="slot slot-static" type="button" data-pet="女巫黑貓" aria-label="女巫黑貓" style="left:73.38%"><img src="assets/crops/pet-card-blackcat.jpg" alt="女巫黑貓"></button>
+    <div id="slotStrip" aria-label="我的萌寵（全部 18 隻）"></div>
+    <div class="slot-empty" style="left:6.22%">＋</div>
+    <div class="slot-empty" style="left:29.02%">＋</div>
+    <div class="slot-empty" style="left:51.41%;width:19.49%">＋</div>
+    <div class="slot-empty" style="left:73.38%">＋</div>
+    <button class="hot" id="deployBtn" type="button" aria-label="更換出戰" style="left:10.61%;top:89.22%;width:36.82%;height:7.72%"><img src="assets/crops/petnest151-detail-deploy.png" alt="更換出戰"></button>
+    <a class="hot" href="gacha.html" aria-label="盲盒抽寵" style="left:52.4%;top:89.22%;width:37.31%;height:7.72%"><img src="assets/crops/petnest151-detail-gacha.png" alt="盲盒抽寵"></a>
+  </section>
+
+  <!-- ===== 探訪好友小窩（設計 149；demo 名／人氣／祝福記錄唔抄）===== -->
+  <section class="view" id="view-visit" aria-label="探訪好友萌寵小窩">
+    <img class="bg" src="assets/crops/petnest151-visit-bg.jpg" alt="">
+    <span class="visit-backing vb-title" aria-hidden="true"></span><span class="visit-backing vb-back" aria-hidden="true"></span><span class="visit-backing vb-pop" aria-hidden="true"></span>
+    <button class="hot" id="visitBack" type="button" aria-label="返回" style="left:2.49%;top:5.9%;width:18.41%;height:4.77%"><img src="assets/crops/petnest151-visit-back.png" alt="返回"></button>
+    <h1 class="std-title len7" style="position:absolute;left:50%;top:2.72%;transform:translateX(-50%)"><span>好友的萌寵小窩</span></h1>
+    <img class="plaqueimg" src="assets/crops/petnest151-visit-pop.png" alt="" style="left:77.94%;top:4.5%;width:22.06%;height:7.49%">
+    <div class="visit-pop-tx"><small>人氣</small><b id="visitPop">0</b></div>
+    <button class="hot" id="ownerBtn" type="button" aria-label="主人名片" style="left:83.25%;top:13.73%;width:15.59%;height:11.01%"><img src="assets/crops/petnest151-medal-owner.png" alt="主人名片"></button>
+    <div class="bubble-wrap" id="bubble"><img src="assets/crops/petnest151-visit-bubble.png" alt="喵～多謝嚟探我！"></div>
+    <div class="visit-line" id="visitLine">未有祝福記錄</div>
+    <button class="hot" id="patBtn" type="button" aria-label="摸摸萌寵" style="left:3.15%;top:89.56%;width:45.94%;height:8.17%"><img src="assets/crops/petnest151-btn-pat.png" alt="摸摸萌寵"></button>
+    <button class="hot" id="blessBtn" type="button" aria-label="送出祝福" style="left:50.75%;top:89.56%;width:46.43%;height:8.17%"><img src="assets/crops/petnest151-btn-bless.png" alt="送出祝福"></button>
+  </section>
+
+  <nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+  <div id="toast"></div>
+</div>
+<script>
+function toast(html, ms) {
+  var t = document.getElementById('toast');
+  t.innerHTML = html;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 4000);
+}
+/* 萌寵小窩三個 view（設計 151 房間／154 詳情／149 探訪）：
+   - 房間（預設）：地毯 4 隻寵撳入詳情預覽；背包／商店／圖鑑／旅行手賬去現有頁；
+     派遣旅行去 pet-dispatch.html；更換出戰入詳情 view 揀寵。
+   - 詳情（?view=detail）：出戰大框＋我的萌寵 4 格（完整卡圖 18/18，月影狼寶用設計 194 新卡）；
+     撳格 = 預覽，撳「更換出戰」先寫入 hk-equipped-pet 正式出戰；
+     撳大框：預覽＝已出戰 → 突破頁，未出戰 → pet-detail.html?pet=名。
+     親密度進度保持 0（0/500），唔抄設計 demo 數。
+   - 探訪（?view=visit）：好友小窩，人氣 0、未有祝福記錄；
+     摸摸萌寵／送出祝福／主人名片只出誠實提示，唔捏造系統／分數。
+   新號（無出戰寵、非測試）：房間＋詳情都係誠實空狀態；
+   測試模式：18/18、月影狼寶出戰、進度 0。 */
+(function () {
+  var PETS = {
+    "月影狼寶": "moonwolf", "血月狼皇": "bloodmoon-king", "幻夜獨角": "unicorn",
+    "血月蝙仔": "bat", "占星貓頭鷹": "owl", "女巫黑貓": "blackcat",
+    "翡翠小鹿": "deer", "黃金幼獅": "lion", "幽靈小狐": "fox", "機械狼崽": "mechwolf",
+    "蜜絨絨": "bee", "聖光白鴿": "dove", "熊貓": "panda", "企鵝": "penguin",
+    "暗影烏鴉": "crow", "月餅兔寶": "moonrabbit", "熊啤啤": "bear", "招財柴犬": "shiba"
+  };
+  var owned = HKPet.ownedNames();
+  var deployed = HKPet.equipped();
+  var preview = deployed;
+  var fresh = owned.length === 0;
+  if (fresh) document.body.classList.add("fresh");
+
+  /* 圖鑑計數：真實擁有數（測試 18/18；新號 0/18） */
+  var badgeNum = document.getElementById("codexBadgeNum");
+  if (badgeNum) badgeNum.textContent = owned.length + "/18";
+
+  /* 房間寵位：只顯示真擁有嘅寵（出戰優先，最多 4 隻），無寵就空狀態 */
+  (function () {
+    var roomPets = owned.slice();
+    if (deployed) { roomPets = [deployed].concat(roomPets.filter(function (n) { return n !== deployed; })); }
+    document.querySelectorAll(".pet-hot").forEach(function (el, i) {
+      var n = roomPets[i];
+      if (!n) { el.style.display = "none"; return; }
+      el.style.display = "";
+      el.setAttribute("data-pet", n);
+      el.setAttribute("aria-label", n);
+      el.querySelector("img").src = "assets/crops/pet-" + PETS[n] + ".png";
+    });
+  })();
+
+  /* view 切換（?view=room|detail|visit，保留其他參數） */
+  var params = new URLSearchParams(location.search);
+  function showView(name) {
+    ["room", "detail", "visit"].forEach(function (v) {
+      document.getElementById("view-" + v).classList.toggle("on", v === name);
+    });
+    try {
+      var p = new URLSearchParams(location.search);
+      if (name === "room") p.delete("view"); else p.set("view", name);
+      history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p.toString() : ""));
+    } catch (e) {}
+  }
+  var initial = params.get("view");
+  showView(initial === "detail" || initial === "visit" ? initial : "room");
+
+  function showPet(name) {
+    if (!name || !PETS[name]) return;
+    preview = name;
+    var img = document.getElementById("stageArt");
+    if (name === "月影狼寶") {
+      img.src = "assets/crops/petnest151-card-moonwolf.jpg";
+      img.className = "art";
+    } else {
+      img.src = "assets/crops/pet-card-" + PETS[name] + ".jpg";
+      img.className = "art card";
+    }
+    img.alt = name;
+    document.getElementById("stageName").textContent = name + (HKPet.stars(name) ? ' ' + HKPet.starText(name) : '');
+    var intim = HKPet.intimacy(name);
+    document.getElementById("intimFill").style.width = (intim / HKPet.MAX_INTIMACY * 100) + '%';
+    document.getElementById("intimTx").textContent = '親密度 ' + intim + '/' + HKPet.MAX_INTIMACY;
+    document.getElementById("stageRib").style.display = (name === deployed) ? "" : "none";
+    document.querySelectorAll(".slot").forEach(function (el) {
+      var n = el.getAttribute("data-pet");
+      el.classList.toggle("on", n === preview);
+      var eq = el.querySelector(".eq");
+      if (n === deployed && !eq) {
+        var s = document.createElement("span");
+        s.className = "eq"; s.textContent = "出戰中";
+        el.appendChild(s);
+      } else if (n !== deployed && eq) { eq.remove(); }
+    });
+  }
+
+  /* GM/tester 有晒所有寵：詳情「我的萌寵」顯示全部 18 隻（橫碌），
+     唔再得設計圖嗰 4 格；新號維持空狀態。 */
+  if (owned.length) {
+    document.body.classList.add("tester-all");
+    var strip = document.getElementById("slotStrip");
+    owned.forEach(function (name) {
+      var b = document.createElement("button");
+      b.className = "slot"; b.type = "button";
+      b.setAttribute("data-pet", name); b.setAttribute("aria-label", name + (HKPet.stars(name) ? ' ' + HKPet.starText(name) : ''));
+      var src = name === "月影狼寶" ? "assets/crops/petnest151-card-moonwolf.jpg"
+                                   : "assets/crops/pet-card-" + PETS[name] + ".jpg";
+      b.innerHTML = '<img src="' + src + '" alt="' + name + '">';
+      strip.appendChild(b);
+    });
+  }
+
+  /* 房間撳寵／詳情撳格 = 預覽（唔改 hk-equipped-pet） */
+  document.querySelectorAll(".pet-hot").forEach(function (el) {
+    el.addEventListener("click", function () {
+      showPet(el.getAttribute("data-pet"));
+      showView("detail");
+    });
+  });
+  document.querySelectorAll(".slot").forEach(function (el) {
+    el.addEventListener("click", function () {
+      var n = el.getAttribute("data-pet");
+      showPet(n);
+      if (n === deployed) toast(n + " · 出戰中" + (HKPet.stars(n) ? " " + HKPet.starText(n) : "") + "，親密度 " + HKPet.intimacy(n) + "/" + HKPet.MAX_INTIMACY + "。");
+      else toast(n + " · 已預覽，撳「更換出戰」設為出戰。");
+    });
+  });
+
+  /* 更換出戰：房間入詳情揀寵；詳情將預覽寵寫入 hk-equipped-pet */
+  document.getElementById("roomDeploy").addEventListener("click", function () { showView("detail"); });
+  document.getElementById("deployBtn").addEventListener("click", function () {
+    if (!preview) { toast("仲未有萌寵，抽到第一隻之後就可以更換出戰。<br><a href=\"gacha.html\">去扭蛋抽第一隻 &rarr;</a>"); return; }
+    if (preview === deployed) { toast(preview + " 已經係出戰緊。"); return; }
+    try { localStorage.setItem("hk-equipped-pet", preview); } catch (e) {}
+    deployed = preview;
+    showPet(preview);
+    toast("已將「" + preview + "」設為出戰寵物。");
+  });
+
+  /* 撳出戰大框：已出戰 → 突破頁；預覽未出戰 → 詳情頁 */
+  document.getElementById("stageFrame").addEventListener("click", function (e) {
+    if (e.target.closest("a")) return;
+    if (!preview) return;
+    if (preview === deployed) location.href = "pet-breakthrough.html";
+    else location.href = "pet-detail.html?pet=" + encodeURIComponent(preview);
+  });
+
+  /* 餵食／派遣 */
+  var FEED_COST = 50, FEED_GAIN = 10;
+  document.getElementById("feedBtn").addEventListener("click", function () {
+    var target = preview || deployed;
+    if (!target) { toast("仲未有萌寵，抽到第一隻之後就可以餵食。<br><a href=\"gacha.html\">去扭蛋抽第一隻 &rarr;</a>"); return; }
+    if (HKPet.intimacy(target) >= HKPet.MAX_INTIMACY) { toast(target + " 親密度已滿 " + HKPet.MAX_INTIMACY + "/" + HKPet.MAX_INTIMACY + "，唔使再餵。"); return; }
+    if (HKPet.coins() < FEED_COST) {
+      toast("幣不足：餵食要 幣" + FEED_COST + "（現有 " + HKPet.coins().toLocaleString('en-US') + "）。<br>可以去<a href=\"pet-dispatch.html\">派遣任務</a>／<a href=\"pet-race.html\">維港賽跑</a>賺幣。", 5200);
+      return;
+    }
+    HKPet.addCoins(-FEED_COST);
+    var now = HKPet.addIntimacy(target, FEED_GAIN);
+    showPet(target);
+    toast(target + " 食飽飽！幣-" + FEED_COST + "，親密度 +" + FEED_GAIN + "（" + now + "/" + HKPet.MAX_INTIMACY + "）");
+  });
+  function goDispatch() {
+    if (deployed) location.href = "pet-dispatch.html";
+    else toast("仲未有出戰萌寵，抽到第一隻之後就可以派遣旅行。<br><a href=\"gacha.html\">去扭蛋抽第一隻 &rarr;</a>");
+  }
+  document.getElementById("travelBtn").addEventListener("click", goDispatch);
+  document.getElementById("roomDispatch").addEventListener("click", goDispatch);
+
+  /* 返回：詳情／探訪返房間 */
+  document.getElementById("detailBack").addEventListener("click", function () { showView("room"); });
+  document.getElementById("visitBack").addEventListener("click", function () { showView("room"); });
+
+  /* 探訪（Group A 2026-12-13）：本機互動真記錄存 hk-pet-visit。
+     摸摸：人氣+1、出戰寵親密度+2（每日上限 10 次）；
+     祝福：人氣+3、出戰寵親密度+5（每日上限 3 次），祝福記錄真顯示。
+     無寵唔加分，引導去扭蛋；唔捏造好友資料。 */
+  function visitState() {
+    var v = HKPet.loadObj('hk-pet-visit', {});
+    var today = new Date().toDateString();
+    if (v.day !== today) { v.day = today; v.patToday = 0; v.blessToday = 0; }
+    v.pop = v.pop | 0; v.pats = v.pats | 0; v.blessings = v.blessings | 0;
+    return v;
+  }
+  function renderVisit() {
+    var v = visitState();
+    document.getElementById('visitPop').textContent = v.pop;
+    document.getElementById('visitLine').textContent = v.blessings
+      ? '已送出祝福 ' + v.blessings + ' 次' + (v.lastBless ? '（最近 ' + v.lastBless + '）' : '')
+      : '未有祝福記錄';
+  }
+  renderVisit();
+  document.getElementById("patBtn").addEventListener("click", function () {
+    var b = document.getElementById("bubble");
+    b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+    if (!deployed) { toast("暫未有萌寵可以摸，抽到第一隻先。<br><a href=\"gacha.html\">去扭蛋抽第一隻 &rarr;</a>"); return; }
+    var v = visitState();
+    if (v.patToday >= 10) { toast("今日摸摸次數已用完（10/10），聽日再嚟。"); return; }
+    v.patToday++; v.pats++; v.pop += 1;
+    HKPet.saveObj('hk-pet-visit', v);
+    var now = HKPet.addIntimacy(deployed, 2);
+    renderVisit(); if (preview) showPet(preview);
+    toast("摸摸 " + deployed + "，佢好開心！人氣+1，親密度+2（" + now + "/" + HKPet.MAX_INTIMACY + "，今日 " + v.patToday + "/10）");
+  });
+  document.getElementById("blessBtn").addEventListener("click", function () {
+    if (!deployed) { toast("暫未有萌寵可以祝福，抽到第一隻先。<br><a href=\"gacha.html\">去扭蛋抽第一隻 &rarr;</a>"); return; }
+    var v = visitState();
+    if (v.blessToday >= 3) { toast("今日祝福次數已用完（3/3），聽日再嚟。"); return; }
+    v.blessToday++; v.blessings++; v.pop += 3;
+    var d = new Date();
+    v.lastBless = (d.getMonth() + 1) + '月' + d.getDate() + '日';
+    HKPet.saveObj('hk-pet-visit', v);
+    var now = HKPet.addIntimacy(deployed, 5);
+    renderVisit(); if (preview) showPet(preview);
+    toast("送出祝福俾 " + deployed + "！人氣+3，親密度+5（" + now + "/" + HKPet.MAX_INTIMACY + "，今日 " + v.blessToday + "/3）");
+  });
+  document.getElementById("ownerBtn").addEventListener("click", function () {
+    toast("未有好友名片資料。");
+  });
+
+  if (preview) showPet(preview);
+})();
+</script>
+<script src="assets/avatar-apply.js"></script>
+</body>
+</html>

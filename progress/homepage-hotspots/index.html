@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 首頁</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh * 607 / 1080));width:min(100vw,calc(100vh * 607 / 1080));height:min(100dvh,calc(100vw * 1080 / 607));height:min(100vh,calc(100vw * 1080 / 607));overflow:hidden;background:url(assets/01_HK_維多利亞港_夜.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+/* 頂欄（2026-12-11 頂欄統一：跟 54 號圖裁圖，全站標準見 layout-guard.css §7）：
+   頭像改做 54px 圓形金環（唔再係八角框），LV 菱形徽章「1」貼右下角；
+   阿傑改做普通金字（唔再係深紫絲帶橫幅），膠囊／齒輪／郵件／綠訊號順序不變。
+   頂欄結構改做全站標準形（avatar + who + pills + ic + ic + sig），guard §7 負責 grid。
+   測試模式訊號隱藏由 guard §7 負責；以下只留返測試模式額外壓縮（guard §5 之外）。 */
+html[data-tester="1"] #phone .topbar{column-gap:4px !important}
+html[data-tester="1"] #phone .topbar .pills{gap:3px !important}
+html[data-tester="1"] #phone .topbar .pill{padding:2px 4px !important}
+html[data-tester="1"] #phone .topbar .pill .pic{height:14px !important}
+html[data-tester="1"] #phone .topbar .ic img{width:20px !important;height:20px !important}
+/* 首頁打磨（2026-12-12：跟 97 號圖量度。頂欄：膠囊下移 8px、阿傑絲帶收窄 90→74×19 兼下移 10px，
+   頂欄由 58 增至 ~62px；新增「任務」牌匾掣（絕對定位，任務頁同 profile-change 一樣係 tasks.html，紅徽 3）。
+   2026-12-12 續：絲帶改用 97 號圖直接裁嘅長絲帶（nameplate-ribbon-long.png，128×19，
+   連埋阿傑金字同右端卷草，唔再拉闊舊 74px 絲帶）；任務牌匾改做幼身金牌匾（CSS 砌，
+   60×18、尖角兩端＋尖端小菱形，唔再用 btn-gold-scroll；直接裁圖再補字會留殘影，試過兩次 inpaint 都唔乾淨），
+   紅徽改做 12px 圓圈、置中喺牌匾頂邊。 */
+#phone .topbar .pills{margin-top:8px !important}
+#phone .topbar .taskbtn-hp{position:absolute;left:197px;top:44px;width:64px;height:19px;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 12px;color:#241a05;font-weight:700;font-size:13px;text-decoration:none;z-index:3;white-space:nowrap;background:radial-gradient(ellipse at 50% 28%,rgba(255,246,200,.9),rgba(255,246,200,0) 62%),linear-gradient(180deg,#f9e29a 0%,#eed27a 38%,#d9b45a 68%,#b8933e 100%);border:1px solid #8a6d1f;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,246,200,.55),inset 0 1px 0 rgba(255,246,200,.7),0 1px 3px rgba(0,0,0,.5)}
+/* 2026-12-12 任務牌匾修正（Leung 02:54 截圖 121 指正）：牌匾由 left:187 右移 5px 到 192，
+   之前牌匾左尖端疊住絲帶右端卷草（絲帶右緣 x189）；而家牌匾左緣 x192，卷草完整可見，
+   中間有 ~3px 暗色空隙，同 122 號圖一致。牌匾中心由 217 移到 222（設計 ~217），
+   為咗唔遮卷草而接受呢 5px 偏差。圖示改用 122 號圖直接裁嘅卷軸
+   （assets/crops/task-scroll-icon.png，25×39 透明 PNG），唔再用 inline SVG
+   （舊 SVG 係矩形＋兩橫線，11px 睇落成個黑盒，見 121 號圖）。 */
+#phone .topbar .taskbtn-hp img.taskic{display:block;flex:none;width:9px;height:14px;object-fit:contain}
+#phone .topbar .taskbtn-hp::before,#phone .topbar .taskbtn-hp::after{content:"";position:absolute;top:50%;width:5px;height:5px;margin-top:-2.5px;background:linear-gradient(160deg,#ffe9a8,#c9a227);transform:rotate(45deg);border:1px solid #8a6d1f}
+#phone .topbar .taskbtn-hp::before{left:3px}
+#phone .topbar .taskbtn-hp::after{right:3px}
+#phone .topbar .taskbtn-hp .bdg{position:absolute;left:auto;right:-5px;top:-6px;width:12px;height:12px;background:#e5484d;color:#fff;border-radius:999px;font-size:10px;font-weight:700;line-height:12px;text-align:center;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+/* 主區（2026-12-11 v5：三組掣直接用特寫圖裁切做掣面，58／59／60 號圖）：
+   牌匾 98×26（裁圖 303×81，比例 3.74，v4 嘅 98×30 係用 btn-gold-scroll 拉闊咗）；
+   模式卡 150×~66（裁圖比例 2.26–2.30，立繪頂出喺卡面入面，唔再分開兩張圖）；
+   捷徑 80×30（裁圖 247×92，比例 ~2.67；設計圖 52 掣闊 248px = 80 CSS，
+   v4 嘅 104×28 闊咗三成兼壓扁咗，呢版改返設計真正比例）。
+   頂欄、logo、底欄、目的地、零狀態、測試模式全部唔郁。 */
+main{flex:1;display:flex;flex-direction:column;min-height:0;padding:4px 6px 8px 12px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.home-top{position:relative;flex:none}
+.home-logo{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;flex:none;margin-left:-15px;margin-top:10px}
+.home-logo .logo{width:133px;height:auto;object-fit:contain;display:block;filter:drop-shadow(0 4px 12px rgba(0,0,0,.7))}
+/* logo 下面中央小菱形（2026-12-12：97 號圖／home-v2 原圖量度，logo 下面並無一條完整金線，
+   只有一粒扁菱形，CSS x~190–205、y~136–137，闊 15、高 ~3。v6 嗰條「金線連中央菱形」
+   係更舊版 logo 先有，今次唔憑空加一條線，只還原設計圖本身有嘅菱形） */
+.logodiamond{position:absolute;left:50%;top:calc(100% + 3px);width:15px;height:3px;margin-left:7px;background:linear-gradient(90deg,#c9a227,#f5d76e 50%,#c9a227);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);transform:translateX(-50%);filter:drop-shadow(0 0 2px rgba(245,215,110,.6))}
+/* 首頁頂欄金線（2026-12-12：Leung 話郁埋，恢復 97 號圖條線。home-v2 原圖量度：
+   線喺 CSS y~42、厚 ~2px、橫跨全闊、右端有菱形，即係膠囊行同絲帶行之間、
+   絲帶頂邊上面 2px；唔係頂欄下面。為咗對準呢個位，.topdiv 由頂欄下面搬入 .topbar 入面
+   做絕對定位（其他頁保留 .topdiv 喺頂欄下面，唔郁 layout-guard.css 共用規則）。
+   測試模式頂欄矮 ~3px，線跟住上移 3px） */
+#phone .topbar .topdiv{display:block !important;position:absolute !important;left:0 !important;right:0 !important;top:42px !important;z-index:1 !important}
+html[data-tester="1"] #phone .topbar .topdiv{top:39px !important}
+.home-btns{position:absolute;right:6px;top:0;display:flex;flex-direction:column;gap:17.5px;align-items:flex-end}
+.goldscroll{width:90px;height:26px;display:block;padding:0;border:0;background:none;text-decoration:none}
+.goldscroll img{width:90px;height:26px;display:block}
+.home-upper{margin-left:auto;margin-right:4px;width:161px;display:flex;flex-direction:column;gap:7px;flex:none;margin-top:21px}
+.mode{position:relative;display:block;width:161px;flex:none;text-decoration:none;padding:0;border:0;background:none}
+.mode img{width:161px;height:auto;display:block}
+.home-upper .sc-btn{align-self:flex-end}
+.home-upper .sc-create{margin-top:5px}
+.home-spacer{flex:1;min-height:24px}
+.home-lower{margin-left:auto;width:80px;display:flex;flex-direction:column;gap:7px;flex:none}
+.sc-btn{display:block;width:80px;height:30px;padding:0;border:0;background:none;text-decoration:none;flex:none}
+.sc-btn img{width:80px;height:30px;display:block}
+/* 出戰寵物（2026-12-11：跟 69 號圖，首頁左下，讀 hk-equipped-pet；無出戰就唔顯示。
+   目標量度：寵物高 ~118px（圖 69：狼身高 ~270px × 0.464）、名牌喺寵物腳下、底欄上面；
+   絕對定位疊喺主區上面，唔推版式、唔影響一屏；成個可撳入萌寵小窩） */
+#homePet{position:absolute;left:20px;bottom:62px;z-index:5;display:none;flex-direction:column;align-items:center;gap:3px;text-decoration:none}
+#homePet img{height:157px;width:auto;object-fit:contain;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+#homePet .petplate{position:relative;font-size:11px;font-weight:700;color:#f5d76e;background:rgba(16,8,24,.92);border:1.5px solid #d4af37;border-radius:6px;padding:2px 10px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#homePet .petplate::before,#homePet .petplate::after{content:"";position:absolute;top:50%;width:6px;height:6px;background:#d4af37;transform:translateY(-50%) rotate(45deg)}
+#homePet .petplate::before{left:-3px}
+#homePet .petplate::after{right:-3px}
+/* 玩家名片彈窗（2026-12-12：跟 153 號圖重做，首頁內彈窗，唔再跳去獨立頁。
+   全部美術直接裁自 153：playercard153-*（面板框／標題牌匾／頭像環+LV.1／稱號絲帶／
+   複製掣／數據盒／常玩角色徽章／萌寵小窩行／金掣／關閉 X），透明底、完整邊；
+   動態值先用 HTML 疊：預設 ID 882041（Leung 2026-12-12 確認）、數據 0/0%/0次、
+   攜帶寵讀 hk-equipped-pet（無就未攜帶，唔用 demo 月影狼寶 LV.8）。
+   稱號「見習狼人」跟設計絲帶原字；公會名跟 guild.html 現有資料。
+   版面用 % + cqw 跟卡闊縮放，座標全部對返 153 量度（卡面 965×1480）。 */
+#pcOverlay{position:absolute;inset:0;z-index:40;display:none;align-items:flex-start;justify-content:center;padding:156px 0 0;background:rgba(5,2,12,.45)}
+#pcOverlay.open{display:flex}
+.pc-card{position:relative;width:min(307px,94%);aspect-ratio:965/1480;container-type:inline-size;filter:drop-shadow(0 10px 24px rgba(0,0,0,.65))}
+.pc-card img{display:block;height:auto}
+.pc153>img{width:100%}
+.pc153{position:absolute}
+.pc153-panel{left:0;top:0;width:100%}
+.pc153-title{left:20.41%;top:-.14%;width:58.86%}
+.pc153-close{left:87.36%;top:2.16%;width:13.89%;padding:0;border:0;background:none;cursor:pointer;z-index:3}
+.pc153-avatar{left:5.91%;top:11.35%;width:39.38%}
+.pc153-name{left:46.63%;top:13.6%;font-size:6.4cqw;font-weight:900;color:#f0d492;letter-spacing:.06em;text-shadow:0 2px 4px rgba(0,0,0,.8);font-family:"Noto Serif TC","Noto Sans TC",serif}
+.pc153-ribbon{left:44.87%;top:18.92%;width:41.45%}
+.pc153-id{left:46.63%;top:25.65%;font-size:4.15cqw;font-weight:700;color:#e8dcc0;letter-spacing:.04em;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap}
+.pc153-copy{left:73.6%;top:25%;width:14.92%;padding:0;border:0;background:none;cursor:pointer}
+.pc153-guild{left:46.63%;top:30.3%;font-size:4.35cqw;font-weight:700;color:#e8dcc0;letter-spacing:.03em;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap}
+.pc153-stat{top:37.84%}
+.pc153-stat1{left:8.29%;width:25.91%}.pc153-stat2{left:35.85%;width:26.32%}.pc153-stat3{left:63.83%;width:26.32%}
+.pc153-num{top:42.9%;transform:translateX(-50%);font-size:5.6cqw;line-height:1;font-weight:900;color:#f5e3ae;text-shadow:0 2px 4px rgba(0,0,0,.85);white-space:nowrap}
+.pc153-num1{left:21.24%}.pc153-num2{left:49.02%}.pc153-num3{left:77%}
+.pc153-roles{left:7.77%;top:50.68%;width:82.9%}
+.pc153-role{top:57.43%;width:23.42%}
+.pc153-role1{left:14.2%}.pc153-role2{left:37.62%}.pc153-role3{left:60.83%}
+.pc153-petrow{left:7.77%;top:75.68%;width:82.9%}
+.pc153-peticon{left:11.7%;top:76.9%;width:10.2%;height:6.9%;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.pc153-peticon.card{object-fit:cover;border-radius:24%;border:1px solid rgba(212,175,55,.85)}
+.pc153-pettext{left:22.6%;top:78.2%;width:47.8%;display:flex;align-items:baseline;gap:.35em;white-space:nowrap;line-height:1.1;color:#f0d492;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.pc153-pettext b{font-size:4.2cqw;font-weight:900;letter-spacing:.03em}
+.pc153-pettext span{font-size:3cqw;font-weight:700;color:#e8dcc0;overflow:hidden;text-overflow:ellipsis}
+.pc153-petbtn{left:70.57%;top:78.11%;width:17.82%}
+.pc153-btn{top:86.49%;width:38.34%}
+.pc153-btn1{left:9.84%}.pc153-btn2{left:50.26%}
+.pc153-link{display:block;text-decoration:none}
+.pc153-close:active,.pc153-copy:active,.pc153-link:active{transform:scale(.96)}
+#pcToast{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);z-index:60;display:none;max-width:88%;padding:9px 14px;background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;border-radius:10px;font-size:13px;line-height:1.6;text-align:center}
+#pcToast.show{display:block}
+/* 矮屏（390×694）：logo 收細、間距收緊，確保一屏睇晒唔使碌（模式卡／捷徑用裁圖自然比例，唔再定死高度） */
+@media (max-height:720px){
+#phone .topbar{padding-top:3px !important}
+.home-logo{margin-top:10px}
+.home-logo .logo{width:124px}
+.home-upper{margin-top:18px;gap:6px}
+.home-upper,.home-lower{gap:6px}
+.home-spacer{min-height:12px}
+}
+/* 底欄：同 shop-dynamic.html 一致（全站 guard 鎖 62px；分隔條用現成 nav-divider-gold.png，
+   本身已有中央紫寶菱形＋金色卷草，同定稿圖 52 一致，唔使改） */
+.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+</style>
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
+<style>
+/* audit-2026-12-12 Group A page-local fixes (no shared CSS change) */
+#phone .topbar .avatar{margin-left:5px !important}
+#phone .bottomnav .navrow a{font-size:15.5px !important;gap:1px !important}
+#phone .bottomnav .navrow a img{width:27px !important;height:27px !important}
+html[data-tester="1"] #phone .topbar .pills{gap:1px !important}
+html[data-tester="1"] #phone .topbar .pill{font-size:9px !important;padding:2px 2px !important;gap:2px !important}
+html[data-tester="1"] #phone .topbar .pill .pic{width:11px !important;height:11px !important}
+</style>
+<style>
+/* audit A index: pills align halls, logo ref size/centre, no shadow, pet/nav/tester */
+#phone .topbar .pills{margin-top:0 !important}
+#phone .topbar .taskbtn-hp{background-image:url(assets/crops/qaA-taskplaque220.png) !important}
+.home-logo{margin-left:0 !important}
+.home-logo .logo{width:118px !important;filter:none !important}
+.logodiamond{filter:none !important}
+.home-btns{gap:14px !important}
+.goldscroll,.goldscroll img{width:96px !important;height:28px !important}
+.home-upper{width:166px !important}
+.mode,.mode img{width:166px !important}
+.sc-btn,.sc-btn img{width:82px !important;height:31px !important}
+#homePet{left:24px !important;bottom:68px !important}
+#homePet img{height:134px !important;filter:none !important}
+#homePet .petplate{padding:2px 12px !important;box-shadow:none !important;font-family:"Noto Serif TC","Noto Sans TC",serif !important}
+#phone .tester-badge{left:8px !important;right:auto !important;top:172px !important;bottom:auto !important}
+</style>
+<style>/* audit A shadow sweep */
+#phone .tester-badge{box-shadow:none !important}
+#phone .std-title,#phone .std-title>span{filter:none !important;text-shadow:none !important}
+#phone .introcard img{filter:none !important}
+#phone .taskbtn-hp .bdg{box-shadow:none !important}
+#homePet .petplate{padding:2px 14px !important;font-size:10.5px !important}
+</style>
+<style>
+/* taskB 2026-12-13: minigames entry + deployed pet full-card art */
+/* 小遊戲捷徑：無設計裁圖，用同 shortcut 掣同尺寸(82x31)/深紫底/金邊 live 字 */
+.sc-mini{display:flex !important;align-items:center;justify-content:center;gap:5px;background:linear-gradient(180deg,#33265a,#1d1438 55%,#2a1d4d);border:2px solid #a8875a;border-radius:8px;color:#fff;font-size:15px;font-weight:900;letter-spacing:1px;font-family:"Noto Serif TC","Noto Sans TC",serif;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 2px rgba(212,175,55,.3)}
+#phone .sc-mini img.dice{width:22px !important;height:22px !important;object-fit:cover;border-radius:5px;border:1px solid rgba(212,175,55,.7);display:block;flex:none}
+.sc-mini{white-space:nowrap}
+/* 加第4個捷徑後收緊間距保一屏(唔縮卡/掣尺寸)：upper margin21->14(唔壓規則牌)、gap7->3、lower gap7->3 */
+.home-upper{margin-top:14px !important;gap:3px !important}
+.home-lower{gap:3px !important}
+.sc-mini:active{transform:scale(.96)}
+/* 出戰寵改全幅卡圖(pet-card-*,2:3 連金框絲帶名牌)：高134闊~89，輕圓角切卡角，無陰影；
+   浮動動畫沿用 motion.css #homePetImg hk-pet-float */
+#homePet img{border-radius:6px}
+</style>
+<style>/* audit2-2026-12-13 Group A: gold palette/no shadow/font consistency */
+#phone .topbar .who .nm{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:900 !important}
+#phone .topbar .avatar .lv i{font-family:"Noto Serif TC","Noto Sans TC",serif !important}
+#phone .sc-mini{color:#f5d76e !important;border-color:#d4af37 !important;box-shadow:none !important}
+#homePet .petplate{font-weight:900 !important;padding:2px 10px !important;letter-spacing:0 !important}
+</style>
+<style>/* tutorial entry 2026-12-13: overlay pill on rookie card, no layout shift */
+.modewrap{position:relative;flex:none}
+.tutpill{position:absolute;right:3px;bottom:4px;z-index:3;display:flex;align-items:center;gap:3px;background:linear-gradient(180deg,#ffeeb0,#e9cb5e 45%,#c9a227);border:1.5px solid #7a5510;border-radius:999px;color:#241a05;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:11.5px;letter-spacing:0;padding:3px 8px;text-decoration:none;box-shadow:none;text-shadow:none;white-space:nowrap}
+.tutpill:active{transform:scale(.96)}
+</style>
+<style>/* ux-audit-2026-12-13 Group A: hit areas (invisible, no visual/layout change), focus, touch */
+#phone a,#phone button{touch-action:manipulation}
+#phone a:focus-visible,#phone button:focus-visible,#phone input:focus-visible{outline:2px solid #f5d76e !important;outline-offset:2px}
+#phone .topbar .pill,#phone .topbar .ic,#phone .topbar .taskbtn-hp{position:relative}
+#phone .topbar .pill::after{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+#phone .topbar .ic::after{content:"";position:absolute;left:-4px;right:-4px;top:-10px;bottom:-10px}
+#phone .topbar .taskbtn-hp::after{content:"" !important;background:none !important;transform:none !important;width:auto !important;height:auto !important;border:0 !important;box-shadow:none !important;margin:0 !important;position:absolute;left:0;right:0;top:-7px;bottom:-7px}
+@media (prefers-reduced-motion:reduce){#phone *,#phone *::before,#phone *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+</style>
+<style>/* ux-audit A index */
+.goldscroll{position:relative}.goldscroll::before{content:"";position:absolute;left:0;right:0;top:-7px;bottom:-7px}
+.tutpill{font-size:12.5px !important;padding:5px 10px !important}
+.tutpill::after{content:"";position:absolute;left:-4px;right:-4px;top:-8px;bottom:-8px}
+a.sc-btn:active,a.goldscroll:active{transform:scale(.96)}
+#homePet .petplate{font-size:12px !important}
+</style>
+</head>
+<body>
+<div id="phone">
+<div class="topbar"><a class="avatar" href="#playercard" id="pcOpen" aria-label="玩家頭像／阿傑"><img src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><a class="taskbtn-hp" href="tasks.html"><img class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">任務<span class="bdg">3</span></a><div class="pills"><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img class="pic" src="assets/fullpack/icons/res-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img class="pic" src="assets/fullpack/icons/res-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><div class="topdiv"></div></div>
+<main>
+<div class="home-top">
+<div class="home-logo"><img class="logo" src="assets/crops/logo-hk-werewolf-v3.png" alt="HK狼人殺"><div class="logodiamond"></div></div>
+<div class="home-btns"><a class="goldscroll" href="shop.html"><img src="assets/crops/plaque-shop.png" alt="商城"></a><a class="goldscroll" href="rules.html"><img src="assets/crops/plaque-rules.png" alt="規則手冊"></a></div>
+</div>
+<div class="home-upper">
+<div class="modewrap"><a class="mode" href="hall-6.html"><img src="assets/crops/modecard-rookie.png" alt="新手場 基礎規則"></a><a class="tutpill" href="tutorial.html">教學引導 ›</a></div>
+<a class="mode" href="hall-fun.html"><img src="assets/crops/modecard-fun.png" alt="娛樂場 休閒組局"></a>
+<a class="mode" href="hall-12.html"><img src="assets/crops/modecard-adv.png" alt="進階場 策略對抗"></a>
+<a class="sc-btn sc-create" href="create-room.html"><img src="assets/crops/shortcut-create.png" alt="開房"></a>
+<a class="sc-btn" href="join-room.html"><img src="assets/crops/shortcut-join.png" alt="跟房"></a>
+</div>
+<div class="home-spacer"></div>
+<div class="home-lower">
+<a class="sc-btn" href="pet-nest.html"><img src="assets/crops/shortcut-pet.png" alt="寵物"></a>
+<a class="sc-btn sc-mini" href="minigames.html" aria-label="休閒小遊戲"><img class="dice" src="assets/crops/minigames-dice.jpg" alt="">小遊戲</a>
+<a class="sc-btn" href="guild.html"><img src="assets/crops/shortcut-guild.png" alt="公會"></a>
+<a class="sc-btn" href="ranking.html"><img src="assets/crops/shortcut-rank.png" alt="排名"></a>
+</div>
+</main>
+<a id="homePet" href="pet-nest.html" aria-label="出戰寵物，前往萌寵小窩"><img id="homePetImg" src="" alt=""><span class="petplate" id="homePetName"></span></a>
+<nav class="bottomnav">
+    <img class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <div class="navrow"><a href="index.html" class="on"><img src="assets/fullpack/icons/nav-home.png" alt="">首頁</a><a href="roles.html"><img src="assets/fullpack/icons/nav-roles.png" alt="">角色</a><a href="boards.html"><img src="assets/fullpack/icons/nav-boards.png" alt="">板子</a><a href="friends.html"><img src="assets/fullpack/icons/nav-friends.png" alt="">好友</a><a href="profile.html"><img src="assets/fullpack/icons/nav-profile.png" alt="">我的</a></div>
+  </nav>
+<div id="pcOverlay" aria-hidden="true">
+  <div class="pc-card" role="dialog" aria-label="玩家名片">
+    <img class="pc153 pc153-panel" src="assets/crops/playercard153-panel.png" alt="">
+    <img class="pc153 pc153-title" src="assets/crops/playercard153-title.png" alt="玩家名片">
+    <button class="pc153 pc153-close" id="pcClose" type="button" aria-label="關閉"><img src="assets/crops/playercard153-close.png" alt=""></button>
+    <img class="pc153 pc153-avatar" src="assets/crops/playercard153-avatar.png" alt="阿傑 LV.1">
+    <div class="pc153 pc153-name">阿傑</div>
+    <img class="pc153 pc153-ribbon" src="assets/crops/playercard153-ribbon.png" alt="稱號：見習狼人">
+    <div class="pc153 pc153-id">ID：<span id="pcPid">882041</span></div>
+    <button class="pc153 pc153-copy" id="pcCopy" type="button" aria-label="複製玩家 ID"><img src="assets/crops/playercard153-copy.png" alt="複製"></button>
+    <div class="pc153 pc153-guild">公會：維港狼影會</div>
+    <img class="pc153 pc153-stat pc153-stat1" src="assets/crops/playercard153-stat1.png" alt="總場次">
+    <img class="pc153 pc153-stat pc153-stat2" src="assets/crops/playercard153-stat2.png" alt="勝率">
+    <img class="pc153 pc153-stat pc153-stat3" src="assets/crops/playercard153-stat3.png" alt="MVP">
+    <div class="pc153 pc153-num pc153-num1">0</div>
+    <div class="pc153 pc153-num pc153-num2">0%</div>
+    <div class="pc153 pc153-num pc153-num3">0次</div>
+    <img class="pc153 pc153-roles" src="assets/crops/playercard153-roles.png" alt="常玩角色">
+    <img class="pc153 pc153-role pc153-role1" src="assets/crops/playercard153-role-seer.png" alt="預言家">
+    <img class="pc153 pc153-role pc153-role2" src="assets/crops/playercard153-role-wolfking.png" alt="狼王">
+    <img class="pc153 pc153-role pc153-role3" src="assets/crops/playercard153-role-witch.png" alt="女巫">
+    <img class="pc153 pc153-petrow" src="assets/crops/playercard153-petrow.png" alt="">
+    <img class="pc153 pc153-peticon" id="pcPetIcon" src="" alt="" style="display:none">
+    <div class="pc153 pc153-pettext"><b>萌寵小窩</b><span id="pcPetText">· 未攜帶</span></div>
+    <a class="pc153 pc153-petbtn pc153-link" href="pet-nest.html" aria-label="進入小窩"><img src="assets/crops/playercard153-petbtn.png" alt="進入小窩"></a>
+    <a class="pc153 pc153-btn pc153-btn1 pc153-link" href="profile-change-dynamic.html" aria-label="更換頭像／框"><img src="assets/crops/playercard153-btn-change.png" alt="更換頭像／框"></a>
+    <a class="pc153 pc153-btn pc153-btn2 pc153-link" href="profile.html" aria-label="編輯資料"><img src="assets/crops/playercard153-btn-edit.png" alt="編輯資料"></a>
+  </div>
+</div>
+<div id="pcToast"></div>
+</div>
+<script>
+/* 出戰寵物（2026-12-11：跟 69 號圖。讀 hk-equipped-pet，同萌寵小窩／寵物圖鑑同一個 key；
+   無出戰（key 唔喺度）就唔顯示，新號零狀態不變；測試模式預設月影狼寶） */
+(function () {
+  var PETS = {
+    "月影狼寶": "moonwolf", "血月狼皇": "bloodmoon-king", "幻夜獨角": "unicorn",
+    "血月蝙仔": "bat", "占星貓頭鷹": "owl", "女巫黑貓": "blackcat",
+    "翡翠小鹿": "deer", "黃金幼獅": "lion", "幽靈小狐": "fox", "機械狼崽": "mechwolf",
+    "蜜絨絨": "bee", "聖光白鴿": "dove", "熊貓": "panda", "企鵝": "penguin",
+    "暗影烏鴉": "crow", "月餅兔寶": "moonrabbit", "熊啤啤": "bear", "招財柴犬": "shiba"
+  };
+  var name = null;
+  try { name = localStorage.getItem("hk-equipped-pet"); } catch (e) {}
+  if (!name && window.HK_TESTER) name = "月影狼寶";
+  if (!name || !PETS[name]) return;
+  var el = document.getElementById("homePet");
+  if (!el) return;
+  var img = document.getElementById("homePetImg");
+  img.src = "assets/crops/pet-card-" + PETS[name] + ".jpg"; /* taskB: full pet card art, not old sprite */
+  img.alt = name;
+  document.getElementById("homePetName").textContent = "寵物 · " + name;
+  el.style.display = "flex";
+})();
+</script>
+<script>
+/* 玩家名片彈窗（2026-12-12：跟 153 號圖重做。撳頭像開彈窗；X／撳遮罩關閉；
+   攜帶寵讀 hk-equipped-pet（同首頁出戰寵／萌寵小窩同一 key；測試模式預設月影狼寶，
+   無出戰就顯示未攜帶，唔用設計 demo LV.8）；
+   複製沿用舊 player-card.html 嗰套邏輯（複製 882041）；?card=1／#playercard 入頁自動開，
+   等舊 player-card.html 連結同商城頁頭像照常用到） */
+(function () {
+  var ov = document.getElementById('pcOverlay');
+  if (!ov) return;
+  var PETS = { "月影狼寶": "moonwolf", "血月狼皇": "bloodmoon-king", "幻夜獨角": "unicorn",
+    "血月蝙仔": "bat", "占星貓頭鷹": "owl", "女巫黑貓": "blackcat", "翡翠小鹿": "deer",
+    "黃金幼獅": "lion", "幽靈小狐": "fox", "機械狼崽": "mechwolf", "蜜絨絨": "bee",
+    "聖光白鴿": "dove", "熊貓": "panda", "企鵝": "penguin", "暗影烏鴉": "crow",
+    "月餅兔寶": "moonrabbit", "熊啤啤": "bear", "招財柴犬": "shiba" };
+  function paintPet() {
+    var name = null;
+    try { name = localStorage.getItem('hk-equipped-pet'); } catch (e) {}
+    if (!name && window.HK_TESTER) name = '月影狼寶';
+    var icon = document.getElementById('pcPetIcon');
+    var txt = document.getElementById('pcPetText');
+    if (name && PETS[name]) {
+      /* 月影狼寶新全卡 194（2026-12-12，18/18 齊）：行內細圖用新卡頭像裁圖，唔再用舊 sprite；
+         其他寵維持透明 sprite。首頁出戰寵大圖唔喺名片範圍，未郁。 */
+      icon.src = 'assets/crops/pet-card-' + PETS[name] + '.jpg';
+      icon.classList.add('card');
+      icon.alt = name; icon.style.display = 'block';
+      txt.textContent = '· 攜帶中：' + name;
+    } else {
+      icon.removeAttribute('src'); icon.alt = ''; icon.style.display = 'none';
+      txt.textContent = '· 未攜帶';
+    }
+  }
+  function open() { paintPet(); ov.classList.add('open'); ov.setAttribute('aria-hidden', 'false'); }
+  function close() { ov.classList.remove('open'); ov.setAttribute('aria-hidden', 'true'); }
+  var a = document.getElementById('pcOpen');
+  if (a) a.addEventListener('click', function (e) { e.preventDefault(); open(); });
+  document.getElementById('pcClose').addEventListener('click', close);
+  ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+  document.getElementById('pcCopy').addEventListener('click', function () {
+    var v = document.getElementById('pcPid').textContent.trim();
+    var t = document.getElementById('pcToast');
+    function show(m) { t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 2600); }
+    if (!v || v === '—') { show('玩家 ID 未有資料，無法複製。'); return; }
+    function done() { show('已複製玩家 ID：' + v); }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(v).then(done, function () { show('複製失敗，請手動抄低。'); }); }
+    else { show('呢個瀏覽器唔支援一鍵複製，請手動抄低。'); }
+  });
+  if (/[?#&]card=1/.test(location.search + location.hash) || location.hash === '#playercard') open();
+})();
+</script>
+<script src="assets/avatar-apply.js"></script>
+</body>
+</html>

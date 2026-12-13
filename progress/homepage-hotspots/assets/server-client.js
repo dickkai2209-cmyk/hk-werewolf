@@ -1,0 +1,136 @@
+/* HK狼人殺 — multiplayer server client (Group A).
+   window.HKServer: connect / createRoom / joinRoom / reconnect / ready /
+   start / nightAction / speechDone / vote / chat / voiceSignal / onEvent.
+   Server URL resolution: ?server= > localStorage hk-server-url >
+   same-origin /ws (when served over http/https) > none.
+   Honest fallback: when unreachable, status() is "offline" and label()
+   returns 「本機 Bot 房（未接伺服器）」— existing local flow is unchanged. */
+(function () {
+  "use strict";
+  var ws = null;
+  var state = "offline"; // offline|connecting|online
+  var listeners = [];
+  var iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+  var room = null; // {code, seat, token, host, board}
+  var lastState = null;
+
+  function serverUrl() {
+    try {
+      var q = new URLSearchParams(location.search).get("server");
+      if (q) return q;
+      var saved = localStorage.getItem("hk-server-url");
+      if (saved) return saved;
+    } catch (e) {}
+    if (/^https?:$/.test(location.protocol)) {
+      return (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws";
+    }
+    return null;
+  }
+  function emit(ev) {
+    listeners.slice().forEach(function (fn) { try { fn(ev); } catch (e) {} });
+    try { window.dispatchEvent(new CustomEvent("hk-server", { detail: ev })); } catch (e) {}
+  }
+  function send(obj) {
+    if (!ws || ws.readyState !== 1) return false;
+    ws.send(JSON.stringify(obj));
+    return true;
+  }
+  function connect(url, timeoutMs) {
+    if (state === "online" && ws && ws.readyState === 1) return Promise.resolve(true);
+    var target = url || serverUrl();
+    if (!target || typeof WebSocket === "undefined") {
+      state = "offline";
+      emit({ type: "status", status: state });
+      return Promise.resolve(false);
+    }
+    state = "connecting";
+    emit({ type: "status", status: state });
+    return new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        state = "offline";
+        try { ws && ws.close(); } catch (e) {}
+        emit({ type: "status", status: state });
+        resolve(false);
+      }, timeoutMs || 2500);
+      try { ws = new WebSocket(target); } catch (e) {
+        clearTimeout(timer); state = "offline"; resolve(false); return;
+      }
+      ws.onopen = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        state = "online";
+        emit({ type: "status", status: state });
+        resolve(true);
+      };
+      ws.onerror = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        state = "offline";
+        emit({ type: "status", status: state });
+        resolve(false);
+      };
+      ws.onclose = function () {
+        var was = state;
+        state = "offline";
+        if (was === "online") emit({ type: "status", status: state });
+      };
+      ws.onmessage = function (m) {
+        var ev;
+        try { ev = JSON.parse(m.data); } catch (e) { return; }
+        if (ev.type === "welcome" && ev.iceServers) iceServers = ev.iceServers;
+        if (ev.type === "room_joined") {
+          room = { code: ev.code, seat: ev.seat, token: ev.token, host: ev.host, board: ev.board };
+          try { localStorage.setItem("hk-server-room", JSON.stringify(room)); } catch (e) {}
+        }
+        if (ev.type === "room_state") lastState = ev;
+        emit(ev);
+      };
+    });
+  }
+  function savedRoom() {
+    try { return JSON.parse(localStorage.getItem("hk-server-room") || "null"); }
+    catch (e) { return null; }
+  }
+  window.HKServer = {
+    connect: connect,
+    status: function () { return state; },
+    isOnline: function () { return state === "online"; },
+    label: function () {
+      return state === "online" ? "伺服器已連接（真人多人房）" : "本機 Bot 房（未接伺服器）";
+    },
+    url: serverUrl,
+    iceServers: function () { return iceServers; },
+    room: function () { return room; },
+    lastState: function () { return lastState; },
+    onEvent: function (fn) {
+      listeners.push(fn);
+      return function () { listeners = listeners.filter(function (f) { return f !== fn; }); };
+    },
+    createRoom: function (board, name) { return send({ type: "create_room", board: board, name: name }); },
+    joinRoom: function (code, name) { return send({ type: "join_room", code: code, name: name }); },
+    reconnect: function (code, token) {
+      var s = savedRoom();
+      return send({ type: "reconnect", code: code || (s && s.code), token: token || (s && s.token) });
+    },
+    ready: function (ready) { return send({ type: "ready", ready: ready !== false }); },
+    start: function () { return send({ type: "start" }); },
+    nightAction: function (action) { return send({ type: "night_action", action: action }); },
+    action: function (action) { return send({ type: "night_action", action: action }); },
+    speechDone: function () { return send({ type: "speech_done" }); },
+    vote: function (target) { return send({ type: "vote", target: target }); },
+    chat: function (text) { return send({ type: "chat", text: text }); },
+    voiceSignal: function (kind, toSeat, data, extra) {
+      var msg = { type: "voice", kind: kind, toSeat: toSeat, data: data || null };
+      if (extra) for (var k in extra) msg[k] = extra[k];
+      return send(msg);
+    },
+    leave: function () { return send({ type: "leave" }); },
+    disconnect: function () { try { ws && ws.close(); } catch (e) {} state = "offline"; },
+    _send: send
+  };
+})();

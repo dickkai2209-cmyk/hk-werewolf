@@ -1,0 +1,14 @@
+{
+  "description": "HK Werewolf server: multiplayer rooms, WebRTC voice signalling, accounts/cloud save, Apple/Google OAuth, IAP verification. Node built-ins only, zero dependencies.",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "main": "src/index.js",
+  "name": "hk-werewolf-server",
+  "private": true,
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/rooms.test.js test/auth.test.js test/oauth-iap.test.js"
+  },
+  "version": "0.1.0"
+}
