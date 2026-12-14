@@ -547,6 +547,24 @@ html body #phone nav.bottomnav::before{top:-8px!important;height:8px!important}
 html body #phone nav.bottomnav{background:linear-gradient(180deg,#181231,#0d0920)!important}
 html body #phone nav.bottomnav::before{display:none!important;content:none!important;background:none!important}
 </style>
+<style>/* 2026-12-14 Leung 底部依然空位徹底貼(page-local,最後覆寫):
+   之前只貼背景底邊唔夠:cover下背景前景石地本身留一截空帶喺
+   人物腳/寵物/小遊戲掣下面,望落依然有空位。徹底做法三樣一齊:
+   1)背景放大至auto 108%+position 65%,前景石地底裁走約22px,
+     露台地面線落貼導覽頂,唔再留空石帶(月亮只上移約40px唔入頂欄);
+   2)人物/地面寵落到bottom:68-70,腳底直接貼紫色導覽頂邊;
+   3)右掣欄取消上移,小遊戲掣底邊同導覽頂邊齊平(矮屏保2px唔入欄)。 */
+#hkHomeBg{background-size:auto 108%!important;background-position:center 65%!important}
+html body #homeChar{bottom:68px!important}
+html body #homePet.land{bottom:70px!important}
+html body #homePet.land[data-pet="bloodmoon-king"]{bottom:72px!important}
+html body #homePet.fly{bottom:154px!important}
+html body #phone .home-lower{transform:translateY(0)!important}
+html body #phone main{padding-bottom:0!important}
+@media (max-height:700px){
+ html body #phone .home-lower{transform:translateY(-14px)!important}
+}
+</style>
 </head>
 <body>
 <div id="hkHomeBg" aria-hidden="true"></div>
