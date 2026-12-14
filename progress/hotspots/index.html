@@ -584,6 +584,14 @@ html body #phone .home-lower{transform:translateY(-16px)!important}
  html body #phone .home-lower{transform:translateY(-24px)!important}
 }
 </style>
+<style>/* 2026-12-14 Leung 地面貼紫色欄(page-local,最後覆寫):
+   石地唔止去到金邊:背景層伸入導覽頂16px金飾帶(bottom:54px),
+   導覽頂16px透明+金飾隱藏(保留版面高度),石地直接貼實紫色欄;
+   背景auto108%/65%裁走圖底深色暈邊,石地底邊正正落喺紫色頂。 */
+#hkHomeBg{top:0!important;bottom:54px!important;height:auto!important;min-height:0!important;background-size:auto 108%!important;background-position:center 65%!important}
+html body #phone nav.bottomnav{background:linear-gradient(180deg,transparent 0 16px,#181231 16px,#0d0920 100%)!important}
+html body #phone nav.bottomnav .navdiv{visibility:hidden!important}
+</style>
 </head>
 <body>
 <div id="hkHomeBg" aria-hidden="true"></div>

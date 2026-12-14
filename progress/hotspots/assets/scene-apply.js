@@ -37,8 +37,8 @@ function applyBg(name,data){
    phone.style.setProperty('background-repeat','no-repeat','important');
   }
   if(hb){hb.style.setProperty('background-image',overlay(page)+',url('+src+')','important');
-   hb.style.setProperty('background-size','cover','important');
-   hb.style.setProperty('background-position','center bottom','important'); /* 首頁上下黑邊消除:地面延伸貼實底欄金線續入導覽後方 */
+   hb.style.setProperty('background-size','auto 108%','important');
+   hb.style.setProperty('background-position','center 65%','important'); /* 首頁地面貼紫色欄:伸入導覽頂金飾帶,石地直接貼紫色 */
    hb.style.setProperty('background-repeat','no-repeat','important');}
   /* 抽卡頁前景 cine 圖一齊換，唔好疊返維港 */
   document.querySelectorAll('img.cine-bg').forEach(function(el){el.src=src;});
