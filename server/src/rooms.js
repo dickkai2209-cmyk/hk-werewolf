@@ -240,7 +240,7 @@ class RoomManager {
            "vote_result", "game_over", "game_started"].includes(ev.type)) {
         this.broadcastState(room);
       }
-    }, { phaseTimeoutMs: this.config.phaseTimeoutMs || 0,
+    }, { phaseTimeoutMs: this.config.phaseTimeoutMs,
          rnd: this.config.rnd });
     this.broadcastState(room);
     room.game.start();

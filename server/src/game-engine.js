@@ -49,7 +49,8 @@ class Game {
     this.players = players;
     this.emit = emit;
     this.rnd = opts.rnd || Math.random;
-    this.phaseTimeoutMs = opts.phaseTimeoutMs || 0;
+    /* 網殺標準時間：undefined=逐階段標準秒數；0=停用（測試）；>0=統一覆寫 */
+    this.phaseTimeoutMs = opts.phaseTimeoutMs;
     this.phase = "lobby"; // lobby|night|day|speech|vote|ended
     this.day = 0;
     this.nightStep = null; // guard|wolves|witch|seer
@@ -135,7 +136,7 @@ class Game {
       this.emit(ev, p.seat);
     }
     this.emit({ type: "night_step", day: this.day, step: this.nightStep });
-    this.armTimer(() => this.forceStep());
+    this.armTimer(() => this.forceStep(), this.nightStep === "wolves" ? 30 : 25); /* 狼30秒／守女預25秒 */
     // Bots (and disconnected humans under bot takeover) act immediately.
     for (const p of actors) {
       if (p.isBot || p.botTakeover) this.submitNightAction(p.seat, this.botNightAction(p), true);
@@ -287,7 +288,7 @@ class Game {
     if (seat === null) { this.beginVote(); return; }
     const p = this.bySeat(seat);
     this.emit({ type: "speech_turn", day: this.day, seat });
-    this.armTimer(() => this.speechDone(seat, true));
+    this.armTimer(() => this.speechDone(seat, true), this.size >= 12 ? 120 : 60); /* 發言12人120秒／6,8,10人60秒（v1無警長） */
     if (p.isBot || p.botTakeover || !p.alive) this.speechDone(seat, true);
   }
   speechDone(seat, forced) {
@@ -306,7 +307,7 @@ class Game {
     this.votes = {};
     this.emit({ type: "vote_begin", day: this.day,
       candidates: this.alive().map((p) => p.seat) });
-    this.armTimer(() => this.forceVote());
+    this.armTimer(() => this.forceVote(), 15); /* 投票15秒，全員投晒即結算 */
     for (const p of this.alive()) {
       if (p.isBot || p.botTakeover) this.submitVote(p.seat, this.botVote(p), true);
     }
@@ -434,10 +435,12 @@ class Game {
     return true;
   }
 
-  armTimer(fn) {
+  armTimer(fn, standardSecs) {
     this.clearTimer();
-    if (this.phaseTimeoutMs > 0) {
-      this.timer = setTimeout(fn, this.phaseTimeoutMs);
+    /* phaseTimeoutMs: undefined=網殺標準秒數；0=停用；>0=統一覆寫（ms） */
+    const ms = this.phaseTimeoutMs === undefined ? standardSecs * 1000 : this.phaseTimeoutMs;
+    if (ms > 0) {
+      this.timer = setTimeout(fn, ms);
       if (this.timer.unref) this.timer.unref();
     }
   }

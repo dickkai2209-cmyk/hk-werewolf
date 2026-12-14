@@ -95,6 +95,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
+<script src="assets/game-timing.js"></script>
 <script src="assets/game.js"></script>
 <script src="assets/result-history.js"></script>
 <script src="assets/judge-lines.js"></script>
@@ -345,17 +346,19 @@ function timerTick(gen) {
 function startTimer(secs, onExpire, voicePromise) {
   clearInterval(timerInt);
   var gen = ++timerGen;
+  secs = window.HKTime ? HKTime.scaled(secs) : secs; /* 網殺標準秒數；測試3×除3 */
   timerDeadline = Date.now() + secs * 1000;
   timerExpire = onExpire || null;
   timerVoiceDone = !voicePromise;
-  timerHardDeadline = voicePromise ? Date.now() + Math.max(secs * 1000, 12000) + 1000 : 0;
+  timerHardDeadline = voicePromise ? Date.now() + Math.max(secs * 1000, (window.HKTime ? HKTime.scaled(12) : 12) * 1000) + 1000 : 0;
   if (voicePromise) {
     var markDone = function () {
       if (gen !== timerGen) return; /* 已被下一步 timer 取代，唔好污染新 timer */
       timerVoiceDone = true; timerTick(gen);
     };
     /* 語音播完再等 800ms 緩衝先推進，唔貼住尾音跳 */
-    Promise.resolve(voicePromise).then(function(){setTimeout(markDone,800);},function(){setTimeout(markDone,800);});
+    var _buf = window.HKTime ? HKTime.scaled(0.8) * 1000 : 800;
+    Promise.resolve(voicePromise).then(function(){setTimeout(markDone,_buf);},function(){setTimeout(markDone,_buf);});
   }
   var el = document.getElementById("timer");
   el.classList.remove("low");
@@ -363,6 +366,16 @@ function startTimer(secs, onExpire, voicePromise) {
   timerInt = setInterval(function () { timerTick(gen); }, 200);
 }
 function stopTimer() { clearInterval(timerInt); timerInt = null; timerGen++; timerExpire = null; timerVoiceDone = true; timerHardDeadline = 0; }
+/* 測試加速切換：當前倒數剩餘時間按比例伸縮 */
+window.__hkTimerRescale = function (oldS, newS) {
+  if (!timerInt) return;
+  var now = Date.now();
+  timerDeadline = now + (timerDeadline - now) * oldS / newS;
+  if (timerHardDeadline) timerHardDeadline = now + (timerHardDeadline - now) * oldS / newS;
+  timerTick(timerGen);
+};
+var botEarlyTimer = null;
+function clearBotEarly() { if (botEarlyTimer) { clearTimeout(botEarlyTimer); botEarlyTimer = null; } }
 document.addEventListener("visibilitychange", function () {
   if (!document.hidden && timerInt) timerTick(timerGen);
 });
@@ -473,7 +486,7 @@ var t = G.player(g, redirSeat(pick0));
 setPanel(cfg.title + "結果", "<p>[系統] " + pick0 + "號玩家嘅身份係 <span class=\"gold\">【" + t.role + "】</span>。</p>", [
 { label: "確認", onClick: advance}
 ], "", "查驗完成");
-startTimer(15, advance);
+startTimer(HKTime.night(step), advance);
 });
 return;
 }
@@ -499,13 +512,13 @@ selSeat = picks[picks.length - 1] || 0;
 renderSeats(selSeat, 0); syncNeedSeat(picks.length >= (cfg.two?2:1));
 document.getElementById("panelBody").innerHTML = bodyHtml();
 };
-startTimer(20, function () { if (settled) return; settled = true; myChoices[cfg.key] = cfg.two? null: 0; advance();});
+startTimer(HKTime.night(step), function () { if (settled) return; settled = true; myChoices[cfg.key] = cfg.two? null: 0; advance();});
 }
 var stepIdx = 0, selSeat = 0, stepDone = false;
 /* P0: 每步只准推進一次（雙擊/計時到期/動畫回呼邊個先到都唔重複） */
 function advanceOnce() {
   if (stepDone) return;
-  stepDone = true; stopTimer(); window.__onSeat = null;
+  stepDone = true; stopTimer(); clearBotEarly(); window.__onSeat = null;
   document.querySelectorAll("#panelBtns button").forEach(function (b) { b.disabled = true; });
   /* 玩家好快確認都唔好 cut 斷緊播嘅法官開場/結果語音：等 whenDone 先跳下一步。
      Bot 步驟 autoStep 已等晒語音先嚟到呢度，whenDone 即 resolve，唔會雙重等。
@@ -514,8 +527,8 @@ function advanceOnce() {
   if (!wait || typeof wait.then !== "function") { nextStep(); return; }
   var moved = false;
   function go() { if (moved) return; moved = true; nextStep(); }
-  Promise.race([Promise.resolve(wait).then(function(){return new Promise(function(r){setTimeout(r,800);});}),
-    new Promise(function (res) { setTimeout(res, 10000); })]).then(go, go);
+  Promise.race([Promise.resolve(wait).then(function(){return new Promise(function(r){setTimeout(r, HKTime.scaled(0.8) * 1000);});}),
+    new Promise(function (res) { setTimeout(res, HKTime.scaled(10) * 1000); })]).then(go, go);
 }
 function aliveNotMe(s) { var p = G.player(g, s); return p && p.alive;}
 function nextStep() {
@@ -528,13 +541,18 @@ setPhase(title); renderSeats(0, 0);
 setPanel(title, "<p>[MC系統] " + line + "</p>", [], "⌄ 下拉查看昨夜紀錄");
 var _jid = {"狼人睜眼":"wolf_open","預言家睜眼":"seer_open","女巫行動":"witch_open","守衛守護":"guard_open"}[title];
 var voicePromise = (_jid && window.HKJudge) ? HKJudge.say(_jid) : speak(line);
-/* Bot 夜晚步驟（狼/預/女/守 Bot 版 + GENERIC 石像鬼/狼美人/攝夢人等）：
-   至少停留 3.8 秒，並且等法官語音播完先 advance，邊個遲啲跟邊個，
-   唔再 1.5-2 秒腰斬錄音（開場錄音長約 6.5-9.5 秒）。
-   GENERIC 無專屬法官 id 行 speak(line)：「正在行動」有錄音就等佢，
-   無錄音即 resolve 就靠 3.8 秒下限。倒數由 00:04 起同實際下限一致，
-   語音長過下限就停 00:01 等播完先跳。 */
-startTimer(Math.max(ms || 1800, 3800) / 1000, advanceOnce, voicePromise);
+/* Bot 夜晚步驟同真人同一標準窗（狼30秒／其他25秒，倒數照顯示）；
+   Bot 確認完即進入下一步：等法官語音播完（唔腰斬錄音）＋最短停留
+   先 advance，同真人撳確認一樣，唔等足成個窗。 */
+var _stepSecs = HKTime.night(title === "狼人睜眼" ? "wolf" : "other");
+startTimer(_stepSecs, advanceOnce);
+var _minMs = HKTime.scaled(Math.max(ms || 1800, 3800) / 1000) * 1000;
+var _t0 = Date.now();
+Promise.resolve(voicePromise).then(function () {
+  var waitMs = Math.max(0, _minMs - (Date.now() - _t0)) + HKTime.scaled(0.8) * 1000;
+  clearBotEarly();
+  botEarlyTimer = setTimeout(advanceOnce, waitMs);
+}, function () { clearBotEarly(); botEarlyTimer = setTimeout(advanceOnce, _minMs); });
 }
 // 狼人密聊內容全部嚟自 live 狀態：隊友座位＋bot 預選目標＋玩家自己嘅選擇，唔捏造對白
 function wolfBodyHtml() {
@@ -568,7 +586,7 @@ selSeat = s; seatLabel = { seat: s, text: "預選 " + s + "號", red: true }; re
 document.getElementById("panelBody").innerHTML = wolfBodyHtml();
 document.querySelector("#panelBtns .goldbtn").textContent = "確認落刀（" + s + "號）";
 };
-startTimer(25, function () { if (stepDone) return; myChoices.wolfVictim = botCh.wolfVictim || 0; myChoices.wolfEmpty = !myChoices.wolfVictim; advanceOnce();});
+startTimer(HKTime.night("wolf"), function () { if (stepDone) return; myChoices.wolfVictim = botCh.wolfVictim || 0; myChoices.wolfEmpty = !myChoices.wolfVictim; advanceOnce();});
 } else {
 autoStep("狼人睜眼", "狼人正在選擇今晚嘅目標……", 2000);
 }
@@ -585,7 +603,7 @@ if (s === g.mySeat ||!aliveNotMe(s)) { toast("唔可以查呢個座位。"); ret
 selSeat = s; seatLabel = { seat: 0, text: "", red: false }; renderSeats(0, selSeat);
 document.querySelector("#panelBtns .goldbtn").textContent = "確認查驗（" + s + "號）";
 };
-startTimer(20, function () { if (stepDone) return; myChoices.seerTarget = 0; advanceOnce();});
+startTimer(HKTime.night("seer"), function () { if (stepDone) return; myChoices.seerTarget = 0; advanceOnce();});
 } else {
 autoStep("預言家睜眼", "預言家正在查驗身份……", 1800);
 }
@@ -608,7 +626,7 @@ btns.push({ label: "唔行動", ghost: true, onClick: function () { stopTimer();
 setPanel("女巫 · 救人／毒藥", html, btns, "⌄ 下拉查看昨夜紀錄");
 if (window.HKJudge) HKJudge.say("witch_open");
 window.__onSeat = function (s) { if (!aliveNotMe(s) || s === g.mySeat) { toast("唔可以毒呢個座位。"); return;} selSeat = s; renderSeats(victim || 0, 0); syncNeedSeat(true); toast("已選 " + s + "號做毒殺目標，撳「毒殺」確認。");};
-startTimer(20, function () { if (stepDone) return; myChoices.witchSave = false; myChoices.witchPoison = 0; advanceOnce();});
+startTimer(HKTime.night("witch"), function () { if (stepDone) return; myChoices.witchSave = false; myChoices.witchPoison = 0; advanceOnce();});
 } else {
 autoStep("女巫行動", "女巫正在決定救人定毒藥……", 1800);
 }
@@ -621,7 +639,7 @@ setPanel("守衛 · 守護", "<p>[系統] 請撳一個座位，今晚守護佢�
 ], "⌄ 下拉查看昨夜紀錄");
 if (window.HKJudge) HKJudge.say("guard_open");
 window.__onSeat = function (s) { if (!aliveNotMe(s)) { toast("唔可以守護呢個座位。"); return;} if (g.day > 1 && s === g.guardLastProtect) { toast("唔可以連續兩晚守同一人。"); return;} selSeat = s; renderSeats(selSeat, 0); document.querySelector("#panelBtns .goldbtn").textContent = "確認守護（" + s + "號）";};
-startTimer(20, function () { if (stepDone) return; myChoices.guardProtect = 0; advanceOnce();});
+startTimer(HKTime.night("guard"), function () { if (stepDone) return; myChoices.guardProtect = 0; advanceOnce();});
 } else {
 autoStep("守衛守護", "守衛正在選擇守護目標……", 1800);
 }
@@ -645,7 +663,7 @@ setPanel("預言家 · 查驗結果", "<p>[系統] 今晚查驗 <span class=\"go
 { label: "確認", onClick: function () { stopTimer(); advanceOnce();}}
 ], "⌄ 下拉查看查驗紀錄", "查驗完成");
 if (window.HKJudge) HKJudge.say(res === "查殺" ? "seer_wolf" : "seer_good");
-startTimer(20, advanceOnce);
+startTimer(HKTime.night("seer"), advanceOnce);
 }
 var nightFinished = false;
 function finishNight() {

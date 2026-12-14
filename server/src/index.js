@@ -32,7 +32,7 @@ function loadConfig(env) {
     turnUsername: env.TURN_USERNAME || "",
     turnCredential: env.TURN_CREDENTIAL || "",
     stunUrl: env.STUN_URL || "stun:stun.l.google.com:19302",
-    phaseTimeoutMs: env.PHASE_TIMEOUT_MS === undefined ? 90000 : Number(env.PHASE_TIMEOUT_MS),
+    phaseTimeoutMs: env.PHASE_TIMEOUT_MS === undefined ? undefined : Number(env.PHASE_TIMEOUT_MS), /* 預設網殺標準逐階段時間 */
     staticDir: env.STATIC_DIR === "off" ? null
       : (env.STATIC_DIR || path.join(__dirname, "..", "..", "homepage-hotspots")),
   };

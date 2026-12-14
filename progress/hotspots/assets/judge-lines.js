@@ -150,7 +150,7 @@
       try {
         speechSynthesis.cancel();
         var u = new SpeechSynthesisUtterance(text);
-        u.lang = "yue-HK"; u.rate = 1.02;
+        u.lang = "yue-HK"; u.rate = 1.02 * (window.HKTime ? HKTime.voiceRate() : 1); /* 測試3×語音1.8倍 */
         /* 只准粵語 voice；冇就唔出聲，絕不用普通話/英文讀 */
         var vs = speechSynthesis.getVoices() || [];
         var re = /yue|zh[-_]HK/i;
@@ -195,6 +195,7 @@
       session.force = done; /* 打斷/逾時：即 resolve，唔觸發 fallback */
       try {
         if (!audioEl) audioEl = new Audio();
+        audioEl.playbackRate = window.HKTime ? HKTime.voiceRate() : 1; /* 測試3×語音1.8倍 */
         audioEl.onended = done;
         audioEl.onerror = fail;
         audioEl.src = src;
@@ -276,6 +277,10 @@
     whenDone: function () { return currentPlay ? currentPlay.promise : Promise.resolve(); },
     hide: function () { if (banner) banner.style.display = "none"; clearTimeout(hideTimer); }
   };
+  /* 測試加速切換：緊播嘅法官錄音即時改倍速 */
+  window.addEventListener("hk-speed", function () {
+    try { if (audioEl) audioEl.playbackRate = window.HKTime ? HKTime.voiceRate() : 1; } catch (e) {}
+  });
   judgeLang(); /* 入頁即遷移舊語言存檔 */
   if (window.requestIdleCallback) requestIdleCallback(function () { loadYueAudio(); }, { timeout: 3000 });
   else setTimeout(loadYueAudio, 1200);
