@@ -291,6 +291,7 @@
     if (!g.magicianSwapped) g.magicianSwapped = [];
     if (!g.wolfKnownGods) g.wolfKnownGods = {}; // 石像鬼/機械狼查到嘅神職 seat->role
     if (!g.events) g.events = [];
+    if (!g.timeline) g.timeline = [];
     if (g.whiteWolfUsed === undefined) g.whiteWolfUsed = false;
     if (!g.reportedChecks) g.reportedChecks = {};
     if (!g.godClaims) g.godClaims = {}; // seat->role 公開跳神
@@ -968,6 +969,10 @@
     if (saved && choices.wolfVictim) addTrust(g, redir(choices.wolfVictim), 25); // 銀水
     deaths.forEach(function (ds) { exposeFakeGodClaim(g, ds); });
     // 守墓人資訊：昨晚之前嘅放逐結果已喺 applyExile 記錄；呢度唔重複
+    g.timeline.push({ kind: "night", day: g.day, wolfVictim: choices.wolfVictim || 0,
+      witchSave: !!witchSave, saved: saved, witchPoison: choices.witchPoison || 0,
+      seerTarget: seerTarget, psychicTarget: psychicTarget, guardProtect: guardProtect,
+      dreamTarget: dreamTarget, deaths: deaths.slice(), notes: notes.slice() });
     g.lastNight = { victim: victim, saved: saved, poisoned: poisonDeath, deaths: deaths,
       guardProtect: guardProtect, seerTarget: seerTarget, psychicTarget: psychicTarget,
       dreamTarget: dreamTarget, crowTarget: crowTarget, charm: charm,
@@ -1021,6 +1026,7 @@
     if (ranked.length === 1) winner = ranked[0];
     else if (ranked.length > 1 && tally[ranked[0]] > tally[ranked[1]]) winner = ranked[0];
     g.election = { candidates: cands, tally: tally, ranked: ranked, winner: winner };
+    g.timeline.push({ kind: "sheriff", day: g.day, candidates: cands.slice(), tally: tally, winner: winner });
     g.sheriffSeat = winner;
     return g.election;
   }
@@ -1128,6 +1134,7 @@
         g.blackMarketGift.used = true; giftSaved = true; exiled = 0;
       }
     }
+    g.timeline.push({ kind: "exile", day: g.day, tally: tally, voters: voters, exiled: exiled, idiotSaved: idiotSaved });
     g.lastTally = { tally: tally, voters: voters, ranked: ranked, exiled: exiled,
       idiotSaved: idiotSaved, giftSaved: giftSaved, abstain: voters[0] || [] };
     return g.lastTally;
@@ -1313,7 +1320,7 @@
       ts: Date.now(), room: g.room, board: g.board, boardName: g.boardName, winner: g.winner,
       myRole: g.myRole, mySeat: g.mySeat, myScore: me.score, myWin: myWin,
       mvpSeat: mvp.seat, mvpName: mvp.name, mvpRole: mvp.role, mvpScore: mvp.score,
-      days: g.day,
+      days: g.day, timeline: g.timeline || [], sheriffSeat: g.sheriffSeat || 0,
       players: g.players.map(function (p) { return { seat: p.seat, name: p.name, role: p.role,
         faction: p.faction, alive: p.alive, isMe: p.isMe, deathReason: p.deathReason,
         score: p.score, likes: p.likes, avatar: p.avatar }; }) };

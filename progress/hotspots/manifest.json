@@ -1,0 +1,16 @@
+{
+  "name": "HK狼人殺",
+  "short_name": "HK狼人殺",
+  "description": "香港狼人殺 · 維港狼夜",
+  "lang": "zh-Hant-HK",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#10081f",
+  "theme_color": "#1b1035",
+  "icons": [
+    { "src": "assets/crops/logo-hk-werewolf-v3.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/crops/ajie-avatar-256.webp", "sizes": "256x256", "type": "image/webp", "purpose": "any" }
+  ]
+}
