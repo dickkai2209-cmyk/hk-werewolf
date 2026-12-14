@@ -179,43 +179,32 @@
     function disp(x,y,vi,t){
       var happyAge=t-happyT;
       var happy=(happyAge>=0&&happyAge<0.95)?Math.sin(happyAge/0.95*Math.PI):0;
-      /* 呼吸：腳底原點 scaleX 1↔1.02 / scaleY 1↔0.985，軀幹權重平滑 */
-      var br=(Math.sin(t*Math.PI*2/3.4+phase)*0.5+0.5);
-      var torso=gauss(y,0.62,0.34)*(1-smooth(0.88,1,y));
-      var dx=(x-0.5)*0.034*br*torso;
-      var dy=(1-y)*0.024*br*torso;
-      /* 物種整體習性（同網格，唔係整圖平移） */
-      if(slug==='penguin'){
-        var ang=Math.sin(t*Math.PI*2/1.6+phase)*4*Math.PI/180;
-        var px=0.5,py=0.98,cos=Math.cos(ang),sin=Math.sin(ang);
-        var rx=px+(x-px)*cos-(y-py)*sin,ry=py+(x-px)*sin+(y-py)*cos;
-        var pin=1-smooth(0.9,1,y);
-        dx+=(rx-x)*pin;dy+=(ry-y)*pin;
-      }
-      if(slug==='moonrabbit'){
-        var hop=Math.pow(Math.max(0,Math.sin(t*Math.PI*2/3.4+phase)),10);
-        dx+=(x-0.5)*0.035*hop;dy+=(1-y)*-0.03*hop+(1-y)*0.045*Math.pow(Math.max(0,Math.sin(t*Math.PI*2/3.4+phase+0.7)),10);
-      }
-      if(happy>0){
-        dx+=(x-0.5)*0.045*happy*torso;
-        dy+=(1-y)*-0.035*happy*torso;
-      }
-      /* 部位：繞關節旋轉，alpha 權重 smoothstep falloff，連續過渡 */
+      /* 面部剛體鎖定（2026-12-14 Leung）：眼/鼻/嘴中心區權重一律0，
+         嚴禁網格扭曲五官；整體呼吸改由CSS底部錨點均勻伸縮（pet-rig.css
+         hk-pet-rigid-breathe scaleY1->1.016 rotate±0.7deg origin50%95%）。
+         WebGL只准最外圍邊緣（尾端/翼尖/耳尖）極輕微擺動：
+         faceLock=面部橢圓半徑外先漸入；edge=貼近原圖邊界先有權重。 */
+      var fr=Math.sqrt(Math.pow((x-0.5)/0.34,2)+Math.pow((y-0.42)/0.34,2));
+      var faceLock=smooth(0.8,1.2,fr);
+      var border=Math.min(x,1-x,y,1-y);
+      var edge=1-smooth(0.02,0.22,border);
+      var gate=faceLock*edge;
+      if(gate<=0.001)return [0,0];
+      var dx=0,dy=0;
       for(var i=0;i<d.parts.length;i++){
-        var w=weights[i][vi];
+        var w=weights[i][vi]*gate;
         if(w<=0.001)continue;
         var p=d.parts[i];
-        var deg=partAngle(p.a,t,happy);
+        if(p.a==='head')continue; /* 頭部唔扭,面部100%剛體 */
+        var deg=partAngle(p.a,t,happy)*0.45; /* 外圍極輕微 */
         if(!deg)continue;
         var a=deg*Math.PI/180,px2=p.px/100,py2=p.py/100;
         var cos2=Math.cos(a),sin2=Math.sin(a);
-        /* y 軸按長寬比校正，旋轉唔拉長 */
         var vx=(x-px2)*d.ar,vy=y-py2;
         var rx2=px2+(vx*cos2-vy*sin2)/d.ar;
         var ry2=py2+(vx*sin2+vy*cos2);
         dx+=(rx2-x)*w;dy+=(ry2-y)*w;
       }
-      /* 腳底接地：最底漸減到0，唔浮唔切 */
       var ground=smooth(0.86,1,y);
       return [dx*(1-ground*0.85),dy*(1-ground)];
     }

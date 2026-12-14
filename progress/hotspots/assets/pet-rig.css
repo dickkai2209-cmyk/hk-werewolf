@@ -67,3 +67,19 @@ html body #sceneBox:has(>.petrig.ready) .hero-pet{
   .pet-loading-fallback img,.char-loading-fallback img,
   .petrig .pr-spark{animation:none!important}
 }
+
+/* ===== 寵物面部剛體呼吸（2026-12-14 Leung）：整體均勻伸縮唔扭五官，
+   origin 50% 95%，scaleY 1->1.016 + rotate ±0.7deg；WebGL只郁外圍邊緣 ===== */
+@keyframes hk-pet-rigid-breathe{
+  0%,100%{scale:1 1;rotate:-0.7deg}
+  50%{scale:1 1.016;rotate:0.7deg}
+}
+html body .petrig canvas.petmesh{
+  transform-origin:50% 95%!important;
+  animation:hk-pet-rigid-breathe 3.6s ease-in-out infinite!important;
+}
+html body .petrig[data-group="fly"] canvas.petmesh{animation-duration:2.8s!important}
+html body .petrig[data-group="gentle"] canvas.petmesh{animation-duration:4.2s!important}
+@media (prefers-reduced-motion:reduce){
+  html body .petrig canvas.petmesh{animation:none!important}
+}

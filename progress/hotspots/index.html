@@ -380,15 +380,15 @@ html body #homeChar:has(>.charmesh.ready)>img{opacity:0!important;visibility:hid
 html body #homeChar .charshadow,html body #homePet .petshadow{background:#000!important;opacity:.35!important;filter:blur(8px)!important;border-radius:50%!important}
 html body #homeChar .charshadow{width:112px!important;height:15px!important;bottom:2px!important}
 </style>
-<style>/* 2026-12-14 Leung 首頁人寵左收:人物中心X28%(左留>=8%安全邊距長袍長髮唔貼邊),
-   寵物中心X50%人物右腳旁,成組收喺左邊約58%內,避開右下小遊戲/排名掣欄 */
-html body #homeChar{left:calc(28% - 99px)!important}
-html body #homeStage.solo #homeChar{left:calc(28% - 99px)!important}
-html body #homePet.land{left:calc(50% - 40px)!important;bottom:70px!important;z-index:2!important}/* 舞台80闊:視覺寵右緣約58%,唔觸右掣欄 */
-html body #homePet.land .petstage{width:80px!important;height:86px!important}
-html body #homePet.land .petstage img{height:80px!important;max-width:80px!important}
-html body #homePet.fly{left:calc(50% - 40px)!important;bottom:150px!important}/* 飛行寵同陸地寵同一左收安全欄,懸空人物右腳旁唔壓右掣欄 */
-html body #homePet.fly .petstage{width:80px!important;height:68px!important}/* 翼展fit入80舞台唔切翼,右緣約58% */
+<style>/* 2026-12-14 Leung 首頁人寵再左移:人物中心X24%、寵物中心X44%,
+   成組收喺左邊52%內,中右留維港夜景同按鈕;overflow visible長髮披風唔切邊 */
+html body #homeChar{left:calc(24% - 99px)!important;overflow:visible!important}
+html body #homeStage.solo #homeChar{left:calc(24% - 99px)!important}
+html body #homePet.land{left:calc(44% - 31px)!important;bottom:70px!important;z-index:2!important;overflow:visible!important}/* 舞台62闊:右緣=44%+31px,390闊約52%內 */
+html body #homePet.land .petstage{width:62px!important;height:86px!important;overflow:visible!important}
+html body #homePet.land .petstage img{height:80px!important;max-width:62px!important}
+html body #homePet.fly{left:calc(44% - 31px)!important;bottom:150px!important;overflow:visible!important}
+html body #homePet.fly .petstage{width:62px!important;height:68px!important;overflow:visible!important}
 </style>
 </head>
 <body>
