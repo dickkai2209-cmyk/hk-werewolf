@@ -238,6 +238,23 @@ body .idle-badge span{font-size:9.5px;line-height:1.2}
 body .emptybox{padding:22px 20px}
 body .emptybox p{font-size:12.5px}
 </style>
+<style id="dispatch-final-b-20261214">
+/* 收尾B 2026-12-14：一鍵領取改亮金實底＋深色字（唔再用花紋金牌匾圖，
+   圖紋同字對比低）；捲動區底部留足 padding，最底掣捲到底完整露出、
+   唔俾底導覽列切半；任務圖／空閒萌寵格實色墊底，圖未到都唔空白。 */
+#scroll{padding-bottom:30px}
+.claimrow{margin-bottom:4px}
+.claimall{background:linear-gradient(180deg,#ffedae 0%,#f7dc8f 42%,#eec95c 72%,#dfae2e 100%);
+  color:#241a05;border:2px solid #8a6414;border-radius:999px;font-weight:900;letter-spacing:.5px;
+  box-shadow:inset 0 1px 0 rgba(255,248,220,.95),inset 0 -2px 0 rgba(138,100,20,.55),0 3px 10px rgba(0,0,0,.45);
+  text-shadow:none}
+.claimall:active{transform:scale(.97)}
+.mart{background:linear-gradient(180deg,#241a4a,#12081f)}
+.mart img.art{background:linear-gradient(180deg,#2c1a4d,#140a26)}
+.slot-pet{background:linear-gradient(180deg,#241445,#140a26)}
+.slot-pet img{background:radial-gradient(ellipse at 50% 35%,#2c1a4d 0%,#140a26 78%)}
+.pick-pet img{background:#1a0f30}
+</style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
 </head>
 <body>
@@ -306,6 +323,10 @@ function toast(html, ms) {
   if (!st.idleLastClaim) { st.idleLastClaim = Date.now(); save(st); }
   var owned = HKPet.ownedNames();
   document.body.classList.toggle('has-pet', owned.length > 0);
+  /* 收尾B：預載任務圖＋空閒萌寵卡圖，入頁即暖快取，唔偶發空白 */
+  MISSIONS.forEach(function (m) { var i = new Image(); i.src = m.scene || m.art; });
+  owned.slice(0, 4).forEach(function (n) { var i = new Image(); i.src = 'assets/crops/pet-card-' + HKPet.BY_NAME[n].slug + '.jpg'; });
+  var IMG_RETRY = ' onerror="if(!this.dataset.r){this.dataset.r=1;this.src=this.src.split(\'?\')[0]+\'?r=1\'}else{this.onerror=null;this.src=\'assets/crops/pet-card-moonwolf.jpg\'}"';
 
   function busyPets() {
     var out = {};
@@ -345,14 +366,33 @@ function toast(html, ms) {
     owned = HKPet.ownedNames();
     document.body.classList.toggle('has-pet', owned.length > 0);
     var busy = busyPets(), now = Date.now();
+    /* 收尾B：每秒 tick 唔再重建 innerHTML（舊版每秒重載全部圖片，
+       任務圖／空閒萌寵偶發空白閃爍）；狀態無變只更新倒數條同字，
+       派/召/領/完成/空閒名單變先重建。 */
+    var sig = owned.join(',') + '|' + MISSIONS.map(function (m) {
+      var a = st.missions[m.id];
+      return a ? a.pet + ':' + (now >= a.endsAt ? 'done' : 'run') : '-';
+    }).join('|');
+    if (sig === render._sig) {
+      var arts = document.querySelectorAll('#missions .mission');
+      MISSIONS.forEach(function (m, idx) {
+        var a = st.missions[m.id];
+        if (!a || now >= a.endsAt || !arts[idx]) return;
+        var bar = arts[idx].querySelector('.prog i'), tx = arts[idx].querySelector('.prog span');
+        if (bar) bar.style.width = Math.min(100, (now - a.startedAt) / (a.endsAt - a.startedAt) * 100) + '%';
+        if (tx) tx.textContent = '剩餘 ' + fmtRemain(a.endsAt - now);
+      });
+      return;
+    }
+    render._sig = sig;
     document.getElementById('missions').innerHTML = MISSIONS.map(function (m) {
       var a = st.missions[m.id];
       var done = a && now >= a.endsAt, running = a && !done;
       var petSlug = a ? HKPet.BY_NAME[a.pet].slug : null;
       var art = a
-        ? '<div class="mart night"><div class="cut"><img loading="lazy" decoding="async" src="assets/crops/pet-' + petSlug + '.png" alt="' + a.pet + '"></div></div>'
-        : (m.scene ? '<div class="mart"><img loading="lazy" decoding="async" class="art" src="' + m.scene + '" alt=""></div>'
-                   : '<div class="mart night"><div class="cut"><img loading="lazy" decoding="async" src="' + m.art + '" alt=""></div></div>');
+        ? '<div class="mart night"><div class="cut"><img loading="eager" decoding="async"' + IMG_RETRY + ' src="assets/crops/pet-' + petSlug + '.png" alt="' + a.pet + '"></div></div>'
+        : (m.scene ? '<div class="mart"><img loading="eager" decoding="async" class="art"' + IMG_RETRY + ' src="' + m.scene + '" alt=""></div>'
+                   : '<div class="mart night"><div class="cut"><img loading="eager" decoding="async"' + IMG_RETRY + ' src="' + m.art + '" alt=""></div></div>');
       var status = done ? '<span class="st done">已完成</span>'
         : running ? '<span class="st busy">' + a.pet + ' 掛機中</span>'
         : '<span class="st time">' + durLabel(m.mins) + '</span>';
@@ -373,7 +413,7 @@ function toast(html, ms) {
     var div = document.getElementById('idleDivider');
     if (div) div.childNodes[1].textContent = '空閒萌寵（' + idle.length + '）';
     var slots = idle.slice(0, 4).map(function (n) {
-      return '<a class="slot slot-pet" href="pet-detail.html?pet=' + encodeURIComponent(n) + '"><img loading="lazy" decoding="async" src="assets/crops/pet-card-' + HKPet.BY_NAME[n].slug + '.jpg" alt="' + n + '"><span class="sn">' + n + '</span></a>';
+      return '<a class="slot slot-pet" href="pet-detail.html?pet=' + encodeURIComponent(n) + '"><img loading="eager" decoding="async"' + IMG_RETRY + ' src="assets/crops/pet-card-' + HKPet.BY_NAME[n].slug + '.jpg" alt="' + n + '"><span class="sn">' + n + '</span></a>';
     });
     while (slots.length < 4) slots.push('<div class="slot slot-empty">＋</div>');
     document.getElementById('slots').innerHTML = slots.join('');
@@ -391,7 +431,7 @@ function toast(html, ms) {
     document.getElementById('pickSub').textContent = '揀一隻空閒萌寵派遣（' + durLabel(m.mins) + '，獎勵 ' +
       m.rewards.map(function (r) { return r.label; }).join('、') + '）';
     document.getElementById('pickGrid').innerHTML = idle.map(function (n) {
-      return '<button class="pick-pet" type="button" data-pet="' + n + '"><img loading="lazy" decoding="async" src="assets/crops/pet-card-' + HKPet.BY_NAME[n].slug + '.jpg" alt="' + n + '"><span>' + n + '</span></button>';
+      return '<button class="pick-pet" type="button" data-pet="' + n + '"><img loading="eager" decoding="async"' + IMG_RETRY + ' src="assets/crops/pet-card-' + HKPet.BY_NAME[n].slug + '.jpg" alt="' + n + '"><span>' + n + '</span></button>';
     }).join('');
     document.getElementById('picker').classList.add('show');
   }

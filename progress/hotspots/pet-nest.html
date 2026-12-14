@@ -270,6 +270,26 @@ html body #phone .bottomnav .navrow{height:70px!important}
   width:42px;height:19px;border-radius:999px;pointer-events:none;
   background:rgba(26,13,48,.8);border:1px solid rgba(212,175,55,.5)}
 #view-room .medal-plate+img{position:relative;z-index:1}
+</style>
+<style id="petnest-final-b-20261214">
+/* 收尾B 2026-12-14：詳情底圖焗入「我的萌寵」標題／金線／4 張示範卡，
+   親密度下方同縮圖列間隙透出殘影重疊。加實色夜空遮罩層（羽化邊）
+   蓋住焗入標題＋示範卡帶，縮圖列改實色底＋取消右側淡出 mask，
+   格仔本身實色墊底，殘影根治唔靠半透明。 */
+#view-detail .detail-under-mask{position:absolute;left:0;right:0;top:58.6%;height:29.4%;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,#1e2959 0%,#1a2450 34%,#151e44 68%,#101736 100%);
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 9%,#000 90%,transparent),linear-gradient(90deg,transparent,#000 2.5%,#000 97.5%,transparent);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(180deg,transparent,#000 9%,#000 90%,transparent),linear-gradient(90deg,transparent,#000 2.5%,#000 97.5%,transparent);
+  mask-composite:intersect}
+#view-detail #slotStrip,#view-detail .slot,#view-detail .slot-empty,#view-detail #deployBtn,#view-detail .hot[href="gacha.html"]{z-index:2}
+#view-detail #slotStrip{background:linear-gradient(180deg,#191040,#100a28);border:1px solid rgba(212,175,55,.4);
+  -webkit-mask-image:none;mask-image:none}
+#view-detail .slot{background:#140a26}
+#view-detail .stage .info{background:linear-gradient(180deg,transparent,rgba(10,4,22,.96) 46%);border-radius:0 0 10px 10px}
+/* 圖鑑計數：肉球書圖示喺牌匾左半、「圖鑑」右上，計數右對齊貼牌匾右內邊
+   坐「圖鑑」正下方，8/18 同 18/18 都唔壓肉球／唔貼邊 */
+#view-detail .codex-num{left:auto;right:3.6%;width:14%;top:7.5%;text-align:right;font-size:11px;letter-spacing:0;white-space:nowrap;z-index:2}
 </style></head>
 <body>
 <div id="phone">
@@ -311,6 +331,7 @@ html body #phone .bottomnav .navrow{height:70px!important}
   <!-- ===== 詳情（設計 154）===== -->
   <section class="view" id="view-detail" aria-label="萌寵小窩詳情">
     <img loading="lazy" decoding="async" class="bg" src="assets/crops/petnest151-detail-bg.jpg" alt="">
+    <span class="detail-under-mask" aria-hidden="true"></span>
     <span class="mypets-line-mask l" aria-hidden="true"></span><span class="mypets-line-mask r" aria-hidden="true"></span>
     <button class="hot" id="detailBack" type="button" aria-label="返回" style="left:2.49%;top:4.09%;width:18.41%;height:5.33%"><img loading="lazy" decoding="async" src="assets/crops/petnest151-detail-back.png" alt="返回"></button>
     <h1 class="std-title" style="position:absolute;left:50%;top:2.16%;transform:translateX(-50%)"><span>萌寵小窩</span></h1>
