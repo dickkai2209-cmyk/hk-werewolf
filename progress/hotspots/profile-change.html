@@ -208,9 +208,9 @@ body .tabs button,body .tabs a{padding:0 11px;letter-spacing:0;text-indent:0}
 <div class="titlebar"><a class="backchev" href="profile.html" aria-label="返回">‹ 返回</a><h1 class="std-title len6" id="stdTitle"><span id="stdTitleTx">我的 · 更換人物</span></h1></div>
 <div class="tabs"><a href="profile-change.html" id="tabChange" class="on">更換人物</a><a href="pet-nest.html">出戰萌寵</a><button data-frame2 id="tabFrame">頭像框</button><button data-equip="scene" id="tabScene">場景</button><button data-equip="effect" id="tabEffect">特效</button><button data-equip="back" id="tabBack">卡背</button><button data-records id="tabRecords">戰績</button></div>
 <main>
-<div class="scene" id="sceneBox"><img loading="lazy" decoding="async" class="hero-char hero-solid" src="assets/crops/ajie-fullbody-1024.webp" alt="" aria-hidden="true"><img loading="lazy" decoding="async" class="hero-char hero-solid" src="assets/crops/ajie-fullbody-1024.webp" alt="" aria-hidden="true"><img loading="lazy" decoding="async" id="heroImg" class="hero-char" src="assets/crops/ajie-fullbody-1024.webp" alt="預設造型"><img loading="lazy" decoding="async" id="scenePet" class="hero-pet" src="assets/crops/pet-moonwolf.png" alt="月影狼寶" style="display:none"></div>
+<div class="scene" id="sceneBox"><img loading="lazy" decoding="async" class="hero-char hero-solid" src="assets/crops/ajie-fullbody-1024.webp" alt="" aria-hidden="true"><img loading="lazy" decoding="async" class="hero-char hero-solid" src="assets/crops/ajie-fullbody-1024.webp" alt="" aria-hidden="true"><img loading="lazy" decoding="async" id="heroImg" class="hero-char" src="assets/crops/ajie-fullbody-1024.webp" alt="預設造型"><img loading="eager" decoding="async" id="scenePet" class="hero-pet" src="assets/crops/pet-shiba.png" alt="招財柴犬"></div>
 <!-- Leung 2026-12-13: 移除「更換出戰造型」掣,撳其他人物直接改變出戰造型 -->
-<div class="equipwrap" id="equipWrap"><div class="equip-ribbon" id="equipRibbon">目前出戰：預設造型</div></div>
+<div class="equipwrap" id="equipWrap"><div class="equip-ribbon" id="equipRibbon">目前出戰：預設造型 + 招財柴犬</div></div>
 <div id="frameBox2" style="display:none"><div class="grid3" id="frameGrid"></div><p class="note">頭像框要去商城購買，買咗之後喺呢度裝備。</p></div><div id="equipBox" style="display:none"><div class="grid3" id="equipGrid"></div><p class="note" id="equipNote"></p></div>
 <div class="grid3" id="charGrid">
 <div class="item" data-char="預設造型"><img loading="lazy" decoding="async" class="cardart" src="assets/crops/ajie-fullbody-1024.webp" alt="預設造型"><div class="cap"><div class="nm">預設造型</div><div class="st">已擁有</div></div></div>
@@ -273,7 +273,8 @@ if (v && ownedList().indexOf(v) !== -1) return v;
 return '預設造型';
 }
 function equippedPet() {
-try { return localStorage.getItem('hk-equipped-pet') || ''; } catch (e) { return ''; }
+/* task3 2026-12-14: 未設定出戰寵預設招財柴犬（同首頁新手贈寵一致），測試模式月影狼寶 */
+try { return localStorage.getItem('hk-equipped-pet') || (window.HK_TESTER ? '月影狼寶' : '招財柴犬'); } catch (e) { return '招財柴犬'; }
 }
 var PET_IMG = {'月影狼寶':'assets/crops/pet-moonwolf.png','血月狼皇':'assets/crops/pet-bloodmoon-king.png','幻夜獨角':'assets/crops/pet-unicorn.png','血月蝙仔':'assets/crops/pet-bat.png','占星貓頭鷹':'assets/crops/pet-owl.png','女巫黑貓':'assets/crops/pet-blackcat.png','翡翠小鹿':'assets/crops/pet-deer.png','黃金幼獅':'assets/crops/pet-lion.png','幽靈小狐':'assets/crops/pet-fox.png','機械狼崽':'assets/crops/pet-mechwolf.png','蜜絨絨':'assets/crops/pet-bee.png','聖光白鴿':'assets/crops/pet-dove.png','熊貓':'assets/crops/pet-panda.png','企鵝':'assets/crops/pet-penguin.png','暗影烏鴉':'assets/crops/pet-crow.png','月餅兔寶':'assets/crops/pet-moonrabbit.png','熊啤啤':'assets/crops/pet-bear.png','招財柴犬':'assets/crops/pet-shiba.png'};
 /* 10 人物造型包（Leung 2026-12-12 供應 2048 1:1）：hero 用去底透明 1024，卡格用原圖 512。更換造型唔郁頭像（hk-avatar 獨立）。 */
@@ -565,6 +566,13 @@ body .grid3{padding-top:14px!important}
 #charGrid .item{aspect-ratio:352/470!important}
 #charGrid .item>img.cardart{object-fit:contain!important;object-position:center bottom!important;padding:6px 6px 46px!important;box-sizing:border-box!important}
 #charGrid{padding-bottom:14px!important}
+</style>
+<style>/* task3 2026-12-14: 金色幼捲軸 + 維港露台出戰寵企人物右腳邊 */
+main{scrollbar-width:thin;scrollbar-color:#c9a227 #160a2e}
+main::-webkit-scrollbar{width:4px}
+main::-webkit-scrollbar-track{background:#160a2e}
+main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#ffe9a3,#c9a227);border-radius:2px}
+#sceneBox .hero-pet{height:76px;left:71%;bottom:3px;z-index:3}
 </style>
 </body>
 </html>
