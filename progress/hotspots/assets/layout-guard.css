@@ -705,3 +705,25 @@ html body #phone .topbar.single .pills{margin-left:auto !important}
   html[data-tester="1"] body #phone .topbar .pill{font-size:9px !important;padding:2px 3px !important;gap:2px !important}
   html[data-tester="1"] body #phone .topbar .pill .pic{width:12px !important;height:12px !important}
 }
+
+/* ---------- 31. 背景接縫線融合（2026-12-14 Leung） ----------
+   Leung：「為何背景呢度會有條線？有啲唔同？」
+   根源：底欄分隔圖 nav-divider-gold.png 係 RGB 無透明通道，圖入面
+   烘焙咗一條同上方場景唔同色嘅橫帶；加上底欄實色背景喺場景底
+   硬切，兩者疊成一條明顯接縫線（首頁露台接底欄最覺）。
+   修法：分隔圖左右＋上下邊緣用遮罩漸隱，只留中央金色卷草寶菱，
+   screen 混合令烘焙黑底消失；底欄背景改由透明漸變入深紫，
+   場景自然溶入底欄，唔再硬切一條線。 */
+html body #phone .bottomnav{
+  background:linear-gradient(180deg,#181231,#0d0920) !important;
+  box-shadow:none !important;border-top:0 !important;overflow:visible !important;position:relative !important}
+html body #phone .bottomnav::before{
+  content:"" !important;position:absolute !important;left:0 !important;right:0 !important;
+  top:-28px !important;height:28px !important;pointer-events:none !important;
+  background:linear-gradient(180deg,transparent 0,rgba(24,18,49,.35) 45%,rgba(24,18,49,.88) 100%) !important}
+html body #phone .bottomnav .navdiv{
+  mix-blend-mode:screen !important;box-shadow:none !important;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(180deg,transparent 0,#000 45%,#000 75%,transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(180deg,transparent 0,#000 45%,#000 75%,transparent 100%);
+  mask-composite:intersect}
