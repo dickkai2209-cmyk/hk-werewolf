@@ -215,7 +215,7 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
 <script src="assets/pet-state.js"></script>
-<link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/pet-rig.js"></script><script src="assets/pet-transparent.js"></script>
+<link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/mesh-gl.js"></script><script src="assets/pet-rig.js"></script><script src="assets/pet-transparent.js"></script>
 <style>/* corner-text-audit-2026-12-13 Group C */
 /* 旅行手賬/右邊三徽章右邊貼死螢幕邊缺角:內移留邊(圖本身標籤焗入) */
 #view-room .hot[href="pet-dispatch.html"]{left:77.4% !important}
@@ -228,7 +228,35 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
    用羽化夜空色遮走,只保留標題闊度內一段 */
 .mypets-line-mask{position:absolute;top:58.55%;height:2.3%;width:35.5%;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(38,51,110,0),#26336e 30%,#26336e 70%,rgba(38,51,110,0))}
 .mypets-line-mask.l{left:0;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent)}
-.mypets-line-mask.r{right:0;-webkit-mask-image:linear-gradient(270deg,#000 90%,transparent);mask-image:linear-gradient(270deg,#000 90%,transparent)}</style><style>.pet-hot>img{animation:none!important}</style></head>
+.mypets-line-mask.r{right:0;-webkit-mask-image:linear-gradient(270deg,#000 90%,transparent);mask-image:linear-gradient(270deg,#000 90%,transparent)}</style><style>.pet-hot>img{animation:none!important}</style>
+<style id="petnest-group2-20261214">
+/* 第2組 2026-12-14：地毯寵嚴格跟出戰狀態置中／暗金滾邊哥德地毯／
+   詳情出戰中標籤右上＋下方只留親密度／底導上方清木地板殘邊同藍橫線 */
+/* 中央地毯：唔再酒紅實色橢圓，改暗金雙滾邊＋哥德深棕紫漸層，
+   外圈羽化＋落地陰影融入木地板 */
+#view-room .nest-carpet{left:50%!important;top:62.5%!important;width:84%!important;height:25%!important;transform:translateX(-50%);border:0!important;border-radius:0;background:radial-gradient(ellipse at 50% 40%,rgba(255,220,150,.16),rgba(255,220,150,0) 44%),repeating-radial-gradient(ellipse at center,rgba(212,175,55,.035) 0 1px,rgba(0,0,0,0) 1px 15px),radial-gradient(ellipse at center,#43301f 0%,#35231d 36%,#291a24 54%,#1d131f 62%,#4a380f 65%,#7a5c1c 66.5%,#3a2a0c 68.5%,rgba(24,15,8,.55) 73%,rgba(24,15,8,0) 80%);box-shadow:none!important;-webkit-mask-image:radial-gradient(ellipse at center,#000 70%,transparent 85%);mask-image:radial-gradient(ellipse at center,#000 70%,transparent 85%)}
+#view-room .nest-carpet::before{content:"";position:absolute;inset:9% 6.5%;border-radius:50%;border:1.5px solid rgba(122,92,28,.8);box-shadow:inset 0 0 0 4px rgba(20,12,8,.6),inset 0 0 0 5.5px rgba(212,175,55,.25),inset 0 12px 24px rgba(0,0,0,.5),0 8px 18px rgba(0,0,0,.4)}
+#view-room .nest-carpet::after{content:"";position:absolute;inset:16% 12%;border-radius:50%;border:1px solid rgba(212,175,55,.28);box-shadow:inset 0 0 34px rgba(0,0,0,.5)}
+/* 地毯寵：單隻出戰寵，水平置中地毯中央（JS 嚴格讀 hk-equipped-pet） */
+#view-room .pet-hot{left:50%!important;top:54%!important;width:35%!important;height:31%!important;transform:translateX(-50%)}
+#view-room .pet-hot:active{transform:translateX(-50%) scale(.97)}
+/* 詳情：出戰中標籤移右上，唔遮卡左上 R 絲帶；下方只留親密度，
+   唔再疊一層寵名（卡面本身有名牌） */
+.stage .rib{left:auto!important;right:10px!important;top:12px!important}
+.stage .pname{display:none!important}
+.stage .info{padding:20px 14px 9px!important;background:linear-gradient(180deg,transparent,rgba(10,4,22,.9) 52%)!important}
+.stage .intim{margin-top:0!important}
+/* 底導上方：分隔圖烘焙咗木地板／石磚殘邊同橫線，成條拎走，
+   只留一條乾淨暗金髮線；場景底邊羽化溶入底導色，唔留殘邊 */
+html body #phone .bottomnav{border-top:1px solid rgba(212,175,55,.5)!important;background:linear-gradient(180deg,#181231,#0d0920)!important}
+html body #phone .bottomnav::before{content:none!important;display:none!important}
+html body #phone .bottomnav .navdiv{display:none!important}
+html body #phone .bottomnav .navrow{height:70px!important}
+.view::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4.2%;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(24,18,49,0),rgba(24,18,49,.55) 38%,rgba(24,18,49,.94) 72%,#181231)}
+/* 詳情卡要蓋住「我的萌寵」黃線遮罩，唔好喺卡面拉一條藍橫線 */
+.stage{z-index:2}
+.mypets-line-mask{background:linear-gradient(180deg,rgba(27,32,64,0),rgba(27,32,64,.9) 35%,rgba(27,32,64,.9) 65%,rgba(27,32,64,0))}
+</style></head>
 <body>
 <div id="phone">
   <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
@@ -244,11 +272,19 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
     <a class="hot" href="shop.html" aria-label="商店" style="left:82.29%;top:26.41%;width:16.67%;height:11.76%"><img loading="lazy" decoding="async" src="assets/crops/petnest151-medal-shop-alpha.png" alt="商店"></a>
     <a class="hot" href="pet-codex.html" aria-label="圖鑑" style="left:82.29%;top:38.18%;width:16.67%;height:11.28%"><img loading="lazy" decoding="async" src="assets/crops/petnest151-medal-codex-alpha.png" alt="圖鑑"></a>
     <div class="nest-carpet" aria-hidden="true"></div>
-    <button class="hot pet-hot" type="button" data-pet="月影狼寶" aria-label="月影狼寶" style="left:20%;top:52%;width:36%;height:30%"><img loading="lazy" decoding="async" alt="" data-hkpet="moonwolf"></button>
-    <button class="hot pet-hot" type="button" data-pet="占星貓頭鷹" aria-label="占星貓頭鷹" style="left:55%;top:55%;width:29%;height:25%"><img loading="lazy" decoding="async" alt="" data-hkpet="owl"></button>
-    <button class="hot pet-hot" type="button" data-pet="血月蝙仔" aria-label="血月蝙仔" style="left:10%;top:70%;width:30%;height:19%"><img loading="lazy" decoding="async" alt="" data-hkpet="bat"></button>
-    <button class="hot pet-hot" type="button" data-pet="女巫黑貓" aria-label="女巫黑貓" style="left:52%;top:71%;width:33%;height:20%"><img loading="lazy" decoding="async" alt="" data-hkpet="blackcat"></button>
-    <script>/* 透明寵圖用已上線 pet-transparent.js 內嵌 HKPET，唔再 request 透明寵 png 原檔（線上 404） */document.querySelectorAll("img[data-hkpet]").forEach(function(i){if(window.HKPET&&HKPET[i.dataset.hkpet])i.src=HKPET[i.dataset.hkpet];});document.querySelectorAll("img[data-hkpet]").forEach(function(i){if(window.mountRig)mountRig(i.parentElement,"pet",i.dataset.hkpet,i.parentElement.clientHeight||120);});</script>
+    <!-- 地毯只企目前出戰嗰一隻，置中地毯中央；預設招財柴犬。
+         之前寫死月影狼寶／貓頭鷹／蝙仔／黑貓四隻＋rig 用寫死 slug，
+         出戰係柴犬都照顯示灰白小狼，現改嚴格讀 hk-equipped-pet。 -->
+    <button class="hot pet-hot" id="carpetPet" type="button" data-pet="招財柴犬" aria-label="招財柴犬"><img loading="lazy" decoding="async" alt="招財柴犬" data-hkpet="shiba"></button>
+    <script>/* 首幀就嚴格讀出戰狀態（無記錄＝預設招財柴犬），唔閃灰白小狼；
+       rig 掛載交返主 script 用同一個 slug，避免圖同 rig 對唔上。 */
+    (function(){var M={"月影狼寶":"moonwolf","血月狼皇":"bloodmoon-king","幻夜獨角":"unicorn","血月蝙仔":"bat","占星貓頭鷹":"owl","女巫黑貓":"blackcat","翡翠小鹿":"deer","黃金幼獅":"lion","幽靈小狐":"fox","機械狼崽":"mechwolf","蜜絨絨":"bee","聖光白鴿":"dove","熊貓":"panda","企鵝":"penguin","暗影烏鴉":"crow","月餅兔寶":"moonrabbit","熊啤啤":"bear","招財柴犬":"shiba"};
+    var n=null;try{n=localStorage.getItem("hk-equipped-pet");}catch(e){}
+    if(!n||!M[n])n="招財柴犬";
+    var b=document.getElementById("carpetPet"),i=b.querySelector("img");
+    b.setAttribute("data-pet",n);b.setAttribute("aria-label",n);
+    i.setAttribute("data-hkpet",M[n]);i.alt=n;
+    if(window.HKPET&&HKPET[M[n]])i.src=HKPET[M[n]];})();</script>
     <div class="room-empty">
       <p>暫未有萌寵<br>抽到第一隻之後，佢就會住喺度。</p>
       <a class="go" href="gacha.html">去盲盒抽寵</a>
@@ -355,19 +391,30 @@ function toast(html, ms) {
   var badgeNum = document.getElementById("codexBadgeNum");
   if (badgeNum) badgeNum.textContent = owned.length + "/18";
 
-  /* 房間寵位：只顯示真擁有嘅寵（出戰優先，最多 4 隻），無寵就空狀態 */
-  (function () {
-    var roomPets = owned.slice();
-    if (deployed) { roomPets = [deployed].concat(roomPets.filter(function (n) { return n !== deployed; })); }
-    document.querySelectorAll(".pet-hot").forEach(function (el, i) {
-      var n = roomPets[i];
-      if (!n) { el.style.display = "none"; return; }
-      el.style.display = "";
-      el.setAttribute("data-pet", n);
-      el.setAttribute("aria-label", n);
-      el.querySelector("img").src = (window.HKPET && HKPET[PETS[n]]) || ("assets/crops/pet-card-" + PETS[n] + ".jpg");
-    });
-  })();
+  /* 地毯寵：嚴格只顯示目前出戰嗰一隻（HKPet.equipped() 讀
+     hk-equipped-pet；新號預設招財柴犬），置中地毯中央。
+     圖同 rig 用同一個 slug，唔再出現出戰柴犬但地毯企灰白小狼。
+     無出戰寵先至空狀態。換出戰／返房間會重新讀狀態。 */
+  var carpetPetName = null;
+  function renderCarpetPet() {
+    var el = document.getElementById("carpetPet");
+    if (!el) return;
+    var n = HKPet.equipped();
+    deployed = n;
+    if (!n || !PETS[n]) { el.style.display = "none"; carpetPetName = null; return; }
+    el.style.display = "";
+    var rig = el.querySelector(".petrig");
+    if (n === carpetPetName && rig && (!el.clientHeight || Math.abs(rig.clientHeight - el.clientHeight / 0.78) < 4)) return;
+    carpetPetName = n;
+    el.setAttribute("data-pet", n);
+    el.setAttribute("aria-label", n);
+    var img = el.querySelector("img");
+    img.setAttribute("data-hkpet", PETS[n]);
+    img.alt = n;
+    img.src = (window.HKPET && HKPET[PETS[n]]) || ("assets/crops/pet-card-" + PETS[n] + ".jpg");
+    if (window.mountRig) mountRig(el, "pet", PETS[n], el.clientHeight || 164);
+  }
+  renderCarpetPet();
 
   /* view 切換（?view=room|detail|visit，保留其他參數） */
   var params = new URLSearchParams(location.search);
@@ -375,6 +422,7 @@ function toast(html, ms) {
     ["room", "detail", "visit"].forEach(function (v) {
       document.getElementById("view-" + v).classList.toggle("on", v === name);
     });
+    if (name === "room") renderCarpetPet();
     try {
       var p = new URLSearchParams(location.search);
       if (name === "room") p.delete("view"); else p.set("view", name);
@@ -442,7 +490,7 @@ function toast(html, ms) {
       var n = el.getAttribute("data-pet");
       /* Leung 2026-12-13: 切換即刻出戰,唔彈黑色視窗,唔使再撳出戰 */
       try { localStorage.setItem("hk-equipped-pet", n); } catch (e) {}
-      deployed = n; showPet(n);
+      deployed = n; showPet(n); renderCarpetPet();
     });
   });
 
@@ -451,7 +499,7 @@ function toast(html, ms) {
   document.getElementById("deployBtn").addEventListener("click", function () {
     if (!preview) { toast("仲未有萌寵，抽到第一隻之後就可以更換出戰。<br><a href=\"gacha.html\">去扭蛋抽第一隻 &rarr;</a>"); return; }
     try { localStorage.setItem("hk-equipped-pet", preview); } catch (e) {}
-    deployed = preview; showPet(preview);
+    deployed = preview; showPet(preview); renderCarpetPet();
   });
 
   /* 撳出戰大框：已出戰 → 突破頁；預覽未出戰 → 詳情頁 */

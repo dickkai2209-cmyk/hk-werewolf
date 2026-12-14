@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>動態測試 — 單一 Canvas Mesh 格仔舞台</title>
+<link rel="stylesheet" href="assets/pet-rig.css">
+<style>
+ body{margin:0;background:#14101f;color:#f5d76e;font-family:"Noto Sans TC",sans-serif;padding:12px}
+ h1{font-size:16px;margin:4px 0 2px} p{font-size:12px;color:#cfc4e8;margin:0 0 10px;line-height:1.6}
+ .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+ .pet-card,.char-card{background:#241a3d;border:1.5px solid #d4af37;border-radius:10px}
+ .pet-card-stage{height:150px;border-bottom:1px dashed rgba(245,215,110,.55)}
+ .char-card-stage{height:200px;border-bottom:1px dashed rgba(245,215,110,.55)}
+ .pet-card-name,.char-card-name{font-size:13px;font-weight:700;color:#ffe9a3;background:rgba(16,8,24,.92);border-radius:0 0 8px 8px}
+</style></head><body>
+<h1>動態測試：單一連續 Canvas Mesh</h1>
+<p>格仔上下分欄：上舞台（虛線下邊）／下 24px 名稱欄。主體佔舞台中央 76%，四邊 12% 安全邊距，置中；無實心圓點／橢圓眼皮貼片，無雙層重疊。重點睇 bat 翼、bloodmoon-king／mechwolf／moonrabbit／moonwolf／unicorn 唔踩字。</p>
+<div class="grid" id="pets"></div>
+<h1>人物（同規格）</h1>
+<div class="grid" id="chars"></div>
+<script src="assets/mesh-gl.js"></script><script src="assets/pet-rig.js"></script>
+<script src="assets/char-mesh.js"></script>
+<script>
+var PETS=[["bat","血月蝙仔"],["bloodmoon-king","血月狼皇"],["mechwolf","機械狼崽"],["moonrabbit","月餅兔寶"],["moonwolf","月影狼寶"],["unicorn","幻夜獨角"],["owl","占星貓頭鷹"],["blackcat","女巫黑貓"],["deer","翡翠小鹿"],["lion","黃金幼獅"],["fox","幽靈小狐"],["bee","蜜絨絨"],["dove","聖光白鴿"],["panda","熊貓"],["penguin","企鵝"],["crow","暗影烏鴉"],["bear","熊啤啤"],["shiba","招財柴犬"]];
+var CHARS=[["ajie","阿傑"],["char10-01","人物01"],["char10-02","人物02"],["char10-03","人物03"],["char10-04","人物04"],["char10-05","人物05"],["char10-06","人物06"],["char10-07","人物07"],["char10-08","人物08"],["char10-09","人物09"],["char10-10","人物10"]];
+function card(kind,slug,name){
+  var d=document.createElement('div');d.className=kind+'-card';d.dataset.slug=slug;
+  d.innerHTML='<div class="'+kind+'-card-stage"></div><div class="'+kind+'-card-name">'+name+'</div>';
+  return d;
+}
+PETS.forEach(function(p){document.getElementById('pets').appendChild(card('pet',p[0],p[1]));});
+CHARS.forEach(function(p){document.getElementById('chars').appendChild(card('char',p[0],p[1]));});
+requestAnimationFrame(function(){
+  document.querySelectorAll('#pets .pet-card').forEach(function(c){
+    mountRig(c.querySelector('.pet-card-stage'),'pet',c.dataset.slug);
+  });
+  document.querySelectorAll('#chars .char-card').forEach(function(c){
+    mountCharMesh(c.querySelector('.char-card-stage'),c.dataset.slug);
+  });
+});
+</script></body></html>

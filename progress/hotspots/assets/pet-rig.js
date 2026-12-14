@@ -1,17 +1,28 @@
-/* 寵物單一連續網格動態（2026-12-14 Leung 修復重疊/假眼皮/踩字切邊）
+/* 寵物 WebGL 單一連續網格動態（assets/mesh-gl.js，零接縫零碎塊）（2026-12-14 Leung 修復重疊/假眼皮/踩字切邊）
    - 徹底刪除硬編碼眼皮圓點/橢圓貼片、齒輪/鏡片/鼻尖等疊加貼片：0 假眼皮。
    - base+部件只喺離屏合成一次做單張源圖；畫面永遠只有一張 Canvas，
      所有呼吸/頭/尾/翼/耳/掌動作都係同一網格頂點以部件 alpha 權重
      smoothstep 平滑 falloff 變形，唔複製圖層、唔重影、唔撕裂。
-   - 源圖映射入舞台中央 78%（四邊約 11% 安全邊距），展開雙翼都唔切邊；
-     rig 盒按 1/0.78 放大補償，寵物視覺大小同腳底位置保持不變。
+   - 源圖映射入中央 76%（四邊 12% 安全邊距），展開雙翼都唔切邊。
+   - 格仔舞台模式（容器 .pet-card-stage 或 data-stage）：rig 盒先 fit 入
+     舞台（保長寬比、置中），寵物佔 rig 76%（75–80% 內），名稱喺舞台
+     下方獨立 24px 欄（.pet-card-name），點郁都唔踩字唔切翼。
+   - 非舞台（主頁/小窩）：rig 盒按 1/0.76 放大補償，視覺大小/腳底不變。
    mountRig(container,"pet",slug,heightPx)；失敗還原原圖。 */
 (function(){
   var loaded={};
   var REDUCED=false;
   try{REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
-  var INSET=0.11, SCALE=1-INSET*2; /* 0.78 */
+  var INSET=0.12, SCALE=1-INSET*2; /* 0.76：12% 安全邊距，寵物佔 76% */
   function clamp(v,a,b){return v<a?a:v>b?b:v;}
+  var glQueue=null;
+  function withMeshGL(cb){
+    if(window.HKMeshGL){cb();return;}
+    if(!glQueue){glQueue=[];var sc=document.createElement('script');sc.src='assets/mesh-gl.js';
+      sc.onload=sc.onerror=function(){var q=glQueue;glQueue=null;q.forEach(function(f){f();});};
+      document.head.appendChild(sc);}
+    glQueue.push(cb);
+  }
   function smooth(a,b,x){var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
   function gauss(y,c,w){var d=(y-c)/w;return Math.exp(-d*d);}
 
@@ -39,11 +50,18 @@
   function build(el,d,slug,heightPx,gen){
     clearOld(el);
     var rig=document.createElement('span');
-    rig.className='petrig'+(heightPx?' rigabs':'');
+    /* 格仔舞台：rig 先 fit 入舞台再置中，寵物只佔中央 76%，
+       寬翼（bat ar1.51/unicorn ar1.09）按闊縮，永遠唔出舞台、唔踩下方名稱 */
+    var stage=el.classList.contains('pet-card-stage')||el.hasAttribute('data-stage');
+    rig.className='petrig'+(stage?' rigstage':(heightPx?' rigabs':''));
     rig.dataset.pet=slug;rig.setAttribute('aria-hidden','true');
     var visualH=heightPx||el.clientHeight||120;
     var rigH=Math.round(visualH/SCALE), rigW=Math.round(visualH*d.ar/SCALE);
-    if(heightPx){
+    if(stage){
+      var sw=el.clientWidth||120, sh=el.clientHeight||120;
+      rigH=Math.floor(Math.min(sh,sw/d.ar)); rigW=Math.floor(rigH*d.ar);
+      rig.style.height=rigH+'px';rig.style.width=rigW+'px';
+    }else if(heightPx){
       rig.style.height=rigH+'px';rig.style.width=rigW+'px';
       rig.style.bottom=(4-Math.round(rigH*INSET))+'px';
     }
@@ -67,7 +85,7 @@
     sizeCanvas();
 
     var src=null,weights=null,raf=0,running=false,visible=true,t0=performance.now(),happyT=-9;
-    rig.__stop=function(){running=false;cancelAnimationFrame(raf);};
+    rig.__stop=function(){running=false;cancelAnimationFrame(raf);if(renderer)renderer.dispose();};
 
     /* 點擊開心反應：網格動作加速+壓縮彈跳+愛心星塵（粒子唔係貼片） */
     if(!el.__rigClickBound){el.__rigClickBound=true;
@@ -91,9 +109,9 @@
         if(slug==='owl')return Math.pow(s(t*1.05*speed+phase),3)*13*amp;
         if(slug==='crow')return Math.pow(s(t*1.35*speed+phase),3)*12*amp;
         if(slug==='mechwolf')return Math.tanh(s(t*1.3*speed+phase)*3)*5*amp;
-        if(slug==='deer'||slug==='unicorn')return (s(t*0.95*speed+phase)*0.5+0.5)*6*amp-2;
+        if(slug==='deer'||slug==='unicorn')return (s(t*0.95*speed+phase)*0.5+0.5)*3*amp-1; /* 收細:獨角鼻位唔再拉出模糊印 */
         if(slug==='dove')return Math.max(0,s(t*1.7*speed+phase))*7*amp;
-        return Math.pow(s(t*1.15*speed+phase),3)*4.5*amp;
+        return Math.pow(s(t*1.15*speed+phase),3)*3*amp;
       }
       if(a==='tail'){
         if(slug==='fox'||slug==='unicorn')return s(t*1.9*speed+phase)*5*amp+s(t*3.1+phase)*1.6;
@@ -103,17 +121,17 @@
       }
       if(a==='wing'){
         if(slug==='bee')return s(t*105+phase)*9; /* 約16.7Hz振翅，幅度細 */
-        if(slug==='dove')return -Math.pow(Math.max(0,s(t*2.5*speed+phase)),2)*14*amp;
-        return -Math.pow(Math.max(0,s(t*3.2*speed+phase)),2)*12*amp;
+        if(slug==='dove')return -Math.pow(Math.max(0,s(t*2.5*speed+phase)),2)*9*amp;
+        return -Math.pow(Math.max(0,s(t*3.2*speed+phase)),2)*9*amp;
       }
-      if(a==='wingL')return -s(t*6.8*speed+phase)*14*amp;
-      if(a==='wingR')return s(t*6.8*speed+phase)*14*amp;
+      if(a==='wingL')return -s(t*6.8*speed+phase)*10*amp;
+      if(a==='wingR')return s(t*6.8*speed+phase)*10*amp;
       if(a==='ear'){
         var p=Math.pow(Math.max(0,s(t*1.4*speed+phase)),8);
-        return s(t*16*speed+phase)*6*p*amp;
+        return s(t*16*speed+phase)*4*p*amp;
       }
       if(a==='paw'){
-        if(slug==='shiba')return s(t*3.6*speed+phase)*13*amp;
+        if(slug==='shiba')return s(t*3.6*speed+phase)*9*amp;
         return Math.max(0,s(t*2.3*speed+phase))*9*amp;
       }
       if(a==='flipL')return -s(t*3.7*speed+phase)*11*amp;
@@ -165,47 +183,10 @@
       return [dx*(1-ground*0.85),dy*(1-ground)];
     }
 
-    function tri(sx0,sy0,sx1,sy1,sx2,sy2,dx0,dy0,dx1,dy1,dx2,dy2){
-      var den=(sy1-sy2)*(sx0-sx2)+(sx2-sx1)*(sy0-sy2);
-      if(!den)return;
-      var a=((sy1-sy2)*(dx0-dx2)+(sx2-sx1)*(dy0-dy2))/den;
-      var b=((sy2-sy0)*(dx0-dx2)+(sx0-sx2)*(dy0-dy2))/den;
-      var c=((sy1-sy2)*(dx1-dx2)+(sx2-sx1)*(dy1-dy2))/den;
-      var e=((sy2-sy0)*(dx1-dx2)+(sx0-sx2)*(dy1-dy2))/den;
-      var f=dx2-a*sx2-c*sy2,g=dy2-b*sx2-e*sy2;
-      ctx.save();
-      /* 三角形外擴0.8px重疊，消除抗鋸齒接縫線 */
-      var gx=(dx0+dx1+dx2)/3,gy=(dy0+dy1+dy2)/3;
-      function ex(px,py){var vx=px-gx,vy=py-gy,l=Math.hypot(vx,vy)||1;return [px+vx/l*0.8,py+vy/l*0.8];}
-      var q0=ex(dx0,dy0),q1=ex(dx1,dy1),q2=ex(dx2,dy2);
-      ctx.beginPath();ctx.moveTo(q0[0],q0[1]);ctx.lineTo(q1[0],q1[1]);ctx.lineTo(q2[0],q2[1]);ctx.closePath();ctx.clip();
-      ctx.transform(a,b,c,e,f,g);
-      var rx=Math.min(sx0,sx1,sx2)-2,ry=Math.min(sy0,sy1,sy2)-2;
-      var rw=Math.max(sx0,sx1,sx2)-rx+2,rh=Math.max(sy0,sy1,sy2)-ry+2;
-      ctx.drawImage(src,rx,ry,rw,rh,rx,ry,rw,rh);
-      ctx.restore();
-    }
-
+    var renderer=null;
     function draw(t){
-      if(!src||!weights)return;
-      var cw=canvas.width,ch=canvas.height;
-      ctx.clearRect(0,0,cw,ch);
-      var iw=src.width,ih=src.height;
-      var pts=[],vi=0;
-      for(var r=0;r<=ROWS;r++){pts.push([]);
-        for(var c=0;c<=COLS;c++,vi++){
-          var x=c/COLS,y=r/ROWS;
-          var dd=REDUCED?[0,0]:disp(x,y,vi,t);
-          /* 映射入中央78%安全區，四邊留約11% */
-          pts[r].push([(INSET+(x+dd[0])*SCALE)*cw,(INSET+(y+dd[1])*SCALE)*ch]);
-        }
-      }
-      for(var r2=0;r2<ROWS;r2++)for(var c2=0;c2<COLS;c2++){
-        var sx0=c2/COLS*iw,sx1=(c2+1)/COLS*iw,sy0=r2/ROWS*ih,sy1=(r2+1)/ROWS*ih;
-        var p00=pts[r2][c2],p10=pts[r2][c2+1],p01=pts[r2+1][c2],p11=pts[r2+1][c2+1];
-        tri(sx0,sy0,sx1,sy0,sx0,sy1,p00[0],p00[1],p10[0],p10[1],p01[0],p01[1]);
-        tri(sx1,sy0,sx1,sy1,sx0,sy1,p10[0],p10[1],p11[0],p11[1],p01[0],p01[1]);
-      }
+      if(!src||!weights||!renderer)return;
+      renderer.draw(REDUCED?null:function(x,y,vi){return disp(x,y,vi,t);});
     }
     function frame(now){
       if(!running)return;
@@ -249,12 +230,17 @@
           w=out;
         }
         var max=0;w.forEach(function(v){if(v>max)max=v;});
-        if(max>0)w=w.map(function(v){return smooth(0.04,0.75,v/max);});
+        if(max>0)w=w.map(function(v){return smooth(0.18,0.85,v/max);}); /* 收緊門檻:部件邊緣唔拉扯面部(兔額線) */
         return w;
       });
       sizeCanvas();
-      draw(0.001);
-      if(!REDUCED){running=true;raf=requestAnimationFrame(frame);}
+      withMeshGL(function(){
+        if(el.__rigGen!==gen||!rig.isConnected)return;
+        renderer=window.HKMeshGL?HKMeshGL.create(canvas,src,COLS,ROWS,INSET):null;
+        if(!renderer){var c2=canvas.getContext('2d');c2.clearRect(0,0,canvas.width,canvas.height);c2.drawImage(src,INSET*canvas.width,INSET*canvas.height,SCALE*canvas.width,SCALE*canvas.height);return;}
+        draw(0.001);
+        if(!REDUCED){running=true;raf=requestAnimationFrame(frame);}
+      });
     }).catch(function(){
       if(el.__rigGen===gen){rig.remove();restoreOld(el);}
     });

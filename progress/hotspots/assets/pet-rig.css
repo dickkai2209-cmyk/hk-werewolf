@@ -1,18 +1,21 @@
 /* 寵物單一連續網格動態（2026-12-14 Leung 修復重疊/假眼皮/踩字切邊）
    畫面只有一張 Canvas mesh；無部件圖層、無眼皮貼片、無整圖上下浮。
-   源圖喺 JS 映射入中央78%安全區（四邊約11%），展開雙翼唔切邊。 */
+   源圖喺 JS 映射入中央76%安全區（四邊12%），展開雙翼唔切邊。 */
 .petrig{position:relative;display:block;width:100%;height:100%;pointer-events:none;overflow:hidden}
 .petrig.rigabs{position:absolute;left:50%;transform:translateX(-50%)}
+/* 格仔舞台：rig 盒 fit 入舞台後上下左右置中，寵物喺盒內中央 76% */
+.petrig.rigstage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .petrig canvas.petmesh{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;animation:none!important}
 .petrig .pr-heart{position:absolute;color:#ff9ec4;font-size:13px;line-height:1;pointer-events:none;text-shadow:0 0 6px rgba(255,140,190,.9);animation:pr-heartrise 1s ease-out forwards;z-index:5}
 @keyframes pr-heartrise{to{transform:translate(var(--hx),-46px) scale(1.35) rotate(14deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.petrig .pr-heart{animation:none!important}}
 
-/* 舞台/卡片版面：上下分欄，舞台 overflow hidden + 安全邊距，
-   名稱獨立 24px 欄，寵物點郁都唔踩字、唔切邊 */
-.pet-card{display:flex;flex-direction:column;overflow:hidden}
-.pet-card-stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
-.pet-card-name{flex:0 0 24px;height:24px;line-height:24px;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* 格仔上下分欄（寵物/人物同規格）：上舞台下名稱，唔重疊。
+   舞台 overflow hidden，rig fit 入舞台、主體中央 76%（四邊≥12% 安全邊距）；
+   名稱獨立 24px 欄喺舞台下方，主體點郁都唔踩字、唔切翼/髮/衣擺。 */
+.pet-card,.char-card{display:flex;flex-direction:column;overflow:hidden}
+.pet-card-stage,.char-card-stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+.pet-card-name,.char-card-name{flex:0 0 24px;height:24px;line-height:24px;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 html body .pet-hot{overflow:hidden}
 html body #homePet .petstage{overflow:hidden}
 

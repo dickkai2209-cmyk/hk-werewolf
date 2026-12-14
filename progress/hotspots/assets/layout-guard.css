@@ -727,3 +727,37 @@ html body #phone .bottomnav .navdiv{
   -webkit-mask-composite:source-in;
   mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(180deg,transparent 0,#000 45%,#000 75%,transparent 100%);
   mask-composite:intersect}
+
+/* ---------- 32. 第4組修復（2026-12-14） ----------
+   場景縮圖／出戰掣／商城精選購買掣＋預覽圖／角色 tab 外框。
+   全部用頁面專屬選擇器（data-scene／#equipBtn／#pane-featured／
+   #ftabs button[data-f]），唔影響其他頁；profile-change.html 有其他
+   agent 改人物企位，所以場景縮圖規則放共用檔，唔掂嗰頁。
+   掣同 tab 本來靠裁圖做金底／金框，圖一 404 就變暗底黑字／無框；
+   呢度喺裁圖下面墊金漸變底＋實色金邊框，圖載唔到都係金色底框。 */
+/* 場景縮圖：cover + center 65%，睇到地標唔淨月亮天空 */
+img.cardart[data-scene]{object-fit:cover !important;object-position:center 65% !important}
+/* pet-detail「設為出戰寵物」：金色底框，唔暗底黑字 */
+#equipBtn{
+  background-image:url(crops/lobby-btn-gold.png),linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b) !important;
+  background-size:100% 100%,100% 100% !important;background-repeat:no-repeat !important;
+  background-color:#c9a227 !important;border:1.5px solid #8a6d1f !important;border-radius:8px !important;
+  color:#2a1c04 !important;box-shadow:inset 0 0 0 1px rgba(255,243,196,.65) !important}
+/* shop 精選購買掣：同款金色底框 */
+#pane-featured .buy{
+  background-image:url(crops/shop142-buy.png),linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b) !important;
+  background-size:100% 100%,100% 100% !important;background-repeat:no-repeat !important;
+  background-color:#c9a227 !important;border:1.5px solid #8a6d1f !important;border-radius:6px !important;
+  color:#2a1c04 !important;box-shadow:inset 0 0 0 1px rgba(255,243,196,.65) !important}
+/* shop 精選 4 件商品預覽圖：預覽區 48px→68px＋淡金框底，圖完整 contain 唔裁唔拉伸 */
+#pane-featured .item .art{height:68px !important;margin:4px 6px 0 !important;
+  border:1px solid rgba(212,175,55,.35) !important;border-radius:6px !important;
+  background:radial-gradient(ellipse at 50% 45%,rgba(212,175,55,.16),rgba(16,8,24,.25) 75%) !important}
+#pane-featured .item .art>img{width:100% !important;height:100% !important;
+  object-fit:contain !important;object-position:center !important;display:block !important}
+/* roles 全部 tab 外框：6 個 tab 一律金邊框＋內線，選中亮金框（friends #ftabs 用 data-t，唔受影響） */
+#ftabs button[data-f]{border:1.5px solid #c9a227 !important;border-radius:6px !important;
+  background-color:#241243 !important;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,233,168,.35) !important}
+#ftabs button[data-f].on{border-color:#ffe9a3 !important;background-color:#c9a227 !important;
+  box-shadow:inset 0 0 0 1px rgba(138,109,31,.8),0 0 6px rgba(245,215,110,.45) !important}

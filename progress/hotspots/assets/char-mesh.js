@@ -1,10 +1,13 @@
 /* 人物 Canvas mesh 動態（2026-12-14 Leung：真人會動會重疊；10人物 mesh 呼吸眨眼海風專屬）
    根治重疊：舊 rig = 模糊全身底層 + 頭/上身/衣擺三部件各自旋轉，郁開就露底影；
    切換人物時舊 rig 冇清、快取路徑原圖冇隱藏，仲會雙重全圖疊住。
-   新做法：單張全圖 Canvas 2D 網格變形，永遠只有一層，物理上唔可能重影。
+   新做法：單張全圖 WebGL 連續網格變形（assets/mesh-gl.js，零接縫），永遠只有一層，物理上唔可能重影。
    - 呼吸：胸口帶橫向微擴 + 上身縱向微升，腳底釘死
    - 海風：髮絲/衣擺邊緣（離中軸越遠越大）正弦+陣風飄，軀幹核心穩定
-   - 頭部：繞頸微傾停頓打量；無假眼皮貼片（2026-12-14 刪除橢圓眼皮）
+   - 頭部：繞頸微傾停頓打量；無假眼皮貼片（硬編碼 eyes/skin 已由數據檔刪除）
+   - 源圖映射入中央 76%（四邊 12% 安全邊距），髮/衣擺飄都唔切邊；
+     格仔舞台（.char-card-stage/data-stage）canvas fit 入舞台置中、人物佔 76%，
+     名稱下方獨立 24px 欄唔踩字；非舞台 canvas 按 1/0.76 放大補償，大小/腳底不變。
    - 每個角色專屬參數喺 assets/char-mesh/<slug>.js（長髮大風、短髮細風、呼吸快慢）
    mountCharMesh(container, slug, heightPx)：清走容器內所有舊 rig/mesh、隱藏原圖；
    非同步載入用 generation token，快速切換唔會舊圖蓋新圖。失敗還原原圖。 */
@@ -13,8 +16,21 @@
   var REDUCED = false;
   try { REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
+  var INSET = 0.12, SCALE = 1 - INSET * 2; /* 0.76 */
   function gauss(y, c, w) { var d = (y - c) / w; return Math.exp(-d * d); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  var glQueue = null;
+  function withMeshGL(cb) {
+    if (window.HKMeshGL) { cb(); return; }
+    if (!glQueue) {
+      glQueue = [];
+      var sc = document.createElement('script');
+      sc.src = 'assets/mesh-gl.js';
+      sc.onload = sc.onerror = function () { var q = glQueue; glQueue = null; q.forEach(function (f) { f(); }); };
+      document.head.appendChild(sc);
+    }
+    glQueue.push(cb);
+  }
 
   function build(el, slug, d, heightPx, gen) {
     if (el.__meshGen !== gen) return false;
@@ -30,10 +46,21 @@
     var canvas = document.createElement('canvas');
     canvas.className = 'charmesh';
     canvas.setAttribute('aria-hidden', 'true');
-    var H = heightPx || el.clientHeight || 292;
-    var W = Math.round(H * d.ar);
-    canvas.style.cssText = 'position:absolute;left:50%;bottom:4px;transform:translateX(-50%);' +
-      'height:' + H + 'px;width:' + W + 'px;pointer-events:none;animation:none!important;opacity:1!important;visibility:visible!important';
+    var stage = el.classList.contains('char-card-stage') || el.hasAttribute('data-stage');
+    var H, W;
+    if (stage) {
+      /* 格仔舞台：canvas fit 入舞台置中，人物喺中央 76%，唔出界唔踩名 */
+      var sw = el.clientWidth || 120, sh = el.clientHeight || 160;
+      H = Math.floor(Math.min(sh, sw / d.ar)); W = Math.floor(H * d.ar);
+      canvas.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);' +
+        'height:' + H + 'px;width:' + W + 'px;pointer-events:none;animation:none!important;opacity:1!important;visibility:visible!important';
+    } else {
+      /* 非舞台：canvas 放大 1/0.76 補償，人物視覺高/腳底同以前一樣 */
+      var visualH = heightPx || el.clientHeight || 292;
+      H = Math.round(visualH / SCALE); W = Math.round(visualH * d.ar / SCALE);
+      canvas.style.cssText = 'position:absolute;left:50%;bottom:' + (4 - Math.round(H * INSET)) + 'px;transform:translateX(-50%);' +
+        'height:' + H + 'px;width:' + W + 'px;pointer-events:none;animation:none!important;opacity:1!important;visibility:visible!important';
+    }
     el.appendChild(canvas);
     /* 人物原圖全部隱藏（包括 profile-change 三層 hero-solid 疊圖）；
        唔誤傷同場寵物圖（.hero-pet 由寵物 rig 自己管） */
@@ -48,7 +75,7 @@
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
 
-    var COLS = 10, ROWS = 26;
+    var COLS = 14, ROWS = 32;
     var seed = 0; for (var i = 0; i < slug.length; i++) seed += slug.charCodeAt(i) * (i + 3);
     var phase = (seed % 628) / 100;
     var tapT = -9;
@@ -84,56 +111,10 @@
       return [dx * pin, dy * pin];
     }
 
-    function tri(sx0, sy0, sx1, sy1, sx2, sy2, dx0, dy0, dx1, dy1, dx2, dy2) {
-      /* 仿射紋理三角形：clip + transform 映射源圖 */
-      var den = (sy1 - sy2) * (sx0 - sx2) + (sx2 - sx1) * (sy0 - sy2);
-      if (!den) return;
-      var a = ((sy1 - sy2) * (dx0 - dx2) + (sx2 - sx1) * (dy0 - dy2)) / den;
-      var b = ((sy2 - sy0) * (dx0 - dx2) + (sx0 - sx2) * (dy0 - dy2)) / den;
-      var c = ((sy1 - sy2) * (dx1 - dx2) + (sx2 - sx1) * (dy1 - dy2)) / den;
-      var e = ((sy2 - sy0) * (dx1 - dx2) + (sx0 - sx2) * (dy1 - dy2)) / den;
-      var f = dx2 - a * sx2 - c * sy2;
-      var g = dy2 - b * sx2 - e * sy2;
-      ctx.save();
-      var gx = (dx0 + dx1 + dx2) / 3, gy = (dy0 + dy1 + dy2) / 3;
-      function ex(px, py) { var vx = px - gx, vy = py - gy, l = Math.hypot(vx, vy) || 1; return [px + vx / l * 0.8, py + vy / l * 0.8]; }
-      var q0 = ex(dx0, dy0), q1 = ex(dx1, dy1), q2 = ex(dx2, dy2);
-      ctx.beginPath();
-      ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.closePath();
-      ctx.clip();
-      ctx.transform(a, b, c, e, f, g);
-      /* 只畫呢格源圖範圍（外擴 2px 防接縫），唔好每格畫全圖拖慢 */
-      var rx = Math.min(sx0, sx1, sx2) - 2, ry = Math.min(sy0, sy1, sy2) - 2;
-      var rw = Math.max(sx0, sx1, sx2) - rx + 2, rh = Math.max(sy0, sy1, sy2) - ry + 2;
-      ctx.drawImage(img, rx, ry, rw, rh, rx, ry, rw, rh);
-      ctx.restore();
-    }
-
+    var renderer = null;
     function draw(t) {
-      var cw = canvas.width, ch = canvas.height;
-      ctx.clearRect(0, 0, cw, ch);
-      var iw = img.naturalWidth, ih = img.naturalHeight;
-      if (!iw) return;
-      /* 預算頂點位移 */
-      var pts = [];
-      for (var r = 0; r <= ROWS; r++) {
-        pts.push([]);
-        for (var c = 0; c <= COLS; c++) {
-          var x = c / COLS, y = r / ROWS;
-          var dd = REDUCED ? [0, 0] : disp(x, y, t);
-          pts[r].push([(x + dd[0]) * cw, (y + dd[1]) * ch]);
-        }
-      }
-      for (var r2 = 0; r2 < ROWS; r2++) {
-        for (var c2 = 0; c2 < COLS; c2++) {
-          var sx0 = c2 / COLS * iw, sx1 = (c2 + 1) / COLS * iw;
-          var sy0 = r2 / ROWS * ih, sy1 = (r2 + 1) / ROWS * ih;
-          var p00 = pts[r2][c2], p10 = pts[r2][c2 + 1], p01 = pts[r2 + 1][c2], p11 = pts[r2 + 1][c2 + 1];
-          tri(sx0, sy0, sx1, sy0, sx0, sy1, p00[0], p00[1], p10[0], p10[1], p01[0], p01[1]);
-          tri(sx1, sy0, sx1, sy1, sx0, sy1, p10[0], p10[1], p11[0], p11[1], p01[0], p01[1]);
-        }
-      }
-      /* 無假眼皮：唔疊加純色橢圓/圓點，只保留網格呼吸/頭傾/海風 */
+      if (!renderer) return;
+      renderer.draw(REDUCED ? null : function (x, y) { return disp(x, y, t); });
     }
 
     function frame(now) {
@@ -147,15 +128,20 @@
       running = true;
       raf = requestAnimationFrame(frame);
     }
-    canvas.__stop = function () { running = false; cancelAnimationFrame(raf); };
+    canvas.__stop = function () { running = false; cancelAnimationFrame(raf); if (renderer) renderer.dispose(); };
     el.__meshTap = function () { tapT = (performance.now() - t0) / 1000; };
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (en) { visible = en[0].isIntersecting; }).observe(canvas);
     }
     img.onload = function () {
       if (el.__meshGen !== gen) return;
-      draw(0.001);
-      start();
+      withMeshGL(function () {
+        if (el.__meshGen !== gen) return;
+        renderer = window.HKMeshGL ? HKMeshGL.create(canvas, img, COLS, ROWS, INSET) : null;
+        if (!renderer) { /* mesh-gl 載唔到:乾淨原圖,唔用三角形clip */ var c2 = canvas.getContext('2d'); c2.clearRect(0,0,canvas.width,canvas.height); c2.drawImage(img, INSET*canvas.width, INSET*canvas.height, SCALE*canvas.width, SCALE*canvas.height); return; }
+        draw(0.001);
+        start();
+      });
     };
     img.onerror = function () {
       /* 載入失敗還原原圖，唔留空白 */

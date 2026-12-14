@@ -201,14 +201,27 @@ body .topbar .repplaque{left:298px !important;padding:3px 7px}
 body .tabs button,body .tabs a{padding:0 11px;letter-spacing:0;text-indent:0}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
-<style>.tabs a,.tabs button{font-size:12px !important;letter-spacing:0 !important;padding:0 2px !important}</style><style>.tabs a::before,.tabs a::after,.tabs button::before,.tabs button::after{display:none !important}.tabs a,.tabs button{font-size:11.5px !important;white-space:nowrap !important;overflow:hidden !important}</style><link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/pet-rig.js"></script><script src="assets/char-mesh.js"></script><style>#sceneBox .petrig{z-index:3;left:42.5%!important}#sceneBox .charmesh{z-index:3;left:42.5%!important}#sceneBox:has(.petrig) .hero-char{opacity:0!important}#sceneBox:has(.charmesh) .hero-char{opacity:0!important;visibility:hidden!important}</style></head>
+<style>.tabs a,.tabs button{font-size:12px !important;letter-spacing:0 !important;padding:0 2px !important}</style><style>.tabs a::before,.tabs a::after,.tabs button::before,.tabs button::after{display:none !important}.tabs a,.tabs button{font-size:11.5px !important;white-space:nowrap !important;overflow:hidden !important}</style><link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/mesh-gl.js"></script><script src="assets/pet-rig.js"></script><script src="assets/char-mesh.js"></script><style>#sceneBox .petrig{z-index:3;left:42.5%!important}#sceneBox .charmesh{z-index:3;left:42.5%!important}#sceneBox:has(.petrig) .hero-char{opacity:0!important}#sceneBox:has(.charmesh) .hero-char{opacity:0!important;visibility:hidden!important}</style>
+<link rel="preload" as="image" href="assets/crops/profile141-harbour.jpg">
+<link rel="preload" as="image" href="assets/crops/ajie-fullbody-1024.webp">
+<style>/* fix1 2026-12-14 人物重疊鬼影/企位(page-local):刪三層hero-solid疊圖只留單層,
+   無drop-shadow滲紅殘影,只留腳下扁橢圓接觸陰影opacity.35 blur8;
+   舞台人物縮88%(86.3%->75.9%)+上移,靴底高於目前出戰標題條;舞台預載平滑淡入避消失/黑閃 */
+html body .scene{background-color:#1a1033!important;animation:hk-scene-fade .35s ease both}
+@keyframes hk-scene-fade{from{opacity:0}to{opacity:1}}
+html body #sceneBox .hero-char,html body #sceneBox .hero-pet,html body #sceneBox .charmesh{filter:none!important}
+html body #sceneBox .hero-char{height:75.9%!important;bottom:22px!important;transition:opacity .25s ease}
+html body #sceneBox .charmesh{bottom:calc(22px - 12%)!important}/* mesh canvas含12%安全邊距,扣返先係靴底離舞台底22px */
+html body #sceneBox .hero-contact-shadow{position:absolute;left:42.5%;bottom:15px;transform:translateX(-50%);width:78px;height:12px;border-radius:50%;background:#000;opacity:.35;filter:blur(8px);z-index:1;pointer-events:none}
+@media (prefers-reduced-motion:reduce){html body .scene{animation:none!important}}
+</style></head>
 <body>
 <div id="phone">
 <div class="topbar"><a class="avatar" href="profile.html" aria-label="玩家頭像／阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><span class="repplaque"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1l5 2v4c0 3.2-2.2 5.9-5 7-2.8-1.1-5-3.8-5-7V3l5-2z" fill="#e8c25a" stroke="#8a6d1f" stroke-width="1" stroke-linejoin="round"/></svg>信譽分 100</span><a class="taskbtn" href="tasks.html"><img loading="lazy" decoding="async" class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">我的任務</a></div>
 <div class="titlebar"><a class="backchev" href="profile.html" aria-label="返回">‹ 返回</a><h1 class="std-title len6" id="stdTitle"><span id="stdTitleTx">我的 · 更換人物</span></h1></div>
 <div class="tabs"><a href="profile-change.html" id="tabChange" class="on">更換人物</a><a href="pet-nest.html">出戰萌寵</a><button data-frame2 id="tabFrame">頭像框</button><button data-equip="scene" id="tabScene">場景</button><button data-equip="effect" id="tabEffect">特效</button><button data-equip="back" id="tabBack">卡背</button><button data-records id="tabRecords">戰績</button></div>
 <main>
-<div class="scene" id="sceneBox"><img loading="lazy" decoding="async" class="hero-char hero-solid" src="assets/crops/ajie-fullbody-1024.webp" alt="" aria-hidden="true"><img loading="lazy" decoding="async" class="hero-char hero-solid" src="assets/crops/ajie-fullbody-1024.webp" alt="" aria-hidden="true"><img loading="lazy" decoding="async" id="heroImg" class="hero-char" src="assets/crops/ajie-fullbody-1024.webp" alt="預設造型"><img loading="eager" decoding="async" id="scenePet" class="hero-pet" src="assets/crops/pet-shiba.png" alt="招財柴犬"></div>
+<div class="scene" id="sceneBox"><span class="hero-contact-shadow" aria-hidden="true"></span><img loading="eager" fetchpriority="high" decoding="async" id="heroImg" class="hero-char" src="assets/crops/ajie-fullbody-1024.webp" alt="預設造型"><img loading="eager" decoding="async" id="scenePet" class="hero-pet" src="assets/crops/pet-shiba.png" alt="招財柴犬"></div>
 <!-- Leung 2026-12-13: 移除「更換出戰造型」掣,撳其他人物直接改變出戰造型 -->
 <div class="equipwrap" id="equipWrap"><div class="equip-ribbon" id="equipRibbon">目前出戰：預設造型 + 招財柴犬</div></div>
 <div id="frameBox2" style="display:none"><div class="grid3" id="frameGrid"></div><p class="note">頭像框要去商城購買，買咗之後喺呢度裝備。</p></div><div id="equipBox" style="display:none"><div class="grid3" id="equipGrid"></div><p class="note" id="equipNote"></p></div>
@@ -283,8 +296,7 @@ function paint() {
 var eq = equipped(), owned = ownedList();
 var hi = document.getElementById('heroImg');
 hi.src = CHAR_IMG[eq] || 'assets/crops/ajie-fullbody-1024.webp';
-/* 人物實色:char10去底圖alpha半透明,同圖疊三層合成至實色(本地檔已同步修alpha) */
-document.querySelectorAll('.hero-solid').forEach(function(x){x.src=hi.src;});
+/* fix1:三層hero-solid疊圖已刪(重疊鬼影源頭),只留單層heroImg/mesh */
 hi.alt = eq;
 /* 預設造型已換阿傑全身透明立繪，同其他造型一樣企喺場景，唔再用 bust 半身框 */
 var pet = equippedPet();
@@ -292,10 +304,21 @@ var petImg = document.getElementById('scenePet');
 if (pet && PET_IMG[pet]) { petImg.src = PET_IMG[pet]; petImg.alt = pet; petImg.style.display = 'block'; }
 else { petImg.style.display = 'none'; }
 /* 真動態rig:人物部件+寵物習性 */
-var sb=document.getElementById('sceneBox');sb.querySelectorAll('.petrig,.charmesh').forEach(function(x){if(x.__stop)x.__stop();x.remove();});
-document.querySelectorAll('.hero-char').forEach(function(x){x.style.opacity='';});
+var sb=document.getElementById('sceneBox');
 var cslug=(eq==='預設造型'||eq==='阿傑')?'ajie':((CHAR_IMG[eq]||'').match(/char10-\d\d/)||[])[0];
-if(window.mountCharMesh&&cslug)mountCharMesh(sb,cslug,Math.round(sb.clientHeight*0.92)||150);
+/* fix1:預載新人物圖+mesh數據先換層,舊人物留到新層就緒先退場,唔消失/唔黑閃/唔雙層重疊;
+   高度跟最終舞台高*86.3%*88%(縮88%),rAF等版面定型先量,靴底由CSS bottom:22px抬高過標題條 */
+(function(){var gen=(sb.__fix1Gen||0)+1;sb.__fix1Gen=gen;
+var pre=new Image();pre.src=CHAR_IMG[eq]||'assets/crops/ajie-fullbody-1024.webp';
+var go=function(){if(sb.__fix1Gen!==gen)return;
+  var mount=function(){if(sb.__fix1Gen!==gen)return;requestAnimationFrame(function(){if(sb.__fix1Gen!==gen)return;
+    sb.querySelectorAll('.petrig').forEach(function(x){if(x.__stop)x.__stop();x.remove();});
+    document.querySelectorAll('.hero-char').forEach(function(x){x.style.opacity='';x.style.visibility='';});
+    if(window.mountCharMesh&&cslug)mountCharMesh(sb,cslug,Math.round(sb.clientHeight*0.863*0.88)||132);});};
+  if(window.HKCHARMESH&&window.HKCHARMESH[cslug]){mount();return;}
+  var s=document.createElement('script');s.src='assets/char-mesh/'+cslug+'.js';
+  s.onload=mount;s.onerror=mount;document.head.appendChild(s);};
+if(pre.decode)pre.decode().then(go).catch(go);else{pre.onload=go;pre.onerror=go;}})();
 document.getElementById('equipRibbon').textContent = '目前出戰：' + eq + (pet ? ' + ' + pet : '');
 document.querySelectorAll('#charGrid .item').forEach(function (el) {
 var name = el.getAttribute('data-char');
@@ -573,6 +596,12 @@ main::-webkit-scrollbar{width:4px}
 main::-webkit-scrollbar-track{background:#160a2e}
 main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#ffe9a3,#c9a227);border-radius:2px}
 #sceneBox .hero-pet{height:76px;left:71%;bottom:3px;z-index:3}
+</style>
+<style>/* 2026-12-14 Leung 全場景企位統一:人物中心X36%,寵物中心X72%唔遮靴袍手杖 */
+html body #sceneBox .hero-char,html body #sceneBox .charmesh{left:36%!important}
+html body #sceneBox .hero-contact-shadow{left:36%!important}
+html body #sceneBox .hero-pet{left:72%!important}
+html body #sceneBox .petrig{left:72%!important}
 </style>
 </body>
 </html>
