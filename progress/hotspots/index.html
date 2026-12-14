@@ -539,6 +539,14 @@ html body #phone nav.bottomnav::before{top:-8px!important;height:8px!important}
  html body #phone .home-lower{transform:translateY(-20px)!important}
 }
 </style>
+<style>/* 2026-12-14 Leung 背景底貼紫色導覽(page-local,最後覆寫):
+   露台石階底同紫色導覽之間有深色縫(導覽頂9px透明+8px漸層遮罩)。
+   背景層底邊伸入導覽底下1px(bottom:69px)零髮絲縫;
+   導覽紫色由頂邊實色開始、停用上緣漸層,石階直接貼紫色位。 */
+#hkHomeBg{bottom:69px!important}
+html body #phone nav.bottomnav{background:linear-gradient(180deg,#181231,#0d0920)!important}
+html body #phone nav.bottomnav::before{display:none!important;content:none!important;background:none!important}
+</style>
 </head>
 <body>
 <div id="hkHomeBg" aria-hidden="true"></div>
