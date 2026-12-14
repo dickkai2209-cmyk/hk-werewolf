@@ -1,8 +1,9 @@
-/* cardback-hd 2026-12-14 (Leung: 卡背好濛)
-   根源:舊6張用 shop208 260x165 帶光暈底裁圖,卡身只佔約90px,放大即濛。
-   修法:換緊裁原圖(cardback-old-* 321x441 / 新6張 417x630 / 原始 512x768)
-   轉輕量WebP逐張內嵌按需載入,src先指線上已有嘅緊裁圖做兜底,
-   載入後換data URI(快+清);JS失敗都唔會破圖。 */
+/* cardback-hd2 2026-12-14 (Leung: 遊戲時所有卡背不夠高清)
+   根源:源圖上限舊6張321x441/新6張417x630,抽卡中央大卡背顯示約170px闊,
+   Retina要約510px,瀏覽器直接放大即濛;遊戲頁之前仲冇載入呢個高清載入器。
+   修法:預先Lanczos放大+銳化做642/626px高清WebP逐張內嵌按需載入
+   (原始768x1152真縮小),src先指線上緊裁圖做兜底,載入後換data URI;
+   JS失敗都唔會破圖。源圖本身冇更大版,呢個係源圖上限內最清。 */
 (function () {
   var MAP = {
     'cardback-original.webp': 'original',
@@ -56,11 +57,13 @@
   else scan();
   new MutationObserver(function (muts) {
     muts.forEach(function (m) {
+      /* 抽卡中央卡背係JS改src(裝備卡背),唔係新增節點,要偵測屬性變更 */
+      if (m.type === 'attributes' && m.target.tagName === 'IMG') { ensure(m.target); return; }
       m.addedNodes.forEach(function (n) {
         if (n.nodeType !== 1) return;
         if (n.tagName === 'IMG') ensure(n);
         else if (n.querySelectorAll) scan(n);
       });
     });
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
 })();
