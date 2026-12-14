@@ -168,7 +168,13 @@
         return Promise.resolve({ ok: false, reason: "unsupported",
           message: "語音未接通：此瀏覽器不支援 WebRTC／麥克風。" });
       }
-      return navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+      /* 語音降噪開關（hk-settings denoise，預設開）接落 getUserMedia；
+         之前 audio:true 完全冇讀設定，熄降噪無效（2026-12-15 語音測試） */
+      var denoise = true;
+      try { denoise = JSON.parse(localStorage.getItem("hk-settings") || "{}").denoise !== false; } catch (e) {}
+      return navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: denoise, autoGainControl: true },
+        video: false })
         .then(function (s) {
           stream = s;
           started = true;

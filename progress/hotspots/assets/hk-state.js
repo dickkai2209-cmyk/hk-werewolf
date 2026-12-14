@@ -189,7 +189,10 @@
     h.setAttribute("data-hk-denoise", s.denoise ? "1" : "0");
     h.setAttribute("data-hk-stt", s.stt ? "1" : "0");
     h.style.setProperty("--hk-music-vol", String((s.musicVol || 0) / 100));
-    document.querySelectorAll("audio").forEach(function (a) {
+    /* 只控制背景音樂 audio；真人語音 <audio data-hk-voice-seat> 唔可以俾
+       音樂開關 mute／壓到 musicVol，否則熄音樂會聽唔到其他玩家講嘢
+       （2026-12-15 語音測試實測） */
+    document.querySelectorAll("audio:not([data-hk-voice-seat])").forEach(function (a) {
       a.muted = !s.music; a.volume = Math.min(1, Math.max(0, (s.musicVol || 0) / 100));
     });
     return s;

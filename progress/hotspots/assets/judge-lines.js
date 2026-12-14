@@ -195,10 +195,12 @@
       session.force = done; /* 打斷/逾時：即 resolve，唔觸發 fallback */
       try {
         if (!audioEl) audioEl = new Audio();
-        audioEl.playbackRate = window.HKTime ? HKTime.voiceRate() : 1; /* 測試3×語音1.8倍 */
         audioEl.onended = done;
         audioEl.onerror = fail;
         audioEl.src = src;
+        /* playbackRate 必須喺 set src 之後先設：Chrome set src 會 reset 做 1，
+           之前設會令測試3×語音1.8倍永遠唔生效（2026-12-15 語音測試實測） */
+        audioEl.playbackRate = window.HKTime ? HKTime.voiceRate() : 1; /* 測試3×語音1.8倍 */
         var p = audioEl.play();
         if (p && p.catch) p.catch(fail);
       } catch (e) { fail(); }
