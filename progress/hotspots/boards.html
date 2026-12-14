@@ -217,6 +217,10 @@ h1,h2,h3,h4{font-weight:900 !important}
   font-size:11.5px;letter-spacing:-.2px}
 /* 最長配置（15字以上，如雙重幻影/真黑夜傳說）收細字，限寬內完整顯示唔截斷 */
 #phone .rowtext .short.short-long{font-size:10.5px;letter-spacing:-.4px}
+/* 特別板子（綠野仙蹤/雙重幻影等長配置）：遮罩再深啲、文字再收窄，唔壓插畫 */
+#phone .card[data-cat="12-special"] .rowmain::after{
+  background:linear-gradient(90deg,rgba(34,14,66,.96) 0%,rgba(34,14,66,.90) 34%,rgba(38,16,72,.58) 48%,rgba(38,16,72,.20) 57%,rgba(38,16,72,0) 66%)}
+#phone .card[data-cat="12-special"] .rowtext{width:56%;max-width:56%}
 </style></head>
 <body>
 <div id="phone">
@@ -623,7 +627,7 @@ function render() {
           return "<span class=\"crop\"><img src=\"" + roleImg(r) + "\" alt=\"\" loading=\"lazy\" onerror=\"this.style.opacity=0\"></span>";
         }).join("")
       : "<span class=\"q\">配置待確認</span>";
-    return "<article class=\"card\" data-id=\"" + b.id + "\">" +
+    return "<article class=\"card\" data-id=\"" + b.id + "\" data-cat=\"" + b.cat + "\">" +
       "<div class=\"rowmain\">" +
         "<div class=\"rowtext\"><h2>" + (i + 1) + ". " + b.name + "</h2>" +
         "<div class=\"short" + ((b.short || "").length >= 15 ? " short-long" : "") + "\">" + (b.short || "") + "</div>" +

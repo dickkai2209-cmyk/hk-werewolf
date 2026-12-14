@@ -123,6 +123,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
 #serverUrl{font-size:12px;padding:0 8px}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
+<style>/* settings-fix-2026-12-14: 未登入顯示登入掣、伺服器列只限測試模式 */
+.row.server-only{display:none !important}
+body.show-server .row.server-only{display:flex !important}
+.bigbtn.loginmode{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b) !important;border:1px solid #8a6d1f;border-radius:4px;color:#2a1c04 !important;font-size:14px;font-weight:900;letter-spacing:0;font-family:"Noto Serif TC","Noto Sans TC",serif}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -175,8 +180,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
       <div class="row"><span>帳號綁定</span><button class="val" id="bindBtn" type="button">本機帳號 ›</button></div>
       <div class="row"><span>雲端存檔</span><button class="val" id="cloudBtn" type="button">立即同步 ›</button></div>
       <div class="row"><span>上次同步</span><span class="val" id="cloudLast">未同步</span></div>
-      <div class="row"><span>伺服器狀態</span><span class="val ellipsis" id="serverStatus">檢查中…</span></div>
-      <div class="row"><span style="flex:none">伺服器位址</span><input id="serverUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…（留空＝未連）" aria-label="伺服器位址"><button id="serverSave" type="button">儲存</button></div>
+      <div class="row server-only"><span>伺服器狀態</span><span class="val ellipsis" id="serverStatus">檢查中…</span></div>
+      <div class="row server-only"><span style="flex:none">伺服器位址</span><input id="serverUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…（留空＝未連）" aria-label="伺服器位址"><button id="serverSave" type="button">儲存</button></div>
       <div class="row"><span>開局推送通知</span>
         <label class="switch"><input type="checkbox" data-set="notify" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
@@ -359,7 +364,16 @@ function paintAccount() {
     bind.textContent = "去登入 ›";
   }
 }
-paintAccount();
+function paintAuthBtn() {
+  var a = acctKind(), btn = document.getElementById("logoutBtn");
+  var formal = (a.kind === "apple" || a.kind === "google" || a.kind === "email" || a.kind === "server");
+  btn.classList.toggle("loginmode", !formal);
+  btn.textContent = formal ? "登出帳號" : "登入 / 綁定帳號";
+  btn.setAttribute("aria-label", formal ? "登出帳號" : "登入 / 綁定帳號");
+  btn.dataset.formal = formal ? "1" : "";
+}
+paintAccount(); paintAuthBtn();
+if (window.HKTester && HKTester.isOn()) document.body.classList.add("show-server");
 document.getElementById("bindBtn").addEventListener("click", function () {
   var a = acctKind();
   if (a.kind === "apple" || a.kind === "google" || a.kind === "email" || a.kind === "server") {
@@ -416,7 +430,7 @@ function paintServerStatus() {
 (function () {
   var input = document.getElementById("serverUrl");
   try { input.value = localStorage.getItem("hk-server-url") || ""; } catch (e) {}
-  paintServerStatus();
+  if (document.body.classList.contains("show-server")) paintServerStatus();
   document.getElementById("serverSave").addEventListener("click", function () {
     var v = input.value.trim().replace(/\/+$/, "");
     if (v && !/^https?:\/\/[^\s]+$/.test(v)) { showToast("伺服器位址格式唔啱，要以 http:// 或 https:// 開頭。", 3600); return; }
@@ -455,6 +469,7 @@ document.getElementById("supportBtn").addEventListener("click", function () {
   showToast("客服支援：系統郵件有本機演示說明；正式客服渠道待公佈。", 3400);
 });
 document.getElementById("logoutBtn").addEventListener("click", function () {
+  if (!this.dataset.formal) { location.href = "login.html"; return; }
   document.getElementById("logoutModal").classList.add("show");
 });
 document.getElementById("logoutNo").addEventListener("click", function () {
