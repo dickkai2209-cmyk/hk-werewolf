@@ -139,6 +139,23 @@ h1,h2,h3,h4{font-weight:900 !important}
 :where(button){text-align:center}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
+<link rel="preload" as="image" href="assets/crops/hall166-tabs-flip.png">
+<style id="task2-create-fix-20261214">
+/* 任務2 開房修復 2026-12-14（頁面專用，唔郁共用 CSS）：
+   切「跟房加入」時 flip 底圖未載入會令分頁框閃失——預載 flip 圖，
+   再喺底圖之下加金／深紫漸變後備底，載入期間框都唔消失；
+   未選中分頁字色提亮（原 #cbb37a 喺深紫底偏暗）。 */
+html body #phone .tabs{
+  background-image:url(assets/crops/hall166-tabs.png),
+    linear-gradient(90deg,#e9cb5e 0%,#c9a227 48%,#2a1845 52%,#170b30 100%) !important;
+  background-size:100% 100%,98% 72% !important;background-position:center,center !important;background-repeat:no-repeat !important;
+  background-color:transparent !important;border-radius:10px}
+html body #phone .tabs.join-on{
+  background-image:url(assets/crops/hall166-tabs-flip.png),
+    linear-gradient(90deg,#170b30 0%,#2a1845 48%,#c9a227 52%,#e9cb5e 100%) !important}
+html body #phone .tabs button{color:#f0dc9f !important;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+html body #phone .tabs button.on{color:#241a05 !important;text-shadow:none}
+</style>
 </head>
 <body>
 <div id="phone">
