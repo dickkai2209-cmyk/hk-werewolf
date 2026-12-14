@@ -592,6 +592,21 @@ html body #phone .home-lower{transform:translateY(-16px)!important}
 html body #phone nav.bottomnav{background:linear-gradient(180deg,transparent 0 16px,#181231 16px,#0d0920 100%)!important}
 html body #phone nav.bottomnav .navdiv{visibility:hidden!important}
 </style>
+<style>/* 2026-12-14 Leung 紅圈底欄場景接縫(page-local,最後覆寫):
+   上一版導覽頂16px透明,場景石地透入底欄切住圖示、左格出淺色矩形。
+   改:底欄由頂邊起實色紫+1px金線,金飾圖收起唔佔高,圖示文字喺
+   70px欄內置中;背景層底邊正正停喺欄頂(bottom:70px),石地貼實
+   紫色欄頂,唔入欄、唔留黑帶。人物腳貼欄頂。 */
+#hkHomeBg{bottom:70px!important}
+html body #phone nav.bottomnav{height:70px!important;box-sizing:border-box!important;background:linear-gradient(180deg,#1a1338,#0d0920)!important;border-top:1px solid rgba(212,175,55,.55)!important;overflow:hidden!important}
+html body #phone nav.bottomnav .navdiv{display:none!important}
+html body #phone nav.bottomnav .navrow{height:69px!important;align-items:stretch!important}
+html body #phone nav.bottomnav .navrow a{justify-content:center!important;padding:4px 0 6px!important}
+html body #phone nav.bottomnav .navrow a.on{background:radial-gradient(ellipse at 50% 42%,rgba(255,196,66,.30) 0%,rgba(255,180,60,.10) 55%,rgba(255,180,60,0) 78%)!important}
+html body #homeChar{bottom:70px!important}
+html body #homePet.land{bottom:72px!important}
+html body #homePet.land[data-pet="bloodmoon-king"]{bottom:74px!important}
+</style>
 </head>
 <body>
 <div id="hkHomeBg" aria-hidden="true"></div>
