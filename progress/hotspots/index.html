@@ -348,7 +348,16 @@ html[data-hk-frame] #phone .topbar .avatar::before{width:158% !important;height:
 #phone .topbar .who{width:120px !important;height:28px !important;margin-left:-28px !important;padding:0 18px 0 62px !important}
 #phone .topbar .who .nm{font-size:14px !important;letter-spacing:2px !important}
 </style>
-<style>/* Leung 2026-12-13: 首頁logo新圖金字月亮狼耳完整呈現 */.home-logo .logo{width:150px !important;height:auto;object-fit:contain}</style><style>/* Leung 2026-12-13: 飛行寵縮細如圖,陸地寵貼近人物 */#homePet.land{left:128px !important;bottom:66px !important}#homePet.land .petstage{width:100px !important;height:104px !important}#homePet.land .petstage img{height:98px !important;max-width:100px !important}#homePet.fly{left:150px !important;bottom:296px !important}#homePet.fly .petstage{width:66px !important;height:66px !important}#homePet.fly .petstage img{height:60px !important;max-width:66px !important;bottom:4px !important}#homePet.fly .petshadow{width:44px !important}#homePet.fly .petbubble{bottom:72px !important}</style><style>/* 任務只出主頁:共用層隱藏,主頁開返 */html body #phone .topbar .taskbtn-hp{display:flex !important}</style><style>/*真習性動態:停整隻上下浮*/#homePet .petstage>img,#homeChar>img{animation:none!important}</style></head>
+<style>/* Leung 2026-12-13: 首頁logo新圖金字月亮狼耳完整呈現 */.home-logo .logo{width:150px !important;height:auto;object-fit:contain}</style><style>/* Leung 2026-12-13: 飛行寵縮細如圖,陸地寵貼近人物 */#homePet.land{left:128px !important;bottom:66px !important}#homePet.land .petstage{width:100px !important;height:104px !important}#homePet.land .petstage img{height:98px !important;max-width:100px !important}#homePet.fly{left:150px !important;bottom:296px !important}#homePet.fly .petstage{width:66px !important;height:66px !important}#homePet.fly .petstage img{height:60px !important;max-width:66px !important;bottom:4px !important}#homePet.fly .petshadow{width:44px !important}#homePet.fly .petbubble{bottom:72px !important}</style><style>/* 任務只出主頁:共用層隱藏,主頁開返 */html body #phone .topbar .taskbtn-hp{display:flex !important}</style><style>/*真習性動態:停整隻上下浮*/#homePet .petstage>img,#homeChar>img{animation:none!important}</style><style>/* 2026-12-14 Leung:右掣移低貼近我的/背景黑影線清走/人寵近啲 */
+#phone main{padding-bottom:6px!important}
+#phone::before{display:none!important}
+#phone .bottomnav{background:linear-gradient(180deg,transparent 0 9px,#181231 9px,#0d0920 100%)!important;box-shadow:none!important}
+#phone .bottomnav .navdiv{mix-blend-mode:screen!important;box-shadow:none!important}
+#homeChar{left:8px!important}
+#homeStage.solo #homeChar{left:calc(50% - 99px)!important}
+#homePet.land{left:108px!important}
+#homePet.fly{left:138px!important}
+</style></head>
 <body>
 <div id="phone">
 <div class="topbar"><a class="avatar" href="#playercard" id="pcOpen" aria-label="玩家頭像／阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><a class="taskbtn-hp" href="tasks.html"><img loading="lazy" decoding="async" class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">任務<span class="bdg">3</span></a><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><div class="topdiv"></div></div>
@@ -458,7 +467,7 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
   if (!el) return;
   var img = document.getElementById("homePetImg");
   /* 18隻分類:飛行懸空,其餘陸行;SSR金月/血月光環 */
-  var FLY = {"血月蝙仔":1,"占星貓頭鷹":1,"蜜絨絨":1,"聖光白鴿":1,"暗影烏鴉":1}; /* 地面13:月影狼寶/血月狼皇/幻夜獨角/女巫黑貓/翡翠小鹿/黃金幼獅/幽靈小狐/機械狼崽/熊貓/企鵝/月餅兔寶/熊啤啤/招財柴犬 */
+  var FLY = {"血月蝙仔":1,"占星貓頭鷹":1,"蜜絨絨":1,"暗影烏鴉":1}; /* 地面14:月影狼寶/血月狼皇/幻夜獨角/女巫黑貓/翡翠小鹿/黃金幼獅/幽靈小狐/機械狼崽/聖光白鴿/熊貓/企鵝/月餅兔寶/熊啤啤/招財柴犬 */
   var SSR = {"月影狼寶":"ssr-gold","幻夜獨角":"ssr-gold","血月狼皇":"ssr-blood"};
   var LINES = {"月影狼寶":"今晚月色咁靚，一齊贏啦！","血月狼皇":"血月之下，邊個敢嚟？","幻夜獨角":"跟住星光，唔會迷路㗎。","血月蝙仔":"夜晚先係我嘅主場！","占星貓頭鷹":"我睇到今晚邊個係狼喇。","女巫黑貓":"噓…藥水就快煲好。","翡翠小鹿":"慢慢嚟，唔使急。","黃金幼獅":"吼！我大個咗好多㗎！","幽靈小狐":"你捉唔到我㗎～","機械狼崽":"系統正常，隨時出戰！","蜜絨絨":"嗡嗡～今日有冇花蜜呀？","聖光白鴿":"平安就係最好嘅消息。","熊貓":"食飽先有力玩㗎。","企鵝":"企定定，唔好跌親呀。","暗影烏鴉":"我喺暗處睇住晒。","月餅兔寶":"月餅要趁熱食呀！","熊啤啤":"攬攬先，唔好唔開心。","招財柴犬":"汪！今日運氣爆棚！"};
   var petStep = 0;
