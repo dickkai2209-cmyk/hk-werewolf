@@ -2,8 +2,10 @@
    - 徹底停用寵物 Mesh 網格頂點扭曲：唔載 mesh-gl、唔切三角形、
      唔做局部頂點波浪、唔畫假眼皮/遮罩貼片。眼/鼻/嘴/齒輪/羽毛
      等原畫線條永遠完整銳利。
-   - base+部件只喺離屏以 drawImage 原尺寸合成一次做單張原圖，
-     畫面永遠只有一張 <img>；動態係 CSS GPU 整圖變形
+   - 直接用完整透明原圖（assets/pet-transparent/<slug>.js），
+     嚴禁 base+部件合成：部件切割邊會喺面/耳留低破裂接縫線
+     （2026-12-14 月餅兔寶實測）。畫面永遠只有一張 <img>；
+     動態係 CSS GPU 整圖變形
      （transform-origin:50% 95% 底部鎖定，見 pet-rig.css），
      均勻 scale/rotate/translate，內部像素相對位置永遠唔變。
    - 分組習性（18隻全覆蓋）：
@@ -65,7 +67,7 @@
     });
   }
 
-  function build(el,d,slug,heightPx,gen){
+  function build(el,srcUri,ar,slug,heightPx,gen){
     clearOld(el);
     var rig=document.createElement('span');
     /* 格仔舞台：rig 先 fit 入舞台再置中，寵物只佔中央76%，
@@ -81,12 +83,12 @@
     /* 視覺寵物同時 fit 入容器闊+高，鼻/角/尾/翼完整入框唔俾容器邊平切；
        rig 按 1/0.70 放大，溢出容器嘅只係15%透明安全邊距，腳底不變。 */
     if(!stage&&heightPx&&el.clientWidth&&el.clientHeight){
-      visualH=Math.min(visualH,el.clientHeight-4,(el.clientWidth-4)/d.ar);
+      visualH=Math.min(visualH,el.clientHeight-4,(el.clientWidth-4)/ar);
     }
-    var rigH=Math.round(visualH/SCALE), rigW=Math.round(visualH*d.ar/SCALE);
+    var rigH=Math.round(visualH/SCALE), rigW=Math.round(visualH*ar/SCALE);
     if(stage){
       var sw=el.clientWidth||120, sh=el.clientHeight||120;
-      rigH=Math.floor(Math.min(sh,sw/d.ar)*(0.76/SCALE)); rigW=Math.floor(rigH*d.ar);
+      rigH=Math.floor(Math.min(sh,sw/ar)*(0.76/SCALE)); rigW=Math.floor(rigH*ar);
       rig.style.height=rigH+'px';rig.style.width=rigW+'px';
     }else if(heightPx){
       rig.style.height=rigH+'px';rig.style.width=rigW+'px';
@@ -141,27 +143,14 @@
       ],{duration:460,easing:'ease-out'});
     };
 
-    /* 合成單張原圖（只做一次 drawImage 原尺寸疊合，零變形零切割） */
-    var jobs=[loadImg(d.base)].concat(d.parts.map(function(p){return loadImg(p.src);}));
-    Promise.all(jobs).then(function(imgs){
+    /* 完整透明原圖直出，零切割零合成，面/耳唔會有破裂接縫線 */
+    img.onload=function(){
       if(el.__rigGen!==gen||!rig.isConnected)return;
-      var base=imgs[0];
-      var src=document.createElement('canvas');
-      src.width=base.naturalWidth;src.height=base.naturalHeight;
-      var sctx=src.getContext('2d');
-      imgs.forEach(function(im){sctx.drawImage(im,0,0,src.width,src.height);});
-      var url;
-      try{url=src.toDataURL('image/webp',0.95);}catch(e){url=src.toDataURL('image/png');}
-      img.onload=function(){
-        if(el.__rigGen!==gen||!rig.isConnected)return;
-        rig.classList.add('ready');
-        hideOld(el);
-      };
-      img.onerror=function(){if(el.__rigGen===gen){rig.remove();restoreOld(el);}};
-      img.src=url;
-    }).catch(function(){
-      if(el.__rigGen===gen){rig.remove();restoreOld(el);}
-    });
+      rig.classList.add('ready');
+      hideOld(el);
+    };
+    img.onerror=function(){if(el.__rigGen===gen){rig.remove();restoreOld(el);}};
+    img.src=srcUri;
     return true;
   }
 
@@ -176,22 +165,27 @@
     el.dataset.petGroup=GROUP[slug]||'gentle';
     el.dataset.petMotion=motionOf(slug);
     el.classList.add('pet-loading-fallback'); /* 載入未完成即刻整圖郁 */
-    var store=window.HKPETRIG;
-    if(store&&store[slug])return build(el,store[slug],slug,heightPx,gen);
-    var key='pet/'+slug;
+    function go(uri){
+      if(el.__rigGen!==gen)return;
+      if(!uri){restoreOld(el);return;}
+      loadImg(uri).then(function(im){
+        if(el.__rigGen===gen)build(el,uri,im.naturalWidth/im.naturalHeight,slug,heightPx,gen);
+      }).catch(function(){if(el.__rigGen===gen)restoreOld(el);});
+    }
+    if(window.HKPET&&HKPET[slug]){go(HKPET[slug]);return true;}
+    if(window.hkPetArt){hkPetArt(slug,go);return false;}
+    var key='petart/'+slug;
     if(loaded[key]){
       var tries=0,iv=setInterval(function(){tries++;
-        var st=window.HKPETRIG;
-        if(st&&st[slug]){clearInterval(iv);if(el.__rigGen===gen)build(el,st[slug],slug,heightPx,gen);}
+        if(window.HKPET&&HKPET[slug]){clearInterval(iv);go(HKPET[slug]);}
         else if(tries>60||el.__rigGen!==gen)clearInterval(iv);
       },100);
       return false;
     }
     loaded[key]=1;
     var s=document.createElement('script');
-    s.src='assets/pet-rig/'+slug+'.js';
-    s.onload=function(){var st=window.HKPETRIG;
-      if(el.__rigGen===gen&&st&&st[slug])build(el,st[slug],slug,heightPx,gen);};
+    s.src='assets/pet-transparent/'+slug+'.js';
+    s.onload=function(){go(window.HKPET&&HKPET[slug]);};
     s.onerror=function(){loaded[key]=0;if(el.__rigGen===gen)restoreOld(el);};
     document.head.appendChild(s);return false;
   };
