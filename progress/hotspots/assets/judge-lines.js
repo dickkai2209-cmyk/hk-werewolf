@@ -6,6 +6,10 @@
          HKJudge.say("night_falls")            // 螢幕法官字幕 + TTS
          HKJudge.say("seer_wolf", {private:true})
          HKJudge.text("dawn") / HKJudge.file("dawn")
+   Promise：say() / speakText() 回傳 Promise，錄音/TTS 真正播完（或失敗/
+         無聲/被新一句打斷）先 resolve，12 秒逾時上限防卡死；
+         HKJudge.whenDone() 回傳當前播放 Promise（無播放即 resolve）。
+         舊呼叫忽略回傳值不受影響。
    發聲：跟 settings.html 嘅 localStorage "hk-settings" → sfx 開關（預設開，
          同 motion.js 一致）；sfx 熄咗只出字幕、唔出聲。
          2026-12-13 法官錄音已製作三語 × 30 句：廣東話 audio/judge/*.mp3
@@ -171,24 +175,66 @@
     hideTimer = setTimeout(function () { b.style.display = "none"; }, 3400);
   }
 
-  function tts(text) {
-    if (!("speechSynthesis" in window)) return;
-    try {
-      speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text);
-      var lang = judgeLang();
-      u.lang = lang === "en" ? "en-US" : (lang === "cmn" ? "zh-CN" : "zh-HK"); u.rate = 1.02;
-      /* 有對應語言 voice 就用，冇就交俾系統揀 */
-      var vs = speechSynthesis.getVoices() || [];
-      var re = lang === "en" ? /^en/i : (lang === "cmn" ? /zh[-_]CN|cmn/i : /yue|zh[-_]HK/i);
-      var found = false;
-      for (var i = 0; i < vs.length; i++) {
-        if (re.test(vs[i].lang || "")) { u.voice = vs[i]; found = true; break; }
-      }
-      /* 粵語模式冇粵語 voice 就唔出聲，唔好用普通話讀粵語台詞 */
-      if (lang === "yue" && !found) return;
-      speechSynthesis.speak(u);
-    } catch (e) {}
+  /* ---- 播放 Promise 管理（2026-12-14 夜晚語音腰斬修復）----
+     每句有聲播放開一個 session；播完/失敗/無聲 resolve。
+     新一句打斷舊句：舊 Promise 即 resolve（唔 hang），同時停舊錄音/TTS。
+     12 秒逾時上限：錄音/TTS 卡死都 resolve 兼停聲，流程唔會卡死。 */
+  var currentPlay = null, playGen = 0;
+  function finishPlay(session, stopSound) {
+    if (!session || session.done) return;
+    session.done = true;
+    clearTimeout(session.timer);
+    if (currentPlay === session) currentPlay = null;
+    if (stopSound) {
+      try { if (audioEl) audioEl.pause(); } catch (e) {}
+      try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
+    }
+    if (session.force) { var f = session.force; session.force = null; f(); }
+    session.resolve();
+  }
+  function startPlay() {
+    if (currentPlay) finishPlay(currentPlay, true); /* 打斷舊播放，舊 Promise resolve */
+    var session = { gen: ++playGen, done: false, force: null, resolve: null, promise: null, timer: null };
+    session.promise = new Promise(function (resolve) { session.resolve = resolve; });
+    session.timer = setTimeout(function () { finishPlay(session, true); }, 12000);
+    currentPlay = session;
+    return session;
+  }
+  function isCurrentPlay(session) { return !!session && !session.done && currentPlay === session; }
+  /* work 完成（或失敗）就收尾；被打斷/逾時時 finishPlay 已 resolve，呢度 no-op */
+  function trackPlay(session, work) {
+    Promise.resolve(work).then(
+      function () { finishPlay(session, false); },
+      function () { finishPlay(session, false); });
+    return session.promise;
+  }
+
+  function tts(text, session) {
+    return new Promise(function (resolve) {
+      var settled = false;
+      function done() { if (settled) return; settled = true; resolve(); }
+      if (!isCurrentPlay(session)) { done(); return; }
+      session.force = done; /* 被打斷/逾時即 resolve，唔等 onend */
+      if (!("speechSynthesis" in window)) { done(); return; }
+      try {
+        speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(text);
+        var lang = judgeLang();
+        u.lang = lang === "en" ? "en-US" : (lang === "cmn" ? "zh-CN" : "zh-HK"); u.rate = 1.02;
+        /* 有對應語言 voice 就用，冇就交俾系統揀 */
+        var vs = speechSynthesis.getVoices() || [];
+        var re = lang === "en" ? /^en/i : (lang === "cmn" ? /zh[-_]CN|cmn/i : /yue|zh[-_]HK/i);
+        var found = false;
+        for (var i = 0; i < vs.length; i++) {
+          if (re.test(vs[i].lang || "")) { u.voice = vs[i]; found = true; break; }
+        }
+        /* 粵語模式冇粵語 voice 就唔出聲，唔好用普通話讀粵語台詞 */
+        if (lang === "yue" && !found) { done(); return; }
+        u.onend = done;
+        u.onerror = done;
+        speechSynthesis.speak(u);
+      } catch (e) { done(); }
+    });
   }
 
   var audioEl = null, yueLoading = null, playQueue = [], playing = false;
@@ -205,34 +251,44 @@
     });
     return yueLoading;
   }
-  function playSrc(src, fallbackText, done) {
-    try {
-      if (!audioEl) audioEl = new Audio();
-      audioEl.onended = function () { if (done) done(); };
-      audioEl.onerror = function () { if (fallbackText) tts(fallbackText); if (done) done(); };
-      audioEl.src = src;
-      var p = audioEl.play();
-      if (p && p.catch) p.catch(function () { if (fallbackText) tts(fallbackText); if (done) done(); });
-    } catch (e) { if (fallbackText) tts(fallbackText); if (done) done(); }
+  function playSrc(src, fallbackText, session) {
+    return new Promise(function (resolve) {
+      var settled = false;
+      function done() { if (settled) return; settled = true; resolve(); }
+      function fail() {
+        if (settled) return; settled = true;
+        /* 錄音播唔到 fallback TTS，要等 TTS 播完先 resolve；
+           已被打斷就唔好再出 fallback 聲 */
+        if (fallbackText && isCurrentPlay(session)) tts(fallbackText, session).then(resolve, resolve);
+        else resolve();
+      }
+      if (!isCurrentPlay(session)) { done(); return; }
+      session.force = done; /* 打斷/逾時：即 resolve，唔觸發 fallback */
+      try {
+        if (!audioEl) audioEl = new Audio();
+        audioEl.onended = done;
+        audioEl.onerror = fail;
+        audioEl.src = src;
+        var p = audioEl.play();
+        if (p && p.catch) p.catch(fail);
+      } catch (e) { fail(); }
+    });
   }
-  function playKeys(keys, fallbackText) {
+  function playKeys(keys, fallbackText, session) {
     playQueue = keys.slice(); playing = true;
-    (function next() {
-      var k = playQueue.shift();
-      if (!k) { playing = false; return; }
+    function next(i) {
+      if (!isCurrentPlay(session) || i >= keys.length) { playing = false; return Promise.resolve(); }
+      var k = keys[i];
       var src = window.HK_JUDGE_YUE_AUDIO && window.HK_JUDGE_YUE_AUDIO[k];
-      if (!src) { next(); return; }
-      playSrc(src, playQueue.length ? "" : fallbackText, next);
-    })();
+      if (!src) return next(i + 1);
+      /* 多段拼接逐段等晒；只有最後一段失敗先 fallback TTS（同舊行為一致） */
+      return playSrc(src, i === keys.length - 1 ? fallbackText : "", session)
+        .then(function () { return next(i + 1); });
+    }
+    return next(0);
   }
-  function playFile(file, fallbackText) {
-    try {
-      if (!audioEl) audioEl = new Audio();
-      audioEl.onerror = function () { tts(fallbackText); };
-      audioEl.src = file;
-      var p = audioEl.play();
-      if (p && p.catch) p.catch(function () { tts(fallbackText); });
-    } catch (e) { tts(fallbackText); }
+  function playFile(file, fallbackText, session) {
+    return playSrc(file, fallbackText, session);
   }
 
   window.HKJudge = {
@@ -247,29 +303,41 @@
     text: function (id) { return LINES[id] ? lineText(id) : ""; },
     file: function (id) { return LINES[id] ? linePath(id) : ""; },
     last: function () { return lastId; },
+    /* 回傳 Promise：錄音/TTS 播完（或失敗/無聲/被打斷）先 resolve */
     say: function (id, opts) {
       var line = LINES[id];
-      if (!line) return "";
+      if (!line) return Promise.resolve();
       opts = opts || {};
       lastId = id;
       var text = lineText(id);
       if (opts.banner !== false) showBanner(text);
       try { var _s = JSON.parse(localStorage.getItem("hk-settings") || "{}");
         if (_s.vibrate !== false && navigator.vibrate) navigator.vibrate(15); } catch (e) {}
-      if (sfxOn() && opts.voice !== false) {
-        if (judgeLang() === "yue" && window.HK_JUDGE_AUDIO !== false && window.HKJudge.useAudio) {
-          loadYueAudio().then(function (a) {
-            if (a && a[id]) playKeys([id], text); else playFile(linePath(id), text);
-          });
-        } else if (window.HK_JUDGE_AUDIO !== false && window.HKJudge.useAudio) playFile(linePath(id), text);
-        else tts(text);
+      /* sfx 熄/voice:false 只出字幕唔出聲（同舊行為一致，唔打斷緊播嘅聲） */
+      if (!sfxOn() || opts.voice === false) return Promise.resolve();
+      var session = startPlay();
+      var work;
+      if (judgeLang() === "yue" && window.HK_JUDGE_AUDIO !== false && window.HKJudge.useAudio) {
+        work = loadYueAudio().then(function (a) {
+          if (!isCurrentPlay(session)) return; /* 載入期間被新一句打斷，唔好播舊句 */
+          if (a && a[id]) return playKeys([id], text, session);
+          return playFile(linePath(id), text, session);
+        });
+      } else if (window.HK_JUDGE_AUDIO !== false && window.HKJudge.useAudio) {
+        work = playFile(linePath(id), text, session);
+      } else {
+        work = tts(text, session);
       }
-      return text;
+      return trackPlay(session, work);
     },
-    /* 動態法官句（座位號等）：粵語錄音碎片拼接，唔用裝置 TTS */
+    /* 動態法官句（座位號等）：粵語錄音碎片拼接，唔用裝置 TTS。
+       回傳 Promise，拼接段段播完先 resolve；無錄音/無聲即 resolve。 */
     speakText: function (text) {
-      if (!sfxOn() || !text) return;
-      if (judgeLang() !== "yue") { tts(text); return; }
+      if (!sfxOn() || !text) return Promise.resolve();
+      if (judgeLang() !== "yue") {
+        var ttsSession = startPlay();
+        return trackPlay(ttsSession, tts(text, ttsSession));
+      }
       var keys = null, m;
       if (/輪到你發言/.test(text)) keys = ["your_turn"];
       else if (/平安日/.test(text)) keys = ["peace_day"];
@@ -277,9 +345,16 @@
       else if (/正在行動|行動緊/.test(text)) keys = ["role_acting"];
       else if ((m = text.match(/(獵人|狼王)開槍帶走\s*(\d+)號/))) keys = [(m[1] === "獵人" ? "hunter_shot_prefix" : "wolfking_shot_prefix"), "seat" + m[2]];
       else if ((m = text.match(/(\d+)號放逐出局/))) keys = ["seat" + m[1], "exile_suffix"];
-      if (!keys) return; /* 冇粵語錄音嘅動態句寧願唔出聲，唔用普通話 */
-      loadYueAudio().then(function (a) { if (a) playKeys(keys, ""); });
+      if (!keys) return Promise.resolve(); /* 冇粵語錄音嘅動態句寧願唔出聲，唔用普通話 */
+      var session = startPlay();
+      var work = loadYueAudio().then(function (a) {
+        if (!isCurrentPlay(session) || !a) return;
+        return playKeys(keys, "", session);
+      });
+      return trackPlay(session, work);
     },
+    /* 當前播放 Promise；無播放即 resolve。夜晚步驟 advance 前等佢，唔腰斬語音 */
+    whenDone: function () { return currentPlay ? currentPlay.promise : Promise.resolve(); },
     hide: function () { if (banner) banner.style.display = "none"; clearTimeout(hideTimer); }
   };
   if (judgeLang() === "yue") {

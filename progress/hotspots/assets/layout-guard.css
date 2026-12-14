@@ -761,3 +761,30 @@ img.cardart[data-scene]{object-fit:cover !important;object-position:center 65% !
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,233,168,.35) !important}
 #ftabs button[data-f].on{border-color:#ffe9a3 !important;background-color:#c9a227 !important;
   box-shadow:inset 0 0 0 1px rgba(138,109,31,.8),0 0 6px rgba(245,215,110,.45) !important}
+
+/* ---------- 33. 全站防長按選單（2026-12-14） ----------
+   Leung 要求：全站禁止手機長按彈 iOS「複製/查詢」選單，
+   特別長按「我的身份・長按偷窺」身份卡。
+   body 同所有元素唔可選字、唔彈 callout；輸入框例外保留可選可輸入。
+   只影響選取/callout，唔影響按鈕點擊同長按偷窺 pointer 事件。 */
+body, body *{
+  user-select:none !important;
+  -webkit-user-select:none !important;
+  -webkit-touch-callout:none !important}
+body input, body textarea,
+body [contenteditable]:not([contenteditable="false"]),
+body [contenteditable]:not([contenteditable="false"]) *{
+  user-select:text !important;
+  -webkit-user-select:text !important;
+  -webkit-touch-callout:default !important}
+img{-webkit-user-drag:none !important}
+
+/* ---------- 34. gamebar 齒輪俾 stage 擋住（2026-12-14） ----------
+   bg-motion.css「#phone > :not(.hk-bgfx){z-index:1}」將 .gamebar
+   由頁面內嵌嘅 z-index:6 壓到 1；lobby 三頁 gamebar 同 #stage 都係
+   absolute，stage 後出現就蓋住成條 gamebar，右上設定齒輪同離開掣
+   撳唔到（elementFromPoint 實測命中 #stage），設定 Modal 開唔到。
+   還原 gamebar z-index:6（day/night/draw-card 本來就係 6，無變化）；
+   gamebar 本體唔食點擊、入面連結/掣照撳，唔擋 stage 頂部點擊。 */
+#phone > .gamebar{z-index:6 !important;pointer-events:none !important}
+#phone > .gamebar a, #phone > .gamebar button{pointer-events:auto !important}

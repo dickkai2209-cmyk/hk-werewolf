@@ -218,7 +218,7 @@ document.getElementById("idImg").src = G.roleArt(me.role);
 // 設計 213：右下白貓頭鷹已喺背景原圖，唔再疊出戰萌寵 sprite
 (function(){var box=document.querySelector('.standee');if(box)box.style.display='none';})();
 function sfxOn() { try { var s = JSON.parse(localStorage.getItem("hk-settings") || "{}"); return s.sfx!== false;} catch (e) { return true;}}
-function speak(text) { if (window.HKJudge && HKJudge.speakText) HKJudge.speakText(text); }
+function speak(text) { return (window.HKJudge && HKJudge.speakText) ? HKJudge.speakText(text) : Promise.resolve(); }
 function skillFx(o){o.mySeat=g.mySeat;o.myRole=me.role;return window.HKSkillFX?HKSkillFX.play(o):Promise.resolve(false);}
 // 特殊白板角色 → 技能動畫模組（夜晚自己播 secret／狼隊 wolf-team；白天死亡公佈後 public）
 var SPECIAL_FX = {
@@ -321,30 +321,47 @@ stage.appendChild(d);
 });
 }
 var timerInt = null, timerDeadline = 0, timerExpire = null, timerGen = 0;
+var timerVoiceDone = true, timerHardDeadline = 0;
 function fmtTimer(ms) { var s = Math.max(0, Math.ceil(ms / 1000));
   return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
 function timerTick(gen) {
   if (gen !== timerGen || !timerInt) return;
   var el = document.getElementById("timer");
-  var left = timerDeadline - Date.now();
+  var now = Date.now(), left = timerDeadline - now;
+  /* Bot 步驟：最短停留到咗但法官語音未播完，唔 advance，倒數停喺 00:01
+     表示仲等緊語音（唔顯示 00:00 又唔跳，唔顯示細數等大數）；
+     語音 Promise 本身有 12 秒上限，呢度再加硬上限防卡死。 */
+  if (left <= 0 && !timerVoiceDone && now < timerHardDeadline) {
+    el.textContent = "00:01"; el.classList.add("low"); return;
+  }
   if (left <= 0) { clearInterval(timerInt); timerInt = null;
     el.textContent = "00:00"; el.classList.add("low");
     var cb = timerExpire; timerExpire = null; if (cb) cb(); return; }
   el.textContent = fmtTimer(left);
   el.classList.toggle("low", left <= 5000);
 }
-/* deadline 校正：切頁/背景返嚟跟真實時間，唔靠 interval 次數 */
-function startTimer(secs, onExpire) {
+/* deadline 校正：切頁/背景返嚟跟真實時間，唔靠 interval 次數。
+   voicePromise（可選）：到期同語音播完邊個遲啲跟邊個先 onExpire。 */
+function startTimer(secs, onExpire, voicePromise) {
   clearInterval(timerInt);
   var gen = ++timerGen;
   timerDeadline = Date.now() + secs * 1000;
   timerExpire = onExpire || null;
+  timerVoiceDone = !voicePromise;
+  timerHardDeadline = voicePromise ? Date.now() + Math.max(secs * 1000, 12000) + 1000 : 0;
+  if (voicePromise) {
+    var markDone = function () {
+      if (gen !== timerGen) return; /* 已被下一步 timer 取代，唔好污染新 timer */
+      timerVoiceDone = true; timerTick(gen);
+    };
+    Promise.resolve(voicePromise).then(markDone, markDone);
+  }
   var el = document.getElementById("timer");
   el.classList.remove("low");
   el.textContent = fmtTimer(secs * 1000);
   timerInt = setInterval(function () { timerTick(gen); }, 200);
 }
-function stopTimer() { clearInterval(timerInt); timerInt = null; timerGen++; timerExpire = null; }
+function stopTimer() { clearInterval(timerInt); timerInt = null; timerGen++; timerExpire = null; timerVoiceDone = true; timerHardDeadline = 0; }
 document.addEventListener("visibilitychange", function () {
   if (!document.hidden && timerInt) timerTick(timerGen);
 });
@@ -488,7 +505,16 @@ var stepIdx = 0, selSeat = 0, stepDone = false;
 function advanceOnce() {
   if (stepDone) return;
   stepDone = true; stopTimer(); window.__onSeat = null;
-  nextStep();
+  document.querySelectorAll("#panelBtns button").forEach(function (b) { b.disabled = true; });
+  /* 玩家好快確認都唔好 cut 斷緊播嘅法官開場/結果語音：等 whenDone 先跳下一步。
+     Bot 步驟 autoStep 已等晒語音先嚟到呢度，whenDone 即 resolve，唔會雙重等。
+     10 秒上限防卡（法官錄音全長最長約 9.5 秒，確認後剩餘唔會超；judge 本身另有 12 秒上限）。 */
+  var wait = (window.HKJudge && HKJudge.whenDone) ? HKJudge.whenDone() : null;
+  if (!wait || typeof wait.then !== "function") { nextStep(); return; }
+  var moved = false;
+  function go() { if (moved) return; moved = true; nextStep(); }
+  Promise.race([Promise.resolve(wait),
+    new Promise(function (res) { setTimeout(res, 10000); })]).then(go, go);
 }
 function aliveNotMe(s) { var p = G.player(g, s); return p && p.alive;}
 function nextStep() {
@@ -500,9 +526,14 @@ function autoStep(title, line, ms) {
 setPhase(title); renderSeats(0, 0);
 setPanel(title, "<p>[MC系統] " + line + "</p>", [], "⌄ 下拉查看昨夜紀錄");
 var _jid = {"狼人睜眼":"wolf_open","預言家睜眼":"seer_open","女巫行動":"witch_open","守衛守護":"guard_open"}[title];
-if (_jid && window.HKJudge) HKJudge.say(_jid); else speak(line);
-/* Bot 步驟顯示倒數同實際等待一致；到期經 deadline 推進，無遺留 timeout 連環截斷下一步 */
-startTimer((ms || 1800) / 1000, advanceOnce);
+var voicePromise = (_jid && window.HKJudge) ? HKJudge.say(_jid) : speak(line);
+/* Bot 夜晚步驟（狼/預/女/守 Bot 版 + GENERIC 石像鬼/狼美人/攝夢人等）：
+   至少停留 3.8 秒，並且等法官語音播完先 advance，邊個遲啲跟邊個，
+   唔再 1.5-2 秒腰斬錄音（開場錄音長約 6.5-9.5 秒）。
+   GENERIC 無專屬法官 id 行 speak(line)：「正在行動」有錄音就等佢，
+   無錄音即 resolve 就靠 3.8 秒下限。倒數由 00:04 起同實際下限一致，
+   語音長過下限就停 00:01 等播完先跳。 */
+startTimer(Math.max(ms || 1800, 3800) / 1000, advanceOnce, voicePromise);
 }
 // 狼人密聊內容全部嚟自 live 狀態：隊友座位＋bot 預選目標＋玩家自己嘅選擇，唔捏造對白
 function wolfBodyHtml() {
@@ -648,7 +679,7 @@ setPanel("天亮了", "<p>[MC系統] 天亮了。</p><p>" +
 { label: "進入白天", onClick: goDay }
 ], "", "夜晚結束");
 if (window.HKJudge) HKJudge.say("dawn");
-startTimer(10, goDay);
+startTimer(2.8, goDay); /* 天亮自動入白天 2.8 秒（唔再白等 10 秒）；「進入白天」掣可即撳 */
 }
 // 特殊白板角色：玩家係該角色且存活，夜晚開始播一次自己技能動畫
 // （secret；引擎認得嘅狼隊角色 wolf-team）。bot 係白板角色唔播，唔洩露身份。
@@ -694,5 +725,6 @@ html body .gamebar .timer,html body .timer{font-variant-numeric:tabular-nums}
 #phone .actionbtns .goldbtn,#phone .actionbtns .ghostbtn{background:linear-gradient(180deg,rgba(58,37,96,.96),rgba(24,12,46,.96))!important;border:1.5px solid #c9a227!important;border-radius:7px!important;box-shadow:inset 0 0 0 1px rgba(245,215,110,.28)!important;color:#ffe9a8!important}
 #phone .actionbtns .goldbtn.needseat:not(.picked){filter:grayscale(.55)!important;opacity:.62!important}
 </style>
+<script src="assets/game-settings-overlay.js"></script>
 </body>
 </html>
