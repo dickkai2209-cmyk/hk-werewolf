@@ -14,6 +14,11 @@
      {type:"invite_directory", friendIds, guildId} -> online friends/guild
      {type:"room_invite", toPlayerId}         lobby only; pushes room_invite
      {type:"invite_decline", toPlayerId}      tell inviter you declined
+     {type:"guild_chat_history"}             -> last 50 guild channel msgs
+     {type:"guild_chat", text}               guild channel (presence guild)
+     {type:"chat_directory"}                 -> online players + conversations
+     {type:"chat_history", toPlayerId}       -> DM history (marks read)
+     {type:"player_chat", toPlayerId, text}  -> direct message to a player
      {type:"ready", ready:true}
      {type:"dodge_role", role}               lobby only; identity-avoidance card pick (null clears)
      {type:"start"}                           host only; bots fill empty seats
@@ -41,6 +46,9 @@ class RoomManager {
     this.config = config || {};
     this.rooms = new Map(); // code -> room
     this.presence = new Map(); // conn -> {playerId,name,avatar,guildId,guildName,invites:[]}
+    this.guildChat = new Map(); // guildId -> last 50 channel messages (memory)
+    this.playerChat = new Map(); // pairKey -> last 100 direct messages (memory)
+    this.chatProfiles = new Map(); // playerId -> {name,avatar,lastSeen}
     this.connRoom = new Map(); // conn -> room
     this.sweep = setInterval(() => this.sweepRooms(), 60000);
     if (this.sweep.unref) this.sweep.unref();
@@ -281,6 +289,123 @@ class RoomManager {
     return out;
   }
 
+  /* ---- guild channel chat ---- */
+  guildOnlineCount(guildId) {
+    const seen = new Set();
+    for (const pr of this.presence.values())
+      if (pr.guildId === guildId) seen.add(pr.playerId);
+    return seen.size;
+  }
+  guildHistoryFor(conn) {
+    const me = this.presence.get(conn);
+    if (!me || !me.guildId) return { type: "error", code: "no_guild" };
+    return { type: "guild_chat_history", guildId: me.guildId,
+      guildName: me.guildName, online: this.guildOnlineCount(me.guildId),
+      messages: (this.guildChat.get(me.guildId) || []).slice() };
+  }
+  postGuildChat(conn, rawText) {
+    const me = this.presence.get(conn);
+    if (!me) return { error: "no_presence" };
+    if (!me.guildId) return { error: "no_guild" };
+    const text = String(rawText || "").replace(/[\u0000-\u001f\u007f]/g, " ")
+      .replace(/\s+/g, " ").trim().slice(0, 200);
+    if (!text) return { error: "empty_message" };
+    const now = Date.now();
+    if (me.lastGuildChatAt && now - me.lastGuildChatAt < 700)
+      return { error: "chat_rate_limited" };
+    me.lastGuildChatAt = now;
+    const message = { id: "gc" + now.toString(36) + crypto.randomBytes(3).toString("hex"),
+      playerId: me.playerId, name: me.name, avatar: me.avatar, text, ts: now };
+    const list = this.guildChat.get(me.guildId) || [];
+    list.push(message);
+    while (list.length > 50) list.shift();
+    this.guildChat.set(me.guildId, list);
+    const ev = { type: "guild_chat", guildId: me.guildId,
+      online: this.guildOnlineCount(me.guildId), message };
+    for (const [c, pr] of this.presence)
+      if (pr.guildId === me.guildId) c.send(ev);
+    return { ok: true, message };
+  }
+
+  /* ---- player direct-message chat ---- */
+  chatPairKey(a, b) { return [a, b].sort().join("|"); }
+  chatPeerProfile(playerId) {
+    const online = this.connsForPlayer(playerId)
+      .map((c) => this.presence.get(c)).filter(Boolean)[0];
+    const saved = this.chatProfiles.get(playerId) || {};
+    return { playerId, name: (online && online.name) || saved.name || "玩家",
+      avatar: (online && online.avatar) || saved.avatar || null,
+      online: !!online,
+      status: online ? this.presenceStatus(this.connsForPlayer(playerId)[0]) : "offline" };
+  }
+  chatDirectoryFor(conn) {
+    const me = this.presence.get(conn);
+    if (!me) return { type: "error", code: "no_presence" };
+    const seen = new Set(), players = [];
+    for (const [c, pr] of this.presence) {
+      if (pr.playerId === me.playerId || seen.has(pr.playerId)) continue;
+      seen.add(pr.playerId);
+      players.push(this.publicPresence(c, pr));
+      if (players.length >= 100) break;
+    }
+    const conversations = [];
+    for (const [key, list] of this.playerChat) {
+      const ids = key.split("|");
+      if (!ids.includes(me.playerId) || !list.length) continue;
+      const peerId = ids[0] === me.playerId ? ids[1] : ids[0];
+      const last = list[list.length - 1];
+      conversations.push({ peer: this.chatPeerProfile(peerId),
+        lastText: last.text, lastTs: last.ts, lastFromMe: last.from === me.playerId,
+        unread: list.filter((m) => m.to === me.playerId && !m.read).length });
+    }
+    conversations.sort((a, b) => b.lastTs - a.lastTs);
+    return { type: "chat_directory", players, conversations };
+  }
+  chatHistoryFor(conn, toPlayerId) {
+    const me = this.presence.get(conn);
+    if (!me) return { type: "error", code: "no_presence" };
+    const to = String(toPlayerId || "");
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(to) || to === me.playerId)
+      return { type: "error", code: "bad_player_id" };
+    const list = this.playerChat.get(this.chatPairKey(me.playerId, to)) || [];
+    for (const m of list) if (m.to === me.playerId) m.read = true;
+    return { type: "chat_history", peer: this.chatPeerProfile(to),
+      messages: list.slice() };
+  }
+  postPlayerChat(conn, msg) {
+    const me = this.presence.get(conn);
+    if (!me) return { error: "no_presence" };
+    const to = String((msg && msg.toPlayerId) || "");
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(to) || to === me.playerId)
+      return { error: "bad_player_id" };
+    const text = String((msg && msg.text) || "")
+      .replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+    if (!text) return { error: "empty_message" };
+    const now = Date.now();
+    if (me.lastPlayerChatAt && now - me.lastPlayerChatAt < 500)
+      return { error: "chat_rate_limited" };
+    me.lastPlayerChatAt = now;
+    if (!this.chatProfiles.has(to) && msg.toName)
+      this.chatProfiles.set(to, { name: String(msg.toName).slice(0, 24),
+        avatar: /^(ajie|a0[1-9]|a10)$/.test(String(msg.toAvatar || "")) ? String(msg.toAvatar) : null,
+        lastSeen: 0 });
+    const message = { id: "dm" + now.toString(36) + crypto.randomBytes(3).toString("hex"),
+      from: me.playerId, to, fromName: me.name, fromAvatar: me.avatar,
+      text, ts: now, read: false };
+    const key = this.chatPairKey(me.playerId, to);
+    const list = this.playerChat.get(key) || [];
+    list.push(message);
+    while (list.length > 100) list.shift();
+    this.playerChat.set(key, list);
+    const targets = this.connsForPlayer(to);
+    for (const c of targets)
+      c.send({ type: "player_chat", message, peer: this.chatPeerProfile(me.playerId) });
+    for (const c of this.connsForPlayer(me.playerId))
+      c.send({ type: "player_chat_sent", message, delivered: targets.length > 0,
+        peer: this.chatPeerProfile(to) });
+    return { ok: true, message, delivered: targets.length > 0 };
+  }
+
   /* ---- connection lifecycle ---- */
   handleConnection(conn, iceServers) {
     let room = null;
@@ -423,12 +548,36 @@ class RoomManager {
         guildName: String(msg.guildName || "").slice(0, 40) || null,
         invites: (this.presence.get(conn) || {}).invites || [],
       });
+      this.chatProfiles.set(pid, { name: this.presence.get(conn).name,
+        avatar: this.presence.get(conn).avatar, lastSeen: Date.now() });
       conn.send({ type: "presence_ok", playerId: pid });
       return;
     }
     if (msg.type === "invite_directory") {
       conn.send(this.directoryFor(conn, msg.friendIds,
         String(msg.guildId || "").slice(0, 64) || null));
+      return;
+    }
+    if (msg.type === "guild_chat_history") {
+      conn.send(this.guildHistoryFor(conn));
+      return;
+    }
+    if (msg.type === "guild_chat") {
+      const r = this.postGuildChat(conn, msg.text);
+      if (r.error) return err(r.error);
+      return;
+    }
+    if (msg.type === "chat_directory") {
+      conn.send(this.chatDirectoryFor(conn));
+      return;
+    }
+    if (msg.type === "chat_history") {
+      conn.send(this.chatHistoryFor(conn, msg.toPlayerId));
+      return;
+    }
+    if (msg.type === "player_chat") {
+      const r = this.postPlayerChat(conn, msg);
+      if (r.error) return err(r.error);
       return;
     }
     if (msg.type === "invite_decline") {

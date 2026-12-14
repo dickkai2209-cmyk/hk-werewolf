@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#100818">
-<title>HK狼人殺 — 系統郵件／公告</title>
+<title>HK狼人殺 — 訊息</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%} html{background:#000}
@@ -114,6 +114,16 @@ main{padding:14px 16px 16px}
 .mdetail .mt{line-height:1.45}.mdetail .mb{line-height:1.8}
 .mdetail .attach{padding:11px 13px;line-height:1.55}
 </style>
+<style>/* 玩家聊天/系統郵件分頁 2026-12-15 */
+.msgtabs{display:flex;gap:8px;margin:2px 14px 10px}
+.msgtabs button{flex:1;min-height:42px;border-radius:999px;cursor:pointer;font-family:"Noto Serif TC",serif;font-weight:900;font-size:15px;border:1px solid rgba(212,175,55,.85);background:rgba(24,10,40,.92);color:#e8d9ae;position:relative}
+.msgtabs button.on-chat{background:linear-gradient(180deg,#bfe6f7,#5aa7d6);color:#0b2a3d;border-color:#7fc4e8}
+.msgtabs button.on-mail{background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04}
+#chatUnread{display:none;align-items:center;justify-content:center;min-width:20px;height:20px;border-radius:999px;background:#e74c3c;color:#fff;font-size:12px;padding:0 5px;margin-left:6px;vertical-align:2px}
+#mailMain{display:none;flex-direction:column;min-height:0}
+#mailMain.on{display:flex}
+main#chatMain{padding-top:2px}
+</style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
 </head>
 <body>
@@ -121,8 +131,13 @@ main{padding:14px 16px 16px}
 <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
 <div class="backrow"><a class="back" href="index.html">‹ 返回</a></div>
-<div class="titlebar" style="background:none;padding:0;margin-top:6px;min-height:63px"><h1 class="std-title "><span>系統郵件</span></h1></div>
-<main id="mailMain"></main>
+<div class="titlebar" style="background:none;padding:0;margin-top:6px;min-height:63px"><h1 class="std-title "><span id="msgTitle">系統郵件</span></h1></div>
+<div class="msgtabs" role="tablist">
+<button type="button" id="tabChat" role="tab">玩家聊天<span id="chatUnread"></span></button>
+<button type="button" id="tabMail" role="tab">系統郵件</button>
+</div>
+<main id="chatMain" aria-label="玩家聊天"></main>
+<main id="mailMain" aria-label="系統郵件"></main>
 <nav class="bottomnav">
     <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
     <div class="navrow"><a href="index.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
@@ -214,6 +229,29 @@ function render(){
   });
 }
 render(); H.paint();
+</script>
+<script src="assets/server-client.js"></script>
+<script src="assets/guild-chat.js"></script>
+<script src="assets/server-client.js"></script>
+<script src="assets/player-chat.js"></script>
+<script>
+(function(){
+  var tab = new URLSearchParams(location.search).get("tab") === "chat" ? "chat" : "mail";
+  function show(next){
+    tab = next;
+    var chat = tab === "chat";
+    document.getElementById("chatMain").classList.toggle("on", chat);
+    document.getElementById("mailMain").classList.toggle("on", !chat);
+    document.getElementById("tabChat").className = chat ? "on-chat" : "";
+    document.getElementById("tabMail").className = chat ? "" : "on-mail";
+    document.getElementById("msgTitle").textContent = chat ? "訊息" : "系統郵件";
+    document.title = chat ? "HK狼人殺 — 玩家聊天" : "HK狼人殺 — 系統郵件";
+    if (chat && window.HKPlayerChat) HKPlayerChat.open();
+  }
+  document.getElementById("tabChat").addEventListener("click", function(){ show("chat"); });
+  document.getElementById("tabMail").addEventListener("click", function(){ show("mail"); });
+  show(tab);
+})();
 </script>
 <script src="assets/avatar-apply.js"></script>
 <style id="font-audit-b-20261213">

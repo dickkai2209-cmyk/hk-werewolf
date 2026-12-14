@@ -145,6 +145,13 @@
       return send({ type: "invite_directory", friendIds: friendIds || [], guildId: guildId || null }); },
     roomInvite: function (toPlayerId) { return send({ type: "room_invite", toPlayerId: toPlayerId }); },
     inviteDecline: function (toPlayerId) { return send({ type: "invite_decline", toPlayerId: toPlayerId }); },
+    guildChatHistory: function () { return send({ type: "guild_chat_history" }); },
+    guildChat: function (text) { return send({ type: "guild_chat", text: text }); },
+    chatDirectory: function () { return send({ type: "chat_directory" }); },
+    chatHistory: function (toPlayerId) { return send({ type: "chat_history", toPlayerId: toPlayerId }); },
+    playerChat: function (toPlayerId, text, toName, toAvatar) {
+      return send({ type: "player_chat", toPlayerId: toPlayerId, text: text,
+        toName: toName || null, toAvatar: toAvatar || null }); },
     ready: function (ready) { return send({ type: "ready", ready: ready !== false }); },
     dodgeRole: function (role) { return send({ type: "dodge_role", role: role || null }); },
     start: function () { return send({ type: "start" }); },
