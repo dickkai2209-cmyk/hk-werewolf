@@ -256,14 +256,7 @@ new Promise(function (res) { setTimeout(function () { res(false);}, 8000);})]);
 }
 
 function toast(msg) { var t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show");}, 2200);}
-// 長按偷窺身份（同 Avalon 網殺模式一樣：按住顯示，放開隱藏）
-var idcard = document.getElementById("idcard"), peekName = document.getElementById("peekName");
-function peekOn(e) { if (e) e.preventDefault(); idcard.classList.add("peek"); peekName.textContent = me.role;}
-function peekOff() { idcard.classList.remove("peek"); peekName.textContent = "";}
-idcard.addEventListener("pointerdown", peekOn);
-idcard.addEventListener("pointerup", peekOff);
-idcard.addEventListener("pointerleave", peekOff);
-idcard.addEventListener("pointercancel", peekOff);
+/* 身份卡改撳開彈窗睇身份＋技能描述（assets/identity-card.js），唔再長按偷窺。 */
 /* 技能掣按身份：標籤跟角色夜技能，撳落講明而家狀態（輪到你／未輪到／藥水剩餘） */
 var skillBtn = document.getElementById("skillBtn");
 skillBtn.textContent = G.skillLabel(me.role, "night");
@@ -750,5 +743,5 @@ html body .gamebar .timer,html body .timer{font-variant-numeric:tabular-nums}
 #phone .actionbtns .goldbtn.needseat:not(.picked){filter:grayscale(.55)!important;opacity:.62!important}
 </style>
 <script src="assets/game-settings-overlay.js"></script>
-<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><script src="assets/panel-collapse.js"></script></body>
+<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><script src="assets/panel-collapse.js"></script><script src="assets/identity-card.js"></script></body>
 </html>

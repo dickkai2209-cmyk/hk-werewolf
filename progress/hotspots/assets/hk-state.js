@@ -198,13 +198,7 @@
     if (!settings().vibrate || !navigator.vibrate) return false;
     try { return navigator.vibrate(pattern || 15); } catch (e) { return false; }
   }
-  /* 長按偷窺開關：關閉時攔截身份卡長按（day/night 載入本檔即生效） */
-  document.addEventListener("pointerdown", function (e) {
-    if (settings().peek) return;
-    if (e.target && e.target.closest && e.target.closest("#idcard,.idcard")) {
-      e.stopPropagation(); e.preventDefault();
-    }
-  }, true);
+  /* 身份卡已改撳開彈窗，唔再有長按偷窺攔截。 */
 
   /* ---------- 郵件（本機） ---------- */
   function mailKey() { return skey("hk-mail"); }

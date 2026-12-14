@@ -245,7 +245,7 @@ background-image:url(assets/crops/lobby139-panel.png) !important;background-size
   <div class="bottom">
     <div class="leftcol">
       <div class="midbtns" id="midbtns"><button type="button" id="passBtn">過咪</button><button type="button" id="skillBtn">技能</button></div>
-      <div class="idcard" id="idcard"><div class="art" id="idArt"><img loading="lazy" decoding="async" id="idImg" src="assets/crops/ajie-avatar-256.webp" alt="我的身份"></div><div class="cap">長按偷窺</div><div class="peekname" id="peekName"></div></div>
+      <div class="idcard" id="idcard"><div class="art" id="idArt"><img loading="lazy" decoding="async" id="idImg" src="assets/crops/ajie-avatar-256.webp" alt="我的身份"></div><div class="cap">撳卡睇身份</div><div class="peekname" id="peekName"></div></div>
     </div>
     <div class="rightcol">
       <div class="voteplaques" id="votePlaques" hidden></div>
@@ -334,14 +334,7 @@ return skillFxRole("熊", { module: "roar", skill: "巨熊咆哮", targetSeat: 0
 visibility: "public", banner: "【熊】發動技能：巨熊咆哮"});
 }
 function toast(msg) { var t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, 2200); }
-var idArt = document.getElementById("idArt"), peekName = document.getElementById("peekName");
-function peekOn(e) { if (e) e.preventDefault(); idArt.classList.add("peek"); peekName.textContent = me.role; }
-function peekOff() { idArt.classList.remove("peek"); peekName.textContent = ""; }
-var idcard = document.getElementById("idcard");
-idcard.addEventListener("pointerdown", peekOn);
-idcard.addEventListener("pointerup", peekOff);
-idcard.addEventListener("pointerleave", peekOff);
-idcard.addEventListener("pointercancel", peekOff);
+/* 身份卡改撳開彈窗睇身份＋技能描述（assets/identity-card.js），唔再長按偷窺。 */
 /* 技能掣按身份：標籤跟角色白天技能，撳落講明可用狀態 */
 var skillBtn = document.getElementById("skillBtn");
 function refreshSkillBtn() {
@@ -1728,5 +1721,5 @@ else phaseDeath();
 #phone .idcard .cap{width:82px!important;margin-left:0!important}
 </style>
 <script src="assets/game-settings-overlay.js"></script>
-<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script></body>
+<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><script src="assets/panel-collapse.js"></script><script src="assets/identity-card.js"></script></body>
 </html>

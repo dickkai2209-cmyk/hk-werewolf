@@ -18,8 +18,7 @@
     { key: "music", label: "背景音樂" },
     { key: "sfx", label: "遊戲音效" },
     { key: "judgeVoice", label: "法官語音" },
-    { key: "vibrate", label: "震動提示" },
-    { key: "peek", label: "長按偷窺底牌" }
+    { key: "vibrate", label: "震動提示" }
   ];
   var LANGS = [
     { key: "yue", label: "廣東話" }
@@ -278,7 +277,7 @@
   });
 
   /* ---------- 全站防長按選單（JS 層） ----------
-     身份卡（長按偷窺）/舞台/座位/圖片長按唔彈 context menu；
+     身份卡/舞台/座位/圖片長按唔彈 context menu；
      輸入框唔攔，保留貼上/選字。 */
   document.addEventListener("contextmenu", function (e) {
     var t = e.target;
