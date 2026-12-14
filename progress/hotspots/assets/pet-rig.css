@@ -1,6 +1,6 @@
 /* 寵物單一連續網格動態（2026-12-14 Leung 修復重疊/假眼皮/踩字切邊）
    畫面只有一張 Canvas mesh；無部件圖層、無眼皮貼片、無整圖上下浮。
-   源圖喺 JS 映射入中央76%安全區（四邊12%），展開雙翼唔切邊。 */
+   源圖喺 JS 映射入中央70%安全區（四邊15%），角/翼/尾唔切邊。 */
 .petrig{position:relative;display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
 .petrig.rigabs{position:absolute;left:50%;transform:translateX(-50%)}
 /* 格仔舞台：rig 盒 fit 入舞台後上下左右置中，寵物喺盒內中央 76% */
@@ -11,10 +11,10 @@
 @media (prefers-reduced-motion:reduce){.petrig .pr-heart{animation:none!important}}
 
 /* 格仔上下分欄（寵物/人物同規格）：上舞台下名稱，唔重疊。
-   舞台 overflow hidden，rig fit 入舞台、主體中央 76%（四邊≥12% 安全邊距）；
+   舞台 overflow visible（透明邊距唔切），主體約76%、canvas四邊15%安全邊距；
    名稱獨立 24px 欄喺舞台下方，主體點郁都唔踩字、唔切翼/髮/衣擺。 */
 .pet-card,.char-card{display:flex;flex-direction:column;overflow:hidden}
-.pet-card-stage,.char-card-stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+.pet-card-stage,.char-card-stage{position:relative;flex:1 1 auto;min-height:0;overflow:visible}
 .pet-card-name,.char-card-name{flex:0 0 24px;height:24px;line-height:24px;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 html body .pet-hot{overflow:visible}
 html body #homePet .petstage{overflow:visible!important}
@@ -30,9 +30,40 @@ html body #homePet.jump .petstage img,html body #homePet:active #homePetImg,
 html body #homePet.fly .petshadow,
 html body .hero-char,html body .hero-pet,html body .pet-hot>img{
   animation:none!important;will-change:auto!important}
-html body #homeChar:has(>.charmesh)>img,
-html body #homePet .petstage:has(>.petrig)>img,
-html body .pet-hot:has(>.petrig)>img,
-html body #sceneBox:has(>.charmesh) .hero-char,
-html body #sceneBox:has(>.petrig) .hero-pet{
+html body #homeChar:has(>.charmesh.ready)>img,
+html body #homePet .petstage:has(>.petrig.ready)>img,
+html body .pet-hot:has(>.petrig.ready)>img,
+html body #sceneBox:has(>.charmesh.ready) .hero-char,
+html body #sceneBox:has(>.petrig.ready) .hero-pet{
   opacity:0!important;visibility:hidden!important;animation:none!important}
+
+/* ===== 100% 自動保底（2026-12-14 Leung）：WebGL失敗/載入未完成即刻 CSS 底部錨點呼吸，
+   transform-origin 50% 95%，scaleY 1->1.022 + rotate ±0.8deg，按類型唔同節奏。
+   用獨立 scale/rotate 屬性，唔覆蓋原圖 translateX(-50%) 置中，唔上下平移。 ===== */
+@keyframes hk-fb-breathe{
+  0%,100%{scale:1 1;rotate:-0.8deg}
+  50%{scale:1 1.022;rotate:0.8deg}
+}
+.petrig.fallback canvas.petmesh,
+.charmesh.fallback,
+.pet-loading-fallback img:not(.hero-char),
+.char-loading-fallback img:not(.hero-pet){
+  transform-origin:50% 95%!important;
+  animation:hk-fb-breathe 3.4s ease-in-out infinite!important;
+}
+.petrig.fallback[data-group="fly"] canvas.petmesh,
+.pet-loading-fallback[data-pet-group="fly"] img:not(.hero-char){animation-duration:2.6s!important}
+.petrig.fallback[data-group="beast"] canvas.petmesh,
+.pet-loading-fallback[data-pet-group="beast"] img:not(.hero-char){animation-duration:3.4s!important}
+.petrig.fallback[data-group="gentle"] canvas.petmesh,
+.pet-loading-fallback[data-pet-group="gentle"] img:not(.hero-char){animation-duration:4.2s!important}
+.charmesh.fallback,.char-loading-fallback img:not(.hero-pet){animation-duration:3.6s!important}
+/* 純外圍微光粒子（幻夜獨角/幽靈小狐/聖光白鴿/機械狼崽）：只喺邊緣，唔覆蓋五官 */
+.petrig .pr-spark{position:absolute;color:#ffe9a8;font-size:11px;line-height:1;pointer-events:none;
+  text-shadow:0 0 7px rgba(255,220,140,.95);animation:pr-sparktwinkle 2.8s ease-in-out infinite;z-index:4}
+@keyframes pr-sparktwinkle{0%,100%{opacity:.15;scale:.7}50%{opacity:.95;scale:1.15}}
+@media (prefers-reduced-motion:reduce){
+  .petrig.fallback canvas.petmesh,.charmesh.fallback,
+  .pet-loading-fallback img,.char-loading-fallback img,
+  .petrig .pr-spark{animation:none!important}
+}

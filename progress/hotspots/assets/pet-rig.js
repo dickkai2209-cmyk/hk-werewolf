@@ -3,17 +3,25 @@
    - base+部件只喺離屏合成一次做單張源圖；畫面永遠只有一張 Canvas，
      所有呼吸/頭/尾/翼/耳/掌動作都係同一網格頂點以部件 alpha 權重
      smoothstep 平滑 falloff 變形，唔複製圖層、唔重影、唔撕裂。
-   - 源圖映射入中央 76%（四邊 12% 安全邊距），展開雙翼都唔切邊。
+   - 源圖映射入中央 70%（四邊 15% 安全邊距），角/翼/尾點擺都唔切邊；
+     非舞台 rig 按 1/0.70 補償、舞台 rig 放大至寵物佔舞台約76%，視覺大小不變。
    - 格仔舞台模式（容器 .pet-card-stage 或 data-stage）：rig 盒先 fit 入
      舞台（保長寬比、置中），寵物佔 rig 76%（75–80% 內），名稱喺舞台
      下方獨立 24px 欄（.pet-card-name），點郁都唔踩字唔切翼。
-   - 非舞台（主頁/小窩）：rig 盒按 1/0.76 放大補償，視覺大小/腳底不變。
+   - 非舞台（主頁/小窩）：視覺寵物 fit 入容器闊+高（寬寵按闊縮），
+     rig 盒按 1/0.70 放大補償，溢出嘅只係透明安全邊距，腳底不變，
+     鼻/角/尾/翼完整露出唔俾容器邊平切。
    mountRig(container,"pet",slug,heightPx)；失敗還原原圖。 */
 (function(){
   var loaded={};
   var REDUCED=false;
   try{REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
-  var INSET=0.12, SCALE=1-INSET*2; /* 0.76：12% 安全邊距，寵物佔 76% */
+  var INSET=0.15, SCALE=1-INSET*2; /* 0.70：四邊15%安全邊距，角/翼/尾唔切 */
+  /* 習性分組（保底節奏+文件對照）：飛行拍翼/犬狼貓狐獅/溫馴魔法，18隻全覆蓋 */
+  var GROUP={bat:'fly',bee:'fly',dove:'fly',owl:'fly',crow:'fly',
+    shiba:'beast',moonwolf:'beast','bloodmoon-king':'beast',mechwolf:'beast',blackcat:'beast',fox:'beast',lion:'beast',
+    deer:'gentle',moonrabbit:'gentle',panda:'gentle',bear:'gentle',penguin:'gentle',unicorn:'gentle'};
+  var SPARK={unicorn:1,fox:1,dove:1,mechwolf:1}; /* 純外圍微光粒子，唔覆蓋五官 */
   function clamp(v,a,b){return v<a?a:v>b?b:v;}
   var glQueue=null;
   function withMeshGL(cb){
@@ -26,19 +34,30 @@
   function smooth(a,b,x){var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
   function gauss(y,c,w){var d=(y-c)/w;return Math.exp(-d*d);}
 
-  function clearOld(el){
-    el.querySelectorAll('.petrig').forEach(function(x){if(x.__stop)x.__stop();x.remove();});
+  function petImgs(el){
     var imgs=el.querySelectorAll('img.hero-pet,img#homePetImg,.pet-hot>img,.petstage>img');
     if(!imgs.length)imgs=el.querySelectorAll('img');
-    imgs.forEach(function(im){
-      if(im.classList.contains('hero-char'))return;
-      im.style.opacity='0';im.style.visibility='hidden';im.style.animation='none';
+    return Array.prototype.filter.call(imgs,function(im){return !im.classList.contains('hero-char');});
+  }
+  function clearOld(el){
+    el.querySelectorAll('.petrig').forEach(function(x){if(x.__stop)x.__stop();x.remove();});
+    /* 載入期間原圖即刻行 CSS 底部錨點呼吸保底（唔靜止唔消失）；
+       第一幀 mesh 畫好先同步隱藏，永遠只有一層可見。 */
+    petImgs(el).forEach(function(im){
+      im.style.opacity='';im.style.visibility='';im.style.animation='';
     });
   }
+  function hideOld(el){
+    petImgs(el).forEach(function(im){
+      im.style.opacity='0';im.style.visibility='hidden';im.style.animation='none';
+    });
+    el.classList.remove('pet-loading-fallback');
+  }
   function restoreOld(el){
-    el.querySelectorAll('img').forEach(function(im){
-      if(im.classList.contains('hero-char'))return;
-      im.style.opacity='';im.style.visibility='';im.style.animation='none';
+    /* 載入失敗：原圖還原 + CSS 保底呼吸繼續郁，唔變靜止 */
+    el.classList.add('pet-loading-fallback');
+    petImgs(el).forEach(function(im){
+      im.style.opacity='';im.style.visibility='';im.style.animation='';
     });
   }
   function loadImg(src){
@@ -54,12 +73,23 @@
        寬翼（bat ar1.51/unicorn ar1.09）按闊縮，永遠唔出舞台、唔踩下方名稱 */
     var stage=el.classList.contains('pet-card-stage')||el.hasAttribute('data-stage');
     rig.className='petrig'+(stage?' rigstage':(heightPx?' rigabs':''));
-    rig.dataset.pet=slug;rig.setAttribute('aria-hidden','true');
+    rig.dataset.pet=slug;rig.dataset.group=GROUP[slug]||'gentle';rig.setAttribute('aria-hidden','true');
     var visualH=heightPx||el.clientHeight||120;
+    /* 方形切邊根源修復（2026-12-14）：源圖 alpha 貼邊裁切（四邊約1px），
+       heightPx 只係目標高，視覺寵物必須同時 fit 入容器闊+高，
+       否則寬寵（unicorn ar1.09/bat ar1.51）視覺闊過容器，
+       鼻/角/尾/翼俾容器邊同右掣欄平切。rig 本身按 1/0.76 放大，
+       溢出容器嘅只係 12% 透明安全邊距，寵物本體完整入框。 */
+    if(!stage&&heightPx&&el.clientWidth&&el.clientHeight){
+      /* 再留 4px 安全邊：腳底本身離容器底 4px，頂部唔好突出；
+         左右各留 2px，尾/翼擺動都唔貼容器邊同隔籬按鈕 */
+      visualH=Math.min(visualH,el.clientHeight-4,(el.clientWidth-4)/d.ar);
+    }
     var rigH=Math.round(visualH/SCALE), rigW=Math.round(visualH*d.ar/SCALE);
     if(stage){
       var sw=el.clientWidth||120, sh=el.clientHeight||120;
-      rigH=Math.floor(Math.min(sh,sw/d.ar)); rigW=Math.floor(rigH*d.ar);
+      /* rig 放大補償：寵物本體佔舞台約76%（75-80%），canvas 內四邊仍留15% */
+      rigH=Math.floor(Math.min(sh,sw/d.ar)*(0.76/SCALE)); rigW=Math.floor(rigH*d.ar);
       rig.style.height=rigH+'px';rig.style.width=rigW+'px';
     }else if(heightPx){
       rig.style.height=rigH+'px';rig.style.width=rigW+'px';
@@ -67,14 +97,21 @@
     }
     var canvas=document.createElement('canvas');
     canvas.className='petmesh';
-    canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;animation:none!important;opacity:1!important;visibility:visible!important';
+    canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;opacity:1!important;visibility:visible!important';
     rig.appendChild(canvas);
+    if(SPARK[slug]&&!REDUCED){
+      [[3,18],[94,14],[6,72],[92,78],[50,2]].forEach(function(pos,i){
+        var sp=document.createElement('span');sp.className='pr-spark';sp.textContent='✦';
+        sp.style.left=pos[0]+'%';sp.style.top=pos[1]+'%';
+        sp.style.animationDelay=(i*0.55)+'s';rig.appendChild(sp);
+      });
+    }
     el.appendChild(rig);
     el.__rig=rig;
 
     var seed=0;for(var i=0;i<slug.length;i++)seed+=slug.charCodeAt(i)*(i+3);
     var phase=(seed%628)/100;
-    var COLS=18,ROWS=18;
+    var COLS=24,ROWS=24; /* 24x24 連續網格頂點，零接縫 */
     var ctx=canvas.getContext('2d');
     var dpr=Math.min(2,window.devicePixelRatio||1);
     function sizeCanvas(){
@@ -237,9 +274,17 @@
       withMeshGL(function(){
         if(el.__rigGen!==gen||!rig.isConnected)return;
         renderer=window.HKMeshGL?HKMeshGL.create(canvas,src,COLS,ROWS,INSET):null;
-        if(!renderer){var c2=canvas.getContext('2d');c2.clearRect(0,0,canvas.width,canvas.height);c2.drawImage(src,INSET*canvas.width,INSET*canvas.height,SCALE*canvas.width,SCALE*canvas.height);return;}
+        if(!renderer){
+          /* mesh-gl 載唔到：靜態源圖 + CSS 底部錨點呼吸保底，唔靜止 */
+          var c2=canvas.getContext('2d');c2.clearRect(0,0,canvas.width,canvas.height);
+          c2.drawImage(src,INSET*canvas.width,INSET*canvas.height,SCALE*canvas.width,SCALE*canvas.height);
+          rig.classList.add('fallback','ready');hideOld(el);return;
+        }
         draw(0.001);
-        if(!REDUCED){running=true;raf=requestAnimationFrame(frame);}
+        rig.classList.add('ready');
+        if(!renderer.gl)rig.classList.add('fallback'); /* WebGL失敗:CSS保底接力 */
+        hideOld(el);
+        if(!REDUCED&&renderer.gl){running=true;raf=requestAnimationFrame(frame);}
       });
     }).catch(function(){
       if(el.__rigGen===gen){rig.remove();restoreOld(el);}
@@ -255,6 +300,8 @@
       return false;
     }
     var gen=(el.__rigGen||0)+1;el.__rigGen=gen;
+    el.dataset.petGroup=GROUP[slug]||'gentle';
+    el.classList.add('pet-loading-fallback'); /* 載入未完成即刻保底郁 */
     var store=window.HKPETRIG;
     if(store&&store[slug])return build(el,store[slug],slug,heightPx,gen);
     var key='pet/'+slug;

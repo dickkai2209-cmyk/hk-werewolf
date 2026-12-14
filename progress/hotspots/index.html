@@ -376,7 +376,7 @@ html body #homePet.land{left:134px!important}
 html body #homePet.fly{left:164px!important}
 html body #homeChar>img,html body #homeChar .charmesh,html body #homePet .petstage>img,html body #homePet .petrig{filter:none!important}
 html body #homeChar>img{transition:opacity .25s ease}
-html body #homeChar:has(>.charmesh)>img{opacity:0!important;visibility:hidden!important}
+html body #homeChar:has(>.charmesh.ready)>img{opacity:0!important;visibility:hidden!important}
 html body #homeChar .charshadow,html body #homePet .petshadow{background:#000!important;opacity:.35!important;filter:blur(8px)!important;border-radius:50%!important}
 html body #homeChar .charshadow{width:112px!important;height:15px!important;bottom:2px!important}
 </style>
@@ -384,10 +384,11 @@ html body #homeChar .charshadow{width:112px!important;height:15px!important;bott
    寵物中心X72%獨立安全區,唔遮靴/長袍/手杖(山頂景同各場景一致) */
 html body #homeChar{left:calc(36% - 99px)!important}
 html body #homeStage.solo #homeChar{left:calc(50% - 99px)!important}
-html body #homePet.land{left:calc(66% - 44px)!important;bottom:70px!important;z-index:2!important}/* 72%尾巴會俾右掣欄切走,66%仍係右側安全區唔遮手杖 */
+html body #homePet.land{left:calc(64.5% - 44px)!important;bottom:70px!important;z-index:2!important}/* 方形切邊修復:視覺寵fit入88x92舞台(最寬unicorn 88x80),中心64.5%令尾端<右掣欄左邊296px,鼻端>手杖,唔壓掣唔疊手杖靴 */
 html body #homePet.land .petstage{width:88px!important;height:92px!important}
 html body #homePet.land .petstage img{height:86px!important;max-width:88px!important}
-html body #homePet.fly{left:calc(72% - 33px)!important}
+html body #homePet.fly{left:calc(72% - 44px)!important}
+html body #homePet.fly .petstage{width:88px!important;height:72px!important}/* 飛行舞台放大容納翼展:bat視覺88x58完整露出唔切翼,其餘飛行寵高60不變 */
 </style>
 </head>
 <body>

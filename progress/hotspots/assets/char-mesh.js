@@ -1,11 +1,11 @@
-/* 人物 Canvas mesh 動態（2026-12-14 Leung：真人會動會重疊；10人物 mesh 呼吸眨眼海風專屬）
+/* 人物 WebGL 32x32 連續網格動態（2026-12-14 Leung：10人物似真人待機、零裂縫零鬼影唔靜止）
    根治重疊：舊 rig = 模糊全身底層 + 頭/上身/衣擺三部件各自旋轉，郁開就露底影；
    切換人物時舊 rig 冇清、快取路徑原圖冇隱藏，仲會雙重全圖疊住。
    新做法：單張全圖 WebGL 連續網格變形（assets/mesh-gl.js，零接縫），永遠只有一層，物理上唔可能重影。
    - 呼吸：胸口帶橫向微擴 + 上身縱向微升，腳底釘死
    - 海風：髮絲/衣擺邊緣（離中軸越遠越大）正弦+陣風飄，軀幹核心穩定
    - 頭部：繞頸微傾停頓打量；無假眼皮貼片（硬編碼 eyes/skin 已由數據檔刪除）
-   - 源圖映射入中央 76%（四邊 12% 安全邊距），髮/衣擺飄都唔切邊；
+   - 源圖映射入中央 70%（四邊 15% 安全邊距），髮/衣擺飄都唔切邊；
      格仔舞台（.char-card-stage/data-stage）canvas fit 入舞台置中、人物佔 76%，
      名稱下方獨立 24px 欄唔踩字；非舞台 canvas 按 1/0.76 放大補償，大小/腳底不變。
    - 每個角色專屬參數喺 assets/char-mesh/<slug>.js（長髮大風、短髮細風、呼吸快慢）
@@ -16,9 +16,49 @@
   var REDUCED = false;
   try { REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
-  var INSET = 0.12, SCALE = 1 - INSET * 2; /* 0.76 */
+  /* 100%保底CSS（人物專屬規格）：腳底鎖定 origin 50% 96%、scaleY 1->1.015、rotate ±0.4deg。
+     用獨立 scale/rotate 屬性，唔覆蓋置中 translateX(-50%)，唔上下平移。
+     高 specificity 蓋過舊動態 kill-switch（#homeChar>img animation:none），載入中/WebGL失敗都一定郁。 */
+  if (!document.getElementById('hk-char-fallback-css')) {
+    var st = document.createElement('style'); st.id = 'hk-char-fallback-css';
+    st.textContent =
+      '@keyframes hk-char-fb-breathe{0%,100%{scale:1 1;rotate:-0.4deg}50%{scale:1 1.015;rotate:0.4deg}}' +
+      'html body .charmesh.fallback,html body .char-loading-fallback>img:not(.hero-pet),' +
+      'html body #homeChar.char-loading-fallback>img,html body #sceneBox.char-loading-fallback .hero-char{' +
+      'transform-origin:50% 96%!important;animation:hk-char-fb-breathe 3.5s ease-in-out infinite!important}' +
+      '.charspark{position:absolute;pointer-events:none;z-index:6;line-height:1;opacity:.2;' +
+      'animation:hk-charspark 2.8s ease-in-out infinite}' +
+      '@keyframes hk-charspark{0%,100%{opacity:.15;scale:.7}50%{opacity:.95;scale:1.15}}' +
+      '@media (prefers-reduced-motion:reduce){html body .charmesh.fallback,' +
+      'html body .char-loading-fallback>img,.charspark{animation:none!important}}';
+    document.head.appendChild(st);
+  }
+  /* 角色專屬外圍光效：只喺人物兩側邊緣閃，唔覆蓋五官/身體中心 */
+  var SPARKS = {
+    'ajie': ['\u2726', '#ffe9a8'], 'char10-01': ['\u25c6', '#ff5a6e'],
+    'char10-02': ['\u2726', '#ffe9a8'], 'char10-03': ['\u2726', '#6ee7ff'],
+    'char10-04': ['\u2726', '#ff8fa3'], 'char10-05': ['\u2726', '#ffd76e'],
+    'char10-06': ['\u273f', '#7dffb0'], 'char10-07': ['\u2726', '#7db4ff'],
+    'char10-08': ['\u273f', '#e0455a'], 'char10-09': ['\u2726', '#bfe9ff'],
+    'char10-10': ['\u2726', '#ffb7d5']
+  };
+  function addSparks(el, slug) {
+    el.querySelectorAll('.charspark').forEach(function (x) { x.remove(); });
+    var cfg = SPARKS[slug]; if (!cfg || REDUCED) return;
+    [[7, 22], [93, 34], [10, 58], [90, 68]].forEach(function (pos, i) {
+      var sp = document.createElement('span');
+      sp.className = 'charspark'; sp.textContent = cfg[0]; sp.setAttribute('aria-hidden', 'true');
+      sp.style.cssText = 'left:' + pos[0] + '%;top:' + pos[1] + '%;color:' + cfg[1] +
+        ';font-size:' + (i % 2 ? 10 : 13) + 'px;text-shadow:0 0 7px ' + cfg[1] +
+        ';animation-delay:' + (i * 0.7) + 's;transform:translate(-50%,-50%)';
+      el.appendChild(sp);
+    });
+  }
+
+  var INSET = 0.15, SCALE = 1 - INSET * 2; /* 0.70：四邊15%安全邊距 */
   function gauss(y, c, w) { var d = (y - c) / w; return Math.exp(-d * d); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function sstep(a, b, v) { var t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
   var glQueue = null;
   function withMeshGL(cb) {
     if (window.HKMeshGL) { cb(); return; }
@@ -51,22 +91,24 @@
     if (stage) {
       /* 格仔舞台：canvas fit 入舞台置中，人物喺中央 76%，唔出界唔踩名 */
       var sw = el.clientWidth || 120, sh = el.clientHeight || 160;
-      H = Math.floor(Math.min(sh, sw / d.ar)); W = Math.floor(H * d.ar);
+      H = Math.floor(Math.min(sh, sw / d.ar) * (0.76 / SCALE)); W = Math.floor(H * d.ar); /* 本體約76%舞台 */
       canvas.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);' +
-        'height:' + H + 'px;width:' + W + 'px;pointer-events:none;animation:none!important;opacity:1!important;visibility:visible!important';
+        'height:' + H + 'px;width:' + W + 'px;pointer-events:none;opacity:1!important;visibility:visible!important';
     } else {
       /* 非舞台：canvas 放大 1/0.76 補償，人物視覺高/腳底同以前一樣 */
       var visualH = heightPx || el.clientHeight || 292;
       H = Math.round(visualH / SCALE); W = Math.round(visualH * d.ar / SCALE);
       canvas.style.cssText = 'position:absolute;left:50%;bottom:' + (4 - Math.round(H * INSET)) + 'px;transform:translateX(-50%);' +
-        'height:' + H + 'px;width:' + W + 'px;pointer-events:none;animation:none!important;opacity:1!important;visibility:visible!important';
+        'height:' + H + 'px;width:' + W + 'px;pointer-events:none;opacity:1!important;visibility:visible!important';
     }
     el.appendChild(canvas);
-    /* 人物原圖全部隱藏（包括 profile-change 三層 hero-solid 疊圖）；
-       唔誤傷同場寵物圖（.hero-pet 由寵物 rig 自己管） */
+    addSparks(el, slug);
+    /* 載入期間原圖行 CSS 底部錨點呼吸保底（唔靜止唔消失）；
+       第一幀畫好先同步隱藏全部原圖層，永遠只有一層可見 */
+    el.classList.add('char-loading-fallback');
     el.querySelectorAll('img').forEach(function (im) {
       if (im.classList.contains('hero-pet')) return;
-      im.style.opacity = '0'; im.style.visibility = 'hidden'; im.style.animation = 'none';
+      im.style.opacity = ''; im.style.visibility = ''; im.style.animation = '';
     });
 
     var img = new Image(); img.crossOrigin = 'anonymous';
@@ -75,39 +117,38 @@
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
 
-    var COLS = 14, ROWS = 32;
+    var COLS = 32, ROWS = 32; /* 32x32單一連續網格，0接縫 */
     var seed = 0; for (var i = 0; i < slug.length; i++) seed += slug.charCodeAt(i) * (i + 3);
     var phase = (seed % 628) / 100;
     var tapT = -9;
     var raf = 0, running = false, visible = true, t0 = performance.now();
 
     function disp(x, y, t) {
-      /* x,y: 0..1；回傳 [dx,dy] 以畫布闊/高比例計 */
+      /* x,y: 0..1（源圖座標）；回傳 [dx,dy] 比例。分區全部 smoothstep 平滑過渡 */
       var cx = 0.5;
-      var edge = Math.pow(clamp(Math.abs(x - cx) * 2, 0, 1), 1.6);
-      /* 腳底鎖定接地：底部15% smoothstep 漸減，y>=0.92 位移0 */
-      var pinT = clamp((0.92 - y) / 0.10, 0, 1);
-      var pin = pinT * pinT * (3 - 2 * pinT);
-      /* 海風：陣風包絡 + 雙頻正弦，方向以向右飄為主、偶爾回擺 */
-      var gust = 0.55 + 0.45 * Math.sin(t * 0.37 + phase) * Math.sin(t * 0.13 + phase * 2);
-      var wind = gust * (Math.sin(t * 1.7 + phase + y * 5.2) * 0.7 + Math.sin(t * 2.9 + phase * 3 + y * 9.0) * 0.3);
-      var tapGust = Math.max(0, 1 - (t - tapT) * 1.4);
-      var hairZone = gauss(y, d.hairY, 0.16);
-      var hemZone = gauss(y, d.hemY, 0.15);
-      var dx = wind * (0.35 + d.hair * hairZone + d.hem * hemZone) * (0.25 + 0.75 * edge) * 0.020;
-      dx += tapGust * Math.sin((t - tapT) * 14) * (hairZone + hemZone) * edge * 0.006;
-      /* 呼吸：胸口帶（y~0.30）橫擴 + 上身微升，週期跟角色 */
-      var br = Math.sin(t * Math.PI * 2 / d.breath + phase);
-      var chest = gauss(y, 0.30, 0.13);
-      dx += (x - cx) * br * chest * 0.038;
-      var dy = -br * gauss(y, 0.24, 0.22) * 0.009;
-      /* 頭部繞頸（y~0.17）微傾：停頓-轉-停頓，用慢正弦整形 */
-      var tilt = Math.sin(t * 0.45 + phase) ;
-      tilt = tilt * tilt * tilt * d.sway;
-      if (y < 0.17) dx += tilt * (0.17 - y) * 0.11;
-      /* 點擊點頭 */
+      /* 腳底鎖死：y>0.85 位移=0，0.75-0.85 平滑漸減，雙靴穩踩地面 */
+      var pin = 1 - sstep(0.75, 0.85, y);
+      if (pin <= 0) return [0, 0];
+      /* 胸腔呼吸 y0.28-0.52 中心區：3.5秒週期，垂直約1.5px+肩膊微起伏 */
+      var br = Math.sin(t * Math.PI * 2 / 3.5 + phase);
+      var chest = sstep(0.20, 0.34, y) * (1 - sstep(0.46, 0.58, y));
+      var dx = (x - cx) * br * chest * 0.030;
+      var dy = -br * chest * 0.0075;
+      /* 頭部微傾 y<0.25：6.5秒週期重心微晃，同呼吸錯頻 */
+      var headW = 1 - sstep(0.10, 0.25, y);
+      dx += Math.sin(t * Math.PI * 2 / 6.5 + phase * 1.7) * headW * (0.25 - y) * 0.020 * d.sway;
+      /* 髮絲/衣擺海風：外緣 |x-0.5|>0.16 且 y0.20-0.85，根部固定尾端飄 */
+      var edge = sstep(0.16, 0.42, Math.abs(x - cx));
+      var windZone = sstep(0.16, 0.30, y) * (1 - sstep(0.78, 0.85, y));
+      var gust = 0.6 + 0.4 * Math.sin(t * 0.37 + phase) * Math.sin(t * 0.13 + phase * 2);
+      var amp = 0.35 + d.hair * gauss(y, d.hairY, 0.16) + d.hem * gauss(y, d.hemY, 0.15);
+      dx += Math.sin(t * 2.0 + y * 6.5 + phase) * edge * windZone * gust * amp * 0.011;
+      /* 點擊：一陣風 + 點頭（保底互動，唔上下跳） */
       var tapAge = t - tapT;
-      if (tapAge >= 0 && tapAge < 0.6 && y < 0.20) dy += Math.sin(tapAge / 0.6 * Math.PI) * (0.20 - y) * 0.03;
+      if (tapAge >= 0 && tapAge < 0.6) {
+        dx += Math.sin(tapAge * 22) * (1 - tapAge / 0.6) * edge * windZone * 0.006;
+        if (y < 0.20) dy += Math.sin(tapAge / 0.6 * Math.PI) * (0.20 - y) * 0.03;
+      }
       return [dx * pin, dy * pin];
     }
 
@@ -128,7 +169,7 @@
       running = true;
       raf = requestAnimationFrame(frame);
     }
-    canvas.__stop = function () { running = false; cancelAnimationFrame(raf); if (renderer) renderer.dispose(); };
+    canvas.__stop = function () { running = false; cancelAnimationFrame(raf); if (renderer) renderer.dispose(); el.querySelectorAll('.charspark').forEach(function (x) { x.remove(); }); };
     el.__meshTap = function () { tapT = (performance.now() - t0) / 1000; };
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (en) { visible = en[0].isIntersecting; }).observe(canvas);
@@ -137,16 +178,32 @@
       if (el.__meshGen !== gen) return;
       withMeshGL(function () {
         if (el.__meshGen !== gen) return;
-        renderer = window.HKMeshGL ? HKMeshGL.create(canvas, img, COLS, ROWS, INSET) : null;
-        if (!renderer) { /* mesh-gl 載唔到:乾淨原圖,唔用三角形clip */ var c2 = canvas.getContext('2d'); c2.clearRect(0,0,canvas.width,canvas.height); c2.drawImage(img, INSET*canvas.width, INSET*canvas.height, SCALE*canvas.width, SCALE*canvas.height); return; }
+        try { renderer = window.HKMeshGL ? HKMeshGL.create(canvas, img, COLS, ROWS, INSET) : null; } catch (e) { renderer = null; }
+        if (!renderer) { /* mesh-gl載唔到:乾淨原圖+CSS保底呼吸,唔用三角形clip唔靜止 */
+          var c2 = canvas.getContext('2d'); c2.clearRect(0,0,canvas.width,canvas.height);
+          c2.drawImage(img, INSET*canvas.width, INSET*canvas.height, SCALE*canvas.width, SCALE*canvas.height);
+          canvas.classList.add('fallback','ready'); hideImgs(); return; }
         draw(0.001);
-        start();
+        canvas.classList.add('ready');
+        if (!renderer.gl) canvas.classList.add('fallback'); /* WebGL失敗CSS接力 */
+        hideImgs();
+        if (renderer.gl) start();
       });
     };
+    function hideImgs() {
+      el.classList.remove('char-loading-fallback');
+      el.querySelectorAll('img').forEach(function (im) {
+        if (im.classList.contains('hero-pet')) return;
+        im.style.opacity = '0'; im.style.visibility = 'hidden'; im.style.animation = 'none';
+      });
+    }
     img.onerror = function () {
-      /* 載入失敗還原原圖，唔留空白 */
+      /* 載入失敗還原原圖 + CSS 保底呼吸，唔留空白唔靜止 */
       canvas.remove();
-      el.querySelectorAll('img').forEach(function (im) { im.style.opacity = ''; im.style.visibility = ''; });
+      el.classList.add('char-loading-fallback');
+      el.querySelectorAll('img').forEach(function (im) {
+        if (!im.classList.contains('hero-pet')) { im.style.opacity = ''; im.style.visibility = ''; im.style.animation = ''; }
+      });
     };
     img.src = d.img;
     return true;
@@ -161,9 +218,10 @@
     el.querySelectorAll('.petrig').forEach(function (x) {
       if (x.querySelector('.pr-chead,.pr-cupper,.pr-chem')) x.remove();
     });
+    el.classList.add('char-loading-fallback'); /* 載入未完成即刻保底郁 */
     el.querySelectorAll('img').forEach(function (im) {
       if (!im.classList.contains('hero-pet')) {
-        im.style.opacity = '0'; im.style.visibility = 'hidden'; im.style.animation = 'none';
+        im.style.opacity = ''; im.style.visibility = ''; im.style.animation = '';
       }
     });
     if (!el.__meshTapBound) {
@@ -183,7 +241,7 @@
       s.onerror = function () {
         loaded[slug] = 0;
         if (el.__meshGen === gen) el.querySelectorAll('img').forEach(function (im) {
-          if (!im.classList.contains('hero-pet')) { im.style.opacity = ''; im.style.visibility = ''; }
+          if (!im.classList.contains('hero-pet')) { im.style.opacity = ''; im.style.visibility = ''; im.style.animation = ''; }
         });
       };
       document.head.appendChild(s);

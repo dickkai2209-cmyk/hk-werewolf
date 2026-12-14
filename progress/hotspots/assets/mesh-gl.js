@@ -4,7 +4,7 @@
    零接縫、零碎塊；頂點位移嚴格 clamp 喺畫布內，唔飛出邊界。
    全站共用一個離屏 GL context（18寵+11人同場都唔爆 context 上限），
    每幀渲染後即時貼回目標 2D canvas。
-   WebGL 唔可用時 fallback 乾淨原圖（無變形、無貼片），絕不回退三角形 clip。 */
+   WebGL 唔可用時畫乾淨原圖 + CSS 底部錨點呼吸保底，絕不回退三角形 clip。 */
 (function () {
   if (window.HKMeshGL) return;
   var shared = null, sharedFailed = false;
@@ -16,6 +16,7 @@
       var gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false, stencil: false })
         || cv.getContext('experimental-webgl', { alpha: true, premultipliedAlpha: true });
       if (!gl) { sharedFailed = true; return null; }
+      cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); sharedFailed = true; shared = null; });
       function sh(type, src) {
         var s = gl.createShader(type);
         gl.shaderSource(s, src); gl.compileShader(s);
@@ -80,23 +81,9 @@
     function draw(dispFn) {
       if (disposed) return;
       if (!S || !tex) {
-        /* 保底：WebGL 失敗改 Canvas2D 分區微動（橫切條帶+平滑位移），唔全靜止、唔用假貼片 */
-        if (!dispFn) { drawStatic(); return; }
-        var cw2 = canvas.width, ch2 = canvas.height;
-        if (!cw2 || !ch2) return;
-        var sw = (src.naturalWidth || src.width), sh = (src.naturalHeight || src.height);
-        tctx.clearRect(0, 0, cw2, ch2);
-        var strips = 56;
-        for (var i = 0; i < strips; i++) {
-          var y0 = i / strips, y1 = (i + 1) / strips, ym = (y0 + y1) / 2;
-          var dl = dispFn(0, ym, 0), dc = dispFn(0.5, ym, 0), dr = dispFn(1, ym, 0);
-          var dxl = dl ? dl[0] : 0, dxr = dr ? dr[0] : 0, dyc = dc ? dc[1] : 0;
-          var destX = (inset + dxl * scale) * cw2;
-          var destW = Math.max(1, (scale + (dxr - dxl) * scale) * cw2);
-          var destY = (inset + (y0 + dyc) * scale) * ch2;
-          var destH = scale * ch2 / strips + 1.5;
-          tctx.drawImage(src, 0, y0 * sh, sw, sh / strips + 1, destX, destY, destW, destH);
-        }
+        /* 保底：WebGL 失敗只畫乾淨靜態源圖，動態由 CSS 底部錨點呼吸接力
+           （pet-rig.css .fallback），唔用 Canvas2D clip/條帶、唔假貼片、唔靜止 */
+        drawStatic();
         return;
       }
       var gl = S.gl, cw = canvas.width, ch = canvas.height;
