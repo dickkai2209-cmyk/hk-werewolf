@@ -87,8 +87,10 @@
     var fig = document.getElementById("standeeFig");
     var oldPet = document.getElementById("standeePet");
     if (!standee || !fig) return;
-    /* 舊寵物 sprite 永久移除，換新 rig 常駐企位左邊 */
-    if (oldPet) oldPet.remove();
+    /* 舊寵物 sprite 永久隱藏，換新 rig 常駐企位左邊。
+       唔好 remove：day.html setStandee 會再掂 #standeePet，
+       移除會令佢 throw 卡死流程（警長投票後公佈死訊）。 */
+    if (oldPet) { oldPet.hidden = true; oldPet.style.display = "none"; }
     var petBox = document.createElement("div");
     petBox.className = "gd-daypet";
     petBox.style.cssText = "position:absolute;left:-6px;bottom:22px;width:56px;height:56px;z-index:2";
