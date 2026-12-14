@@ -237,6 +237,15 @@ main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e8c95e,#8a6d1f)
 #phone #pane-items .pricebtn{font-size:10.5px !important;letter-spacing:0;width:128px !important;padding:0 8px 0 42px !important;justify-content:center !important}
 #scenePreview .dn{position:absolute;right:14px;bottom:44px;padding:7px 14px;border-radius:999px;border:1px solid rgba(245,215,110,.85);background:rgba(0,0,0,.62);color:#ffe9a8;font-size:13px;font-weight:900;cursor:pointer;font-family:inherit}
 </style>
+<style>/* shop-tabs-symmetric 2026-12-14: 7分頁同一對稱牌框,上/下邊完整,人物同其他一致(唔再用裁圖頂邊/灰濾鏡) */
+#phone .tabs{position:relative;z-index:3;overflow:visible !important;padding:12px 14px 4px !important;gap:4px !important;align-items:stretch}
+#phone .tabs button{position:relative;flex:1 1 0 !important;min-width:0 !important;height:40px !important;padding:0 !important;border:0 !important;background:transparent !important;box-shadow:none !important;opacity:1 !important;filter:none !important}
+#phone .tabs button img{display:none !important}
+#phone .tabs button::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#f3d67c,#a8842a 45%,#6e5410 55%,#d9b64a);clip-path:polygon(9% 7%,43% 7%,50% 0,57% 7%,91% 7%,100% 50%,91% 93%,57% 93%,50% 100%,43% 93%,9% 93%,0 50%)}
+#phone .tabs button::after{content:attr(aria-label);position:absolute;inset:2px;display:grid;place-items:center;background:linear-gradient(180deg,#3a2166,#211040 55%,#150a2c);clip-path:polygon(9% 7%,43% 7%,50% 0,57% 7%,91% 7%,100% 50%,91% 93%,57% 93%,50% 100%,43% 93%,9% 93%,0 50%);color:#f0d48a;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:12.5px;font-weight:900;letter-spacing:0;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
+#phone .tabs button.on::before{background:linear-gradient(180deg,#fff0b0,#e8b93e 45%,#9a7414 55%,#ffe9a3);filter:drop-shadow(0 0 5px rgba(245,215,110,.55))}
+#phone .tabs button.on::after{background:linear-gradient(180deg,#ffe9a3,#eec34e 55%,#c1911d);color:#2a1c04;text-shadow:0 1px 0 rgba(255,255,255,.35)}
+</style>
 </head>
 <body>
 <div id="phone">
