@@ -156,8 +156,6 @@ body.show-server .row.server-only{display:flex !important}
       <div class="row"><span>法官語音語言</span>
         <span id="judgeLangSeg" role="group" aria-label="法官語音語言" style="display:inline-flex;gap:6px">
           <button type="button" data-jlang="yue" style="padding:5px 12px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:13px;box-shadow:none;text-shadow:none;cursor:pointer">廣東話</button>
-          <button type="button" data-jlang="cmn" style="padding:5px 12px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:13px;box-shadow:none;text-shadow:none;cursor:pointer">普通話</button>
-          <button type="button" data-jlang="en" style="padding:5px 12px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:13px;box-shadow:none;text-shadow:none;cursor:pointer">英文</button>
         </span>
       </div>
       <div class="row"><span>語音降噪</span>
@@ -270,14 +268,14 @@ vol.addEventListener("change", function () { showToast("背景音樂音量：" +
     else window.HKTester.disable();
   });
 })();
-/* 法官語音語言：廣東話/普通話/英文，存 hk-judge-lang（預設廣東話） */
+/* 法官語音全廣東話鎖定，hk-judge-lang 一律 yue */
 (function () {
   var seg = document.getElementById("judgeLangSeg");
   if (!seg) return;
-  var names = { yue: "廣東話", cmn: "普通話", en: "英文" };
+  var names = { yue: "廣東話" };
   function cur() {
-    try { var l = localStorage.getItem("hk-judge-lang"); return names[l] ? l : "yue"; }
-    catch (e) { return "yue"; }
+    try { localStorage.setItem("hk-judge-lang", "yue"); } catch (e) {}
+    return "yue";
   }
   function paint() {
     var c = cur();
@@ -290,10 +288,9 @@ vol.addEventListener("change", function () { showToast("背景音樂音量：" +
   }
   seg.querySelectorAll("button[data-jlang]").forEach(function (b) {
     b.addEventListener("click", function () {
-      var l = b.getAttribute("data-jlang");
-      try { localStorage.setItem("hk-judge-lang", l); } catch (e) {}
+      try { localStorage.setItem("hk-judge-lang", "yue"); } catch (e) {}
       paint();
-      showToast("法官語音語言：" + names[l] + "。");
+      showToast("法官語音語言：廣東話。");
     });
   });
   paint();

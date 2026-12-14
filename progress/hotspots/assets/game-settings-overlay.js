@@ -3,7 +3,7 @@
    （跳頁黑屏約 2 秒會中斷對局）。攔截 a[href="settings.html"] 點擊，
    原地彈窗；唔停對局計時器、唔 reload。
    設定存 localStorage hk-settings（同 settings.html / hk-state.js 同一格式，
-   預設全開）；法官語音語言存 hk-judge-lang（yue/cmn/en，預設 yue）。
+   預設全開）；法官語音全廣東話鎖定（hk-judge-lang 一律 yue）。
    有 window.HKState.setSetting 就經佢即時套用，否則直接寫 localStorage
    （合併寫入，保留 denoise/stt/notify/musicVol 等其他鍵）。
    另外全站防長按選單：身份卡/舞台/座位/圖片 contextmenu 一律攔截
@@ -22,9 +22,7 @@
     { key: "peek", label: "長按偷窺底牌" }
   ];
   var LANGS = [
-    { key: "yue", label: "廣東話" },
-    { key: "cmn", label: "普通話" },
-    { key: "en", label: "英文" }
+    { key: "yue", label: "廣東話" }
   ];
 
   function readSettings() {
@@ -50,15 +48,12 @@
   }
 
   function readLang() {
-    try {
-      var l = localStorage.getItem("hk-judge-lang");
-      for (var i = 0; i < LANGS.length; i++) if (LANGS[i].key === l) return l;
-    } catch (e) {}
+    try { localStorage.setItem("hk-judge-lang", "yue"); } catch (e) {}
     return "yue";
   }
 
-  function writeLang(l) {
-    try { localStorage.setItem("hk-judge-lang", l); } catch (e) {}
+  function writeLang() {
+    try { localStorage.setItem("hk-judge-lang", "yue"); } catch (e) {}
   }
 
   /* ---------- Modal DOM（首次 open 先起，之後重用） ---------- */
@@ -292,5 +287,6 @@
     if (t.closest("#idcard, .idcard, #stage, .seat, img")) e.preventDefault();
   });
 
+  readLang(); /* 入頁即遷移舊語言存檔做廣東話 */
   window.HKSettingsOverlay = { open: open, close: close, isOpen: isOpen };
 })();
