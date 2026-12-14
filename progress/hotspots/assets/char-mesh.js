@@ -16,16 +16,17 @@
   var REDUCED = false;
   try { REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
-  /* 100%保底CSS（人物專屬規格）：腳底鎖定 origin 50% 96%、scaleY 1->1.02、rotate ±0.5deg。
+  /* 100%保底CSS（人物專屬規格）：腳底鎖定 origin 50% 96%、scaleY 1->1.022、rotate ±0.7deg、3.0s
+     （2026-12-14 Leung 動態加大：肉眼可見呼吸+重心微晃，五官均勻唔崩）。
      用獨立 scale/rotate 屬性，唔覆蓋置中 translateX(-50%)，唔上下平移。
      高 specificity 蓋過舊動態 kill-switch（#homeChar>img animation:none），載入中/WebGL失敗都一定郁。 */
   if (!document.getElementById('hk-char-fallback-css')) {
     var st = document.createElement('style'); st.id = 'hk-char-fallback-css';
     st.textContent =
-      '@keyframes hk-char-fb-breathe{0%,100%{scale:1 1;rotate:-0.5deg}50%{scale:1 1.02;rotate:0.5deg}}' +
+      '@keyframes hk-char-fb-breathe{0%,100%{scale:1 1;rotate:-0.7deg}50%{scale:1 1.022;rotate:0.7deg}}' +
       'html body .charmesh.fallback,html body .char-loading-fallback>img:not(.hero-pet),' +
       'html body #homeChar.char-loading-fallback>img,html body #sceneBox.char-loading-fallback .hero-char{' +
-      'transform-origin:50% 96%!important;animation:hk-char-fb-breathe 3.2s ease-in-out infinite!important}' +
+      'transform-origin:50% 96%!important;animation:hk-char-fb-breathe 3s ease-in-out infinite!important}' +
       '.charspark{position:absolute;pointer-events:none;z-index:6;line-height:1;opacity:.2;' +
       'animation:hk-charspark 2.8s ease-in-out infinite}' +
       '@keyframes hk-charspark{0%,100%{opacity:.15;scale:.7}50%{opacity:.95;scale:1.15}}' +

@@ -44,9 +44,11 @@ function buildParts(){
   add('mist',4,function(p){p.y=.42+rnd()*.3;p.sz=1.6+rnd();});
   if(!day){add('citylight',24,function(p){p.y=.55+rnd()*.35;});add('cable',1);}
  }else if(s==='mongkok'){
-  add('neon',10,function(p){p.x=.06+rnd()*.88;p.y=.18+rnd()*.5;});
-  add('lantern',6,function(p){p.x=.08+i*.16;p.y=.3+(i%2)*.14;});
-  add('warmdust',16);
+  /* 2026-12-14 Leung 旺角細節加強:霓虹招牌集中街景帶閃爍、紅燈籠成串左右擺、
+     暖色光塵;canvas喺卡片/人物後面,唔遮UI唔變形底圖 */
+  add('neon',14,function(p){p.x=.05+rnd()*.9;p.y=.62+rnd()*.22;});
+  add('lantern',8,function(p){p.x=.06+i*.125;p.y=.58+(i%2)*.1;});
+  add('warmdust',20);
  }else if(s==='jiufen'){
   add('lantern',8,function(p){p.x=.1+rnd()*.8;p.y=.3+rnd()*.42;});
   add('mist',4,function(p){p.y=.3+rnd()*.45;p.sz=1.6+rnd();});
@@ -66,7 +68,7 @@ function buildParts(){
 function resize(){
  if(!canvas||!canvas.parentNode)return;
  var r=canvas.parentNode.getBoundingClientRect();
- var dpr=Math.min(window.devicePixelRatio||1,1.5);
+ var dpr=1; /* perf 2026-12-14:柔光粒子dpr1足夠,全屏canvas像素-56%唔lag */
  W=Math.max(1,Math.round(r.width));H=Math.max(1,Math.round(r.height));
  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
  ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -140,15 +142,33 @@ function draw(t){
     glow(x,y,8,'255,225,160',.7);
     ctx.fillStyle='rgba(255,240,200,.95)';ctx.fillRect(x-2.5,y-2,5,4);break;}
    case 'neon':{
+    /* 霓虹招牌:直身招牌光管+光暈,呼吸閃爍兼偶爾跳閃熄一熄(白天收弱) */
     var cols=['255,90,160','90,220,255','255,200,80','150,255,170','200,130,255'];
-    var flick=(Math.sin(t*9*p.sp+p.ph)>.86)?.15:(.45+.4*Math.sin(t*2.2+p.ph));
-    glow(p.x*W,p.y*H,15*p.sz,cols[i%cols.length],Math.max(.06,flick*.5));break;}
-   case 'lantern':
-    x=p.x*W+Math.sin(t*1.1+p.ph)*4;y=p.y*H;
-    a=.55+.3*Math.sin(t*1.7+p.ph);
-    glow(x,y,13*p.sz,'255,120,70',a*.55);
-    ctx.fillStyle='rgba(255,170,100,'+a.toFixed(2)+')';
-    ctx.beginPath();ctx.ellipse(x,y,3.4*p.sz,4.4*p.sz,0,0,6.283);ctx.fill();break;
+    var col=cols[i%cols.length];
+    var flick=(Math.sin(t*9*p.sp+p.ph)>.88)?.12:(.6+.38*Math.sin(t*2.2+p.ph));
+    flick*=day?.55:1;
+    x=p.x*W;y=p.y*H;
+    glow(x,y,14*p.sz,col,Math.max(.05,flick*.5));
+    ctx.fillStyle='rgba('+col+','+Math.max(.08,flick*.85).toFixed(2)+')';
+    ctx.beginPath();ctx.ellipse(x,y,2.4*p.sz,9*p.sz,0,0,6.283);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,'+Math.max(.05,flick*.5).toFixed(2)+')';
+    ctx.fillRect(x-.7,y-7*p.sz,1.4,14*p.sz);break;}
+   case 'lantern':{
+    /* 紅燈籠:吊線頂點做軸左右擺(±約9度)+明暗呼吸,唔係成粒平移 */
+    var ang=Math.sin(t*1.35+p.ph)*.16,len=17*p.sz;
+    var px=p.x*W,py=p.y*H-len;
+    x=px+Math.sin(ang)*len;y=py+Math.cos(ang)*len;
+    a=(.62+.32*Math.sin(t*1.7+p.ph))*(day?.7:1);
+    ctx.strokeStyle='rgba(255,190,120,.45)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y-6*p.sz);ctx.stroke();
+    glow(x,y,16*p.sz,'255,110,60',a*.6);
+    ctx.fillStyle='rgba(235,72,48,'+Math.min(1,a+.25).toFixed(2)+')';
+    ctx.beginPath();ctx.ellipse(x,y,4.8*p.sz,6.1*p.sz,ang*.6,0,6.283);ctx.fill();
+    ctx.fillStyle='rgba(255,190,110,'+a.toFixed(2)+')';
+    ctx.beginPath();ctx.ellipse(x,y,2.5*p.sz,4.2*p.sz,ang*.6,0,6.283);ctx.fill();
+    ctx.fillStyle='rgba(255,220,150,.9)';
+    ctx.fillRect(x-2.2*p.sz,y-7.4*p.sz,4.4*p.sz,1.8*p.sz);
+    ctx.fillRect(x-2.2*p.sz,y+5.6*p.sz,4.4*p.sz,1.8*p.sz);break;}
    case 'firefly':
     x=(p.x+Math.sin(t*.6*p.sp+p.ph)*.03)*W;
     y=(p.y+Math.cos(t*.5*p.sp+p.ph)*.025)*H;
@@ -180,11 +200,15 @@ function draw(t){
   }
  }
 }
+var lastDraw=0;
 function loop(ts){
  if(!running)return;
- if(!t0)t0=ts;
- draw((ts-t0)/1000);
  raf=requestAnimationFrame(loop);
+ if(!t0)t0=ts;
+ /* perf 2026-12-14:環境粒子慢漂,30fps足夠,慳一半全屏重繪唔lag */
+ if(ts-lastDraw<33)return;
+ lastDraw=ts;
+ draw((ts-t0)/1000);
 }
 function start(){
  if(running||!canvas)return;

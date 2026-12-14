@@ -178,7 +178,7 @@ html[data-tester="1"] #phone .topbar .topdiv{top:39px !important}
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
-<link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/mesh-gl.js"></script><script src="assets/pet-rig.js"></script><script src="assets/char-mesh.js"></script><script src="assets/pet-transparent.js"></script>
+<link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/mesh-gl.js"></script><script src="assets/pet-rig.js"></script><script src="assets/char-mesh.js"></script><script src="assets/pet-art.js"></script>
 <style>
 /* audit-2026-12-12 Group A page-local fixes (no shared CSS change) */
 #phone .topbar .avatar{margin-left:5px !important}
@@ -435,19 +435,31 @@ html body #homePet.land{bottom:78px!important}
    origin 50% 85% 對正canvas內腳底(源圖底喺85%),雙腳釘死唔跳、五官均勻唔崩;
    陸地寵統一無損整圖呼吸 scaleY1->1.028/rotate±1.1deg/origin50%95%;
    深色寵暗金輪廓光暈;右掣組上移10px,小遊戲唔貼邊唔俾底欄遮暗。 */
-@keyframes hk-home-char-breathe{0%,100%{scale:1 1;rotate:-0.5deg}50%{scale:1 1.02;rotate:0.5deg}}
-html body #homeChar .charmesh.ready{transform-origin:50% 85%!important;animation:hk-home-char-breathe 3.2s ease-in-out infinite!important}
-@keyframes hk-home-pet-breathe{0%,100%{scale:1 1;rotate:-1.1deg}50%{scale:0.99 1.028;rotate:1.1deg}}
-html body #homePet.land .petrig .petgpu{transform-origin:50% 95%!important;animation:hk-home-pet-breathe 2.8s ease-in-out infinite!important}
+/* 2026-12-14 Leung 動態加大+寵物企位:9秒錄影人寵幾乎唔郁,幅度再加大到肉眼可見;
+   人物3.0s scaleY1->1.022 rotate±0.7deg origin50%96%(canvas腳底85%,origin再低啲
+   頭部重心晃更明顯、腳只移<1px唔跳);寵物2.4s整圖彈性呼吸1.032/0.985 rotate±1.4deg
+   origin50%95%五官零變形。改用transform(連translateX置中)確保iPhone GPU合成明顯郁。
+   寵物右移5.5%(中心44%->49.5%避衣擺,右緣約57%仍喺小遊戲掣左側安全區)+下移18px
+   (bottom78->60,腳底踩前景地面同主人靴同一水平線;z7唔俾底欄切走腳底)。 */
+@keyframes hk-home-char-breathe{0%,100%{transform:translateX(-50%) scale(1,1) rotate(-0.7deg)}50%{transform:translateX(-50%) scale(1,1.022) rotate(0.7deg)}}
+html body #homeChar .charmesh.ready{transform-origin:50% 96%!important;animation:hk-home-char-breathe 3s ease-in-out infinite!important}
+html body #homeChar.char-loading-fallback>img{transform-origin:50% 96%!important;animation:hk-home-char-breathe 3s ease-in-out infinite!important}
+@keyframes hk-home-pet-breathe{0%,100%{transform:scale(1,1) rotate(-1.4deg)}50%{transform:scale(0.985,1.032) rotate(1.4deg)}}
+@keyframes hk-home-pet-breathe-img{0%,100%{transform:translateX(-50%) scale(1,1) rotate(-1.4deg)}50%{transform:translateX(-50%) scale(0.985,1.032) rotate(1.4deg)}}
+html body #homePet.land .petrig .petgpu{transform-origin:50% 95%!important;animation:hk-home-pet-breathe 2.4s ease-in-out infinite!important}
+html body #homePet.land .petstage>img{transform-origin:50% 95%!important;animation:hk-home-pet-breathe-img 2.4s ease-in-out infinite!important}
+html body #homePet.land{left:calc(49.5% - 31px)!important;bottom:60px!important;z-index:7!important}
+html body #homePet.fly{left:calc(49.5% - 31px)!important}
 html body #homePet .petrig[data-pet="bloodmoon-king"] .petgpu-img,
 html body #homePet .petrig[data-pet="moonwolf"] .petgpu-img,
 html body #homePet .petrig[data-pet="blackcat"] .petgpu-img,
-html body #homePet .petrig[data-pet="crow"] .petgpu-img{filter:drop-shadow(0 0 5px rgba(255,196,92,.55)) drop-shadow(0 0 13px rgba(255,170,70,.28))!important}
+html body #homePet .petrig[data-pet="crow"] .petgpu-img{filter:drop-shadow(0 0 6px rgba(255,200,100,.72)) drop-shadow(0 0 16px rgba(255,170,70,.4))!important}
 html body #phone .home-lower{transform:translateY(-10px)!important}
 /* layout-guard較後載入同specificity會蓋返底欄漸層,呢度加nav元素提高specificity真正停用 */
 html body #phone nav.bottomnav::before{display:none!important;content:none!important;background:none!important}
 @media (prefers-reduced-motion:reduce){
- html body #homeChar .charmesh.ready,html body #homePet.land .petrig .petgpu{animation:none!important}
+ html body #homeChar .charmesh.ready,html body #homeChar.char-loading-fallback>img,
+ html body #homePet.land .petrig .petgpu,html body #homePet.land .petstage>img{animation:none!important}
 }
 </style>
 </head>
@@ -572,7 +584,9 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
   var LINES = {"月影狼寶":"今晚月色咁靚，一齊贏啦！","血月狼皇":"血月之下，邊個敢嚟？","幻夜獨角":"跟住星光，唔會迷路㗎。","血月蝙仔":"夜晚先係我嘅主場！","占星貓頭鷹":"我睇到今晚邊個係狼喇。","女巫黑貓":"噓…藥水就快煲好。","翡翠小鹿":"慢慢嚟，唔使急。","黃金幼獅":"吼！我大個咗好多㗎！","幽靈小狐":"你捉唔到我㗎～","機械狼崽":"系統正常，隨時出戰！","蜜絨絨":"嗡嗡～今日有冇花蜜呀？","聖光白鴿":"平安就係最好嘅消息。","熊貓":"食飽先有力玩㗎。","企鵝":"企定定，唔好跌親呀。","暗影烏鴉":"我喺暗處睇住晒。","月餅兔寶":"月餅要趁熱食呀！","熊啤啤":"攬攬先，唔好唔開心。","招財柴犬":"汪！今日運氣爆棚！"};
   var petStep = 0;
   img.onerror = function () { petStep++; if (petStep === 1) img.src = "assets/pets/transparent/" + PETS[name] + ".png"; else if (petStep === 2) img.src = "assets/pet-standee/" + PETS[name] + ".webp"; else img.onerror = null; };
-  img.src = (window.HKPET && HKPET[PETS[name]]) || ("assets/pets/transparent/" + PETS[name] + ".png");
+  /* perf:只按需載出戰嗰隻約20KB,唔喺head同步載18隻360KB阻首屏;rig獨立掛載唔受影響 */
+  if (window.hkPetArt) hkPetArt(PETS[name], function (u) { if (u) img.src = u; else img.src = "assets/pets/transparent/" + PETS[name] + ".png"; });
+  else img.src = "assets/pets/transparent/" + PETS[name] + ".png";
   if(window.mountRig)mountRig(el.querySelector(".petstage"),"pet",PETS[name],FLY[name]?60:98);
   img.alt = name;
   el.classList.add(FLY[name] ? "fly" : "land");
