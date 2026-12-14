@@ -154,8 +154,8 @@ body.show-server .row.server-only{display:flex !important}
         <label class="switch"><input type="checkbox" data-set="vibrate" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
       <div class="row"><span>法官語音語言</span>
-        <span id="judgeLangSeg" role="group" aria-label="法官語音語言" style="display:inline-flex;gap:6px">
-          <button type="button" data-jlang="yue" style="padding:5px 12px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:13px;box-shadow:none;text-shadow:none;cursor:pointer">廣東話</button>
+        <span id="judgeLangSeg" role="group" aria-label="法官語音語言" style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+          <button type="button" data-jlang="yue" style="padding:5px 9px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12.5px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">廣東話</button><button type="button" data-jlang="cmn" style="padding:5px 9px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12.5px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">普通話</button><button type="button" data-jlang="en" style="padding:5px 9px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12.5px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">English</button>
         </span>
       </div>
       <div class="row"><span>語音降噪</span>
@@ -271,14 +271,16 @@ vol.addEventListener("change", function () { showToast("背景音樂音量：" +
     else window.HKTester.disable();
   });
 })();
-/* 法官語音全廣東話鎖定，hk-judge-lang 一律 yue */
+/* 法官語音三語同步：粵/普/英一齊轉錄音、字幕、TTS、動態句 */
 (function () {
   var seg = document.getElementById("judgeLangSeg");
   if (!seg) return;
-  var names = { yue: "廣東話" };
+  var names = { yue: "廣東話", cmn: "普通話", en: "English" };
   function cur() {
-    try { localStorage.setItem("hk-judge-lang", "yue"); } catch (e) {}
-    return "yue";
+    try {
+      var l = localStorage.getItem("hk-judge-lang");
+      return (l === "cmn" || l === "en") ? l : "yue";
+    } catch (e) { return "yue"; }
   }
   function paint() {
     var c = cur();
@@ -291,11 +293,18 @@ vol.addEventListener("change", function () { showToast("背景音樂音量：" +
   }
   seg.querySelectorAll("button[data-jlang]").forEach(function (b) {
     b.addEventListener("click", function () {
-      try { localStorage.setItem("hk-judge-lang", "yue"); } catch (e) {}
+      var lang = b.getAttribute("data-jlang");
+      if (window.HKJudge && window.HKJudge.setLang) window.HKJudge.setLang(lang);
+      else {
+        try { localStorage.setItem("hk-judge-lang", lang); } catch (e) {}
+        try { window.dispatchEvent(new CustomEvent("hk-judge-lang", { detail: lang })); } catch (e) {}
+      }
       paint();
-      showToast("法官語音語言：廣東話。");
+      showToast("法官語音語言：" + names[lang] + "（全部語音同步切換）。");
     });
   });
+  window.addEventListener("hk-judge-lang", paint);
+  window.addEventListener("storage", function (e) { if (e.key === "hk-judge-lang") paint(); });
   paint();
 })();
 /* 顯示語言 繁體中文/简体中文/English:存 hk-ui-lang,經 HKI18n 即時全站轉換 */
