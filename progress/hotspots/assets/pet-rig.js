@@ -124,7 +124,8 @@
         var r=el.__rig;if(!r||!r.isConnected||!r.__happy)return;
         r.__happy();
         for(var i=0;i<6;i++){
-          var h=document.createElement('span');h.className='pr-heart';h.textContent=i%2?'✦':'♥';
+          /* 純CSS形狀粒子(心/四角星),嚴禁Unicode符號字元,手機缺字會變☒方格 */
+          var h=document.createElement('span');h.className='pr-heart '+(i%2?'pr-spark':'pr-love');h.setAttribute('aria-hidden','true');
           h.style.left=(38+Math.random()*24)+'%';h.style.top=(24+Math.random()*18)+'%';
           h.style.setProperty('--hx',(Math.random()*36-18)+'px');
           h.style.animationDelay=(i*0.07)+'s';r.appendChild(h);

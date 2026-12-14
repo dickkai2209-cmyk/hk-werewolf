@@ -1,7 +1,8 @@
 /* HK狼人殺 — 7場景日夜環境動態 (Leung 2026-12-14)
    維多利亞港/山頂景/霓虹旺角/九份山城/台北101星空/京都鳥居/富士山月
    輕量 Canvas 粒子+光影疊加層，唔變形底圖；rAF 驅動、離屏/隱藏自動停、
-   prefers-reduced-motion 唔建 canvas。日夜聯動：
+   prefers-reduced-motion 唔建 canvas。全部粒子純Canvas路徑(arc/gradient/貝茲),
+   嚴禁fillText畫Unicode星光雪花符號(手機缺字變☒方格)。日夜聯動：
    night.html=黑夜、day.html=白天（對局優先）；其餘頁跟 hk-scene-mode
    （auto=跟隨香港時間 06–18 白天、day=強制白天、night=強制黑夜，預設黑夜保首頁原設計）。 */
 (function(){
@@ -37,12 +38,12 @@ function buildParts(){
   add('dust',10,function(p){p.y=rnd()*.85;});
  }
  if(s==='victoria'){
-  add('shimmer',30,function(p){p.y=.56+rnd()*.27;}); /* 維港水波反光：集中海面帶，密度加強 */
+  add('shimmer',38,function(p){p.y=.56+rnd()*.27;}); /* 維港水波反光：集中海面帶，密度加強 */
   if(!day){add('citylight',18,function(p){p.y=.34+rnd()*.2;});add('ferry',1);add('meteor',1);}
   else add('gull',4,function(p){p.y=.1+rnd()*.2;});
  }else if(s==='peak'){
-  add('mist',4,function(p){p.y=.42+rnd()*.3;p.sz=1.6+rnd();});
-  if(!day){add('citylight',24,function(p){p.y=.55+rnd()*.35;});add('cable',1);}
+  add('mist',6,function(p){p.y=.4+rnd()*.32;p.sz=1.6+rnd();});
+  if(!day){add('citylight',34,function(p){p.y=.52+rnd()*.38;});add('cable',1);}
  }else if(s==='mongkok'){
   /* 2026-12-14 Leung 旺角細節加強:霓虹招牌集中街景帶閃爍、紅燈籠成串左右擺、
      暖色光塵;canvas喺卡片/人物後面,唔遮UI唔變形底圖 */
@@ -50,8 +51,8 @@ function buildParts(){
   add('lantern',8,function(p){p.x=.06+i*.125;p.y=.58+(i%2)*.1;});
   add('warmdust',20);
  }else if(s==='jiufen'){
-  add('lantern',8,function(p){p.x=.1+rnd()*.8;p.y=.3+rnd()*.42;});
-  add('mist',4,function(p){p.y=.3+rnd()*.45;p.sz=1.6+rnd();});
+  add('lantern',10,function(p){p.x=.08+rnd()*.84;p.y=.28+rnd()*.44;});
+  add('mist',7,function(p){p.y=.34+rnd()*.46;p.sz=1.7+rnd();}); /* 山谷緩流薄霧 */
   if(!day)add('firefly',12,function(p){p.y=.45+rnd()*.45;});
  }else if(s==='taipei101'){
   add('beacon',1);add('towerflow',1);
@@ -61,7 +62,8 @@ function buildParts(){
   add('candle',4,function(p){p.x=.12+i*.25;p.y=.72+(i%2)*.1;});
   if(day)add('sunspot',8);
  }else if(s==='fuji'){
-  add('mist',5,function(p){p.y=.38+rnd()*.3;p.sz=1.8+rnd();});
+  add('cloudsea',7,function(p){p.y=.4+rnd()*.24;p.sz=2+rnd()*1.2;}); /* 山腰雲海橫移 */
+  add('shimmer',22,function(p){p.y=.76+rnd()*.2;}); /* 湖面/前景水波反光 */
   if(day)add('glint',8,function(p){p.x=.3+rnd()*.4;p.y=.12+rnd()*.22;});
  }
 }
@@ -91,14 +93,24 @@ function draw(t){
  for(var i=0;i<parts.length;i++){
   var p=parts[i],x,y,a;
   switch(p.type){
-   case 'star':
+   case 'star':{ /* 純路徑四角星芒+圓心,唔用Unicode星號 */
     a=.25+.65*Math.abs(Math.sin(t*.7*p.sp+p.ph));
+    x=p.x*W;y=p.y*H;var sr=(2.6+2.2*a)*p.sz;
     ctx.fillStyle='rgba(255,246,210,'+a.toFixed(2)+')';
-    ctx.beginPath();ctx.arc(p.x*W,p.y*H,1.1*p.sz,0,6.283);ctx.fill();break;
+    ctx.beginPath();
+    ctx.moveTo(x,y-sr);ctx.quadraticCurveTo(x,y,x+sr,y);ctx.quadraticCurveTo(x,y,x,y+sr);
+    ctx.quadraticCurveTo(x,y,x-sr,y);ctx.quadraticCurveTo(x,y,x,y-sr);ctx.fill();
+    ctx.beginPath();ctx.arc(x,y,1.05*p.sz,0,6.283);ctx.fill();break;}
    case 'cloud':
     x=(((p.x+t*.004*p.sp)%1.3)-.15)*W;y=p.y*H;
     glow(x,y,34*p.sz,'255,255,255',day?.20:.07);
     glow(x+26*p.sz,y+4,24*p.sz,'255,255,255',day?.16:.05);break;
+   case 'cloudsea': /* 富士山腰雲海:寬扁半透明層緩慢橫移 */
+    x=(((p.x+t*.005*p.sp)%1.5)-.25)*W;y=p.y*H+Math.sin(t*.18+p.ph)*3;
+    ctx.save();ctx.translate(x,y);ctx.scale(1,.16);
+    glow(0,0,72*p.sz,day?'255,255,255':'205,215,245',day?.16:.11);
+    glow(46*p.sz,6,50*p.sz,day?'255,255,255':'190,200,235',day?.12:.08);
+    ctx.restore();break;
    case 'mist':
     x=(((p.x+t*.006*p.sp)%1.4)-.2)*W;y=p.y*H+Math.sin(t*.25+p.ph)*4;
     ctx.save();ctx.translate(x,y);ctx.scale(1,.22);
@@ -121,7 +133,7 @@ function draw(t){
     ctx.fillRect(p.x*W,p.y*H,1.8,2.4);break;
    case 'ferry':
     x=(((t*.04)%1.3)-.15)*W;y=H*.66+Math.sin(t*1.6)*1.5; /* 小輪約32秒橫過海面，肉眼跟得到 */
-    glow(x,y,11,'255,220,150',.85);
+    glow(x,y,15,'255,220,150',.9);
     ctx.fillStyle='rgba(255,240,200,.95)';ctx.beginPath();ctx.arc(x,y,1.8,0,6.283);ctx.fill();
     ctx.strokeStyle='rgba(255,220,150,.45)';ctx.beginPath();ctx.moveTo(x-22,y+3);ctx.lineTo(x-3,y+3);ctx.stroke();break;
    case 'meteor':{
@@ -139,7 +151,7 @@ function draw(t){
     ctx.quadraticCurveTo(x+2,y-2.5,x+6,y+flap);ctx.stroke();break;
    case 'cable':{
     var kk=(Math.sin(t*.11)+1)/2;x=W*(.18+kk*.6);y=H*(.72-kk*.34);
-    glow(x,y,8,'255,225,160',.7);
+    glow(x,y,11,'255,225,160',.85);
     ctx.fillStyle='rgba(255,240,200,.95)';ctx.fillRect(x-2.5,y-2,5,4);break;}
    case 'neon':{
     /* 霓虹招牌:直身招牌光管+光暈,呼吸閃爍兼偶爾跳閃熄一熄(白天收弱) */
@@ -148,7 +160,9 @@ function draw(t){
     var flick=(Math.sin(t*9*p.sp+p.ph)>.88)?.12:(.6+.38*Math.sin(t*2.2+p.ph));
     flick*=day?.55:1;
     x=p.x*W;y=p.y*H;
-    glow(x,y,14*p.sz,col,Math.max(.05,flick*.5));
+    glow(x,y,24*p.sz,col,Math.max(.06,flick*.62)); /* 招牌局部閃爍光暈 */
+    ctx.fillStyle='rgba('+col+','+Math.max(.04,flick*.16).toFixed(2)+')';
+    ctx.beginPath();ctx.ellipse(x,y,7*p.sz,13*p.sz,0,0,6.283);ctx.fill();
     ctx.fillStyle='rgba('+col+','+Math.max(.08,flick*.85).toFixed(2)+')';
     ctx.beginPath();ctx.ellipse(x,y,2.4*p.sz,9*p.sz,0,0,6.283);ctx.fill();
     ctx.fillStyle='rgba(255,255,255,'+Math.max(.05,flick*.5).toFixed(2)+')';
@@ -161,7 +175,7 @@ function draw(t){
     a=(.62+.32*Math.sin(t*1.7+p.ph))*(day?.7:1);
     ctx.strokeStyle='rgba(255,190,120,.45)';ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y-6*p.sz);ctx.stroke();
-    glow(x,y,16*p.sz,'255,110,60',a*.6);
+    glow(x,y,21*p.sz,'255,110,60',a*.72); /* 暖紅呼吸光暈 */
     ctx.fillStyle='rgba(235,72,48,'+Math.min(1,a+.25).toFixed(2)+')';
     ctx.beginPath();ctx.ellipse(x,y,4.8*p.sz,6.1*p.sz,ang*.6,0,6.283);ctx.fill();
     ctx.fillStyle='rgba(255,190,110,'+a.toFixed(2)+')';
@@ -190,7 +204,10 @@ function draw(t){
     y=(((p.y+t*.03*p.sp)%1.1)-.05)*H;
     ctx.save();ctx.translate(x,y);ctx.rotate(t*1.4*p.sp+p.ph);
     ctx.fillStyle=day?'rgba(255,190,215,.85)':'rgba(255,165,200,.62)';
-    ctx.beginPath();ctx.ellipse(0,0,3.6*p.sz,2*p.sz,0,0,6.283);ctx.fill();ctx.restore();break;
+    var pw=4.2*p.sz,ph2=2.4*p.sz; /* 貝茲櫻花瓣:尖尾圓頭,唔用Unicode花符號 */
+    ctx.beginPath();ctx.moveTo(-pw,0);
+    ctx.bezierCurveTo(-pw*.4,-ph2,pw*.5,-ph2,pw,0);
+    ctx.bezierCurveTo(pw*.5,ph2,-pw*.4,ph2,-pw,0);ctx.fill();ctx.restore();break;
    case 'candle':
     a=.6+.35*Math.sin(t*7*p.sp+p.ph)+.12*Math.sin(t*13+p.ph);
     glow(p.x*W,p.y*H,14*p.sz,'255,180,90',Math.max(.15,a)*.55);break;

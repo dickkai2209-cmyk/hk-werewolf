@@ -26,10 +26,19 @@ function applyBg(name,data){
  img.onload=function(){
   phone.classList.add('hk-scene-on');
   phone.setAttribute('data-hk-scene',name);
-  phone.style.setProperty('background-image',overlay(page)+',url('+src+')','important');
-  phone.style.setProperty('background-size','cover','important');
-  phone.style.setProperty('background-position','center bottom','important');
-  phone.style.setProperty('background-repeat','no-repeat','important');
+  /* 首頁有固定背景層(100lvh)就只套嗰層,#phone保持透明唔雙重疊圖出接縫;
+     其他頁照舊套#phone,鋪滿至底欄後方唔露空隙 */
+  var hb=document.getElementById('hkHomeBg');
+  if(!hb){
+   phone.style.setProperty('background-image',overlay(page)+',url('+src+')','important');
+   phone.style.setProperty('background-size','cover','important');
+   phone.style.setProperty('background-position','center bottom','important');
+   phone.style.setProperty('background-repeat','no-repeat','important');
+  }
+  if(hb){hb.style.setProperty('background-image',overlay(page)+',url('+src+')','important');
+   hb.style.setProperty('background-size','cover','important');
+   hb.style.setProperty('background-position','center bottom','important');
+   hb.style.setProperty('background-repeat','no-repeat','important');}
   /* 抽卡頁前景 cine 圖一齊換，唔好疊返維港 */
   document.querySelectorAll('img.cine-bg').forEach(function(el){el.src=src;});
  };
@@ -45,6 +54,8 @@ function run(){
   if(ph&&ph.classList.contains('hk-scene-on')){
    ph.classList.remove('hk-scene-on');ph.removeAttribute('data-hk-scene');
    ['background-image','background-size','background-position','background-repeat'].forEach(function(k){ph.style.removeProperty(k);});
+   var hb=document.getElementById('hkHomeBg');
+   if(hb)['background-image','background-size','background-position','background-repeat'].forEach(function(k){hb.style.removeProperty(k);});
   }
   return;
  }

@@ -462,8 +462,24 @@ html body #phone nav.bottomnav::before{display:none!important;content:none!impor
  html body #homePet.land .petrig .petgpu,html body #homePet.land .petstage>img{animation:none!important}
 }
 </style>
+<style>/* 2026-12-14 Leung 粒子方格/場景寵物企位+底部橫帶根治(page-local,最後覆寫):
+   背景固定層鋪滿100lvh延伸至底欄後方,iPhone Safari網址列伸縮唔露28px空隙;
+   寵物中心49.5%->52%(右移2.5%避衣擺,右緣約60%遠離小遊戲掣);
+   地面寵bottom60->84(上移24px,腳底喺底欄金頂邊上方>=12px唔踩板子花紋);
+   血月狼皇再上4px;占星貓頭鷹改地面型同主人靴底齊平唔浮膝蓋。 */
+html body{background:#0a0512!important}
+#hkHomeBg{position:fixed!important;inset:0!important;width:100vw!important;height:100lvh!important;z-index:0!important;pointer-events:none!important;background:url(assets/crops/qaB-cine-bg.webp) center bottom/cover no-repeat}
+/* 只用固定層一張背景:#phone透明,唔同固定層雙重疊圖造成月亮/建築接縫切開 */
+html body #phone{position:relative!important;z-index:1!important;background:transparent!important}
+html body #phone nav.bottomnav::before{display:none!important;content:none!important;background:none!important}
+html body #homePet.land{left:calc(52% - 31px)!important;bottom:84px!important;z-index:7!important}
+html body #homePet.land[data-pet="bloodmoon-king"]{bottom:88px!important}
+html body #homePet.fly{left:calc(52% - 31px)!important;bottom:168px!important;z-index:7!important}
+html body #phone .home-lower{transform:translateY(-10px)!important}
+</style>
 </head>
 <body>
+<div id="hkHomeBg" aria-hidden="true"></div>
 <div id="phone">
 <div class="topbar"><a class="avatar" href="#playercard" id="pcOpen" aria-label="玩家頭像／阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><a class="taskbtn-hp" href="tasks.html"><img loading="lazy" decoding="async" class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">任務<span class="bdg">3</span></a><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html" aria-label="迴避卡"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""><span class="pill-sr">迴避卡</span><b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><div class="topdiv"></div></div>
 <div id="homeStage" aria-label="出戰人物與寵物"><button id="homeChar" type="button" aria-label="出戰人物"><span class="charbubble" id="homeCharBubble"></span><span class="charshadow"></span><img loading="eager" fetchpriority="high" decoding="async" id="homeCharImg" src="assets/crops/ajie-fullbody-1024.webp" alt="阿傑"></button></div>
@@ -579,7 +595,7 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
   if (!el) return;
   var img = document.getElementById("homePetImg");
   /* 18隻分類:飛行懸空,其餘陸行;SSR金月/血月光環 */
-  var FLY = {"血月蝙仔":1,"占星貓頭鷹":1,"蜜絨絨":1,"暗影烏鴉":1}; /* 地面14:月影狼寶/血月狼皇/幻夜獨角/女巫黑貓/翡翠小鹿/黃金幼獅/幽靈小狐/機械狼崽/聖光白鴿/熊貓/企鵝/月餅兔寶/熊啤啤/招財柴犬 */
+  var FLY = {"血月蝙仔":1,"蜜絨絨":1,"暗影烏鴉":1}; /* 占星貓頭鷹改地面型企前景地面;地面15:月影狼寶/血月狼皇/幻夜獨角/占星貓頭鷹/女巫黑貓/翡翠小鹿/黃金幼獅/幽靈小狐/機械狼崽/聖光白鴿/熊貓/企鵝/月餅兔寶/熊啤啤/招財柴犬 */
   var SSR = {"月影狼寶":"ssr-gold","幻夜獨角":"ssr-gold","血月狼皇":"ssr-blood"};
   var LINES = {"月影狼寶":"今晚月色咁靚，一齊贏啦！","血月狼皇":"血月之下，邊個敢嚟？","幻夜獨角":"跟住星光，唔會迷路㗎。","血月蝙仔":"夜晚先係我嘅主場！","占星貓頭鷹":"我睇到今晚邊個係狼喇。","女巫黑貓":"噓…藥水就快煲好。","翡翠小鹿":"慢慢嚟，唔使急。","黃金幼獅":"吼！我大個咗好多㗎！","幽靈小狐":"你捉唔到我㗎～","機械狼崽":"系統正常，隨時出戰！","蜜絨絨":"嗡嗡～今日有冇花蜜呀？","聖光白鴿":"平安就係最好嘅消息。","熊貓":"食飽先有力玩㗎。","企鵝":"企定定，唔好跌親呀。","暗影烏鴉":"我喺暗處睇住晒。","月餅兔寶":"月餅要趁熱食呀！","熊啤啤":"攬攬先，唔好唔開心。","招財柴犬":"汪！今日運氣爆棚！"};
   var petStep = 0;
@@ -589,7 +605,7 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
   else img.src = "assets/pets/transparent/" + PETS[name] + ".png";
   if(window.mountRig)mountRig(el.querySelector(".petstage"),"pet",PETS[name],FLY[name]?60:98);
   img.alt = name;
-  el.classList.add(FLY[name] ? "fly" : "land");
+  el.dataset.pet=PETS[name]; el.classList.add(FLY[name] ? "fly" : "land");
   if (SSR[name]) {
     el.classList.add("ssr", SSR[name]);
     var stage = el.querySelector(".petstage");
