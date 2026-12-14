@@ -143,6 +143,7 @@
       }
       stage.appendChild(d);
     }
+    if (window.__paintNotes) window.__paintNotes();
     var occ = $("occCount");
     if (occ) occ.textContent = (state.started ? "遊戲中 " : "等待開局 ") +
       state.players.length + "/" + state.size;
@@ -270,7 +271,7 @@
           panel("<h3>已投票</h3><p>" + (seat ? "投咗 " + seat + "號" : "棄票") + "，等其他玩家投票…</p>");
           return;
         }
-        if (act === "speech-done") { speechToken++; currentSpeechSeat = 0; if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true); HKServer.speechDone(); hidePanel(); return; }
+        if (act === "speech-done") { speechToken++; currentSpeechSeat = 0; if (window.__dayTopbar && page === "day.html") __dayTopbar(state && state.day, "發言"); if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true); HKServer.speechDone(); hidePanel(); return; }
         if (acted) return; acted = true;
         var action = null;
         if (act === "guard") action = { kind: "guard", target: seat };
@@ -455,6 +456,9 @@
           speech: "第" + ev.day + "日 · 發言", vote: "第" + ev.day + "日 · 放逐投票",
           ended: "遊戲結束", lobby: "等待開局" }[ev.phase] || ev.phase;
         if (ph) ph.textContent = phaseText;
+        if (window.__dayTopbar && page === "day.html") __dayTopbar(ev.day,
+          ev.phase === "speech" ? ((state.currentSpeaker || currentSpeechSeat) ? (state.currentSpeaker || currentSpeechSeat) + "號發言中" : "發言")
+          : ({ day: "公佈死訊", vote: "放逐投票", ended: "遊戲結束", lobby: "等待開局" }[ev.phase] || ev.phase));
         var ml = $("modeLabel"); if (ml) ml.textContent = ev.size + "人真人房";
         var el = $("rrPanel");
         if (ev.phase === "ended") {
@@ -509,6 +513,7 @@
       } else panel("<h3>第" + ev.day + "日</h3><p>" + deaths + "。</p>");
     } else if (ev.type === "speech_turn") {
       currentSpeechSeat = ev.seat;
+      if (window.__dayTopbar && page === "day.html") __dayTopbar(state && state.day, ev.seat + "號發言中");
       var myToken = ++speechToken;
       var mine = state && state.you && ev.seat === state.you.seat;
       if (!mine && window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true); // 過咪關咪
@@ -694,7 +699,7 @@
       if (!state || !state.you || currentSpeechSeat !== state.you.seat) {
         toast("未到你發言，唔可以過咪。"); return;
       }
-      speechToken++; currentSpeechSeat = 0;
+      speechToken++; currentSpeechSeat = 0; if (window.__dayTopbar && page === "day.html") __dayTopbar(state && state.day, "發言");
       if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true);
       HKServer.speechDone(); toast("已過咪，咪已關。");
     }, true);
