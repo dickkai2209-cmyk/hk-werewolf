@@ -711,18 +711,15 @@ document.getElementById("sheetBody").addEventListener("click", function (e) {
     try { localStorage.setItem("hk-equipped", name); } catch (err) {}
     renderSeats(false);
     openSheet(lookSheetHtml());
-    showToast("已更換出戰造型：" + name + "。");
   } else if (kind === "pet") {
     try { localStorage.setItem("hk-equipped-pet", name); } catch (err) {}
     openSheet(lookSheetHtml());
-    showToast("已更換出戰萌寵：" + name + "。");
   } else if (kind === "frame") {
     if (ownedList().indexOf(name) === -1) { location.href = "shop.html"; return; }
     try { localStorage.setItem("hk-equipped-frame", name); } catch (err) {}
     renderSeats(false);
     if (window.HKApplyFrame) HKApplyFrame();
     openSheet(lookSheetHtml());
-    showToast("已更換頭像框：" + name + "。");
   }
 });
 

@@ -109,7 +109,6 @@
     set(id);
     render();
     var a = LIST.filter(function (x) { return x.id === id; })[0];
-    if (window.toast) toast("已更換頭像：" + a.name + "。");
   }
   var FRAMES = [
     { name: "新月頭像框", no: 6, img: "assets/crops/shop208-frame-6.png" },
@@ -146,7 +145,6 @@
         } catch (e) {}
         if (no && !window.HK_FRAME_DATA) loadFrameData(renderFrames); else applyFrame();
         renderFrames();
-        if (window.toast) toast("已更換頭像框：" + name + "。");
       });
     });
   }

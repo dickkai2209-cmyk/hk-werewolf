@@ -451,7 +451,7 @@ var rows=[['商品',name],['已扣除',fmt(price)+' '+CUR[cur].label],[CUR[cur].
 if(grantText)rows.push(['已入帳',grantText]);
 var acts=[];
 if(cat!=='item'&&cat!=='other'){
-acts.push({text:'立即裝備',cls:'confirm',id:'bsEquip',fn:function(){equip(name,btn);closeSheet();toast('已裝備「'+name+'」。');}});
+acts.push({text:'立即裝備',cls:'confirm',id:'bsEquip',fn:function(){equip(name,btn);closeSheet();}});
 }
 acts.push({text:'收好',cls:acts.length?'cancel':'confirm',id:'bsDone',fn:closeSheet});
 openSheet('購買成功',rows,cat==='item'?'道具已入帳到本地背包。':'已擁有並保存喺呢部裝置。',acts);
@@ -465,7 +465,6 @@ var cur = btn.getAttribute('data-cur') || 'crystal';
 var cat = categoryOf(name, btn);
 if (cat !== 'item' && isOwned(name)) {
 equip(name, btn);
-toast('已裝備「' + name + '」。');
 return;
 }
 if (!price) { toast('「' + name + '」價格待確認，未可以購買。'); return; }
