@@ -49,8 +49,9 @@ function run(){
  var name=equipped(); name=CANON[name]||name;
  var slug=SLUG[name]; if(!slug)return; /* 未知場景：保留原設計 */
  var mode=(window.HKSceneFX?HKSceneFX.resolved():(pageName()==='day'?'day':'night'));
- if(name==='維多利亞港'&&mode==='night'){
-  /* 預設維港黑夜=原設計背景，清走之前日版 inline 底圖還原 */
+ if(name==='維多利亞港'&&(mode==='night'||pageName()==='day')){
+  /* 預設維港=原設計背景(黑夜頁夜景/白天頁動漫維港日景 lobby-bg-anime)，
+     唔好用寫實場景圖覆蓋；清走之前 inline 底圖還原。Leung 2026-12-14「白天背景應該係維港場景的白天」 */
   var ph=document.getElementById('phone');
   if(ph&&ph.classList.contains('hk-scene-on')){
    ph.classList.remove('hk-scene-on');ph.removeAttribute('data-hk-scene');
