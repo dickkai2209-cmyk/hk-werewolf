@@ -390,10 +390,35 @@ html body #homePet.land .petstage img{height:80px!important;max-width:62px!impor
 html body #homePet.fly{left:calc(44% - 31px)!important;bottom:150px!important;overflow:visible!important}
 html body #homePet.fly .petstage{width:62px!important;height:68px!important;overflow:visible!important}
 </style>
+<style>/* 2026-12-14 Leung 首頁UI細節+動態生命力精緻化(page-local) */
+/* 1 頂欄:safe-area留白(#phone已有env,加保底6px+頂欄內距,唔雙重疊加迫爆一屏) */
+html body #phone{padding-top:max(env(safe-area-inset-top),6px)!important}
+html body #phone .topbar{padding-top:6px!important}
+/* 齒輪/信封:深紫半透明圓底+幼金邊,圖示提亮唔再太暗 */
+html body #phone .topbar .ic{width:28px!important;height:28px!important;border-radius:50%!important;background:rgba(38,20,66,.72)!important;border:1px solid rgba(212,175,55,.75)!important;display:grid!important;place-items:center!important;flex:none!important}
+html body #phone .topbar .ic img{width:17px!important;height:17px!important;filter:brightness(1.3) saturate(1.1)!important}
+/* 資源膠囊收窄內距;迴避卡只出圖示+數字(標籤sr-only保同步) */
+html body #phone .topbar .pills{gap:3px!important}
+html body #phone .topbar .pill,html[data-tester="1"] body #phone .topbar .pill{padding:2px 5px!important;gap:3px!important}
+html body #phone .topbar .pill-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+/* 名牌右移6px避頭像金框/Lv徽章(右緣不變);任務掣底邊同名牌底邊對齊同一基準線 */
+html body #phone .topbar:not(.single) .who{width:72px!important;margin-left:78px!important;padding:0 8px 0 20px!important}
+html body #phone .topbar .taskbtn-hp{top:59px!important}
+/* 3 模式卡金邊流光:每5.5秒掃一次,三卡錯開;柔和唔遮字 */
+html body .mode{overflow:hidden!important;border-radius:10px!important}
+html body .mode::after{content:""!important;position:absolute!important;inset:0!important;z-index:2!important;pointer-events:none!important;border-radius:10px!important;background:linear-gradient(105deg,transparent 38%,rgba(255,233,168,.20) 50%,transparent 62%)!important;transform:translateX(-130%);animation:hk-mode-shimmer 5.5s ease-in-out infinite}
+html body .home-upper>.mode:nth-child(2)::after{animation-delay:1.8s}
+html body .home-upper>.mode:nth-child(3)::after{animation-delay:3.6s}
+@keyframes hk-mode-shimmer{0%,55%{transform:translateX(-130%)}78%,100%{transform:translateX(130%)}}
+/* 左側星塵/爆發粒子:硬邊改柔和圓形光暈 */
+html body .burst{width:10px!important;height:10px!important;background:radial-gradient(circle,rgba(255,243,196,.95) 0%,rgba(245,215,110,.45) 38%,rgba(245,215,110,0) 72%)!important}
+html body #homePet .stardust{width:9px!important;height:9px!important;background:radial-gradient(circle,rgba(255,243,196,.95) 0%,rgba(245,215,110,.4) 40%,rgba(245,215,110,0) 72%)!important}
+@media (prefers-reduced-motion:reduce){html body .mode::after{animation:none!important;display:none!important}}
+</style>
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><a class="avatar" href="#playercard" id="pcOpen" aria-label="玩家頭像／阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><a class="taskbtn-hp" href="tasks.html"><img loading="lazy" decoding="async" class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">任務<span class="bdg">3</span></a><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><div class="topdiv"></div></div>
+<div class="topbar"><a class="avatar" href="#playercard" id="pcOpen" aria-label="玩家頭像／阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><a class="taskbtn-hp" href="tasks.html"><img loading="lazy" decoding="async" class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">任務<span class="bdg">3</span></a><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html" aria-label="迴避卡"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""><span class="pill-sr">迴避卡</span><b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><div class="topdiv"></div></div>
 <div id="homeStage" aria-label="出戰人物與寵物"><button id="homeChar" type="button" aria-label="出戰人物"><span class="charbubble" id="homeCharBubble"></span><span class="charshadow"></span><img loading="eager" fetchpriority="high" decoding="async" id="homeCharImg" src="assets/crops/ajie-fullbody-1024.webp" alt="阿傑"></button></div>
 <main>
 <div class="home-top">

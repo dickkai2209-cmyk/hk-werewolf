@@ -42,7 +42,7 @@ html body #sceneBox:has(>.petrig.ready) .hero-pet{
    用獨立 scale/rotate 屬性，唔覆蓋原圖 translateX(-50%) 置中，唔上下平移。 ===== */
 @keyframes hk-fb-breathe{
   0%,100%{scale:1 1;rotate:-0.8deg}
-  50%{scale:1 1.022;rotate:0.8deg}
+  50%{scale:1 1.024;rotate:0.85deg}
 }
 .petrig.fallback canvas.petmesh,
 .charmesh.fallback,
@@ -69,10 +69,10 @@ html body #sceneBox:has(>.petrig.ready) .hero-pet{
 }
 
 /* ===== 寵物面部剛體呼吸（2026-12-14 Leung）：整體均勻伸縮唔扭五官，
-   origin 50% 95%，scaleY 1->1.016 + rotate ±0.7deg；WebGL只郁外圍邊緣 ===== */
+   origin 50% 95%，scaleY 1->1.024 + rotate ±0.85deg；WebGL只郁外圍邊緣（2026-12-14 呼吸明顯化，五官剛體不變） ===== */
 @keyframes hk-pet-rigid-breathe{
-  0%,100%{scale:1 1;rotate:-0.7deg}
-  50%{scale:1 1.016;rotate:0.7deg}
+  0%,100%{scale:1 1;rotate:-0.85deg}
+  50%{scale:1 1.024;rotate:0.85deg}
 }
 html body .petrig canvas.petmesh{
   transform-origin:50% 95%!important;

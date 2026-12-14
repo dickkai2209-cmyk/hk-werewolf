@@ -181,7 +181,7 @@
       var happy=(happyAge>=0&&happyAge<0.95)?Math.sin(happyAge/0.95*Math.PI):0;
       /* 面部剛體鎖定（2026-12-14 Leung）：眼/鼻/嘴中心區權重一律0，
          嚴禁網格扭曲五官；整體呼吸改由CSS底部錨點均勻伸縮（pet-rig.css
-         hk-pet-rigid-breathe scaleY1->1.016 rotate±0.7deg origin50%95%）。
+         hk-pet-rigid-breathe scaleY1->1.024 rotate±0.85deg origin50%95%）。
          WebGL只准最外圍邊緣（尾端/翼尖/耳尖）極輕微擺動：
          faceLock=面部橢圓半徑外先漸入；edge=貼近原圖邊界先有權重。 */
       var fr=Math.sqrt(Math.pow((x-0.5)/0.34,2)+Math.pow((y-0.42)/0.34,2));
@@ -196,7 +196,7 @@
         if(w<=0.001)continue;
         var p=d.parts[i];
         if(p.a==='head')continue; /* 頭部唔扭,面部100%剛體 */
-        var deg=partAngle(p.a,t,happy)*0.45; /* 外圍極輕微 */
+        var deg=partAngle(p.a,t,happy)*0.65; /* 外圍耳尖/尾尖/翼尖微擺（2026-12-14 加大，面部gate=0不變） */
         if(!deg)continue;
         var a=deg*Math.PI/180,px2=p.px/100,py2=p.py/100;
         var cos2=Math.cos(a),sin2=Math.sin(a);

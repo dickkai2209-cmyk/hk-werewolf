@@ -16,13 +16,13 @@
   var REDUCED = false;
   try { REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
-  /* 100%保底CSS（人物專屬規格）：腳底鎖定 origin 50% 96%、scaleY 1->1.015、rotate ±0.4deg。
+  /* 100%保底CSS（人物專屬規格）：腳底鎖定 origin 50% 96%、scaleY 1->1.02、rotate ±0.5deg。
      用獨立 scale/rotate 屬性，唔覆蓋置中 translateX(-50%)，唔上下平移。
      高 specificity 蓋過舊動態 kill-switch（#homeChar>img animation:none），載入中/WebGL失敗都一定郁。 */
   if (!document.getElementById('hk-char-fallback-css')) {
     var st = document.createElement('style'); st.id = 'hk-char-fallback-css';
     st.textContent =
-      '@keyframes hk-char-fb-breathe{0%,100%{scale:1 1;rotate:-0.4deg}50%{scale:1 1.015;rotate:0.4deg}}' +
+      '@keyframes hk-char-fb-breathe{0%,100%{scale:1 1;rotate:-0.5deg}50%{scale:1 1.02;rotate:0.5deg}}' +
       'html body .charmesh.fallback,html body .char-loading-fallback>img:not(.hero-pet),' +
       'html body #homeChar.char-loading-fallback>img,html body #sceneBox.char-loading-fallback .hero-char{' +
       'transform-origin:50% 96%!important;animation:hk-char-fb-breathe 3.5s ease-in-out infinite!important}' +
@@ -129,20 +129,20 @@
       /* 腳底鎖死：y>0.85 位移=0，0.75-0.85 平滑漸減，雙靴穩踩地面 */
       var pin = 1 - sstep(0.75, 0.85, y);
       if (pin <= 0) return [0, 0];
-      /* 胸腔呼吸 y0.28-0.52 中心區：3.5秒週期，垂直約1.5px+肩膊微起伏 */
+      /* 胸腔呼吸 y0.28-0.52 中心區：3.5秒週期，垂直約±2.5px+肩膊起伏（2026-12-14 幅度×1.5，腳底鎖死不變） */
       var br = Math.sin(t * Math.PI * 2 / 3.5 + phase);
       var chest = sstep(0.20, 0.34, y) * (1 - sstep(0.46, 0.58, y));
-      var dx = (x - cx) * br * chest * 0.030;
-      var dy = -br * chest * 0.0075;
+      var dx = (x - cx) * br * chest * 0.045;
+      var dy = -br * chest * 0.0115;
       /* 頭部微傾 y<0.25：6.5秒週期重心微晃，同呼吸錯頻 */
       var headW = 1 - sstep(0.10, 0.25, y);
-      dx += Math.sin(t * Math.PI * 2 / 6.5 + phase * 1.7) * headW * (0.25 - y) * 0.020 * d.sway;
+      dx += Math.sin(t * Math.PI * 2 / 6.5 + phase * 1.7) * headW * (0.25 - y) * 0.026 * d.sway;
       /* 髮絲/衣擺海風：外緣 |x-0.5|>0.16 且 y0.20-0.85，根部固定尾端飄 */
       var edge = sstep(0.16, 0.42, Math.abs(x - cx));
       var windZone = sstep(0.16, 0.30, y) * (1 - sstep(0.78, 0.85, y));
-      var gust = 0.6 + 0.4 * Math.sin(t * 0.37 + phase) * Math.sin(t * 0.13 + phase * 2);
+      var gust = 0.75 + 0.4 * Math.sin(t * 0.37 + phase) * Math.sin(t * 0.13 + phase * 2);
       var amp = 0.35 + d.hair * gauss(y, d.hairY, 0.16) + d.hem * gauss(y, d.hemY, 0.15);
-      dx += Math.sin(t * 2.0 + y * 6.5 + phase) * edge * windZone * gust * amp * 0.011;
+      dx += Math.sin(t * 2.0 + y * 6.5 + phase) * edge * windZone * gust * amp * 0.019; /* 海風髮/裙擺/披風幅度×1.7 */
       /* 點擊：一陣風 + 點頭（保底互動，唔上下跳） */
       var tapAge = t - tapT;
       if (tapAge >= 0 && tapAge < 0.6) {

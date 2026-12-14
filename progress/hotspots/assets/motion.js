@@ -182,10 +182,10 @@
       return {
         x: Math.random() * W,
         y: Math.random() * H,
-        r: 0.8 + Math.random() * 1.6,
-        vy: -(0.06 + Math.random() * 0.22),
-        vx: (Math.random() - 0.5) * 0.12,
-        a: 0.12 + Math.random() * 0.30,
+        r: 3.2 + Math.random() * 4.2, /* 柔光暈半徑（2026-12-14：硬邊菱形/圓點改 soft radial glow） */
+        vy: -(0.03 + Math.random() * 0.11),
+        vx: (Math.random() - 0.5) * 0.06,
+        a: 0.10 + Math.random() * 0.22,
         tw: Math.random() * Math.PI * 2,
         ts: 0.004 + Math.random() * 0.01,
         gold: Math.random() < 0.7
@@ -209,11 +209,14 @@
         if (p.x < -4) p.x = W + 4;
         else if (p.x > W + 4) p.x = -4;
         var al = p.a * (0.65 + 0.35 * Math.sin(p.tw));
+        var rgb = p.gold ? "245,215,110" : "192,125,255";
+        var g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+        g.addColorStop(0, "rgba(255,248,220," + Math.min(1, al * 2.2).toFixed(3) + ")");
+        g.addColorStop(0.35, "rgba(" + rgb + "," + al.toFixed(3) + ")");
+        g.addColorStop(1, "rgba(" + rgb + ",0)");
         cx.beginPath();
         cx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        cx.fillStyle = p.gold
-          ? "rgba(245,215,110," + al.toFixed(3) + ")"
-          : "rgba(192,125,255," + al.toFixed(3) + ")";
+        cx.fillStyle = g;
         cx.fill();
       }
     }
