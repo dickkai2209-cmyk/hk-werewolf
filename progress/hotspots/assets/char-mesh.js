@@ -16,49 +16,89 @@
   var REDUCED = false;
   try { REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
-  /* 100%保底CSS（人物專屬規格）：腳底鎖定 origin 50% 96%、scaleY 1->1.022、rotate ±0.7deg、3.0s
-     （2026-12-14 Leung 動態加大：肉眼可見呼吸+重心微晃，五官均勻唔崩）。
-     用獨立 scale/rotate 屬性，唔覆蓋置中 translateX(-50%)，唔上下平移。
-     高 specificity 蓋過舊動態 kill-switch（#homeChar>img animation:none），載入中/WebGL失敗都一定郁。 */
+  /* 10人物主體呼吸（2026-12-14 Leung）：GPU整圖獨立 scale/rotate 屬性，
+     唔覆蓋各頁 translate 置中；錨點雙腳靴底 50% 96%，3.2秒
+     scaleY 1->1.024 / scaleX 1->0.992 / rotate -0.6->+0.6deg。
+     WebGL mesh 只做髮絲/衣擺外緣海風，兩層幅度分工、五官均勻唔崩。
+     首頁 canvas 有 translateX(-50%) 置中，呢度用 transform 版同規格覆寫舊3.0s動畫，唔雙重疊加。 */
   if (!document.getElementById('hk-char-fallback-css')) {
     var st = document.createElement('style'); st.id = 'hk-char-fallback-css';
     st.textContent =
-      '@keyframes hk-char-fb-breathe{0%,100%{scale:1 1;rotate:-0.7deg}50%{scale:1 1.022;rotate:0.7deg}}' +
-      'html body .charmesh.fallback,html body .char-loading-fallback>img:not(.hero-pet),' +
-      'html body #homeChar.char-loading-fallback>img,html body #sceneBox.char-loading-fallback .hero-char{' +
-      'transform-origin:50% 96%!important;animation:hk-char-fb-breathe 3s ease-in-out infinite!important}' +
-      '.charspark{position:absolute;pointer-events:none;z-index:6;line-height:1;opacity:.2;' +
-      'animation:hk-charspark 2.8s ease-in-out infinite}' +
-      '@keyframes hk-charspark{0%,100%{opacity:.15;scale:.7}50%{opacity:.95;scale:1.15}}' +
-      '.charspark.blue-dust{animation:hk-blue-dust 3.4s ease-in-out infinite}' +
-      '@keyframes hk-blue-dust{0%,100%{opacity:.12;scale:.6;translate:0 5px}50%{opacity:.95;scale:1.2;translate:0 -7px}}' +
-      '@media (prefers-reduced-motion:reduce){html body .charmesh.fallback,' +
-      'html body .char-loading-fallback>img,.charspark{animation:none!important}}';
+      '@keyframes hk-char-breathe-main{0%,100%{scale:1 1;rotate:-0.6deg}50%{scale:0.992 1.024;rotate:0.6deg}}' +
+      '@keyframes hk-char-home-breathe{0%,100%{transform:translateX(-50%) scale(1,1) rotate(-0.6deg)}50%{transform:translateX(-50%) scale(0.992,1.024) rotate(0.6deg)}}' +
+      'html body .charmesh.ready,html body .char-loading-fallback>img:not(.hero-pet),' +
+      'html body #sceneBox.char-loading-fallback .hero-char{' +
+      'transform-origin:50% 96%!important;animation:hk-char-breathe-main 3.2s ease-in-out infinite!important;will-change:scale,rotate}' +
+      'html body #homeStage #homeChar .charmesh.ready,html body #homeStage #homeChar.char-loading-fallback>img{transform-origin:50% 96%!important;animation:hk-char-home-breathe 3.2s ease-in-out infinite!important}' +
+      /* 專屬粒子全部純CSS形狀，零Unicode字元（避免手機缺字變方格） */
+      '.charfx-layer{position:absolute;z-index:6;pointer-events:none;overflow:visible;contain:layout style}' +
+      '.charfx{position:absolute;pointer-events:none;transform:translate(-50%,-50%);will-change:transform,opacity}' +
+      '.charfx-orb,.charfx-dust{border-radius:50%;background:radial-gradient(circle,#fff 0%,var(--c) 34%,transparent 72%);filter:drop-shadow(0 0 6px var(--c));animation:hk-charfx-float var(--d,3s) ease-in-out infinite}' +
+      '.charfx-star{background:var(--c);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 6px var(--c));animation:hk-charfx-rise var(--d,3.2s) ease-in-out infinite}' +
+      '.charfx-gem{background:radial-gradient(circle at 35% 30%,#fff 0%,#ff8a96 24%,#d90429 62%,#650010 100%);clip-path:polygon(50% 0,100% 38%,50% 100%,0 38%);filter:drop-shadow(0 0 8px #ff2445);animation:hk-charfx-gem 3.5s ease-in-out infinite}' +
+      '.charfx-glint{height:3px;border-radius:99px;background:linear-gradient(90deg,transparent,#fff 42%,var(--c) 58%,transparent);filter:drop-shadow(0 0 5px #fff);opacity:0;animation:hk-charfx-glint 4s ease-in-out infinite}' +
+      '.charfx-petal,.charfx-feather{background:linear-gradient(135deg,#fff8,var(--c) 48%,transparent 105%);border-radius:90% 4px 90% 4px;filter:drop-shadow(0 0 5px var(--c));animation:hk-charfx-fall var(--d,4.4s) ease-in-out infinite}' +
+      '.charfx-feather{border-radius:100% 2px 100% 2px;animation-name:hk-charfx-feather}' +
+      '.charfx-bookglow{border-radius:50%;background:radial-gradient(circle,rgba(190,225,255,.72) 0%,rgba(70,145,255,.34) 38%,transparent 72%);filter:blur(2px);animation:hk-charfx-pulse 2.8s ease-in-out infinite}' +
+      '.charfx-rune{border:1.5px solid var(--c);transform:translate(-50%,-50%) rotate(45deg);filter:drop-shadow(0 0 6px var(--c));animation:hk-charfx-rune 3s ease-in-out infinite}' +
+      '.charfx-crescent{border-radius:50%;box-shadow:5px 2px 0 var(--c);filter:drop-shadow(0 0 7px var(--c));animation:hk-charfx-pulse 3.6s ease-in-out infinite}' +
+      '.charfx-butterfly{animation:hk-charfx-butterfly var(--d,5s) ease-in-out infinite}' +
+      '.charfx-butterfly::before,.charfx-butterfly::after{content:"";position:absolute;top:0;width:55%;height:100%;background:radial-gradient(ellipse at center,#ffffff 0%,#baffd2 28%,var(--c) 62%,rgba(40,220,130,.25) 82%,transparent 100%);border-radius:80% 20% 80% 20%;filter:drop-shadow(0 0 6px var(--c));animation:hk-charfx-wing .55s ease-in-out infinite alternate}' +
+      '.charfx-butterfly::before{left:0;transform-origin:100% 50%}.charfx-butterfly::after{right:0;transform-origin:0 50%;animation-delay:-.28s}' +
+      '@keyframes hk-charfx-float{0%,100%{opacity:.18;transform:translate(-50%,-42%) scale(.72)}50%{opacity:.95;transform:translate(-50%,-68%) scale(1.14)}}' +
+      '@keyframes hk-charfx-rise{0%,100%{opacity:.15;transform:translate(-50%,-30%) scale(.65) rotate(0deg)}50%{opacity:1;transform:translate(-50%,-86%) scale(1.12) rotate(24deg)}}' +
+      '@keyframes hk-charfx-gem{0%,72%,100%{opacity:.45;transform:translate(-50%,-50%) scale(.82)}82%{opacity:1;transform:translate(-50%,-50%) scale(1.28)}90%{opacity:.72;transform:translate(-50%,-50%) scale(1)}}' +
+      '@keyframes hk-charfx-glint{0%,68%,100%{opacity:0;transform:translate(-92%,-50%) rotate(-24deg) scaleX(.45)}78%{opacity:.96}88%{opacity:0;transform:translate(-8%,-50%) rotate(-24deg) scaleX(1)}}' +
+      '@keyframes hk-charfx-fall{0%,100%{opacity:.16;transform:translate(-68%,-78%) rotate(-24deg)}50%{opacity:.92;transform:translate(-30%,-18%) rotate(34deg)}}' +
+      '@keyframes hk-charfx-feather{0%,100%{opacity:.18;transform:translate(-50%,-72%) rotate(-38deg)}50%{opacity:.95;transform:translate(-50%,-24%) rotate(18deg)}}' +
+      '@keyframes hk-charfx-pulse{0%,100%{opacity:.34;transform:translate(-50%,-50%) scale(.86)}50%{opacity:.92;transform:translate(-50%,-50%) scale(1.12)}}' +
+      '@keyframes hk-charfx-rune{0%,100%{opacity:.22;transform:translate(-50%,-50%) rotate(45deg) scale(.78)}50%{opacity:.96;transform:translate(-50%,-50%) rotate(135deg) scale(1.08)}}' +
+      '@keyframes hk-charfx-butterfly{0%,100%{opacity:.72;transform:translate(-82%,-34%) rotate(-8deg)}50%{opacity:1;transform:translate(-18%,-78%) rotate(10deg)}}' +
+      '@keyframes hk-charfx-wing{from{scale:.55 1}to{scale:1 1}}' +
+      '@media (prefers-reduced-motion:reduce){html body .charmesh.ready,' +
+      'html body .char-loading-fallback>img,.charfx{animation:none!important}.charfx-layer{display:none!important}}';
     document.head.appendChild(st);
   }
-  /* 角色專屬外圍光效：只喺人物兩側邊緣閃，唔覆蓋五官/身體中心 */
-  var SPARKS = {
-    'ajie': ['\u2726', '#ffe9a8'], 'char10-01': ['\u25c6', '#ff5a6e'],
-    'char10-02': ['\u2726', '#ffe9a8'], 'char10-03': ['\u2726', '#6ee7ff'],
-    'char10-04': ['\u2726', '#ff8fa3'], 'char10-05': ['\u2726', '#ffd76e'],
-    'char10-06': ['\u273f', '#7dffb0'], 'char10-07': ['\u2726', '#7db4ff'],
-    'char10-08': ['\u273f', '#e0455a'], 'char10-09': ['\u2726', '#bfe9ff'],
-    'char10-10': ['\u2726', '#ffb7d5']
+  /* 10位專屬光效（現行名對應：血月伯爵=暗夜爵士紅寶石、幽藍魔導士=深藍秘法師、
+     黑玫瑰大小姐=黑薔薇少女、機械狼獵手=機械偵探；唔改角色名/名冊）。
+     座標係人物 canvas 百分比（源圖入中央70%，身體約 x20-80/y15-85），
+     粒子主要喺外緣/裙邊/手邊，唔遮五官；眼鏡反光先掃面部上方。 */
+  var CHAR_FX = {
+    'ajie': [['dust',22,34,9,'#ffe9a8'],['star',78,30,12,'#ffe9a8'],['dust',18,62,8,'#ffd76e'],['dust',82,66,9,'#ffe9a8'],['star',72,82,10,'#fff3c4']],
+    'char10-01': [['gem',80,49,14,'#ff2445'],['orb',18,58,10,'#ff5a6e'],['dust',82,36,9,'#ff5a6e'],['dust',78,70,8,'#ffb0ba'],['star',86,54,11,'#ff8294']],
+    'char10-02': [['star',28,48,14,'#ffe9a8'],['star',72,46,12,'#fff3c4'],['dust',20,64,9,'#ffe9a8'],['dust',80,62,9,'#bfe9ff'],['star',24,28,11,'#fff'],['dust',76,26,8,'#ffe9a8'],['dust',34,78,8,'#fff3c4'],['dust',66,80,8,'#ffe9a8']],
+    'char10-03': [['glint',50,18,42,'#6ee7ff'],['dust',18,42,9,'#6ee7ff'],['dust',82,48,9,'#ff6ee7'],['star',20,72,11,'#6ee7ff'],['dust',80,76,8,'#ffe66e']],
+    'char10-04': [['feather',20,36,18,'#ff8fa3'],['feather',80,42,16,'#ffb0ba'],['feather',24,66,15,'#ff5a6e'],['feather',76,72,17,'#ffd0d6'],['dust',16,54,8,'#ff8fa3'],['dust',84,60,8,'#fff']],
+    'char10-05': [['feather',19,34,18,'#ffd76e'],['feather',81,40,16,'#fff3c4'],['feather',23,66,15,'#ffe9a8'],['feather',77,72,17,'#ffd76e'],['dust',15,52,8,'#fff'],['dust',85,58,8,'#ffd76e']],
+    'char10-06': [['butterfly',18,60,28,'#59ffa0'],['butterfly',82,66,24,'#9dffc4'],['dust',18,48,8,'#7dffb0'],['dust',82,52,8,'#d8ffe4'],['star',70,30,10,'#7dffb0']],
+    'char10-07': [['bookglow',27,48,54,'#6db7ff'],['rune',17,39,10,'#9fd2ff'],['rune',38,57,8,'#6db7ff'],['dust',18,46,9,'#7db4ff'],['dust',24,68,8,'#bfe9ff'],['dust',84,40,8,'#7db4ff'],['star',18,28,11,'#bfe9ff'],['dust',66,80,8,'#9fd2ff']],
+    'char10-08': [['petal',22,30,12,'#e0455a'],['petal',78,38,11,'#ff8294'],['petal',18,58,11,'#c9183a'],['petal',82,64,12,'#ffb0ba'],['petal',30,80,10,'#e0455a'],['petal',68,84,11,'#ff5a6e'],['dust',84,26,8,'#ffb0ba']],
+    'char10-09': [['glint',51,21,38,'#bfe9ff'],['dust',18,44,9,'#bfe9ff'],['dust',82,50,9,'#6ee7ff'],['star',20,72,11,'#d8f4ff'],['dust',80,76,8,'#9fd2ff']],
+    'char10-10': [['crescent',78,24,17,'#ffd6e8'],['dust',20,34,9,'#ffb7d5'],['dust',82,48,8,'#fff3c4'],['star',18,62,11,'#ffd6e8'],['dust',76,72,9,'#ffb7d5'],['dust',28,82,8,'#fff'],['star',66,84,10,'#ffe9a8']]
   };
-  function addSparks(el, slug) {
-    el.querySelectorAll('.charspark').forEach(function (x) { x.remove(); });
-    var cfg = SPARKS[slug]; if (!cfg || REDUCED) return;
-    /* 幽藍魔導士（深藍秘法師）：魔導書藍色光塵浮動，8粒圍繞下半身/書本外圍，唔遮五官 */
-    var blue = slug === 'char10-07';
-    (blue ? [[6,46],[94,42],[10,62],[90,60],[16,78],[84,76],[4,84],[96,86]]
-          : [[7, 22], [93, 34], [10, 58], [90, 68]]).forEach(function (pos, i) {
+  function addCharFx(el, slug, canvas, stage) {
+    el.querySelectorAll('.charfx-layer,.charspark').forEach(function (x) { x.remove(); });
+    var cfg = CHAR_FX[slug]; if (!cfg || REDUCED) return;
+    var layer = document.createElement('span');
+    layer.className = 'charfx-layer'; layer.dataset.slug = slug; layer.setAttribute('aria-hidden', 'true');
+    function sync() {
+      layer.style.left = canvas.offsetLeft + 'px';
+      layer.style.top = canvas.offsetTop + 'px';
+      layer.style.width = canvas.offsetWidth + 'px';
+      layer.style.height = canvas.offsetHeight + 'px';
+      layer.style.transform = stage ? 'translate(-50%,-50%)' : 'translateX(-50%)';
+    }
+    sync(); requestAnimationFrame(sync);
+    cfg.forEach(function (it, i) {
       var sp = document.createElement('span');
-      sp.className = 'charspark' + (blue ? ' blue-dust' : ''); sp.textContent = cfg[0]; sp.setAttribute('aria-hidden', 'true');
-      sp.style.cssText = 'left:' + pos[0] + '%;top:' + pos[1] + '%;color:' + cfg[1] +
-        ';font-size:' + (i % 2 ? 10 : 13) + 'px;text-shadow:0 0 7px ' + cfg[1] +
-        ';animation-delay:' + (i * (blue ? 0.43 : 0.7)) + 's;transform:translate(-50%,-50%)';
-      el.appendChild(sp);
+      sp.className = 'charfx charfx-' + it[0];
+      var size = it[3];
+      sp.style.cssText = 'left:' + it[1] + '%;top:' + it[2] + '%;width:' + size + 'px;height:' +
+        (it[0] === 'glint' ? 3 : it[0] === 'butterfly' ? Math.round(size * .62) : size) + 'px;' +
+        '--c:' + it[4] + ';--d:' + (3 + (i % 4) * .45) + 's;animation-delay:' + (-i * .57) + 's';
+      layer.appendChild(sp);
     });
+    el.appendChild(layer);
   }
 
   var INSET = 0.15, SCALE = 1 - INSET * 2; /* 0.70：四邊15%安全邊距 */
@@ -108,7 +148,7 @@
         'height:' + H + 'px;width:' + W + 'px;pointer-events:none;opacity:1!important;visibility:visible!important';
     }
     el.appendChild(canvas);
-    addSparks(el, slug);
+    addCharFx(el, slug, canvas, stage);
     /* 載入期間原圖行 CSS 底部錨點呼吸保底（唔靜止唔消失）；
        第一幀畫好先同步隱藏全部原圖層，永遠只有一層可見 */
     el.classList.add('char-loading-fallback');
@@ -179,7 +219,7 @@
       running = true;
       raf = requestAnimationFrame(frame);
     }
-    canvas.__stop = function () { running = false; cancelAnimationFrame(raf); if (renderer) renderer.dispose(); el.querySelectorAll('.charspark').forEach(function (x) { x.remove(); }); };
+    canvas.__stop = function () { running = false; cancelAnimationFrame(raf); if (renderer) renderer.dispose(); el.querySelectorAll('.charfx-layer,.charspark').forEach(function (x) { x.remove(); }); };
     el.__meshTap = function () { tapT = (performance.now() - t0) / 1000; };
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (en) { visible = en[0].isIntersecting; }).observe(canvas);
