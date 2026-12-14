@@ -386,11 +386,10 @@ document.getElementById("panel").classList.toggle("overlay", title.indexOf("狼�
 /* fix1: 狼人/預言家細圖示係殘缺裁圖（破圖感），移除，標題置中 */
 document.getElementById("panelBody").innerHTML = html;
 var wrap = document.getElementById("panelBtns"); wrap.innerHTML = ""; delete wrap.dataset.settled; /* fix-audit-2026-12-14-b settled唔跨面板殘留，確認掣撳得郁 */
-// 設計 213 底圖焗入兩塊紅牌匾：任何狀態兩塊牌都要有字，唔可以空牌
+// Leung 2026-12-14: 等待狀態只顯示「等待中…」一粒掣
 btns = (btns || []).slice();
 if (!btns.length) btns = [
-{ label: "等待中…", status: true, disabled: true },
-{ label: "請閉眼等待", ghost: true, status: true, disabled: true }
+{ label: "等待中…", status: true, disabled: true }
 ];
 else if (btns.length === 1) btns.push({ label: padLabel || "等待確認", ghost: true, status: true, disabled: true });
 btns.forEach(function (b) {
@@ -744,5 +743,5 @@ html body .gamebar .timer,html body .timer{font-variant-numeric:tabular-nums}
 #phone .actionbtns .goldbtn.needseat:not(.picked){filter:grayscale(.55)!important;opacity:.62!important}
 </style>
 <script src="assets/game-settings-overlay.js"></script>
-<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><script src="assets/panel-collapse.js"></script><script src="assets/identity-card.js"></script><script src="assets/player-profile.js"></script></body>
+<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><script src="assets/panel-collapse.js"></script><script src="assets/identity-card.js"></script></body>
 </html>
