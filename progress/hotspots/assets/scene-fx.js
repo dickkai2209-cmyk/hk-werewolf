@@ -37,7 +37,7 @@ function buildParts(){
   add('dust',10,function(p){p.y=rnd()*.85;});
  }
  if(s==='victoria'){
-  add('shimmer',22,function(p){p.y=.58+rnd()*.34;});
+  add('shimmer',30,function(p){p.y=.56+rnd()*.27;}); /* 維港水波反光：集中海面帶，密度加強 */
   if(!day){add('citylight',18,function(p){p.y=.34+rnd()*.2;});add('ferry',1);add('meteor',1);}
   else add('gull',4,function(p){p.y=.1+rnd()*.2;});
  }else if(s==='peak'){
@@ -110,20 +110,20 @@ function draw(t){
     ctx.beginPath();ctx.arc(x,y,1.3*p.sz,0,6.283);ctx.fill();break;
    case 'shimmer':
     x=p.x*W+Math.sin(t*1.4*p.sp+p.ph)*7;y=p.y*H;
-    a=(day?.35:.5)*Math.abs(Math.sin(t*1.8*p.sp+p.ph));
+    a=(day?.42:.68)*Math.abs(Math.sin(t*1.8*p.sp+p.ph));
     ctx.strokeStyle=day?'rgba(255,255,235,'+a.toFixed(2)+')':'rgba(255,214,140,'+a.toFixed(2)+')';
-    ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-7*p.sz,y);ctx.lineTo(x+7*p.sz,y);ctx.stroke();break;
+    ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x-9*p.sz,y);ctx.lineTo(x+9*p.sz,y);ctx.stroke();break;
    case 'citylight':
     a=.3+.6*Math.abs(Math.sin(t*1.1*p.sp+p.ph));
     ctx.fillStyle='rgba(255,205,120,'+a.toFixed(2)+')';
     ctx.fillRect(p.x*W,p.y*H,1.8,2.4);break;
    case 'ferry':
-    x=(((t*.012)%1.3)-.15)*W;y=H*.66+Math.sin(t*1.6)*1.5;
-    glow(x,y,9,'255,220,150',.75);
+    x=(((t*.04)%1.3)-.15)*W;y=H*.66+Math.sin(t*1.6)*1.5; /* 小輪約32秒橫過海面，肉眼跟得到 */
+    glow(x,y,11,'255,220,150',.85);
     ctx.fillStyle='rgba(255,240,200,.95)';ctx.beginPath();ctx.arc(x,y,1.8,0,6.283);ctx.fill();
-    ctx.strokeStyle='rgba(255,220,150,.35)';ctx.beginPath();ctx.moveTo(x-16,y+3);ctx.lineTo(x-3,y+3);ctx.stroke();break;
+    ctx.strokeStyle='rgba(255,220,150,.45)';ctx.beginPath();ctx.moveTo(x-22,y+3);ctx.lineTo(x-3,y+3);ctx.stroke();break;
    case 'meteor':{
-    var cyc=(t*.07+p.ph)%1;
+    var cyc=(t*.11+p.ph)%1; /* 流星約每9秒一劃 */
     if(cyc<.12){var k=cyc/.12;x=W*(.85-k*.45);y=H*(.06+k*.16);
      var mg=ctx.createLinearGradient(x,y,x+42,y-15);
      mg.addColorStop(0,'rgba(255,255,255,'+(.9*(1-k)).toFixed(2)+')');mg.addColorStop(1,'rgba(255,255,255,0)');

@@ -430,6 +430,26 @@ html body #homePet.land{bottom:78px!important}
    模式卡同右掣成組上移,小遊戲完整露出兼同底欄保持12px */
 @media (max-width:380px){html body #phone .home-logo{height:56px!important}}
 </style>
+<style>/* 2026-12-14 Leung 首頁呼吸生命力+底帶執漏(page-local):
+   人物mesh胸腔呼吸之外再加整體腳底錨點均勻呼吸(scaleY1->1.020/rotate±0.5deg/3.2s),
+   origin 50% 85% 對正canvas內腳底(源圖底喺85%),雙腳釘死唔跳、五官均勻唔崩;
+   陸地寵統一無損整圖呼吸 scaleY1->1.028/rotate±1.1deg/origin50%95%;
+   深色寵暗金輪廓光暈;右掣組上移10px,小遊戲唔貼邊唔俾底欄遮暗。 */
+@keyframes hk-home-char-breathe{0%,100%{scale:1 1;rotate:-0.5deg}50%{scale:1 1.02;rotate:0.5deg}}
+html body #homeChar .charmesh.ready{transform-origin:50% 85%!important;animation:hk-home-char-breathe 3.2s ease-in-out infinite!important}
+@keyframes hk-home-pet-breathe{0%,100%{scale:1 1;rotate:-1.1deg}50%{scale:0.99 1.028;rotate:1.1deg}}
+html body #homePet.land .petrig .petgpu{transform-origin:50% 95%!important;animation:hk-home-pet-breathe 2.8s ease-in-out infinite!important}
+html body #homePet .petrig[data-pet="bloodmoon-king"] .petgpu-img,
+html body #homePet .petrig[data-pet="moonwolf"] .petgpu-img,
+html body #homePet .petrig[data-pet="blackcat"] .petgpu-img,
+html body #homePet .petrig[data-pet="crow"] .petgpu-img{filter:drop-shadow(0 0 5px rgba(255,196,92,.55)) drop-shadow(0 0 13px rgba(255,170,70,.28))!important}
+html body #phone .home-lower{transform:translateY(-10px)!important}
+/* layout-guard較後載入同specificity會蓋返底欄漸層,呢度加nav元素提高specificity真正停用 */
+html body #phone nav.bottomnav::before{display:none!important;content:none!important;background:none!important}
+@media (prefers-reduced-motion:reduce){
+ html body #homeChar .charmesh.ready,html body #homePet.land .petrig .petgpu{animation:none!important}
+}
+</style>
 </head>
 <body>
 <div id="phone">

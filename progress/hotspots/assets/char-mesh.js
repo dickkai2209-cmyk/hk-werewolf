@@ -25,10 +25,12 @@
       '@keyframes hk-char-fb-breathe{0%,100%{scale:1 1;rotate:-0.5deg}50%{scale:1 1.02;rotate:0.5deg}}' +
       'html body .charmesh.fallback,html body .char-loading-fallback>img:not(.hero-pet),' +
       'html body #homeChar.char-loading-fallback>img,html body #sceneBox.char-loading-fallback .hero-char{' +
-      'transform-origin:50% 96%!important;animation:hk-char-fb-breathe 3.5s ease-in-out infinite!important}' +
+      'transform-origin:50% 96%!important;animation:hk-char-fb-breathe 3.2s ease-in-out infinite!important}' +
       '.charspark{position:absolute;pointer-events:none;z-index:6;line-height:1;opacity:.2;' +
       'animation:hk-charspark 2.8s ease-in-out infinite}' +
       '@keyframes hk-charspark{0%,100%{opacity:.15;scale:.7}50%{opacity:.95;scale:1.15}}' +
+      '.charspark.blue-dust{animation:hk-blue-dust 3.4s ease-in-out infinite}' +
+      '@keyframes hk-blue-dust{0%,100%{opacity:.12;scale:.6;translate:0 5px}50%{opacity:.95;scale:1.2;translate:0 -7px}}' +
       '@media (prefers-reduced-motion:reduce){html body .charmesh.fallback,' +
       'html body .char-loading-fallback>img,.charspark{animation:none!important}}';
     document.head.appendChild(st);
@@ -45,12 +47,15 @@
   function addSparks(el, slug) {
     el.querySelectorAll('.charspark').forEach(function (x) { x.remove(); });
     var cfg = SPARKS[slug]; if (!cfg || REDUCED) return;
-    [[7, 22], [93, 34], [10, 58], [90, 68]].forEach(function (pos, i) {
+    /* 幽藍魔導士（深藍秘法師）：魔導書藍色光塵浮動，8粒圍繞下半身/書本外圍，唔遮五官 */
+    var blue = slug === 'char10-07';
+    (blue ? [[6,46],[94,42],[10,62],[90,60],[16,78],[84,76],[4,84],[96,86]]
+          : [[7, 22], [93, 34], [10, 58], [90, 68]]).forEach(function (pos, i) {
       var sp = document.createElement('span');
-      sp.className = 'charspark'; sp.textContent = cfg[0]; sp.setAttribute('aria-hidden', 'true');
+      sp.className = 'charspark' + (blue ? ' blue-dust' : ''); sp.textContent = cfg[0]; sp.setAttribute('aria-hidden', 'true');
       sp.style.cssText = 'left:' + pos[0] + '%;top:' + pos[1] + '%;color:' + cfg[1] +
         ';font-size:' + (i % 2 ? 10 : 13) + 'px;text-shadow:0 0 7px ' + cfg[1] +
-        ';animation-delay:' + (i * 0.7) + 's;transform:translate(-50%,-50%)';
+        ';animation-delay:' + (i * (blue ? 0.43 : 0.7)) + 's;transform:translate(-50%,-50%)';
       el.appendChild(sp);
     });
   }
@@ -133,8 +138,8 @@
       /* 腳底鎖死：y>0.85 位移=0，0.75-0.85 平滑漸減，雙靴穩踩地面 */
       var pin = 1 - sstep(0.75, 0.85, y);
       if (pin <= 0) return [0, 0];
-      /* 胸腔呼吸 y0.28-0.52 中心區：3.5秒週期，垂直約±2.5px+肩膊起伏（2026-12-14 幅度×1.5，腳底鎖死不變） */
-      var br = Math.sin(t * Math.PI * 2 / 3.5 + phase);
+      /* 胸腔呼吸 y0.28-0.52 中心區：3.2秒週期，垂直約±2.5px+肩膊起伏（2026-12-14 幅度×1.5，腳底鎖死不變） */
+      var br = Math.sin(t * Math.PI * 2 / 3.2 + phase);
       var chest = sstep(0.20, 0.34, y) * (1 - sstep(0.46, 0.58, y));
       var dx = (x - cx) * br * chest * 0.045;
       var dy = -br * chest * 0.0115;
