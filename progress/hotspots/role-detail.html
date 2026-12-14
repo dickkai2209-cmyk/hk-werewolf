@@ -118,15 +118,12 @@ filter:drop-shadow(0 6px 14px rgba(0,0,0,.5))}
 #art,#phone::before{animation:none}
 }
 /* Leung 2026-12-14: 詳情只保留返回,移除確認掣;測試徽章隱藏;介紹標題無深紫橫條 */
-#phone>.back{position:absolute;z-index:9 !important;top:max(env(safe-area-inset-top),12px);left:12px;z-index:5;padding:7px 14px;border-radius:999px;border:1.5px solid #c9a227;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);color:#f5d76e;font-size:13px;font-weight:900;letter-spacing:1px;text-decoration:none}
-.back:active{transform:scale(.96)}
 #phone>.tester-badge{display:none !important}
 .intro-title{background:none !important;box-shadow:none !important}
 </style>
 </head>
 <body>
 <div id="phone">
-<a class="back" href="roles.html">‹ 返回圖鑑</a>
 <div class="cardart">
 <div class="artload" id="artload">載入角色卡…</div>
 <img loading="eager" fetchpriority="high" decoding="async" id="art" alt="角色卡">
@@ -141,6 +138,7 @@ filter:drop-shadow(0 6px 14px rgba(0,0,0,.5))}
 <h2 class="intro-title">【介紹】</h2>
 <div class="doc" id="doc"></div>
 </section>
+<button id="okBtn" type="button">確認</button>
 </div>
 <script src="assets/role150-art.js"></script>
 <script src="assets/roles-thumbs.js"></script>
@@ -406,6 +404,8 @@ return '<span class="dl'+(isBullet?" b":"")+'">' + shown + "</span>";
 }).join("");
 document.getElementById("doc").innerHTML = "<p>" + descHtml + "</p>";
 }
+/* 確認掣（2026-12-14 11:38 全螢幕版明示保留，取代較早移除指示）：撳即返角色圖鑑。 */
+document.getElementById("okBtn").addEventListener("click", function () { location.href = "roles.html"; });
 loadEl.addEventListener("click", function(){ var info=resolveRole(roleName); if(info){ loadEl.textContent="載入角色卡…"; showArt(artURL(info), roleName, info); } else { location.href = "roles.html"; } });
 render(roleName, resolveRole(roleName));
 /* 索引已內嵌喺上面 ROLE_MAP，唔再 fetch（免二次 render／雙重前綴 404）。 */
