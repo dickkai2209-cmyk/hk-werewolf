@@ -176,19 +176,24 @@
       if (srv && srv.role) return srv.role;
     } catch (e) {}
     try {
-      var g = JSON.parse(sessionStorage.getItem("hk-game-v1") || "null");
+      var raw = sessionStorage.getItem("hk-game-v1") || localStorage.getItem("hk-game-v1");
+      var g = JSON.parse(raw || "null");
       if (!g) return "";
       if (g.myRole) return g.myRole;
-      var me = (g.players || []).filter(function (p) { return p.isMe || p.seat === g.mySeat; })[0];
+      var players = g.players || [];
+      var me = players.filter(function (p) { return p.isMe || p.seat === g.mySeat; })[0]
+        || players[(g.mySeat || 4) - 1];
       return me && me.role || "";
     } catch (e) { return ""; }
   }
   function artCandidates(info) {
     if (!info) return ["assets/crops/cardback-original.webp"];
     var no3 = String(info.no).padStart(3, "0"), list = [];
+    /* 線上原卡優先：本地 assets/roles/001-007.webp 未上線(404),
+       放第一會令彈窗先空白/破圖先 fallback,Leung 2026-12-15 顯示唔到卡片。 */
+    if (info.no !== 150) list.push(REMOTE + encodeURIComponent(no3 + "_" + info.file + ".webp"));
     if (info.local) list.push(info.local);
     if (info.no >= 1 && info.no <= 7) list.push("assets/roles/" + no3 + ".webp");
-    if (info.no !== 150) list.push(REMOTE + encodeURIComponent(no3 + "_" + info.file + ".webp"));
     list.push("assets/crops/cardback-original.webp");
     return list;
   }
@@ -197,7 +202,7 @@
     var st = document.createElement("style");
     st.id = "hkIdentityCardStyle";
     st.textContent = [
-      "#hkIdentityOverlay{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(5,3,16,.78);backdrop-filter:blur(3px);box-sizing:border-box}",
+      "#hkIdentityOverlay{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(5,3,16,.78);backdrop-filter:blur(3px);box-sizing:border-box}",
       "#hkIdentityOverlay.on{display:flex}",
       "#hkIdentityCard{width:min(92vw,360px);max-height:calc(100dvh - 36px);overflow-y:auto;box-sizing:border-box;padding:16px 16px 18px;border:1.5px solid #d4af37;border-radius:16px;background:linear-gradient(180deg,rgba(43,27,77,.98),rgba(18,10,40,.98));box-shadow:0 18px 50px rgba(0,0,0,.65),inset 0 0 0 1px rgba(245,215,110,.22);color:#f7ecd0;text-align:center;font-family:'Noto Serif TC','Noto Sans TC',serif}",
       "#hkIdentityCard .hk-id-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}",
@@ -342,6 +347,25 @@
   window.addEventListener("storage", function (e) {
     if (e.key === "hk-equipped-cardback") applyAllCardbacks();
   });
+  var lastOpenAt = 0;
+  function openOnce() {
+    var now = Date.now();
+    if (now - lastOpenAt < 450) return;
+    lastOpenAt = now;
+    open();
+  }
+  /* 全域委派保底:舊快取頁/其他層食咗 card click 都照彈身份卡。
+     iOS Safari div click 有時俾 touch handler 吞,touchend 一併接,dedupe 防雙彈。 */
+  document.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("#idcard,.idcard")) {
+      e.preventDefault(); openOnce();
+    }
+  }, true);
+  document.addEventListener("touchend", function (e) {
+    if (e.target.closest && e.target.closest("#idcard,.idcard")) {
+      e.preventDefault(); openOnce();
+    }
+  }, { capture: true, passive: false });
   function bind() {
     document.querySelectorAll("#idcard,.idcard").forEach(function (card) {
       applyEquippedCardback(card);
@@ -353,7 +377,7 @@
       var cap = card.querySelector(".cap");
       if (cap) cap.textContent = "撳卡睇身份";
       card.addEventListener("click", function (e) {
-        e.preventDefault(); e.stopPropagation(); open();
+        e.preventDefault(); e.stopPropagation(); openOnce();
       }, true);
       card.addEventListener("keydown", function (e) {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
