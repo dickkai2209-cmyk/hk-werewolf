@@ -14,7 +14,26 @@
     panda:[48,44,64,44,8,'#f2efe8'],penguin:[48,38,64,38,8,'#3a3f4a'],shiba:[50,40,66,40,8,'#e8a860'],
     unicorn:[34,52,0,0,8,'#3c3a63']
   };
+  /* 舊動態/舊層清除（2026-12-14 Leung：人物同寵物舊動態移除，動時會重疊）：
+     mount 前清走容器內所有舊 rig/mesh，並隱藏原圖——永遠只有一層喺度郁，
+     快取路徑同切換寵物都唔會雙重疊圖。sceneBox 只隱藏對應嗰張，唔誤傷另一隻。 */
+  function clearOld(el,kind){
+    /* 只清同類舊層：寵物唔刪人物 mesh，人物唔刪寵物 rig */
+    el.querySelectorAll('.petrig').forEach(function(x){
+      var isChar=!!x.querySelector('.pr-chead,.pr-cupper,.pr-chem');
+      if((kind==='char')===isChar)x.remove();
+    });
+    if(kind==='char')el.querySelectorAll('.charmesh').forEach(function(x){if(x.__stop)x.__stop();x.remove();});
+    var sel=kind==='char'?'img.hero-char,img#homeCharImg':'img.hero-pet,img#homePetImg,.pet-hot>img,.petstage>img';
+    var imgs=el.querySelectorAll(sel);
+    if(!imgs.length)imgs=el.querySelectorAll('img');
+    imgs.forEach(function(im){im.style.opacity='0';im.style.visibility='hidden';im.style.animation='none';});
+  }
+  function restoreOld(el){
+    el.querySelectorAll('img').forEach(function(im){im.style.opacity='';im.style.visibility='';im.style.animation='none';});
+  }
   function build(el,d,slug,heightPx,kind){
+    clearOld(el,kind);
     var rig=document.createElement('span');
     rig.className='petrig'+(heightPx?' rigabs':''); rig.dataset.pet=slug; rig.setAttribute('aria-hidden','true');
     if(heightPx){rig.style.height=heightPx+'px';rig.style.width=Math.round(heightPx*d.ar)+'px';rig.style.bottom='4px';}
@@ -75,8 +94,12 @@
         var nose=document.createElement('span');nose.className='pr-nose';
         nose.style.left='79%';nose.style.top='50%';rig.appendChild(nose);
       }
-      /* 點擊：專屬開心動作（CSS .happy 加速尾/翼/頭/掌+壓縮）+ 愛心星塵 */
+      /* 點擊：專屬開心動作（CSS .happy 加速尾/翼/頭/掌+壓縮）+ 愛心星塵。
+         listener 只綁一次、用 el.__rig 指最新嗰隻，切換寵物唔疊加反應。 */
+      el.__rig=rig;
+      if(!el.__rigClickBound){el.__rigClickBound=true;
       el.addEventListener('click',function(){
+        var rig=el.__rig;if(!rig||!rig.isConnected)return;
         rig.classList.remove('happy');void rig.offsetWidth;rig.classList.add('happy');
         for(var i=0;i<6;i++){
           var h=document.createElement('span');h.className='pr-heart';h.textContent=i%2?'✦':'♥';
@@ -86,20 +109,32 @@
           setTimeout(function(x){x.remove();},1300,h);
         }
         setTimeout(function(){rig.classList.remove('happy');},950);
-      });
+      });}
     }
+    el.__rig=rig;
     el.appendChild(rig);return true;
   }
   window.mountRig=function(el,kind,slug,heightPx){
     if(!el||!slug)return false;
+    var gen=(el.__rigGen||0)+1;el.__rigGen=gen;
     var store=kind==='char'?window.HKCHARRIG:window.HKPETRIG;
     if(store&&store[slug])return build(el,store[slug],slug,heightPx,kind);
     var key=kind+'/'+slug;
-    if(loaded[key])return false; loaded[key]=1;
+    if(loaded[key]){
+      /* 載入中：等到再 mount，generation 守門，舊請求唔會疊上新寵 */
+      var tries=0,iv=setInterval(function(){tries++;
+        var st=kind==='char'?window.HKCHARRIG:window.HKPETRIG;
+        if(st&&st[slug]){clearInterval(iv);if(el.__rigGen===gen)build(el,st[slug],slug,heightPx,kind);}
+        else if(tries>60||el.__rigGen!==gen)clearInterval(iv);
+      },100);
+      return false;
+    }
+    loaded[key]=1;
     var s=document.createElement('script');
     s.src='assets/'+(kind==='char'?'char-rig':'pet-rig')+'/'+slug+'.js';
     s.onload=function(){var st=kind==='char'?window.HKCHARRIG:window.HKPETRIG;
-      if(st&&st[slug]&&build(el,st[slug],slug,heightPx,kind)){var im=el.querySelector('img:not(.petrig img)');if(im)im.style.opacity='0';}};
+      if(el.__rigGen===gen&&st&&st[slug])build(el,st[slug],slug,heightPx,kind);};
+    s.onerror=function(){loaded[key]=0;if(el.__rigGen===gen)restoreOld(el);};
     document.head.appendChild(s);return false;
   };
 })();

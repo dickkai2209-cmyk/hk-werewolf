@@ -18,10 +18,14 @@
 
   function build(el, slug, d, heightPx, gen) {
     if (el.__meshGen !== gen) return false;
-    /* 清走一切舊層：舊 rig、舊 mesh，避免任何疊加 */
-    el.querySelectorAll('.petrig,.charmesh').forEach(function (x) {
+    /* 清走舊人物層：舊 mesh + 舊人物 rig（有 pr-chead 部件嗰啲），避免疊加；
+       同場寵物 rig 保留，唔誤刪 */
+    el.querySelectorAll('.charmesh').forEach(function (x) {
       if (x.__stop) x.__stop();
       x.remove();
+    });
+    el.querySelectorAll('.petrig').forEach(function (x) {
+      if (x.querySelector('.pr-chead,.pr-cupper,.pr-chem')) x.remove();
     });
     var canvas = document.createElement('canvas');
     canvas.className = 'charmesh';
@@ -31,9 +35,11 @@
     canvas.style.cssText = 'position:absolute;left:50%;bottom:4px;transform:translateX(-50%);' +
       'height:' + H + 'px;width:' + W + 'px;pointer-events:none;animation:none!important;opacity:1!important;visibility:visible!important';
     el.appendChild(canvas);
-    /* 原圖全部隱藏（包括 profile-change 三層 hero-solid 疊圖） */
+    /* 人物原圖全部隱藏（包括 profile-change 三層 hero-solid 疊圖）；
+       唔誤傷同場寵物圖（.hero-pet 由寵物 rig 自己管） */
     el.querySelectorAll('img').forEach(function (im) {
-      im.style.opacity = '0'; im.style.visibility = 'hidden';
+      if (im.classList.contains('hero-pet')) return;
+      im.style.opacity = '0'; im.style.visibility = 'hidden'; im.style.animation = 'none';
     });
 
     var img = new Image();
@@ -186,6 +192,16 @@
     if (!el || !slug) return false;
     var gen = (el.__meshGen || 0) + 1;
     el.__meshGen = gen;
+    /* 舊動態即時清除（2026-12-14 Leung）：載入期間原圖即刻隱藏+停舊呼吸/浮動，
+       舊人物 rig 部件層即刻移除；舊 mesh 留作單層佔位到新 mesh 建好，永不雙層重疊。 */
+    el.querySelectorAll('.petrig').forEach(function (x) {
+      if (x.querySelector('.pr-chead,.pr-cupper,.pr-chem')) x.remove();
+    });
+    el.querySelectorAll('img').forEach(function (im) {
+      if (!im.classList.contains('hero-pet')) {
+        im.style.opacity = '0'; im.style.visibility = 'hidden'; im.style.animation = 'none';
+      }
+    });
     if (!el.__meshTapBound) {
       el.__meshTapBound = true;
       el.addEventListener('pointerdown', function () { if (el.__meshTap) el.__meshTap(); });
@@ -200,7 +216,12 @@
         var st = window.HKCHARMESH;
         if (st && st[slug]) build(el, slug, st[slug], heightPx, gen);
       };
-      s.onerror = function () { loaded[slug] = 0; };
+      s.onerror = function () {
+        loaded[slug] = 0;
+        if (el.__meshGen === gen) el.querySelectorAll('img').forEach(function (im) {
+          if (!im.classList.contains('hero-pet')) { im.style.opacity = ''; im.style.visibility = ''; }
+        });
+      };
       document.head.appendChild(s);
     } else {
       /* 檔案載入中：等佢到再 mount（generation 守門，舊請求自動失效） */

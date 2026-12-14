@@ -113,3 +113,24 @@
 .petrig .pr-heart{position:absolute;color:#ff9ec4;font-size:13px;line-height:1;pointer-events:none;text-shadow:0 0 6px rgba(255,140,190,.9);animation:pr-heartrise 1s ease-out forwards;z-index:5}
 @keyframes pr-heartrise{to{transform:translate(var(--hx),-46px) scale(1.35) rotate(14deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.petrig .pr-gear,.petrig .pr-fireorbit,.petrig .pr-lens,.petrig .pr-nose{animation:none!important}}
+
+/* ===== 舊動態移除（2026-12-14 Leung：人物同寵物舊動態移除，動時會重疊）=====
+   新動態只剩：寵物部件 rig（本檔 pr-*）+ 人物 Canvas mesh（char-mesh.js）。
+   以下舊整圖動態全部停：首頁 hk-char-breathe/hk-pet-breathe/hk-pet-hover/
+   hk-pet-jump/hk-stage-bounce/hk-stage-in、motion.css hk-pet-float/hk-char-hero/
+   hk-pet-bounce、小窩 ux-pet-bob、舊人物 rig 部件 pr-chead/pr-cupper/pr-chem。
+   原圖喺 rig/mesh 在場時隱藏，永遠得一層郁，唔重疊唔重影。 */
+html body #homeChar,html body #homePet,
+html body #homeChar>img,html body #homePet .petstage>img,
+html body #homeChar.bounce img,html body #homePet.bounce .petstage img,
+html body #homePet.jump .petstage img,html body #homePet:active #homePetImg,
+html body #homePet.fly .petshadow,
+html body .hero-char,html body .hero-pet,html body .pet-hot>img,
+html body .petrig .pr-chead,html body .petrig .pr-cupper,html body .petrig .pr-chem{
+  animation:none!important;will-change:auto!important}
+html body #homeChar:has(>.charmesh)>img,
+html body #homePet .petstage:has(>.petrig)>img,
+html body .pet-hot:has(>.petrig)>img,
+html body #sceneBox:has(>.charmesh) .hero-char,
+html body #sceneBox:has(>.petrig) .hero-pet{
+  opacity:0!important;visibility:hidden!important;animation:none!important}

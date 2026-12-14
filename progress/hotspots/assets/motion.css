@@ -191,8 +191,6 @@ a.bigbtn:active {
   55%      { transform: translateY(-5px) rotate(0deg) scale(1.02); }
   80%      { transform: translateY(-2px) rotate(1.4deg) scale(1.01); }
 }
-#homePetImg,
-.hero-pet,
 #brkPet,
 #matPet,
 .results .res .ch img,
@@ -202,7 +200,6 @@ a.bigbtn:active {
 img.contain[src*="assets/crops/pet-"] {
   animation: hk-pet-float 3.8s ease-in-out infinite;
 }
-#homePetImg { animation-duration: 4.4s; }
 #brkPet { animation-duration: 5s; }
 .art.race .pet2 { animation-delay: -1.9s; animation-duration: 4.3s; }
 
@@ -252,7 +249,7 @@ img.contain[src*="assets/crops/pet-"] {
 .slot:active img, .slot-pet:active img, #grid > *:active img {
   animation: hk-pet-bounce .5s ease-out;
 }
-#homePet:active #homePetImg, .stage:active .art {
+.stage:active .art {
   animation: hk-pet-bounce .55s ease-out;
 }
 @media (hover: hover) {
@@ -295,7 +292,8 @@ img.contain[src*="assets/crops/pet-"] {
   55%      { transform: translateX(-50%) translateY(-4px) rotate(0deg) scale(1.016); }
   80%      { transform: translateX(-50%) translateY(-1.5px) rotate(.7deg) scale(1.008); }
 }
-.hero-char { animation: hk-char-hero 4.8s ease-in-out infinite; will-change: transform; }
+/* .hero-char 舊 float 已移除 2026-12-14：人物動態改 Canvas mesh，舊動態會重疊 */
+.hero-char { animation: none; }
 .standee .fig { animation: hk-char-float 5.2s ease-in-out infinite; will-change: transform; }
 
 /* 10b. 卡內人物圖：框內呼吸（scale 蓋邊，唔露底、唔拉歪） */
@@ -415,7 +413,7 @@ img#art[alt="角色卡"] { animation-duration: 6.5s; }
    記憶體同合成成本爆）；只保留 hero/大框級 will-change（上面原有）。
    離屏動畫由 motion.js IntersectionObserver 加 .hk-anim-paused 暫停，
    入屏自動回復，外觀不變。 */
-.stage .art, #art, #homePetImg { will-change: transform; }
+.stage .art, #art { will-change: transform; }
 .hk-anim-paused, .hk-anim-paused::before, .hk-anim-paused::after {
   animation-play-state: paused !important;
 }
@@ -427,7 +425,7 @@ img#art[alt="角色卡"] { animation-duration: 6.5s; }
 .hk-bgfx .water,.hk-bgfx .cloud.c2{animation:none!important}
 .hk-bgfx .shoot{display:none!important}
 *{will-change:auto!important}
-.hero-char,#homePetImg{will-change:transform!important}
+/* hero/homePet will-change 已移除 2026-12-14（舊動態移除） */
 img{content-visibility:auto}
 
 /* fix-audit-2026-12-14-b 底欄撳即有反應 */
