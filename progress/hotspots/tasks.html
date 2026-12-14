@@ -161,11 +161,11 @@ main{scrollbar-width:thin !important;scrollbar-color:#e8c95e #160a2e !important}
 <div class="signpanel"><div class="signin">
 <div class="day today" data-signin="0" role="button" aria-label="第1天簽到 300水晶"><span class="dlabel">第1天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic1.png" alt=""><span class="drw">300水晶</span><span class="ck claim" data-signin-label>可領取</span></div>
 <div class="day" data-signin="1" role="button" aria-label="第2天簽到 300水晶"><span class="dlabel">第2天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic2.png" alt=""><span class="drw">300水晶</span><span class="ck"></span></div>
-<div class="day" data-signin="2" role="button" aria-label="第3天簽到 雙倍卡加300幣"><span class="dlabel">第3天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic3.png" alt=""><span class="drw">雙倍卡+<br>300幣</span><span class="ck"></span></div>
+<div class="day" data-signin="2" role="button" aria-label="第3天簽到 雙倍卡加300幣"><span class="dlabel">第3天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic3.png" alt=""><span class="drw">雙倍卡<br>+300幣</span><span class="ck"></span></div>
 <div class="day" data-signin="3" role="button" aria-label="第4天簽到 迴避卡兩張"><span class="dlabel">第4天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic4.png" alt=""><span class="drw">迴避卡×2</span><span class="ck"></span></div>
-<div class="day" data-signin="4" role="button" aria-label="第5天簽到 500水晶加金幣袋"><span class="dlabel">第5天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic5.png" alt=""><span class="drw">500水晶+<br>金幣袋</span><span class="ck"></span></div>
+<div class="day" data-signin="4" role="button" aria-label="第5天簽到 500水晶加金幣袋"><span class="dlabel">第5天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic5.png" alt=""><span class="drw">500水晶<br>+金幣袋</span><span class="ck"></span></div>
 <div class="day" data-signin="5" role="button" aria-label="第6天簽到 萌寵抽獎券三張"><span class="dlabel">第6天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic6.png" alt=""><span class="drw">萌寵抽獎券<br>×3</span><span class="ck"></span></div>
-<div class="day" data-signin="6" role="button" aria-label="第7天簽到 880水晶加造型箱"><span class="dlabel">第7天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic7.png" alt=""><span class="drw">880水晶+<br>造型箱</span><span class="ck"></span></div>
+<div class="day" data-signin="6" role="button" aria-label="第7天簽到 880水晶加造型箱"><span class="dlabel">第7天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic7.png" alt=""><span class="drw">880水晶<br>+造型箱</span><span class="ck"></span></div>
 </div></div>
 <div class="tabs"><button data-ttab="daily" class="on" aria-label="每日任務">每日任務</button><button data-ttab="weekly" aria-label="每週挑戰">每週挑戰</button><button data-ttab="newbie" aria-label="新人任務">新人任務</button><button data-ttab="achieve" aria-label="成就">成就</button></div>
 <div id="taskList"></div>
@@ -237,7 +237,7 @@ var TASKS = {
     { name:'首次裝備 1 隻出戰萌寵', target:1, rw:'200 水晶 + 寵物糧食 ×5', icon:IC.crystal, bar:0, go:'pet-nest.html', reward:{crystals:200, items:{'寵物糧食':5}},
       prog:function(){ try { return (localStorage.getItem('hk-equipped-pet') || H.tester()) ? 1 : 0; } catch (e) { return 0; } } },
     { name:'加入公會並添加 3 位好友', target:3, rw:'身份迴避卡 ×2 + 300 幣', icon:IC.escape, bar:1, go:'guild-search.html', reward:{dodge:2, coins:300},
-      prog:function(){ return Math.min(3, friendCount() + (guildJoined() ? 1 : 0)); } },
+      prog:function(){ var f = Math.min(3, friendCount()); return guildJoined() ? f : Math.min(2, f); } },
     { name:'完成全部新人指引', target:8, rw:'限定造型 · 緋紅女武神 + 500水晶', icon:IC.mask, bar:1, reward:{crystals:500, owned:['緋紅女武神']},
       prog:guideSteps }
   ]],
@@ -328,7 +328,9 @@ function renderTasks() {
   var list = document.getElementById('taskList'); list.innerHTML = '';
   TASKS[current][1].forEach(function (t, idx) {
     var id = current + '-' + idx;
-    var prog = Math.min(t.target, Math.max(0, t.prog() || 0));
+    var rawProg = Math.max(0, t.prog() || 0);
+    var prog = Math.min(t.target, rawProg);
+    var isDone = rawProg >= t.target; /* 達標即領取，唔可以仲係進行中/前往 */
     var dispProg = prog + '/' + t.target;
     var card = document.createElement('div');
     card.className = 'task' + (t.bar ? ' bar' : '');
@@ -336,7 +338,7 @@ function renderTasks() {
     if (t.bar) pct = '<div class="pbar"><i style="width:' + Math.round(prog / t.target * 100) + '%"></i><span>' + dispProg + '</span></div>';
     var btnHtml;
     if (claimed[id] === periodOf(current)) btnHtml = '<button class="gbtn claimed" disabled>已領取</button>';
-    else if (prog >= t.target) btnHtml = '<button class="gbtn claim" data-claim="' + id + '" aria-label="領取">領取</button>';
+    else if (isDone) btnHtml = '<button class="gbtn claim" data-claim="' + id + '" aria-label="領取">領取</button>';
     else if (t.go) btnHtml = '<a class="gbtn go" href="' + t.go + '" aria-label="前往">前往</a>';
     else btnHtml = '<button class="gbtn doing" data-doing="' + dispProg + '" aria-label="進行中">進行中</button>';
     var title = t.name + ' (' + dispProg + ')';
@@ -400,6 +402,15 @@ main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#ffe9a3,#c9a227)
 <script>/* task3 2026-12-14: 底欄高亮首頁（覆蓋共用 motion.js tasks->我的 對應，只限本頁） */
 (function(){function fix(){document.querySelectorAll('.bottomnav .navrow a[href]').forEach(function(a){var on=(a.getAttribute('href')||'').split(/[?#]/)[0]==='index.html';a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
 document.addEventListener('DOMContentLoaded',function(){setTimeout(fix,0);});window.addEventListener('load',fix);fix();})();
+</script>
+<style>/* tasks-lobby-fix 2026-12-14: 達標亮金領取/簽到獎勵兩行唔孤+ */
+.signin .day .drw{letter-spacing:0 !important;line-height:1.3 !important;text-align:center}
+.task .gbtn.claim{filter:brightness(1.18) saturate(1.1) drop-shadow(0 0 9px rgba(255,196,66,.85)) !important}
+</style>
+<script>/* 由公會/好友頁返嚟即時刷新進度，達標即變領取 */
+window.addEventListener('pageshow',function(){try{paintSignin();renderTasks();}catch(e){}});
+window.addEventListener('focus',function(){try{renderTasks();}catch(e){}});
+window.addEventListener('storage',function(){try{renderTasks();}catch(e){}});
 </script>
 </body>
 </html>
