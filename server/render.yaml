@@ -18,6 +18,8 @@ services:
       # Set these in the Render dashboard (sync: false = prompt, never commit values):
       - key: CLIENT_URL
         sync: false
+      - key: TURN_URLS
+        sync: false
       - key: TURN_URL
         sync: false
       - key: TURN_USERNAME

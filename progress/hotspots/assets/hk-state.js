@@ -195,6 +195,8 @@
     document.querySelectorAll("audio:not([data-hk-voice-seat])").forEach(function (a) {
       a.muted = !s.music; a.volume = Math.min(1, Math.max(0, (s.musicVol || 0) / 100));
     });
+    /* 通知 voice-extras.js 背景音樂即時跟開關/音量（合成 BGM，唔經 audio 元素） */
+    try { window.dispatchEvent(new CustomEvent("hk-settings", { detail: s })); } catch (e) {}
     return s;
   }
   function vibrate(pattern) {

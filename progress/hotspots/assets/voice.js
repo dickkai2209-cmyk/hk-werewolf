@@ -215,6 +215,7 @@
       startPromise = null;
       pendingSignals = []; pendingIce = {};
       muted = true; micAllowed = true; // B7 reset stale 狀態
+      try { if (window.HKStt) HKStt.stop(); } catch (e) {}
       if (rafId) clearTimeout(rafId);
     },
     setMuted: function (m) {
@@ -230,6 +231,8 @@
       if (window.HKServer && HKServer.isOnline()) {
         HKServer.voiceSignal("mute", null, null, { muted: eff });
       }
+      /* 語音轉文字跟開咪：開咪發言即時辨識（只顯示俾自己），靜音即停 */
+      try { if (window.HKStt) { if (!eff && started) HKStt.start(); else HKStt.stop(); } } catch (e) {}
       return eff;
     },
     /* 控麥: allowed=false forces mic off even if user unmuted;
@@ -240,6 +243,7 @@
       micAllowed = next;
       var eff = muted || !micAllowed;
       if (stream) stream.getAudioTracks().forEach(function (t) { t.enabled = !eff; });
+      try { if (window.HKStt) { if (!eff && started) HKStt.start(); else HKStt.stop(); } } catch (e) {}
       if (window.HKServer && HKServer.isOnline() && started) {
         HKServer.voiceSignal("mute", null, null, { muted: eff });
       }

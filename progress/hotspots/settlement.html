@@ -422,7 +422,9 @@ function talkStart(e){
   talk.classList.add("holding");
   talkLabel.textContent = "開咪中…";
   try { talk.setPointerCapture(e.pointerId); } catch(err){}
-  navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true }, video:false })
+  var denoise = true;
+  try { denoise = JSON.parse(localStorage.getItem("hk-settings") || "{}").denoise !== false; } catch(err) {}
+  navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:denoise, autoGainControl:true }, video:false })
   .then(function(stream){
     if (!talkState.holding || token !== talkState.token) { stream.getTracks().forEach(function(t){t.stop();}); return; }
     talkState.stream = stream; talkState.chunks = []; talkState.startedAt = Date.now();
@@ -444,6 +446,7 @@ function talkStart(e){
         .catch(function(){ if (talkState.audio === a) talkState.audio = null; URL.revokeObjectURL(url); talkResetLabel(); toast("錄到你把聲，但播唔出嚟。"); });
     };
     rec.start();
+    try { if (window.HKStt) HKStt.start(); } catch(err) {}
     talkLabel.textContent = "講嘢啦…放手結束";
     talkLevel(stream);
     talkState.maxTimer = setTimeout(function(){ if (talkState.holding) talkEnd(); }, 60000);
@@ -457,6 +460,7 @@ function talkStart(e){
 function talkEnd(){
   if (!talkState.holding) return;
   talkState.holding = false; talkState.token++;
+  try { if (window.HKStt) HKStt.stop(); } catch(err) {}
   if (talkState.rec && talkState.rec.state !== "inactive") { try { talkState.rec.stop(); } catch(e){ talkCleanupStream(); talkResetLabel(); } }
   else { talkCleanupStream(); talkResetLabel(); }
 }

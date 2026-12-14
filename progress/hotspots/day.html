@@ -1584,13 +1584,18 @@ function nextSpeaker() {
       return;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setSt("🎙 此瀏覽器開唔到咪，請用支援麥克風嘅瀏覽器。"); return; }
-    navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then(function (stream) {
+    /* Bot 房開咪跟真人房一致：回音消除＋降噪跟開關＋自動增益 */
+    var denoise = true;
+    try { denoise = JSON.parse(localStorage.getItem("hk-settings") || "{}").denoise !== false; } catch (e) {}
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: denoise, autoGainControl: true }, video: false }).then(function (stream) {
       if (!stillMine()) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
       myMicStream = stream; setSt("🎙 咪已開，講嘢啦（講完撳過咪）。");
+      try { if (window.HKStt) HKStt.start(); } catch (e) {}
     }).catch(function () { if (stillMine()) setSt("🎙 麥克風權限被拒，未有開咪，請去設定開返麥克風。"); });
   }
   function closeMyMic() {
     micToken++; /* 過咪即令未 resolve 嘅開咪失效 */
+    try { if (window.HKStt) HKStt.stop(); } catch (e) {}
     if (myMicStream) { myMicStream.getTracks().forEach(function (t) { t.stop(); }); myMicStream = null; }
     if (window.HKVoice && HKVoice.isStarted && HKVoice.isStarted()) HKVoice.setMuted(true);
   }

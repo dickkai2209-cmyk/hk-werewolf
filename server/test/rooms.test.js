@@ -276,3 +276,24 @@ test("presence directory + room invite push + decline", async (t) => {
   const err = await host.waitFor((m) => m.type === "error" && m.code === "invite_offline", "offline error");
   assert.ok(err);
 });
+
+test("TURN_URLS env: multiple urls + credentials reach iceServers, unset = STUN only", () => {
+  const { loadConfig, iceServers, turnConfigured } = require("../src/index");
+  const none = loadConfig({});
+  assert.strictEqual(turnConfigured(none), false);
+  assert.deepStrictEqual(iceServers(none), [{ urls: "stun:stun.l.google.com:19302" }]);
+  const multi = loadConfig({
+    TURN_URLS: "turn:turn.example.com:3478, turns:turn.example.com:5349",
+    TURN_USERNAME: "u", TURN_CREDENTIAL: "c",
+  });
+  assert.strictEqual(turnConfigured(multi), true);
+  const ice = iceServers(multi);
+  assert.strictEqual(ice.length, 2);
+  assert.deepStrictEqual(ice[1].urls,
+    ["turn:turn.example.com:3478", "turns:turn.example.com:5349"]);
+  assert.strictEqual(ice[1].username, "u");
+  assert.strictEqual(ice[1].credential, "c");
+  const legacy = loadConfig({ TURN_URL: "turn:old.example.com:3478" });
+  assert.strictEqual(iceServers(legacy)[1].urls, "turn:old.example.com:3478");
+  assert.strictEqual("username" in iceServers(legacy)[1], false);
+});

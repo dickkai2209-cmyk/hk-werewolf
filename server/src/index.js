@@ -2,9 +2,11 @@
 /* HK狼人殺 — server entry (Group A: multiplayer + voice signalling).
    Node built-ins only, zero paid deps.
    Env: PORT (8787) HOST (0.0.0.0) JWT_SECRET DATABASE_URL
-        TURN_URL TURN_USERNAME TURN_CREDENTIAL   (voice relay; placeholder
-          until Leung provisions a TURN server — public STUN default only,
-          so voice may fail across strict NATs without TURN)
+        TURN_URLS (comma/space separated, e.g. turn:host:3478,turns:host:5349)
+        TURN_URL (legacy single URL) TURN_USERNAME TURN_CREDENTIAL
+          (voice relay; unset = public STUN only, voice may fail across
+          strict NATs until Leung provisions a TURN account and sets these
+          in the host env — never commit credential values)
         STUN_URL (stun:stun.l.google.com:19302)
         PHASE_TIMEOUT_MS (90000; 0 = wait forever, bot takeover on disconnect)
         STATIC_DIR (default ../../homepage-hotspots; "off" disables)
@@ -28,7 +30,8 @@ function loadConfig(env) {
     host: env.HOST || "0.0.0.0",
     jwtSecret: env.JWT_SECRET || "",
     databaseUrl: env.DATABASE_URL || "",
-    turnUrl: env.TURN_URL || "",
+    turnUrls: String(env.TURN_URLS || env.TURN_URL || "")
+      .split(/[\s,]+/).map((u) => u.trim()).filter(Boolean),
     turnUsername: env.TURN_USERNAME || "",
     turnCredential: env.TURN_CREDENTIAL || "",
     stunUrl: env.STUN_URL || "stun:stun.l.google.com:19302",
@@ -40,11 +43,18 @@ function loadConfig(env) {
 
 function iceServers(config) {
   const list = [{ urls: config.stunUrl }];
-  if (config.turnUrl) {
-    list.push({ urls: config.turnUrl, username: config.turnUsername,
-      credential: config.turnCredential });
+  const urls = config.turnUrls && config.turnUrls.length ? config.turnUrls
+    : (config.turnUrl ? [config.turnUrl] : []);
+  if (urls.length) {
+    const turn = { urls: urls.length === 1 ? urls[0] : urls };
+    if (config.turnUsername) turn.username = config.turnUsername;
+    if (config.turnCredential) turn.credential = config.turnCredential;
+    list.push(turn);
   }
   return list;
+}
+function turnConfigured(config) {
+  return !!((config.turnUrls && config.turnUrls.length) || config.turnUrl);
 }
 
 function sendJson(res, status, obj) {
@@ -145,7 +155,7 @@ function createServer(options) {
         multiplayer: true,
         voice: true,
         voiceMode: "webrtc-mesh",
-        turnConfigured: !!config.turnUrl,
+        turnConfigured: turnConfigured(config),
         iceServers: ice,
         boards: Object.keys(DECKS),
         auth: !!routers.auth,
@@ -213,11 +223,11 @@ if (require.main === module) {
   app.listen().then((addr) => {
     console.log("[hk-werewolf] listening on " + addr.address + ":" + addr.port +
       " (ws /ws, health /health, config /api/config)");
-    if (!app.config.turnUrl) {
+    if (!turnConfigured(app.config)) {
       console.log("[hk-werewolf] TURN not configured: voice uses public STUN only " +
-        "(set TURN_URL/TURN_USERNAME/TURN_CREDENTIAL for strict NATs)");
+        "(set TURN_URLS/TURN_USERNAME/TURN_CREDENTIAL for strict NATs)");
     }
   });
 }
 
-module.exports = { createServer, loadConfig, iceServers, sendJson, readBody };
+module.exports = { createServer, loadConfig, iceServers, turnConfigured, sendJson, readBody };

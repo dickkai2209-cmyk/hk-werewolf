@@ -6,6 +6,15 @@
    所有聲音只喺用戶手勢（撳掣）之後先播，唔會自動播放。
    減動效偏好（prefers-reduced-motion）：粒子唔出、過場唔延遲；音效唔受影響。
    ============================================================================ */
+/* 背景音樂合成+語音轉文字:經 motion.js 全站載入 voice-extras.js,唔使逐頁加 script */
+(function () {
+  if (window.HKBgm || document.querySelector('script[src*="voice-extras.js"]')) return;
+  var cur = document.currentScript;
+  var base = cur && cur.src ? cur.src.replace(/motion\.js.*$/, "") : "assets/";
+  var s = document.createElement("script");
+  s.src = base + "voice-extras.js";
+  (document.head || document.documentElement).appendChild(s);
+})();
 /* 顯示語言(繁/簡/英):經 motion.js 全站載入 i18n.js,唔使逐頁加 script */
 (function () {
   if (window.HKI18n || document.querySelector('script[src*="i18n.js"]')) return;

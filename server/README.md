@@ -30,7 +30,7 @@ npm test   # 21 tests
 | `JWT_SECRET` | 簽 token（必填，唔 set 用 dev fallback 可被偽造） | 自己生成隨機 32+ 字 |
 | `CLIENT_URL` | OAuth 完成跳返邊 | 遊戲網址 |
 | `DATA_DIR` | SQLite 目錄 | 主機持久碟路徑 |
-| `TURN_URL/TURN_USERNAME/TURN_CREDENTIAL` | 語音 NAT 穿透 | TURN 供應商（coturn 自架或付費） |
+| `TURN_URLS`（逗號分隔多個，舊 `TURN_URL` 單個仍支援）`/TURN_USERNAME/TURN_CREDENTIAL` | 語音 NAT 穿透；未 set 只用公共 STUN，嚴格 NAT 可能連唔到 | TURN 供應商帳戶（例如 Cloudflare／Metered 或 coturn 自架），憑證只入主機 env，唔好 commit |
 | `GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI` | Google 登入 | Google Cloud Console → OAuth Web client，redirect = `https://<api>/auth/google/callback` |
 | `APPLE_CLIENT_ID/TEAM_ID/KEY_ID/PRIVATE_KEY/REDIRECT_URI/BUNDLE_ID` | Apple 登入 | Apple Developer：App ID 開 Sign in with Apple、Services ID（domain+return URL=`https://<api>/auth/apple/callback`）、.p8 key（只可下載一次，PRIVATE_KEY 用 `\n` 轉義單行） |
 | `APPLE_IAP_KEY_ID/ISSUER_ID/PRIVATE_KEY/BUNDLE_ID`（+`APPLE_IAP_SANDBOX=true` 只限測試） | App Store 內購驗證 | App Store Connect → In-App Purchase key；產品 ID 要同目錄一致（hk.crystals.* / hk.monthly.pass） |

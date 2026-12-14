@@ -15,7 +15,8 @@
          2026-12-15 Leung 指示粵語／普通話／英文語音同步轉換：
          一個 hk-judge-lang（yue/cmn/en，預設 yue）同時控制法官錄音
          （粵 audio/judge/*.mp3＋內嵌、普 audio/judge/cmn/*.mp3、
-         英 audio/judge/en/*.mp3）、字幕台詞、TTS 語言同動態句，
+         英 audio/judge/en/*.mp3）、TTS 語言同動態句（普/英動態句播
+         judge-audio-dyn.js 內嵌錄音片段拼接，播唔到先 fallback TTS），
          設定頁同對局設定彈窗即時同步，轉語言即停舊語言播放。
          預設先播 mp3，播唔到（404/自動播放被擋）先 fallback TTS。
          熄錄音改 TTS：window.HK_JUDGE_AUDIO = false 或 HKJudge.useAudio = false。
@@ -162,11 +163,15 @@
      新一句打斷舊句：舊 Promise 即 resolve（唔 hang），同時停舊錄音/TTS。
      12 秒逾時上限：錄音/TTS 卡死都 resolve 兼停聲，流程唔會卡死。 */
   var currentPlay = null, playGen = 0;
+  function emitJudgeSpeaking(on) {
+    /* 通知背景音樂 ducking（voice-extras.js），法官講嘢壓低 BGM */
+    try { window.dispatchEvent(new CustomEvent("hk-judge-speaking", { detail: { speaking: !!on } })); } catch (e) {}
+  }
   function finishPlay(session, stopSound) {
     if (!session || session.done) return;
     session.done = true;
     clearTimeout(session.timer);
-    if (currentPlay === session) currentPlay = null;
+    if (currentPlay === session) { currentPlay = null; emitJudgeSpeaking(false); }
     if (stopSound) {
       try { if (audioEl) audioEl.pause(); } catch (e) {}
       try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
@@ -180,6 +185,7 @@
     session.promise = new Promise(function (resolve) { session.resolve = resolve; });
     session.timer = setTimeout(function () { finishPlay(session, true); }, 12000);
     currentPlay = session;
+    emitJudgeSpeaking(true);
     return session;
   }
   function isCurrentPlay(session) { return !!session && !session.done && currentPlay === session; }
@@ -198,6 +204,21 @@
       if (!isCurrentPlay(session)) { done(); return; }
       session.force = done; /* 被打斷/逾時即 resolve，唔等 onend */
       if (!("speechSynthesis" in window)) { done(); return; }
+      /* voices 未載入完 getVoices() 會係空：等 voiceschanged（最多 1.2 秒），
+         唔好因為揀唔到 voice 就無聲；被打斷即走，唔卡流程 */
+      var vs0 = speechSynthesis.getVoices() || [];
+      if (!vs0.length) {
+        var waited = false;
+        var proceed = function () { if (!waited) { waited = true; speakNow(); } };
+        try { speechSynthesis.addEventListener("voiceschanged", proceed, { once: true }); } catch (e) {}
+        setTimeout(proceed, 1200);
+        session.force = function () { waited = true; done(); };
+        return;
+      }
+      speakNow();
+      function speakNow() {
+      if (settled || !isCurrentPlay(session)) { done(); return; }
+      session.force = done;
       try {
         speechSynthesis.cancel();
         var u = new SpeechSynthesisUtterance(text);
@@ -217,6 +238,7 @@
         u.onerror = done;
         speechSynthesis.speak(u);
       } catch (e) { done(); }
+      }
     });
   }
 
@@ -260,12 +282,26 @@
       } catch (e) { fail(); }
     });
   }
-  function playKeys(keys, fallbackText, session) {
+  var dynLoading = null;
+  function loadDynAudio() {
+    if (window.HK_JUDGE_DYN_AUDIO) return Promise.resolve(window.HK_JUDGE_DYN_AUDIO);
+    if (dynLoading) return dynLoading;
+    dynLoading = new Promise(function (resolve) {
+      var sc = document.createElement("script");
+      var cur = document.querySelector('script[src*="judge-lines"]');
+      sc.src = cur ? cur.getAttribute("src").replace("judge-lines.js", "judge-audio-dyn.js") : "assets/judge-audio-dyn.js";
+      sc.onload = function () { resolve(window.HK_JUDGE_DYN_AUDIO || null); };
+      sc.onerror = function () { resolve(null); };
+      document.head.appendChild(sc);
+    });
+    return dynLoading;
+  }
+  function playKeys(keys, fallbackText, session, map) {
     playQueue = keys.slice(); playing = true;
     function next(i) {
       if (!isCurrentPlay(session) || i >= keys.length) { playing = false; return Promise.resolve(); }
       var k = keys[i];
-      var src = window.HK_JUDGE_YUE_AUDIO && window.HK_JUDGE_YUE_AUDIO[k];
+      var src = (map || window.HK_JUDGE_YUE_AUDIO || {})[k];
       if (!src) return next(i + 1);
       /* 多段拼接逐段等晒；只有最後一段失敗先 fallback TTS（同舊行為一致） */
       return playSrc(src, i === keys.length - 1 ? fallbackText : "", session)
@@ -281,7 +317,7 @@
     LINES: LINES,
     useAudio: true, /* 錄音已入 audio/judge/*.mp3，預設先播 mp3，失敗 fallback TTS */
     lang: judgeLang,
-    setLang: setJudgeLang, /* yue/cmn/en 三語同步：錄音/字幕/TTS/動態句一齊轉 */
+    setLang: setJudgeLang, /* yue/cmn/en 三語同步：錄音/TTS/動態句一齊轉（無字幕視窗） */
     text: function (id) { return LINES[id] ? lineText(id) : ""; },
     file: function (id) { return LINES[id] ? linePath(id) : ""; },
     last: function () { return lastId; },
@@ -318,17 +354,25 @@
       if (!sfxOn() || !text) return Promise.resolve();
       var lang = judgeLang();
       if (lang !== "yue") {
-        /* 動態句同步轉普/英 TTS，唔播粵語碎片 */
-        var t = null, mm;
-        if (/輪到你發言/.test(text)) t = lang === "en" ? "It's your turn to speak." : "现在轮到你发言。";
-        else if (/平安日|平安夜/.test(text)) t = lang === "en" ? "Last night was peaceful. No one died." : "昨晚是平安夜，无人倒牌。";
-        else if (/平票.*無人當選|平票.*冇人當選/.test(text)) t = lang === "en" ? "Tie vote. No sheriff is elected." : "平票，无人当选警长。";
-        else if (/正在行動|行動緊/.test(text)) t = lang === "en" ? "Please wait. A role is taking action." : "请等待，角色正在行动。";
-        else if ((mm = text.match(/(獵人|狼王)開槍帶走\s*(\d+)號/))) t = lang === "en" ? "The " + (mm[1] === "獵人" ? "Hunter" : "Wolf King") + " shoots player " + mm[2] + "." : (mm[1] === "獵人" ? "猎人" : "狼王") + "开枪带走" + mm[2] + "号。";
-        else if ((mm = text.match(/(\d+)號放逐出局/))) t = lang === "en" ? "Player " + mm[1] + " is exiled." : mm[1] + "号被放逐出局。";
+        /* 普/英動態句：先播內嵌錄音片段拼接（judge-audio-dyn.js，
+           唔靠裝置有冇普/英 voice），載入/播放失敗先 fallback TTS */
+        var t = null, mm, dkeys = null;
+        if (/輪到你發言/.test(text)) { dkeys = ["your_turn"]; t = lang === "en" ? "It's your turn to speak." : "现在轮到你发言。"; }
+        else if (/平安日|平安夜/.test(text)) { dkeys = ["peace_day"]; t = lang === "en" ? "Last night was peaceful. No one died." : "昨晚是平安夜，无人倒牌。"; }
+        else if (/平票.*無人當選|平票.*冇人當選/.test(text)) { dkeys = ["sheriff_tie"]; t = lang === "en" ? "Tie vote. No sheriff is elected." : "平票，无人当选警长。"; }
+        else if (/正在行動|行動緊/.test(text)) { dkeys = ["role_acting"]; t = lang === "en" ? "Please wait. A role is taking action." : "请等待，角色正在行动。"; }
+        else if ((mm = text.match(/(獵人|狼王)開槍帶走\s*(\d+)號/))) { dkeys = [(mm[1] === "獵人" ? "hunter_shot_prefix" : "wolfking_shot_prefix"), "seat" + mm[2]]; t = lang === "en" ? "The " + (mm[1] === "獵人" ? "Hunter" : "Wolf King") + " shoots player " + mm[2] + "." : (mm[1] === "獵人" ? "猎人" : "狼王") + "开枪带走" + mm[2] + "号。"; }
+        else if ((mm = text.match(/(\d+)號放逐出局/))) { dkeys = ["seat" + mm[1], "exile_suffix"]; t = lang === "en" ? "Player " + mm[1] + " is exiled." : mm[1] + "号被放逐出局。"; }
         if (!t) return Promise.resolve();
         var sess2 = startPlay();
-        return trackPlay(sess2, tts(t, sess2));
+        var dwork = loadDynAudio().then(function (a) {
+          if (!isCurrentPlay(sess2)) return;
+          var map = a && a[lang];
+          if (map && dkeys.every(function (k) { return map[k]; }))
+            return playKeys(dkeys, t, sess2, map);
+          return tts(t, sess2);
+        });
+        return trackPlay(sess2, dwork);
       }
       var keys = null, m;
       if (/輪到你發言/.test(text)) keys = ["your_turn"];

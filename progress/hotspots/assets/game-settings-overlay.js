@@ -3,7 +3,7 @@
    （跳頁黑屏約 2 秒會中斷對局）。攔截 a[href="settings.html"] 點擊，
    原地彈窗；唔停對局計時器、唔 reload。
    設定存 localStorage hk-settings（同 settings.html / hk-state.js 同一格式，
-   預設全開）；法官語音三語同步（hk-judge-lang yue/cmn/en，錄音/字幕/TTS 一齊轉）。
+   預設全開）；法官語音三語同步（hk-judge-lang yue/cmn/en，錄音/TTS/動態句一齊轉，無字幕視窗）。
    有 window.HKState.setSetting 就經佢即時套用，否則直接寫 localStorage
    （合併寫入，保留 denoise/stt/notify/musicVol 等其他鍵）。
    另外全站防長按選單：身份卡/舞台/座位/圖片 contextmenu 一律攔截
