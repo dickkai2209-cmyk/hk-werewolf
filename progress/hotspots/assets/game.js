@@ -397,14 +397,15 @@
     var deaths = [];
     var queue = [{ seat: seat, reason: reason }];
     var guard = 0;
+    var sheriffDied = null;
     while (queue.length && guard++ < 40) {
       var cur = queue.shift();
       var p = player(g, cur.seat);
       if (!p || !p.alive) continue;
       kill(g, cur.seat, cur.reason);
       deaths.push(cur.seat);
-      // 警徽傳遞
-      if (g.sheriffSeat === cur.seat) passSheriff(g);
+      // 警徽傳遞：等成條死亡連鎖（開槍/殉情）結算完先傳，唔傳俾跟住會死嘅人
+      if (g.sheriffSeat === cur.seat) sheriffDied = { seat: cur.seat, reason: cur.reason };
       // 情侶殉情
       if (g.lovers.length === 2 && g.lovers.indexOf(cur.seat) !== -1) {
         var partner = g.lovers[0] === cur.seat ? g.lovers[1] : g.lovers[0];
@@ -442,6 +443,19 @@
           if (t && player(g, t).role === "惡靈騎士" && cur.reason === "夜殺") t = 0;
           if (t) queue.push({ seat: t, reason: shotReason });
         }
+      }
+    }
+    if (sheriffDied && g.sheriffSeat === sheriffDied.seat) {
+      if (sheriffDied.reason === "自爆") {
+        /* 警長自己自爆：警徽撕毀落地，唔可以移交 */
+        g.sheriffSeat = 0; g.sheriffPassPending = null;
+        g.sheriffPass = { from: sheriffDied.seat, to: 0, day: g.day, announced: false, reason: "自爆" };
+        g.timeline.push({ kind: "sheriff-pass", day: g.day, from: sheriffDied.seat, to: 0 });
+      } else if (g.sheriffPassChoice && sheriffDied.seat === g.mySeat) {
+        /* 真人警長出局：留待白天流程俾玩家親自揀移交對象/撕毀 */
+        g.sheriffPassPending = { from: sheriffDied.seat, day: g.day, reason: sheriffDied.reason };
+      } else {
+        passSheriff(g);
       }
     }
     return deaths;
@@ -1065,10 +1079,26 @@
           if (s !== from && player(g, s).alive) { to = s; break; }
         }
       }
+      if (!to) {
+        /* Bot 警長出局必移交俾存活玩家（狼警長傳狼隊友，其餘傳最高信任）；
+           只有無存活玩家先警徽落地 */
+        var aliveOthers = aliveSeats(g).filter(function (x) { return x !== from; });
+        if (aliveOthers.length) {
+          var mates = (deadSheriff && effectiveFaction(g, deadSheriff) === "wolf")
+            ? aliveOthers.filter(function (x) { return effectiveFaction(g, player(g, x)) === "wolf"; }) : [];
+          var pool = mates.length ? mates : aliveOthers;
+          pool.sort(function (a, b) { return (g.trustScore[b] || 0) - (g.trustScore[a] || 0) || a - b; });
+          to = pool[0];
+        }
+      }
     }
     g.sheriffSeat = to;
-    /* 警徽傳遞紀錄：白天公佈死訊時宣佈（to=0 即警徽落地，無警長） */
-    if (from) g.sheriffPass = { from: from, to: to, day: g.day, announced: false };
+    g.sheriffPassPending = null;
+    /* 警徽傳遞紀錄：白天流程宣佈（to=0 即警徽落地，無警長） */
+    if (from) {
+      g.sheriffPass = { from: from, to: to, day: g.day, announced: false };
+      g.timeline.push({ kind: "sheriff-pass", day: g.day, from: from, to: to });
+    }
     return to;
   }
   /* 警上發言退水（Bot）：真/悍跳預言家極少退；神職多數退水留警下投票；
@@ -1112,8 +1142,14 @@
     return rnd() < 0.02;
   }
   function onSheriffDeath(g) {
-    // resolveDeath 已自動傳徽；呢度只係相容舊呼叫（警長已死先傳）
-    if (g.sheriffSeat && !player(g, g.sheriffSeat).alive) return passSheriff(g);
+    // resolveDeath 已處理傳徽；呢度只係相容舊呼叫（警長已死先傳）
+    if (g.sheriffSeat && !player(g, g.sheriffSeat).alive) {
+      if (g.sheriffPassChoice && g.sheriffSeat === g.mySeat) {
+        g.sheriffPassPending = { from: g.sheriffSeat, day: g.day, reason: "" };
+        return 0;
+      }
+      return passSheriff(g);
+    }
     return g.sheriffSeat || 0;
   }
 

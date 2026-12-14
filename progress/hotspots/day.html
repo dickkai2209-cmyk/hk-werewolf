@@ -64,6 +64,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .panel h2 .pic svg{width:15px;height:15px;display:block}
 #panelBody{overflow-y:auto;min-height:16px;flex:1 1 auto}
 .panel p{font-size:12px;color:#f0e6cc;line-height:17px;text-align:left}
+.panel .hist{margin-top:7px;padding-top:7px;border-top:1px dashed rgba(212,175,55,.4);font-size:11px;color:#cbb877;line-height:16px;text-align:left}
 .panel .more{font-size:10px;color:#d8c690;margin-top:4px;min-height:15px;flex-shrink:0;white-space:nowrap;letter-spacing:-.5px;text-align:center}
 .panel .more:empty{display:none}
 .panel .gold{color:#f5d76e;font-weight:700}
@@ -170,9 +171,15 @@ h1,h2,h3,h4{font-weight:900 !important}
 #panelBody::-webkit-scrollbar{width:4px}
 #panelBody::-webkit-scrollbar-track{background:#1c1038;border-radius:2px}
 #panelBody::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#c9a227,#6b5316);border-radius:2px}
+.free-speak{flex:1 1 100%;width:100%;min-width:0;box-sizing:border-box;display:flex;gap:4px;margin-top:1px}
+.free-speak input{flex:1 1 0;width:0;min-width:0;height:24px;padding:0 7px;border-radius:6px;border:1px solid rgba(212,175,55,.65);background:rgba(28,16,56,.92);color:#fff6d8;font-size:10.5px;outline:none}
+.free-speak input::placeholder{color:rgba(232,220,192,.55)}
+.free-speak input:focus{border-color:#f5d76e}
+.free-speak button{flex:none;height:24px;padding:0 8px;border-radius:6px;border:1px solid #c9a227;background:linear-gradient(180deg,#3a2560,#1c1038);color:#ffe9a8;font-size:10.5px;font-weight:900;cursor:pointer}
 /* 加咗輸入行之後收緊快速語句，成組入返面板框唔貼底 */
 #panelBtns .speakbtn{padding:2px 6px;line-height:1.25}
 #panelBtns{gap:3px}
+.free-speak button:active{transform:scale(.96)}
 </style>
 <style>/* fix1-2026-12-13: 天亮維港日間背景/投票牌焗字重疊/死訊框遮2號/出局紅牌/正規箭咀 */
 #phone{background:linear-gradient(rgba(8,20,40,.06),rgba(8,20,40,0) 40%,rgba(8,20,40,.10)),var(--hk-day-victoria-bg,url(assets/crops/lobby-bg-anime-hires.webp))/* Leung 2026-12-14 白天維港新圖；binary 同名檔跟下個包 */ center/cover no-repeat #7ec8e8 !important}
@@ -224,13 +231,6 @@ background-image:url(assets/crops/lobby139-panel.png) !important;background-size
 .sheriff-groups .up{background:rgba(233,185,63,.22);border:1px solid #f5d76e;color:#ffeaa0}
 .sheriff-groups .down{background:rgba(22,77,122,.38);border:1px solid #59b7ff;color:#dff3ff}
 </style><script src="assets/scene-fx.js"></script><script src="assets/scene-apply.js"></script><!-- 裝備場景套用主頁/大廳/遊戲中 -->
-<style>/* panel-shrink 2026-12-14 Leung:中間視窗縮細,頭像唔遮視窗 */
-#phone .panel{top:178px !important;width:132px !important;max-width:132px !important;height:196px !important;max-height:196px !important;padding:13px 11px 9px !important}
-#phone .panel h2{font-size:11px !important;min-height:20px;margin-bottom:5px}
-#phone .panel p{font-size:11px;line-height:15.5px}
-#phone .panel .tallyline{font-size:10.5px;line-height:14.5px}
-#phone .panel .more{font-size:9.5px;min-height:13px}
-</style>
 </head>
 <body>
 <div id="phone">
@@ -272,6 +272,7 @@ if ((_pBoard && (!g || _pBoard !== g.board)) || (_pRoom && (!g || _pRoom !== Str
 }
 if (!g) { location.href = "index.html"; throw new Error("no game"); }
 G.ensureState(g);
+g.sheriffPassChoice = true; /* 真人警長出局親自揀移交對象 */
 document.getElementById("roomNo").textContent = g.room;
 document.getElementById("modeLabel").textContent = g.players.length + "人香港狼人殺";
 var me = G.player(g, g.mySeat);
@@ -599,7 +600,79 @@ function nextNight() {
   save();
   location.href = "night.html";
 }
+
+/* 警長出局移交（2026-12-14 Leung）：任何出局途徑（夜死/放逐/槍殺/決鬥/爆死/殉情）
+   警長都要移交警徽俾一位存活玩家，或者撕毀。真人警長親自撳座位揀（15秒，
+   逾時自動移交）；Bot 警長引擎已自動移交，呢度出面板公布新警長。
+   警長自己自爆例外：警徽撕毀落地。done 繼續原本流程（發言/入夜）。 */
+function sheriffPassNeeded() {
+  if (g.sheriffPassPending) return true;
+  if (g.sheriffSeat && !G.player(g, g.sheriffSeat).alive) return true;
+  if (g.sheriffPass && !g.sheriffPass.announced) return true;
+  return false;
+}
+function sheriffPassStep(done) {
+  if (!sheriffPassNeeded()) { done(); return; }
+  if (checkWin()) return;
+  var from = (g.sheriffPassPending && g.sheriffPassPending.from) ||
+    (g.sheriffSeat && !G.player(g, g.sheriffSeat).alive ? g.sheriffSeat : 0) ||
+    (g.sheriffPass && g.sheriffPass.from) || 0;
+  speakingSeat = from; currentPassAction = null;
+  setPhase("警徽移交"); renderSeats({ death: true }); setMidGold(false);
+  setStandee(from + "號 · 警徽移交", "assets/crops/pet-crow.png", from);
+  var finished = false;
+  function showResult(to) {
+    if (g.sheriffPass) g.sheriffPass.announced = true;
+    save(); refreshSkillBtn(); speakingSeat = 0; currentPassAction = null;
+    renderSeats({ death: true });
+    var go = false;
+    function goDone() { if (go) return; go = true; stopTimer(); clearStepTimer(); done(); }
+    setPanel("警徽移交",
+      to ? "<p>[MC系統] 警長 " + from + "號出局，警徽移交俾 <span class=\"gold\">" + to + "號 " +
+             escHtml(G.player(g, to).name) + "</span>，新警長誕生（放逐投票 1.5 票）。</p>"
+         : "<p>[MC系統] 警長 " + from + "號出局，警徽撕毀落地，呢局無警長。</p>",
+      [{ label: "繼續", onClick: goDone }], "", ICON_STAR);
+    speak(to ? "警徽移交俾" + to + "號。" : "警徽落地，無警長。");
+    startTimer(resultSecs(), goDone);
+  }
+  /* Bot 警長：引擎已移交，直接公布 */
+  if (!g.sheriffPassPending && !(g.sheriffSeat && !G.player(g, g.sheriffSeat).alive)) {
+    showResult(g.sheriffPass ? g.sheriffPass.to : 0);
+    return;
+  }
+  if (from !== g.mySeat) { showResult(G.passSheriff(g)); return; }
+  /* 真人警長：親自揀存活玩家移交，或者撕毀 */
+  selSeat = 0;
+  function paint() {
+    setPanel("警徽移交",
+      "<p>[MC系統] 你係警長並已出局。撳一位存活玩家將警徽移交俾佢，或者撕毀警徽（15秒，逾時自動移交）。</p>" +
+      (selSeat ? "<p>已揀：<span class=\"gold\">" + selSeat + "號 " + escHtml(G.player(g, selSeat).name) + "</span></p>"
+               : "<p>未揀移交對象。</p>"),
+      [{ label: selSeat ? "移交俾" + selSeat + "號" : "移交警徽", onClick: function () {
+           if (!selSeat) { toast("請先撳一位存活玩家。"); return false; }
+           if (finished) return; finished = true; stopTimer(); window.__onSeat = null;
+           showResult(G.passSheriff(g, { to: selSeat })); } },
+       { label: "撕毀警徽", ghost: true, onClick: function () {
+           if (finished) return; finished = true; stopTimer(); window.__onSeat = null;
+           showResult(G.passSheriff(g, { to: 0 })); } }],
+      "", ICON_STAR);
+  }
+  window.__onSeat = function (s) {
+    if (s === g.mySeat || !G.player(g, s).alive) { toast("移交對象須存活。"); return; }
+    selSeat = s; renderSeats({ death: true, selGold: s }); paint();
+  };
+  paint();
+  startTimer(15, function () {
+    if (finished) return; finished = true; window.__onSeat = null;
+    showResult(G.passSheriff(g));
+  });
+}
+
 function escHtml(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function speakLinesHtml() {
+  if (!g.speakLines.length) return "";
+  return "<div class=\"hist\">發言紀錄：<br>" + g.speakLines.map(function (l) { return l.seat + "號 " + escHtml(l.name) + "：「" + escHtml(l.text) + "」"; }).join("<br>") + "</div>";
+}
 
 // ---------- 第一天先上警後死訊（網殺標準流程） ----------
 // 報名15秒（全員含首夜死者）→ 警上依序發言（可退水/狼自爆吞徽）
@@ -780,7 +853,7 @@ if (pend.boom) { boom(); return;}
 setPanel(seat + "號 " + (pk? "PK發言": "警上發言"),
 "<p>[系統] " + seat + "號發言中……</p><p>「" + escHtml(pend.line) +
 (pend.withdraw? " 我退水，警下投票。": "") + "」</p>",
-[], "", ICON_MIC);
+[], "⌄ 下拉查看警上發言紀錄", ICON_MIC);
 currentPassAction = null;
 startTimer(secs, function () { advance(pend.withdraw, pend.line);});
 stepTimer = setTimeout(function () { advance(pend.withdraw, pend.line);}, botEarlyMs(pend.line));
@@ -806,7 +879,7 @@ setPanel(pk? "警長PK投票": "警長投票",
 "<p>[MC系統] 請警下玩家投票選警長（15秒）。警下包括未上警同退水玩家。</p>" +
 "<p>候選人：" + cands.map(function (s) { return s + "號 " + G.player(g, s).name;}).join("、") + "</p>" +
 (iAmCand? "<p>你係候選人，無票權，等警下投票。</p>": "<p>撳候選人頭像，再確認投票。</p>"),
-[], "", ICON_STAR);
+[], "⌄ 下拉查看警上發言紀錄", ICON_STAR);
 setVotePlaques([
 { label: "確認投票", disabled: iAmCand, onClick: function () {
 if (!selSeat) { toast("請先撳一個候選人。"); return false;} finishSheriffVote(selSeat);}},
@@ -831,7 +904,7 @@ flow.myVote = myVote; flow.voteCast = true; save();
 if (!iAmCand) {
 setPanel(pk? "警長PK投票": "警長投票",
 "<p>[MC系統] " + (myVote? "已投票俾" + myVote + "號": "已棄票") + "，等待其他警下玩家…</p>",
-[], "", ICON_STAR);
+[], "⌄ 下拉查看警上發言紀錄", ICON_STAR);
 startTimer(1.5, showResult);
 } else showResult();
 function showResult() {
@@ -856,7 +929,7 @@ function goDeath() { if (goD) return; goD = true; stopTimer(); phaseDeath();}
 setPanel(pk? "警長PK投票": "警長投票",
 "<p>[MC系統] " + el.winner + "號 " + G.player(g, el.winner).name + " 當選警長（" +
 (el.tally[el.winner] || 0) + "票）。現公布昨夜死訊。</p><p>" + tallyTxt + "</p>",
-[{ label: "繼續", onClick: goDeath}], "", ICON_STAR);
+[{ label: "繼續", onClick: goDeath}], "⌄ 下拉查看警上發言紀錄", ICON_STAR);
 if (window.HKJudge) HKJudge.say("sheriff_elected");
 startTimer(resultSecs(), goDeath);
 return;
@@ -1109,6 +1182,7 @@ function phaseDeath(opts) {
   function afterLegacy() {
     speakingSeat = 0; currentPassAction = null;
     if (!df.shotDone && g.pendingShot && g.pendingShot.seat === g.mySeat) { shotStep(); return; }
+    if (sheriffPassNeeded()) { df.stage = "pass"; save(); sheriffPassStep(directionStep); return; }
     directionStep();
   }
   function legacyStep() {
@@ -1141,6 +1215,10 @@ function phaseDeath(opts) {
     refreshSkillBtn();
     if (g.day === 1 && df.legacyQueue.length) { legacyStep(); return; }
     afterLegacy();
+  }
+  function passStepGeneric() {
+    df.stage = "pass"; save();
+    sheriffPassStep(nextAfterPass);
   }
   function passStep() {
     df.stage = "pass"; save();
@@ -1194,7 +1272,7 @@ function phaseDeath(opts) {
   }
 
   if (df.stage === "legacy") { legacyStep(); return; }
-  if (df.stage === "pass") { passStep(); return; }
+  if (df.stage === "pass") { passStepGeneric(); return; }
   if (df.stage === "shot") { shotStep(); return; }
   if (df.stage === "direction") { directionStep(); return; }
   if (df.stage === "done") { finishDeath(); return; }
@@ -1215,12 +1293,7 @@ function phaseDeath(opts) {
     standeeTxt = deaths[0] + "號 · 倒牌"; pet = "assets/crops/pet-crow.png";
   }
   if (df.afterBoom) deadTxt += "<p>[MC系統] 狼人自爆吞警徽，公布死訊及遺言後直接進入黑夜。</p>";
-  if (g.sheriffPass && !g.sheriffPass.announced && g.day > 1) {
-    deadTxt += g.sheriffPass.to
-      ? "<p>警長 " + g.sheriffPass.from + "號出局，警徽傳俾 " + g.sheriffPass.to + "號。</p>"
-      : "<p>警長 " + g.sheriffPass.from + "號出局，警徽落地，呢局無警長。</p>";
-    g.sheriffPass.announced = true; save(); refreshSkillBtn();
-  }
+  /* 警徽移交唔喺死訊入面一句帶過：死訊後專門面板處理（真人警長親自揀） */
   setStandee(standeeTxt, pet, deaths[0] || 0);
   var dawnFxCount = (fxBearPending() ? 1 : 0) + fxDeathPending(deaths);
   function dawnFx() { fxBearRoar(); fxDeaths(deaths); }
@@ -1235,7 +1308,7 @@ function phaseDeath(opts) {
   startTimer(4 + dawnFxCount, function () {
     if (g.dayPhase !== "death") return;
     if (checkWin()) return;
-    if (g.day === 1 && g.sheriffSeat && !G.player(g, g.sheriffSeat).alive) { passStep(); return; }
+    if (sheriffPassNeeded()) { passStepGeneric(); return; }
     if (g.day === 1 && df.legacyQueue.length) { legacyStep(); return; }
     afterLegacy();
   });
@@ -1272,7 +1345,7 @@ function phaseSpeak() {
   var boom = (me.role === "白狼王") ? null : G.botWhiteWolfBoom(g, Math.random);
   if (boom) {
     save();
-    var boomGo = false; function goBoomNight() { if (boomGo) return; boomGo = true; stopTimer(); if (checkWin()) return; nextNight(); }
+    var boomGo = false; function goBoomNight() { if (boomGo) return; boomGo = true; stopTimer(); if (checkWin()) return; sheriffPassStep(nextNight); }
     setPanel("白狼王自爆", "<p>[MC系統] " + boom.seat + "號係白狼王，自爆帶走 " + boom.target + "號！自爆遺言30秒，之後進入黑夜。</p>",
       [{ label: "進入黑夜", cls: "goldbtn", onClick: goBoomNight }], "");
     startTimer(HKTime.boomLastWords, goBoomNight);
@@ -1291,7 +1364,7 @@ function phaseSpeak() {
     toast("騎士決鬥：" + duel.dead + "號" + (duel.success ? "係狼，出局！" : "係好人，騎士出局！"));
     if (checkWin()) return;
     if (duel.goNight) {
-      var duelGo = false; function goDuelNight() { if (duelGo) return; duelGo = true; stopTimer(); nextNight(); }
+      var duelGo = false; function goDuelNight() { if (duelGo) return; duelGo = true; stopTimer(); sheriffPassStep(nextNight); }
       setPanel("騎士 · 決鬥", "<p>[MC系統] 騎士決鬥成功，" + duel.dead + "號係狼出局！立即進入黑夜。</p>",
         [{ label: "進入黑夜", cls: "goldbtn", onClick: goDuelNight }], "");
       startTimer(4, goDuelNight);
@@ -1299,7 +1372,7 @@ function phaseSpeak() {
     }
     g.speakOrder = G.aliveSeats(g).sort(function (a, b) { return a - b; }); g.speakDay = g.day;
     save();
-    duelFx.then(function () { nextSpeaker(); });
+    duelFx.then(function () { sheriffPassStep(nextSpeaker); });
     return;
   }
   save();
@@ -1343,11 +1416,25 @@ function nextSpeaker() {
   var isMe = seat === g.mySeat;
   setMidGold(isMe && meAlive());
   if (isMe && meAlive()) {
-    /* Leung: 輪到我發言開咪講嘢,唔係選擇句式,冇得打字,唔留發言記錄 */
-    setPanel(seat + "號（你）正在發言", "<p>[系統] 輪到你發言，開咪講嘢。</p><p id=\"micStatus\">🎙 開咪中…</p>",
+    /* fix23: 快速語句經上下文過濾（無警長唔出「我跟警長」、第1天唔出票型句）；
+       快速語句保留，下面加自由輸入框自己打字發言。 */
+    /* Leung: 輪到我發言開咪講嘢,唔係選擇句式 */
+    setPanel(seat + "號（你）正在發言", "<p>[系統] 輪到你發言，開咪講嘢。</p><p id=\"micStatus\">🎙 開咪中…</p>" + speakLinesHtml(),
       [], "", ICON_MIC);
     openMyMic();
     var wrap = document.getElementById("panelBtns");
+    var free = document.createElement("div");
+    free.className = "free-speak";
+    free.innerHTML = '<input type="text" id="freeSpeakInput" maxlength="60" placeholder="自由輸入發言…" aria-label="自由輸入發言"><button type="button" id="freeSpeakSend">發送</button>';
+    wrap.appendChild(free);
+    var freeInput = free.querySelector("input");
+    function sendFree() {
+      var text = (freeInput.value || "").trim().slice(0, 60);
+      if (!text) { toast("請先輸入發言內容。"); freeInput.focus(); return; }
+      sayLine(seat, text);
+    }
+    free.querySelector("button").addEventListener("click", sendFree);
+    freeInput.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); sendFree(); } });
     function addBtn(label, cls, fn) {
       var b = document.createElement("button");
       b.type = "button"; b.className = cls; b.textContent = label;
@@ -1370,8 +1457,8 @@ function nextSpeaker() {
     var line = myClaim ? ("我跳" + (myClaim.kind === "god" ? myClaim.role : myClaim.kind === "psychic" ? "通靈師" : "預言家") +
       (myClaim.check ? "，報 " + myClaim.check + "號查殺，今日出佢！" : myClaim.gold ? "，報 " + myClaim.gold + "號金水。" : "。"))
       : G.botSpeakLine(g, Math.random);
-    setPanel(seat + "號 正在發言", "<p>[系統] " + seat + "號發言中……</p><p>「" + escHtml(line) + "」</p>",
-      [], "", ICON_MIC);
+    setPanel(seat + "號 正在發言", "<p>[系統] " + seat + "號發言中……</p><p>「" + escHtml(line) + "」</p>" + speakLinesHtml(),
+      [], "⌄ 下拉查看更多發言紀錄", ICON_MIC);
     /* Bot 同真人同一標準發言窗（12人120秒／警長150秒等）；
        Bot 講完一句即過麥（同真人撳過麥一樣），唔等足成個窗 */
     startTimer(HKTime.speak(g.playerCount, seat === g.sheriffSeat),
@@ -1391,15 +1478,15 @@ function nextSpeaker() {
       HKVoice.start().then(function (r) {
         if (!stillMine()) { if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true); return; }
         if (r && r.ok) { HKVoice.setMuted(false); setSt("🎙 咪已開，講嘢啦（講完撳過咪）。"); }
-        else setSt("🎙 " + ((r && r.message) || "開唔到咪，請檢查麥克風權限。"));
+        else setSt("🎙 " + ((r && r.message) || "開唔到咪，可用下面文字發言。"));
       });
       return;
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setSt("🎙 此瀏覽器開唔到咪，請用支援麥克風嘅瀏覽器。"); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setSt("🎙 此瀏覽器開唔到咪，可用下面文字發言。"); return; }
     navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then(function (stream) {
       if (!stillMine()) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
       myMicStream = stream; setSt("🎙 咪已開，講嘢啦（講完撳過咪）。");
-    }).catch(function () { if (stillMine()) setSt("🎙 麥克風權限被拒，未有開咪，請去設定開返麥克風。"); });
+    }).catch(function () { if (stillMine()) setSt("🎙 麥克風權限被拒，未有開咪，可用下面文字發言。"); });
   }
   function closeMyMic() {
     micToken++; /* 過咪即令未 resolve 嘅開咪失效 */
@@ -1411,6 +1498,7 @@ function nextSpeaker() {
     currentPassAction = null;
     closeMyMic(); /* 過咪關咪：track ended / HKVoice mute */
     stopTimer(); clearStepTimer();
+    g.speakLines.push({ seat: s, name: G.player(g, s).name, text: text });
     g.speakIdx++; save();
     nextSpeaker();
   }
@@ -1428,7 +1516,7 @@ function nextSpeaker() {
         .then(function () { return fxDeaths(r.deaths || [r.dead]); });
       save();
       var duelDone = false;
-      function goDuel() { if (duelDone) return; duelDone = true; stopTimer(); if (checkWin()) return; if (r.success) nextNight(); else nextSpeaker(); }
+      function goDuel() { if (duelDone) return; duelDone = true; stopTimer(); if (checkWin()) return; sheriffPassStep(r.success ? nextNight : nextSpeaker); }
       setPanel("騎士 · 決鬥", "<p>[MC系統] " + (r.success ? s + "號係狼，決鬥成功出局！立即進入黑夜。" : s + "號係好人，騎士 " + g.mySeat + "號出局！") + "</p>",
         [{ label: r.success ? "進入黑夜" : "繼續發言", onClick: goDuel }], "");
       startTimer(4, goDuel);
@@ -1449,8 +1537,8 @@ function nextSpeaker() {
       fxDeaths(r.deaths || [s]);
       var boomDone = false;
       setPanel("白狼王自爆", "<p>[MC系統] 你自爆帶走 " + s + "號！自爆遺言30秒，講完撳進入黑夜。</p>",
-        [{ label: "進入黑夜", cls: "goldbtn", onClick: function () { if (boomDone) return; boomDone = true; stopTimer(); if (checkWin()) return; nextNight(); } }], "");
-      startTimer(HKTime.boomLastWords, function () { if (boomDone) return; boomDone = true; if (checkWin()) return; nextNight(); });
+        [{ label: "進入黑夜", cls: "goldbtn", onClick: function () { if (boomDone) return; boomDone = true; stopTimer(); if (checkWin()) return; sheriffPassStep(nextNight); } }], "");
+      startTimer(HKTime.boomLastWords, function () { if (boomDone) return; boomDone = true; if (checkWin()) return; sheriffPassStep(nextNight); });
     };
   }
   currentSayLine = sayLine;
@@ -1596,7 +1684,7 @@ function phaseTally() {
       toast(shooterRole + "開槍帶走 " + shotSeat + "號！");
       speak(shooterRole + "開槍帶走" + shotSeat + "號。");
       var goN = false;
-      function goNightAfterShot() { if (goN) return; goN = true; stopTimer(); if (checkWin()) return; nextNight(); }
+      function goNightAfterShot() { if (goN) return; goN = true; stopTimer(); if (checkWin()) return; sheriffPassStep(nextNight); }
       setPanel(shooterRole + " · 開槍",
         "<p>[MC系統] " + shooterSeat + "號「" + shooterRole + "」開槍帶走 <span class=\"gold\">" + shotSeat + "號</span>。</p>",
         [{ label: "進入黑夜", cls: "goldbtn", onClick: goNightAfterShot }], "");
@@ -1607,7 +1695,7 @@ function phaseTally() {
     }
     fxDeaths(extraDeaths).then(function () {
       if (checkWin()) return;
-      nextNight();
+      sheriffPassStep(nextNight);
     });
   }
 }
@@ -1693,10 +1781,10 @@ else phaseDeath();
 <link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/mesh-gl.js"></script><script src="assets/pet-rig.js"></script><script src="assets/char-mesh.js"></script><script src="assets/game-dynamics.js"></script><!-- 新動態覆蓋舊：人物mesh+寵物rig遊戲中出現 -->
 <style>/* game-avatar-panel-2026-12-14: 1:1大頭像/中央訊息唔斷字/身份提示只留一句/警徽唔壓下巴 */
 #phone .seat .av img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center top!important;transform:none!important}
-#phone .panel{width:132px!important;max-width:132px!important;height:196px!important;max-height:196px!important;top:178px!important;padding-left:11px!important;padding-right:11px!important}
-#phone .panel h2{font-size:11px!important;line-height:1.35!important;white-space:normal!important;word-break:keep-all!important;overflow-wrap:break-word!important}
+#phone .panel{width:min(190px,50vw)!important;max-width:190px!important;height:238px!important;max-height:238px!important;top:162px!important;padding-left:13px!important;padding-right:13px!important}
+#phone .panel h2{font-size:13px!important;line-height:1.35!important;white-space:normal!important;word-break:keep-all!important;overflow-wrap:break-word!important}
 #phone #panelBody{overflow-y:auto!important;word-break:keep-all!important;overflow-wrap:break-word!important}
-#phone .panel p,#phone .panel .tallyline{font-size:11px!important;line-height:15.5px!important;word-break:keep-all!important;overflow-wrap:break-word!important}
+#phone .panel p,#phone .panel .hist,#phone .panel .tallyline{font-size:13px!important;line-height:19px!important;word-break:keep-all!important;overflow-wrap:break-word!important}
 #phone .panel .nowrap{white-space:nowrap}
 #phone .seat .ribimg.badge{height:22px!important;margin-top:0!important}
 #phone .idcard .art{background-size:155% 155%!important;background-position:center 28%!important}
