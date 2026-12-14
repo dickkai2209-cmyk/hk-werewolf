@@ -37,7 +37,7 @@ function applyBg(name,data){
   }
   if(hb){hb.style.setProperty('background-image',overlay(page)+',url('+src+')','important');
    hb.style.setProperty('background-size','cover','important');
-   hb.style.setProperty('background-position','center bottom','important');
+   hb.style.setProperty('background-position','center 82%','important'); /* 首頁露台接縫:82%矮屏月亮唔俾頂欄遮,地面仍貼導覽欄頂 */
    hb.style.setProperty('background-repeat','no-repeat','important');}
   /* 抽卡頁前景 cine 圖一齊換，唔好疊返維港 */
   document.querySelectorAll('img.cine-bg').forEach(function(el){el.src=src;});

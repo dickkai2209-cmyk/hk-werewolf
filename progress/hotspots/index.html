@@ -492,6 +492,19 @@ html body #homePet.land{bottom:96px!important}
 html body #homePet.land[data-pet="bloodmoon-king"]{bottom:100px!important}
 html body #homePet.fly{bottom:180px!important}
 </style>
+<style>/* 2026-12-14 Leung 紅圈底部露台/導覽接縫(page-local,最後覆寫):
+   根源:背景100lvh鋪到導覽欄後方,露台地面下半俾70px導覽欄遮住,
+   只剩欄杆+地面上緣一截橫帶,人物腳踩欄杆線;高屏更露地面喺導覽欄下方。
+   修法:#phone滿版100dvh導覽貼螢幕底;背景層底邊對齊導覽欄頂邊(bottom:70px),
+   露台地面完整露出喺導覽欄上方,人物寵物腳踩地面,導覽欄下方零背景殘影;
+   上緣漸層收至18px淡化,唔再壓暗地面成橫帶。 */
+html body #phone{width:100vw!important;height:100vh!important;height:100dvh!important}
+#hkHomeBg{position:fixed!important;left:0!important;right:0!important;top:0!important;bottom:70px!important;width:100%!important;height:auto!important;min-height:0!important;background-position:center 82%!important}
+html body #phone nav.bottomnav::before{top:-18px!important;height:18px!important;background:linear-gradient(to top,rgba(22,17,36,.55),transparent)!important}
+html body #homeChar{bottom:92px!important}
+html body #homePet.land{bottom:102px!important}
+html body #homePet.land[data-pet="bloodmoon-king"]{bottom:106px!important}
+</style>
 </head>
 <body>
 <div id="hkHomeBg" aria-hidden="true"></div>
