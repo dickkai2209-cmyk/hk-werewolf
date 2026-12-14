@@ -12,9 +12,11 @@
          舊呼叫忽略回傳值不受影響。
    發聲：跟 settings.html 嘅 localStorage "hk-settings" → sfx 開關（預設開，
          同 motion.js 一致）；sfx 熄咗只出字幕、唔出聲。
-         2026-12-14 Leung 指示全廣東話語音：法官只播廣東話錄音
-         （yue-HK，audio/judge/*.mp3／內嵌 judge-audio-yue.js），
-         唔提供普通話／英文，舊存檔 hk-judge-lang 一律遷移做 yue。
+         2026-12-15 Leung 指示粵語／普通話／英文語音同步轉換：
+         一個 hk-judge-lang（yue/cmn/en，預設 yue）同時控制法官錄音
+         （粵 audio/judge/*.mp3＋內嵌、普 audio/judge/cmn/*.mp3、
+         英 audio/judge/en/*.mp3）、字幕台詞、TTS 語言同動態句，
+         設定頁同對局設定彈窗即時同步，轉語言即停舊語言播放。
          預設先播 mp3，播唔到（404/自動播放被擋）先 fallback TTS。
          熄錄音改 TTS：window.HK_JUDGE_AUDIO = false 或 HKJudge.useAudio = false。
    字幕：#hk-judge-line 金框牌（無陰影），掛喺 #phone 頂部中央（頂欄下面），
@@ -55,19 +57,94 @@
     wolf_win:        { n: 30, file: "judge_30_wolf_win.mp3",        when: "狼人勝利",              text: "屠邊成功，狼人陣營贏咗喇！" }
   };
 
+  var TEXT_CMN = {
+    deal_cards: "各位玩家请注意，现在开始抽取身份底牌，千万不要让别人偷看。",
+    night_falls: "天黑请闭眼。",
+    cupid_open: "丘比特请睁眼，请选择两位玩家连成情侣。",
+    cupid_close: "丘比特请闭眼。",
+    guard_open: "守卫请睁眼，今晚你想守护哪一位玩家？",
+    guard_close: "守卫请闭眼。",
+    wolf_open: "狼人请睁眼，请确认队友并决定今晚的目标，或者选择空刀。",
+    wolf_close: "狼人请闭眼。",
+    witch_open: "女巫请睁眼，今晚这位玩家倒牌，你要用解药还是毒药？",
+    witch_close: "女巫请闭眼。",
+    seer_open: "预言家请睁眼，今晚你想查验哪一位玩家的身份？",
+    seer_good: "他是好人。",
+    seer_wolf: "他是狼人。",
+    seer_close: "预言家请闭眼。",
+    dawn: "天亮了，各位玩家请睁眼。",
+    peace_night: "昨晚是平安夜，无人倒牌。",
+    death_announce: "昨晚有玩家倒牌，请大家看清楚死讯。",
+    sheriff_run: "现在开始警长竞选，想上警的玩家请举手。",
+    sheriff_vote: "请警下玩家投票选出本局警长。",
+    sheriff_elected: "恭喜新任警长诞生，请决定今天的发言顺序。",
+    last_words: "请倒牌玩家发表遗言。",
+    speak_start: "请按顺序轮流发言，每位一百二十秒。",
+    time_warning: "发言时间还剩最后十五秒。",
+    vote_start: "发言结束，现在开始放逐投票，请选择你认为是狼人的玩家。",
+    vote_tie: "出现平票，请平票玩家轮流进行 PK 发言。",
+    hunter_shot: "触发开枪技能，请选择一位玩家带走。",
+    knight_duel: "骑士发动决斗！请大家看清楚决斗结果。",
+    wolf_boom: "有狼人自爆，发言立即终止，直接进入黑夜！",
+    good_win: "所有狼人已经出局，好人阵营获胜！",
+    wolf_win: "达成屠边条件，狼人阵营获胜！"
+  };
+  var TEXT_EN = {
+    deal_cards: "Attention, everyone. Please draw your identity card now, and do not let anyone peek.",
+    night_falls: "Night falls. Everyone, close your eyes.",
+    cupid_open: "Cupid, open your eyes. Choose two players to become lovers.",
+    cupid_close: "Cupid, close your eyes.",
+    guard_open: "Guard, open your eyes. Who would you like to protect tonight?",
+    guard_close: "Guard, close your eyes.",
+    wolf_open: "Werewolves, open your eyes. Confirm your teammates and choose tonight's target, or skip the kill.",
+    wolf_close: "Werewolves, close your eyes.",
+    witch_open: "Witch, open your eyes. This player was attacked tonight. Will you use the antidote or the poison?",
+    witch_close: "Witch, close your eyes.",
+    seer_open: "Seer, open your eyes. Whose identity would you like to check tonight?",
+    seer_good: "He is a good player.",
+    seer_wolf: "He is a werewolf.",
+    seer_close: "Seer, close your eyes.",
+    dawn: "Daybreak. Everyone, open your eyes.",
+    peace_night: "Last night was a peaceful night. No one died.",
+    death_announce: "A player died last night. Please check the death announcement.",
+    sheriff_run: "The sheriff election begins now. Players who want to run, please raise your hand.",
+    sheriff_vote: "Players not running, please vote for this game's sheriff.",
+    sheriff_elected: "Congratulations to our new sheriff. Please decide today's speaking order.",
+    last_words: "Eliminated player, please give your last words.",
+    speak_start: "Please speak in turn, one hundred and twenty seconds each.",
+    time_warning: "Fifteen seconds of speaking time remaining.",
+    vote_start: "Speeches are over. The exile vote begins now. Choose the player you believe is a werewolf.",
+    vote_tie: "There is a tie. Tied players, please give your PK speeches in turn.",
+    hunter_shot: "The shooting skill is triggered. Choose one player to take with you.",
+    knight_duel: "The Knight starts a duel! Everyone, watch the result carefully.",
+    wolf_boom: "A werewolf has self-destructed! Speeches stop immediately, and night falls at once!",
+    good_win: "All werewolves are eliminated. The good team wins!",
+    wolf_win: "The slaughter condition is met. The werewolves win!"
+  };
 
   function judgeLang() {
-    /* 全廣東話鎖定：舊存檔揀過普通話/英文都即刻改返 yue */
     try {
-      if (localStorage.getItem("hk-judge-lang") !== "yue") localStorage.setItem("hk-judge-lang", "yue");
-    } catch (e) {}
-    return "yue";
+      var l = localStorage.getItem("hk-judge-lang");
+      return (l === "cmn" || l === "en") ? l : "yue"; /* 預設廣東話 */
+    } catch (e) { return "yue"; }
+  }
+  /* 三語同步切換：寫存檔＋停舊語言播放＋通知全站 UI 即時重畫 */
+  function setJudgeLang(lang) {
+    if (lang !== "yue" && lang !== "cmn" && lang !== "en") lang = "yue";
+    try { localStorage.setItem("hk-judge-lang", lang); } catch (e) {}
+    if (typeof currentPlay !== "undefined" && currentPlay) finishPlay(currentPlay, true);
+    try { window.dispatchEvent(new CustomEvent("hk-judge-lang", { detail: lang })); } catch (e) {}
+    return lang;
   }
   function lineText(id) {
+    var lang = judgeLang();
+    if (lang === "cmn" && TEXT_CMN[id]) return TEXT_CMN[id];
+    if (lang === "en" && TEXT_EN[id]) return TEXT_EN[id];
     return LINES[id] ? LINES[id].text : "";
   }
   function linePath(id) {
-    return "audio/judge/" + LINES[id].file;
+    var lang = judgeLang();
+    return (lang === "yue" ? "audio/judge/" : "audio/judge/" + lang + "/") + LINES[id].file;
   }
 
   function sfxOn() {
@@ -100,7 +177,7 @@
   }
   function showBanner(text) {
     var b = ensureBanner();
-    b.textContent = "法官：「" + text + "」";
+    b.textContent = judgeLang() === "en" ? "Judge: \u201c" + text + "\u201d" : "法官：「" + text + "」";
     b.style.display = "block";
     clearTimeout(hideTimer);
     hideTimer = setTimeout(function () { b.style.display = "none"; }, 3400);
@@ -150,15 +227,18 @@
       try {
         speechSynthesis.cancel();
         var u = new SpeechSynthesisUtterance(text);
-        u.lang = "yue-HK"; u.rate = 1.02 * (window.HKTime ? HKTime.voiceRate() : 1); /* 測試3×語音1.8倍 */
-        /* 只准粵語 voice；冇就唔出聲，絕不用普通話/英文讀 */
+        var lang = judgeLang();
+        u.lang = lang === "en" ? "en-US" : (lang === "cmn" ? "zh-CN" : "yue-HK");
+        u.rate = 1.02 * (window.HKTime ? HKTime.voiceRate() : 1); /* 測試3×語音1.8倍 */
+        /* TTS 跟足所揀語言：粵只用粵語 voice（冇就唔出聲，唔用普通話讀粵語台詞）；
+           普／英揀對應 voice，冇就交系統按 u.lang 揀 */
         var vs = speechSynthesis.getVoices() || [];
-        var re = /yue|zh[-_]HK/i;
+        var re = lang === "en" ? /^en/i : (lang === "cmn" ? /zh[-_]CN|cmn/i : /yue|zh[-_]HK/i);
         var found = false;
         for (var i = 0; i < vs.length; i++) {
           if (re.test(vs[i].lang || "")) { u.voice = vs[i]; found = true; break; }
         }
-        if (!found) { done(); return; }
+        if (lang === "yue" && !found) { done(); return; }
         u.onend = done;
         u.onerror = done;
         speechSynthesis.speak(u);
@@ -227,7 +307,7 @@
     LINES: LINES,
     useAudio: true, /* 錄音已入 audio/judge/*.mp3，預設先播 mp3，失敗 fallback TTS */
     lang: judgeLang,
-    setLang: function () { return judgeLang(); }, /* 全廣東話鎖定，唔接受其他語言 */
+    setLang: setJudgeLang, /* yue/cmn/en 三語同步：錄音/字幕/TTS/動態句一齊轉 */
     text: function (id) { return LINES[id] ? lineText(id) : ""; },
     file: function (id) { return LINES[id] ? linePath(id) : ""; },
     last: function () { return lastId; },
@@ -245,7 +325,9 @@
       if (!sfxOn() || opts.voice === false) return Promise.resolve();
       var session = startPlay();
       var work;
-      if (window.HK_JUDGE_AUDIO !== false && window.HKJudge.useAudio) {
+      if (window.HK_JUDGE_AUDIO !== false && window.HKJudge.useAudio && judgeLang() !== "yue") {
+        work = playFile(linePath(id), text, session); /* 普/英錄音，播唔到 fallback 同語言 TTS */
+      } else if (window.HK_JUDGE_AUDIO !== false && window.HKJudge.useAudio) {
         work = loadYueAudio().then(function (a) {
           if (!isCurrentPlay(session)) return; /* 載入期間被新一句打斷，唔好播舊句 */
           if (a && a[id]) return playKeys([id], text, session);
@@ -260,6 +342,20 @@
        回傳 Promise，拼接段段播完先 resolve；無錄音/無聲即 resolve。 */
     speakText: function (text) {
       if (!sfxOn() || !text) return Promise.resolve();
+      var lang = judgeLang();
+      if (lang !== "yue") {
+        /* 動態句同步轉普/英 TTS，唔播粵語碎片 */
+        var t = null, mm;
+        if (/輪到你發言/.test(text)) t = lang === "en" ? "It's your turn to speak." : "现在轮到你发言。";
+        else if (/平安日|平安夜/.test(text)) t = lang === "en" ? "Last night was peaceful. No one died." : "昨晚是平安夜，无人倒牌。";
+        else if (/平票.*無人當選|平票.*冇人當選/.test(text)) t = lang === "en" ? "Tie vote. No sheriff is elected." : "平票，无人当选警长。";
+        else if (/正在行動|行動緊/.test(text)) t = lang === "en" ? "Please wait. A role is taking action." : "请等待，角色正在行动。";
+        else if ((mm = text.match(/(獵人|狼王)開槍帶走\s*(\d+)號/))) t = lang === "en" ? "The " + (mm[1] === "獵人" ? "Hunter" : "Wolf King") + " shoots player " + mm[2] + "." : (mm[1] === "獵人" ? "猎人" : "狼王") + "开枪带走" + mm[2] + "号。";
+        else if ((mm = text.match(/(\d+)號放逐出局/))) t = lang === "en" ? "Player " + mm[1] + " is exiled." : mm[1] + "号被放逐出局。";
+        if (!t) return Promise.resolve();
+        var sess2 = startPlay();
+        return trackPlay(sess2, tts(t, sess2));
+      }
       var keys = null, m;
       if (/輪到你發言/.test(text)) keys = ["your_turn"];
       else if (/平安日/.test(text)) keys = ["peace_day"];
@@ -267,7 +363,7 @@
       else if (/正在行動|行動緊/.test(text)) keys = ["role_acting"];
       else if ((m = text.match(/(獵人|狼王)開槍帶走\s*(\d+)號/))) keys = [(m[1] === "獵人" ? "hunter_shot_prefix" : "wolfking_shot_prefix"), "seat" + m[2]];
       else if ((m = text.match(/(\d+)號放逐出局/))) keys = ["seat" + m[1], "exile_suffix"];
-      if (!keys) return Promise.resolve(); /* 冇粵語錄音嘅動態句寧願唔出聲，唔用普通話 */
+      if (!keys) return Promise.resolve(); /* 粵語模式冇錄音嘅動態句唔出聲 */
       var session = startPlay();
       var work = loadYueAudio().then(function (a) {
         if (!isCurrentPlay(session) || !a) return;
@@ -283,7 +379,12 @@
   window.addEventListener("hk-speed", function () {
     try { if (audioEl) audioEl.playbackRate = window.HKTime ? HKTime.voiceRate() : 1; } catch (e) {}
   });
-  judgeLang(); /* 入頁即遷移舊語言存檔 */
-  if (window.requestIdleCallback) requestIdleCallback(function () { loadYueAudio(); }, { timeout: 3000 });
-  else setTimeout(loadYueAudio, 1200);
+  /* 其他分頁轉語言：即停舊語言播放（UI 經 storage 事件同步重畫） */
+  window.addEventListener("storage", function (e) {
+    if (e.key === "hk-judge-lang" && currentPlay) finishPlay(currentPlay, true);
+  });
+  if (judgeLang() === "yue") {
+    if (window.requestIdleCallback) requestIdleCallback(function () { loadYueAudio(); }, { timeout: 3000 });
+    else setTimeout(loadYueAudio, 1200);
+  }
 })();

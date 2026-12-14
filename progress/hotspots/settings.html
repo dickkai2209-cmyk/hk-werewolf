@@ -154,8 +154,8 @@ body.show-server .row.server-only{display:flex !important}
         <label class="switch"><input type="checkbox" data-set="vibrate" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
       <div class="row"><span>法官語音語言</span>
-        <span id="judgeLangSeg" role="group" aria-label="法官語音語言" style="display:inline-flex;gap:6px">
-          <button type="button" data-jlang="yue" style="padding:5px 12px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:13px;box-shadow:none;text-shadow:none;cursor:pointer">廣東話</button>
+        <span id="judgeLangSeg" role="group" aria-label="法官語音語言" style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+          <button type="button" data-jlang="yue" style="padding:5px 9px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12.5px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">廣東話</button><button type="button" data-jlang="cmn" style="padding:5px 9px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12.5px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">普通話</button><button type="button" data-jlang="en" style="padding:5px 9px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12.5px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">English</button>
         </span>
       </div>
       <div class="row"><span>語音降噪</span>
@@ -167,7 +167,13 @@ body.show-server .row.server-only{display:flex !important}
       <div class="row"><span>語音轉文字</span>
         <label class="switch"><input type="checkbox" data-set="stt" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
-      <div class="row"><span>介面語言</span><button class="val" id="langBtn" type="button">繁體中文 (香港) ›</button></div>
+      <div class="row"><span>顯示語言</span>
+        <span id="uiLangSeg" role="group" aria-label="顯示語言" style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+          <button type="button" data-uilang="zh-HK" style="padding:5px 8px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">繁體中文</button>
+          <button type="button" data-uilang="zh-CN" style="padding:5px 8px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">简体中文</button>
+          <button type="button" data-uilang="en" style="padding:5px 8px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">English</button>
+        </span>
+      </div>
       <div class="row"><span>場景日夜</span>
         <span role="group" aria-label="場景日夜" style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:flex-end"><button type="button" data-scenemode="auto" style="padding:5px 8px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">跟隨香港時間</button><button type="button" data-scenemode="day" style="padding:5px 8px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">強制白天</button><button type="button" data-scenemode="night" style="padding:5px 8px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">強制黑夜</button></span>
       </div>
@@ -265,14 +271,16 @@ vol.addEventListener("change", function () { showToast("背景音樂音量：" +
     else window.HKTester.disable();
   });
 })();
-/* 法官語音全廣東話鎖定，hk-judge-lang 一律 yue */
+/* 法官語音三語同步：粵/普/英一齊轉錄音、字幕、TTS、動態句 */
 (function () {
   var seg = document.getElementById("judgeLangSeg");
   if (!seg) return;
-  var names = { yue: "廣東話" };
+  var names = { yue: "廣東話", cmn: "普通話", en: "English" };
   function cur() {
-    try { localStorage.setItem("hk-judge-lang", "yue"); } catch (e) {}
-    return "yue";
+    try {
+      var l = localStorage.getItem("hk-judge-lang");
+      return (l === "cmn" || l === "en") ? l : "yue";
+    } catch (e) { return "yue"; }
   }
   function paint() {
     var c = cur();
@@ -285,17 +293,50 @@ vol.addEventListener("change", function () { showToast("背景音樂音量：" +
   }
   seg.querySelectorAll("button[data-jlang]").forEach(function (b) {
     b.addEventListener("click", function () {
-      try { localStorage.setItem("hk-judge-lang", "yue"); } catch (e) {}
+      var lang = b.getAttribute("data-jlang");
+      if (window.HKJudge && window.HKJudge.setLang) window.HKJudge.setLang(lang);
+      else {
+        try { localStorage.setItem("hk-judge-lang", lang); } catch (e) {}
+        try { window.dispatchEvent(new CustomEvent("hk-judge-lang", { detail: lang })); } catch (e) {}
+      }
       paint();
-      showToast("法官語音語言：廣東話。");
+      showToast("法官語音語言：" + names[lang] + "（全部語音同步切換）。");
+    });
+  });
+  window.addEventListener("hk-judge-lang", paint);
+  window.addEventListener("storage", function (e) { if (e.key === "hk-judge-lang") paint(); });
+  paint();
+})();
+/* 顯示語言 繁體中文/简体中文/English:存 hk-ui-lang,經 HKI18n 即時全站轉換 */
+(function () {
+  var seg = document.getElementById("uiLangSeg");
+  if (!seg) return;
+  var names = { "zh-HK": "繁體中文", "zh-CN": "简体中文", en: "English" };
+  function cur() {
+    if (window.HKI18n) return window.HKI18n.get();
+    try { var v = localStorage.getItem("hk-ui-lang"); return (v === "zh-CN" || v === "en") ? v : "zh-HK"; } catch (e) { return "zh-HK"; }
+  }
+  function paint() {
+    var c = cur();
+    seg.querySelectorAll("button[data-uilang]").forEach(function (b) {
+      var on = b.getAttribute("data-uilang") === c;
+      b.style.background = on ? "#d4af37" : "rgba(14,8,28,.94)";
+      b.style.color = on ? "#2a1a05" : "#ffe9a8";
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  seg.querySelectorAll("button[data-uilang]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var v = b.getAttribute("data-uilang");
+      if (window.HKI18n) window.HKI18n.set(v);
+      else { try { localStorage.setItem("hk-ui-lang", v); } catch (e) {} }
+      paint();
+      showToast(v === "en" ? "Display language: English." : v === "zh-CN" ? "显示语言：简体中文。" : "顯示語言：繁體中文。");
     });
   });
   paint();
+  window.addEventListener("hk-lang-change", paint);
 })();
-document.getElementById("langBtn").addEventListener("click", function () {
-  try { localStorage.setItem("hk-ui-lang", "zh-HK"); } catch (e) {}
-  showToast("介面語言：繁體中文 (香港)（暫時只提供呢種，已儲存）。");
-});
 /* serverD 2026-12-13：帳號狀態／雲端同步／伺服器位址。
    合約：base = ?server= 或 hk-server-url（未設定用同源）；GET /api/config 探活；
    token 存 hk-auth-token；雲端存檔經 window.HKCloud（cloud-save.js）push/pull，

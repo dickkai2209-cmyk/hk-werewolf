@@ -3,7 +3,7 @@
    （跳頁黑屏約 2 秒會中斷對局）。攔截 a[href="settings.html"] 點擊，
    原地彈窗；唔停對局計時器、唔 reload。
    設定存 localStorage hk-settings（同 settings.html / hk-state.js 同一格式，
-   預設全開）；法官語音全廣東話鎖定（hk-judge-lang 一律 yue）。
+   預設全開）；法官語音三語同步（hk-judge-lang yue/cmn/en，錄音/字幕/TTS 一齊轉）。
    有 window.HKState.setSetting 就經佢即時套用，否則直接寫 localStorage
    （合併寫入，保留 denoise/stt/notify/musicVol 等其他鍵）。
    另外全站防長按選單：身份卡/舞台/座位/圖片 contextmenu 一律攔截
@@ -21,7 +21,9 @@
     { key: "vibrate", label: "震動提示" }
   ];
   var LANGS = [
-    { key: "yue", label: "廣東話" }
+    { key: "yue", label: "廣東話" },
+    { key: "cmn", label: "普通話" },
+    { key: "en", label: "English" }
   ];
 
   function readSettings() {
@@ -47,12 +49,19 @@
   }
 
   function readLang() {
-    try { localStorage.setItem("hk-judge-lang", "yue"); } catch (e) {}
-    return "yue";
+    try {
+      var l = localStorage.getItem("hk-judge-lang");
+      return (l === "cmn" || l === "en") ? l : "yue";
+    } catch (e) { return "yue"; }
   }
 
-  function writeLang() {
-    try { localStorage.setItem("hk-judge-lang", "yue"); } catch (e) {}
+  function writeLang(lang) {
+    if (window.HKJudge && typeof window.HKJudge.setLang === "function") {
+      window.HKJudge.setLang(lang); /* 寫存檔＋停舊聲＋通知全站 */
+      return;
+    }
+    try { localStorage.setItem("hk-judge-lang", lang); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent("hk-judge-lang", { detail: lang })); } catch (e) {}
   }
 
   /* ---------- Modal DOM（首次 open 先起，之後重用） ---------- */
@@ -286,6 +295,10 @@
     if (t.closest("#idcard, .idcard, #stage, .seat, img")) e.preventDefault();
   });
 
-  readLang(); /* 入頁即遷移舊語言存檔做廣東話 */
+  /* 設定頁/其他分頁轉語言，彈窗即時同步 */
+  window.addEventListener("hk-judge-lang", function () { if (overlay) paintLangs(); });
+  window.addEventListener("storage", function (e) {
+    if (e.key === "hk-judge-lang" && overlay) paintLangs();
+  });
   window.HKSettingsOverlay = { open: open, close: close, isOpen: isOpen };
 })();
