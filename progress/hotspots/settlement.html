@@ -93,6 +93,8 @@ body.empty #emptyPanel{display:flex}
 .setbtn span{position:relative;z-index:2;font-size:17px;font-weight:700;color:#2a1c04;white-space:nowrap}
 .setbtn.dark span{color:#f5d76e;text-shadow:0 1px 2px #000}
 .setbtn:active{transform:scale(.97)}
+#talkBtn{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#talkBtn.holding{filter:brightness(1.25) saturate(1.2)}
 #talkBtn.holding span{font-size:13px}
 #talkBtn.holding .bic{display:none}
 /* GROUP G audit 2026-12-12: clean gold plaque, centred banner text, MVP clears score, no shadows */
@@ -379,12 +381,91 @@ shareImage(r).then(function(blob){
 });
 var talk = document.getElementById("talkBtn");
 var talkLabel = talk.querySelector("span");
-function talkStart(e){ if(e) e.preventDefault(); talkLabel.textContent = "語音未接通"; toast("語音未接通：本機 Bot 房無真人語音，未有錄音。");}
-function talkEnd(){ talk.classList.remove("holding"); talkLabel.textContent = "按住發言";}
+/* 按住發言 = 自己講野：按住真開咪錄自己把聲，放手即播返俾自己聽；
+   唔上傳、唔儲存。真人房語音喺對局頁經 HKVoice 傳，結算頁無真人接聽，
+   所以用本機錄音回放證明把聲真係入到。 */
+var talkState = { holding:false, stream:null, rec:null, chunks:[], startedAt:0, audio:null, raf:0, actx:null, maxTimer:0, token:0 };
+function talkResetLabel(){ talk.classList.remove("holding"); talk.style.filter=""; talkLabel.textContent = "按住發言"; }
+function talkCleanupStream(){
+  if (talkState.raf) cancelAnimationFrame(talkState.raf); talkState.raf = 0;
+  if (talkState.maxTimer) clearTimeout(talkState.maxTimer); talkState.maxTimer = 0;
+  if (talkState.stream) talkState.stream.getTracks().forEach(function(t){ t.stop(); });
+  talkState.stream = null;
+  if (talkState.actx) { try { talkState.actx.close(); } catch(e){} talkState.actx = null; }
+}
+function talkLevel(stream){
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    talkState.actx = new AC();
+    var src = talkState.actx.createMediaStreamSource(stream);
+    var an = talkState.actx.createAnalyser(); an.fftSize = 512; src.connect(an);
+    var data = new Uint8Array(an.frequencyBinCount);
+    (function tick(){
+      if (!talkState.holding || !talkState.stream) return;
+      an.getByteTimeDomainData(data);
+      var sum = 0; for (var i=0;i<data.length;i++){ var v=(data[i]-128)/128; sum += v*v; }
+      var rms = Math.min(1, Math.sqrt(sum/data.length) * 4);
+      talk.style.filter = "brightness(" + (1.12 + rms*0.45).toFixed(2) + ") saturate(1.2)";
+      talkLabel.textContent = rms > 0.12 ? "發言中…放手結束" : "講嘢啦…放手結束";
+      talkState.raf = requestAnimationFrame(tick);
+    })();
+  } catch(e){}
+}
+function talkStart(e){
+  if (e) e.preventDefault();
+  if (talkState.holding) return;
+  if (talkState.audio) { talkState.audio.pause(); talkState.audio = null; talkResetLabel(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+    toast("呢部裝置唔支援開咪錄音，講唔到。"); return;
+  }
+  talkState.holding = true;
+  var token = ++talkState.token;
+  talk.classList.add("holding");
+  talkLabel.textContent = "開咪中…";
+  try { talk.setPointerCapture(e.pointerId); } catch(err){}
+  navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true }, video:false })
+  .then(function(stream){
+    if (!talkState.holding || token !== talkState.token) { stream.getTracks().forEach(function(t){t.stop();}); return; }
+    talkState.stream = stream; talkState.chunks = []; talkState.startedAt = Date.now();
+    var rec;
+    try { rec = new MediaRecorder(stream); } catch(err) { rec = null; }
+    if (!rec) { talkState.holding = false; talkCleanupStream(); talkResetLabel(); toast("呢部裝置唔支援錄音格式，講唔到。"); return; }
+    talkState.rec = rec;
+    rec.ondataavailable = function(ev){ if (ev.data && ev.data.size) talkState.chunks.push(ev.data); };
+    rec.onstop = function(){
+      var dur = Date.now() - talkState.startedAt;
+      var chunks = talkState.chunks; talkState.chunks = []; talkState.rec = null;
+      talkCleanupStream(); talkResetLabel();
+      if (dur < 350 || !chunks.length) { toast("按住粒掣講嘢，放手就會播返你把聲。"); return; }
+      var url = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType || "audio/mp4" }));
+      var a = new Audio(url); talkState.audio = a;
+      talkLabel.textContent = "播緊你把聲…";
+      a.onended = a.onerror = function(){ if (talkState.audio === a) talkState.audio = null; URL.revokeObjectURL(url); talkResetLabel(); };
+      a.play().then(function(){ toast("呢個係你啱啱講嘅嘢（本機回放，冇上傳）。"); })
+        .catch(function(){ if (talkState.audio === a) talkState.audio = null; URL.revokeObjectURL(url); talkResetLabel(); toast("錄到你把聲，但播唔出嚟。"); });
+    };
+    rec.start();
+    talkLabel.textContent = "講嘢啦…放手結束";
+    talkLevel(stream);
+    talkState.maxTimer = setTimeout(function(){ if (talkState.holding) talkEnd(); }, 60000);
+  })
+  .catch(function(){
+    if (token !== talkState.token) return;
+    talkState.holding = false; talkResetLabel();
+    toast("麥克風權限被拒：去瀏覽器／系統設定開返麥克風，先可以自己講。");
+  });
+}
+function talkEnd(){
+  if (!talkState.holding) return;
+  talkState.holding = false; talkState.token++;
+  if (talkState.rec && talkState.rec.state !== "inactive") { try { talkState.rec.stop(); } catch(e){ talkCleanupStream(); talkResetLabel(); } }
+  else { talkCleanupStream(); talkResetLabel(); }
+}
 talk.addEventListener("pointerdown", talkStart);
 talk.addEventListener("pointerup", talkEnd);
-talk.addEventListener("pointerleave", talkEnd);
 talk.addEventListener("pointercancel", talkEnd);
+talk.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+window.addEventListener("pagehide", function(){ talkState.holding = false; talkCleanupStream(); if (talkState.audio) talkState.audio.pause(); });
 function setTab(t){document.body.dataset.tab=t;document.getElementById("tabReview").classList.toggle("on",t==="review");document.getElementById("tabReward").classList.toggle("on",t==="reward");document.getElementById("tabReview").setAttribute("aria-selected",t==="review");document.getElementById("tabReward").setAttribute("aria-selected",t==="reward");var m=document.querySelector("main");if(m)m.scrollTop=0;}
 document.getElementById("tabReview").addEventListener("click",function(){setTab("review")});
 document.getElementById("tabReward").addEventListener("click",function(){setTab("reward")});
