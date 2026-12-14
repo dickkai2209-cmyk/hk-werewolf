@@ -97,7 +97,7 @@ a{color:#f5d76e;text-decoration:none}
 .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
 .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
 .bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
-#toast{position:absolute;left:50%;bottom:198px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
+#toast{position:absolute;left:50%;top:132px;bottom:auto;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
 #toast.show{display:block}
 #toast{pointer-events:none}#toast a{pointer-events:auto;color:#f5d76e;text-decoration:underline}
 
@@ -125,7 +125,7 @@ body.no-pet #racers,body.no-pet #progress{display:none}
 .std-title.len6>span{font-size:22px;transform:translateY(3px);letter-spacing:.02em}
 #scene{border-radius:12px}
 .pr-rank .rk-tx{left:25px;right:13px;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:11.5px}
-.racer .tag{left:78%;font-family:"Noto Serif TC","Noto Sans TC",serif}
+.racer .tag{left:calc(100% + 3px);transform:none;top:1px;font-family:"Noto Serif TC","Noto Sans TC",serif}
 .racer .st{font-family:"Noto Serif TC","Noto Sans TC",serif}
 .overlay{justify-content:flex-end;padding:0 10px}
 body.no-pet .overlay{justify-content:center;padding:0}
@@ -222,10 +222,10 @@ function toast(html, ms) {
 }
 /* 賽手：後排到前排（企鵝／女巫黑貓／熊貓／月影狼寶（我）），跟設計 165 四線 */
 var PETS = [
-  { name: '企鵝', img: 'assets/crops/pet-penguin.png', size: 40, bottom: 134, ai: 4.9, xoff: 6 },
-  { name: '女巫黑貓', img: 'assets/crops/pet-blackcat.png', size: 46, bottom: 96, ai: 5.7, xoff: 4 },
-  { name: '熊貓', img: 'assets/crops/pet-panda.png', size: 54, bottom: 56, ai: 6.4, xoff: 2 },
-  { name: '月影狼寶（我）', img: 'assets/crops/pet-moonwolf.png', size: 66, bottom: 12, ai: 0, xoff: 0 }
+  { name: '企鵝', img: 'assets/crops/pet-penguin.png', size: 42, bottom: 168, ai: 4.9, xoff: 6 },
+  { name: '女巫黑貓', img: 'assets/crops/pet-blackcat.png', size: 46, bottom: 114, ai: 5.7, xoff: 4 },
+  { name: '熊貓', img: 'assets/crops/pet-panda.png', size: 50, bottom: 60, ai: 6.4, xoff: 2 },
+  { name: '月影狼寶（我）', img: 'assets/crops/pet-moonwolf.png', size: 54, bottom: 6, ai: 0, xoff: 0 }
 ];
 /* 玩家賽手 = 出戰寵（GM/tester 預設月影狼寶；換咗出戰寵跟住變） */
 (function () {

@@ -135,8 +135,8 @@ body .card.roomrow .goldbtn{right:0}
 .donaterow{display:flex;gap:8px;margin-top:10px}
 #gbody{overflow-y:auto;padding-bottom:14px;-webkit-overflow-scrolling:touch}
 #gbody>*{flex:none}
-#gbody .announce{height:auto;min-height:90px}
-#gbody .announce .atext{white-space:normal}
+#gbody .announce{height:auto;min-height:108px;padding:2px 6px 12px}
+#gbody .announce .atext{white-space:normal;line-height:1.6}
 #gbody .panelcard{flex:none}
 #gbody .roomrow{height:64px}
 .donaterow .goldbtn{flex:1;height:34px}
@@ -161,10 +161,10 @@ body #gbody{padding-bottom:22px;mask-image:linear-gradient(180deg,#000 calc(100%
 main{padding:0 14px}
 .headcard{height:98px}
 .headcrest{left:4px;width:66px;height:66px}
-.headinfo{left:78px;right:96px}
+.headinfo{left:78px;right:106px}
 .headname{font-size:21px;letter-spacing:1px;line-height:1.3}
 .headsub{font-size:11px;line-height:1.45;margin-top:4px}
-#checkin{right:6px;width:84px;height:38px;min-height:38px;font-size:13.5px;letter-spacing:.5px;padding:0 12px;line-height:1.3;white-space:nowrap}
+#checkin{right:6px;width:78px;height:38px;min-height:38px;font-size:13.5px;letter-spacing:.5px;padding:0 12px;line-height:1.3;white-space:nowrap}
 .tabs{gap:5px;margin-top:10px}
 body .tabs button{height:38px;font-size:13px!important;padding:0 11px!important;letter-spacing:0;line-height:1.3;text-align:center}
 body .goldbtn::before,body .tabs button::before,body .ghostbtn::before{left:5px;width:4px;height:4px}
@@ -192,6 +192,13 @@ h1,h2,h3,h4{font-weight:900 !important}
 :where(button){text-align:center}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
+<style>/* guild-mini 2026-12-14: 共用 guard main padding-bottom:86px 擠爆內容區令公告底字被切；
+   本頁底掣+底欄在流內，唔需要預留；同時殺橫向捲軸金條 */
+#phone main{padding-bottom:0!important}
+#phone .headcard{margin-top:6px!important}
+#gbody{overflow-x:hidden}
+#gbody>*{max-width:100%;box-sizing:border-box}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -262,7 +269,7 @@ function render(){
   if (curT === "hall") {
     if (!mine) {
       el.innerHTML = '<div class="card panelcard"><div class="ptitle">未加入公會</div>' +
-        '<div class="pline">你而家未有公會。可以自由加入、申請加入，或者自己建立一個（本機演示公會）。</div>' +
+        '<div class="pline">你而家未有公會。可以自由加入、申請加入，或者自己建立一個。</div>' +
         '<div style="margin-top:12px"><a class="goldbtn" href="guild-search.html" style="display:inline-block;text-decoration:none">尋找公會 →</a></div></div>';
       return;
     }
@@ -278,7 +285,7 @@ function render(){
       '<div class="card announce"><div class="ahead"><img loading="lazy" decoding="async" src="assets/crops/guild197-ic-megaphone.png" alt="">' +
       '<span class="atitle">公會公告</span><a class="findlink" href="guild-search.html">尋找其他公會 →</a></div>' +
       '<div class="atext">' + H.esc(mine.desc || mine.note || "") + '</div>' +
-      '<div class="atext" style="margin-top:6px">你嘅貢獻：<b style="color:#ffe9a8">' + H.fmt(g.contribution) + '</b> · 累計捐獻 ' + H.fmt(g.donated) + ' 幣 · 身份：' + H.esc(g.role || "會員") + (mine.custom ? '' : '（本機演示公會）') + '</div></div>' +
+      '<div class="atext" style="margin-top:6px">你嘅貢獻：<b style="color:#ffe9a8">' + H.fmt(g.contribution) + '</b> · 累計捐獻 ' + H.fmt(g.donated) + ' 幣 · 身份：' + H.esc(g.role || "會員") + '</div></div>' +
       '<div class="divider"><span class="divtext">☾ 公會捐獻 ☽</span></div>' +
       '<div class="card panelcard"><div class="pline">捐金幣換貢獻（10 幣 = 1 貢獻），貢獻會計入公會活躍。你而家有 ' + H.fmt(H.wallet().coins) + ' 幣。</div>' +
       '<div class="donaterow">' +

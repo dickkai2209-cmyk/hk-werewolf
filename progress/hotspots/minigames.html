@@ -142,7 +142,7 @@ a{color:#f5d76e;text-decoration:none}
 .game{background:linear-gradient(180deg,rgba(38,24,66,.96),rgba(16,8,28,.97))}
 .mg-garland.gl{left:6px}.mg-garland.gr{right:6px}
 .mg-reward .rw-tx{top:46%;left:30px;width:46px}.mg-reward .rw-t{letter-spacing:-.5px}
-.tab:last-child{padding-right:16px}.tab:nth-child(4){padding-left:16px}
+.tab:last-child{padding-right:24px}.tab:nth-child(4){padding-left:24px}
 .desc{margin-bottom:2px}.gbtn{height:25px}
 </style>
 
@@ -160,6 +160,7 @@ a{color:#f5d76e;text-decoration:none}
 .bidctl{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px}
 .bidctl .step{width:36px;height:36px;border:1px solid #c9a227;border-radius:4px;background:transparent;color:#f0d98c;font-family:inherit;font-size:18px;font-weight:900;cursor:pointer;box-shadow:none}
 .bidctl .bidval{min-width:118px;font-size:17px;font-weight:900;color:#f5d76e}
+.bidctl .bidface{font-size:26px;line-height:1;vertical-align:-4px;color:#ffe9a8}
 .facebtns{display:flex;justify-content:center;gap:6px;margin-top:8px}
 .facebtns button{width:42px;height:38px;border:1px solid rgba(212,175,55,.55);border-radius:6px;background:rgba(10,6,24,.65);color:#e8dcc0;font-size:26px;line-height:1;cursor:pointer;box-shadow:none}
 .facebtns button.on{border-color:#ffe9a3;color:#f5d76e;background:linear-gradient(180deg,#5a3d12,#2b1b08)}
@@ -214,12 +215,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
       <button class="tab" type="button" data-tab="multi" role="tab" aria-selected="false">聯機（2-4人）</button>
     </div>
     <section class="games" aria-label="小遊戲列表">
-      <article class="game" data-mode="multi">
+      <article class="game" data-mode="both">
         <div class="g-in">
           <div class="art"><img loading="lazy" decoding="async" class="fill" src="assets/crops/minigames-dice.jpg" alt="大話骰盅與骰子"></div>
           <div class="gtext">
             <h2 class="gname">狼王大話骰</h2>
-            <span class="mpill">2-4人聯機</span>
+            <span class="mpill">單機 AI / 聯機</span>
             <p class="desc">港式派對吹牛 · 勝者贏金幣</p>
             <div class="gbtnrow"><button class="gbtn goldbtn" type="button" data-game="狼王大話骰">開局對戰</button></div>
           </div>
@@ -253,7 +254,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
           <div class="gtext">
             <h2 class="gname">誰是臥底·快局</h2>
             <span class="mpill">3-4人聯機</span>
-            <p class="desc">3分鐘極速推理 · 等局必玩</p>
+            <p class="desc">極速推理 · 今日獎勵 <span class="spy-reward-n">0/5</span></p>
             <div class="gbtnrow"><button class="gbtn goldbtn" type="button" data-game="誰是臥底·快局">快速配對</button></div>
           </div>
         </div>
@@ -270,10 +271,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
 <div class="dielabel">電腦對手</div><div class="dicerow" id="botDice"></div>
 <div id="diceLog">撳「開新局」搖骰。</div>
 <div class="dielabel">你嘅骰</div><div class="dicerow" id="myDice"></div>
-<div class="bidctl"><button class="step" id="qtyMinus" type="button" aria-label="減少數量">−</button><span class="bidval" id="bidVal">叫 2 個 ⚁</span><button class="step" id="qtyPlus" type="button" aria-label="增加數量">＋</button></div>
+<div class="bidctl"><button class="step" id="qtyMinus" type="button" aria-label="減少數量">−</button><span class="bidval" id="bidVal">叫 2 個 <span class="bidface">⚁</span></span><button class="step" id="qtyPlus" type="button" aria-label="增加數量">＋</button></div>
 <div class="facebtns" id="faceBtns"></div>
-<div class="mgacts"><button class="ghost" id="diceClose" type="button">離開</button><button class="gold" id="diceStart" type="button">開新局</button></div>
 <div class="mgacts"><button class="gold" id="diceBid" type="button" disabled>叫價</button><button class="ghost" id="diceChallenge" type="button" disabled>開佢！</button></div>
+<div class="mgacts"><button class="ghost" id="diceClose" type="button">離開</button><button class="gold" id="diceStart" type="button">開新局</button></div>
 <p class="sub" id="diceStats" style="margin-top:10px"></p>
 </div></div>
 <div id="inviteSheet" role="dialog" aria-modal="true" aria-label="邀請好友"><div class="mgsheet">
@@ -292,6 +293,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
 <div id="spyLog">撳「開新局」，睇三位玩家發言，投出臥底。</div>
 <div class="spyvote" id="spyVote"></div>
 <div class="mgacts"><button class="ghost" id="spyClose" type="button">離開</button><button class="gold" id="spyStart" type="button">開新局</button></div>
+<p class="sub" style="margin-top:10px">今日獎勵 <span class="spy-reward-n">0/5</span></p>
 </div></div>
 <div id="toast"></div>
 </div>
@@ -335,6 +337,7 @@ if(t.indexOf('水晶')!==-1)b.textContent=fmt(balOf('hk-crystals',99999));
 else if(t.indexOf('迴避卡')!==-1)b.textContent=fmt(balOf('hk-dodge-cards',99));
 else if(t.indexOf('幣')!==-1)b.textContent=fmt(getCoins());});
 var rw=document.querySelector('.rw-n');if(rw)rw.textContent=dailyReward().count+'/5';
+document.querySelectorAll('.spy-reward-n').forEach(function(e){e.textContent=dailyReward().count+'/5';});
 var nm=document.querySelector('.who .nm');
 try{var prof=JSON.parse(localStorage.getItem('hk-profile')||'{}');var an=prof.name||localStorage.getItem('hk-account-name');if(nm&&an)nm.textContent=an;}catch(e){}
 }
@@ -362,7 +365,7 @@ return '<span class="die'+(hit?' hit':'')+'">'+FACES[d-1]+'</span>';}).join('')|
 document.getElementById('botDice').innerHTML=dice.bot.map(function(d){
 var hit=reveal&&dice.bid&&(d===dice.bid.face||(dice.bid.face!==1&&d===1));
 return '<span class="die'+(hit?' hit':'')+'">'+(reveal?FACES[d-1]:'?')+'</span>';}).join('')||'<span class="die">?</span>';
-document.getElementById('bidVal').textContent='叫 '+dice.qty+' 個 '+FACES[dice.face-1];
+document.getElementById('bidVal').innerHTML='叫 '+dice.qty+' 個 <span class="bidface">'+FACES[dice.face-1]+'</span>';
 document.querySelectorAll('#faceBtns button').forEach(function(b,i){b.classList.toggle('on',i+1===dice.face);});
 var myTurn=!dice.over&&dice.turn==='me';
 document.getElementById('diceBid').disabled=!(myTurn&&isHigher(dice.qty,dice.face));
