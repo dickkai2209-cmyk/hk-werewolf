@@ -90,7 +90,7 @@ h1{font-size:26px;color:#f5d76e;margin-top:12px}
 .doc h2{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:2px}
 .doc p{color:#f0e6c8}
 .bigbtn{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:2px;text-indent:2px;border-radius:0;padding:14px 0;background:transparent url(assets/crops/lobby-btn-gold.png) center/100% 100% no-repeat}
-#phone>.tester-badge{top:102px !important;left:10px !important;right:auto !important}
+#phone>.tester-badge{top:102px !important;right:10px !important;left:auto !important}
 
 </style>
 
@@ -143,6 +143,16 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-vis
 <style>/* task4 2026-12-14: 底部留白加大，捲到底「確認」唔俾底導航遮（專用 selector，唔改共用 CSS） */
 #phone #scroll{padding-bottom:calc(112px + env(safe-area-inset-bottom)) !important;scroll-padding-bottom:112px !important}
 #phone #okBtn{margin-bottom:10px !important}
+</style>
+<style>/* role-detail 2026-12-14 三細位：測試徽章右上唔疊返回；介紹標題去深紫橫條；
+   條目金菱形；介紹區底部留白；卡下只留官方卡編號＋陣營 */
+#phone>.tester-badge{top:102px !important;right:10px !important;left:auto !important}
+#phone .doc h2{background:transparent !important;padding:0 !important;border-radius:0 !important}
+#phone .doc{padding-bottom:30px !important}
+#phone .doc .gold-diamond{color:#f5d76e;font-size:.82em;margin-right:.35em}
+#phone .cardart .cap{padding:9px 8px 11px !important}
+#phone .cardart .cap b{font-size:13px !important;letter-spacing:1px !important;text-indent:1px !important;white-space:nowrap}
+#phone .cardart .cap span{display:none !important}
 </style></head>
 <body>
 <div id="phone">
@@ -393,18 +403,22 @@ if (!name) {
   document.getElementById("doc").innerHTML = "<h2>介紹</h2><p>請由角色圖鑑選擇角色。</p>";
   return;
 }
-document.getElementById("capName").textContent = name;
 if (info) {
-document.getElementById("capSub").textContent = (info.faction || "") + " · 官方卡 No." + info.no;
+document.getElementById("capName").textContent = "官方卡 No." + info.no + (info.faction ? " · " + info.faction : "");
+document.getElementById("capSub").textContent = "";
 try { showArt(artURL(info), name, info); }
 catch (e) { loadEl.textContent = "角色卡圖片待同步"; artEl.style.display = "none"; loadEl.style.display = "flex"; }
 } else {
-document.getElementById("capSub").textContent = "官方卡編號待查";
+document.getElementById("capName").textContent = "官方卡編號待查";
+document.getElementById("capSub").textContent = "";
 loadEl.textContent = "角色卡圖片待同步";
 }
 var descHtml = (info && info.desc ? info.desc : "介紹未有資料。").split("<br>").map(function (line) {
   if (!line.trim()) return '<span class="dl sp"></span>';
-  return '<span class="dl' + (/^[▪🔻]/.test(line.trim()) ? " b" : "") + '">' + line + "</span>";
+  var isBullet = /^[▪🔻]/.test(line.trim());
+  /* 條目開頭黑方塊改金菱形（原文文字不變，只換 bullet 符號） */
+  var shown = line.replace(/▪️?\s*/g, '<span class="gold-diamond">◆</span>');
+  return '<span class="dl' + (isBullet ? " b" : "") + '">' + shown + "</span>";
 }).join("");
 document.getElementById("doc").innerHTML = "<h2>介紹</h2><p>" + descHtml + "</p>";
 }
