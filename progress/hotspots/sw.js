@@ -1,5 +1,5 @@
 /* HK狼人殺快取 2026-12-13: 頁面stale-while-revalidate,圖/JS/CSS cache-first,撳頁即開 */
-var V="hk-v20261214-petstable1"; /* 2026-12-14 18寵WebGL24x24+15%邊距+CSS保底 */
+var V="hk-v20261214-homeleft2850"; /* 2026-12-14 18寵+10人物WebGL網格+CSS保底+飛行寵企位避卡 */
 var CORE=["index.html","roles.html","boards.html","friends.html","profile.html","assets/layout-guard.css","assets/motion.css","assets/motion.js","assets/fonts.css","assets/mobile-375-430.css","assets/title-standard.css","assets/avatar-apply.js","assets/tester.js","assets/mesh-gl.js","assets/pet-rig.js","assets/char-mesh.js"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(V).then(function(c){return Promise.all(CORE.map(function(u){return c.add(u).catch(function(){});}));}).then(function(){return self.skipWaiting();}));});
 self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==V;}).map(function(k){return caches.delete(k);}));}).then(function(){return self.clients.claim();}));});

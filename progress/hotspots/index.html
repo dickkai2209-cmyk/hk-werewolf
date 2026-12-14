@@ -380,15 +380,15 @@ html body #homeChar:has(>.charmesh.ready)>img{opacity:0!important;visibility:hid
 html body #homeChar .charshadow,html body #homePet .petshadow{background:#000!important;opacity:.35!important;filter:blur(8px)!important;border-radius:50%!important}
 html body #homeChar .charshadow{width:112px!important;height:15px!important;bottom:2px!important}
 </style>
-<style>/* 2026-12-14 Leung 全場景企位統一:人物中心X36%企平坦地面唔踩欄杆,
-   寵物中心X72%獨立安全區,唔遮靴/長袍/手杖(山頂景同各場景一致) */
-html body #homeChar{left:calc(36% - 99px)!important}
-html body #homeStage.solo #homeChar{left:calc(50% - 99px)!important}
-html body #homePet.land{left:calc(64.5% - 44px)!important;bottom:70px!important;z-index:2!important}/* 方形切邊修復:視覺寵fit入88x92舞台(最寬unicorn 88x80),中心64.5%令尾端<右掣欄左邊296px,鼻端>手杖,唔壓掣唔疊手杖靴 */
-html body #homePet.land .petstage{width:88px!important;height:92px!important}
-html body #homePet.land .petstage img{height:86px!important;max-width:88px!important}
-html body #homePet.fly{left:calc(72% - 44px)!important}
-html body #homePet.fly .petstage{width:88px!important;height:72px!important}/* 飛行舞台放大容納翼展:bat視覺88x58完整露出唔切翼,其餘飛行寵高60不變 */
+<style>/* 2026-12-14 Leung 首頁人寵左收:人物中心X28%(左留>=8%安全邊距長袍長髮唔貼邊),
+   寵物中心X50%人物右腳旁,成組收喺左邊約58%內,避開右下小遊戲/排名掣欄 */
+html body #homeChar{left:calc(28% - 99px)!important}
+html body #homeStage.solo #homeChar{left:calc(28% - 99px)!important}
+html body #homePet.land{left:calc(50% - 40px)!important;bottom:70px!important;z-index:2!important}/* 舞台80闊:視覺寵右緣約58%,唔觸右掣欄 */
+html body #homePet.land .petstage{width:80px!important;height:86px!important}
+html body #homePet.land .petstage img{height:80px!important;max-width:80px!important}
+html body #homePet.fly{left:calc(50% - 40px)!important;bottom:150px!important}/* 飛行寵同陸地寵同一左收安全欄,懸空人物右腳旁唔壓右掣欄 */
+html body #homePet.fly .petstage{width:80px!important;height:68px!important}/* 翼展fit入80舞台唔切翼,右緣約58% */
 </style>
 </head>
 <body>
