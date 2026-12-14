@@ -79,7 +79,26 @@
 
     function draw(dispFn) {
       if (disposed) return;
-      if (!S || !tex) { drawStatic(); return; }
+      if (!S || !tex) {
+        /* 保底：WebGL 失敗改 Canvas2D 分區微動（橫切條帶+平滑位移），唔全靜止、唔用假貼片 */
+        if (!dispFn) { drawStatic(); return; }
+        var cw2 = canvas.width, ch2 = canvas.height;
+        if (!cw2 || !ch2) return;
+        var sw = (src.naturalWidth || src.width), sh = (src.naturalHeight || src.height);
+        tctx.clearRect(0, 0, cw2, ch2);
+        var strips = 56;
+        for (var i = 0; i < strips; i++) {
+          var y0 = i / strips, y1 = (i + 1) / strips, ym = (y0 + y1) / 2;
+          var dl = dispFn(0, ym, 0), dc = dispFn(0.5, ym, 0), dr = dispFn(1, ym, 0);
+          var dxl = dl ? dl[0] : 0, dxr = dr ? dr[0] : 0, dyc = dc ? dc[1] : 0;
+          var destX = (inset + dxl * scale) * cw2;
+          var destW = Math.max(1, (scale + (dxr - dxl) * scale) * cw2);
+          var destY = (inset + (y0 + dyc) * scale) * ch2;
+          var destH = scale * ch2 / strips + 1.5;
+          tctx.drawImage(src, 0, y0 * sh, sw, sh / strips + 1, destX, destY, destW, destH);
+        }
+        return;
+      }
       var gl = S.gl, cw = canvas.width, ch = canvas.height;
       if (!cw || !ch) return;
       /* 頂點位移：clamp 喺畫布安全範圍內，永不超出原圖/畫布邊界 */

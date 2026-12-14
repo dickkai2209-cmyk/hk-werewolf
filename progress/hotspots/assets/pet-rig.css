@@ -1,7 +1,7 @@
 /* 寵物單一連續網格動態（2026-12-14 Leung 修復重疊/假眼皮/踩字切邊）
    畫面只有一張 Canvas mesh；無部件圖層、無眼皮貼片、無整圖上下浮。
    源圖喺 JS 映射入中央76%安全區（四邊12%），展開雙翼唔切邊。 */
-.petrig{position:relative;display:block;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.petrig{position:relative;display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
 .petrig.rigabs{position:absolute;left:50%;transform:translateX(-50%)}
 /* 格仔舞台：rig 盒 fit 入舞台後上下左右置中，寵物喺盒內中央 76% */
 .petrig.rigstage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
@@ -16,8 +16,10 @@
 .pet-card,.char-card{display:flex;flex-direction:column;overflow:hidden}
 .pet-card-stage,.char-card-stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
 .pet-card-name,.char-card-name{flex:0 0 24px;height:24px;line-height:24px;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-html body .pet-hot{overflow:hidden}
-html body #homePet .petstage{overflow:hidden}
+html body .pet-hot{overflow:visible}
+html body #homePet .petstage{overflow:visible!important}
+html body #homePet{overflow:visible!important}
+html body #sceneBox{overflow:visible}
 
 /* 舊動態移除：新動態只剩寵物 Canvas mesh + 人物 Canvas mesh。
    原圖喺 mesh 在場時隱藏，永遠得一層，唔重疊唔重影。 */

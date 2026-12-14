@@ -69,7 +69,7 @@
       im.style.opacity = '0'; im.style.visibility = 'hidden'; im.style.animation = 'none';
     });
 
-    var img = new Image();
+    var img = new Image(); img.crossOrigin = 'anonymous';
     var ctx = canvas.getContext('2d');
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(W * dpr);
@@ -94,17 +94,17 @@
       var tapGust = Math.max(0, 1 - (t - tapT) * 1.4);
       var hairZone = gauss(y, d.hairY, 0.16);
       var hemZone = gauss(y, d.hemY, 0.15);
-      var dx = wind * (d.hair * hairZone + d.hem * hemZone) * (0.25 + 0.75 * edge) * 0.010;
+      var dx = wind * (0.35 + d.hair * hairZone + d.hem * hemZone) * (0.25 + 0.75 * edge) * 0.020;
       dx += tapGust * Math.sin((t - tapT) * 14) * (hairZone + hemZone) * edge * 0.006;
       /* 呼吸：胸口帶（y~0.30）橫擴 + 上身微升，週期跟角色 */
       var br = Math.sin(t * Math.PI * 2 / d.breath + phase);
       var chest = gauss(y, 0.30, 0.13);
-      dx += (x - cx) * br * chest * 0.020;
-      var dy = -Math.max(0, br) * gauss(y, 0.24, 0.20) * 0.0045;
+      dx += (x - cx) * br * chest * 0.038;
+      var dy = -br * gauss(y, 0.24, 0.22) * 0.009;
       /* 頭部繞頸（y~0.17）微傾：停頓-轉-停頓，用慢正弦整形 */
       var tilt = Math.sin(t * 0.45 + phase) ;
       tilt = tilt * tilt * tilt * d.sway;
-      if (y < 0.17) dx += tilt * (0.17 - y) * 0.055;
+      if (y < 0.17) dx += tilt * (0.17 - y) * 0.11;
       /* 點擊點頭 */
       var tapAge = t - tapT;
       if (tapAge >= 0 && tapAge < 0.6 && y < 0.20) dy += Math.sin(tapAge / 0.6 * Math.PI) * (0.20 - y) * 0.03;

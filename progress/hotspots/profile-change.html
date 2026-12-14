@@ -303,6 +303,7 @@ var pet = equippedPet();
 var petImg = document.getElementById('scenePet');
 if (pet && PET_IMG[pet]) { petImg.src = PET_IMG[pet]; petImg.alt = pet; petImg.style.display = 'block'; }
 else { petImg.style.display = 'none'; }
+if (pet && PET_IMG[pet] && window.mountRig) { var pslug=(PET_IMG[pet].match(/pet-([a-z-]+)\.png/)||[])[1]; if(pslug) mountRig(document.getElementById('sceneBox'),'pet',pslug,86); }
 /* 真動態rig:人物部件+寵物習性 */
 var sb=document.getElementById('sceneBox');
 var cslug=(eq==='預設造型'||eq==='阿傑')?'ajie':((CHAR_IMG[eq]||'').match(/char10-\d\d/)||[])[0];
@@ -312,7 +313,7 @@ var cslug=(eq==='預設造型'||eq==='阿傑')?'ajie':((CHAR_IMG[eq]||'').match(
 var pre=new Image();pre.src=CHAR_IMG[eq]||'assets/crops/ajie-fullbody-1024.webp';
 var go=function(){if(sb.__fix1Gen!==gen)return;
   var mount=function(){if(sb.__fix1Gen!==gen)return;requestAnimationFrame(function(){if(sb.__fix1Gen!==gen)return;
-    sb.querySelectorAll('.petrig').forEach(function(x){if(x.__stop)x.__stop();x.remove();});
+    sb.querySelectorAll('.petrig').forEach(function(x){if(x.querySelector('.pr-chead,.pr-cupper,.pr-chem')){if(x.__stop)x.__stop();x.remove();}});
     document.querySelectorAll('.hero-char').forEach(function(x){x.style.opacity='';x.style.visibility='';});
     if(window.mountCharMesh&&cslug)mountCharMesh(sb,cslug,Math.round(sb.clientHeight*0.863*0.88)||132);});};
   if(window.HKCHARMESH&&window.HKCHARMESH[cslug]){mount();return;}

@@ -43,7 +43,7 @@
   }
   function loadImg(src){
     return new Promise(function(res,rej){
-      var im=new Image();im.onload=function(){res(im);};im.onerror=rej;im.src=src;
+      var im=new Image();im.crossOrigin='anonymous';im.onload=function(){res(im);};im.onerror=rej;im.src=src;
     });
   }
 
@@ -109,20 +109,20 @@
         if(slug==='owl')return Math.pow(s(t*1.05*speed+phase),3)*13*amp;
         if(slug==='crow')return Math.pow(s(t*1.35*speed+phase),3)*12*amp;
         if(slug==='mechwolf')return Math.tanh(s(t*1.3*speed+phase)*3)*5*amp;
-        if(slug==='deer'||slug==='unicorn')return (s(t*0.95*speed+phase)*0.5+0.5)*3*amp-1; /* 收細:獨角鼻位唔再拉出模糊印 */
+        if(slug==='deer'||slug==='unicorn')return (s(t*0.95*speed+phase)*0.5+0.5)*7*amp-2; /* 收細:獨角鼻位唔再拉出模糊印 */
         if(slug==='dove')return Math.max(0,s(t*1.7*speed+phase))*7*amp;
-        return Math.pow(s(t*1.15*speed+phase),3)*3*amp;
+        return Math.pow(s(t*1.15*speed+phase),3)*6*amp;
       }
       if(a==='tail'){
         if(slug==='fox'||slug==='unicorn')return s(t*1.9*speed+phase)*5*amp+s(t*3.1+phase)*1.6;
         if(slug==='blackcat')return s(t*2.2*speed+phase)*6*amp;
         if(slug==='mechwolf')return s(t*6.5*speed+phase)*4*amp;
-        return s(t*4.0*speed+phase)*7*amp;
+        return s(t*4.0*speed+phase)*11*amp;
       }
       if(a==='wing'){
         if(slug==='bee')return s(t*105+phase)*9; /* 約16.7Hz振翅，幅度細 */
         if(slug==='dove')return -Math.pow(Math.max(0,s(t*2.5*speed+phase)),2)*9*amp;
-        return -Math.pow(Math.max(0,s(t*3.2*speed+phase)),2)*9*amp;
+        return -Math.pow(Math.max(0,s(t*3.2*speed+phase)),2)*14*amp;
       }
       if(a==='wingL')return -s(t*6.8*speed+phase)*10*amp;
       if(a==='wingR')return s(t*6.8*speed+phase)*10*amp;
@@ -131,7 +131,7 @@
         return s(t*16*speed+phase)*4*p*amp;
       }
       if(a==='paw'){
-        if(slug==='shiba')return s(t*3.6*speed+phase)*9*amp;
+        if(slug==='shiba')return s(t*3.6*speed+phase)*14*amp;
         return Math.max(0,s(t*2.3*speed+phase))*9*amp;
       }
       if(a==='flipL')return -s(t*3.7*speed+phase)*11*amp;
@@ -145,8 +145,8 @@
       /* 呼吸：腳底原點 scaleX 1↔1.02 / scaleY 1↔0.985，軀幹權重平滑 */
       var br=(Math.sin(t*Math.PI*2/3.4+phase)*0.5+0.5);
       var torso=gauss(y,0.62,0.34)*(1-smooth(0.88,1,y));
-      var dx=(x-0.5)*0.02*br*torso;
-      var dy=(1-y)*0.015*br*torso;
+      var dx=(x-0.5)*0.034*br*torso;
+      var dy=(1-y)*0.024*br*torso;
       /* 物種整體習性（同網格，唔係整圖平移） */
       if(slug==='penguin'){
         var ang=Math.sin(t*Math.PI*2/1.6+phase)*4*Math.PI/180;
