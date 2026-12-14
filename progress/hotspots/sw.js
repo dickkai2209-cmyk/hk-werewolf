@@ -8,13 +8,13 @@
    新版:
    - 穩定快取名永不刪除;舊版快取內容遷移入嚟唔使重載圖片。
    - Cache-first:有快取即刻回,零網絡;冇快取先行網絡並存入。
-   - 新版 SW install 時喺背景分批刷新全部 HTML + 輕量 JS/CSS,
+   - 新版 SW install 時喺背景分批刷新底欄 5 頁 + 輕量 JS/CSS,其他頁用到先延遲驗證,
      唔阻導航;重數據檔 (roles-thumbs/pet-transparent/scene-bg/char-mesh 等)
      用到先背景延遲驗證一次,唔再每頁重驗。
    - 圖片 cache-first:同名換圖要改檔名或清快取先見新圖。 */
 var V="hk-v20261214-nologo1";
 var CACHE="hk-cache-stable";
-var CORE=["boards.html", "create-room.html", "day.html", "draw-card.html", "friends.html", "gacha-star.html", "gacha.html", "guild-search.html", "guild.html", "hall-12.html", "hall-6.html", "hall-fun.html", "index.html", "join-room.html", "lobby-12.html", "lobby-6.html", "lobby-fun.html", "login.html", "mail.html", "minigames.html", "motion-test.html", "night.html", "pet-breakthrough.html", "pet-codex.html", "pet-detail.html", "pet-dispatch.html", "pet-nest.html", "pet-race.html", "player-card.html", "profile-change-dynamic.html", "profile-change.html", "profile.html", "ranking.html", "role-detail.html", "roles.html", "rules.html", "settings.html", "settlement.html", "shop-dynamic.html", "shop-items.html", "shop.html", "tasks.html", "terms.html", "topup.html", "tutorial.html", "assets/avatar-apply.js", "assets/bg-motion.css", "assets/bg-motion.js", "assets/char-mesh.js", "assets/char-solid.js", "assets/cloud-save.js", "assets/fonts.css", "assets/game-dynamics.js", "assets/game-settings-overlay.js", "assets/game.js", "assets/hk-state.js", "assets/invite-presence.js", "assets/judge-lines.js", "assets/layout-guard.css", "assets/local-room.js", "assets/mesh-gl.js", "assets/mobile-375-430.css", "assets/motion.css", "assets/motion.js", "assets/pet-rig.css", "assets/pet-rig.js", "assets/pet-state.js", "assets/real-room.js", "assets/result-history.js", "assets/scene-apply.js", "assets/scene-fx.js", "assets/server-client.js", "assets/skill-fx.css", "assets/skill-fx.js", "assets/tester.js", "assets/title-standard.css", "assets/voice.js"];
+var CORE=["index.html", "roles.html", "boards.html", "friends.html", "profile.html", "assets/avatar-apply.js", "assets/bg-motion.css", "assets/bg-motion.js", "assets/char-mesh.js", "assets/char-solid.js", "assets/cloud-save.js", "assets/fonts.css", "assets/game-dynamics.js", "assets/game-settings-overlay.js", "assets/game.js", "assets/hk-state.js", "assets/invite-presence.js", "assets/judge-lines.js", "assets/layout-guard.css", "assets/local-room.js", "assets/mesh-gl.js", "assets/mobile-375-430.css", "assets/motion.css", "assets/motion.js", "assets/pet-rig.css", "assets/pet-rig.js", "assets/pet-state.js", "assets/real-room.js", "assets/result-history.js", "assets/scene-apply.js", "assets/scene-fx.js", "assets/server-client.js", "assets/skill-fx.css", "assets/skill-fx.js", "assets/tester.js", "assets/title-standard.css", "assets/voice.js"];
 function refreshBatch(c,urls){
   var i=0;
   function next(){
@@ -64,8 +64,9 @@ self.addEventListener("fetch",function(e){
   e.respondWith(caches.open(CACHE).then(function(c){
     return c.match(req,{ignoreSearch:isPage}).then(function(hit){
       if(hit){
-        /* 重數據檔:每 SW 生命週期背景延遲驗證一次,唔阻顯示唔搶頻寬 */
-        if(isHeavy(url)&&!revalidated[url.pathname]){
+        /* 頁面/重數據檔:每 SW 生命週期背景延遲驗證一次,唔阻顯示唔搶頻寬;
+           今次即刻顯示快取版,下次入就係新版 */
+        if((isPage||isHeavy(url))&&!revalidated[url.pathname]){
           revalidated[url.pathname]=1;
           e.waitUntil(new Promise(function(res){setTimeout(res,4000);}).then(function(){
             return fetch(req,{cache:"no-cache"}).then(function(r){

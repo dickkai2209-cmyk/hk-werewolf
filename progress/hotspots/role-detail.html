@@ -146,7 +146,7 @@ font-size:10px;letter-spacing:0;text-indent:0;color:#8a6d1f;text-shadow:0 1px 0 
 <button id="okBtn" type="button">確認</button>
 </div>
 <script src="assets/role150-art.js"></script>
-<script src="assets/roles-thumbs.js"></script>
+<script>/* navfast: 縮圖非同步載入唔阻頁面顯示 */(function(){var s=document.createElement("script");s.src="assets/roles-thumbs.js";s.onload=function(){document.dispatchEvent(new Event("hk-thumbs-ready"));};document.head.appendChild(s);})();</script>
 <script>
 /* 角色卡而家只顯示「介紹」（Leung 2026-12-11：不要能力，目標）。
    舊狼人目標+能力文（設計圖 24 原文，含雙爆吞警徽）已移除；雙爆吞警徽規則留喺 rules.html。 */
@@ -346,9 +346,10 @@ function showArt(src, alt, info) {
   var list = info ? artCandidates(info) : [src], idx = 0, timer = null, done = false;
   artEl.alt = alt;
   /* 縮圖即時墊底顯示,原卡載入後自動換高清,唔使等/唔空白 */
-  if (info && window.HK_ROLE_THUMBS) { var spr0=new Image(); spr0.onload=function(){ if(done) return; try{ var cv=document.createElement("canvas"); cv.width=144; cv.height=216; var i=info.no-1;
+  function tryThumb(){ if (!info || !window.HK_ROLE_THUMBS || done) return; var spr0=new Image(); spr0.onload=function(){ if(done) return; try{ var cv=document.createElement("canvas"); cv.width=144; cv.height=216; var i=info.no-1;
     cv.getContext("2d").drawImage(spr0,(i%10)*144,Math.floor(i/10)*216,144,216,0,0,144,216);
     if(!done){ artEl.src=cv.toDataURL("image/webp"); artEl.style.display="block"; loadEl.style.display="none"; showArt._thumbShown=true; } }catch(e){} }; spr0.src=window.HK_ROLE_THUMBS; }
+  if (window.HK_ROLE_THUMBS) tryThumb(); else document.addEventListener("hk-thumbs-ready", tryThumb, { once: true });
   function fail() {
     if (done) return;
     idx++;

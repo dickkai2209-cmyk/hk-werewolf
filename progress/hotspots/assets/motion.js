@@ -261,12 +261,9 @@
       if (/^(#|javascript:|mailto:|tel:)/i.test(href)) return;
       if (href.indexOf("://") !== -1 || href.charAt(0) === "/") return;
       if (!/\.html([?#]|$)/.test(href)) return;
-      /* fix-audit-2026-12-14-b: 底欄撳即跳唔等過場；其餘連結淡出縮至 90ms */
-      if (a.closest(".bottomnav")) return;
-      e.preventDefault();
-      leaving = true;
-      document.body.classList.add("hk-leaving");
-      setTimeout(function () { window.location.href = href; }, 90);
+      /* navfast 2026-12-14 (Leung: 每頁都慢有 delay): 取消離場淡出等待,
+         所有內部連結撳即跳,唔再 preventDefault + setTimeout。 */
+      return;
     });
   }
 })();
@@ -379,7 +376,7 @@ document.querySelectorAll('img:not([loading])').forEach(function(i){i.loading='l
 
 /* hk-fluency 2026-12-13: SW快取+預載,撳另一頁即刻顯示 */
 (function(){
- if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(function(){});}
  var done={};
  function pre(h,prerender){if(!h||done[h])return;done[h]=1;try{
    if(prerender && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')){var sc=document.createElement('script');sc.type='speculationrules';sc.textContent=JSON.stringify({prerender:[{urls:[h]}]});document.head.appendChild(sc);return;}
@@ -389,4 +386,24 @@ document.querySelectorAll('img:not([loading])').forEach(function(i){i.loading='l
  document.addEventListener('touchstart',function(e){var h=hrefOf(e);if(h)pre(h,true);},{capture:true,passive:true});
  /* fix-audit-2026-12-14-b: 底欄即時按壓回饋 */
  document.addEventListener('pointerdown',function(e){var a=e.target.closest&&e.target.closest('.bottomnav a[href]');if(a)a.classList.add('hk-pressed');},true);
+})();
+
+/* navfast 2026-12-14: 空閒時逐個預載底欄 5 頁入 SW 快取,切頁即刻顯示。
+   已快取嘅頁 SW 直接回快取唔行網絡;逐個相隔 500ms,唔搶首屏頻寬。
+   省流量模式 / 2G 唔預載。 */
+(function(){
+  try{
+    var conn=navigator.connection;
+    if(conn&&(conn.saveData||/(^|-)2g$/.test(conn.effectiveType||'')))return;
+  }catch(e){}
+  var PAGES=['index.html','roles.html','boards.html','friends.html','profile.html'];
+  var cur=(location.pathname.split('/').pop()||'index.html').toLowerCase();
+  var queue=PAGES.filter(function(p){return p!==cur;});
+  function next(){
+    var p=queue.shift(); if(!p)return;
+    fetch(p,{credentials:'same-origin'}).catch(function(){}).then(function(){setTimeout(next,500);});
+  }
+  function start(){ if(window.requestIdleCallback)requestIdleCallback(next,{timeout:3000}); else setTimeout(next,1200); }
+  if(document.readyState==='complete')start();
+  else window.addEventListener('load',start);
 })();

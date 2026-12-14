@@ -152,7 +152,8 @@ main{scroll-snap-type:y proximity;scroll-padding-top:10px}
 </style>
 <style>/* roles thumbs sprite 2026-12-14: 150輕量縮圖一次載入,唔再逐張1664原卡捲動載入 */
 #phone .rcard{aspect-ratio:2/3}
-#phone .rcard .rthumb{position:absolute;inset:0;z-index:1;border-radius:7px;display:block;background-repeat:no-repeat;background-size:1000% 1500%;opacity:0;animation:hkRoleThumbIn .28s ease forwards}
+#phone .rcard{content-visibility:auto;contain-intrinsic-size:110px 165px}
+#phone .rcard .rthumb{position:absolute;inset:0;z-index:1;border-radius:7px;display:block;background-image:var(--hk-role-thumbs);background-repeat:no-repeat;background-size:1000% 1500%;opacity:0;animation:hkRoleThumbIn .28s ease forwards}
 @keyframes hkRoleThumbIn{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#phone .rcard .rthumb{animation:none;opacity:1}}
 </style>
@@ -183,7 +184,7 @@ main{scroll-snap-type:y proximity;scroll-padding-top:10px}
   </nav>
 <div class="toast" id="toast"></div>
 </div>
-<script src="assets/roles-thumbs.js"></script>
+<!-- navfast: roles-thumbs 1.2MB 改非同步載入,頁面先顯示唔等佢 (同步量度 DCL +3.6s) -->
 <script>
 /* 編號鎖定：No.8 騎士、No.9 白癡、攝夢人 No.22、丘比特 No.31（設計 201 舊編號唔跟）。
    顯示名／檔名：守衛=守衞 No.6、白癡=白痴 No.9、丘比特=邱比特 No.31、烏鴉=鳥鴉 No.51。
@@ -227,13 +228,15 @@ function render(){
     gridBuilt = true;
     /* proactive-verify-2026-12-13: 只即載首9張,其餘 data-src 等捲到/篩選顯示先載。
        之前 lazy 都會搶載33張1664px卡圖(~15MB)同解碼,撳tab撞正就delay */
+    /* navfast 2026-12-14: sprite data URI 只入 CSS 變數一次。
+       舊版每張卡 inline style 複製成串 1.2MB data URI x150 = ~180MB 字串,
+       本地量度 DCL ~5 秒,係切入圖鑑 delay 主因。 */
+    if (window.HK_ROLE_THUMBS) grid.style.setProperty("--hk-role-thumbs", "url(" + window.HK_ROLE_THUMBS + ")");
     grid.innerHTML = ROLES.map(function(r, i){
       return '<div class="rcard" data-no="' + r.no + '" data-f="' + r.f + '" data-name="' + r.name + '" role="button" aria-label="No.' + r.no + ' ' + r.name + '">' +
         '<span class="no ' + r.f + (r.no >= 100 ? ' no3' : '') + '">No.' + r.no + '</span>' +
         '<span class="rph" aria-hidden="true">' + r.name + '<small>卡圖載入中…</small></span>' +
-        (window.HK_ROLE_THUMBS ? '<span class="rthumb" role="img" aria-label="' + r.name + '" style="background-image:url(' + window.HK_ROLE_THUMBS + ');background-position:' + ((i%10)/9*100) + '% ' + (Math.floor(i/10)/14*100) + '%"></span>'
-          : '<img ' + (i < 9 ? 'src="' + r.img + '" fetchpriority="high"' : 'data-src="' + r.img + '" loading="lazy" fetchpriority="low"') +
-            ' alt="' + r.name + '" decoding="async" onload="this.classList.add(\'loaded\')" onerror="hkRoleImgFallback(this)">') + '</div>';
+        '<span class="rthumb" role="img" aria-label="' + r.name + '" style="background-position:' + ((i%10)/9*100) + '% ' + (Math.floor(i/10)/14*100) + '%"></span></div>';
     }).join("") + '<div class="hkempty" id="roleEmpty" style="display:none">搵唔到符合嘅角色。<br>試下搜其他角色名或者編號。</div>';
     var deferred = grid.querySelectorAll("img[data-src]");
     if (window.IntersectionObserver) {
@@ -262,6 +265,14 @@ function render(){
     } else {
       deferred.forEach(function(img){ img.src = img.getAttribute("data-src"); img.removeAttribute("data-src"); });
     }
+  }
+  if (!window.HK_ROLE_THUMBS && !window.__hkThumbsLoading) {
+    window.__hkThumbsLoading = 1;
+    var ts = document.createElement("script");
+    ts.src = "assets/roles-thumbs.js";
+    ts.onload = function(){ if (window.HK_ROLE_THUMBS) grid.style.setProperty("--hk-role-thumbs", "url(" + window.HK_ROLE_THUMBS + ")"); };
+    ts.onerror = function(){ window.__hkThumbsLoading = 0; };
+    document.head.appendChild(ts);
   }
   var shown = 0;
   var cards = grid.querySelectorAll(".rcard");
