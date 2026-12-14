@@ -449,3 +449,20 @@ document.querySelectorAll('img:not([decoding])').forEach(function(i){i.decoding=
   function start(){if(window.requestIdleCallback)requestIdleCallback(next,{timeout:4000});else setTimeout(next,2500);}
   if(document.readyState==='complete')start();else window.addEventListener('load',start);
 })();
+
+/* brokenimg 2026-12-14 全站破圖兜底:載入失敗自動重試一次(網絡瞬斷),
+   再失敗隱藏破圖icon(唔出?框);有自訂onerror鏈嘅圖(寵物/角色卡)唔干預。 */
+(function(){
+  document.addEventListener('error',function(e){
+    var im=e.target;
+    if(!im||im.tagName!=='IMG'||im.onerror)return;
+    var src=im.getAttribute('src')||'';
+    if(!src||src.indexOf('data:')===0)return;
+    if(!im.dataset.hkBrokenImg){
+      im.dataset.hkBrokenImg='1';
+      setTimeout(function(){im.src=src+(src.indexOf('?')<0?'?':'&')+'hkimg=1';},600);
+    }else{
+      im.style.visibility='hidden';
+    }
+  },true);
+})();
