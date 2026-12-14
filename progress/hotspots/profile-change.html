@@ -214,6 +214,25 @@ html body #sceneBox .hero-char{height:75.9%!important;bottom:22px!important;tran
 html body #sceneBox .charmesh{bottom:calc(22px - 12%)!important}/* mesh canvas含12%安全邊距,扣返先係靴底離舞台底22px */
 html body #sceneBox .hero-contact-shadow{position:absolute;left:42.5%;bottom:15px;transform:translateX(-50%);width:78px;height:12px;border-radius:50%;background:#000;opacity:.35;filter:blur(8px);z-index:1;pointer-events:none}
 @media (prefers-reduced-motion:reduce){html body .scene{animation:none!important}}
+/* finalA 2026-12-14 預覽台粒子缺字方框根治:舊char-mesh Unicode charspark喺呢頁永遠唔顯示(手機缺字變方框);
+   改純CSS clip-path四角星/圓點,零文字字元;平行批次charfx-layer到場後自動讓路唔雙層 */
+html body #sceneBox .charspark{display:none!important}
+html body #sceneBox .hk-pv-spark{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%);
+ background:radial-gradient(circle,#fff 0%,#ffe9a8 45%,transparent 72%);border-radius:50%;
+ filter:drop-shadow(0 0 6px #ffd76e);animation:hk-pv-float 3s ease-in-out infinite}
+html body #sceneBox .hk-pv-spark.star{background:#ffe9a8;border-radius:0;
+ clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+html body #sceneBox:has(.charfx-layer) .hk-pv-spark{display:none!important}
+@keyframes hk-pv-float{0%,100%{opacity:.18;transform:translate(-50%,-40%) scale(.72)}50%{opacity:.95;transform:translate(-50%,-66%) scale(1.14)}}
+@media (prefers-reduced-motion:reduce){html body #sceneBox .hk-pv-spark{display:none!important}}
+</style><style>/* final-bugs-c 2026-12-14: 經典暗紋卡背灰底矩形=圖本身銀灰光暈,裁走只留卡身;特效舞台預覽 */
+#equipGrid .item>img.monoimg[src*="shop208-cardback-6"]{clip-path:inset(9% 36.5% 37% 36.5% round 5px);transform:scale(1.24);transform-origin:50% 36%}
+#sceneBox .fx-preview-glow{position:absolute;left:42.5%;bottom:8px;transform:translateX(-50%);width:170px;height:150px;border-radius:50%;z-index:2;pointer-events:none;mix-blend-mode:screen;animation:hk-fx-pulse 1.6s ease-in-out infinite alternate!important;visibility:visible!important}
+#sceneBox .fx-preview-img{position:absolute;left:42.5%;bottom:18px;transform:translateX(-50%);width:210px;height:132px;object-fit:cover;object-position:62% 50%;z-index:2;pointer-events:none;opacity:.96!important;visibility:visible!important;-webkit-mask-image:radial-gradient(ellipse 72% 72% at 50% 50%,#000 55%,transparent 98%);mask-image:radial-gradient(ellipse 72% 72% at 50% 50%,#000 55%,transparent 98%);animation:hk-fx-float 2.2s ease-in-out infinite alternate!important}
+#sceneBox .fx-preview-chip{position:absolute;left:8px;top:8px;z-index:5;pointer-events:none;padding:3px 9px;border-radius:999px;background:rgba(10,6,24,.72);border:1px solid rgba(245,215,110,.65);color:#f5d76e;font-size:11px;line-height:1.5;letter-spacing:.5px}
+@keyframes hk-fx-pulse{from{opacity:.55;scale:.94}to{opacity:.95;scale:1.05}}
+@keyframes hk-fx-float{from{margin-bottom:0}to{margin-bottom:7px}}
+@media (prefers-reduced-motion:reduce){#sceneBox .fx-preview-glow,#sceneBox .fx-preview-img{animation:none!important}}
 </style></head>
 <body>
 <div id="phone">
@@ -292,34 +311,80 @@ try { return localStorage.getItem('hk-equipped-pet') || (window.HK_TESTER ? '月
 var PET_IMG = {'月影狼寶':'assets/crops/pet-moonwolf.png','血月狼皇':'assets/crops/pet-bloodmoon-king.png','幻夜獨角':'assets/crops/pet-unicorn.png','血月蝙仔':'assets/crops/pet-bat.png','占星貓頭鷹':'assets/crops/pet-owl.png','女巫黑貓':'assets/crops/pet-blackcat.png','翡翠小鹿':'assets/crops/pet-deer.png','黃金幼獅':'assets/crops/pet-lion.png','幽靈小狐':'assets/crops/pet-fox.png','機械狼崽':'assets/crops/pet-mechwolf.png','蜜絨絨':'assets/crops/pet-bee.png','聖光白鴿':'assets/crops/pet-dove.png','熊貓':'assets/crops/pet-panda.png','企鵝':'assets/crops/pet-penguin.png','暗影烏鴉':'assets/crops/pet-crow.png','月餅兔寶':'assets/crops/pet-moonrabbit.png','熊啤啤':'assets/crops/pet-bear.png','招財柴犬':'assets/crops/pet-shiba.png'};
 /* 10 人物造型包（Leung 2026-12-12 供應 2048 1:1）：hero 用去底透明 1024，卡格用原圖 512。更換造型唔郁頭像（hk-avatar 獨立）。 */
 var CHAR_IMG = {'預設造型':'assets/crops/ajie-fullbody-1024.webp','血月伯爵':'assets/crops/char10-01-1024.webp','星辰占卜師':'assets/crops/char10-02-1024.webp','霓虹夜行者':'assets/crops/char10-03-1024.webp','緋紅女武神':'assets/crops/char10-04-1024.webp','銀翼審判官':'assets/crops/char10-05-1024.webp','翡翠蝶姬':'assets/crops/char10-06-1024.webp','幽藍魔導士':'assets/crops/char10-07-1024.webp','黑玫瑰大小姐':'assets/crops/char10-08-1024.webp','機械狼獵手':'assets/crops/char10-09-1024.webp','月見巫女':'assets/crops/char10-10-1024.webp'};
+/* finalA 2026-12-14 切換人物即時預覽根治:舊版文字即刻更新,但舊mesh canvas(.ready)遮住heroImg,
+   要等1024大圖decode+mesh數據檔載入先mount新人物,預覽延遲/似未切換。
+   新版:點選即刻(同步)拆舊canvas+用已喺卡格載入嘅512縮圖墊底即時顯示,1024 decode完先換高清,
+   mesh數據到先mount動態層;generation token防快速連點競態(舊圖永遠唔蓋新圖)。 */
+var HK_PV_MESH_PROMISE = {};
+function pvSlug(name) { return (name === '預設造型' || name === '阿傑') ? 'ajie' : ((CHAR_IMG[name] || '').match(/char10-\d\d/) || [])[0]; }
+function pvThumb(name) {
+  if (pvSlug(name) === 'ajie') return (window.HKCHARMESH && window.HKCHARMESH.ajie && window.HKCHARMESH.ajie.img) || CHAR_IMG[name];
+  return (CHAR_IMG[name] || '').replace('-1024.webp', '-512.webp');
+}
+function pvLoadMesh(slug) {
+  if (!slug) return Promise.resolve(false);
+  if (window.HKCHARMESH && window.HKCHARMESH[slug]) return Promise.resolve(true);
+  if (!HK_PV_MESH_PROMISE[slug]) {
+    HK_PV_MESH_PROMISE[slug] = new Promise(function (res) {
+      var sc = document.createElement('script');
+      sc.src = 'assets/char-mesh/' + slug + '.js';
+      sc.onload = function () { res(true); };
+      sc.onerror = function () { delete HK_PV_MESH_PROMISE[slug]; res(false); };
+      document.head.appendChild(sc);
+    });
+  }
+  return HK_PV_MESH_PROMISE[slug];
+}
+function pvPrefetch(name) {
+  var slug = pvSlug(name); if (!slug) return;
+  pvLoadMesh(slug);
+  var im = new Image(); im.src = CHAR_IMG[name] || '';
+}
+function pvSparkles(sb) {
+  if (sb.querySelector('.hk-pv-spark')) return;
+  [[24,30,10,1],[72,24,12,1],[18,58,8,0],[80,62,9,0],[66,82,10,1],[30,84,8,0]].forEach(function (p, i) {
+    var sp = document.createElement('span');
+    sp.className = 'hk-pv-spark' + (p[3] ? ' star' : '');
+    sp.setAttribute('aria-hidden', 'true');
+    sp.style.cssText = 'left:' + p[0] + '%;top:' + p[1] + '%;width:' + p[2] + 'px;height:' + p[2] + 'px;animation-delay:' + (-i * .57) + 's';
+    sb.appendChild(sp);
+  });
+}
 function paint() {
 var eq = equipped(), owned = ownedList();
 var hi = document.getElementById('heroImg');
-hi.src = CHAR_IMG[eq] || 'assets/crops/ajie-fullbody-1024.webp';
-/* fix1:三層hero-solid疊圖已刪(重疊鬼影源頭),只留單層heroImg/mesh */
+var sb = document.getElementById('sceneBox');
+var cslug = pvSlug(eq);
+var gen = (sb.__pvGen || 0) + 1; sb.__pvGen = gen;
+/* 即時切換:同步拆走舊人物mesh/粒子層(唔再遮住新圖),縮圖墊底即刻顯示新人物 */
+sb.querySelectorAll('.charmesh').forEach(function (x) { if (x.__stop) x.__stop(); x.remove(); });
+sb.querySelectorAll('.charfx-layer,.charspark').forEach(function (x) { x.remove(); });
+sb.querySelectorAll('.petrig').forEach(function (x) { if (x.querySelector('.pr-chead,.pr-cupper,.pr-chem')) { if (x.__stop) x.__stop(); x.remove(); } });
+hi.style.transition = 'none'; hi.style.opacity = ''; hi.style.visibility = ''; void hi.offsetWidth; hi.style.transition = '';
 hi.alt = eq;
-/* 預設造型已換阿傑全身透明立繪，同其他造型一樣企喺場景，唔再用 bust 半身框 */
+hi.src = pvThumb(eq) || 'assets/crops/ajie-fullbody-1024.webp';
+pvSparkles(sb);
+/* 高清圖decode完先換(唔阻即時顯示);mesh數據到先mount動態層,兩者都認token */
+(function () {
+  var hires = (cslug === 'ajie' && window.HKCHARMESH && window.HKCHARMESH.ajie) ? window.HKCHARMESH.ajie.img : (CHAR_IMG[eq] || '');
+  if (hires && hi.getAttribute('src') !== hires) {
+    var pre = new Image(); pre.src = hires;
+    var swap = function () { if (sb.__pvGen === gen && !sb.querySelector('.charmesh.ready')) hi.src = hires; };
+    if (pre.decode) pre.decode().then(swap).catch(function () {}); else pre.onload = swap;
+  }
+  pvLoadMesh(cslug).then(function () {
+    if (sb.__pvGen !== gen || !window.mountCharMesh || !cslug) return;
+    requestAnimationFrame(function () {
+      if (sb.__pvGen !== gen) return;
+      mountCharMesh(sb, cslug, Math.round(sb.clientHeight * 0.863 * 0.88) || 132);
+    });
+  });
+})();
 var pet = equippedPet();
 var petImg = document.getElementById('scenePet');
 if (pet && PET_IMG[pet]) { petImg.src = PET_IMG[pet]; petImg.alt = pet; petImg.style.display = 'block'; }
 else { petImg.style.display = 'none'; }
-if (pet && PET_IMG[pet] && window.mountRig) { var pslug=(PET_IMG[pet].match(/pet-([a-z-]+)\.png/)||[])[1]; if(pslug) mountRig(document.getElementById('sceneBox'),'pet',pslug,86); }
-/* 真動態rig:人物部件+寵物習性 */
-var sb=document.getElementById('sceneBox');
-var cslug=(eq==='預設造型'||eq==='阿傑')?'ajie':((CHAR_IMG[eq]||'').match(/char10-\d\d/)||[])[0];
-/* fix1:預載新人物圖+mesh數據先換層,舊人物留到新層就緒先退場,唔消失/唔黑閃/唔雙層重疊;
-   高度跟最終舞台高*86.3%*88%(縮88%),rAF等版面定型先量,靴底由CSS bottom:22px抬高過標題條 */
-(function(){var gen=(sb.__fix1Gen||0)+1;sb.__fix1Gen=gen;
-var pre=new Image();pre.src=CHAR_IMG[eq]||'assets/crops/ajie-fullbody-1024.webp';
-var go=function(){if(sb.__fix1Gen!==gen)return;
-  var mount=function(){if(sb.__fix1Gen!==gen)return;requestAnimationFrame(function(){if(sb.__fix1Gen!==gen)return;
-    sb.querySelectorAll('.petrig').forEach(function(x){if(x.querySelector('.pr-chead,.pr-cupper,.pr-chem')){if(x.__stop)x.__stop();x.remove();}});
-    document.querySelectorAll('.hero-char').forEach(function(x){x.style.opacity='';x.style.visibility='';});
-    if(window.mountCharMesh&&cslug)mountCharMesh(sb,cslug,Math.round(sb.clientHeight*0.863*0.88)||132);});};
-  if(window.HKCHARMESH&&window.HKCHARMESH[cslug]){mount();return;}
-  var s=document.createElement('script');s.src='assets/char-mesh/'+cslug+'.js';
-  s.onload=mount;s.onerror=mount;document.head.appendChild(s);};
-if(pre.decode)pre.decode().then(go).catch(go);else{pre.onload=go;pre.onerror=go;}})();
+if (pet && PET_IMG[pet] && window.mountRig) { var pslug=(PET_IMG[pet].match(/pet-([a-z-]+)\.png/)||[])[1]; if(pslug) mountRig(sb,'pet',pslug,86); }
 document.getElementById('equipRibbon').textContent = '目前出戰：' + eq + (pet ? ' + ' + pet : '');
 document.querySelectorAll('#charGrid .item').forEach(function (el) {
 var name = el.getAttribute('data-char');
@@ -332,7 +397,18 @@ else st.innerHTML = '前往商城 <svg width="10" height="11" viewBox="0 0 10 12
 });
 }
 paint();
+/* finalA:閒置時預載全部人物512縮圖,之後點邊個都即時有圖墊底(唔搶首屏) */
+(function () {
+  var names = Object.keys(CHAR_IMG), k = 0;
+  function step() {
+    if (k >= names.length) return;
+    var im = new Image(); im.src = pvThumb(names[k++]);
+    im.onload = im.onerror = function () { setTimeout(step, 60); };
+  }
+  if (window.requestIdleCallback) requestIdleCallback(step, { timeout: 2500 }); else setTimeout(step, 1200);
+})();
 document.querySelectorAll('#charGrid .item').forEach(function (el) {
+el.addEventListener('pointerdown', function () { pvPrefetch(el.getAttribute('data-char')); }, { passive: true });
 el.addEventListener('click', function () {
 var name = el.getAttribute('data-char');
 if (ownedList().indexOf(name) === -1) { location.href = 'shop.html'; return; }
@@ -350,6 +426,7 @@ document.getElementById('tabScene').classList.toggle('on', view === 'scene');
 document.getElementById('tabEffect').classList.toggle('on', view === 'effect');
 document.getElementById('tabBack').classList.toggle('on', view === 'back');
 document.getElementById('tabRecords').classList.toggle('on', view === 'records');
+if (view !== 'effect' && window.__hkFxHide) window.__hkFxHide();
 var ti = document.getElementById('stdTitleTx');
 if (view === 'records') { ti.textContent = '我的 · 戰績紀錄'; document.title = 'HK狼人殺 — 戰績紀錄'; }
 else { ti.textContent = '我的 · 更換人物'; document.title = 'HK狼人殺 — 我的 · 更換人物'; }
@@ -429,6 +506,7 @@ paintFrames();
 })();
 
 /* ---- 更換場景/特效/卡背(Leung 2026-12-13 我的頁入口):已擁有撳即裝備,未擁有去商城 ---- */
+window.__hkFxHide=function(){if(typeof hideFxPreview==='function')hideFxPreview();};
 var EQUIP_SETS = {
 scene:{label:'場景',key:'hk-equipped-scene',def:'維多利亞港',items:[
 ['維多利亞港','assets/scenes/scene-victoria-night.webp'],['香港・山頂景','assets/scenes/scene-peak-night.webp'],['香港・霓虹旺角','assets/scenes/scene-mongkok-night.webp'],
@@ -447,6 +525,15 @@ back:{label:'卡背',key:'hk-equipped-cardback',def:'original',items:[
 ['星盤卡背','assets/crops/cardback-06-zodiac.png','zodiac']]}
 };
 function equipOwned(name){return !!window.HK_TESTER||name==='維多利亞港'||name==='原始卡背'||ownedList().indexOf(name)!==-1;}
+/* final-bugs-c: 特效點選即時舞台預覽(光暈+特效圖疊人物周圍,切換即換;唔彈已裝備toast) */
+var FX_GLOW={'血月登場特效':'rgba(255,60,60,.55)','星辰降臨特效':'rgba(140,110,255,.55)','金色聲浪':'rgba(255,200,70,.55)','紫晶光環':'rgba(190,90,255,.55)','暗影狼嘯':'rgba(90,90,160,.6)','古金卷軸框':'rgba(255,190,80,.5)','血月霓虹框':'rgba(255,70,110,.55)','星空流光框':'rgba(90,170,255,.55)'};
+var fxPreviewName='';
+function hideFxPreview(){var sb=document.getElementById('sceneBox');if(!sb)return;sb.querySelectorAll('.fx-preview-glow,.fx-preview-img,.fx-preview-chip').forEach(function(x){x.remove();});fxPreviewName='';}
+function previewEffect(name,img){var sb=document.getElementById('sceneBox');if(!sb)return;hideFxPreview();fxPreviewName=name;
+var glow=document.createElement('div');glow.className='fx-preview-glow';glow.setAttribute('aria-hidden','true');
+glow.style.background='radial-gradient(circle at 50% 55%,'+(FX_GLOW[name]||'rgba(245,215,110,.5)')+' 0%,rgba(0,0,0,0) 68%)';sb.appendChild(glow);
+var im=document.createElement('img');im.className='fx-preview-img';im.style.objectPosition='50% 50%';im.src=img;im.alt='';im.setAttribute('aria-hidden','true');sb.appendChild(im);
+var chip=document.createElement('div');chip.className='fx-preview-chip';chip.textContent='特效預覽：'+name;sb.appendChild(chip);}
 function showEquip(kind){
 var cfg=EQUIP_SETS[kind]; if(!cfg)return; view=kind;
 document.getElementById('recordsBox').style.display='none';
@@ -464,13 +551,16 @@ var d=document.createElement('div'); d.className='item'+(on?' equipped':'');
 /* perf:場景縮圖唔載800KB+全尺寸原圖,scene-art 360px內嵌版填入(HKApplySceneArt) */
 d.innerHTML='<img loading="lazy" decoding="async" fetchpriority="low" class="'+(kind==='scene'?'cardart':'monoimg')+'"'+(kind==='scene'?' data-scene="'+name+'"':'')+' src="'+(kind==='scene'?'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7':it[1])+'" alt="'+name+'"><div class="cap"><div class="nm"'+(kind==='scene'?' style="font-size:11px;letter-spacing:0"':'')+'>'+name+'</div><div class="st">'+(on?'使用中':own?'已擁有':'前往商城')+'</div></div>';
 d.addEventListener('click',function(){
-if(!own){location.href='shop.html?tab='+(kind==='back'?'back':kind);return;}
+if(kind==='effect')previewEffect(name,it[1]);
+if(!own){if(kind==='effect'&&fxPreviewName===name&&d.getAttribute('data-fx-previewed')!=='1'){d.setAttribute('data-fx-previewed','1');var stEl=d.querySelector('.st');if(stEl)stEl.textContent='預覽中 · 再撳前往商城';return;}
+location.href='shop.html?tab='+(kind==='back'?'back':kind);return;}
 try{localStorage.setItem(cfg.key,val);}catch(e){}
 showEquip(kind);
 });
 g.appendChild(d);
 });
 if(window.HKApplySceneArt)HKApplySceneArt();
+if(kind==='effect'){var pv=cfg.items.filter(function(it){return (it[2]||it[0])===cur;})[0]||cfg.items[0];previewEffect(pv[0],pv[1]);}else hideFxPreview();
 ['tabScene','tabEffect','tabBack'].forEach(function(id){document.getElementById(id).classList.toggle('on',view===kind&&id==='tab'+kind.charAt(0).toUpperCase()+kind.slice(1));});
 document.getElementById('tabChange').classList.remove('on');
 document.getElementById('tabFrame').classList.remove('on');
