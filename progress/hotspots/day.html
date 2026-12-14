@@ -1538,6 +1538,7 @@ function nextSpeaker() {
       addBtn("💥 自爆", "goldbtn", function () {
         closeMyMic(); stopTimer(); clearStepTimer();
         var r = HK33.dayBoom(g, g.mySeat, Math.random); save();
+        skillFxRole(me.role, { module: "boom", skill: me.role === "血月使徒" ? "血月自爆封神" : "狼人自爆", targetSeat: g.mySeat, actorSeat: g.mySeat, visibility: "public" });
         var boomDone2 = false;
         function goBoomNight2() { if (boomDone2) return; boomDone2 = true; stopTimer();
           if (checkWin()) return; sheriffPassStep(nextNight); }
@@ -1770,6 +1771,7 @@ function phaseTally() {
           g.s33.pendingPrince = null; g.s33.pendingGiftPrince = null;
           save();
           if (use) { toast("逆轉時空！額外發言後重新投票，你今次唔會被放逐。");
+            skillFxRole("王子", { skill: "逆轉時空", targetSeat: g.mySeat, actorSeat: g.mySeat, visibility: "public" });
             g.lastTally = null; phaseVote(); return; }
           afterTally();
         }
@@ -1800,6 +1802,7 @@ function phaseTally() {
     if (window.HK33 && g.s33 && g.s33.pendingGun && g.s33.pendingGun.seat === g.mySeat) {
       var pg = g.s33.pendingGun; g.s33.pendingGun = null; save();
       gunPicker(pg.role || me.role, function (target) {
+        if (target) skillFxRole(pg.role || me.role, { module: "gun", skill: "開槍帶走", targetSeat: target, actorSeat: g.mySeat, visibility: "public" });
         if (HK33.b3Day && HK33.b3Day.shoot) HK33.b3Day.shoot(g, pg.seat, target, Math.random);
         else if (HK33.b4Day && HK33.b4Day.resolveChoice) HK33.b4Day.resolveChoice(g, target, Math.random);
         save(); exileDone = false; finishAfterExile(exileApplied);
@@ -1811,6 +1814,7 @@ function phaseTally() {
       stopTimer(); clearStepTimer();
       var pcDone = false;
       function pcResolve(v) { if (pcDone) return; pcDone = true; stopTimer();
+        skillFxRole(me.role, { skill: String(pc.title || "").split("·").pop().trim() || undefined, targetSeat: typeof v === "number" ? v : g.mySeat, actorSeat: g.mySeat, visibility: "public" });
         if (HK33.b4Day && HK33.b4Day.resolveChoice) HK33.b4Day.resolveChoice(g, v, Math.random);
         save(); exileDone = false; finishAfterExile(exileApplied); }
       if (pc.options && pc.options.length) {

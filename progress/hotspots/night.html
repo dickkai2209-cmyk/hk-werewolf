@@ -540,8 +540,11 @@ function runS33Steps(list, idx) {
     if (settled) return; settled = true; stopTimer(); window.__onSeat = null;
     if (cfg.key) myChoices.s33[me.role][cfg.key] = val;
     save();
-    skillFxRole(me.role, { module: "magic", skill: cfg.title || me.role, targetSeat: Array.isArray(val) ? (val[0] || 0) : (typeof val === "number" ? val : 0), actorSeat: g.mySeat, visibility: G.isWolf(me.role) ? "wolf-team" : "secret" })
-      .then(function () { runS33Steps(list, idx + 1); });
+    var fxTargets = Array.isArray(val) ? val.filter(function(x){return typeof x==="number"&&x>0;}) : (typeof val === "number" && val > 0 ? [val] : []);
+    var fxSkill = String(cfg.title || "").split("·").pop().trim();
+    var fxP = (cfg.infoOnly || (!fxTargets.length && !cfg.options)) ? Promise.resolve(false)
+      : skillFxRole(me.role, { skill: fxSkill || undefined, targetSeat: fxTargets[0] || 0, targetSeats: fxTargets, actorSeat: g.mySeat, visibility: G.isWolf(me.role) && !(window.HK33 && HK33.isHiddenWolf && HK33.isHiddenWolf(g, me)) ? "wolf-team" : "secret" });
+    fxP.then(function () { runS33Steps(list, idx + 1); });
   }
   if (cfg.infoOnly) {
     setPanel(cfg.title, body(), [{ label: "確認", onClick: function () { done(null); } }], "", "技能");
@@ -781,9 +784,7 @@ return skillFxRole(me.role, { module: cfg[0], skill: cfg[1], targetSeat: g.mySea
 actorSeat: g.mySeat, visibility: G.isWolf(me.role)? "wolf-team": "secret"});
 }
 renderSeats(0, 0);
-specialNightFx().then(function () {
 if (!steps.length) { finishNight();} else { runStep(steps[0]);}
-});
 }
 </script>
 <script src="assets/hk-state.js"></script><!-- Group B: settings apply (peek toggle) -->

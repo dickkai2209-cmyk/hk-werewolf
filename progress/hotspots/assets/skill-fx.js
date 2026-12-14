@@ -166,6 +166,81 @@ var ROLE_FACTION = {
 "超級黑商": "third", "殭屍": "third", "鬼魅新娘": "third",
 "影子": "third", "復仇者": "third"
 };
+/* 33特殊角色專屬卡片動畫（2026-12-15 Leung）：每角色獨立出場動態+圖騰+配色+技能名 */
+var ROLE_ANIM33={
+"血月使徒":{anim:"bloodmoon",motif:"moon",main:"#dc2626",sub:"#7f1d1d",skill:"血月封神"},
+"獵魔人":{anim:"demonhunt",motif:"crossbow",main:"#f5d76e",sub:"#f97316",skill:"獵魔狩獵"},
+"夢魘":{anim:"nightmare",motif:"eye",main:"#a855f7",sub:"#312e81",skill:"夢魘恐懼"},
+"狼妃":{anim:"wolfconsort",motif:"lips",main:"#ec4899",sub:"#831843",skill:"魅惑封鎖"},
+"王子":{anim:"prince",motif:"crown",main:"#fbbf24",sub:"#60a5fa",skill:"逆轉時空"},
+"熊":{anim:"bear",motif:"paw",main:"#f97316",sub:"#78350f",skill:"巨熊咆哮"},
+"殭屍":{anim:"zombie",motif:"virus",main:"#22c55e",sub:"#14532d",skill:"殭屍感染"},
+"大機":{anim:"bigmech",motif:"chip",main:"#2dd4bf",sub:"#0f766e",skill:"機械模仿"},
+"小機":{anim:"smallmech",motif:"chip",main:"#38bdf8",sub:"#155e75",skill:"機械模仿"},
+"覺醒機械狼":{anim:"awakemech",motif:"awake",main:"#f43f5e",sub:"#2dd4bf",skill:"覺醒雙學"},
+"幻影侍衞":{anim:"phantomguard",motif:"phantom",main:"#a5b4fc",sub:"#4338ca",skill:"幻影形態"},
+"獅子":{anim:"lion",motif:"mane",main:"#f59e0b",sub:"#b45309",skill:"獅王派禮"},
+"白女巫":{anim:"whitewitch",motif:"snow",main:"#a5f3fc",sub:"#e0f2fe",skill:"白巫派禮"},
+"熊貓":{anim:"panda",motif:"bamboo",main:"#e7e5e4",sub:"#22c55e",skill:"熊貓禮物"},
+"桃樂斯":{anim:"dorothy",motif:"rainbow",main:"#f472b6",sub:"#38bdf8",skill:"白牌轉化"},
+"壞女巫":{anim:"badwitch",motif:"darkmoon",main:"#84cc16",sub:"#365314",skill:"白牌轉化"},
+"白牌":{anim:"whitecard",motif:"blank",main:"#f8fafc",sub:"#d4af37",skill:"白牌揭示"},
+"秦始皇":{anim:"qin",motif:"dragon",main:"#eab308",sub:"#991b1b",skill:"焚書坑儒"},
+"項少龍":{anim:"xiang",motif:"clock",main:"#60a5fa",sub:"#a78bfa",skill:"穿越時空"},
+"超級黑商":{anim:"supertrader",motif:"coin",main:"#d4af37",sub:"#713f12",skill:"黑商派道具"},
+"狼父":{anim:"wolffather",motif:"gaze",main:"#ef4444",sub:"#f59e0b",skill:"狼父凝視",standee:true},
+"狼女":{anim:"wolfdaughter",motif:"fang",main:"#f43f5e",sub:"#881337",skill:"狼女帶走"},
+"聖僧":{anim:"saintmonk",motif:"lotus",main:"#fde68a",sub:"#f59e0b",skill:"聖盾守護"},
+"聖徒":{anim:"saint",motif:"halo",main:"#fef3c7",sub:"#93c5fd",skill:"聖徒救贖"},
+"夜魘":{anim:"nightfiend",motif:"possess",main:"#7c3aed",sub:"#1e1b4b",skill:"夜魔附身"},
+"吸血鬼":{anim:"vampire",motif:"bat",main:"#dc2626",sub:"#450a0a",skill:"吸血命數"},
+"神父":{anim:"priest",motif:"holy",main:"#f5d76e",sub:"#fef3c7",skill:"聖光照耀"},
+"假面":{anim:"mask",motif:"mask",main:"#c084fc",sub:"#581c87",skill:"假面賜面"},
+"舞者":{anim:"dancer",motif:"dance",main:"#f472b6",sub:"#a78bfa",skill:"月下舞池"},
+"詭術師":{anim:"trickster",motif:"swap",main:"#38bdf8",sub:"#f472b6",skill:"詭術交換"},
+"鬼魅新娘":{anim:"ghostbride",motif:"ring",main:"#e2e8f0",sub:"#f9a8d4",skill:"鬼魅婚約"},
+"影子":{anim:"shadow",motif:"shadow",main:"#64748b",sub:"#0f172a",skill:"影子繼承"},
+"復仇者":{anim:"avenger",motif:"dagger",main:"#ef4444",sub:"#7f1d1d",skill:"復仇刺殺"}
+};
+
+function motif33(kind,color){
+var p={
+moon:'<path d="M52 8 A30 30 0 1 0 52 66 A24 24 0 1 1 52 8Z" fill="'+color+'"/><circle cx="55" cy="24" r="4" fill="#450a0a"/>',
+crossbow:'<path d="M12 20 Q37 44 62 20 M37 30 V64 M24 52 H50" stroke="'+color+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M37 8 L44 24 H30Z" fill="'+color+'"/>',
+eye:'<path d="M6 37 Q37 8 68 37 Q37 66 6 37Z" fill="none" stroke="'+color+'" stroke-width="4"/><circle cx="37" cy="37" r="12" fill="'+color+'"/><circle cx="37" cy="37" r="5" fill="#0f0a1e"/>',
+lips:'<path d="M10 36 C20 20 32 20 37 30 C42 20 54 20 64 36 C56 54 44 58 37 50 C30 58 18 54 10 36Z" fill="'+color+'"/>',
+crown:'<path d="M10 56 L14 24 L28 40 L37 16 L46 40 L60 24 L64 56Z" fill="'+color+'" stroke="#fff7cc" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 64 H62" stroke="'+color+'" stroke-width="5" stroke-linecap="round"/>',
+paw:'<ellipse cx="37" cy="48" rx="17" ry="14" fill="'+color+'"/><circle cx="16" cy="34" r="7" fill="'+color+'"/><circle cx="28" cy="24" r="7" fill="'+color+'"/><circle cx="46" cy="24" r="7" fill="'+color+'"/><circle cx="58" cy="34" r="7" fill="'+color+'"/>',
+virus:'<circle cx="37" cy="37" r="17" fill="'+color+'"/><path d="M37 8v12M37 54v12M8 37h12M54 37h12M17 17l8 8M49 49l8 8M57 17l-8 8M25 49l-8 8" stroke="'+color+'" stroke-width="5" stroke-linecap="round"/><circle cx="30" cy="33" r="3.5" fill="#052e16"/><circle cx="44" cy="42" r="3" fill="#052e16"/>',
+chip:'<rect x="20" y="20" width="34" height="34" rx="6" fill="none" stroke="'+color+'" stroke-width="4"/><circle cx="37" cy="37" r="7" fill="'+color+'"/><path d="M28 20V8M37 20V8M46 20V8M28 66V54M37 66V54M46 66V54M20 28H8M20 37H8M20 46H8M66 28H54M66 37H54M66 46H54" stroke="'+color+'" stroke-width="4" stroke-linecap="round"/>',
+awake:'<circle cx="37" cy="37" r="13" fill="'+color+'"/><path d="M37 4v14M37 56v14M4 37h14M56 37h14M14 14l10 10M50 50l10 10M60 14L50 24M24 50L14 60" stroke="'+color+'" stroke-width="5" stroke-linecap="round"/>',
+phantom:'<path d="M18 66 V34 A19 19 0 0 1 56 34 V66 L46 56 L37 66 L28 56Z" fill="'+color+'" opacity=".85"/><circle cx="29" cy="34" r="4" fill="#111827"/><circle cx="45" cy="34" r="4" fill="#111827"/>',
+mane:'<circle cx="37" cy="37" r="26" fill="none" stroke="'+color+'" stroke-width="7" stroke-dasharray="7 6"/><circle cx="37" cy="37" r="16" fill="'+color+'"/><circle cx="31" cy="34" r="2.6" fill="#451a03"/><circle cx="43" cy="34" r="2.6" fill="#451a03"/><path d="M31 44 Q37 48 43 44" stroke="#451a03" stroke-width="3" fill="none"/>',
+snow:'<path d="M37 6v62M10 21l54 32M64 21L10 53M37 6l-9 10M37 6l9 10M37 68l-9-10M37 68l9-10" stroke="'+color+'" stroke-width="4.5" stroke-linecap="round"/>',
+bamboo:'<path d="M28 68 V14 M46 68 V22" stroke="'+color+'" stroke-width="7" stroke-linecap="round"/><path d="M28 14 Q10 4 8 18 Q22 24 28 14 M46 22 Q62 8 66 22 Q52 30 46 22" fill="'+color+'"/><path d="M20 38h16M38 46h16" stroke="#14532d" stroke-width="3"/>',
+rainbow:'<path d="M10 58 A28 28 0 0 1 64 58" fill="none" stroke="#f43f5e" stroke-width="6"/><path d="M18 58 A20 20 0 0 1 56 58" fill="none" stroke="#fbbf24" stroke-width="6"/><path d="M26 58 A12 12 0 0 1 48 58" fill="none" stroke="#38bdf8" stroke-width="6"/>',
+darkmoon:'<path d="M50 8 A30 30 0 1 0 50 66 A23 23 0 1 1 50 8Z" fill="'+color+'"/><path d="M56 14l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#ecfccb"/>',
+blank:'<rect x="18" y="8" width="38" height="58" rx="6" fill="#f8fafc" stroke="'+color+'" stroke-width="3"/><path d="M37 26 L47 37 L37 48 L27 37Z" fill="none" stroke="#94a3b8" stroke-width="3"/>',
+dragon:'<path d="M14 52 Q10 28 34 22 L48 8 L46 24 Q64 30 58 48 Q50 66 28 60 Q16 58 14 52Z" fill="'+color+'"/><circle cx="42" cy="30" r="4" fill="#450a0a"/><path d="M20 58 L12 68 M34 62 L30 70" stroke="'+color+'" stroke-width="5" stroke-linecap="round"/>',
+clock:'<circle cx="37" cy="40" r="26" fill="none" stroke="'+color+'" stroke-width="5"/><path d="M37 40 V24 M37 40 L50 48 M24 8 H50" stroke="'+color+'" stroke-width="5" stroke-linecap="round"/>',
+coin:'<circle cx="37" cy="37" r="27" fill="'+color+'"/><circle cx="37" cy="37" r="20" fill="none" stroke="#fff7cc" stroke-width="3"/><path d="M37 22v30M27 30h16a6 6 0 0 1 0 12H29a6 6 0 0 0 0 12h18" stroke="#713f12" stroke-width="4" fill="none" stroke-linecap="round"/>',
+gaze:'<path d="M4 37 Q22 12 37 37 Q52 12 70 37 Q52 62 37 37 Q22 62 4 37Z" fill="none" stroke="'+color+'" stroke-width="4"/><circle cx="37" cy="37" r="8" fill="'+color+'"/>',
+fang:'<path d="M14 14 Q37 28 60 14 L52 52 L40 28 L32 46 L22 52Z" fill="#f8fafc" stroke="'+color+'" stroke-width="3" stroke-linejoin="round"/><path d="M37 52 C32 60 33 66 37 69 C41 66 42 60 37 52Z" fill="'+color+'"/>',
+lotus:'<path d="M37 12 Q48 30 37 48 Q26 30 37 12Z" fill="'+color+'"/><path d="M12 30 Q30 34 35 52 Q16 50 12 30Z M62 30 Q44 34 39 52 Q58 50 62 30Z" fill="'+color+'" opacity=".75"/><path d="M14 60 Q37 70 60 60" stroke="'+color+'" stroke-width="4" fill="none"/>',
+halo:'<ellipse cx="37" cy="20" rx="24" ry="8" fill="none" stroke="'+color+'" stroke-width="5"/><path d="M37 36v30M24 48h26" stroke="'+color+'" stroke-width="6" stroke-linecap="round"/>',
+possess:'<path d="M37 6 Q62 22 56 50 Q50 70 37 62 Q24 70 18 50 Q12 22 37 6Z" fill="'+color+'" opacity=".9"/><circle cx="28" cy="34" r="4" fill="#ede9fe"/><circle cx="46" cy="34" r="4" fill="#ede9fe"/><path d="M28 52 Q37 44 46 52" stroke="#ede9fe" stroke-width="3.5" fill="none"/>',
+bat:'<path d="M37 28 L46 16 L48 30 Q64 18 70 30 Q58 34 60 48 Q48 40 37 50 Q26 40 14 48 Q16 34 4 30 Q10 18 26 30 L28 16Z" fill="'+color+'"/><circle cx="32" cy="34" r="2.4" fill="#fee2e2"/><circle cx="42" cy="34" r="2.4" fill="#fee2e2"/>',
+holy:'<path d="M37 8v56M18 28h38" stroke="'+color+'" stroke-width="8" stroke-linecap="round"/><path d="M12 52 Q22 44 30 52 M62 52 Q52 44 44 52" stroke="#93c5fd" stroke-width="4" fill="none"/>',
+mask:'<path d="M10 22 Q37 10 64 22 Q62 52 37 64 Q12 52 10 22Z" fill="'+color+'"/><ellipse cx="26" cy="34" rx="7" ry="4.5" fill="#1e1b4b"/><ellipse cx="48" cy="34" rx="7" ry="4.5" fill="#1e1b4b"/><path d="M28 52 Q37 46 46 52" stroke="#1e1b4b" stroke-width="3.5" fill="none"/>',
+dance:'<path d="M30 54 V18 L56 12 V46" stroke="'+color+'" stroke-width="5" fill="none"/><ellipse cx="21" cy="56" rx="10" ry="7" fill="'+color+'"/><ellipse cx="47" cy="48" rx="10" ry="7" fill="#f5d76e"/>',
+swap:'<path d="M12 24 H54 M54 12 L66 24 L54 36" stroke="'+color+'" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M62 52 H20 M20 40 L8 52 L20 64" stroke="#f472b6" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+ring:'<circle cx="37" cy="46" r="20" fill="none" stroke="'+color+'" stroke-width="6"/><path d="M37 6 L50 22 L37 34 L24 22Z" fill="#a5f3fc" stroke="'+color+'" stroke-width="2.5"/>',
+shadow:'<circle cx="45" cy="24" r="11" fill="#94a3b8" opacity=".55"/><path d="M26 68 C26 48 34 40 45 40 C56 40 64 48 64 68Z" fill="#94a3b8" opacity=".55"/><circle cx="29" cy="24" r="11" fill="#020617" stroke="'+color+'" stroke-width="2.5"/><path d="M10 68 C10 48 18 40 29 40 C40 40 48 48 48 68Z" fill="#020617" stroke="'+color+'" stroke-width="2.5"/><circle cx="25" cy="23" r="2" fill="#ef4444"/><circle cx="33" cy="23" r="2" fill="#ef4444"/>',
+dagger:'<path d="M52 6 L62 16 L34 48 L24 38Z" fill="#e2e8f0" stroke="'+color+'" stroke-width="2.5"/><path d="M24 38 L12 56 M18 44 L30 56" stroke="'+color+'" stroke-width="6" stroke-linecap="round"/><path d="M14 60 C10 66 12 70 15 71 C18 70 19 65 14 60Z" fill="#dc2626"/>'
+};
+return '<svg viewBox="0 0 74 74" aria-hidden="true">'+(p[kind]||p.moon)+'</svg>';
+}
+
 function factionOf(role) {
 var f = null;
 if (root.HKGame && root.HKGame.factionOf) { try { f = root.HKGame.factionOf(role); } catch (e) {} }
@@ -401,6 +476,7 @@ var modKey = MODULES[o.module] ? o.module : (ROLE_MODULE[o.role] || "magic");
 var mod = MODULES[modKey];
 var faction = o.faction || factionOf(o.role || "");
 var colors = FACTION_COLORS[faction] || FACTION_COLORS.good;
+var a33pre = ROLE_ANIM33[o.role || ""]; if (a33pre) colors = { main: a33pre.main, sub: a33pre.sub };
 var skill = o.skill || mod.skill;
 var banner = o.banner || ("\u3010" + (o.role || "") + "\u3011發動技能：" + skill);
 var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -419,10 +495,25 @@ particles += '<span class="fx-particle" style="left:50%;top:46%;--dx:' +
 }
 var standee = o.standee || standeeArt(o.role || "");
 var artSrc = standee || o.art || roleArt(o.role || "");
+var a33 = ROLE_ANIM33[o.role || ""];
+if (a33) {
+rootEl.classList.add("fx33", "anim-" + a33.anim);
+rootEl.style.setProperty("--fxc", a33.main);
+rootEl.style.setProperty("--fxc2", a33.sub);
+rootEl.innerHTML =
+particles +
+'<div class="fx-card33"><img alt="" src="' + (a33.standee && standee ? standee : roleArt(o.role || "")) + '">' +
+'<div class="fx-card33-frame"></div><div class="shine"></div>' +
+'<div class="fx-motif33">' + motif33(a33.motif, a33.main) + "</div></div>" +
+'<div class="fx-banner">' + banner + "</div>";
+var cardImg = rootEl.querySelector(".fx-card33 img");
+if (cardImg) cardImg.onerror = function () { cardImg.onerror = null; cardImg.src = standee || artSrc; };
+} else {
 rootEl.innerHTML =
 particles +
 '<div class="fx-standee"><img alt="" src="' + artSrc + '"><div class="shine"></div></div>' +
 '<div class="fx-banner">' + banner + "</div>";
+}
 var standeeImg = rootEl.querySelector(".fx-standee img");
 if (standeeImg && standee) standeeImg.onerror = function () {
 standeeImg.onerror = null; standeeImg.src = o.art || roleArt(o.role || "");
@@ -436,7 +527,9 @@ if (mod.shake &&!reduced) rootEl.classList.add("shake");
 // 1.4s：光束射向目標頭像 + 目標圖示回饋
 var beamAt = reduced? 150: 1400;
 setTimeout(function () {
-var c = o.targetSeat? seatCenter(o.targetSeat): null;
+var targets33 = (o.targetSeats && o.targetSeats.length) ? o.targetSeats : (o.targetSeat ? [o.targetSeat] : []);
+targets33.forEach(function (ts) {
+var c = seatCenter(ts);
 if (c) {
 var sx = window.innerWidth / 2, sy = window.innerHeight * 0.46;
 var dx = c.x - sx, dy = c.y - sy, len = Math.hypot(dx, dy);
@@ -454,6 +547,7 @@ tg.innerHTML = iconSvg(mod.icon, colors.main);
 rootEl.appendChild(tg);
 setTimeout(function () { tg.classList.add("go");}, reduced? 60: 260);
 }
+});
 }, beamAt);
 setTimeout(function () { rootEl.remove(); resolve(true);}, dur + 120);
 });
@@ -476,7 +570,7 @@ for (var k in opts) o[k] = opts[k];
 o.role = role;
 o.module = MODULES[opts.module] ? opts.module : (ROLE_MODULE[role] || "magic");
 var overridden = opts.module && MODULES[opts.module] && opts.module !== ROLE_MODULE[role];
-if (!o.skill) o.skill = overridden ? MODULES[o.module].skill : (ROLE_SKILL[role] || MODULES[o.module].skill);
+if (!o.skill) o.skill = overridden ? MODULES[o.module].skill : ((ROLE_ANIM33[role] && ROLE_ANIM33[role].skill) || ROLE_SKILL[role] || MODULES[o.module].skill);
 if (!o.visibility) o.visibility = overridden ? (MODULE_VISIBILITY[o.module] || "secret")
 : (ROLE_VISIBILITY[role] || "secret");
 if (!o.faction) o.faction = factionOf(role);
@@ -488,5 +582,5 @@ return play(o);
 root.HKSkillFX = { play: play, playRole: playRole, canSee: canSee, MODULES: MODULES,
 ROLE_MODULE: ROLE_MODULE, ROLE_SKILL: ROLE_SKILL, ROLE_VISIBILITY: ROLE_VISIBILITY,
 MODULE_VISIBILITY: MODULE_VISIBILITY, ROLE_FACTION: ROLE_FACTION, ART_FILE: ART_FILE,
-roleArt: roleArt, standeeArt: standeeArt, factionOf: factionOf, playSfx: playSfx};
+roleArt: roleArt, standeeArt: standeeArt, factionOf: factionOf, playSfx: playSfx, ROLE_ANIM33: ROLE_ANIM33, motif33: motif33};
 })(typeof window!== "undefined"? window: globalThis);
