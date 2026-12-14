@@ -607,6 +607,12 @@ html body #homeChar{bottom:70px!important}
 html body #homePet.land{bottom:72px!important}
 html body #homePet.land[data-pet="bloodmoon-king"]{bottom:74px!important}
 </style>
+<style>/* 2026-12-14 Leung 頂欄金線恢復(page-local,最後覆寫):
+   上一版上下黑邊消除連橫貫金線一齊移除,Leung 指金線消失咗。
+   只恢復共用層原金線(topbar::after,資源行下 top:43px 高7px
+   goldline219),頂欄維持透明+輕漸層,唔加返整塊黑底。 */
+html body #phone .topbar::after{content:""!important;display:block!important;position:absolute!important;left:0!important;right:0!important;top:43px!important;height:7px!important;background:url(assets/crops/goldline219.png) center/auto 100% repeat-x!important;z-index:2!important;opacity:1!important;pointer-events:none!important}
+</style>
 </head>
 <body>
 <div id="hkHomeBg" aria-hidden="true"></div>
