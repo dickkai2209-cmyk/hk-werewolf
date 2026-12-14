@@ -8,6 +8,12 @@
 <meta name="theme-color" content="#070312">
 <title>HK狼人殺 — 角色卡詳情</title>
 <link rel="preconnect" href="https://dickkai2209-cmyk.github.io" crossorigin>
+<script>/* 撳卡初期唔矇: head階段即預載原卡,唔等成頁parse完先開始下載 */
+(function(){try{var q=new URLSearchParams(location.search),no=parseInt(q.get("no"),10),role=q.get("role");
+if(role&&no>=1&&no<=149){var l=document.createElement("link");l.rel="preload";l.as="image";
+try{l.fetchPriority="high";}catch(e){}
+l.href="https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/"+encodeURIComponent(String(no).padStart(3,"0")+"_"+role+".webp");
+document.head.appendChild(l);}}catch(e){}})();</script>
 <link rel="stylesheet" href="assets/fonts.css">
 <style>
 /* role-detail 2026-12-14 全螢幕一頁過星夜排版（Leung 指示）：
@@ -146,7 +152,9 @@ font-size:10px;letter-spacing:0;text-indent:0;color:#8a6d1f;text-shadow:0 1px 0 
 <button id="okBtn" type="button">確認</button>
 </div>
 <script src="assets/role150-art.js"></script>
-<script>/* navfast: 縮圖非同步載入唔阻頁面顯示 */(function(){var s=document.createElement("script");s.src="assets/roles-thumbs.js";s.onload=function(){document.dispatchEvent(new Event("hk-thumbs-ready"));};document.head.appendChild(s);})();</script>
+<script>/* 撳卡初期唔矇: roles-thumbs.js有1.2MB,以前同原卡搶頻寬令原卡遲到、144縮圖矇住先;
+而家唔預載,原卡全部失敗先由showArt按需載入做後備。 */
+window.__hkLoadRoleThumbs=function(){if(window.HK_ROLE_THUMBS||window.__hkThumbsLoading)return;window.__hkThumbsLoading=1;var s=document.createElement("script");s.src="assets/roles-thumbs.js";s.onload=function(){document.dispatchEvent(new Event("hk-thumbs-ready"));};document.head.appendChild(s);};</script>
 <script>
 /* 角色卡而家只顯示「介紹」（Leung 2026-12-11：不要能力，目標）。
    舊狼人目標+能力文（設計圖 24 原文，含雙爆吞警徽）已移除；雙爆吞警徽規則留喺 rules.html。 */
@@ -345,16 +353,30 @@ function artCandidates(info) {
 function showArt(src, alt, info) {
   var list = info ? artCandidates(info) : [src], idx = 0, timer = null, done = false;
   artEl.alt = alt;
-  /* 縮圖即時墊底顯示,原卡載入後自動換高清,唔使等/唔空白 */
-  function tryThumb(){ if (!info || !window.HK_ROLE_THUMBS || done) return; var spr0=new Image(); spr0.onload=function(){ if(done) return; try{ var cv=document.createElement("canvas"); cv.width=144; cv.height=216; var i=info.no-1;
+  /* 288高清即時墊底(圖鑑交嚟),原卡載入後自動換全高清;144縮圖只做遲到後備 */
+  try{
+    var saved=JSON.parse(sessionStorage.getItem("hk-role-detail-hd")||"null");
+    if(info && saved && saved.no===info.no && saved.uri){
+      artEl.src=saved.uri; artEl.style.display="block"; loadEl.style.display="none";
+      showArt._thumbShown=true;
+    }
+  }catch(e){}
+  function tryThumb(){ if (!info || !window.HK_ROLE_THUMBS || done || showArt._thumbShown) return; var spr0=new Image(); spr0.onload=function(){ if(done) return; try{ var cv=document.createElement("canvas"); cv.width=144; cv.height=216; var i=info.no-1;
     cv.getContext("2d").drawImage(spr0,(i%10)*144,Math.floor(i/10)*216,144,216,0,0,144,216);
     if(!done){ artEl.src=cv.toDataURL("image/webp"); artEl.style.display="block"; loadEl.style.display="none"; showArt._thumbShown=true; } }catch(e){} }; spr0.src=window.HK_ROLE_THUMBS; }
-  if (window.HK_ROLE_THUMBS) tryThumb(); else document.addEventListener("hk-thumbs-ready", tryThumb, { once: true });
+  /* 原卡2.5秒都未到先載144縮圖墊底,唔同原卡搶頻寬 */
+  setTimeout(function(){ if(done || showArt._thumbShown) return;
+    if (window.HK_ROLE_THUMBS) tryThumb();
+    else { document.addEventListener("hk-thumbs-ready", tryThumb, { once: true }); window.__hkLoadRoleThumbs(); }
+  }, 2500);
   function fail() {
     if (done) return;
     idx++;
     if (idx < list.length) { tryLoad(); return; }
-    if (info && window.HK_ROLE_THUMBS && !showArt._thumbTried) { showArt._thumbTried = true;
+    if (info && !window.HK_ROLE_THUMBS && !showArt._thumbTried) { showArt._thumbTried = true;
+      document.addEventListener("hk-thumbs-ready", function(){ idx=list.length-1; fail(); }, { once: true });
+      window.__hkLoadRoleThumbs(); return; }
+    if (info && window.HK_ROLE_THUMBS && !showArt._thumbShown) { showArt._thumbTried = true;
       var spr = new Image(); spr.onload = function(){ try{ var cv=document.createElement("canvas"); cv.width=144; cv.height=216; var i=info.no-1;
         cv.getContext("2d").drawImage(spr,(i%10)*144,Math.floor(i/10)*216,144,216,0,0,144,216);
         artEl.src=cv.toDataURL("image/webp"); artEl.style.display="block"; loadEl.style.display="none"; done=true; }catch(e){ fail(); } };
@@ -366,9 +388,10 @@ function showArt(src, alt, info) {
   }
   function tryLoad() {
     clearTimeout(timer);
-    loadEl.textContent = "載入角色卡…"; loadEl.style.display = "flex";
+    if (!showArt._thumbShown) { loadEl.textContent = "載入角色卡…"; loadEl.style.display = "flex"; }
     timer = setTimeout(fail, 7000);
-    var probe = new Image();
+    var probe = new Image(); probe.decoding = "async";
+    try { probe.fetchPriority = "high"; } catch(e) {}
     probe.onload = function () {
       if (done) return;
       artEl.src = list[idx];

@@ -295,11 +295,34 @@ function render(){
   var empty = document.getElementById("roleEmpty");
   if (empty) empty.style.display = shown ? "none" : "";
 }
+/* 撳卡初期唔矇 (Leung 2026-12-14): 手指掂卡即預載原卡入快取,
+   詳情頁開嗰陣原卡已喺度/載緊;再將圖鑑已載嘅288高清卡經sessionStorage交俾
+   詳情頁即時墊底,取代舊144縮圖放大(顯示250px闊放大近2倍必然矇)。 */
+var __hkRolePreloaded={};
+function hkPreloadRole(r){
+  if(!r || __hkRolePreloaded[r.no]) return;
+  __hkRolePreloaded[r.no]=1;
+  var im=new Image(); im.decoding="async";
+  try{ im.fetchPriority="high"; }catch(e){}
+  im.src=r.img;
+}
+function hkRoleFromEvent(e){
+  var card=e.target.closest(".rcard"); if(!card) return null;
+  return ROLES.find(function(x){ return x.no === parseInt(card.getAttribute("data-no"), 10); }) || null;
+}
+grid.addEventListener("pointerdown", function(e){ hkPreloadRole(hkRoleFromEvent(e)); }, {passive:true});
+grid.addEventListener("touchstart", function(e){ hkPreloadRole(hkRoleFromEvent(e)); }, {passive:true});
 grid.addEventListener("click", function(e){
-  var card = e.target.closest(".rcard"); if(!card) return;
-  var r = ROLES.find(function(x){ return x.no === parseInt(card.getAttribute("data-no"), 10); });
+  var r = hkRoleFromEvent(e);
   if(!r) return;
-  location.href = "role-detail.html?role=" + encodeURIComponent(r.file);
+  hkPreloadRole(r);
+  try{
+    var chunk=(window.HK_ROLE_HD||{})[Math.floor((r.no-1)/9)];
+    var uri=chunk && chunk[(r.no-1)%9];
+    if(uri) sessionStorage.setItem("hk-role-detail-hd", JSON.stringify({no:r.no, uri:uri}));
+    else sessionStorage.removeItem("hk-role-detail-hd");
+  }catch(err){}
+  location.href = "role-detail.html?role=" + encodeURIComponent(r.file) + "&no=" + r.no;
 });
 document.getElementById("ftabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-f]"); if(!b) return;
