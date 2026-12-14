@@ -649,6 +649,7 @@ document.getElementById("btnMicPlayer").addEventListener("click", function () {
 });
 
 function openDodgeSheet() {
+  if (window.HKDodge) { openSheet(HKDodge.sheetHtml(boardId, room)); return; }
   var c = dodgeCount();
   openSheet('<h2>身份迴避卡</h2><div class="dodgeinfo"><img loading="lazy" decoding="async" src="assets/crops/ic-chest.png" alt="迴避卡"><div><p>擁有數量：<b class="gold">迴避卡 ×' + c + '</b></p><p style="font-size:12px;color:#b9a86a">於對局內使用</p></div></div><div class="rowbtns"><button type="button" class="goldbtn" data-act="close">關閉</button></div>');
 }
@@ -797,5 +798,6 @@ html body .gamebar .room{letter-spacing:0 !important}
 #phone .sheet .confirm-rowbtns{margin-top:18px !important}
 #phone .sheet .dangerbtn{flex:1;padding:12px 16px;border:1px solid #ffd968;border-radius:10px;background:linear-gradient(180deg,#ff6a55,#c81e2b);color:#fff;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 0 12px rgba(255,70,50,.45);text-shadow:0 1px 2px rgba(0,0,0,.55)}
 </style>
-<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script></body>
+<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><script src="assets/dodge-card.js"></script>
+</body>
 </html>

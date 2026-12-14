@@ -472,6 +472,7 @@
             (myRole ? "你係「" + esc(myRole) + "」。" : "") + "</p>");
       }
     } else if (ev.type === "room_joined") {
+      if (window.HKDodge && ev.board) { var _dr = HKDodge.selectedRole(ev.board, ev.code) || ((HKDodge.selection() || {}).board === ev.board ? HKDodge.selection().role : ""); if (_dr) HKServer.dodgeRole(_dr); }
       if (ev.quickMatch) { markNewbie("quick"); toast(ev.matched
         ? "一鍵湊局成功：入咗真人房 " + ev.code + "（空位 Bot 補）。"
         : "一鍵湊局：開咗新真人房 " + ev.code + "，等朋友入嚟，唔夠人 Bot 補。"); }
@@ -487,6 +488,7 @@
       toast("你嘅身份係「" + ev.role + "」" +
         (ev.wolfTeammates ? "，狼隊友：" + ev.wolfTeammates.join("、") + "號" : ""));
     } else if (ev.type === "game_started") {
+      if (window.HKDodge) HKDodge.consumeForServer(ev.board || (state && state.board) || "");
       toast("真人局開局，入夜！");
       if (page.indexOf("lobby") === 0) {
         setTimeout(function () {

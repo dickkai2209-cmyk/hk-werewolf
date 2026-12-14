@@ -15,6 +15,7 @@
      {type:"room_invite", toPlayerId}         lobby only; pushes room_invite
      {type:"invite_decline", toPlayerId}      tell inviter you declined
      {type:"ready", ready:true}
+     {type:"dodge_role", role}               lobby only; identity-avoidance card pick (null clears)
      {type:"start"}                           host only; bots fill empty seats
      {type:"night_action", action:{kind,target?,save?,poison?}}
      {type:"speech_done"}
@@ -446,6 +447,14 @@ class RoomManager {
         if (room.started) return err("game_started");
         me.ready = msg.ready !== false;
         this.broadcastState(room);
+        return;
+      }
+      case "dodge_role": {
+        if (room.started) return err("game_started");
+        const role = msg.role == null ? null : String(msg.role);
+        if (role !== null && !DECKS[room.board].includes(role)) return err("bad_role");
+        me.dodgeRole = role;
+        conn.send({ type: "dodge_role_set", role });
         return;
       }
       case "start": {

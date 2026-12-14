@@ -146,6 +146,7 @@
     roomInvite: function (toPlayerId) { return send({ type: "room_invite", toPlayerId: toPlayerId }); },
     inviteDecline: function (toPlayerId) { return send({ type: "invite_decline", toPlayerId: toPlayerId }); },
     ready: function (ready) { return send({ type: "ready", ready: ready !== false }); },
+    dodgeRole: function (role) { return send({ type: "dodge_role", role: role || null }); },
     start: function () { return send({ type: "start" }); },
     nightAction: function (action) { return send({ type: "night_action", action: action }); },
     action: function (action) { return send({ type: "night_action", action: action }); },

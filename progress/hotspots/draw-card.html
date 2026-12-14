@@ -197,7 +197,7 @@ a{color:#f5d76e;text-decoration:none}
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/cardback-art.js" defer></script>
 <script src="assets/motion.js" defer></script>
-<script src="assets/tester.js"></script>
+<script src="assets/tester.js"></script><script src="assets/dodge-card.js"></script>
 <script src="assets/judge-lines.js"></script>
 <style>/* audit2G 2026-12-13 round2: borders/font/colour/consistency, no UI shadows */
 .gamebar .room,.gamebar .phase b,.gamebar .phase span,#cine .cine-room,#cine .cine-plaque,#cine .cine-skip,.hint,.gamebar .who2{text-shadow:none}
@@ -366,6 +366,7 @@ const DECKS = {
   "12-trickster": ["狼人","狼人","狼人","詭術師","預言家","女巫","魔術師","王子","平民","平民","平民","平民"],
   "12-darknight": ["狼人","狼人","夜魘","吸血鬼","預言家","女巫","守衛","神父","平民","平民","平民","平民"],
   "12-masquerade": ["狼人","狼人","狼人","假面","預言家","女巫","白癡","舞者","平民","平民","平民","平民"],
+  "12-wolffamily": ["狼人","狼人","狼父","狼女","預言家","女巫","聖僧","聖徒","平民","平民","平民","平民"],
   "12-bride": ["狼人","狼人","狼王","預言家","女巫","守衛","獵人","平民","平民","平民","平民","鬼魅新娘"],
   "12-shadow": ["狼人","狼人","狼人","預言家","女巫","守衛","平民","平民","平民","影子","復仇者","混子"],
   "12-zombie": ["狼人","狼人","狼王","預言家","女巫","守衛","獵人","平民","平民","平民","殭屍"],
@@ -390,6 +391,7 @@ const ROLE_ART = {
   "詭術師": [83, "詭術師"], "魔術師": [10, "魔術師"], "夜魘": [87, "夜魘"], "吸血鬼": [88, "吸血鬼"],
   "神父": [86, "神父"], "假面": [58, "假面"], "舞者": [59, "舞者"], "鬼魅新娘": [42, "鬼魅新娘"],
   "惡靈騎士": [11, "惡靈騎士"], "白狼王": [18, "白狼王"], "烏鴉": [51, "鳥鴉"], "黑市商人": [150, "黑市商人"],
+  "狼父": [99, "狼父"], "狼女": [100, "狼女"], "聖徒": [101, "聖徒"], "聖僧": [102, "聖僧"],
   "影子": [40, "影子"], "復仇者": [41, "復仇者"], "殭屍": [106, "殭屍"], "獅子": [134, "獅子"], "熊貓": [135, "熊貓"],
 };
 const REMOTE = "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/";
@@ -418,6 +420,9 @@ for (let i = deck.length - 1; i > 0; i--) {
   const j = Math.floor(Math.random() * (i + 1));
   const t = deck[i]; deck[i] = deck[j]; deck[j] = t;
 }
+/* 身份迴避卡：大廳揀咗身份就扣 1 張，保證自己唔抽中嗰個身份 */
+const dodgedRole = window.HKDodge ? HKDodge.consumeForDraw(boardId, params.get("room") || "", deck) : "";
+if (dodgedRole) document.getElementById("sysDeck").textContent = deck.length + "張底牌已洗勻 · 迴避卡已使用，唔會抽中「" + dodgedRole + "」";
 const arc = document.getElementById("arc");
 let drawn = false;
 let drawnRole = "";
