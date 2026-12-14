@@ -38,6 +38,7 @@
     rig.className='petrig'+(heightPx?' rigabs':''); rig.dataset.pet=slug; rig.setAttribute('aria-hidden','true');
     if(heightPx){rig.style.height=heightPx+'px';rig.style.width=Math.round(heightPx*d.ar)+'px';rig.style.bottom='4px';}
     var seed=0;for(var i=0;i<slug.length;i++)seed+=slug.charCodeAt(i);
+    rig.style.animationDelay=(-(seed%7)*0.31)+'s';/* 容器呼吸相位錯開，唔齊上齊落 */
     function layer(src,cls,px,py,delay){
       var im=document.createElement('img');im.src=src;im.alt='';im.className=cls;im.draggable=false;
       if(px!=null)im.style.transformOrigin=px+'% '+py+'%';

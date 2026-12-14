@@ -134,3 +134,34 @@ html body .pet-hot:has(>.petrig)>img,
 html body #sceneBox:has(>.charmesh) .hero-char,
 html body #sceneBox:has(>.petrig) .hero-pet{
   opacity:0!important;visibility:hidden!important;animation:none!important}
+
+/* ===== 重疊根源修復（2026-12-14 Leung：就咁睇仲係會重疊）=====
+   根源1：base 底層原本係模糊全剪影，部件一轉就露出鬼影頭/尾/翼
+          → 18 隻 base 已重做：部件剪影區挖走，只留關節/身體填充。
+   根源2：呼吸/搖擺/蹲跳只郁 base 一層，部件唔跟，邊位錯位重影
+          → 改郁成個 rig 容器（腳底原點），所有層同步，永遠對齊。 */
+.petrig.rigabs{--rigx:-50%}
+.petrig[data-pet]:not([data-pet^="char"]):not([data-pet="ajie"]){
+  animation:pr-breathe2 3.4s ease-in-out infinite;transform-origin:50% 98%}
+@keyframes pr-breathe2{0%,100%{transform:translateX(var(--rigx,0px)) scaleX(1) scaleY(1)}
+  50%{transform:translateX(var(--rigx,0px)) scaleX(1.02) scaleY(.985)}}
+.petrig .pr-base{animation:none!important}
+/* 頁面舊置中規則（#homePet .petstage img{left:50%;transform:translateX(-50%)}）
+   會將無動畫嘅 base 推左半身，同部件分家重疊——rig 內圖一律釘死左上，
+   部件靠 animation transform 郁，唔受影響。 */
+html body .petrig>img.pr-base{left:0!important;top:0!important;transform:none!important}
+html body .petrig>img{left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;bottom:auto!important}
+.petrig[data-pet="penguin"]{animation:pr-waddle3 1.6s ease-in-out infinite}
+@keyframes pr-waddle3{0%,100%{transform:translateX(var(--rigx,0px)) rotate(-4deg) scaleX(1) scaleY(1)}
+  50%{transform:translateX(var(--rigx,0px)) rotate(4deg) scaleX(1.015) scaleY(.99)}}
+.petrig[data-pet="moonrabbit"]{animation:pr-hop3 3.4s ease-in-out infinite}
+@keyframes pr-hop3{0%,70%,100%{transform:translateX(var(--rigx,0px)) scaleX(1) scaleY(1)}
+  77%{transform:translateX(var(--rigx,0px)) scaleX(1.04) scaleY(.92)}
+  84%{transform:translateX(var(--rigx,0px)) scaleX(.98) scaleY(1.04)}
+  90%{transform:translateX(var(--rigx,0px)) scaleX(1.01) scaleY(.985)}}
+.petrig.happy[data-pet]{animation:pr-happysquash2 .9s ease-in-out}
+@keyframes pr-happysquash2{0%,100%{transform:translateX(var(--rigx,0px)) scaleX(1) scaleY(1)}
+  30%{transform:translateX(var(--rigx,0px)) scaleX(1.05) scaleY(.93)}
+  58%{transform:translateX(var(--rigx,0px)) scaleX(.97) scaleY(1.05)}
+  80%{transform:translateX(var(--rigx,0px)) scaleX(1.02) scaleY(.98)}}
+@media (prefers-reduced-motion:reduce){.petrig[data-pet]{animation:none!important}}
