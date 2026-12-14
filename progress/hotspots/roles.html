@@ -150,12 +150,12 @@ main{scroll-snap-type:y proximity;scroll-padding-top:10px}
   text-shadow:none !important;
   box-shadow:inset 0 0 0 1px rgba(255,246,200,.55),inset 0 1px 0 rgba(255,246,200,.8) !important}
 </style>
-<style>/* roles thumbs sprite 2026-12-14: 150輕量縮圖一次載入,唔再逐張1664原卡捲動載入 */
+<style>/* roles HD 2026-12-14: 288x432高清卡分段載入(9張/段約300KB),首屏快+iPhone Retina唔濛;舊144 sprite已停用 */
 #phone .rcard{aspect-ratio:2/3}
 #phone .rcard{content-visibility:auto;contain-intrinsic-size:110px 165px}
-#phone .rcard .rthumb{position:absolute;inset:0;z-index:1;border-radius:7px;display:block;background-image:var(--hk-role-thumbs);background-repeat:no-repeat;background-size:1000% 1500%;opacity:0;animation:hkRoleThumbIn .28s ease forwards}
-@keyframes hkRoleThumbIn{to{opacity:1}}
-@media (prefers-reduced-motion:reduce){#phone .rcard .rthumb{animation:none;opacity:1}}
+#phone .rcard .rthumb{position:absolute;inset:0;z-index:1;border-radius:7px;display:block;background-repeat:no-repeat;background-size:cover;background-position:center;opacity:0;transition:opacity .22s ease}
+#phone .rcard .rthumb.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#phone .rcard .rthumb{transition:none}}
 </style>
 </head>
 <body>
@@ -231,48 +231,54 @@ function render(){
     /* navfast 2026-12-14: sprite data URI 只入 CSS 變數一次。
        舊版每張卡 inline style 複製成串 1.2MB data URI x150 = ~180MB 字串,
        本地量度 DCL ~5 秒,係切入圖鑑 delay 主因。 */
-    if (window.HK_ROLE_THUMBS) grid.style.setProperty("--hk-role-thumbs", "url(" + window.HK_ROLE_THUMBS + ")");
     grid.innerHTML = ROLES.map(function(r, i){
       return '<div class="rcard" data-no="' + r.no + '" data-f="' + r.f + '" data-name="' + r.name + '" role="button" aria-label="No.' + r.no + ' ' + r.name + '">' +
         '<span class="no ' + r.f + (r.no >= 100 ? ' no3' : '') + '">No.' + r.no + '</span>' +
         '<span class="rph" aria-hidden="true">' + r.name + '<small>卡圖載入中…</small></span>' +
-        '<span class="rthumb" role="img" aria-label="' + r.name + '" style="background-position:' + ((i%10)/9*100) + '% ' + (Math.floor(i/10)/14*100) + '%"></span></div>';
+        '<span class="rthumb" data-i="' + i + '" role="img" aria-label="' + r.name + '"></span></div>';
     }).join("") + '<div class="hkempty" id="roleEmpty" style="display:none">搵唔到符合嘅角色。<br>試下搜其他角色名或者編號。</div>';
-    var deferred = grid.querySelectorAll("img[data-src]");
-    if (window.IntersectionObserver) {
-      var io = new IntersectionObserver(function(entries){
+    /* HD分段: IntersectionObserver捲到先載該段+預載下一段;閒置逐段預載入快取 */
+    var hdLoaded={}, hdLoading={};
+    window.__hkRoleHdChunk=function(c){
+      var arr=(window.HK_ROLE_HD||{})[c]; if(!arr) return;
+      arr.forEach(function(uri,k){
+        var el=grid.querySelector('.rthumb[data-i="'+(c*9+k)+'"]');
+        if(el && !el.classList.contains('on')){ el.style.backgroundImage='url('+uri+')'; el.classList.add('on'); }
+      });
+    };
+    window.__hkLoadRoleHd=function(c){
+      if(c<0||c>16||hdLoaded[c]||hdLoading[c]) return;
+      if((window.HK_ROLE_HD||{})[c]){ hdLoaded[c]=1; window.__hkRoleHdChunk(c); return; }
+      hdLoading[c]=1;
+      var ts=document.createElement("script"); ts.src="assets/roles-hd-"+c+".js";
+      ts.onload=function(){ hdLoaded[c]=1; hdLoading[c]=0; };
+      ts.onerror=function(){ hdLoading[c]=0; };
+      document.head.appendChild(ts);
+    };
+    var hdCards=grid.querySelectorAll(".rcard");
+    if(window.IntersectionObserver){
+      var io=new IntersectionObserver(function(entries){
         entries.forEach(function(en){
-          if (!en.isIntersecting) return;
-          var img = en.target.querySelector("img[data-src]");
-          if (img) { img.src = img.getAttribute("data-src"); img.removeAttribute("data-src"); }
+          if(!en.isIntersecting) return;
+          var i=parseInt(en.target.querySelector(".rthumb").getAttribute("data-i"),10);
+          var c=Math.floor(i/9); window.__hkLoadRoleHd(c); window.__hkLoadRoleHd(c+1);
           io.unobserve(en.target);
         });
-      }, { root: document.getElementById("scroller"), rootMargin: "1000px 0px" });
-      deferred.forEach(function(img){ io.observe(img.closest(".rcard")); });
-      /* 閒置預載下一批(36張,分批唔搶首屏):捲落去之前入晒快取,唔出黑卡 */
-      var queue = Array.prototype.slice.call(deferred, 0, 18);
-      (function preloadBatch(){
-        var batch = queue.splice(0, 3);
-        batch.forEach(function(img){
-          if (!img.getAttribute("data-src")) return;
-          img.src = img.getAttribute("data-src"); img.removeAttribute("data-src");
-        });
-        if (queue.length) {
-          if (window.requestIdleCallback) requestIdleCallback(preloadBatch, { timeout: 900 });
-          else setTimeout(preloadBatch, 450);
-        }
+      },{root:document.getElementById("scroller"),rootMargin:"900px 0px"});
+      hdCards.forEach(function(card){ io.observe(card); });
+    } else { for(var c0=0;c0<17;c0++) window.__hkLoadRoleHd(c0); }
+    window.__hkLoadRoleHd(0); window.__hkLoadRoleHd(1);
+    /* 閒置逐段預載其餘,捲落去即刻高清;省流量/2G唔預載 */
+    var conn=navigator.connection;
+    if(!(conn&&(conn.saveData||/2g/.test(conn.effectiveType||"")))){
+      var nextChunk=2;
+      (function idlePreload(){
+        if(nextChunk>16) return;
+        window.__hkLoadRoleHd(nextChunk++);
+        if(window.requestIdleCallback) requestIdleCallback(idlePreload,{timeout:2500});
+        else setTimeout(idlePreload,900);
       })();
-    } else {
-      deferred.forEach(function(img){ img.src = img.getAttribute("data-src"); img.removeAttribute("data-src"); });
     }
-  }
-  if (!window.HK_ROLE_THUMBS && !window.__hkThumbsLoading) {
-    window.__hkThumbsLoading = 1;
-    var ts = document.createElement("script");
-    ts.src = "assets/roles-thumbs.js";
-    ts.onload = function(){ if (window.HK_ROLE_THUMBS) grid.style.setProperty("--hk-role-thumbs", "url(" + window.HK_ROLE_THUMBS + ")"); };
-    ts.onerror = function(){ window.__hkThumbsLoading = 0; };
-    document.head.appendChild(ts);
   }
   var shown = 0;
   var cards = grid.querySelectorAll(".rcard");
@@ -283,6 +289,7 @@ function render(){
       ok = q.split(/\s+/).every(function(w){ return hay.indexOf(w) !== -1; });
     }
     cards[i].style.display = ok ? "" : "none";
+    if (ok && window.__hkLoadRoleHd) window.__hkLoadRoleHd(Math.floor(i/9));
     if (ok) shown++;
   }
   var empty = document.getElementById("roleEmpty");
