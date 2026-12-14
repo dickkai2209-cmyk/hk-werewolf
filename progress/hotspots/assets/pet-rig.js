@@ -1,48 +1,47 @@
-/* 寵物 WebGL 單一連續網格動態（assets/mesh-gl.js，零接縫零碎塊）（2026-12-14 Leung 修復重疊/假眼皮/踩字切邊）
-   - 徹底刪除硬編碼眼皮圓點/橢圓貼片、齒輪/鏡片/鼻尖等疊加貼片：0 假眼皮。
-   - base+部件只喺離屏合成一次做單張源圖；畫面永遠只有一張 Canvas，
-     所有呼吸/頭/尾/翼/耳/掌動作都係同一網格頂點以部件 alpha 權重
-     smoothstep 平滑 falloff 變形，唔複製圖層、唔重影、唔撕裂。
-   - 源圖映射入中央 70%（四邊 15% 安全邊距），角/翼/尾點擺都唔切邊；
-     非舞台 rig 按 1/0.70 補償、舞台 rig 放大至寵物佔舞台約76%，視覺大小不變。
-   - 格仔舞台模式（容器 .pet-card-stage 或 data-stage）：rig 盒先 fit 入
-     舞台（保長寬比、置中），寵物佔 rig 76%（75–80% 內），名稱喺舞台
-     下方獨立 24px 欄（.pet-card-name），點郁都唔踩字唔切翼。
-   - 非舞台（主頁/小窩）：視覺寵物 fit 入容器闊+高（寬寵按闊縮），
-     rig 盒按 1/0.70 放大補償，溢出嘅只係透明安全邊距，腳底不變，
-     鼻/角/尾/翼完整露出唔俾容器邊平切。
-   mountRig(container,"pet",slug,heightPx)；失敗還原原圖。 */
+/* 寵物無損 GPU 整圖動態（2026-12-14 Leung：停用 Mesh Warping，五官100%唔崩）
+   - 徹底停用寵物 Mesh 網格頂點扭曲：唔載 mesh-gl、唔切三角形、
+     唔做局部頂點波浪、唔畫假眼皮/遮罩貼片。眼/鼻/嘴/齒輪/羽毛
+     等原畫線條永遠完整銳利。
+   - base+部件只喺離屏以 drawImage 原尺寸合成一次做單張原圖，
+     畫面永遠只有一張 <img>；動態係 CSS GPU 整圖變形
+     （transform-origin:50% 95% 底部鎖定，見 pet-rig.css），
+     均勻 scale/rotate/translate，內部像素相對位置永遠唔變。
+   - 分組習性（18隻全覆蓋）：
+     beast 犬狼/貓狐獅 2.8s 呼吸 scaleY1->1.028 scaleX1->0.986 rotate±1deg，腳貼地；
+     fly-hover 蝙蝠/蜜蜂/烏鴉 translateY0->-3px rotate±1.5deg 輕柔懸浮；
+     fly-ground 白鴿/貓頭鷹 腳底接地點頭 scaleY1->1.03；
+     gentle 溫馴/魔法 3.4s rotate±1.2deg scaleY1->1.022。
+   - 外圍專屬柔光粒子只喺寵物四周邊緣，唔覆蓋本體/五官。
+   - 源圖映射入中央70%（四邊15%安全邊距），角/翼/尾唔切邊；
+     非舞台 rig 按 1/0.70 補償、舞台 rig 放大至寵物佔舞台約76%，
+     視覺大小/腳底位置同舊版一致，唔踩下方24px名稱欄。
+   mountRig(container,"pet",slug,heightPx)；失敗還原原圖（原圖行同一組 GPU 動態，唔靜止）。 */
 (function(){
   var loaded={};
   var REDUCED=false;
   try{REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
   var INSET=0.15, SCALE=1-INSET*2; /* 0.70：四邊15%安全邊距，角/翼/尾唔切 */
-  /* 習性分組（保底節奏+文件對照）：飛行拍翼/犬狼貓狐獅/溫馴魔法，18隻全覆蓋 */
-  var GROUP={bat:'fly',bee:'fly',dove:'fly',owl:'fly',crow:'fly',
+  /* 習性分組：18隻全覆蓋（同 assets/pet-rig/ 18個數據檔一一對應） */
+  var GROUP={bat:'fly',bee:'fly',crow:'fly',dove:'fly',owl:'fly',
     shiba:'beast',moonwolf:'beast','bloodmoon-king':'beast',mechwolf:'beast',blackcat:'beast',fox:'beast',lion:'beast',
     deer:'gentle',moonrabbit:'gentle',panda:'gentle',bear:'gentle',penguin:'gentle',unicorn:'gentle'};
-  var SPARK={unicorn:1,fox:1,dove:1,mechwolf:1}; /* 純外圍微光粒子，唔覆蓋五官 */
-  function clamp(v,a,b){return v<a?a:v>b?b:v;}
-  var glQueue=null;
-  function withMeshGL(cb){
-    if(window.HKMeshGL){cb();return;}
-    if(!glQueue){glQueue=[];var sc=document.createElement('script');sc.src='assets/mesh-gl.js';
-      sc.onload=sc.onerror=function(){var q=glQueue;glQueue=null;q.forEach(function(f){f();});};
-      document.head.appendChild(sc);}
-    glQueue.push(cb);
-  }
-  function smooth(a,b,x){var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
-  function gauss(y,c,w){var d=(y-c)/w;return Math.exp(-d*d);}
+  /* 動態模式：飛行分懸浮（蝙蝠/蜜蜂/烏鴉）同接地點頭（白鴿/貓頭鷹） */
+  var MOTION={bat:'fly-hover',bee:'fly-hover',crow:'fly-hover',dove:'fly-ground',owl:'fly-ground'};
+  function motionOf(slug){return MOTION[slug]||GROUP[slug]||'gentle';}
+  /* 外圍粒子主題色（只喺邊緣柔光，唔遮本體） */
+  var PARTICLE={unicorn:'stardust',fox:'bluefire','bloodmoon-king':'redflame',mechwolf:'goldspark',
+    bat:'violet',bee:'gold',dove:'holy',owl:'violet',crow:'silver',shiba:'gold',moonwolf:'moonlight',
+    blackcat:'violet',lion:'amber',deer:'emerald',moonrabbit:'pink',panda:'mint',bear:'honey',penguin:'ice'};
 
   function petImgs(el){
     var imgs=el.querySelectorAll('img.hero-pet,img#homePetImg,.pet-hot>img,.petstage>img');
     if(!imgs.length)imgs=el.querySelectorAll('img');
-    return Array.prototype.filter.call(imgs,function(im){return !im.classList.contains('hero-char');});
+    return Array.prototype.filter.call(imgs,function(im){return !im.classList.contains('hero-char')&&!im.classList.contains('petgpu-img');});
   }
   function clearOld(el){
     el.querySelectorAll('.petrig').forEach(function(x){if(x.__stop)x.__stop();x.remove();});
-    /* 載入期間原圖即刻行 CSS 底部錨點呼吸保底（唔靜止唔消失）；
-       第一幀 mesh 畫好先同步隱藏，永遠只有一層可見。 */
+    /* 載入期間原圖即刻行同一組 GPU 整圖動態（唔靜止唔消失）；
+       合成圖 ready 先同步隱藏，永遠只有一層可見。 */
     petImgs(el).forEach(function(im){
       im.style.opacity='';im.style.visibility='';im.style.animation='';
     });
@@ -54,7 +53,7 @@
     el.classList.remove('pet-loading-fallback');
   }
   function restoreOld(el){
-    /* 載入失敗：原圖還原 + CSS 保底呼吸繼續郁，唔變靜止 */
+    /* 載入失敗：原圖還原 + 同一組 GPU 整圖動態繼續郁，唔變靜止 */
     el.classList.add('pet-loading-fallback');
     petImgs(el).forEach(function(im){
       im.style.opacity='';im.style.visibility='';im.style.animation='';
@@ -69,62 +68,57 @@
   function build(el,d,slug,heightPx,gen){
     clearOld(el);
     var rig=document.createElement('span');
-    /* 格仔舞台：rig 先 fit 入舞台再置中，寵物只佔中央 76%，
+    /* 格仔舞台：rig 先 fit 入舞台再置中，寵物只佔中央76%，
        寬翼（bat ar1.51/unicorn ar1.09）按闊縮，永遠唔出舞台、唔踩下方名稱 */
     var stage=el.classList.contains('pet-card-stage')||el.hasAttribute('data-stage');
     rig.className='petrig'+(stage?' rigstage':(heightPx?' rigabs':''));
-    rig.dataset.pet=slug;rig.dataset.group=GROUP[slug]||'gentle';rig.setAttribute('aria-hidden','true');
+    rig.dataset.pet=slug;
+    rig.dataset.group=GROUP[slug]||'gentle';
+    rig.dataset.motion=motionOf(slug);
+    rig.dataset.particle=PARTICLE[slug]||'gold';
+    rig.setAttribute('aria-hidden','true');
     var visualH=heightPx||el.clientHeight||120;
-    /* 方形切邊根源修復（2026-12-14）：源圖 alpha 貼邊裁切（四邊約1px），
-       heightPx 只係目標高，視覺寵物必須同時 fit 入容器闊+高，
-       否則寬寵（unicorn ar1.09/bat ar1.51）視覺闊過容器，
-       鼻/角/尾/翼俾容器邊同右掣欄平切。rig 本身按 1/0.76 放大，
-       溢出容器嘅只係 12% 透明安全邊距，寵物本體完整入框。 */
+    /* 視覺寵物同時 fit 入容器闊+高，鼻/角/尾/翼完整入框唔俾容器邊平切；
+       rig 按 1/0.70 放大，溢出容器嘅只係15%透明安全邊距，腳底不變。 */
     if(!stage&&heightPx&&el.clientWidth&&el.clientHeight){
-      /* 再留 4px 安全邊：腳底本身離容器底 4px，頂部唔好突出；
-         左右各留 2px，尾/翼擺動都唔貼容器邊同隔籬按鈕 */
       visualH=Math.min(visualH,el.clientHeight-4,(el.clientWidth-4)/d.ar);
     }
     var rigH=Math.round(visualH/SCALE), rigW=Math.round(visualH*d.ar/SCALE);
     if(stage){
       var sw=el.clientWidth||120, sh=el.clientHeight||120;
-      /* rig 放大補償：寵物本體佔舞台約76%（75-80%），canvas 內四邊仍留15% */
       rigH=Math.floor(Math.min(sh,sw/d.ar)*(0.76/SCALE)); rigW=Math.floor(rigH*d.ar);
       rig.style.height=rigH+'px';rig.style.width=rigW+'px';
     }else if(heightPx){
       rig.style.height=rigH+'px';rig.style.width=rigW+'px';
       rig.style.bottom=(4-Math.round(rigH*INSET))+'px';
     }
-    var canvas=document.createElement('canvas');
-    canvas.className='petmesh';
-    canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;opacity:1!important;visibility:visible!important';
-    rig.appendChild(canvas);
-    if(SPARK[slug]&&!REDUCED){
-      [[3,18],[94,14],[6,72],[92,78],[50,2]].forEach(function(pos,i){
-        var sp=document.createElement('span');sp.className='pr-spark';sp.textContent='✦';
+    /* GPU 整圖層：盒正好係視覺寵物範圍（rig 中央70%），
+       transform-origin 50% 95% 即腳底，整圖均勻變形唔扭五官 */
+    var gpu=document.createElement('span');
+    gpu.className='petgpu';
+    var seed=0;for(var i=0;i<slug.length;i++)seed+=slug.charCodeAt(i)*(i+3);
+    gpu.style.animationDelay=(-(seed%280)/100)+'s'; /* 每隻相位錯開，唔同步 */
+    var img=document.createElement('img');
+    img.className='petgpu-img';img.alt='';img.draggable=false;
+    img.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;opacity:1!important;visibility:visible!important;animation:none!important';
+    gpu.appendChild(img);
+    rig.appendChild(gpu);
+    /* 外圍專屬柔光粒子：只喺 rig 四周邊緣（寵物本體喺中央70%），唔覆蓋五官 */
+    if(!REDUCED){
+      [[4,22],[95,16],[7,76],[93,82],[50,3],[15,6],[88,50],[3,52]].forEach(function(pos,i){
+        var sp=document.createElement('span');sp.className='pr-particle';
         sp.style.left=pos[0]+'%';sp.style.top=pos[1]+'%';
-        sp.style.animationDelay=(i*0.55)+'s';rig.appendChild(sp);
+        sp.style.animationDelay=(i*0.47)+'s';
+        sp.style.animationDuration=(2.6+(i%4)*0.55)+'s';
+        rig.appendChild(sp);
       });
     }
     el.appendChild(rig);
     el.__rig=rig;
+    rig.__stop=function(){};
 
-    var seed=0;for(var i=0;i<slug.length;i++)seed+=slug.charCodeAt(i)*(i+3);
-    var phase=(seed%628)/100;
-    var COLS=24,ROWS=24; /* 24x24 連續網格頂點，零接縫 */
-    var ctx=canvas.getContext('2d');
-    var dpr=Math.min(2,window.devicePixelRatio||1);
-    function sizeCanvas(){
-      var w=rig.clientWidth||rigW,h=rig.clientHeight||rigH;
-      canvas.width=Math.max(2,Math.round(w*dpr));
-      canvas.height=Math.max(2,Math.round(h*dpr));
-    }
-    sizeCanvas();
-
-    var src=null,weights=null,raf=0,running=false,visible=true,t0=performance.now(),happyT=-9;
-    rig.__stop=function(){running=false;cancelAnimationFrame(raf);if(renderer)renderer.dispose();};
-
-    /* 點擊開心反應：網格動作加速+壓縮彈跳+愛心星塵（粒子唔係貼片） */
+    /* 點擊開心反應：整圖輕彈（transform 同 CSS scale/rotate 獨立屬性疊加，
+       唔扭五官）+ 愛心星塵粒子 */
     if(!el.__rigClickBound){el.__rigClickBound=true;
       el.addEventListener('click',function(){
         var r=el.__rig;if(!r||!r.isConnected||!r.__happy)return;
@@ -137,144 +131,33 @@
           setTimeout(function(x){x.remove();},1300,h);
         }
       });}
-    rig.__happy=function(){happyT=(performance.now()-t0)/1000;};
+    rig.__happy=function(){
+      if(REDUCED||!gpu.animate)return;
+      gpu.animate([
+        {transform:'translateY(0) scale(1)'},
+        {transform:'translateY(-5px) scale(1.03)'},
+        {transform:'translateY(0) scale(1)'}
+      ],{duration:460,easing:'ease-out'});
+    };
 
-    function partAngle(a,t,happy){
-      var amp=happy>0?1+happy*1.6:1;
-      var s=Math.sin,speed=happy>0?2.1:1;
-      if(a==='head'){
-        if(slug==='owl')return Math.pow(s(t*1.05*speed+phase),3)*13*amp;
-        if(slug==='crow')return Math.pow(s(t*1.35*speed+phase),3)*12*amp;
-        if(slug==='mechwolf')return Math.tanh(s(t*1.3*speed+phase)*3)*5*amp;
-        if(slug==='deer'||slug==='unicorn')return (s(t*0.95*speed+phase)*0.5+0.5)*7*amp-2; /* 收細:獨角鼻位唔再拉出模糊印 */
-        if(slug==='dove')return Math.max(0,s(t*1.7*speed+phase))*7*amp;
-        return Math.pow(s(t*1.15*speed+phase),3)*6*amp;
-      }
-      if(a==='tail'){
-        if(slug==='fox'||slug==='unicorn')return s(t*1.9*speed+phase)*5*amp+s(t*3.1+phase)*1.6;
-        if(slug==='blackcat')return s(t*2.2*speed+phase)*6*amp;
-        if(slug==='mechwolf')return s(t*6.5*speed+phase)*4*amp;
-        return s(t*4.0*speed+phase)*11*amp;
-      }
-      if(a==='wing'){
-        if(slug==='bee')return s(t*105+phase)*9; /* 約16.7Hz振翅，幅度細 */
-        if(slug==='dove')return -Math.pow(Math.max(0,s(t*2.5*speed+phase)),2)*9*amp;
-        return -Math.pow(Math.max(0,s(t*3.2*speed+phase)),2)*14*amp;
-      }
-      if(a==='wingL')return -s(t*6.8*speed+phase)*10*amp;
-      if(a==='wingR')return s(t*6.8*speed+phase)*10*amp;
-      if(a==='ear'){
-        var p=Math.pow(Math.max(0,s(t*1.4*speed+phase)),8);
-        return s(t*16*speed+phase)*4*p*amp;
-      }
-      if(a==='paw'){
-        if(slug==='shiba')return s(t*3.6*speed+phase)*14*amp;
-        return Math.max(0,s(t*2.3*speed+phase))*9*amp;
-      }
-      if(a==='flipL')return -s(t*3.7*speed+phase)*11*amp;
-      if(a==='flipR')return s(t*3.7*speed+phase)*11*amp;
-      return 0;
-    }
-
-    function disp(x,y,vi,t){
-      var happyAge=t-happyT;
-      var happy=(happyAge>=0&&happyAge<0.95)?Math.sin(happyAge/0.95*Math.PI):0;
-      /* 面部剛體鎖定（2026-12-14 Leung）：眼/鼻/嘴中心區權重一律0，
-         嚴禁網格扭曲五官；整體呼吸改由CSS底部錨點均勻伸縮（pet-rig.css
-         hk-pet-rigid-breathe scaleY1->1.024 rotate±0.85deg origin50%95%）。
-         WebGL只准最外圍邊緣（尾端/翼尖/耳尖）極輕微擺動：
-         faceLock=面部橢圓半徑外先漸入；edge=貼近原圖邊界先有權重。 */
-      var fr=Math.sqrt(Math.pow((x-0.5)/0.34,2)+Math.pow((y-0.42)/0.34,2));
-      var faceLock=smooth(0.8,1.2,fr);
-      var border=Math.min(x,1-x,y,1-y);
-      var edge=1-smooth(0.02,0.22,border);
-      var gate=faceLock*edge;
-      if(gate<=0.001)return [0,0];
-      var dx=0,dy=0;
-      for(var i=0;i<d.parts.length;i++){
-        var w=weights[i][vi]*gate;
-        if(w<=0.001)continue;
-        var p=d.parts[i];
-        if(p.a==='head')continue; /* 頭部唔扭,面部100%剛體 */
-        var deg=partAngle(p.a,t,happy)*0.65; /* 外圍耳尖/尾尖/翼尖微擺（2026-12-14 加大，面部gate=0不變） */
-        if(!deg)continue;
-        var a=deg*Math.PI/180,px2=p.px/100,py2=p.py/100;
-        var cos2=Math.cos(a),sin2=Math.sin(a);
-        var vx=(x-px2)*d.ar,vy=y-py2;
-        var rx2=px2+(vx*cos2-vy*sin2)/d.ar;
-        var ry2=py2+(vx*sin2+vy*cos2);
-        dx+=(rx2-x)*w;dy+=(ry2-y)*w;
-      }
-      var ground=smooth(0.86,1,y);
-      return [dx*(1-ground*0.85),dy*(1-ground)];
-    }
-
-    var renderer=null;
-    function draw(t){
-      if(!src||!weights||!renderer)return;
-      renderer.draw(REDUCED?null:function(x,y,vi){return disp(x,y,vi,t);});
-    }
-    function frame(now){
-      if(!running)return;
-      if(!rig.isConnected){running=false;return;}
-      if(visible&&!document.hidden)draw((now-t0)/1000);
-      raf=requestAnimationFrame(frame);
-    }
-    if('IntersectionObserver' in window){
-      new IntersectionObserver(function(en){visible=en[0].isIntersecting;}).observe(canvas);
-    }
-
-    /* 合成單張源圖 + 部件 alpha 權重（只做一次，畫面唔疊層） */
+    /* 合成單張原圖（只做一次 drawImage 原尺寸疊合，零變形零切割） */
     var jobs=[loadImg(d.base)].concat(d.parts.map(function(p){return loadImg(p.src);}));
     Promise.all(jobs).then(function(imgs){
       if(el.__rigGen!==gen||!rig.isConnected)return;
       var base=imgs[0];
-      src=document.createElement('canvas');
+      var src=document.createElement('canvas');
       src.width=base.naturalWidth;src.height=base.naturalHeight;
       var sctx=src.getContext('2d');
       imgs.forEach(function(im){sctx.drawImage(im,0,0,src.width,src.height);});
-      weights=d.parts.map(function(p,i){
-        var small=document.createElement('canvas');
-        small.width=COLS+1;small.height=ROWS+1;
-        var sc=small.getContext('2d',{willReadFrequently:true});
-        sc.drawImage(imgs[i+1],0,0,COLS+1,ROWS+1);
-        var data=sc.getImageData(0,0,COLS+1,ROWS+1).data;
-        var w=[];
-        for(var v=0;v<(COLS+1)*(ROWS+1);v++)w.push(data[v*4+3]/255);
-        /* 兩次 3x3 平滑，權重連續 falloff 唔撕裂 */
-        for(var pass=0;pass<2;pass++){
-          var out=w.slice();
-          for(var r=0;r<=ROWS;r++)for(var c=0;c<=COLS;c++){
-            var sum=0,n=0;
-            for(var dr=-1;dr<=1;dr++)for(var dc=-1;dc<=1;dc++){
-              var rr=r+dr,cc=c+dc;
-              if(rr<0||cc<0||rr>ROWS||cc>COLS)continue;
-              sum+=w[rr*(COLS+1)+cc];n++;
-            }
-            out[r*(COLS+1)+c]=sum/n;
-          }
-          w=out;
-        }
-        var max=0;w.forEach(function(v){if(v>max)max=v;});
-        if(max>0)w=w.map(function(v){return smooth(0.18,0.85,v/max);}); /* 收緊門檻:部件邊緣唔拉扯面部(兔額線) */
-        return w;
-      });
-      sizeCanvas();
-      withMeshGL(function(){
+      var url;
+      try{url=src.toDataURL('image/webp',0.95);}catch(e){url=src.toDataURL('image/png');}
+      img.onload=function(){
         if(el.__rigGen!==gen||!rig.isConnected)return;
-        renderer=window.HKMeshGL?HKMeshGL.create(canvas,src,COLS,ROWS,INSET):null;
-        if(!renderer){
-          /* mesh-gl 載唔到：靜態源圖 + CSS 底部錨點呼吸保底，唔靜止 */
-          var c2=canvas.getContext('2d');c2.clearRect(0,0,canvas.width,canvas.height);
-          c2.drawImage(src,INSET*canvas.width,INSET*canvas.height,SCALE*canvas.width,SCALE*canvas.height);
-          rig.classList.add('fallback','ready');hideOld(el);return;
-        }
-        draw(0.001);
         rig.classList.add('ready');
-        if(!renderer.gl)rig.classList.add('fallback'); /* WebGL失敗:CSS保底接力 */
         hideOld(el);
-        if(!REDUCED&&renderer.gl){running=true;raf=requestAnimationFrame(frame);}
-      });
+      };
+      img.onerror=function(){if(el.__rigGen===gen){rig.remove();restoreOld(el);}};
+      img.src=url;
     }).catch(function(){
       if(el.__rigGen===gen){rig.remove();restoreOld(el);}
     });
@@ -290,7 +173,8 @@
     }
     var gen=(el.__rigGen||0)+1;el.__rigGen=gen;
     el.dataset.petGroup=GROUP[slug]||'gentle';
-    el.classList.add('pet-loading-fallback'); /* 載入未完成即刻保底郁 */
+    el.dataset.petMotion=motionOf(slug);
+    el.classList.add('pet-loading-fallback'); /* 載入未完成即刻整圖郁 */
     var store=window.HKPETRIG;
     if(store&&store[slug])return build(el,store[slug],slug,heightPx,gen);
     var key='pet/'+slug;

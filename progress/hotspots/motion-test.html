@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>動態測試 — 單一 Canvas Mesh 格仔舞台</title>
+<title>動態測試 — 寵物GPU整圖／人物Mesh 格仔舞台</title>
 <link rel="stylesheet" href="assets/pet-rig.css">
 <style>
  body{margin:0;background:#14101f;color:#f5d76e;font-family:"Noto Sans TC",sans-serif;padding:12px}
@@ -12,8 +12,8 @@
  .char-card-stage{height:200px;border-bottom:1px dashed rgba(245,215,110,.55)}
  .pet-card-name,.char-card-name{font-size:13px;font-weight:700;color:#ffe9a3;background:rgba(16,8,24,.92);border-radius:0 0 8px 8px}
 </style></head><body>
-<h1>動態測試：單一連續 Canvas Mesh</h1>
-<p>格仔上下分欄：上舞台（虛線下邊）／下 24px 名稱欄。主體佔舞台中央 76%，四邊 12% 安全邊距，置中；無實心圓點／橢圓眼皮貼片，無雙層重疊。重點睇 bat 翼、bloodmoon-king／mechwolf／moonrabbit／moonwolf／unicorn 唔踩字。</p>
+<h1>動態測試：寵物 GPU 整圖（停用 Mesh）</h1>
+<p>格仔上下分欄：上舞台（虛線下邊）／下 24px 名稱欄。主體佔舞台中央 76%，rig 四邊 15% 安全邊距，置中；寵物單張原圖 GPU 整圖呼吸，零網格扭曲、五官唔崩，外圍柔光粒子。重點睇 bat 翼、bloodmoon-king／mechwolf／moonrabbit／moonwolf／unicorn 唔踩字。</p>
 <div class="grid" id="pets"></div>
 <h1>人物（同規格）</h1>
 <div class="grid" id="chars"></div>
