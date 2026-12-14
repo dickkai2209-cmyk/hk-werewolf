@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#100818">
 <title>HK狼人殺 — 白天</title>
+<script src="assets/day-victoria-bg.js"></script><!-- Leung 2026-12-14 白天維港新圖，同步載入避免閃舊圖 -->
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
@@ -181,7 +182,7 @@ h1,h2,h3,h4{font-weight:900 !important}
 .free-speak button:active{transform:scale(.96)}
 </style>
 <style>/* fix1-2026-12-13: 天亮維港日間背景/投票牌焗字重疊/死訊框遮2號/出局紅牌/正規箭咀 */
-#phone{background:linear-gradient(rgba(8,20,40,.06),rgba(8,20,40,0) 40%,rgba(8,20,40,.10)),url(assets/crops/lobby-bg-anime-hires.webp)/* 同日間背景原檔 md5 相同，已上線版 */ center/cover no-repeat #7ec8e8 !important}
+#phone{background:linear-gradient(rgba(8,20,40,.06),rgba(8,20,40,0) 40%,rgba(8,20,40,.10)),var(--hk-day-victoria-bg,url(assets/crops/lobby-bg-anime-hires.webp))/* Leung 2026-12-14 白天維港新圖；binary 同名檔跟下個包 */ center/cover no-repeat #7ec8e8 !important}
 /* 中央死訊框下移+縮窄，唔遮 2 號（同 11 號）頭像；框圖邊緣天空裁走 */
 .panel{top:170px !important;width:148px !important;max-width:148px !important;height:222px !important;max-height:222px !important;
 background-image:url(assets/crops/lobby139-panel.png) !important;background-size:106% 105% !important;background-position:center 42% !important;border-radius:6px;padding-top:16px !important;padding-bottom:12px !important}

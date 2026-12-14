@@ -49,9 +49,15 @@ function run(){
  var name=equipped(); name=CANON[name]||name;
  var slug=SLUG[name]; if(!slug)return; /* 未知場景：保留原設計 */
  var mode=(window.HKSceneFX?HKSceneFX.resolved():(pageName()==='day'?'day':'night'));
+ if(!document.getElementById('hk-scene-style')){
+  var st0=document.createElement('style'); st0.id='hk-scene-style';
+  st0.textContent='#phone.hk-scene-on::before{display:none!important}';
+  (document.head||document.documentElement).appendChild(st0);
+ }
  if(name==='維多利亞港'&&(mode==='night'||pageName()==='day')){
-  /* 預設維港=原設計背景(黑夜頁夜景/白天頁動漫維港日景 lobby-bg-anime)，
-     唔好用寫實場景圖覆蓋；清走之前 inline 底圖還原。Leung 2026-12-14「白天背景應該係維港場景的白天」 */
+  /* 預設維港夜晚=原設計夜景；白天頁由 day.html 同步載入
+     assets/day-victoria-bg.js（Leung 2026-12-14 白天維港新圖）做底圖。
+     清走之前其他場景留低嘅 inline 底圖還原。 */
   var ph=document.getElementById('phone');
   if(ph&&ph.classList.contains('hk-scene-on')){
    ph.classList.remove('hk-scene-on');ph.removeAttribute('data-hk-scene');
@@ -59,6 +65,16 @@ function run(){
    var hb=document.getElementById('hkHomeBg');
    if(hb)['background-image','background-size','background-position','background-repeat'].forEach(function(k){hb.style.removeProperty(k);});
   }
+  return;
+ }
+ if(name==='維多利亞港'&&mode==='day'){
+  /* 主頁/大廳/遊戲中預設維港日間：用同一張 Leung 白天維港新圖，
+     唔再用舊寫實 scene-victoria-day。 */
+  var applyDay=function(){if(window.HK_DAY_VICTORIA_BG)applyBg(name,[null,window.HK_DAY_VICTORIA_BG]);};
+  if(window.HK_DAY_VICTORIA_BG){applyDay();return;}
+  var ds=document.createElement('script');
+  ds.src='assets/day-victoria-bg.js'; ds.onload=applyDay;
+  (document.head||document.documentElement).appendChild(ds);
   return;
  }
  if(!document.getElementById('hk-scene-style')){
