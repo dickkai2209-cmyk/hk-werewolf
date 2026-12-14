@@ -214,6 +214,21 @@ background-image:url(assets/crops/lobby139-panel.png) !important;background-size
 #phone .midbtns button{height:21px;box-sizing:border-box;line-height:1;padding-top:0;padding-bottom:0}
 #phone .midbtns.big button{height:27px}
 #phone .midbtns.big #passBtn,#phone .midbtns.big #skillBtn{background-image:url(assets/crops/lobby139-cap-pill.png) !important;background-size:100% 100% !important;color:#ffe9a8 !important;padding-left:0 !important}
+</style><style>/* sheriff groups clear distinction 2026-12-14 */
+.seat.sheriff-up .av{box-shadow:0 0 0 3px #f5d76e,0 0 14px rgba(245,215,110,.95)}
+.seat.sheriff-up .av img{filter:brightness(1.08) saturate(1.12)}
+.seat.sheriff-down .av{box-shadow:0 0 0 3px #59b7ff,0 0 10px rgba(89,183,255,.75)}
+.seat.sheriff-down .av img{filter:brightness(.82) saturate(.78)}
+.seat.sheriff-withdrawn .av{box-shadow:0 0 0 3px #b78cff,0 0 10px rgba(183,140,255,.8)}
+.seat.sheriff-withdrawn .av img{filter:brightness(.88) saturate(.85)}
+.seat .ribwrap.sheriff-up-label,.seat .ribwrap.sheriff-down-label,.seat .ribwrap.sheriff-withdrawn-label{width:52px;height:19px;margin-top:-4px;font-size:11.5px;font-weight:900;letter-spacing:1px;border-radius:5px;background-image:none;border:1.5px solid}
+.seat .ribwrap.sheriff-up-label{background:linear-gradient(180deg,#ffeaa0,#e9b93f);border-color:#fff0b3;color:#3a2405}
+.seat .ribwrap.sheriff-down-label{background:linear-gradient(180deg,#164d7a,#0b2d4d);border-color:#8fd2ff;color:#eaf7ff}
+.seat .ribwrap.sheriff-withdrawn-label{background:linear-gradient(180deg,#5b3a96,#34205e);border-color:#d2b6ff;color:#f4edff}
+.sheriff-groups{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.sheriff-groups div{padding:6px 4px;border-radius:7px;text-align:center;font-weight:800;line-height:1.45}
+.sheriff-groups .up{background:rgba(233,185,63,.22);border:1px solid #f5d76e;color:#ffeaa0}
+.sheriff-groups .down{background:rgba(22,77,122,.38);border:1px solid #59b7ff;color:#dff3ff}
 </style><script src="assets/scene-fx.js"></script><script src="assets/scene-apply.js"></script><!-- 裝備場景套用主頁/大廳/遊戲中 -->
 </head>
 <body>
@@ -385,11 +400,14 @@ function renderSeats(opts) {
       (g.election || g.sheriffFlow) && cands.length);
     var hideDeath = hideDeathPhase && revealSeats.indexOf(p.seat) === -1;
     var isRaised = electionOn && !!(opts.raised && opts.raised[p.seat]);
+    var isWithdrawn = electionOn && !!opts.showDown && withdrawn.indexOf(p.seat) !== -1;
+    var isDown = electionOn && !!opts.showDown && !isRaised && !isWithdrawn;
     var isSheriff = p.seat === g.sheriffSeat;
     var d = document.createElement("div");
     d.className = "seat" + (p.isMe ? " me" : "") + ((!p.alive && !hideDeath) ? " dead" : "") +
       (speakingSeat === p.seat ? " speaking" + (isRaised ? "" : " nomicroom") : "") + (opts.sel === p.seat ? " sel" : "") +
-      (opts.selGold === p.seat ? " selgold" : "") + (isRaised ? " raised" : "");
+      (opts.selGold === p.seat ? " selgold" : "") + (isRaised ? " raised sheriff-up" : "") +
+      (isDown ? " sheriff-down" : "") + (isWithdrawn ? " sheriff-withdrawn" : "");
     d.style.left = x + "%"; d.style.top = y + "%"; d.dataset.seat = p.seat;
     var ribHtml = "";
     if (!p.alive && !hideDeath) {
@@ -397,11 +415,11 @@ function renderSeats(opts) {
     } else if (isSheriff) {
       ribHtml = '<img loading="lazy" decoding="async" class="ribimg badge" src="assets/crops/nav-shield.png" alt="警長">';
     } else if (isRaised) {
-      ribHtml = '<span class="ribwrap gold">上警</span>';
+      ribHtml = '<span class="ribwrap gold sheriff-up-label">上警</span>';
     } else if (opts.showDown && electionOn && withdrawn.indexOf(p.seat) !== -1) {
-      ribHtml = '<span class="ribwrap dark">退水</span>';
+      ribHtml = '<span class="ribwrap dark sheriff-withdrawn-label">退水</span>';
     } else if (opts.showDown && electionOn && cands.indexOf(p.seat) === -1) {
-      ribHtml = '<span class="ribwrap dark">警下</span>';
+      ribHtml = '<span class="ribwrap dark sheriff-down-label">警下</span>';
     } else if (opts.voted && opts.voted[p.seat]) {
       ribHtml = '<span class="rib">投' + opts.voted[p.seat] + '號</span>';
     }
@@ -677,9 +695,14 @@ return;
 }
 var goS = false;
 function goSpeak() { if (goS) return; goS = true; stopTimer(); phaseSheriffSpeak(false);}
+var downSeats = g.players.map(function (p) { return p.seat;})
+.filter(function (s) { return flow.candidates.indexOf(s) === -1;});
 setPanel("警長競選 · 舉手上警",
-"<p>[MC系統] 上警嘅有：" + flow.candidates.map(function (s) { return s + "號";}).join("、") +
-"。依序警上發言，期間可退水。</p>",
+"<p>[MC系統] 全員選擇完成。</p><div class=\"sheriff-groups\"><div class=\"up\">上警<br>" +
+flow.candidates.map(function (s) { return s + "號";}).join("、") +
+"</div><div class=\"down\">警下<br>" +
+(downSeats.length ? downSeats.map(function (s) { return s + "號";}).join("、") : "無") +
+"</div></div>",
 [{ label: "開始警上發言", onClick: goSpeak}], "⌄ 下拉查看本局規則", ICON_STAR);
 startTimer(resultSecs(), goSpeak);
 }
