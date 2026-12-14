@@ -552,7 +552,7 @@ window.paint = paint;
 </script>
 <script src="assets/avatar-apply.js"></script>
 <script src="assets/char-solid.js"></script>
-<script src="assets/scene-art.js"></script>
+<script src="assets/scene-fx.js"></script><script src="assets/scene-art.js"></script>
 
 <style id="font-audit-c-20261213">
 /* 字體審計C組 2026-12-13：暗黑哥德金統一層級。
@@ -625,5 +625,9 @@ html body #sceneBox[data-scene="香港・霓虹旺角"] .hero-contact-shadow{bot
 html body #equipGrid img.cardart[data-scene="維多利亞港"]{object-fit:cover!important;object-position:center 70%!important}
 </style>
 <script>/* 場景標記供旺角企位微調；裝備後即時跟 */(function(){function mark(){var cur='維多利亞港';try{cur=localStorage.getItem('hk-equipped-scene')||cur}catch(e){}var box=document.getElementById('sceneBox');if(box)box.dataset.scene=cur}mark();document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#equipGrid .item'))setTimeout(mark,0)});window.addEventListener('storage',function(e){if(e.key==='hk-equipped-scene')mark()})})();</script>
-</body>
+<style>/* scene-fx-20261214 Leung: 更換場景隱藏右側黃色捲軸+維港縮圖取景70% */
+html body main{scrollbar-width:none!important}
+html body main::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+html body #equipGrid img.cardart[data-scene="維多利亞港"]{object-fit:cover!important;object-position:center 70%!important}
+</style></body>
 </html>

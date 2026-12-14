@@ -4,7 +4,7 @@
    非預設先按需載入該場景內嵌圖 assets/scene-bg-<slug>.js（binary 未上線都即時顯示），
    白天頁用日版、其餘用夜版。解壓包上線後可改讀 assets/scenes/ 原圖刪走內嵌檔。 */
 (function(){
-var SLUG={'香港・山頂景':'peak','香港・山頂夜景':'peak','香港・霓虹旺角':'mongkok',
+var SLUG={'維多利亞港':'victoria','香港・山頂景':'peak','香港・山頂夜景':'peak','香港・霓虹旺角':'mongkok',
  '台灣・九份山城':'jiufen','台灣・台北101星空':'taipei101',
  '日本・京都鳥居':'kyoto','日本・富士山月':'fuji','日本・富士山月夜':'fuji'};
 var CANON={'香港・山頂夜景':'香港・山頂景','日本・富士山月夜':'日本・富士山月'};
@@ -20,7 +20,8 @@ function pageName(){var m=location.pathname.match(/([^\/]+)\.html$/);return m?m[
 function equipped(){try{return localStorage.getItem('hk-equipped-scene')||'維多利亞港';}catch(e){return '維多利亞港';}}
 function applyBg(name,data){
  var phone=document.getElementById('phone'); if(!phone)return;
- var page=pageName(), src=(page==='day')?data[1]:data[0];
+ var page=pageName(), mode=(window.HKSceneFX?HKSceneFX.resolved():(page==='day'?'day':'night')),
+     src=(mode==='day')?data[1]:data[0];
  var img=new Image();
  img.onload=function(){
   phone.classList.add('hk-scene-on');
@@ -36,7 +37,17 @@ function applyBg(name,data){
 }
 function run(){
  var name=equipped(); name=CANON[name]||name;
- var slug=SLUG[name]; if(!slug)return; /* 預設維港/未知：保留原設計 */
+ var slug=SLUG[name]; if(!slug)return; /* 未知場景：保留原設計 */
+ var mode=(window.HKSceneFX?HKSceneFX.resolved():(pageName()==='day'?'day':'night'));
+ if(name==='維多利亞港'&&mode==='night'){
+  /* 預設維港黑夜=原設計背景，清走之前日版 inline 底圖還原 */
+  var ph=document.getElementById('phone');
+  if(ph&&ph.classList.contains('hk-scene-on')){
+   ph.classList.remove('hk-scene-on');ph.removeAttribute('data-hk-scene');
+   ['background-image','background-size','background-position','background-repeat'].forEach(function(k){ph.style.removeProperty(k);});
+  }
+  return;
+ }
  if(!document.getElementById('hk-scene-style')){
   var st=document.createElement('style'); st.id='hk-scene-style';
   /* 主頁 ::before 係維港模糊接縫層，換場景後要收起，唔好中間疊返維港 */
@@ -52,5 +63,6 @@ function run(){
 window.HKApplyEquippedScene=run;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 /* 另一分頁/頁面改裝備即時跟（storage 事件） */
-window.addEventListener('storage',function(e){if(e.key==='hk-equipped-scene')run();});
+window.addEventListener('storage',function(e){if(e.key==='hk-equipped-scene'||e.key==='hk-scene-mode')run();});
+window.addEventListener('hk-scene-mode-change',run);
 })();

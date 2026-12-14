@@ -173,6 +173,9 @@ body.show-server .row.server-only{display:flex !important}
         <label class="switch"><input type="checkbox" data-set="stt" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
       <div class="row"><span>介面語言</span><button class="val" id="langBtn" type="button">繁體中文 (香港) ›</button></div>
+      <div class="row"><span>場景日夜</span>
+        <span role="group" aria-label="場景日夜" style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:flex-end"><button type="button" data-scenemode="auto" style="padding:5px 8px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">跟隨香港時間</button><button type="button" data-scenemode="day" style="padding:5px 8px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">強制白天</button><button type="button" data-scenemode="night" style="padding:5px 8px;border-radius:8px;border:1.5px solid #d4af37;background:rgba(14,8,28,.94);color:#ffe9a8;font-weight:700;font-size:12px;box-shadow:none;text-shadow:none;cursor:pointer;white-space:nowrap">強制黑夜</button></span>
+      </div>
     </section>
 
     <section class="sec compact"><img loading="lazy" decoding="async" class="sechead" src="assets/crops/settings163-sec-account.png" alt="帳號與安全"><img loading="lazy" decoding="async" class="corner tl" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner tr" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner bl" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner br" src="assets/crops/settings163-corner.png" alt="">
@@ -508,5 +511,6 @@ document.getElementById("logoutYes").addEventListener("click", function () {
 #phone input::placeholder,#phone textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:600}
 #phone .row,#phone .row .val,#phone .row button.val{font-weight:700!important}#phone .sec h2,#phone .sheet h2{font-weight:900!important}
 </style>
+<script src="assets/scene-fx.js"></script>
 </body>
 </html>
