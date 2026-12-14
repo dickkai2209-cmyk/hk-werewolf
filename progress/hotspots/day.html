@@ -374,8 +374,15 @@ function renderSeats(opts) {
     /* 動態座位圈：按人數排橢圓（game.js seatPos；6人六角形上三下三） */
     var _pos = G.seatPos(n, p.seat, "day");
     var x = _pos[0], y = _pos[1];
-    /* fix23: 無警長場（6人新手／8人，sheriffOn=false 或未有選舉）唔出上警／警下／退水標籤 */
-    var electionOn = !!(g.sheriffOn && (g.election || g.sheriffFlow) && cands.length);
+    /* 上警／警下／退水標籤只喺警長競選進行期間顯示；競選完結
+       （stage done/boom，含結果公布、死訊、正式發言）全部移除，
+       只保留警長徽章／已出局。無警長場同樣唔出。 */
+    var electionActivePhase = ["sheriff-raise", "sheriff-speak", "sheriff-vote",
+      "sheriff-pk", "sheriff-pk-vote"].indexOf(g.dayPhase) !== -1;
+    var electionFinished = !!(g.sheriffFlow &&
+      (g.sheriffFlow.stage === "done" || g.sheriffFlow.stage === "boom"));
+    var electionOn = !!(g.sheriffOn && electionActivePhase && !electionFinished &&
+      (g.election || g.sheriffFlow) && cands.length);
     var hideDeath = hideDeathPhase && revealSeats.indexOf(p.seat) === -1;
     var isRaised = electionOn && !!(opts.raised && opts.raised[p.seat]);
     var isSheriff = p.seat === g.sheriffSeat;
@@ -1316,9 +1323,8 @@ function nextSpeaker() {
   var p = G.player(g, seat);
   if (!p.alive) { g.speakIdx++; save(); nextSpeaker(); return; }
   speakingSeat = seat;
-  var er = {};
-  ((g.election && g.election.candidates) || []).forEach(function (s) { er[s] = true; });
-  renderSeats({ raised: er, showDown: true });
+  /* 正式放逐發言已完結警長競選：唔再標上警／警下 */
+  renderSeats({});
   setPhase(seat + "號發言");
   setStandee(seat + "號 · " + p.name, "assets/crops/" + (PET_BY_SEAT[seat - 1] || "pet-owl") + ".png", seat);
   var isMe = seat === g.mySeat;
@@ -1699,5 +1705,5 @@ else phaseDeath();
 #phone .idcard .cap{width:82px!important;margin-left:0!important}
 </style>
 <script src="assets/game-settings-overlay.js"></script>
-<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><script src="assets/panel-collapse.js"></script></body>
+<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script></body>
 </html>
