@@ -14,7 +14,8 @@ function overlay(page){
  if(page==='night')return 'linear-gradient(rgba(5,3,14,.48),rgba(5,3,14,.32) 45%,rgba(5,3,14,.58))';
  if(page==='settlement')return 'linear-gradient(rgba(8,4,16,.58),rgba(8,4,16,.46) 45%,rgba(8,4,16,.62))';
  if(page.indexOf('hall')===0||page==='draw-card')return 'linear-gradient(rgba(8,4,16,.38),rgba(8,4,16,.24) 45%,rgba(8,4,16,.45))';
- return 'linear-gradient(rgba(8,4,16,.14),rgba(8,4,16,.05) 45%,rgba(8,4,16,.24))'; /* index/lobby */
+ if(page==='index')return 'linear-gradient(to bottom,rgba(16,12,28,.45),transparent 22%)'; /* 首頁:只留頂端輕漸層,地面唔壓暗出黑帶 */
+ return 'linear-gradient(rgba(8,4,16,.14),rgba(8,4,16,.05) 45%,rgba(8,4,16,.24))'; /* lobby */
 }
 function pageName(){var m=location.pathname.match(/([^\/]+)\.html$/);return m?m[1]:'index';}
 function equipped(){try{return localStorage.getItem('hk-equipped-scene')||'維多利亞港';}catch(e){return '維多利亞港';}}
@@ -36,8 +37,8 @@ function applyBg(name,data){
    phone.style.setProperty('background-repeat','no-repeat','important');
   }
   if(hb){hb.style.setProperty('background-image',overlay(page)+',url('+src+')','important');
-   hb.style.setProperty('background-size','auto 108%','important');
-   hb.style.setProperty('background-position','center 65%','important'); /* 首頁底部徹底貼:放大裁走前景空石帶,地面落貼紫色導覽頂 */
+   hb.style.setProperty('background-size','cover','important');
+   hb.style.setProperty('background-position','center bottom','important'); /* 首頁上下黑邊消除:地面延伸貼實底欄金線續入導覽後方 */
    hb.style.setProperty('background-repeat','no-repeat','important');}
   /* 抽卡頁前景 cine 圖一齊換，唔好疊返維港 */
   document.querySelectorAll('img.cine-bg').forEach(function(el){el.src=src;});

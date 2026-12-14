@@ -565,6 +565,25 @@ html body #phone main{padding-bottom:0!important}
  html body #phone .home-lower{transform:translateY(-14px)!important}
 }
 </style>
+<style>/* 2026-12-14 Leung 首頁上下黑邊消除(page-local,最後覆寫):
+   底:背景固定層滿版100lvh cover/center bottom,地面景物延伸貼實
+   底欄頂部金線並續入導覽欄後方,唔再有~28px深黑截斷條;
+   小遊戲掣上移16px離金線。頂:頂欄整塊黑底同橫貫金線移除,
+   只留頂端輕微漸層,夜空月亮延伸至最頂;膠囊/圖示保留深紫底框。 */
+html,body{background:#14102a!important}
+#hkHomeBg{position:fixed!important;inset:0!important;width:100%!important;height:100lvh!important;min-height:100%!important;bottom:0!important;margin:0!important;padding:0!important;background-size:cover!important;background-position:center bottom!important;background-repeat:no-repeat!important}
+#hkHomeBg::after{content:""!important;position:absolute!important;left:0!important;right:0!important;top:0!important;height:150px!important;pointer-events:none!important;background:linear-gradient(to bottom,rgba(16,12,28,.45),transparent)!important}
+html body #phone{background:transparent!important;margin:0!important;padding-top:env(safe-area-inset-top)!important;padding-bottom:0!important}
+html body #phone main{margin-bottom:0!important;padding-bottom:0!important}
+html body #phone .topbar{background:transparent!important;border:none!important;box-shadow:none!important}
+html body #phone .topbar::after,html body #phone .topbar .topdiv{display:none!important;content:none!important;background:none!important}
+html body #phone .topbar .pill{background:rgba(38,20,66,.72)!important}
+html body #phone nav.bottomnav::before{display:none!important;content:none!important;background:none!important}
+html body #phone .home-lower{transform:translateY(-16px)!important}
+@media (max-height:700px){
+ html body #phone .home-lower{transform:translateY(-24px)!important}
+}
+</style>
 </head>
 <body>
 <div id="hkHomeBg" aria-hidden="true"></div>
