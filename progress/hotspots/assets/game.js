@@ -441,7 +441,7 @@
             ? opts.shotTarget : shotTargetFor(g, p, rnd);
           // 惡靈騎士夜晚唔死於槍（夜槍），日槍（放逐後）可以帶走
           if (t && player(g, t).role === "惡靈騎士" && cur.reason === "夜殺") t = 0;
-          if (t) queue.push({ seat: t, reason: shotReason });
+          if (t) { g.timeline.push({ kind: "shot", day: g.day, shooter: p.seat, role: p.role, target: t, reason: cur.reason }); queue.push({ seat: t, reason: shotReason }); }
         }
       }
     }
@@ -468,6 +468,7 @@
     g.pendingShot = null;
     if (!ps || !target || !player(g, target) || !player(g, target).alive) return [];
     if (player(g, target).role === "惡靈騎士" && ps.reason === "夜殺") return [];
+    g.timeline.push({ kind: "shot", day: g.day, shooter: ps.seat, role: ps.role, target: target, reason: ps.reason });
     return resolveDeath(g, target, ps.shotReason, rnd, {});
   }
   function afterDeath(g, seat, rnd) {

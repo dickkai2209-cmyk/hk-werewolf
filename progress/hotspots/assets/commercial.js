@@ -297,6 +297,9 @@
         } else if (ev.kind === "sheriff") {
           lines.push(["第 " + ev.day + " 日 · 警長競選",
             ev.winner ? seatName(ev.winner) + " 當選（" + (ev.tally[ev.winner] || 0) + "票）" : "無人當選"]);
+        } else if (ev.kind === "shot") {
+          lines.push(["第 " + ev.day + " 天 · 開槍",
+            seatName(ev.shooter) + " 開槍帶走 " + seatName(ev.target)]);
         } else if (ev.kind === "exile") {
           var tally = Object.keys(ev.tally || {}).map(function (s) {
             return s + "號 " + ev.tally[s] + "票（" + (ev.voters[s] || []).join("、") + "）";
