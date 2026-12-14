@@ -129,7 +129,10 @@
       gl.enableVertexAttribArray(S.aUv);
       gl.vertexAttribPointer(S.aUv, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, nv);
-      /* 同步貼回（唔使 preserveDrawingBuffer） */
+      /* 同步貼回（唔使 preserveDrawingBuffer）：離屏GL同目標canvas同為
+         CSS×DPR裝置像素（Retina上限3），1:1貼回唔縮放唔降質 */
+      tctx.imageSmoothingEnabled = true;
+      if ('imageSmoothingQuality' in tctx) tctx.imageSmoothingQuality = 'high';
       tctx.clearRect(0, 0, cw, ch);
       tctx.drawImage(S.cv, 0, 0);
     }

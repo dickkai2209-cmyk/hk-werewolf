@@ -113,7 +113,11 @@
 
     var img = new Image(); img.crossOrigin = 'anonymous';
     var ctx = canvas.getContext('2d');
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    /* Retina HiDPI（2026-12-14 Leung）：iPhone DPR=3，舊上限2令人物得2/3解像度
+       俾寵物<img>（瀏覽器全DPR渲染）更模糊。內部像素=CSS×DPR（上限3），
+       CSS尺寸不變；mesh-gl viewport跟canvas.width/height、LINEAR採樣。
+       源圖1440px高（assets/char-mesh/<slug>.js），唔再560px放大。 */
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
 
