@@ -199,6 +199,33 @@ h1,h2,h3,h4{font-weight:900 !important}
 #gbody{overflow-x:hidden}
 #gbody>*{max-width:100%;box-sizing:border-box}
 </style>
+<style>/* guild-not-joined 2026-12-14: 未加入完整畫面 */
+body.not-joined #gtabs{display:none!important}
+body.not-joined .headcrest{filter:grayscale(.55) brightness(.72)!important;opacity:.82}
+body.not-joined .headinfo{right:112px}
+body.not-joined .headsub{font-size:10.5px;letter-spacing:0}
+body.not-joined #checkin{width:92px;font-size:13px;letter-spacing:.5px;padding:0 12px}
+.nj-hero{text-align:center;padding:2px 8px 10px}
+.nj-crest{width:44px;height:44px;object-fit:contain;display:block;margin:0 auto 2px;filter:grayscale(.35) brightness(.9)}
+.nj-title{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:18px;font-weight:900;letter-spacing:2px;color:#f7ead0;line-height:1.35}
+.nj-copy{font-size:12px;line-height:1.55;color:#e8dcc0;margin:5px auto 0;max-width:310px}
+.nj-benefits{display:flex;gap:7px;margin-top:10px}
+.nj-benefit{flex:1;min-width:0;border:1px solid rgba(201,162,39,.55);background:rgba(10,6,24,.55);border-radius:3px;padding:6px 4px 6px}
+.nj-benefit b{display:block;font-size:13px;color:#f5d76e;line-height:1.4;white-space:nowrap}
+.nj-benefit span{display:block;font-size:11px;color:#d8c690;line-height:1.5;margin-top:3px}
+.nj-actions{display:flex;gap:9px;margin-top:10px}
+.nj-actions .goldbtn{flex:1;height:42px;font-size:14.5px}
+.nj-actions .nj-create{background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243)!important;border-color:#c9a227;outline-color:rgba(212,175,55,.35);color:#e8d9ae}
+.nj-actions .nj-create::before,.nj-actions .nj-create::after{background:#d4af37}
+.recrow{height:64px!important}
+.recrow .reccrest{position:absolute;left:2px;top:50%;transform:translateY(-50%);width:52px;height:52px;object-fit:contain;display:block}
+.recrow .recinfo{position:absolute;left:60px;right:92px;top:50%;transform:translateY(-50%);min-width:0;text-align:left}
+.recrow .recname{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:16px;font-weight:900;color:#f7ead0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.recrow .recsub{font-size:11px;color:#d8c690;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5;margin-top:2px}
+.recrow .goldbtn{right:2px;width:80px}
+.nj-more{display:flex;justify-content:center;margin:12px 0 4px}
+.nj-more .goldbtn{min-width:190px;height:44px;padding:0 20px;font-size:14.5px}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -222,8 +249,8 @@ h1,h2,h3,h4{font-weight:900 !important}
   <div id="gbody"></div>
 </main>
 <div class="guildfoot">
-  <a class="goldbtn" href="create-room.html">建立公會房</a>
-  <a class="goldbtn" href="shop-dynamic.html">公會商店</a>
+  <a class="goldbtn" id="guildFootA" href="create-room.html">建立公會房</a>
+  <a class="goldbtn" id="guildFootB" href="shop-dynamic.html">公會商店</a>
 </div>
 <nav class="bottomnav">
     <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
@@ -236,8 +263,11 @@ h1,h2,h3,h4{font-weight:900 !important}
 var H = window.HKState;
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},3200);}
 var curT = "hall", confirmLeave = false;
+var previewNotJoined = false;
+try { previewNotJoined = new URLSearchParams(location.search).get("preview") === "not-joined"; } catch (e) {}
+function currentGuild(){ return previewNotJoined ? null : H.myGuild(); }
 function paintHead(){
-  var g = H.guildState(), mine = H.myGuild();
+  var g = H.guildState(), mine = currentGuild();
   var nameEl = document.getElementById("headName"), subEl = document.getElementById("headSub"),
       crestEl = document.getElementById("headCrest"), btn = document.getElementById("checkin");
   if (mine) {
@@ -249,9 +279,16 @@ function paintHead(){
     btn.classList.toggle("done", done);
   } else {
     nameEl.textContent = "未加入公會";
-    subEl.textContent = "加入公會一齊組隊上分";
+    subEl.textContent = "簽到 · 任務 · 專屬房";
+    crestEl.src = "assets/crops/qaE-guild-crest-big.png"; crestEl.alt = "未加入公會";
     btn.textContent = "尋找公會";
     btn.classList.remove("done");
+  }
+  document.body.classList.toggle("not-joined", !mine);
+  var footA = document.getElementById("guildFootA"), footB = document.getElementById("guildFootB");
+  if (footA && footB) {
+    if (mine) { footA.textContent = "建立公會房"; footA.href = "create-room.html"; footB.textContent = "公會商店"; footB.href = "shop-dynamic.html"; }
+    else { footA.textContent = "尋找公會"; footA.href = "guild-search.html"; footB.textContent = "建立新公會"; footB.href = "guild-search.html?create=1"; }
   }
 }
 function guildTasks(g){
@@ -265,12 +302,53 @@ function guildTasks(g){
 function render(){
   paintHead();
   var el = document.getElementById("gbody");
-  var g = H.guildState(), mine = H.myGuild();
+  var g = H.guildState(), mine = currentGuild();
   if (curT === "hall") {
     if (!mine) {
-      el.innerHTML = '<div class="card panelcard"><div class="ptitle">未加入公會</div>' +
-        '<div class="pline">你而家未有公會。可以自由加入、申請加入，或者自己建立一個。</div>' +
-        '<div style="margin-top:12px"><a class="goldbtn" href="guild-search.html" style="display:inline-block;text-decoration:none">尋找公會 →</a></div></div>';
+      var recs = H.allGuilds().slice().sort(function(a,b){ return b.activity - a.activity; }).slice(0,3);
+      el.innerHTML =
+        '<div class="card nj-hero">' +
+        '<img class="nj-crest" src="assets/crops/qaE-guild-crest-big.png" alt="公會會徽">' +
+        '<div class="nj-title">搵到你嘅狼群</div>' +
+        '<div class="nj-copy">你而家未加入任何公會。加入公會可以組隊上分、做每日任務，仲可以入公會專屬房。</div>' +
+        '<div class="nj-benefits">' +
+        '<div class="nj-benefit"><b>每日簽到</b><span>50 金幣<br>貢獻 +5</span></div>' +
+        '<div class="nj-benefit"><b>公會任務</b><span>水晶獎勵<br>每日更新</span></div>' +
+        '<div class="nj-benefit"><b>專屬房間</b><span>公會組隊<br>一齊上分</span></div>' +
+        '</div>' +
+        '</div>' +
+        '<div class="divider"><span class="divtext">☾ 推薦公會 ☽</span></div>' +
+        recs.map(function(x){
+          var applied = g.applied.indexOf(x.id) !== -1;
+          var btn = applied ? '<button class="goldbtn" type="button" disabled>已申請</button>'
+            : '<button class="goldbtn" type="button" data-nj-join="' + H.esc(x.id) + '">' + (x.mode === "join" ? "加入" : "申請") + '</button>';
+          return '<div class="card roomrow recrow"><img class="reccrest" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
+            '<div class="recinfo"><div class="recname">' + H.esc(x.name) + '</div>' +
+            '<div class="recsub">LV.' + x.lv + ' · ' + x.members + '/' + x.cap + ' 人 · ' + H.esc(x.note) + ' · 活躍 ' + H.fmt(x.activity) + '</div></div>' + btn + '</div>';
+        }).join("") +
+        '<div class="nj-more"><a class="goldbtn" href="guild-search.html">查看全部公會 →</a></div>';
+      el.querySelectorAll("[data-nj-join]").forEach(function(b){
+        b.addEventListener("click", function(){
+          if (previewNotJoined) { toast("呢個係未加入畫面預覽，未更改你嘅公會。"); return; }
+          var id = b.getAttribute("data-nj-join");
+          var guild = H.allGuilds().filter(function(x){ return x.id === id; })[0];
+          if (!guild) return;
+          if (guild.mode !== "join") {
+            var g2 = H.guildState();
+            if (g2.applied.indexOf(id) === -1) g2.applied.push(id);
+            H.saveGuild(g2);
+            H.joinGuild(id);
+            H.addMail("公會申請已批准", "「" + guild.name + "」已批准你嘅申請（本機演示即時審核）。去公會頁簽到同做任務啦。", null);
+            render();
+            toast("已送出申請，「" + guild.name + "」本機演示即時批准，已加入。");
+          } else {
+            H.joinGuild(id);
+            H.addMail("已加入公會「" + guild.name + "」", "歡迎加入「" + guild.name + "」！去公會頁簽到、捐獻同做公會任務可以賺貢獻。", null);
+            render();
+            toast("已加入「" + guild.name + "」。");
+          }
+        });
+      });
       return;
     }
     var claimed = g.taskClaimed[H.today()] || [];
@@ -367,7 +445,7 @@ document.getElementById("gtabs").addEventListener("click", function(e){
   render();
 });
 document.getElementById("checkin").addEventListener("click", function(){
-  var g = H.guildState(), mine = H.myGuild();
+  var g = H.guildState(), mine = currentGuild();
   if (!mine) { location.href = "guild-search.html"; return; }
   if (g.checkin === H.today()) { toast("今日已簽到"); return; }
   g.checkin = H.today(); H.saveGuild(g);

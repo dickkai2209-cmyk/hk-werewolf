@@ -292,6 +292,7 @@ document.getElementById("ngCreate").addEventListener("click", function(){
   toast("已建立公會「" + guild.name + "」，你係會長（本機公會）。");
 });
 render(); H.paint();
+try { if (new URLSearchParams(location.search).get("create") === "1") { document.getElementById("newForm").classList.add("open"); } } catch (e) {}
 </script>
 <script src="assets/avatar-apply.js"></script>
 </body>
