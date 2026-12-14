@@ -218,7 +218,7 @@ document.write('<script src="assets/cardback-art/'+slug+'.js"><\/script>');})();
 .sys{border-radius:6px}
 </style>
 <style>/* uxF-2026-12-13 hit-area>=44 (invisible, visual unchanged) + focus + reduced-motion */
-button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-within{outline:2px solid #ffe9a8;outline-offset:2px}#cine .cine-reveal{background:#160b28}#cineArt{opacity:0;transition:opacity .25s ease}#cineArt.loaded{opacity:1}@media (prefers-reduced-motion:reduce){#cine *{animation:none!important}#cine .cine-reveal{opacity:1!important;transform:translateX(-50%)!important;filter:none!important}#cine .cine-go{opacity:1!important;transform:translateX(-50%)!important}}
+button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-within{outline:2px solid #ffe9a8;outline-offset:2px}#cine .cine-reveal{background:#160b28}#cineArt{opacity:0}#cineArt.loaded{opacity:1}@media (prefers-reduced-motion:reduce){#cine *{animation:none!important}#cine .cine-reveal{opacity:1!important;transform:translateX(-50%)!important;filter:none!important}#cine .cine-go{opacity:1!important;transform:translateX(-50%)!important}}
 </style>
 <style id="font-audit-a-2026-12-13">
 /* 字體審計A組 2026-12-13：暗黑哥德金統一家族 Noto Serif TC（自架只有700/900真字重，
@@ -260,7 +260,28 @@ h1,h2,h3,h4{font-weight:900 !important}
 </style>
 <style>/* task4 2026-12-14: 技能描述框下移，唔遮卡底「好人陣營」絲帶（卡底約62cqh，框由55→63.5cqh） */
 #cine .cine-skill{top:63.5cqh !important;max-height:14.5cqh !important}
-</style><script src="assets/scene-fx.js"></script><script src="assets/scene-apply.js"></script><!-- 裝備場景套用主頁/大廳/遊戲中 -->
+</style><style>/* drawsharp 2026-12-15 Leung: 抽卡畫面依然矇糊。
+   根源:1)SW將qaB背景降做900px、場景內嵌得720px,全屏Retina放大;
+   2)中央卡/牌扇/揭示卡動畫用filter drop-shadow+brightness,iOS將圖層低清raster再放大。
+   修法:背景/場景升原圖(見sw.js/scene-bg),動畫唔用filter,光暈改box-shadow,
+   揭示卡eager同步解碼,唔用optimize-contrast。 */
+#cine .fc{filter:none !important}
+#cine .cine-centre{will-change:auto;box-shadow:0 0 26px rgba(176,96,255,.75),0 0 54px rgba(128,60,255,.4);border-radius:3cqw}
+#cine .cine-centre img,#cine .fc img,.card .face.back img,#cine .cine-reveal .cart,.reveal .rart{filter:none !important;image-rendering:auto}
+@keyframes cineCentre{
+ 0%,17%{opacity:0;transform:translate(-50%,-50%) translate(0,29cqh) scale(.55)}
+ 24%{opacity:1}
+ 38%{opacity:1;transform:translate(-50%,-50%) translate(0,41cqh) scale(1)}
+ 52%{transform:translate(-50%,-50%) translate(0,39.8cqh) scale(1.02)}
+ 66%{transform:translate(-50%,-50%) translate(0,41.2cqh) scale(1.03)}
+ 82%{transform:translate(-50%,-50%) translate(0,40.2cqh) scale(1.06)}
+ 94%{opacity:1;transform:translate(-50%,-50%) translate(0,40.6cqh) scale(1.1)}
+ 100%{opacity:0;transform:translate(-50%,-50%) translate(0,40.6cqh) scale(1.14)}}
+@keyframes cineReveal{0%{opacity:0;transform:translateX(-50%) translateY(4cqh) scale(.9)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+#cine .cine-reveal{box-shadow:0 0 26px rgba(160,90,255,.55)}
+#cine.done .cine-reveal{filter:none !important}
+</style>
+<script src="assets/scene-fx.js"></script><script src="assets/scene-apply.js"></script><!-- 裝備場景套用主頁/大廳/遊戲中 -->
 </head>
 <body>
 <div id="phone">
@@ -286,7 +307,7 @@ h1,h2,h3,h4{font-weight:900 !important}
     <button class="ready" id="readyBtn" type="button" disabled>確認準備 · 進入黑夜</button>
   </div>
 <div class="reveal" id="reveal"><div class="rcard">
-    <div class="rwrap"><img loading="lazy" decoding="async" class="rart" id="revealArt" src="" alt="底牌角色"></div>
+    <div class="rwrap"><img loading="eager" fetchpriority="high" decoding="sync" class="rart" id="revealArt" src="" alt="底牌角色"></div>
     <p class="rsub" id="revealSub">你嘅底牌，切勿俾人偷睇。</p>
     <div class="rskill" id="revealSkill" aria-label="技能描述"></div>
     <button class="rbtn" id="revealOk" type="button">我知道了</button>
@@ -301,7 +322,7 @@ h1,h2,h3,h4{font-weight:900 !important}
     <div class="cine-burst" aria-hidden="true"></div>
     <div class="cine-sparks" id="cineSparks" aria-hidden="true"></div>
     <div class="cine-reveal">
-      <img loading="lazy" decoding="async" class="cart" id="cineArt" src="" alt="底牌角色">
+      <img loading="eager" fetchpriority="high" decoding="sync" class="cart" id="cineArt" src="" alt="底牌角色">
     </div>
     <div class="cine-skill" id="cineSkill" aria-label="技能描述"></div>
     <div class="cine-flash" aria-hidden="true"></div>
