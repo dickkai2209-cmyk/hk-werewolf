@@ -1012,43 +1012,104 @@
     }
     return pick(cands, rnd);
   }
-  function sheriffElection(g, raiseMap, votes) {
+  /* 警長選舉結算。opts.allowDead（第一天先上警後死訊）：首夜死者仍可做
+     候選人同警下投票者，死訊未公布前唔排除；opts.voterSeats 限定有票權
+     座位（警下＝未上警＋退水，含首夜死者）；opts.withdrawn/pkRound 只作
+     紀錄。回傳 election 含 tied（最高票平票名單，畀 PK 用）。 */
+  function sheriffElection(g, raiseMap, votes, opts) {
     ensureState(g);
-    var cands = Object.keys(raiseMap).map(Number).filter(function (s) { return raiseMap[s] && player(g, s).alive; });
+    opts = opts || {};
+    var cands = Object.keys(raiseMap).map(Number).filter(function (s) {
+      return raiseMap[s] && player(g, s) && (player(g, s).alive || opts.allowDead); });
+    var voterSet = null;
+    if (opts.voterSeats) { voterSet = {}; opts.voterSeats.forEach(function (s) { voterSet[s] = 1; }); }
     var tally = {};
     cands.forEach(function (s) { tally[s] = 0; });
-    Object.keys(votes).forEach(function (v) {
+    Object.keys(votes || {}).forEach(function (v) {
+      if (voterSet && !voterSet[v]) return;
+      if (cands.indexOf(+v) !== -1) return; /* 候選人無票權 */
       var t = votes[v];
       if (t && tally[t] !== undefined) tally[t] += 1;
     });
     var ranked = cands.slice().sort(function (a, b) { return tally[b] - tally[a] || a - b; });
-    var winner = 0;
+    var winner = 0, tied = [];
     if (ranked.length === 1) winner = ranked[0];
-    else if (ranked.length > 1 && tally[ranked[0]] > tally[ranked[1]]) winner = ranked[0];
-    g.election = { candidates: cands, tally: tally, ranked: ranked, winner: winner };
+    else if (ranked.length > 1) {
+      tied = ranked.filter(function (s) { return tally[s] === tally[ranked[0]]; });
+      if (tied.length === 1) { winner = tied[0]; tied = []; }
+    }
+    g.election = { candidates: cands, tally: tally, ranked: ranked, winner: winner,
+      tied: tied, withdrawn: (opts.withdrawn || []).slice(), pkRound: opts.pkRound || 0 };
     g.timeline.push({ kind: "sheriff", day: g.day, candidates: cands.slice(), tally: tally, winner: winner });
     g.sheriffSeat = winner;
     return g.election;
   }
-  function passSheriff(g) {
+  /* 警徽移交。opts.to 指定對象（0＝撕毀/落地；須存活且唔係本人，否則落地）；
+     無 opts 就跟舊邏輯：預言家警長傳金水，否則傳選舉排名最高存活者，
+     無合適人選即警徽落地（唔隨機亂傳）。 */
+  function passSheriff(g, opts) {
     var from = g.sheriffSeat || 0;
     var deadSheriff = from ? player(g, from) : null;
     var to = 0;
-    if (deadSheriff && deadSheriff.role === "預言家") {
-      var golds = g.seerChecks.filter(function (c) {
-        return c.result === "金水" && player(g, c.seat).alive; });
-      if (golds.length) to = golds[golds.length - 1].seat;
-    }
-    if (!to && g.election) {
-      for (var i = 0; i < g.election.ranked.length; i++) {
-        var s = g.election.ranked[i];
-        if (s !== from && player(g, s).alive) { to = s; break; }
+    if (opts && Object.prototype.hasOwnProperty.call(opts, "to")) {
+      to = (opts.to && opts.to !== from && player(g, opts.to) && player(g, opts.to).alive) ? opts.to : 0;
+    } else {
+      if (deadSheriff && deadSheriff.role === "預言家") {
+        var golds = g.seerChecks.filter(function (c) {
+          return c.result === "金水" && player(g, c.seat).alive; });
+        if (golds.length) to = golds[golds.length - 1].seat;
+      }
+      if (!to && g.election && g.election.ranked) {
+        for (var i = 0; i < g.election.ranked.length; i++) {
+          var s = g.election.ranked[i];
+          if (s !== from && player(g, s).alive) { to = s; break; }
+        }
       }
     }
     g.sheriffSeat = to;
     /* 警徽傳遞紀錄：白天公佈死訊時宣佈（to=0 即警徽落地，無警長） */
     if (from) g.sheriffPass = { from: from, to: to, day: g.day, announced: false };
     return to;
+  }
+  /* 警上發言退水（Bot）：真/悍跳預言家極少退；神職多數退水留警下投票；
+     平民上警多數係表水，退水率高；狼（非悍跳）退水保身份。
+     只剩 ≤2 位候選人時退水率減半，唔好成場退到無警長。 */
+  function botSheriffWithdraw(g, seat, activeCount, rnd) {
+    ensureState(g);
+    rnd = rnd || Math.random;
+    var p = player(g, seat);
+    if (!p) return false;
+    var prob;
+    if (p.role === "預言家" || p.role === "通靈師" || seat === g.fakeSeerSeat) prob = 0.04;
+    else if (p.faction === "wolf") prob = 0.45;
+    else if (isGod(p.role)) prob = 0.5;
+    else prob = 0.65;
+    if (activeCount <= 2) prob *= 0.5;
+    return rnd() < prob;
+  }
+  /* 狼人警上自爆（吞警徽）：普通自爆，白狼王都唔帶人（警上自爆規格）。
+     首夜已死嘅狼（死訊未公布）自爆唔重複結算死亡，但一樣吞徽入夜。
+     自爆後警徽流失、選舉作廢，呼叫方公布死訊後直接入夜。 */
+  function wolfBoom(g, seat, rnd) {
+    ensureState(g);
+    rnd = rnd || Math.random;
+    var p = player(g, seat);
+    if (!p || effectiveFaction(g, p) !== "wolf") return null;
+    if (g.wolfBoom && g.wolfBoom.day === g.day) return null;
+    var deaths = p.alive ? resolveDeath(g, seat, "自爆", rnd) : [];
+    g.sheriffSeat = 0;
+    g.wolfBoom = { seat: seat, day: g.day };
+    if (g.election) { g.election.winner = 0; g.election.swallowed = true; g.election.boomSeat = seat; }
+    g.timeline.push({ kind: "wolf-boom", day: g.day, seat: seat, sheriffSwallowed: true });
+    return { seat: seat, deaths: deaths, sheriffSwallowed: true, goNight: true };
+  }
+  /* Bot 狼警上自爆：低概率（2%），唔好令測試必爆；悍跳狼唔爆（要搶警徽）。 */
+  function botWolfBoomSheriff(g, seat, rnd) {
+    ensureState(g);
+    rnd = rnd || Math.random;
+    var p = player(g, seat);
+    if (!p || effectiveFaction(g, p) !== "wolf" || seat === g.fakeSeerSeat) return false;
+    return rnd() < 0.02;
   }
   function onSheriffDeath(g) {
     // resolveDeath 已自動傳徽；呢度只係相容舊呼叫（警長已死先傳）
@@ -1326,6 +1387,7 @@
         score: p.score, likes: p.likes, avatar: p.avatar }; }) };
   }
 
+  function arrayMap(arr) { var m = {}; arr.forEach(function (s) { m[s] = true; }); return m; }
   // ---- 全 bot 模擬（Node 測試用；阿傑都當 bot 玩）----
   function simulateGame(boardId, seed) {
     var rnd = mulberry32(seed || 1);
@@ -1339,15 +1401,37 @@
       // 白天：跳身 → 警長競選（首日）→ 歸票 → 白狼王自爆/騎士決鬥 → 投票
       dayStartClaims(g, rnd);
       if (g.day === 1 && g.sheriffOn && !g.election) {
+        /* 先上警後死訊：首夜死者都可上警/警下投票（allowDead） */
         var raise = {};
-        aliveSeats(g).forEach(function (s) { raise[s] = botRaise(g, s, rnd); });
+        g.players.forEach(function (p) { raise[p.seat] = botRaise(g, p.seat, rnd); });
         var cands = Object.keys(raise).map(Number).filter(function (s) { return raise[s]; });
+        /* 警上發言退水（抽象）：退水者轉警下投票 */
+        var withdrawn = cands.filter(function (s) {
+          return botSheriffWithdraw(g, s, cands.length, rnd); });
+        var active = cands.filter(function (s) { return withdrawn.indexOf(s) === -1; });
         var votes = {};
-        aliveSeats(g).forEach(function (s) {
-          if (cands.indexOf(s) !== -1) return;
-          votes[s] = botSheriffVote(g, s, cands, rnd);
+        g.players.forEach(function (p) {
+          if (active.indexOf(p.seat) !== -1) return;
+          votes[p.seat] = botSheriffVote(g, p.seat, active, rnd);
         });
-        sheriffElection(g, raise, votes);
+        var el = sheriffElection(g, arrayMap(active), votes,
+          { allowDead: true, withdrawn: withdrawn,
+            voterSeats: g.players.map(function (p) { return p.seat; })
+              .filter(function (s) { return active.indexOf(s) === -1; }) });
+        /* 平票 PK 一輪（抽象重投）；再平票無警長 */
+        if (!el.winner && el.tied && el.tied.length > 1) {
+          var pkVotes = {};
+          g.players.forEach(function (p) {
+            if (el.tied.indexOf(p.seat) !== -1) return;
+            pkVotes[p.seat] = botSheriffVote(g, p.seat, el.tied, rnd);
+          });
+          el = sheriffElection(g, arrayMap(el.tied), pkVotes,
+            { allowDead: true, withdrawn: withdrawn, pkRound: 1,
+              voterSeats: g.players.map(function (p) { return p.seat; })
+                .filter(function (s) { return el.tied.indexOf(s) === -1; }) });
+        }
+        /* 首夜死者當選：死訊公布後移交警徽（無合適即落地） */
+        if (g.sheriffSeat && !player(g, g.sheriffSeat).alive) passSheriff(g);
       }
       setSheriffTarget(g, rnd);
       var boom = botWhiteWolfBoom(g, rnd);
@@ -1389,6 +1473,7 @@
     setSheriffTarget: setSheriffTarget, claimLines: claimLines,
     botNightChoices: botNightChoices, nightResolve: nightResolve,
     botRaise: botRaise, botSheriffVote: botSheriffVote, sheriffElection: sheriffElection,
+    botSheriffWithdraw: botSheriffWithdraw, wolfBoom: wolfBoom, botWolfBoomSheriff: botWolfBoomSheriff,
     passSheriff: passSheriff, onSheriffDeath: onSheriffDeath,
     botVoteTarget: botVoteTarget, exileTally: exileTally, applyExile: applyExile,
     knightDuel: knightDuel, botKnightDuel: botKnightDuel,
