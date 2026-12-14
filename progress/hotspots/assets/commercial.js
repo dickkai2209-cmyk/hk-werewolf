@@ -1,0 +1,405 @@
+/* HK狼人殺 — 商業級體驗層 commercial.js (2026-12-14)
+   1) Web Audio 合成音效 + Haptics + 高光時刻 2 秒演出（跟 hk-settings 開關）
+   2) 結算上帝視角復盤時間線 + 9:16 分享戰報圖
+   3) 香港段位徽章 + 賽季獎勵 + 新手 3 步引導
+   4) PWA manifest/meta + 邀局 Deep Link + 正式版隱藏測試 UI
+   純疊加層：唔改遊戲規則；所有數據讀真實本機狀態，冇就誠實顯示。 */
+(function () {
+  "use strict";
+  var page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+  var params = new URLSearchParams(location.search);
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function setLs(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function settings() {
+    var s = {}; try { s = JSON.parse(ls("hk-settings") || "{}") || {}; } catch (e) {}
+    return { sfx: s.sfx !== false, vibrate: s.vibrate !== false };
+  }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  /* ---------- 4) PWA + 正式版清理 ---------- */
+  (function pwa() {
+    var head = document.head;
+    function meta(name, content) {
+      if (document.querySelector('meta[name="' + name + '"]')) return;
+      var m = document.createElement("meta"); m.name = name; m.content = content; head.appendChild(m);
+    }
+    if (!document.querySelector('link[rel="manifest"]')) {
+      var l = document.createElement("link"); l.rel = "manifest"; l.href = "manifest.json"; head.appendChild(l);
+    }
+    meta("theme-color", "#1b1035");
+    meta("mobile-web-app-capable", "yes");
+    meta("apple-mobile-web-app-capable", "yes");
+    meta("apple-mobile-web-app-status-bar-style", "black-translucent");
+    meta("apple-mobile-web-app-title", "HK狼人殺");
+    var vp = document.querySelector('meta[name="viewport"]');
+    if (vp && vp.content.indexOf("viewport-fit") === -1) vp.content += ", viewport-fit=cover";
+    if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    }
+    /* 無 ?tester=1：隱藏紅色測試浮動掣/徽章（全開放內容不變，只收 UI） */
+    if (params.get("tester") !== "1") {
+      var st = document.createElement("style");
+      st.textContent = ".tester-badge,#testerBtn,.tester-btn,[data-tester-ui]{display:none!important}";
+      head.appendChild(st);
+    }
+  })();
+
+  /* 邀局 Deep Link：?join=2408 打開即入房 */
+  (function deepLink() {
+    var join = params.get("join");
+    if (join && page === "index.html") {
+      location.replace("lobby-12.html?room=" + encodeURIComponent(join) + "&view=player");
+      return;
+    }
+    if (/^lobby-/.test(page)) {
+      var invite = document.getElementById("inviteBtn");
+      if (invite && !document.getElementById("hkCopyJoinLink")) {
+        var b = document.createElement("button");
+        b.type = "button"; b.id = "hkCopyJoinLink"; b.className = invite.className;
+        b.textContent = "複製邀局連結";
+        b.style.cssText = "margin-top:6px;font-size:12px";
+        invite.parentNode.insertBefore(b, invite.nextSibling);
+        b.addEventListener("click", function () {
+          var room = params.get("room") || (document.getElementById("roomNo") || {}).textContent || "";
+          var url = location.origin + location.pathname.replace(/[^/]*$/, "") +
+            "index.html?join=" + encodeURIComponent(String(room).trim());
+          function done() { b.textContent = "已複製連結"; setTimeout(function () { b.textContent = "複製邀局連結"; }, 1800); }
+          if (navigator.share) navigator.share({ title: "HK狼人殺邀局", text: "入嚟玩狼人殺！房號 " + room, url: url }).then(done, function () {});
+          else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, done);
+          else done();
+        });
+      }
+    }
+  })();
+
+  /* ---------- 1) 音效 + 震動 + 高光 ---------- */
+  var AC = null;
+  function audio() {
+    if (!settings().sfx) return null;
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === "suspended") AC.resume();
+      return AC;
+    } catch (e) { return null; }
+  }
+  function tone(freq, t0, dur, type, gain, slideTo) {
+    var ac = audio(); if (!ac) return;
+    var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0;
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(gain || 0.12, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(t0, dur, gain, freq) {
+    var ac = audio(); if (!ac) return;
+    var len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = ac.createBufferSource(); src.buffer = buf;
+    var f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = freq || 400;
+    var g = ac.createGain(); g.gain.value = gain || 0.25;
+    src.connect(f); f.connect(g); g.connect(ac.destination); src.start(ac.currentTime + t0);
+  }
+  function vibrate(p) {
+    if (!settings().vibrate || !navigator.vibrate) return;
+    try { navigator.vibrate(p); } catch (e) {}
+  }
+  var SFX = {
+    tick: function () { tone(880, 0, 0.07, "square", 0.035); tone(58, 0, 0.16, "sine", 0.16, 44); },
+    heavy: function () { tone(96, 0, 0.42, "sine", 0.34, 38); noise(0, 0.28, 0.3, 520); vibrate([40, 30, 80]); },
+    coin: function () { tone(1318, 0, 0.12, "triangle", 0.14); tone(1760, 0.09, 0.22, "triangle", 0.14); },
+    horn: function () { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, i * 0.11, 0.34, "triangle", 0.15); }); vibrate(35); },
+    skill: function () { tone(740, 0, 0.3, "sine", 0.1, 1180); tone(1480, 0.08, 0.26, "sine", 0.06); }
+  };
+  var PET_SLUG = { "月影狼寶": "moonwolf", "血月狼皇": "bloodmoon-king", "幻夜獨角": "unicorn",
+    "血月蝙仔": "bat", "占星貓頭鷹": "owl", "女巫黑貓": "blackcat", "翡翠小鹿": "deer",
+    "黃金幼獅": "lion", "幽靈小狐": "fox", "機械狼崽": "mechwolf", "蜜絨絨": "bee",
+    "聖光白鴿": "dove", "熊貓": "panda", "企鵝": "penguin", "暗影烏鴉": "crow",
+    "月餅兔寶": "rabbit", "熊啤啤": "bear", "招財柴犬": "shiba" };
+  var hlBusy = false;
+  function highlight(title, sub) {
+    if (hlBusy) return; hlBusy = true;
+    var petName = ls("hk-equipped-pet") || "";
+    var wrap = document.createElement("div");
+    wrap.setAttribute("role", "status");
+    wrap.style.cssText = "position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;" +
+      "pointer-events:none;background:radial-gradient(circle at 50% 42%,rgba(245,215,110,.28),rgba(10,4,24,.45) 62%,transparent 78%)";
+    wrap.innerHTML = '<div style="text-align:center;animation:hkHlPop 2s ease both">' +
+      '<div style="width:118px;height:118px;margin:0 auto;border-radius:50%;border:3px solid #f5d76e;' +
+      'background:radial-gradient(circle,#3a2566,#170d33);box-shadow:0 0 42px rgba(245,215,110,.75);' +
+      'display:flex;align-items:center;justify-content:center;overflow:hidden">' +
+      '<span style="font-size:44px;color:#ffe9a8;font-family:serif;font-weight:900">◆</span></div>' +
+      '<div style="margin-top:12px;font:900 27px \'Noto Serif TC\',serif;color:#ffe9a8;text-shadow:0 2px 14px #000">' + esc(title) + "</div>" +
+      (sub ? '<div style="margin-top:4px;font:700 14px \'Noto Serif TC\',serif;color:#f3e9c8;text-shadow:0 1px 8px #000">' + esc(sub) + "</div>" : "") +
+      (petName ? '<div style="margin-top:3px;font:700 12px \'Noto Serif TC\',serif;color:#d8c690">' + esc(petName) + " 一齊慶祝</div>" : "") +
+      "</div><style>@keyframes hkHlPop{0%{opacity:0;transform:scale(.72)}16%{opacity:1;transform:scale(1.05)}26%{transform:scale(1)}82%{opacity:1}100%{opacity:0;transform:scale(1.02)}}</style>";
+    document.body.appendChild(wrap);
+    if (petName && window.hkPetArt && PET_SLUG[petName]) {
+      window.hkPetArt(PET_SLUG[petName], function (uri) {
+        if (!uri || !wrap.parentNode) return;
+        var box = wrap.querySelector("div div");
+        if (box) box.innerHTML = '<img alt="" src="' + uri + '" style="width:104px;height:104px;object-fit:contain">';
+      });
+    }
+    setTimeout(function () { wrap.remove(); hlBusy = false; }, 2050);
+  }
+  window.HKCommercial = { sfx: SFX, highlight: highlight, vibrate: vibrate };
+
+  /* 對局事件偵測（面板文字變化）+ 倒數最後 3 秒 */
+  (function watchGame() {
+    var seen = {}, lastTick = "";
+    function check() {
+      var title = (document.getElementById("panelTitle") || {}).textContent || "";
+      var body = (document.getElementById("panelBody") || {}).textContent || "";
+      var txt = title + " " + body;
+      function once(key, fn) { if (txt.indexOf(key) !== -1 && !seen[key + txt.slice(0, 60)]) { seen[key + txt.slice(0, 60)] = 1; fn(); } }
+      once("當選警長", function () { SFX.horn(); highlight("警長誕生", body.trim().slice(0, 34)); });
+      once("開槍帶走", function () { SFX.heavy(); });
+      once("自爆帶走", function () { SFX.heavy(); });
+      if (/票型|放逐投票 · 結果|開票/.test(title)) once(title, function () { SFX.coin(); });
+      /* 倒數 00:03/00:02/00:01 或（3秒） */
+      var m = document.body.innerText.match(/00:0([123])\b|（([123])秒）/);
+      var v = m ? (m[1] || m[2]) : "";
+      if (v && v !== lastTick) { lastTick = v; SFX.tick(); }
+      if (!v) lastTick = "";
+    }
+    if (page === "day.html" || page === "night.html") {
+      new MutationObserver(function () { check(); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+      document.addEventListener("click", function (e) {
+        var t = (e.target.closest("button") || {}).textContent || "";
+        if (/開槍|落刀|刀佢|確認擊殺/.test(t)) SFX.heavy();
+        else if (/查驗|守護|救人|毒殺|發動技能/.test(t)) SFX.skill();
+      }, true);
+    }
+    if (/^gacha/.test(page)) {
+      new MutationObserver(function () {
+        var hit = document.querySelector(".res.SSR,.res.SR");
+        if (hit && !hit.dataset.hkFx) {
+          hit.dataset.hkFx = "1"; SFX.coin();
+          if (hit.classList.contains("SSR")) highlight("SSR 萌寵降臨", hit.textContent.trim().slice(0, 24));
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+  })();
+
+  /* ---------- 3) 段位 ---------- */
+  var RANKS = [
+    { at: 0, name: "見習市民", color: "#cbbd8f" }, { at: 100, name: "旺角偵探", color: "#8fd8ff" },
+    { at: 300, name: "尖沙咀獵人", color: "#9fe8a8" }, { at: 600, name: "中環審判官", color: "#d3a6ff" },
+    { at: 1000, name: "維港狼王", color: "#ffe9a8" }
+  ];
+  function ladder() {
+    try { if (window.HKState && HKState.stats) return HKState.stats().ladder || 0; } catch (e) {}
+    return 0;
+  }
+  function rankOf(score) {
+    var r = RANKS[0], next = null;
+    RANKS.forEach(function (x, i) { if (score >= x.at) { r = x; next = RANKS[i + 1] || null; } });
+    return { rank: r, next: next, score: score };
+  }
+  window.HKCommercial.rank = function () { return rankOf(ladder()); };
+  function rankBadge() {
+    var info = rankOf(ladder());
+    var el = document.createElement("span");
+    el.className = "hk-rank-badge";
+    el.title = "天梯 " + info.score + " 分" + (info.next ? " · 距「" + info.next.name + "」仲差 " + (info.next.at - info.score) + " 分" : " · 已達最高段位");
+    el.textContent = "◆ " + info.rank.name + " · " + info.score + "分";
+    el.style.cssText = "display:inline-block;margin:4px 0 0 6px;padding:2px 10px;border:1px solid " + info.rank.color +
+      ";border-radius:999px;color:" + info.rank.color + ";background:rgba(20,10,40,.72);" +
+      "font:900 11px 'Noto Serif TC',serif;vertical-align:middle;white-space:nowrap";
+    return el;
+  }
+  (function showRank() {
+    if (document.querySelector(".hk-rank-badge")) return;
+    var anchor = null;
+    if (page === "profile.html") anchor = document.getElementById("profileTitleLine");
+    else if (page === "ranking.html") anchor = document.getElementById("mebar");
+    else if (/^lobby-/.test(page)) anchor = document.querySelector(".gamebar .room");
+    if (!anchor) return;
+    var badge = rankBadge();
+    if (page === "ranking.html") { badge.style.cssText += ";position:absolute;right:8px;top:-22px;z-index:5"; anchor.style.position = "relative"; anchor.appendChild(badge); }
+    else anchor.parentNode.insertBefore(badge, anchor.nextSibling);
+    /* 賽季獎勵：每月一次，段位達旺角偵探以上可領（本機入帳，誠實標示） */
+    if (page === "profile.html" && ladder() >= 100) {
+      var season = new Date().toISOString().slice(0, 7);
+      if (ls("hk-season-claimed") !== season) {
+        var btn = document.createElement("button");
+        btn.type = "button"; btn.textContent = "領取賽季獎勵（金幣 +200）";
+        btn.style.cssText = "display:block;margin:8px auto 0;padding:8px 16px;border:1px solid #c9a227;border-radius:999px;" +
+          "background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font:900 13px 'Noto Serif TC',serif;cursor:pointer";
+        btn.addEventListener("click", function () {
+          setLs("hk-season-claimed", season);
+          if (window.HKState && HKState.grant) HKState.grant({ coins: 200 });
+          btn.textContent = "賽季獎勵已領取"; btn.disabled = true; SFX.coin();
+        });
+        badge.parentNode.insertBefore(btn, badge.nextSibling);
+      }
+    }
+  })();
+
+  /* 新手 3 步引導（首次入新手場/新手大廳，完成派新手獎勵一次） */
+  (function rookieGuide() {
+    if (page !== "hall-6.html" && page !== "lobby-6.html") return;
+    if (ls("hk-rookie-guide") === "1") return;
+    var steps = [
+      ["第 1 步 · 偷窺底牌", "開局後長按左下角身份卡，就可以偷睇自己嘅身份，記住唔好畀人睇到。"],
+      ["第 2 步 · 舉手上警", "天亮後如果想帶隊，撳「舉手上警」競選警長；警長投票有 1.5 票，仲可以歸票。"],
+      ["第 3 步 · 座位筆記", "撳任何玩家座位可以寫筆記，記錄邊個跳預言家、邊個可疑，幫你投票判斷。"]
+    ];
+    var i = 0, wrap = document.createElement("div");
+    wrap.style.cssText = "position:fixed;inset:0;z-index:9997;background:rgba(8,3,20,.72);display:flex;align-items:flex-end;justify-content:center;padding:18px";
+    function draw() {
+      wrap.innerHTML = '<div style="width:min(420px,100%);background:linear-gradient(180deg,#2b1b4d,#170d33);border:1.5px solid #c9a227;' +
+        'border-radius:16px;padding:20px;color:#f3e9c8;font-family:\'Noto Serif TC\',serif;box-shadow:0 12px 44px rgba(0,0,0,.6)">' +
+        '<div style="font-size:12px;color:#d8c690;font-weight:900">新手引導 ' + (i + 1) + " / 3</div>" +
+        '<div style="font-size:20px;font-weight:900;color:#ffe9a8;margin:6px 0">' + steps[i][0] + "</div>" +
+        '<p style="font-size:14px;line-height:1.65;margin:0 0 16px">' + steps[i][1] + "</p>" +
+        '<button type="button" id="hkGuideNext" style="width:100%;padding:12px;border:0;border-radius:999px;' +
+        'background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font:900 15px \'Noto Serif TC\',serif;cursor:pointer">' +
+        (i < 2 ? "下一步" : "完成 · 領新手獎勵（金幣 +100）") + "</button></div>";
+      wrap.querySelector("#hkGuideNext").addEventListener("click", function () {
+        i++;
+        if (i < 3) { draw(); return; }
+        setLs("hk-rookie-guide", "1");
+        if (window.HKState && HKState.grant) HKState.grant({ coins: 100 });
+        SFX.coin(); wrap.remove();
+      });
+    }
+    draw(); document.body.appendChild(wrap);
+  })();
+
+  /* ---------- 2) 結算復盤時間線 + 9:16 分享圖 ---------- */
+  if (page === "settlement.html") {
+    var r = null;
+    try { r = JSON.parse(sessionStorage.getItem("hk-game-result") || "null"); } catch (e) {}
+    if (r && r.players) {
+      if (r.mvpSeat === r.mySeat) setTimeout(function () { SFX.horn(); highlight("全場 MVP", r.myRole + " · 評分 +" + r.myScore); }, 450);
+      var seatName = function (s) {
+        var p = r.players.filter(function (x) { return x.seat === s; })[0];
+        return p ? s + "號" + p.name + "（" + p.role + "）" : s + "號";
+      };
+      var lines = [];
+      (r.timeline || []).forEach(function (ev) {
+        if (ev.kind === "night") {
+          var bits = [];
+          if (ev.wolfVictim) bits.push("狼刀 " + seatName(ev.wolfVictim));
+          else bits.push("狼人空刀");
+          if (ev.witchSave) bits.push("女巫救人" + (ev.saved ? "（成功）" : ""));
+          if (ev.witchPoison) bits.push("女巫毒 " + seatName(ev.witchPoison));
+          if (ev.seerTarget) bits.push("預言家驗 " + seatName(ev.seerTarget));
+          if (ev.psychicTarget) bits.push("通靈師驗 " + seatName(ev.psychicTarget));
+          if (ev.guardProtect) bits.push("守衛守 " + ev.guardProtect + "號");
+          if (ev.deaths && ev.deaths.length) bits.push("死者：" + ev.deaths.map(seatName).join("、"));
+          else bits.push("平安夜");
+          lines.push(["第 " + ev.day + " 夜", bits.join("；")]);
+        } else if (ev.kind === "sheriff") {
+          lines.push(["第 " + ev.day + " 日 · 警長競選",
+            ev.winner ? seatName(ev.winner) + " 當選（" + (ev.tally[ev.winner] || 0) + "票）" : "無人當選"]);
+        } else if (ev.kind === "exile") {
+          var tally = Object.keys(ev.tally || {}).map(function (s) {
+            return s + "號 " + ev.tally[s] + "票（" + (ev.voters[s] || []).join("、") + "）";
+          }).join("；");
+          lines.push(["第 " + ev.day + " 日 · 放逐投票",
+            (tally || "無票") + (ev.exiled ? " → 放逐 " + seatName(ev.exiled) : " → 無人放逐")]);
+        }
+      });
+      var sec = document.createElement("section");
+      sec.id = "hkRecap";
+      sec.style.cssText = "margin:14px 12px 84px;padding:14px;border:1.5px solid #c9a227;border-radius:14px;" +
+        "background:rgba(23,13,51,.88);color:#f3e9c8;font-family:'Noto Serif TC',serif";
+      sec.innerHTML = '<h3 style="margin:0 0 8px;font-size:16px;color:#ffe9a8;text-align:center">上帝視角復盤</h3>' +
+        '<p style="font-size:12.5px;line-height:1.7;margin:0 0 10px">' +
+        r.players.slice().sort(function (a, b) { return a.seat - b.seat; })
+          .map(function (p) { return p.seat + "號" + esc(p.name) + "＝" + esc(p.role); }).join("、") + "</p>" +
+        (lines.length ? lines.map(function (l) {
+          return '<div style="padding:7px 0;border-top:1px solid rgba(201,162,39,.35)">' +
+            '<b style="color:#f5d76e;font-size:13px">' + esc(l[0]) + '</b>' +
+            '<div style="font-size:12.5px;line-height:1.65">' + esc(l[1]) + "</div></div>";
+        }).join("") : '<p style="font-size:12.5px">呢局未有時間線紀錄（舊局），下一局開始會完整記錄每夜行動同票型。</p>');
+      var grid = document.getElementById("goodGrid");
+      if (grid && grid.parentNode) grid.parentNode.insertBefore(sec, grid.nextSibling);
+
+      /* 9:16 分享戰報圖 */
+      var shareBtn = document.getElementById("shareBtn");
+      if (shareBtn && !document.getElementById("hkShare916")) {
+        var sb = document.createElement("button");
+        sb.type = "button"; sb.id = "hkShare916"; sb.className = shareBtn.className;
+        sb.innerHTML = "<span>分享戰績圖 9:16</span>";
+        shareBtn.parentNode.insertBefore(sb, shareBtn.nextSibling);
+        sb.addEventListener("click", function () { share916(r); });
+      }
+    }
+  }
+  function loadImg(src) {
+    return new Promise(function (res) {
+      if (!src) return res(null);
+      var im = new Image(); im.crossOrigin = "anonymous";
+      im.onload = function () { res(im); }; im.onerror = function () { res(null); };
+      im.src = src;
+    });
+  }
+  function share916(r) {
+    var petName = ls("hk-equipped-pet") || "";
+    var petP = (petName && window.hkPetArt && PET_SLUG[petName])
+      ? new Promise(function (res) { window.hkPetArt(PET_SLUG[petName], function (u) { loadImg(u).then(res); }); })
+      : Promise.resolve(null);
+    var me = r.players.filter(function (p) { return p.isMe; })[0] || {};
+    Promise.all([loadImg("assets/crops/qaB-cine-bg.webp"), loadImg(me.avatar), petP]).then(function (imgs) {
+      var c = document.createElement("canvas"); c.width = 1080; c.height = 1920;
+      var x = c.getContext("2d");
+      var g = x.createLinearGradient(0, 0, 0, 1920);
+      g.addColorStop(0, "#2b1b4d"); g.addColorStop(1, "#10081f");
+      x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
+      if (imgs[0]) { x.globalAlpha = 0.55; x.drawImage(imgs[0], 0, 0, 1080, 1920); x.globalAlpha = 1; }
+      x.strokeStyle = "#c9a227"; x.lineWidth = 6; x.strokeRect(36, 36, 1008, 1848);
+      x.textAlign = "center";
+      x.fillStyle = "#ffe9a3"; x.font = "900 84px 'Noto Serif TC',serif";
+      x.fillText("HK狼人殺", 540, 190);
+      x.font = "700 40px 'Noto Serif TC',serif"; x.fillStyle = "#d8c690";
+      x.fillText("維港狼夜 · 戰績戰報", 540, 258);
+      if (imgs[1]) {
+        x.save(); x.beginPath(); x.arc(540, 470, 130, 0, 7); x.clip();
+        x.drawImage(imgs[1], 410, 340, 260, 260); x.restore();
+        x.strokeStyle = "#f5d76e"; x.lineWidth = 6;
+        x.beginPath(); x.arc(540, 470, 130, 0, 7); x.stroke();
+      }
+      if (imgs[2]) x.drawImage(imgs[2], 700, 560, 300, 300);
+      var win = r.myWin ? "勝利" : "雖敗猶榮";
+      x.fillStyle = r.myWin ? "#ffe9a8" : "#f3e9c8";
+      x.font = "900 96px 'Noto Serif TC',serif"; x.fillText(win, 540, 820);
+      if (r.mvpSeat === r.mySeat) {
+        x.fillStyle = "#f5d76e"; x.font = "900 54px 'Noto Serif TC',serif";
+        x.fillText("◆ 全場 MVP ◆", 540, 910);
+      }
+      x.fillStyle = "#f3e9c8"; x.font = "700 44px 'Noto Serif TC',serif";
+      x.fillText((r.boardName || "") + "板 · 我係 " + r.mySeat + "號 " + r.myRole, 540, 1010);
+      x.fillText("評分 +" + r.myScore + " · 共 " + (r.days || "-") + " 日", 540, 1085);
+      var info = rankOf(ladder());
+      x.fillStyle = info.rank.color; x.font = "900 44px 'Noto Serif TC',serif";
+      x.fillText("段位：" + info.rank.name, 540, 1170);
+      x.textAlign = "left"; x.font = "700 36px 'Noto Serif TC',serif"; x.fillStyle = "#e8dcc0";
+      var y = 1290;
+      r.players.slice().sort(function (a, b) { return a.seat - b.seat; }).forEach(function (p) {
+        x.fillStyle = p.isMe ? "#ffe9a3" : "#e8dcc0";
+        x.fillText(p.seat + "號 " + p.role + " · " + (p.name || "") + (p.alive ? " · 存活" : " · " + (p.deathReason || "出局")), 130, y);
+        y += 52;
+      });
+      x.textAlign = "center"; x.fillStyle = "#cbbd8f"; x.font = "700 34px 'Noto Serif TC',serif";
+      x.fillText("香港狼人殺 · 一齊嚟維港捉狼", 540, 1820);
+      c.toBlob(function (blob) {
+        if (!blob) return;
+        var file = new File([blob], "hk-werewolf-916.png", { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ title: "HK狼人殺戰績", files: [file] }).catch(function () {});
+        } else {
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob); a.download = "hk-werewolf-916.png";
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        }
+      }, "image/png");
+    });
+  }
+})();

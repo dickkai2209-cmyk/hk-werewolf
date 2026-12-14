@@ -1,0 +1,1400 @@
+/* HK狼人殺 — Bot 單人局共用遊戲邏輯 (assets/game.js)
+   用途：night.html / day.html / settlement.html / 大堂座位 共用。
+   狀態只放 sessionStorage（key: hk-game-v1 / hk-game-result）。
+   純邏輯部分唔依賴 DOM，可畀 Node 直接 require 做模擬測試
+   （見 ../simulate-balance.js）。
+   規格：phase1-pack/02_工程與錄音規格書/HK狼人殺_20角色技能引擎與Bot平衡及教學局規格書.md
+   夜晚順序：邱比特/混子(首夜) → 魔術師 → 守衛 → 狼人(+石像鬼查驗/狼美人魅惑)
+             → 女巫 → 預言家/通靈師 → 攝夢人 → 烏鴉 → 黑市商人
+   結算：同守同救奶穿、夢遊免疫+連夢死+攝夢殉情、惡靈騎士免疫+反傷一次、
+         毒無視守護、魔術師交換轉嫁當晚所有夜行動目標。
+   白天觸發：獵人/狼王開槍條件、白狼王自爆帶人、白癡翻牌、騎士決鬥、
+             守墓人資訊、狼美人殉情、機械狼學習、情侶殉情、烏鴉+1票。
+   Bot 平衡：suspicionScore/trustScore、預言家跳身信任鎖定、警長歸票、
+             女巫首夜90%救/毒最高懷疑、守衛首夜空守後守跳神唔連守、
+             好人80%跟歸票/最高懷疑、狼刀優先跳神+15%變招、1狼悍跳預言家。
+   勝負：屠邊（狼贏：神職全滅或平民全滅，唔係好人≤狼嘅屠城；好人贏：狼全部出局）；
+         人狼戀情侶轉第三方（屠光非情侶贏）；混子跟榜樣陣營。
+   其他板子角色（獵魔人/王子/神父/舞者/熊/獅子/熊貓/桃樂斯/項少龍/超級黑商/
+   幻影侍衞/血月使徒/夢魘/狼妃/白女巫/壞女巫/大機/小機/覺醒機械狼/詭術師/
+   秦始皇/夜魘/吸血鬼/假面/狼父/狼女/聖僧/聖徒/鬼魅新娘/影子/復仇者/殭屍/白牌）夜晚當白板，
+   只發言+投票（v1 限制，陣營照計屠邊）。
+*/
+(function (root) {
+  "use strict";
+  var WOLF = ["狼人", "狼王", "白狼王", "惡靈騎士", "石像鬼", "狼美人", "血月使徒", "夢魘", "機械狼", "狼妃",
+    "白女巫", "壞女巫", "大機", "小機", "覺醒機械狼", "詭術師", "秦始皇", "夜魘", "吸血鬼", "假面",
+    "狼父", "狼女"];
+  var THIRD = ["鬼魅新娘", "影子", "復仇者", "殭屍", "白牌"];
+  // 20 角色引擎 id 對照（規格書英文 id → 部署實名）
+  var ROLE_IDS = { magician: "魔術師", nightmare_knight: "惡靈騎士", guard: "守衛",
+    werewolf: "狼人", wolf_king: "狼王", white_wolf_king: "白狼王", wolf_beauty: "狼美人",
+    mechanical_wolf: "機械狼", gargoyle: "石像鬼", witch: "女巫", seer: "預言家",
+    psychic: "通靈師", dream_catcher: "攝夢人", crow: "烏鴉", black_market: "黑市商人",
+    cupid: "丘比特", hybrid: "混子", hunter: "獵人", idiot: "白癡", knight: "騎士",
+    gravekeeper: "守墓人", villager: "平民" };
+  var NIGHT_ORDER = ["cupid", "hybrid", "magician", "guard", "wolves", "gargoyle",
+    "wolf_beauty", "witch", "seer", "psychic", "dream_catcher", "crow", "black_market"];
+  var NIGHT_ROLES = ["丘比特", "混子", "魔術師", "守衛", "狼人", "石像鬼", "狼美人",
+    "女巫", "預言家", "通靈師", "攝夢人", "烏鴉", "黑市商人", "機械狼"];
+  var GOD_ROLES = ["預言家", "女巫", "獵人", "守衛", "騎士", "白癡", "魔術師", "通靈師",
+    "攝夢人", "守墓人", "烏鴉", "黑市商人", "丘比特", "獵魔人", "王子", "神父", "舞者",
+    "熊", "獅子", "熊貓", "桃樂斯", "項少龍", "幻影侍衞", "聖僧", "聖徒"];
+  function isWolf(r) { return WOLF.indexOf(r) !== -1; }
+  function isThird(r) { return THIRD.indexOf(r) !== -1; }
+  function isGod(r) { return GOD_ROLES.indexOf(r) !== -1; }
+  function factionOf(r) { return isWolf(r) ? "wolf" : (isThird(r) ? "third" : "good"); }
+  function hasNightAction(r) { return NIGHT_ROLES.indexOf(r) !== -1 || isWolf(r); }
+
+  // Bot 平衡參數（規格書數字唔郁：信任+60/金水+40/查殺+85/歸票+40/
+  // 女巫首夜90%救/好人80%跟票/狼刀15%變招；其餘係調校位）
+  var TUNING = {
+    seerClaimTrust: 60, goldTrust: 40, checkSuspicion: 85, sheriffTargetSuspicion: 40,
+    doubleClaimTrust: 25, doubleClaimSuspicion: 70, doubleGoldTrust: 20, doubleCheckSuspicion: 25,
+    witchSaveNight1: 0.9, witchSaveLater: 0.85, witchSavePlain: 0.65,
+    witchPoisonThreshold: 80, witchPoisonProb: 0.9,
+    goodFollowProb: 0.8, wolfKnifeVariation: 0.15,
+    seerClaimProb: 1.0, fakeClaimProb: 1.0, fakeCheckProb: 0.5,
+    knightDuelCheckProb: 0.65, knightDuelMidProb: 0.2,
+    whiteBoomProb: 0.45, claimDay: 3, claimTrustGood: 22, claimTrustWolf: 15, abstainProb: 0.02, sheriffVoteFollowProb: 0.9
+  };
+
+  var DECKS = {
+    "6-rookie": ["狼人", "狼人", "預言家", "獵人", "平民", "平民"],
+    "8-standard": ["狼人", "狼人", "預言家", "女巫", "獵人", "平民", "平民", "平民"],
+    "8-wolfking-guard": ["狼人", "狼王", "預言家", "獵人", "守衛", "平民", "平民", "平民"],
+    "8-fool": ["狼人", "狼人", "預言家", "女巫", "獵人", "平民", "平民", "混子"],
+    "8-idiot-fun": ["狼人", "狼人", "預言家", "女巫", "白癡", "平民", "平民", "平民"],
+    "10-standard": ["狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "白癡", "平民", "平民", "平民"],
+    "10-wolfking-guard": ["狼人", "狼人", "狼王", "預言家", "女巫", "獵人", "守衛", "平民", "平民", "平民"],
+    "10-knight-dreamer": ["狼人", "狼人", "狼王", "預言家", "女巫", "騎士", "攝夢人", "平民", "平民", "平民"],
+    "10-cupids": ["狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "丘比特", "平民", "平民", "平民"],
+    "10-fool": ["狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "平民", "平民", "平民", "混子"],
+    "12-standard": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "白癡", "平民", "平民", "平民", "平民"],
+    "12-fool": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "白癡", "平民", "平民", "平民", "混子"],
+    "12-wolfking-guard": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "獵人", "守衛", "平民", "平民", "平民", "平民"],
+    "12-wolfking-dreamer": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "獵人", "攝夢人", "平民", "平民", "平民", "平民"],
+    "12-gargoyle": ["狼人", "狼人", "狼人", "石像鬼", "預言家", "女巫", "獵人", "守墓人", "平民", "平民", "平民", "平民"],
+    "12-wolfbeauty": ["狼人", "狼人", "狼人", "狼美人", "預言家", "女巫", "騎士", "守衛", "平民", "平民", "平民", "平民"],
+    "12-bloodmoon": ["狼人", "狼人", "狼人", "血月使徒", "預言家", "女巫", "獵魔人", "白癡", "平民", "平民", "平民", "平民"],
+    "12-nightmare": ["狼人", "狼人", "狼人", "夢魘", "預言家", "女巫", "獵人", "攝夢人", "平民", "平民", "平民", "平民"],
+    "12-mechwolf": ["狼人", "狼人", "狼人", "機械狼", "守衛", "女巫", "獵人", "通靈師", "平民", "平民", "平民", "平民"],
+    "12-wolflady": ["狼人", "狼人", "狼人", "狼妃", "預言家", "女巫", "守衛", "王子", "平民", "平民", "平民", "平民"],
+    "12-narnia": ["狼人", "狼人", "狼人", "白女巫", "預言家", "女巫", "獅子", "熊貓", "平民", "平民", "平民", "平民"],
+    "12-oz": ["狼人", "狼人", "壞女巫", "預言家", "女巫", "桃樂斯", "平民", "平民", "平民", "白牌", "白牌", "白牌"],
+    "12-doublemech": ["狼人", "狼人", "大機", "小機", "守衛", "女巫", "獵人", "通靈師", "平民", "平民", "平民", "平民"],
+    "12-phantom": ["狼人", "狼人", "覺醒機械狼", "石像鬼", "幻影侍衞", "女巫", "獵人", "通靈師", "平民", "平民", "平民", "平民"],
+    "12-supertrader": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "守衛", "超級黑商", "平民", "平民", "平民", "平民"],
+    "12-qin": ["狼人", "狼人", "夢魘", "秦始皇", "預言家", "女巫", "攝夢人", "項少龍", "平民", "平民", "平民", "平民"],
+    "12-bearking": ["狼人", "狼人", "狼王", "預言家", "女巫", "獵人", "攝夢人", "熊", "平民", "平民", "平民", "平民"],
+    "12-trickster": ["狼人", "狼人", "狼人", "詭術師", "預言家", "女巫", "魔術師", "王子", "平民", "平民", "平民", "平民"],
+    "12-darknight": ["狼人", "狼人", "夜魘", "吸血鬼", "預言家", "女巫", "守衛", "神父", "平民", "平民", "平民", "平民"],
+    "12-masquerade": ["狼人", "狼人", "狼人", "假面", "預言家", "女巫", "白癡", "舞者", "平民", "平民", "平民", "平民"],
+    "12-wolffamily": ["狼人", "狼人", "狼父", "狼女", "預言家", "女巫", "聖僧", "聖徒", "平民", "平民", "平民", "平民"],
+    "12-bride": ["狼人", "狼人", "狼王", "預言家", "女巫", "守衛", "獵人", "平民", "平民", "平民", "平民", "鬼魅新娘"],
+    "12-shadow": ["狼人", "狼人", "狼人", "預言家", "女巫", "守衛", "平民", "平民", "平民", "影子", "復仇者", "混子"],
+    "12-zombie": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "守衛", "獵人", "平民", "平民", "平民", "殭屍"],
+    // 20 角色引擎補板（boards.html 未上架，引擎先行，createGame 可直接開）
+    "12-nightmare-knight": ["狼人", "狼人", "狼人", "惡靈騎士", "預言家", "女巫", "獵人", "守衛", "平民", "平民", "平民", "平民"],
+    "12-white-wolf-king": ["狼人", "狼人", "狼人", "白狼王", "預言家", "女巫", "獵人", "騎士", "平民", "平民", "平民", "平民"],
+    "12-crow": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "烏鴉", "平民", "平民", "平民", "平民"],
+    "12-black-market": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "黑市商人", "平民", "平民", "平民", "平民"],
+    "12-magician": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "魔術師", "守衛", "平民", "平民", "平民", "平民"]
+  };
+  var BOARD_NAMES = {
+    "6-rookie": "新手局", "8-standard": "8人 · 預女獵（標準）", "8-wolfking-guard": "8人 · 狼王守衛",
+    "8-fool": "8人 · 混血兒娛樂", "8-idiot-fun": "8人 · 白痴歡樂局",
+    "10-standard": "10人 · 預女獵白（標準）", "10-wolfking-guard": "10人 · 狼王守衛",
+    "10-knight-dreamer": "10人 · 騎士攝夢人", "10-cupids": "10人 · 丘比特情侶", "10-fool": "10人 · 混血兒局",
+    "12-standard": "標準場", "12-fool": "混子", "12-wolfking-guard": "狼王守衛", "12-wolfking-dreamer": "狼王攝夢人",
+    "12-gargoyle": "石像鬼守墓人", "12-wolfbeauty": "狼美人騎士", "12-bloodmoon": "血月獵魔人",
+    "12-nightmare": "夢魘攝夢", "12-mechwolf": "單機械狼", "12-wolflady": "狼妃王子",
+    "12-narnia": "納尼亞傳奇", "12-oz": "綠野仙蹤", "12-doublemech": "雙機械狼", "12-phantom": "雙重幻影",
+    "12-supertrader": "超級黑商", "12-qin": "尋秦記", "12-bearking": "百變狼王", "12-trickster": "詭術師",
+    "12-darknight": "真黑夜傳說", "12-masquerade": "假面舞會", "12-wolffamily": "狼父狼女", "12-bride": "鬼魅新娘",
+    "12-shadow": "影子復仇者", "12-zombie": "殭屍",
+    "12-nightmare-knight": "惡靈騎士", "12-white-wolf-king": "白狼王", "12-crow": "烏鴉",
+    "12-black-market": "黑市商人", "12-magician": "魔術師"
+  };
+  function playerCount(boardId) {
+    var d = DECKS[boardId];
+    if (d) return d.length;
+    var m = /^(\d+)-/.exec(boardId || "");
+    return m ? parseInt(m[1], 10) : 0;
+  }
+  /* 警長規則：房間參數 sheriff=none/off 明確關、on/optional 明確開；
+     無參數跟人數——6/8 人不設警長，10/12 人開警長流程。 */
+  function sheriffEnabled(boardId, sheriffRule) {
+    if (sheriffRule === "none" || sheriffRule === "off") return false;
+    if (sheriffRule === "on" || sheriffRule === "optional") return true;
+    return playerCount(boardId) >= 10;
+  }
+  /* 動態座位圈：按人數 n 排橢圓（seat 由 1 起，回傳 [x%, y%]）。
+     kind="night" 用夜晚舞台橢圓、"day" 用白天舞台橢圓；6 人六角形上三下三。
+     12 人夜晚設計圖 POS213 位置由 night.html 覆寫，唔經呢度。 */
+  function seatPos(n, seat, kind) {
+    var i = seat - 1, ang, cx, cy, rx, ry;
+    if (kind === "day") { cx = 50; cy = 53.75; rx = 40.4; ry = 37.7;
+      ang = (n === 6 ? -150 + i * 60 : -75 + i * 360 / n) * Math.PI / 180;
+    } else { cx = 50; cy = 49.1; rx = 39.5; ry = 24.1;
+      ang = (n === 6 ? -150 + i * 60 : -90 + (i + 0.5) * 360 / n) * Math.PI / 180;
+    }
+    return [cx + rx * Math.cos(ang), cy + ry * Math.sin(ang)];
+  }
+  /* 角色技能掣標籤（按身份）：夜晚行動 / 白天觸發分開 */
+  var SKILL_LABELS = {
+    "狼人": ["落刀", "狼隊"], "狼王": ["落刀", "開槍"], "白狼王": ["落刀", "自爆"],
+    "石像鬼": ["查驗", "狼隊"], "狼美人": ["魅惑", "狼隊"], "機械狼": ["學習", "狼隊"],
+    "惡靈騎士": ["反傷", "狼隊"], "夢魘": ["詛咒", "狼隊"], "狼妃": ["封印", "狼隊"],
+    "血月使徒": ["詛咒", "狼隊"], "白女巫": ["冰封", "狼隊"], "壞女巫": ["冰封", "狼隊"],
+    "大機": ["學習", "狼隊"], "小機": ["學習", "狼隊"], "覺醒機械狼": ["學習", "狼隊"],
+    "詭術師": ["交換", "狼隊"], "秦始皇": ["扭曲", "狼隊"], "夜魘": ["詛咒", "狼隊"],
+    "吸血鬼": ["咬噬", "狼隊"], "假面": ["詛咒", "狼隊"], "狼父": ["突襲", "狼隊"],
+    "狼女": ["突襲", "狼隊"],
+    "預言家": ["查驗", "報查驗"], "通靈師": ["查驗", "報查驗"], "女巫": ["救／毒", "藥水"],
+    "守衛": ["守護", "守護"], "獵人": ["開槍", "開槍"], "騎士": ["決鬥", "決鬥"],
+    "白癡": ["翻牌", "翻牌"], "魔術師": ["交換", "交換"], "攝夢人": ["夢遊", "夢遊"],
+    "守墓人": ["守墓", "守墓"], "烏鴉": ["誹謗", "誹謗"], "黑市商人": ["贈道具", "交易"],
+    "丘比特": ["連情侶", "情侶"], "混子": ["認榜樣", "榜樣"], "獵魔人": ["獵魔", "獵魔"],
+    "王子": ["祝福", "祝福"], "神父": ["祝福", "祝福"], "舞者": ["舞步", "舞步"],
+    "熊": ["咆哮", "咆哮"], "獅子": ["咆哮", "咆哮"], "熊貓": ["咆哮", "咆哮"],
+    "桃樂斯": ["揭示", "揭示"], "項少龍": ["穿梭", "穿梭"], "超級黑商": ["交易", "交易"],
+    "幻影侍衞": ["守護", "守護"], "聖僧": ["祝福", "祝福"], "聖徒": ["祝福", "祝福"],
+    "鬼魅新娘": ["婚約", "婚約"], "影子": ["襲擊", "襲擊"], "復仇者": ["影襲", "影襲"],
+    "殭屍": ["咬噬", "咬噬"], "白牌": ["揭示", "揭示"], "平民": ["無技能", "表水"]
+  };
+  function skillLabel(role, phase) {
+    var l = SKILL_LABELS[role];
+    if (!l) return "技能";
+    return phase === "day" ? l[1] : l[0];
+  }
+  var BOT_NAMES = ["小琳", "阿軒", "Kiki", "大雄", "Shadow", "小夜", "夜神K", "小希", "阿明", "悠悠", "阿誠", "阿海", "小風", "菜菜", "月影", "阿飛"];
+  var BOT_AVATARS = ["assets/crops/avatar10-01.webp", "assets/crops/avatar10-02.webp", "assets/crops/avatar10-03.webp", "assets/crops/avatar10-04.webp", "assets/crops/avatar10-05.webp", "assets/crops/avatar10-06.webp", "assets/crops/avatar10-07.webp", "assets/crops/avatar10-08.webp", "assets/crops/avatar10-09.webp", "assets/crops/avatar10-10.webp", "assets/crops/ajie-avatar-256.webp", "assets/crops/avatar10-01.webp"]; /* fix-audit-2026-12-14-b 12人11bot唔重複頭像 */
+  var ROLE_ART_NO = { "狼人": 1, "平民": 2, "預言家": 3, "女巫": 4, "獵人": 5, "守衛": 6, "狼王": 7, "騎士": 8,
+    "白癡": 9, "魔術師": 10, "惡靈騎士": 11, "獵魔人": 12, "通靈師": 13, "狼美人": 14, "血月使徒": 15,
+    "機械狼": 17, "白狼王": 18, "夢魘": 19, "石像鬼": 20, "守墓人": 21, "攝夢人": 22, "丘比特": 31,
+    "熊": 32, "影子": 40, "復仇者": 41, "鬼魅新娘": 42, "超級黑商": 48, "烏鴉": 51, "假面": 58,
+    "舞者": 59, "詭術師": 83, "神父": 86, "夜魘": 87, "吸血鬼": 88, "混子": 93, "狼父": 99,
+    "狼女": 100, "聖徒": 101, "聖僧": 102, "桃樂斯": 103,
+    "壞女巫": 104, "白牌": 105, "殭屍": 106, "王子": 110, "狼妃": 111, "大機": 112, "小機": 113,
+    "覺醒機械狼": 114, "幻影侍衞": 115, "秦始皇": 132, "項少龍": 133, "獅子": 134, "熊貓": 135,
+    "白女巫": 136, "黑市商人": 150 };
+  function roleArt(role) {
+    if (role === "黑市商人") return "assets/crops/cardback-original.webp";
+    return "assets/crops/cardback-original.webp"; /* online: local role art not on GitHub */
+  }
+
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(arr, rnd) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function pick(arr, rnd) { return arr[Math.floor(rnd() * arr.length)]; }
+
+  function selfAvatar() {
+    try {
+      var v = localStorage.getItem("hk-avatar");
+      if (v && /^a(0[1-9]|10)$/.test(v)) return "assets/crops/avatar10-" + v.slice(1) + ".webp";
+    } catch (e) {}
+    return "assets/crops/ajie-avatar-256.webp";
+  }
+  function createGame(boardId, room, myRole, opts) {
+    opts = opts || {};
+    var rnd = opts.rnd || Math.random;
+    if (!opts.deck && !DECKS[boardId]) boardId = "12-wolfking-guard";
+    var deck = (opts.deck || DECKS[boardId]).slice();
+    var n = deck.length;
+    var mySeat = opts.mySeat || 4;
+    if (mySeat > n) mySeat = n;
+    var roles = new Array(n + 1);
+    if (myRole && deck.indexOf(myRole) !== -1) {
+      deck.splice(deck.indexOf(myRole), 1);
+      roles[mySeat] = myRole;
+    } else {
+      var di = Math.floor(rnd() * deck.length);
+      roles[mySeat] = deck.splice(di, 1)[0];
+    }
+    var rest = shuffle(deck, rnd);
+    var ri = 0;
+    for (var s = 1; s <= n; s++) { if (s === mySeat) continue; roles[s] = rest[ri++]; }
+    var names = shuffle(BOT_NAMES.slice(), rnd);
+    var avs = shuffle(BOT_AVATARS.filter(function (a) { return a !== selfAvatar(); }), rnd);
+    var players = [], ni = 0, avi = 0;
+    for (var seat = 1; seat <= n; seat++) {
+      var me = seat === mySeat;
+      players.push({ seat: seat, name: me ? "阿傑" : names[ni++], avatar: me ? selfAvatar() : avs[avi++ % avs.length],
+        role: roles[seat], faction: factionOf(roles[seat]), alive: true, isMe: me,
+        deathReason: "", idiotFlipped: false, likes: 0, score: 0 });
+    }
+    var g = { v: 2, room: room || "", board: boardId, boardName: BOARD_NAMES[boardId] || boardId,
+      playerCount: n, sheriffRule: opts.sheriff || "", sheriffOn: sheriffEnabled(boardId, opts.sheriff),
+      freshToken: opts.fresh || "", day: 1, phase: "night",
+      players: players, mySeat: mySeat, myRole: roles[mySeat],
+      sheriffSeat: 0, election: null, knightUsed: false,
+      witchSaveUsed: false, witchPoisonUsed: false,
+      seerChecks: [], seerKnown: {},
+      log: [], lastNight: null, lastExile: null, lastTally: null,
+      dayPhase: "", speakIdx: 0, speakLines: [], winner: "", result: null };
+    ensureState(g, rnd);
+    return g;
+  }
+  // 舊 session（v1）補齊引擎欄位；新局亦經呢度初始化
+  function ensureState(g, rnd) {
+    /* 舊局全身圖頭像即時換返1:1大頭像，唔再圓框黑洞 */
+    if (g.players) g.players.forEach(function (p) { if (p.avatar === "assets/crops/char10-01-512.webp") p.avatar = "assets/crops/avatar10-01.webp"; else if (p.avatar === "assets/crops/char10-06-512.webp") p.avatar = "assets/crops/avatar10-06.webp"; });
+    if (g._ensured && g.suspicionScore && g.claims) return g;
+    rnd = rnd || Math.random;
+    if (!g.suspicionScore) g.suspicionScore = {};
+    if (!g.trustScore) g.trustScore = {};
+    g.players.forEach(function (p) {
+      if (g.suspicionScore[p.seat] === undefined) g.suspicionScore[p.seat] = 0;
+      if (g.trustScore[p.seat] === undefined) g.trustScore[p.seat] = 0;
+    });
+    if (!g.claims) g.claims = [];            // 公開跳身 {day,seat,kind:"seer"|"psychic",check,gold}
+    if (g.claimsDay === undefined) g.claimsDay = 0;
+    if (g.fakeSeerSeat === undefined) {
+      // 4 狼固定 1 隻悍跳：優先普通狼，唔派狼王/白狼王/惡靈騎士/狼美人
+      var plain = g.players.filter(function (p) { return p.role === "狼人"; });
+      var cand = plain.length ? plain : g.players.filter(function (p) {
+        return p.faction === "wolf" && ["狼王", "白狼王", "惡靈騎士", "狼美人"].indexOf(p.role) === -1; });
+      g.fakeSeerSeat = cand.length ? pick(cand, rnd).seat : 0;
+    }
+    if (g.sheriffTarget === undefined) g.sheriffTarget = 0;
+    if (g.guardLastProtect === undefined) g.guardLastProtect = 0;
+    if (g.wolfBeautyLastCharm === undefined) g.wolfBeautyLastCharm = 0;
+    if (g.wolfBeautyCharm === undefined) g.wolfBeautyCharm = 0;
+    if (g.crowLastTarget === undefined) g.crowLastTarget = 0;
+    if (g.crowVoteTarget === undefined) g.crowVoteTarget = 0;
+    if (g.dreamLastTarget === undefined) g.dreamLastTarget = 0;
+    if (g.dreamTarget === undefined) g.dreamTarget = 0;
+    if (!g.lovers) g.lovers = [];
+    if (g.loverThird === undefined) g.loverThird = false;
+    if (g.hybridModel === undefined) g.hybridModel = 0;
+    if (g.mechLearnedRole === undefined) g.mechLearnedRole = "";
+    if (g.mechLearnedSeat === undefined) g.mechLearnedSeat = 0;
+    if (!g.mechChecks) g.mechChecks = [];
+    if (!g.gargoyleChecks) g.gargoyleChecks = [];
+    if (!g.psychicChecks) g.psychicChecks = [];
+    if (!g.psychicKnown) g.psychicKnown = {};
+    if (!g.gravekeeperInfo) g.gravekeeperInfo = [];
+    if (g.blackMarketGift === undefined) g.blackMarketGift = null; // {seat,item,used,day}
+    if (g.nightmareReflectUsed === undefined) g.nightmareReflectUsed = false;
+    if (!g.magicianSwapped) g.magicianSwapped = [];
+    if (!g.wolfKnownGods) g.wolfKnownGods = {}; // 石像鬼/機械狼查到嘅神職 seat->role
+    if (!g.events) g.events = [];
+    if (!g.timeline) g.timeline = [];
+    if (g.whiteWolfUsed === undefined) g.whiteWolfUsed = false;
+    if (!g.reportedChecks) g.reportedChecks = {};
+    if (!g.godClaims) g.godClaims = {}; // seat->role 公開跳神
+    g._ensured = 1;
+    return g;
+  }
+  function alivePlayers(g) { return g.players.filter(function (p) { return p.alive; }); }
+  function aliveSeats(g) { return alivePlayers(g).map(function (p) { return p.seat; }); }
+  function player(g, seat) { return g.players[seat - 1]; }
+  function byRole(g, role) { return alivePlayers(g).find(function (p) { return p.role === role; }) || null; }
+  // 有效陣營：混子跟榜樣；人狼戀情侶第三方
+  function effectiveFaction(g, p) {
+    ensureState(g);
+    if (g.loverThird && g.lovers.indexOf(p.seat) !== -1) return "third";
+    if (p.role === "混子" && g.hybridModel) {
+      var m = player(g, g.hybridModel);
+      if (m) return m.faction === "wolf" ? "wolf" : "good";
+    }
+    return p.faction === "wolf" ? "wolf" : "good";
+  }
+  function wolfCount(g) { return alivePlayers(g).filter(function (p) { return effectiveFaction(g, p) === "wolf"; }).length; }
+  function goodCount(g) { return alivePlayers(g).filter(function (p) { return effectiveFaction(g, p) === "good"; }).length; }
+  function winCheck(g) {
+    ensureState(g);
+    if (g.loverThird && g.lovers.length === 2) {
+      var loversAlive = g.lovers.filter(function (s) { return player(g, s).alive; }).length;
+      var othersAlive = alivePlayers(g).filter(function (p) { return g.lovers.indexOf(p.seat) === -1; }).length;
+      if (loversAlive > 0 && othersAlive === 0) return "third";
+    }
+    if (wolfCount(g) === 0) return "good";
+    /* 屠邊：神邊或民邊全滅先狼贏。首夜刀一個好人（6人局好人4→3、狼2）
+       唔可以即跳結算；第三方唔計入神/民邊，混子未認親前計民邊。 */
+    var godsAlive = 0, villsAlive = 0, godsTotal = 0, villsTotal = 0;
+    g.players.forEach(function (p) {
+      if (effectiveFaction(g, p) !== "good") return;
+      if (isGod(p.role)) { godsTotal++; if (p.alive) godsAlive++; }
+      else if (!isThird(p.role)) { villsTotal++; if (p.alive) villsAlive++; }
+    });
+    if ((godsTotal && godsAlive === 0) || (villsTotal && villsAlive === 0)) return "wolf";
+    return "";
+  }
+  function addSuspicion(g, seat, delta) {
+    if (!seat || !player(g, seat)) return;
+    g.suspicionScore[seat] = (g.suspicionScore[seat] || 0) + delta;
+  }
+  function addTrust(g, seat, delta) {
+    if (!seat || !player(g, seat)) return;
+    g.trustScore[seat] = (g.trustScore[seat] || 0) + delta;
+    if (delta > 0) addSuspicion(g, seat, -Math.round(delta / 2));
+  }
+  function highestSuspicion(g, excludeSeat, rnd) {
+    var alive = aliveSeats(g).filter(function (s) { return s !== excludeSeat; });
+    if (!alive.length) return 0;
+    var net = function (s) { return (g.suspicionScore[s] || 0) - (g.trustScore[s] || 0); };
+    var best = Math.max.apply(null, alive.map(net));
+    var top = alive.filter(function (s) { return net(s) >= best - 4; });
+    return rnd ? pick(top, rnd) : top[0];
+  }
+  function highestTrust(g, excludeSeat, rnd) {
+    var alive = aliveSeats(g).filter(function (s) { return s !== excludeSeat; });
+    if (!alive.length) return 0;
+    var best = Math.max.apply(null, alive.map(function (s) { return g.trustScore[s] || 0; }));
+    var top = alive.filter(function (s) { return (g.trustScore[s] || 0) >= best - 4; });
+    return rnd ? pick(top, rnd) : top[0];
+  }
+  function claimedSeers(g) {
+    var seen = {}, out = [];
+    g.claims.forEach(function (c) {
+      if ((c.kind === "seer" || c.kind === "psychic") && !seen[c.seat] && player(g, c.seat).alive) { seen[c.seat] = 1; out.push(c.seat); }
+    });
+    return out;
+  }
+
+  // ---- 死亡結算（連鎖觸發）----
+  function kill(g, seat, reason) {
+    var p = player(g, seat);
+    if (!p || !p.alive) return null;
+    p.alive = false; p.deathReason = reason || "";
+    g.events.push({ day: g.day, seat: seat, reason: reason || "" });
+    return p;
+  }
+  function shotTargetFor(g, shooter, rnd) {
+    ensureState(g);
+    var alive = aliveSeats(g).filter(function (s) { return s !== shooter.seat; });
+    if (!alive.length) return 0;
+    if (effectiveFaction(g, shooter) === "wolf") {
+      // 狼王槍：優先跳預言家/高信任好人
+      var goods = alive.filter(function (s) { return effectiveFaction(g, player(g, s)) !== "wolf"; });
+      if (!goods.length) return pick(alive, rnd);
+      var claimants = claimedSeers(g).filter(function (s) { return goods.indexOf(s) !== -1 && s !== g.fakeSeerSeat; });
+      if (claimants.length) return claimants[0];
+      return highestTrust(g, shooter.seat, rnd) && goods.indexOf(highestTrust(g, shooter.seat)) !== -1
+        ? highestTrust(g, shooter.seat, rnd) : pick(goods, rnd);
+    }
+    // 獵人槍：最高懷疑
+    return highestSuspicion(g, shooter.seat, rnd);
+  }
+  // 處理一個死亡嘅連鎖：情侶殉情、狼美人殉情、攝夢殉情、獵人/狼王開槍、警徽傳遞
+  // opts: {shotTarget} 指定開槍目標（玩家操作時用）；回傳今次連鎖全部死者座位
+  function resolveDeath(g, seat, reason, rnd, opts) {
+    ensureState(g);
+    rnd = rnd || Math.random; opts = opts || {};
+    var deaths = [];
+    var queue = [{ seat: seat, reason: reason }];
+    var guard = 0;
+    while (queue.length && guard++ < 40) {
+      var cur = queue.shift();
+      var p = player(g, cur.seat);
+      if (!p || !p.alive) continue;
+      kill(g, cur.seat, cur.reason);
+      deaths.push(cur.seat);
+      // 警徽傳遞
+      if (g.sheriffSeat === cur.seat) passSheriff(g);
+      // 情侶殉情
+      if (g.lovers.length === 2 && g.lovers.indexOf(cur.seat) !== -1) {
+        var partner = g.lovers[0] === cur.seat ? g.lovers[1] : g.lovers[0];
+        if (player(g, partner).alive) queue.push({ seat: partner, reason: "情侶殉情" });
+      }
+      // 狼美人殉情：放逐/毒殺/獵人槍殺（規格書）
+      if (p.role === "狼美人" && ["放逐", "毒殺", "獵人槍殺"].indexOf(cur.reason) !== -1 && g.wolfBeautyCharm) {
+        if (player(g, g.wolfBeautyCharm).alive) queue.push({ seat: g.wolfBeautyCharm, reason: "魅惑殉情" });
+      }
+      // 攝夢人死亡 → 當晚夢遊者殉情
+      if (p.role === "攝夢人" && g.dreamTarget && player(g, g.dreamTarget).alive) {
+        queue.push({ seat: g.dreamTarget, reason: "夢遊殉情" });
+      }
+      // 開槍（遊戲未分勝負先開）
+      if (!winCheck(g)) {
+        var canShoot = false, shotReason = "";
+        var learned = (p.role === "機械狼") ? g.mechLearnedRole : "";
+        if ((p.role === "獵人" || learned === "獵人") && ["夜殺", "放逐"].indexOf(cur.reason) !== -1) {
+          canShoot = true; shotReason = "獵人槍殺";
+        }
+        if ((p.role === "狼王" || learned === "狼王") && ["夜殺", "放逐"].indexOf(cur.reason) !== -1) {
+          canShoot = true; shotReason = "狼王槍殺";
+        }
+        if (canShoot && opts.noShot && p.isMe) {
+          /* 玩家揀唔開槍 */
+        } else if (canShoot && opts.deferPlayerShot && p.isMe && !opts.shotTarget) {
+          /* Group D：玩家獵人/狼王夜死，唔自動開槍，留 pendingShot
+             畀白天公佈死訊時揀目標（applyPendingShot）。模擬局唔傳
+             deferPlayerShot，行為不變。 */
+          g.pendingShot = { seat: p.seat, role: p.role, reason: cur.reason, shotReason: shotReason, day: g.day };
+        } else if (canShoot) {
+          var t = (opts.shotTarget && player(g, opts.shotTarget) && player(g, opts.shotTarget).alive)
+            ? opts.shotTarget : shotTargetFor(g, p, rnd);
+          // 惡靈騎士夜晚唔死於槍（夜槍），日槍（放逐後）可以帶走
+          if (t && player(g, t).role === "惡靈騎士" && cur.reason === "夜殺") t = 0;
+          if (t) queue.push({ seat: t, reason: shotReason });
+        }
+      }
+    }
+    return deaths;
+  }
+  // 玩家 pendingShot 落實：target=0 即唔開槍。回傳今次槍殺連鎖死者。
+  function applyPendingShot(g, target, rnd) {
+    ensureState(g);
+    rnd = rnd || Math.random;
+    var ps = g.pendingShot;
+    g.pendingShot = null;
+    if (!ps || !target || !player(g, target) || !player(g, target).alive) return [];
+    if (player(g, target).role === "惡靈騎士" && ps.reason === "夜殺") return [];
+    return resolveDeath(g, target, ps.shotReason, rnd, {});
+  }
+  function afterDeath(g, seat, rnd) {
+    // 相容舊 API：seat 已死，補連鎖（舊呼叫點已改用 resolveDeath，呢度保留畀外部）
+    var p = player(g, seat);
+    if (!p || p.alive) return null;
+    return null;
+  }
+
+  // ---- 跳身 / 懷疑度（白天開始）----
+  // 真預言家報查驗、悍跳狼報假查驗/金水、通靈師報狼；更新 suspicion/trust
+  function dayStartClaims(g, rnd) {
+    ensureState(g);
+    rnd = rnd || Math.random;
+    if (g.claimsDay === g.day) return g.claims.filter(function (c) { return c.day === g.day; });
+    g.claimsDay = g.day;
+    var todays = [];
+    var seer = byRole(g, "預言家");
+    var fake = g.fakeSeerSeat ? player(g, g.fakeSeerSeat) : null;
+    if (fake && !fake.alive) {
+      // 悍跳狼已死，唔再派新悍跳（避免全隊暴露）
+      fake = null;
+    }
+    var seerClaims = !!seer && (g.day > 1 ? claimedSeers(g).indexOf(seer.seat) !== -1 || rnd() < TUNING.seerClaimProb
+      : rnd() < TUNING.seerClaimProb);
+    var deckHasSeer = g.players.some(function (p) { return p.role === "預言家"; });
+    var deckHasPsychic = g.players.some(function (p) { return p.role === "通靈師"; });
+    var wolfTotal = g.players.filter(function (p) { return p.faction === "wolf"; }).length;
+    var fakeProb = TUNING.fakeClaimProb * (wolfTotal >= 4 ? 1 : (wolfTotal === 3 ? 0.7 : 0.4));
+    var fakeClaims = !!fake && fake.alive && (deckHasSeer || deckHasPsychic) && rnd() < fakeProb;
+    var claimCount = (seerClaims ? 1 : 0) + (fakeClaims ? 1 : 0);
+    var everClaimants = {};
+    g.claims.forEach(function (c) { everClaimants[c.seat] = 1; });
+    if (seerClaims) everClaimants[seer.seat] = 1;
+    if (fakeClaims) everClaimants[fake.seat] = 1;
+    var doubleClaim = Object.keys(everClaimants).length > 1;
+    function applyClaim(seat, checkSeat, goldSeat) {
+      var c = { day: g.day, seat: seat, kind: (player(g, seat).role === "通靈師" || (!deckHasSeer && deckHasPsychic)) ? "psychic" : "seer", check: checkSeat || 0, gold: goldSeat || 0 };
+      var firstClaim = !g.claims.some(function (x) { return x.seat === seat; });
+      g.claims.push(c); todays.push(c);
+      if (doubleClaim) {
+        if (firstClaim) { addTrust(g, seat, TUNING.doubleClaimTrust); addSuspicion(g, seat, TUNING.doubleClaimSuspicion); }
+        else addSuspicion(g, seat, 25); // 未解決雙跳，嫌疑日增
+        if (checkSeat) addSuspicion(g, checkSeat, TUNING.doubleCheckSuspicion);
+        if (goldSeat) addTrust(g, goldSeat, TUNING.doubleGoldTrust);
+      } else {
+        if (firstClaim) addTrust(g, seat, TUNING.seerClaimTrust);
+        if (checkSeat) addSuspicion(g, checkSeat, TUNING.checkSuspicion);
+        if (goldSeat) addTrust(g, goldSeat, TUNING.goldTrust);
+      }
+      return c;
+    }
+    if (seerClaims) {
+      var unreported = g.seerChecks.filter(function (c) { return !g.reportedChecks[c.day + ":" + c.seat]; });
+      var latest = unreported[unreported.length - 1];
+      if (latest) {
+        g.reportedChecks[latest.day + ":" + latest.seat] = 1;
+        if (latest.result === "查殺") applyClaim(seer.seat, latest.seat, 0);
+        else applyClaim(seer.seat, 0, latest.seat);
+      } else if (g.day === 1) {
+        applyClaim(seer.seat, 0, 0);
+      }
+    }
+    if (fakeClaims) {
+      var alive = aliveSeats(g).filter(function (s) { return s !== fake.seat; });
+      var goods = alive.filter(function (s) { return effectiveFaction(g, player(g, s)) !== "wolf"; });
+      var mates = alive.filter(function (s) { return player(g, s).faction === "wolf"; });
+      if (goods.length && rnd() < TUNING.fakeCheckProb) {
+        // 假查殺：優先查跳神/高信任好人，否則隨機好人
+        var target = pick(goods, rnd);
+        applyClaim(fake.seat, target, 0);
+      } else if (mates.length || goods.length) {
+        var gold = mates.length && rnd() < 0.6 ? pick(mates, rnd) : pick(goods.length ? goods : alive, rnd);
+        applyClaim(fake.seat, 0, gold);
+      }
+    }
+    // 通靈師：查到狼先跳
+    var psychic = byRole(g, "通靈師");
+    if (psychic) {
+      var unrep = g.psychicChecks.filter(function (c) { return !g.reportedChecks["psy:" + c.day + ":" + c.seat]; });
+      var pw = unrep[unrep.length - 1];
+      if (pw && (g.day === 1 || pw.faction === "wolf" || claimedSeers(g).indexOf(psychic.seat) !== -1)) {
+        g.reportedChecks["psy:" + pw.day + ":" + pw.seat] = 1;
+        if (pw.faction === "wolf") applyClaim(psychic.seat, pw.seat, 0);
+        else applyClaim(psychic.seat, 0, pw.seat);
+      }
+    }
+    // 神職跳身份表水（第2日起）：女巫/獵人/白癡跳，信任+50，收窄嫌疑池
+    if (g.day >= 2) {
+      [["女巫", 2], ["白癡", 2], ["獵人", 3], ["守衛", 3], ["騎士", 2], ["攝夢人", 3]].forEach(function (pair) {
+        var gp = byRole(g, pair[0]);
+        if (gp && g.day >= pair[1] && !g.godClaims[gp.seat]) {
+          g.godClaims[gp.seat] = pair[0];
+          addTrust(g, gp.seat, 50);
+          todays.push({ day: g.day, seat: gp.seat, kind: "god", role: pair[0], check: 0, gold: 0 });
+        }
+      });
+      // 第3日起全場表水：好人報身份信任+35，狼假報信任較低，嫌疑池收窄
+      if (g.day >= TUNING.claimDay) {
+        alivePlayers(g).forEach(function (pp) {
+          if (g.godClaims[pp.seat] || claimedSeers(g).indexOf(pp.seat) !== -1) return;
+          if (pp.faction !== "wolf") { g.godClaims[pp.seat] = pp.role; addTrust(g, pp.seat, TUNING.claimTrustGood); }
+          else if (rnd() < 0.5) { g.godClaims[pp.seat] = "平民"; addTrust(g, pp.seat, TUNING.claimTrustWolf); }
+        });
+      }
+      // 狼偶爾悍跳神職（第3日起，信任較低）
+      if (g.day >= 3 && rnd() < 0.3) {
+        var fakeGod = alivePlayers(g).find(function (pp) {
+          return pp.faction === "wolf" && pp.seat !== g.fakeSeerSeat && !g.godClaims[pp.seat]; });
+        if (fakeGod) {
+          g.godClaims[fakeGod.seat] = "獵人";
+          addTrust(g, fakeGod.seat, 30);
+        }
+      }
+    }
+    return todays;
+  }
+  // 警長歸票：警長係跳預言家 → 歸佢查殺；否則歸最高懷疑。歸票目標懷疑 +40
+  function setSheriffTarget(g, rnd) {
+    ensureState(g);
+    rnd = rnd || Math.random;
+    if (g.sheriffTargetDay === g.day) return g.sheriffTarget;
+    g.sheriffTargetDay = g.day;
+    g.sheriffTarget = 0;
+    if (!g.sheriffSeat || !player(g, g.sheriffSeat).alive) return 0;
+    var sheriff = player(g, g.sheriffSeat);
+    var myClaims = g.claims.filter(function (c) { return c.seat === g.sheriffSeat && c.check && player(g, c.check).alive; });
+    var target = 0;
+    if (myClaims.length) target = myClaims[myClaims.length - 1].check;
+    else if (effectiveFaction(g, sheriff) === "wolf") {
+      var goods = aliveSeats(g).filter(function (s) { return s !== g.sheriffSeat && effectiveFaction(g, player(g, s)) !== "wolf"; });
+      target = goods.length ? highestTrust(g, g.sheriffSeat, rnd) : 0;
+      if (target && effectiveFaction(g, player(g, target)) === "wolf") target = pick(goods, rnd);
+    } else {
+      target = highestSuspicion(g, g.sheriffSeat, rnd);
+    }
+    if (target && player(g, target).alive) {
+      g.sheriffTarget = target;
+      addSuspicion(g, target, TUNING.sheriffTargetSuspicion);
+      // 警長係其中一位跳預言家 → 佢可信度升，另一位跳預言家懷疑升
+      var claimants = claimedSeers(g);
+      if (claimants.length > 1 && claimants.indexOf(g.sheriffSeat) !== -1) {
+        addTrust(g, g.sheriffSeat, 35);
+        claimants.forEach(function (s) { if (s !== g.sheriffSeat) addSuspicion(g, s, 40); });
+      }
+    }
+    return g.sheriffTarget;
+  }
+
+  // ---- 夜晚 Bot 選擇 ----
+  function botNightChoices(g, rnd) {
+    ensureState(g);
+    rnd = rnd || Math.random;
+    var c = {};
+    var alive = aliveSeats(g);
+    // 首夜：邱比特連情侶、混子認榜樣、機械狼學習
+    if (g.day === 1) {
+      var cupid = byRole(g, "丘比特");
+      if (cupid && alive.length >= 2) c.cupidLovers = shuffle(alive, rnd).slice(0, 2);
+      var hybrid = byRole(g, "混子");
+      if (hybrid) c.hybridModel = pick(alive.filter(function (s) { return s !== hybrid.seat; }), rnd);
+      var mech = byRole(g, "機械狼");
+      if (mech) {
+        var learnPool = alive.filter(function (s) { return s !== mech.seat && player(g, s).faction !== "wolf"; });
+        if (learnPool.length) c.mechLearnTarget = pick(learnPool, rnd);
+      }
+    }
+    // 魔術師：交換兩個未被換過嘅玩家（優先換跳預言家同隨機位，博轉刀）
+    var magician = byRole(g, "魔術師");
+    if (magician) {
+      var pool = alive.filter(function (s) { return g.magicianSwapped.indexOf(s) === -1; });
+      if (pool.length >= 2) {
+        var claimants = claimedSeers(g).filter(function (s) { return pool.indexOf(s) !== -1; });
+        var a = claimants.length ? claimants[0] : pick(pool, rnd);
+        var restPool = pool.filter(function (s) { return s !== a; });
+        c.magicianSwap = [a, pick(restPool, rnd)];
+      }
+    }
+    // 守衛：首夜空守；之後守跳神（最高信任跳預言家）唔連守
+    var guard = byRole(g, "守衛");
+    if (guard && g.day > 1) {
+      var protectPool = alive.filter(function (s) { return s !== g.guardLastProtect; });
+      var godClaimants = claimedSeers(g).filter(function (s) { return protectPool.indexOf(s) !== -1; });
+      if (godClaimants.length) {
+        godClaimants.sort(function (x, y) { return (g.trustScore[y] || 0) - (g.trustScore[x] || 0); });
+        c.guardProtect = godClaimants[0];
+      } else if (protectPool.length) {
+        c.guardProtect = highestTrust(g, 0, rnd);
+        if (c.guardProtect === g.guardLastProtect) c.guardProtect = pick(protectPool, rnd);
+      }
+    } else if (guard) {
+      c.guardProtect = 0; // 首夜空守防奶穿
+    }
+    // 狼刀：石像鬼唔參與（除非只剩佢）；優先跳神/高信任好人，15% 變招
+    var knifeWolves = alivePlayers(g).filter(function (p) {
+      return p.faction === "wolf" && p.role !== "石像鬼";
+    });
+    if (!knifeWolves.length) knifeWolves = alivePlayers(g).filter(function (p) { return p.role === "石像鬼"; });
+    var nonWolf = alive.filter(function (s) { return effectiveFaction(g, player(g, s)) !== "wolf"; });
+    if (knifeWolves.length && nonWolf.length) {
+      if (rnd() < TUNING.wolfKnifeVariation) {
+        // 變招：轉刀外置位或自刀騙解藥（自刀只揀普通狼）
+        var plainWolves = knifeWolves.filter(function (p) { return p.role === "狼人"; });
+        if (plainWolves.length && rnd() < 0.3) c.wolfVictim = pick(plainWolves, rnd).seat;
+        else c.wolfVictim = pick(nonWolf, rnd);
+      } else {
+        var knownGods = Object.keys(g.wolfKnownGods).map(Number).filter(function (s) {
+          return player(g, s).alive && nonWolf.indexOf(s) !== -1; });
+        var seerClaimants = claimedSeers(g).filter(function (s) {
+          return s !== g.fakeSeerSeat && nonWolf.indexOf(s) !== -1; });
+        var claimedGods = Object.keys(g.godClaims).map(Number).filter(function (s) {
+          return player(g, s).alive && nonWolf.indexOf(s) !== -1; });
+        if (seerClaimants.length) c.wolfVictim = seerClaimants[0];
+        else if (claimedGods.length) c.wolfVictim = claimedGods[0];
+        else if (knownGods.length) c.wolfVictim = knownGods[0];
+        else {
+          // 高信任好人優先（發言可信），加少少隨機
+          var scored = nonWolf.map(function (s) {
+            return { s: s, v: (g.trustScore[s] || 0) + rnd() * 30 }; })
+            .sort(function (x, y) { return y.v - x.v; });
+          c.wolfVictim = scored[0].s;
+        }
+      }
+    }
+    // 石像鬼查驗具體身份
+    var gargoyle = byRole(g, "石像鬼");
+    if (gargoyle) {
+      var gPool = alive.filter(function (s) {
+        return s !== gargoyle.seat && !g.gargoyleChecks.some(function (x) { return x.seat === s; }); });
+      if (gPool.length) c.gargoyleTarget = pick(gPool, rnd);
+    }
+    // 狼美人魅惑：高信任好人，唔連魅同一人，唔魅刀口
+    var beauty = byRole(g, "狼美人");
+    if (beauty) {
+      var bPool = nonWolf.filter(function (s) { return s !== g.wolfBeautyLastCharm && s !== c.wolfVictim; });
+      if (bPool.length) c.wolfBeautyCharm = highestTrust(g, beauty.seat, rnd);
+      if (!c.wolfBeautyCharm || bPool.indexOf(c.wolfBeautyCharm) === -1) {
+        c.wolfBeautyCharm = bPool.length ? pick(bPool, rnd) : 0;
+      }
+    }
+    // 女巫：首夜 90% 救（唔自救）；之後睇倒牌身份；毒最高懷疑（第2夜起）
+    var witch = byRole(g, "女巫");
+    if (witch && !g.witchSaveUsed && c.wolfVictim) {
+      if (g.day === 1) c.witchSave = c.wolfVictim !== witch.seat && rnd() < TUNING.witchSaveNight1;
+      else if (c.wolfVictim === witch.seat) c.witchSave = rnd() < 0.9;
+      else if (claimedSeers(g).indexOf(c.wolfVictim) !== -1) c.witchSave = rnd() < TUNING.witchSaveLater;
+      else c.witchSave = rnd() < TUNING.witchSavePlain;
+    }
+    if (witch && !g.witchPoisonUsed && g.day > 1 && !c.witchSave) {
+      var top = highestSuspicion(g, witch.seat, rnd);
+      if (top && (g.suspicionScore[top] || 0) >= TUNING.witchPoisonThreshold && rnd() < TUNING.witchPoisonProb) {
+        c.witchPoison = top;
+      }
+    }
+    // 預言家查驗：未驗 + 高懷疑優先
+    var seer = byRole(g, "預言家");
+    if (seer) {
+      var unknown = alive.filter(function (s) { return s !== seer.seat && !(g.seerKnown[s]) && claimedSeers(g).indexOf(s) === -1; });
+      if (unknown.length) {
+        unknown.sort(function (x, y) { return (g.suspicionScore[y] || 0) - (g.suspicionScore[x] || 0) + (rnd() - 0.5) * 20; });
+        c.seerTarget = unknown[0];
+      }
+    }
+    // 通靈師查驗具體身份
+    var psychic = byRole(g, "通靈師");
+    if (psychic) {
+      var pPool = alive.filter(function (s) { return s !== psychic.seat && !g.psychicKnown[s] && claimedSeers(g).indexOf(s) === -1; });
+      if (pPool.length) {
+        pPool.sort(function (x, y) { return (g.suspicionScore[y] || 0) - (g.suspicionScore[x] || 0) + (rnd() - 0.5) * 20; });
+        c.psychicTarget = pPool[0];
+      }
+    }
+    // 機械狼學到預言家/通靈師 → 每晚查驗
+    var mech2 = byRole(g, "機械狼");
+    if (mech2 && g.day > 1 && (g.mechLearnedRole === "預言家" || g.mechLearnedRole === "通靈師")) {
+      var mPool = alive.filter(function (s) {
+        return s !== mech2.seat && player(g, s).faction !== "wolf" &&
+          !g.mechChecks.some(function (x) { return x.seat === s; }); });
+      if (mPool.length) c.mechCheckTarget = pick(mPool, rnd);
+    }
+    // 攝夢人：夢跳神/高信任，唔連夢同一人（連夢會夢死）
+    var dreamer = byRole(g, "攝夢人");
+    if (dreamer) {
+      var dPool = alive.filter(function (s) { return s !== dreamer.seat && s !== g.dreamLastTarget; });
+      var dClaim = claimedSeers(g).filter(function (s) { return dPool.indexOf(s) !== -1; });
+      if (dClaim.length) c.dreamTarget = dClaim[0];
+      else if (dPool.length) {
+        c.dreamTarget = highestTrust(g, dreamer.seat, rnd);
+        if (dPool.indexOf(c.dreamTarget) === -1) c.dreamTarget = pick(dPool, rnd);
+      }
+    }
+    // 烏鴉誹謗最高懷疑，唔連誹同一人
+    var crow = byRole(g, "烏鴉");
+    if (crow) {
+      var cPool = alive.filter(function (s) { return s !== crow.seat && s !== g.crowLastTarget; });
+      if (cPool.length) {
+        cPool.sort(function (x, y) { return (g.suspicionScore[y] || 0) - (g.suspicionScore[x] || 0); });
+        c.crowTarget = cPool[0];
+      }
+    }
+    // 黑市商人贈道具畀高信任好人（一次性查驗/毒藥/免放逐）
+    var merchant = byRole(g, "黑市商人");
+    if (merchant && !g.blackMarketGift) {
+      var giftPool = alive.filter(function (s) { return s !== merchant.seat; });
+      if (giftPool.length) {
+        c.blackMarketTarget = highestTrust(g, merchant.seat, rnd);
+        if (giftPool.indexOf(c.blackMarketTarget) === -1) c.blackMarketTarget = pick(giftPool, rnd);
+        c.blackMarketItem = pick(["查驗", "毒藥", "免放逐"], rnd);
+      }
+    }
+    return c;
+  }
+
+  // ---- 夜晚結算 ----
+  function nightResolve(g, choices, rnd) {
+    ensureState(g);
+    rnd = rnd || Math.random;
+    choices = choices || {};
+    var deaths = [];
+    var notes = [];
+    function die(seat, reason) {
+      if (!seat || !player(g, seat).alive) return;
+      resolveDeath(g, seat, reason, rnd, choices).forEach(function (s) {
+        if (deaths.indexOf(s) === -1) deaths.push(s);
+      });
+    }
+    // 首夜：邱比特 / 混子 / 機械狼學習
+    if (g.day === 1 && choices.cupidLovers && choices.cupidLovers.length === 2 && !g.lovers.length) {
+      var l = choices.cupidLovers.filter(function (s) { return player(g, s) && player(g, s).alive; });
+      if (l.length === 2 && l[0] !== l[1]) {
+        g.lovers = l.slice();
+        var f0 = player(g, l[0]).faction === "wolf", f1 = player(g, l[1]).faction === "wolf";
+        g.loverThird = f0 !== f1;
+        notes.push("情侶：" + l[0] + "號 ♥ " + l[1] + "號" + (g.loverThird ? "（人狼戀，第三方）" : ""));
+      }
+    }
+    if (g.day === 1 && choices.hybridModel && !g.hybridModel) {
+      g.hybridModel = choices.hybridModel;
+      notes.push("混子榜樣：" + g.hybridModel + "號");
+    }
+    var mech = byRole(g, "機械狼");
+    if (g.day === 1 && mech && choices.mechLearnTarget && !g.mechLearnedRole) {
+      var lt = player(g, choices.mechLearnTarget);
+      if (lt) {
+        g.mechLearnedRole = lt.role;
+        g.mechLearnedSeat = lt.seat;
+        if (isGod(lt.role)) g.wolfKnownGods[lt.seat] = lt.role;
+        notes.push("機械狼學習：" + lt.seat + "號（" + lt.role + "）");
+      }
+    }
+    // 魔術師交換（每人每局最多被換一次）
+    var swap = null;
+    if (choices.magicianSwap && choices.magicianSwap.length === 2) {
+      var sa = choices.magicianSwap[0], sb = choices.magicianSwap[1];
+      if (sa !== sb && player(g, sa) && player(g, sb) &&
+          g.magicianSwapped.indexOf(sa) === -1 && g.magicianSwapped.indexOf(sb) === -1) {
+        swap = [sa, sb];
+        g.magicianSwapped.push(sa, sb);
+        notes.push("魔術師交換：" + sa + "號 ↔ " + sb + "號");
+      }
+    }
+    function redir(seat) {
+      if (!seat || !swap) return seat || 0;
+      if (seat === swap[0]) return swap[1];
+      if (seat === swap[1]) return swap[0];
+      return seat;
+    }
+    var guardProtect = redir(choices.guardProtect || 0);
+    var guard = byRole(g, "守衛");
+    if (guard && guardProtect === g.guardLastProtect && g.day > 1) guardProtect = 0; // 唔連守
+    var victim = redir(choices.wolfVictim || 0);
+    var gargoyleTarget = redir(choices.gargoyleTarget || 0);
+    var charm = redir(choices.wolfBeautyCharm || 0);
+    if (charm && charm === g.wolfBeautyLastCharm) charm = 0;
+    g.wolfBeautyCharm = charm || 0;
+    if (charm) g.wolfBeautyLastCharm = charm;
+    var poisoned = redir(choices.witchPoison || 0);
+    var seerTarget = redir(choices.seerTarget || 0);
+    var psychicTarget = redir(choices.psychicTarget || 0);
+    var dreamTarget = redir(choices.dreamTarget || 0);
+    var crowTarget = redir(choices.crowTarget || 0);
+    if (crowTarget && crowTarget === g.crowLastTarget) crowTarget = 0;
+    var giftTarget = redir(choices.blackMarketTarget || 0);
+    g.dreamTarget = dreamTarget || 0;
+    g.crowVoteTarget = crowTarget || 0;
+    if (crowTarget) g.crowLastTarget = crowTarget;
+
+    // 石像鬼查驗（具體身份，狼隊共享神職情報）
+    if (gargoyleTarget && player(g, gargoyleTarget)) {
+      var gt = player(g, gargoyleTarget);
+      g.gargoyleChecks.push({ day: g.day, seat: gargoyleTarget, role: gt.role });
+      if (isGod(gt.role)) g.wolfKnownGods[gargoyleTarget] = gt.role;
+    }
+    // 機械狼查驗（學到預/通靈）
+    if (choices.mechCheckTarget) {
+      var mt = player(g, redir(choices.mechCheckTarget));
+      if (mt) {
+        g.mechChecks.push({ day: g.day, seat: mt.seat, role: mt.role });
+        if (isGod(mt.role)) g.wolfKnownGods[mt.seat] = mt.role;
+      }
+    }
+    // 女巫救藥判定（首夜唔自救）
+    var witch = byRole(g, "女巫");
+    var witchSave = !!(choices.witchSave && victim && !g.witchSaveUsed);
+    if (witchSave && witch && victim === witch.seat && g.day === 1) witchSave = false;
+    var saved = false, milkThrough = false, knifeImmune = "";
+    if (victim && player(g, victim).alive) {
+      var vp = player(g, victim);
+      if (vp.role === "惡靈騎士") knifeImmune = "惡靈騎士免疫狼刀";
+      else if (dreamTarget === victim) knifeImmune = "夢遊免疫狼刀";
+      else if (guardProtect === victim && witchSave) milkThrough = true; // 同守同救奶穿
+      else if (guardProtect === victim) knifeImmune = "守衛守護成功";
+      else if (witchSave) saved = true;
+      if (witchSave) g.witchSaveUsed = true; // 用咗就消耗（包括奶穿/夢遊白救）
+      if (milkThrough) notes.push("同守同救，奶穿！");
+      if (knifeImmune) notes.push(knifeImmune);
+      if (!knifeImmune && !saved) die(victim, "夜殺");
+      else victim = 0;
+    } else {
+      victim = 0;
+    }
+    // 女巫毒藥（無視守護/夢遊；惡靈騎士反傷一次）
+    var poisonDeath = 0;
+    if (poisoned && !g.witchPoisonUsed && player(g, poisoned).alive) {
+      g.witchPoisonUsed = true;
+      if (player(g, poisoned).role === "惡靈騎士" && !g.nightmareReflectUsed) {
+        g.nightmareReflectUsed = true;
+        notes.push("惡靈騎士反傷女巫！");
+        if (witch) { poisonDeath = witch.seat; die(witch.seat, "反傷"); }
+      } else {
+        poisonDeath = poisoned;
+        die(poisoned, "毒殺");
+      }
+    }
+    // 黑市商人贈道具（贈狼 → 商人出局）
+    var merchant = byRole(g, "黑市商人");
+    if (merchant && giftTarget && !g.blackMarketGift && player(g, giftTarget).alive) {
+      if (player(g, giftTarget).faction === "wolf") {
+        notes.push("黑市商人交易失敗，出局");
+        die(merchant.seat, "黑市反噬");
+      } else {
+        g.blackMarketGift = { seat: giftTarget, item: choices.blackMarketItem || "查驗", used: false, day: g.day };
+        notes.push("黑市商人贈「" + g.blackMarketGift.item + "」畀 " + giftTarget + "號");
+      }
+    }
+    // 幸運兒用道具（bot 自動：查驗最高懷疑 / 毒最高懷疑；免放逐喺投票結算）
+    if (g.blackMarketGift && !g.blackMarketGift.used && g.blackMarketGift.day < g.day) {
+      var holder = player(g, g.blackMarketGift.seat);
+      if (holder && holder.alive && g.blackMarketGift.item !== "免放逐") {
+        var giftTop = highestSuspicion(g, holder.seat, rnd);
+        if (giftTop && g.blackMarketGift.item === "查驗") {
+          g.blackMarketGift.used = true;
+          if (player(g, giftTop).faction === "wolf") addSuspicion(g, giftTop, TUNING.checkSuspicion);
+          else addTrust(g, giftTop, TUNING.goldTrust);
+          notes.push("幸運兒查驗 " + giftTop + "號");
+        } else if (giftTop && g.blackMarketGift.item === "毒藥" &&
+                   (g.suspicionScore[giftTop] || 0) >= TUNING.witchPoisonThreshold) {
+          g.blackMarketGift.used = true;
+          notes.push("幸運兒毒殺 " + giftTop + "號");
+          die(giftTop, "毒殺");
+        }
+      }
+    }
+    // 連續兩晚夢同一人 → 夢死（獵人唔開槍）
+    var dreamDeath = 0;
+    if (dreamTarget && dreamTarget === g.dreamLastTarget && player(g, dreamTarget).alive) {
+      dreamDeath = dreamTarget;
+      notes.push(dreamTarget + "號連續夢遊，夢死");
+      die(dreamTarget, "夢死");
+    }
+    if (dreamTarget) g.dreamLastTarget = dreamTarget;
+    // 預言家查驗（驗惡靈騎士 → 反傷一次）
+    var seer = byRole(g, "預言家");
+    if (seerTarget && player(g, seerTarget)) {
+      var st = player(g, seerTarget);
+      var res = st.faction === "wolf" ? "查殺" : "金水";
+      g.seerChecks.push({ day: g.day, seat: seerTarget, result: res, by: seer ? seer.seat : 0 });
+      g.seerKnown[seerTarget] = res;
+      if (st.role === "惡靈騎士" && !g.nightmareReflectUsed && seer && seer.alive) {
+        g.nightmareReflectUsed = true;
+        notes.push("惡靈騎士反傷預言家！");
+        die(seer.seat, "反傷");
+      }
+    }
+    // 通靈師查驗（具體身份；驗惡靈騎士同樣反傷一次）
+    var psychic = byRole(g, "通靈師");
+    if (psychicTarget && player(g, psychicTarget)) {
+      var pt = player(g, psychicTarget);
+      g.psychicChecks.push({ day: g.day, seat: psychicTarget, role: pt.role, faction: pt.faction });
+      g.psychicKnown[psychicTarget] = pt.role;
+      if (pt.role === "惡靈騎士" && !g.nightmareReflectUsed && psychic && psychic.alive) {
+        g.nightmareReflectUsed = true;
+        notes.push("惡靈騎士反傷通靈師！");
+        die(psychic.seat, "反傷");
+      }
+    }
+    if (guard) g.guardLastProtect = guardProtect || 0;
+    // 跳預言家夜晚被刀 → 另一位跳預言家嫌疑大增（刀邊邏輯）
+    deaths.forEach(function (ds) {
+      var wasClaimant = g.claims.some(function (c) { return c.seat === ds; });
+      if (wasClaimant) claimedSeers(g).forEach(function (cs) { addSuspicion(g, cs, 45); });
+      // 預言家夜死：警徽流透露最後查驗
+      if (player(g, ds).role === "預言家") {
+        g.seerChecks.forEach(function (c) {
+          if (!g.reportedChecks[c.day + ":" + c.seat] && player(g, c.seat).alive) {
+            g.reportedChecks[c.day + ":" + c.seat] = 1;
+            if (c.result === "查殺") addSuspicion(g, c.seat, 60);
+            else addTrust(g, c.seat, 40);
+          }
+        });
+      }
+    });
+    if (saved && choices.wolfVictim) addTrust(g, redir(choices.wolfVictim), 25); // 銀水
+    deaths.forEach(function (ds) { exposeFakeGodClaim(g, ds); });
+    // 守墓人資訊：昨晚之前嘅放逐結果已喺 applyExile 記錄；呢度唔重複
+    g.timeline.push({ kind: "night", day: g.day, wolfVictim: choices.wolfVictim || 0,
+      witchSave: !!witchSave, saved: saved, witchPoison: choices.witchPoison || 0,
+      seerTarget: seerTarget, psychicTarget: psychicTarget, guardProtect: guardProtect,
+      dreamTarget: dreamTarget, deaths: deaths.slice(), notes: notes.slice() });
+    g.lastNight = { victim: victim, saved: saved, poisoned: poisonDeath, deaths: deaths,
+      guardProtect: guardProtect, seerTarget: seerTarget, psychicTarget: psychicTarget,
+      dreamTarget: dreamTarget, crowTarget: crowTarget, charm: charm,
+      magicianSwap: swap, milkThrough: milkThrough, notes: notes };
+    return g.lastNight;
+  }
+
+  function exposeFakeGodClaim(g, deadSeat) {
+    var role = player(g, deadSeat).role;
+    Object.keys(g.godClaims).forEach(function (s) {
+      if (+s !== deadSeat && g.godClaims[s] === role && player(g, +s).alive) addSuspicion(g, +s, 80);
+    });
+  }
+  // ---- 警長 ----
+  function botRaise(g, seat, rnd) {
+    ensureState(g);
+    var p = player(g, seat);
+    if (p.role === "預言家" || p.role === "通靈師") return rnd() < 0.9;
+    if (seat === g.fakeSeerSeat) return rnd() < 0.95;
+    if (p.faction === "wolf") return rnd() < 0.2;
+    if (isGod(p.role)) return rnd() < 0.3;
+    return rnd() < 0.15;
+  }
+  function botSheriffVote(g, voterSeat, cands, rnd) {
+    ensureState(g);
+    var voter = player(g, voterSeat);
+    if (!cands.length) return 0;
+    if (voter.faction === "wolf" && cands.indexOf(g.fakeSeerSeat) !== -1) return g.fakeSeerSeat;
+    if (rnd() < TUNING.sheriffVoteFollowProb) {
+      var jitter = {};
+      cands.forEach(function (s) { jitter[s] = rnd() * 6; });
+      var best = cands.slice().sort(function (a, b) {
+        return ((g.trustScore[b] || 0) - 0.3 * (g.suspicionScore[b] || 0) + jitter[b]) -
+               ((g.trustScore[a] || 0) - 0.3 * (g.suspicionScore[a] || 0) + jitter[a]);
+      })[0];
+      return best;
+    }
+    return pick(cands, rnd);
+  }
+  function sheriffElection(g, raiseMap, votes) {
+    ensureState(g);
+    var cands = Object.keys(raiseMap).map(Number).filter(function (s) { return raiseMap[s] && player(g, s).alive; });
+    var tally = {};
+    cands.forEach(function (s) { tally[s] = 0; });
+    Object.keys(votes).forEach(function (v) {
+      var t = votes[v];
+      if (t && tally[t] !== undefined) tally[t] += 1;
+    });
+    var ranked = cands.slice().sort(function (a, b) { return tally[b] - tally[a] || a - b; });
+    var winner = 0;
+    if (ranked.length === 1) winner = ranked[0];
+    else if (ranked.length > 1 && tally[ranked[0]] > tally[ranked[1]]) winner = ranked[0];
+    g.election = { candidates: cands, tally: tally, ranked: ranked, winner: winner };
+    g.timeline.push({ kind: "sheriff", day: g.day, candidates: cands.slice(), tally: tally, winner: winner });
+    g.sheriffSeat = winner;
+    return g.election;
+  }
+  function passSheriff(g) {
+    var from = g.sheriffSeat || 0;
+    var deadSheriff = from ? player(g, from) : null;
+    var to = 0;
+    if (deadSheriff && deadSheriff.role === "預言家") {
+      var golds = g.seerChecks.filter(function (c) {
+        return c.result === "金水" && player(g, c.seat).alive; });
+      if (golds.length) to = golds[golds.length - 1].seat;
+    }
+    if (!to && g.election) {
+      for (var i = 0; i < g.election.ranked.length; i++) {
+        var s = g.election.ranked[i];
+        if (s !== from && player(g, s).alive) { to = s; break; }
+      }
+    }
+    g.sheriffSeat = to;
+    /* 警徽傳遞紀錄：白天公佈死訊時宣佈（to=0 即警徽落地，無警長） */
+    if (from) g.sheriffPass = { from: from, to: to, day: g.day, announced: false };
+    return to;
+  }
+  function onSheriffDeath(g) {
+    // resolveDeath 已自動傳徽；呢度只係相容舊呼叫（警長已死先傳）
+    if (g.sheriffSeat && !player(g, g.sheriffSeat).alive) return passSheriff(g);
+    return g.sheriffSeat || 0;
+  }
+
+  // ---- 白天投票 ----
+  function botVoteTarget(g, voterSeat, rnd) {
+    ensureState(g);
+    var voter = player(g, voterSeat);
+    if (voter.idiotFlipped) return 0; // 白癡翻牌後無投票權
+    var alive = aliveSeats(g).filter(function (s) { return s !== voterSeat; });
+    if (!alive.length) return 0;
+    if (effectiveFaction(g, voter) === "wolf") {
+      // 悍跳狼投自己假查殺；2 狼跟投衝票，餘下倒鉤投最高懷疑
+      var myClaim = g.claims.filter(function (c) {
+        return c.seat === voterSeat && c.check && player(g, c.check).alive; }).pop();
+      if (myClaim) return myClaim.check;
+      var wolvesAlive = alivePlayers(g).filter(function (p) { return p.faction === "wolf"; })
+        .map(function (p) { return p.seat; });
+      var idx = wolvesAlive.indexOf(voterSeat);
+      var fakeClaim = g.claims.filter(function (c) {
+        return c.seat === g.fakeSeerSeat && c.check && player(g, c.check).alive; }).pop();
+      if (fakeClaim && idx < 1) return fakeClaim.check;
+      if (g.sheriffTarget && player(g, g.sheriffTarget).alive &&
+          effectiveFaction(g, player(g, g.sheriffTarget)) !== "wolf" && idx < 1) return g.sheriffTarget;
+      if (idx >= 1 && rnd() < 0.5) return highestSuspicion(g, voterSeat, rnd); // 倒鉤
+      var goods = alive.filter(function (s) { return effectiveFaction(g, player(g, s)) !== "wolf"; });
+      if (!goods.length) return alive[0];
+      return highestTrust(g, voterSeat, rnd) && goods.indexOf(highestTrust(g, voterSeat)) !== -1
+        ? highestTrust(g, voterSeat, rnd) : pick(goods, rnd);
+    }
+    // 好人預言家投自己查殺
+    if (voter.role === "預言家") {
+      var k = Object.keys(g.seerKnown).filter(function (s) {
+        return g.seerKnown[s] === "查殺" && player(g, +s).alive; });
+      if (k.length) return +k[k.length - 1];
+    }
+    if (voter.role === "通靈師") {
+      var pk = g.psychicChecks.filter(function (c) {
+        return c.faction === "wolf" && player(g, c.seat).alive; });
+      if (pk.length) return pk[pk.length - 1].seat;
+    }
+    // 好人 80% 投警長歸票目標或最高懷疑
+    if (rnd() < TUNING.goodFollowProb) {
+      if (g.sheriffTarget && g.sheriffTarget !== voterSeat && player(g, g.sheriffTarget).alive &&
+          (g.trustScore[g.sheriffTarget] || 0) < 40 && rnd() < 0.45) return g.sheriffTarget;
+      return highestSuspicion(g, voterSeat, rnd);
+    }
+    // 20% 按懷疑加權隨機
+    var weights = alive.map(function (s) { return Math.max(5, 20 + (g.suspicionScore[s] || 0)); });
+    var total = weights.reduce(function (a, b) { return a + b; }, 0);
+    var r = rnd() * total;
+    for (var i = 0; i < alive.length; i++) { r -= weights[i]; if (r <= 0) return alive[i]; }
+    return alive[alive.length - 1];
+  }
+  function exileTally(g, votes) {
+    ensureState(g);
+    var tally = {}, voters = {};
+    Object.keys(votes).forEach(function (v) {
+      var vs = +v, t = votes[v];
+      if (!t) { (voters[0] = voters[0] || []).push(vs); return; }
+      var w = (vs === g.sheriffSeat) ? 1.5 : 1;
+      tally[t] = (tally[t] || 0) + w;
+      (voters[t] = voters[t] || []).push(vs);
+    });
+    // 烏鴉誹謗：次日放逐投票額外 +1 票
+    if (g.crowVoteTarget && player(g, g.crowVoteTarget).alive) {
+      tally[g.crowVoteTarget] = (tally[g.crowVoteTarget] || 0) + 1;
+      (voters[g.crowVoteTarget] = voters[g.crowVoteTarget] || []).push("烏鴉");
+    }
+    var ranked = Object.keys(tally).map(Number).sort(function (a, b) { return tally[b] - tally[a] || a - b; });
+    var exiled = 0;
+    if (ranked.length === 1) exiled = ranked[0];
+    else if (ranked.length > 1 && tally[ranked[0]] > tally[ranked[1]]) exiled = ranked[0];
+    var idiotSaved = false, giftSaved = false;
+    if (exiled) {
+      var p = player(g, exiled);
+      if (p.role === "白癡" && !p.idiotFlipped) { p.idiotFlipped = true; idiotSaved = true; exiled = 0; addTrust(g, p.seat, 60); }
+      else if (g.blackMarketGift && !g.blackMarketGift.used &&
+               g.blackMarketGift.item === "免放逐" && g.blackMarketGift.seat === exiled) {
+        g.blackMarketGift.used = true; giftSaved = true; exiled = 0;
+      }
+    }
+    g.timeline.push({ kind: "exile", day: g.day, tally: tally, voters: voters, exiled: exiled, idiotSaved: idiotSaved });
+    g.lastTally = { tally: tally, voters: voters, ranked: ranked, exiled: exiled,
+      idiotSaved: idiotSaved, giftSaved: giftSaved, abstain: voters[0] || [] };
+    return g.lastTally;
+  }
+  function applyExile(g, rnd, opts) {
+    ensureState(g);
+    rnd = rnd || Math.random;
+    var t = g.lastTally;
+    if (!t || !t.exiled) return null;
+    var seat = t.exiled;
+    var p = player(g, seat);
+    // 守墓人資訊：被放逐者陣營（僅守墓人知；bot 抽象為懷疑調整）
+    g.gravekeeperInfo.push({ day: g.day, seat: seat, faction: p.faction === "wolf" ? "wolf" : "good" });
+    var deaths = resolveDeath(g, seat, "放逐", rnd, opts || {});
+    g.lastExile = { seat: seat, deaths: deaths,
+      shot: deaths.filter(function (s) { return s !== seat; })[0] || 0 };
+    // 票型學習：放逐到好人 → 投佢嘅人懷疑+10；放逐到狼 → 投佢嘅人信任+10
+    var votersFor = (t.voters[seat] || []).filter(function (v) { return typeof v === "number"; });
+    votersFor.forEach(function (v) {
+      if (p.faction === "wolf") addTrust(g, v, 20);
+      else addSuspicion(g, v, 20);
+    });
+    // 查驗紀錄學習：邊個跳預言家嘅查殺中/唔中、被放逐嘅跳預言家真假
+    g.claims.forEach(function (c) {
+      if (c.check === seat && player(g, c.seat).alive) {
+        if (p.faction === "wolf") addTrust(g, c.seat, 50);
+        else addSuspicion(g, c.seat, 50);
+      }
+    });
+    if (g.claims.some(function (c) { return c.seat === seat; })) {
+      claimedSeers(g).forEach(function (cs) {
+        if (p.faction === "wolf") addTrust(g, cs, 50);
+        else addSuspicion(g, cs, 70);
+      });
+    }
+    deaths.forEach(function (ds) { exposeFakeGodClaim(g, ds); });
+    g.crowVoteTarget = 0;
+    return seat;
+  }
+  // 騎士決鬥：目標係狼 → 狼死並立刻入夜；目標係好人 → 騎士死，繼續發言
+  function knightDuel(g, knightSeat, targetSeat, rnd) {
+    ensureState(g);
+    rnd = rnd || Math.random;
+    var t = player(g, targetSeat);
+    g.knightUsed = true;
+    if (t.faction === "wolf") {
+      var deaths = resolveDeath(g, targetSeat, "決鬥", rnd);
+      return { success: true, dead: targetSeat, deaths: deaths, goNight: true };
+    }
+    var d2 = resolveDeath(g, knightSeat, "決鬥", rnd);
+    return { success: false, dead: knightSeat, deaths: d2, goNight: false };
+  }
+  function botKnightDuel(g, rnd) {
+    ensureState(g);
+    rnd = rnd || Math.random;
+    var k = byRole(g, "騎士");
+    if (!k || g.knightUsed) return null;
+    var top = highestSuspicion(g, k.seat, rnd);
+    if (!top) return null;
+    var score = g.suspicionScore[top] || 0;
+    var prob = score >= 80 ? TUNING.knightDuelCheckProb : (score >= 55 ? TUNING.knightDuelMidProb : 0);
+    if (rnd() >= prob) return null;
+    return knightDuel(g, k.seat, top, rnd);
+  }
+  // 白狼王自爆帶人：立即入夜；狼美人唔可以自爆
+  function whiteWolfBoom(g, seat, targetSeat, rnd) {
+    ensureState(g);
+    rnd = rnd || Math.random;
+    var p = player(g, seat);
+    if (!p || p.role !== "白狼王" || !p.alive || g.whiteWolfUsed) return null;
+    g.whiteWolfUsed = true;
+    var deaths = resolveDeath(g, seat, "自爆", rnd);
+    if (targetSeat && player(g, targetSeat).alive) {
+      resolveDeath(g, targetSeat, "爆死", rnd).forEach(function (s) {
+        if (deaths.indexOf(s) === -1) deaths.push(s);
+      });
+    }
+    return { seat: seat, target: targetSeat || 0, deaths: deaths, goNight: true };
+  }
+  function botWhiteWolfBoom(g, rnd) {
+    ensureState(g);
+    rnd = rnd || Math.random;
+    var w = byRole(g, "白狼王");
+    if (!w || g.whiteWolfUsed) return null;
+    var claimants = claimedSeers(g).filter(function (s) { return s !== g.fakeSeerSeat; });
+    var target = claimants.length ? claimants[0] : highestTrust(g, w.seat, rnd);
+    if (!target || effectiveFaction(g, player(g, target)) === "wolf") return null;
+    // 有跳預言家先值得爆；無目標唔亂爆
+    var prob = claimants.length ? TUNING.whiteBoomProb : 0.08;
+    if (rnd() >= prob) return null;
+    return whiteWolfBoom(g, w.seat, target, rnd);
+  }
+
+  var SPEAK_LINES = [
+    "我係好人，昨晚咩都冇發生，聽落大家發言先。",
+    "我覺得要留意吓尋晚嘅票型，唔好亂跟票。",
+    "我冇咩視角，過麥先，聽多兩個人講。",
+    "呢輪我會跟大隊，唔想亂帶節奏。",
+    "我昨晚瞓得好冧，咩都唔知，信大家判斷。",
+    "我覺得發言最可疑嗰個未必係狼，冷靜啲先。",
+    "我係好人，大家唔好投我，留返票投真狼。",
+    "呢局節奏好快，我仲消化緊上一輪嘅發言。"
+  ];
+  /* 台詞上下文過濾（2026-12-13 修復第2項）：
+     第1天未有任何投票，唔可以講昨夜／尋晚票型（連「上一輪」都未有）；
+     昨夜有人倒牌，唔可以講「昨晚咩都冇發生」；
+     無警長（6人新手場／8人場／警長已出局未移交）唔可以講跟警長。 */
+  function speakCtx(g) {
+    if (!g || typeof g !== "object") return { day: 99, deaths: [], hasSheriff: true };
+    var sh = g.sheriffSeat ? player(g, g.sheriffSeat) : null;
+    return {
+      day: g.day || 1,
+      deaths: (g.lastNight && g.lastNight.deaths) || [],
+      hasSheriff: !!(sh && sh.alive)
+    };
+  }
+  function lineAllowed(line, ctx) {
+    if (ctx.day <= 1 && /票型|跟票|上一輪/.test(line)) return false;
+    if (ctx.deaths.length && /咩都冇發生|乜都冇發生|冇發生|平安夜|無人倒牌/.test(line)) return false;
+    if (!ctx.hasSheriff && /警長/.test(line)) return false;
+    return true;
+  }
+  function botSpeakLine(g, rnd) {
+    if (typeof g === "function") { rnd = g; g = null; }
+    rnd = rnd || Math.random;
+    var ctx = speakCtx(g);
+    var pool = SPEAK_LINES.filter(function (l) { return lineAllowed(l, ctx); });
+    return pick(pool.length ? pool : SPEAK_LINES, rnd);
+  }
+  var MY_SPEAK_LINES = [
+    "我係好人，尋晚冇咩視角，聽大家講先。",
+    "我覺得要睇票型，唔好畀人帶風向。",
+    "我跟警長，呢輪我會投最可疑嗰個。"
+  ];
+  /* 快速語句跟同一套過濾；被濾走嘅位用中性句補返，維持 3 句揀。 */
+  var MY_SPEAK_FILL = [
+    "我先聽大家發言，唔急住表態。",
+    "我留意吓邊個發言前後矛盾。",
+    "今日先搵最可疑嗰個，唔好亂投。"
+  ];
+  function mySpeakLines(g) {
+    var ctx = speakCtx(g);
+    var out = MY_SPEAK_LINES.filter(function (l) { return lineAllowed(l, ctx); });
+    for (var i = 0; out.length < 3 && i < MY_SPEAK_FILL.length; i++) {
+      if (lineAllowed(MY_SPEAK_FILL[i], ctx) && out.indexOf(MY_SPEAK_FILL[i]) === -1) out.push(MY_SPEAK_FILL[i]);
+    }
+    return out;
+  }
+  function claimLines(g) {
+    ensureState(g);
+    return g.claims.filter(function (c) { return c.day === g.day; }).map(function (c) {
+      if (c.kind === "god") return c.seat + "號跳" + c.role;
+      var who = c.seat + "號跳" + (c.kind === "psychic" ? "通靈師" : "預言家");
+      if (c.check) return who + "，報 " + c.check + "號查殺";
+      if (c.gold) return who + "，報 " + c.gold + "號金水";
+      return who;
+    });
+  }
+
+  function computeScores(g) {
+    var winSide = g.winner;
+    g.players.forEach(function (p) {
+      var s = 0;
+      var mySide = effectiveFaction(g, p) === "wolf" ? "wolf" : "good";
+      if (winSide === "third" && g.lovers.indexOf(p.seat) !== -1) s += 20;
+      else if (mySide === winSide) s += 20;
+      if (p.alive) s += 10;
+      if (p.role === "預言家") s += g.seerChecks.filter(function (c) { return c.result === "查殺"; }).length * 5;
+      if (p.isMe) s += 8;
+      p.score = s;
+      p.likes = p.isMe ? (s >= 30 ? 5 : 3) : (p.seat * 7) % 6;
+    });
+    var mvp = g.players.slice().sort(function (a, b) { return b.score - a.score || a.seat - b.seat; })[0];
+    return mvp;
+  }
+  function buildResult(g) {
+    ensureState(g);
+    var mvp = computeScores(g);
+    var me = player(g, g.mySeat);
+    var mySide = effectiveFaction(g, me) === "wolf" ? "wolf" : "good";
+    var myWin = g.winner === "third" ? g.lovers.indexOf(me.seat) !== -1 : mySide === g.winner;
+    return { id: g.room + "-" + g.board + "-" + g.day + "-" + g.players.map(function (p) { return p.role + (p.alive ? "1" : "0"); }).join("."),
+      ts: Date.now(), room: g.room, board: g.board, boardName: g.boardName, winner: g.winner,
+      myRole: g.myRole, mySeat: g.mySeat, myScore: me.score, myWin: myWin,
+      mvpSeat: mvp.seat, mvpName: mvp.name, mvpRole: mvp.role, mvpScore: mvp.score,
+      days: g.day, timeline: g.timeline || [], sheriffSeat: g.sheriffSeat || 0,
+      players: g.players.map(function (p) { return { seat: p.seat, name: p.name, role: p.role,
+        faction: p.faction, alive: p.alive, isMe: p.isMe, deathReason: p.deathReason,
+        score: p.score, likes: p.likes, avatar: p.avatar }; }) };
+  }
+
+  // ---- 全 bot 模擬（Node 測試用；阿傑都當 bot 玩）----
+  function simulateGame(boardId, seed) {
+    var rnd = mulberry32(seed || 1);
+    var g = createGame(boardId, "", null, { rnd: rnd });
+    var guard = 0;
+    while (guard++ < 40) {
+      var ch = botNightChoices(g, rnd);
+      nightResolve(g, ch, rnd);
+      var w = winCheck(g);
+      if (w) { g.winner = w; break; }
+      // 白天：跳身 → 警長競選（首日）→ 歸票 → 白狼王自爆/騎士決鬥 → 投票
+      dayStartClaims(g, rnd);
+      if (g.day === 1 && g.sheriffOn && !g.election) {
+        var raise = {};
+        aliveSeats(g).forEach(function (s) { raise[s] = botRaise(g, s, rnd); });
+        var cands = Object.keys(raise).map(Number).filter(function (s) { return raise[s]; });
+        var votes = {};
+        aliveSeats(g).forEach(function (s) {
+          if (cands.indexOf(s) !== -1) return;
+          votes[s] = botSheriffVote(g, s, cands, rnd);
+        });
+        sheriffElection(g, raise, votes);
+      }
+      setSheriffTarget(g, rnd);
+      var boom = botWhiteWolfBoom(g, rnd);
+      w = winCheck(g);
+      if (w) { g.winner = w; break; }
+      if (boom) { g.day++; continue; } // 自爆立即入夜
+      var duel = botKnightDuel(g, rnd);
+      w = winCheck(g);
+      if (w) { g.winner = w; break; }
+      if (duel && duel.goNight) { g.day++; continue; } // 決鬥中狼立刻入夜
+      var bv = {};
+      aliveSeats(g).forEach(function (s) {
+        bv[s] = rnd() < TUNING.abstainProb ? 0 : botVoteTarget(g, s, rnd);
+      });
+      exileTally(g, bv);
+      applyExile(g, rnd);
+      w = winCheck(g);
+      if (w) { g.winner = w; break; }
+      g.day++;
+      if (g.day > 30) break;
+    }
+    if (!g.winner) g.winner = winCheck(g) || "good";
+    g.result = buildResult(g);
+    return g;
+  }
+
+  var api = { WOLF: WOLF, THIRD: THIRD, DECKS: DECKS, BOARD_NAMES: BOARD_NAMES, BOT_NAMES: BOT_NAMES,
+    BOT_AVATARS: BOT_AVATARS, NIGHT_ROLES: NIGHT_ROLES, NIGHT_ORDER: NIGHT_ORDER, ROLE_IDS: ROLE_IDS,
+    TUNING: TUNING, SPEAK_LINES: SPEAK_LINES, MY_SPEAK_LINES: MY_SPEAK_LINES,
+    isWolf: isWolf, isThird: isThird, isGod: isGod, factionOf: factionOf, hasNightAction: hasNightAction,
+    sheriffEnabled: sheriffEnabled, playerCount: playerCount, seatPos: seatPos,
+    skillLabel: skillLabel, SKILL_LABELS: SKILL_LABELS,
+    roleArt: roleArt, createGame: createGame, ensureState: ensureState,
+    alivePlayers: alivePlayers, aliveSeats: aliveSeats, player: player, byRole: byRole,
+    effectiveFaction: effectiveFaction, wolfCount: wolfCount, goodCount: goodCount, winCheck: winCheck,
+    kill: kill, resolveDeath: resolveDeath, applyPendingShot: applyPendingShot, afterDeath: afterDeath,
+    addSuspicion: addSuspicion, addTrust: addTrust, highestSuspicion: highestSuspicion,
+    highestTrust: highestTrust, claimedSeers: claimedSeers, dayStartClaims: dayStartClaims,
+    setSheriffTarget: setSheriffTarget, claimLines: claimLines,
+    botNightChoices: botNightChoices, nightResolve: nightResolve,
+    botRaise: botRaise, botSheriffVote: botSheriffVote, sheriffElection: sheriffElection,
+    passSheriff: passSheriff, onSheriffDeath: onSheriffDeath,
+    botVoteTarget: botVoteTarget, exileTally: exileTally, applyExile: applyExile,
+    knightDuel: knightDuel, botKnightDuel: botKnightDuel,
+    whiteWolfBoom: whiteWolfBoom, botWhiteWolfBoom: botWhiteWolfBoom, botSpeakLine: botSpeakLine, mySpeakLines: mySpeakLines,
+    computeScores: computeScores, buildResult: buildResult, simulateGame: simulateGame,
+    shuffle: shuffle, mulberry32: mulberry32 };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  root.HKGame = api;
+})(typeof window !== "undefined" ? window : globalThis);
