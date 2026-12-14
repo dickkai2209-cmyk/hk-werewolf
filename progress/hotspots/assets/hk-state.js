@@ -303,6 +303,49 @@
     return guild;
   }
 
+
+  /* ---------- 任務可領取數（首頁紅徽真數，唔再寫死 3） ----------
+     同 tasks.html TASKS 定義一致：達標未領先計；簽到格可領計 1
+     （每日簽到任務簽到時自動入帳，唔重複計）。冇可領 = 0，紅徽隱藏。 */
+  function taskClaimable() {
+    try {
+      var claimed = load(skey("hk-tasks-claimed"), {}) || {};
+      var st = stats();
+      var signin = load(skey("hk-signin"), null) || { claimed: [], last: "" };
+      var friends = load(skey("hk-friends"), null);
+      var friendN = friends && friends.friends ? friends.friends.length : 0;
+      var guild = load(skey("hk-guild"), null);
+      var joined = !!(guild && guild.joinedId) || tester();
+      var petN = tester() ? 18 : Math.min(18, (ls("hk-equipped-pet") ? 1 : 0) +
+        (Array.isArray(load("hk-gachastar-owned", [])) ? load("hk-gachastar-owned", []).length : 0));
+      var guide = 0;
+      if (ls("hk-tutorial-done")) guide++;
+      if (signin.claimed && signin.claimed.length) guide++;
+      if (ls("hk-equipped-pet") || tester()) guide++;
+      if (joined) guide++;
+      if (friendN >= 1) guide++;
+      if (mails().some(function (m) { return m.claimed; })) guide++;
+      var prof = profile(); if (prof.name !== "阿傑" || prof.title) guide++;
+      if ((load("hk-owned-extra", []) || []).length || tester()) guide++;
+      var defs = [
+        ["daily", today(), [null, [st.daily.games12,1], [st.daily.voteWolf||0,3], [st.daily.mvp,3]]],
+        ["weekly", weekKey(), [[st.weekly.games12,10], [st.weekly.mvp,5], [st.weekly.guildGames||0,5], [st.weekly.dispatch,3]]],
+        ["newbie", "once", [[ls("hk-tutorial-done")?1:0,1],
+          [(ls("hk-equipped-pet")||tester())?1:0,1],
+          [joined ? Math.min(3,friendN) : Math.min(2,friendN),3], [guide,8]]],
+        ["achieve", "once", [[st.seerWolf,20], [st.witchSavePoison,1], [st.advWins,50], [petN,18]]]
+      ];
+      var n = 0;
+      defs.forEach(function (d) {
+        d[2].forEach(function (t, i) {
+          if (t && t[0] >= t[1] && claimed[d[0] + "-" + i] !== d[1]) n++;
+        });
+      });
+      if (signin.last !== today()) n++; /* 今日簽到格可領 */
+      return n;
+    } catch (e) { return 0; }
+  }
+
   /* ---------- 全站繪製：頂欄餘額 / 名字 / 稱號 / 未讀郵件 ---------- */
   function paint() {
     var w = wallet(), p = profile();
@@ -335,6 +378,11 @@
       }
       badge.textContent = unread > 9 ? "9+" : String(unread);
     });
+    var _tc = 0; try { _tc = taskClaimable(); } catch (e) {}
+    document.querySelectorAll(".taskbtn-hp .bdg, .taskbtn .bdg").forEach(function (el) {
+      el.textContent = _tc > 9 ? "9+" : String(_tc);
+      el.style.display = _tc > 0 ? "" : "none";
+    });
     applySettings();
   }
 
@@ -343,7 +391,7 @@
     today: today, weekKey: weekKey,
     wallet: wallet, bal: bal, grant: grant, spend: spend, items: items,
     profile: profile, setProfile: setProfile, titles: titles,
-    stats: stats, bump: bump, recordGame: recordGame,
+    stats: stats, bump: bump, taskClaimable: taskClaimable, recordGame: recordGame,
     settings: settings, setSetting: setSetting, applySettings: applySettings, vibrate: vibrate,
     mails: mails, saveMails: saveMails, addMail: addMail, unreadMail: unreadMail,
     DEMO_PLAYERS: DEMO_PLAYERS, PRESET_GUILDS: PRESET_GUILDS, paint: paint,

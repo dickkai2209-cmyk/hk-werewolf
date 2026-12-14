@@ -169,7 +169,7 @@
     if (!bar || !bar.querySelector(".who") || bar.querySelector(".taskbtn-hp,.taskbtn")) return;
     var a = document.createElement("a");
     a.className = "taskbtn-hp"; a.href = "tasks.html"; a.setAttribute("aria-label", "任務");
-    a.innerHTML = '任務<span class="bdg">3</span>';
+    a.innerHTML = '任務<span class="bdg" style="display:none"></span>';
     bar.appendChild(a);
   }
   function paintBalances() {
