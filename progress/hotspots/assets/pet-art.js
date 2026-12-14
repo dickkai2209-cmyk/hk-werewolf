@@ -16,8 +16,19 @@
       cbs.forEach(function (f) { try { f(uri); } catch (e) {} });
     };
     s.onerror = function () {
+      /* 拆檔缺失兜底（2026-12-14 熊貓破圖：拆檔未上線+PNG fallback亦未上線）：
+         改載舊全包 pet-transparent.js，唔好直接回 null 令原圖破圖 */
       var cbs = loading[slug]; delete loading[slug];
-      cbs.forEach(function (f) { try { f(null); } catch (e) {} });
+      var f = document.createElement('script');
+      f.src = 'assets/pet-transparent.js';
+      f.onload = function () {
+        var uri = (window.HKPET && HKPET[slug]) || null;
+        cbs.forEach(function (cb2) { try { cb2(uri); } catch (e) {} });
+      };
+      f.onerror = function () {
+        cbs.forEach(function (cb2) { try { cb2(null); } catch (e) {} });
+      };
+      document.head.appendChild(f);
     };
     document.head.appendChild(s);
   };
