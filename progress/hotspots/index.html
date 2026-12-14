@@ -415,6 +415,21 @@ html body .burst{width:10px!important;height:10px!important;background:radial-gr
 html body #homePet .stardust{width:9px!important;height:9px!important;background:radial-gradient(circle,rgba(255,243,196,.95) 0%,rgba(245,215,110,.4) 40%,rgba(245,215,110,0) 72%)!important}
 @media (prefers-reduced-motion:reduce){html body .mode::after{animation:none!important;display:none!important}}
 </style>
+<style>/* 2026-12-14 Leung 首頁底橫帶遮擋修復(page-local):
+   根源係共用 layout-guard §31 .bottomnav::before 28px 半透明深紫漸層
+   伸出底欄上方,連同原本 main padding-bottom:6px 疊成約36px橫帶,
+   仲壓暗右下「小遊戲」下半。首頁場景本身已 cover 鋪滿 #phone 至底欄邊,
+   唔需要呢層遮罩:首頁停用漸層、背景貼底、右掣欄留12px兼提高層級;
+   陸地寵上移8px,四肢企返露台地面唔貼底欄邊。 */
+html body #phone{background-size:cover!important;background-position:center bottom!important;background-repeat:no-repeat!important}
+html body #phone main{padding-bottom:12px!important;z-index:7!important}
+html body #phone .home-lower{position:relative!important;z-index:8!important}
+html body #phone .bottomnav::before{display:none!important;content:none!important}
+html body #homePet.land{bottom:78px!important}
+/* 375闊一屏高度較矮:收窄Logo移除後80px留白至56px,
+   模式卡同右掣成組上移,小遊戲完整露出兼同底欄保持12px */
+@media (max-width:380px){html body #phone .home-logo{height:56px!important}}
+</style>
 </head>
 <body>
 <div id="phone">

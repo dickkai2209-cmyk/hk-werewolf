@@ -28,7 +28,7 @@ function applyBg(name,data){
   phone.setAttribute('data-hk-scene',name);
   phone.style.setProperty('background-image',overlay(page)+',url('+src+')','important');
   phone.style.setProperty('background-size','cover','important');
-  phone.style.setProperty('background-position','center','important');
+  phone.style.setProperty('background-position','center bottom','important');
   phone.style.setProperty('background-repeat','no-repeat','important');
   /* 抽卡頁前景 cine 圖一齊換，唔好疊返維港 */
   document.querySelectorAll('img.cine-bg').forEach(function(el){el.src=src;});
