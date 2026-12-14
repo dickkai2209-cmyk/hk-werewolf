@@ -124,7 +124,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/game-timing.js"></script>
-<script src="assets/game.js"></script>
+<script src="assets/game.js"></script><script src="assets/skills33.js"></script><script src="assets/skills33-b2.js"></script><script src="assets/skills33-b3.js"></script><script src="assets/skills33-b4.js"></script>
 <script src="assets/result-history.js"></script>
 <script src="assets/judge-lines.js"></script>
 <link rel="stylesheet" href="assets/skill-fx.css">
@@ -446,7 +446,7 @@ function renderSeats(opts) {
     var ringSrc = (isRaised || speakingSeat === p.seat || isSheriff || p.isMe) ? "assets/crops/qaB-ring-gold.png" : "assets/crops/qaB-ring-silver.png";
     var avHtml = (p.alive || hideDeath) ? '<img loading="lazy" decoding="async" src="' + p.avatar + '" alt="' + p.name + '">' : '<span class="skull" role="img" aria-label="已出局">☠️</span>'; /* 死人骷髏頭交叉唔係貓 */
     d.innerHTML = focus + '<span class="no">' + p.seat + '</span><div class="av">' + avHtml + '</div><img loading="lazy" decoding="async" class="ring" src="' + ringSrc + '" alt="">' + icons + ribHtml;
-    d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p.seat); else if (!p.isMe && window.__openSeatNote) window.__openSeatNote(p.seat); });
+    d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p.seat); }); /* 撳其他玩家頭像開個人檔案+座位筆記:player-profile.js */
     stage.appendChild(d);
   });
   if (window.__paintNotes) window.__paintNotes();
@@ -1174,6 +1174,11 @@ function gunPicker(role, done) {
 function phaseDeath(opts) {
   opts = opts || {};
   clearStepTimer();
+  if (window.HK33 && HK33.bearCheck && !(g.s33 && g.s33.bearShownDay === g.day)) {
+    var _bear = HK33.bearCheck(g);
+    if (_bear) { g.s33.bearShownDay = g.day; save();
+      toast(_bear.text); speak(_bear.text); }
+  }
   G.dayStartClaims(g, Math.random);
   var deaths = (g.lastNight && g.lastNight.deaths) || [];
   if (!g.deathFlow || g.deathFlow.day !== g.day) {
@@ -1529,6 +1534,20 @@ function nextSpeaker() {
     if (me.role === "白狼王" && !g.whiteWolfUsed) {
       addBtn("💥 自爆帶人", "goldbtn", function () { startBoom(); });
     }
+    if (window.HK33 && HK33.boomEligible(g, me) && me.role !== "白狼王") {
+      addBtn("💥 自爆", "goldbtn", function () {
+        closeMyMic(); stopTimer(); clearStepTimer();
+        var r = HK33.dayBoom(g, g.mySeat, Math.random); save();
+        var boomDone2 = false;
+        function goBoomNight2() { if (boomDone2) return; boomDone2 = true; stopTimer();
+          if (checkWin()) return; sheriffPassStep(nextNight); }
+        setPanel(me.role + "自爆", "<p>[MC系統] 你自爆出局" +
+          (me.role === "血月使徒" ? "，今晚神職技能被封印" : "") +
+          "。自爆遺言30秒，之後進入黑夜。</p>",
+          [{ label: "進入黑夜", cls: "goldbtn", onClick: goBoomNight2 }], "");
+        startTimer(HKTime.boomLastWords, goBoomNight2);
+      });
+    }
     fitPanel();
     speak("輪到你發言。");
     currentPassAction = function () { sayLine(seat, "（過麥）"); };
@@ -1738,6 +1757,29 @@ function phaseTally() {
   }
   var tallyDone = false;
   function afterTally() {
+    /* 王子/禮物王子逆轉懸浮掣：公布結果後、宣布出局前 */
+    if (window.HK33 && g.s33 && (g.s33.pendingPrince || g.s33.pendingGiftPrince) && !tallyDone) {
+      var pp = g.s33.pendingPrince || g.s33.pendingGiftPrince;
+      if (pp.seat === g.mySeat) {
+        stopTimer(); clearStepTimer();
+        var princeDone = false;
+        function usePrince(use) {
+          if (princeDone) return; princeDone = true; stopTimer();
+          if (g.s33.pendingPrince) { g.s33.b1.princeUsed = true; g.s33.b1.princeImmuneDay = g.day; }
+          if (window.HK33 && HK33.b3Day && HK33.b3Day.usePrince) HK33.b3Day.usePrince(g, use);
+          g.s33.pendingPrince = null; g.s33.pendingGiftPrince = null;
+          save();
+          if (use) { toast("逆轉時空！額外發言後重新投票，你今次唔會被放逐。");
+            g.lastTally = null; phaseVote(); return; }
+          afterTally();
+        }
+        setPanel("王子 · 逆轉時空", "<p>[系統] 你被投出局。發動「逆轉時空」（限1次）免疫該次放逐、額外發言並重新投票？</p>",
+          [{ label: "發動逆轉時空", cls: "goldbtn", onClick: function () { usePrince(true); } },
+           { label: "唔發動", ghost: true, onClick: function () { usePrince(false); } }], "");
+        startTimer(15, function () { usePrince(false); });
+        return;
+      }
+    }
     if (tallyDone) return; tallyDone = true;
     stopTimer(); clearStepTimer();
     if (exiled === g.mySeat && (me.role === "獵人" || me.role === "狼王") && !g.lastExile) {
@@ -1755,6 +1797,32 @@ function phaseTally() {
   function finishAfterExile(exileApplied) {
     if (exileDone) return; exileDone = true;
     save();
+    if (window.HK33 && g.s33 && g.s33.pendingGun && g.s33.pendingGun.seat === g.mySeat) {
+      var pg = g.s33.pendingGun; g.s33.pendingGun = null; save();
+      gunPicker(pg.role || me.role, function (target) {
+        if (HK33.b3Day && HK33.b3Day.shoot) HK33.b3Day.shoot(g, pg.seat, target, Math.random);
+        else if (HK33.b4Day && HK33.b4Day.resolveChoice) HK33.b4Day.resolveChoice(g, target, Math.random);
+        save(); exileDone = false; finishAfterExile(exileApplied);
+      });
+      return;
+    }
+    if (window.HK33 && g.s33 && g.s33.pendingChoice && g.s33.pendingChoice.seat === g.mySeat) {
+      var pc = g.s33.pendingChoice; g.s33.pendingChoice = null; save();
+      stopTimer(); clearStepTimer();
+      var pcDone = false;
+      function pcResolve(v) { if (pcDone) return; pcDone = true; stopTimer();
+        if (HK33.b4Day && HK33.b4Day.resolveChoice) HK33.b4Day.resolveChoice(g, v, Math.random);
+        save(); exileDone = false; finishAfterExile(exileApplied); }
+      if (pc.options && pc.options.length) {
+        setPanel(pc.title || "技能選擇", "<p>[系統] " + (pc.prompt || "請選擇。") + "</p>",
+          pc.options.map(function (o) { return { label: o.label, cls: "goldbtn",
+            onClick: function () { pcResolve(o.value); } }; }), "");
+        startTimer(30, function () { pcResolve(pc.options[0].value); });
+      } else {
+        gunPicker(pc.title || me.role, pcResolve);
+      }
+      return;
+    }
     var extraDeaths = (exileApplied && g.lastExile) ? g.lastExile.deaths : [];
     if (exileApplied && g.lastExile && g.lastExile.shot) {
       var shooterSeat = exiled, shotSeat = g.lastExile.shot;

@@ -429,7 +429,26 @@ for (let i = deck.length - 1; i > 0; i--) {
   const t = deck[i]; deck[i] = deck[j]; deck[j] = t;
 }
 /* 身份迴避卡：大廳揀咗身份就扣 1 張，保證自己唔抽中嗰個身份 */
-const dodgedRole = window.HKDodge ? HKDodge.consumeForDraw(boardId, params.get("room") || "", deck) : "";
+/* ?tester=1 指定抽牌：&role=角色名 直接派該身份；無 role 參數就出揀牌選單 */
+const testerMode = params.get("tester") === "1" || window.HK_TESTER;
+let testerRole = testerMode ? (params.get("role") || "") : "";
+if (testerRole && deck.indexOf(testerRole) !== -1) {
+  deck.splice(deck.indexOf(testerRole), 1); deck.unshift(testerRole);
+  document.getElementById("sysDeck").textContent = "測試模式：指定抽中「" + testerRole + "」";
+} else if (testerMode) {
+  const sel = document.createElement("select");
+  sel.id = "testerRoleSel"; sel.setAttribute("aria-label", "測試指定身份");
+  sel.style.cssText = "position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:99;max-width:86%;padding:8px;border-radius:8px;border:1.5px solid #c9a227;background:rgba(20,12,40,.95);color:#ffe9a8;font-weight:900";
+  sel.innerHTML = '<option value="">測試：隨機抽牌</option>' + [...new Set(deck)].map(function (r) {
+    return '<option value="' + r + '">指定抽：' + r + "</option>"; }).join("");
+  sel.addEventListener("change", function () {
+    if (!sel.value) return;
+    const u = new URL(location.href); u.searchParams.set("tester", "1");
+    u.searchParams.set("role", sel.value); location.href = u.toString();
+  });
+  document.body.appendChild(sel);
+}
+const dodgedRole = testerRole ? "" : (window.HKDodge ? HKDodge.consumeForDraw(boardId, params.get("room") || "", deck) : "");
 if (dodgedRole) document.getElementById("sysDeck").textContent = deck.length + "張底牌已洗勻 · 迴避卡已使用，唔會抽中「" + dodgedRole + "」";
 const arc = document.getElementById("arc");
 let drawn = false;
@@ -516,6 +535,7 @@ function goNight() {
   var href = "night.html?room=" + encodeURIComponent(room) + "&board=" + encodeURIComponent(boardId) + "&role=" + encodeURIComponent(drawnRole || "") + "&playerCount=" + deck.length + "&night=1&fresh=" + Date.now();
   if (sheriff) href += "&sheriff=" + encodeURIComponent(sheriff);
   if (params.get("pw")) href += "&pw=" + encodeURIComponent(params.get("pw"));
+  if (testerMode) href += "&tester=1";
   location.href = href;
 }
 document.getElementById("readyBtn").addEventListener("click", goNight);

@@ -39,12 +39,12 @@
     "女巫", "預言家", "通靈師", "攝夢人", "烏鴉", "黑市商人", "機械狼"];
   var GOD_ROLES = ["預言家", "女巫", "獵人", "守衛", "騎士", "白癡", "魔術師", "通靈師",
     "攝夢人", "守墓人", "烏鴉", "黑市商人", "丘比特", "獵魔人", "王子", "神父", "舞者",
-    "熊", "獅子", "熊貓", "桃樂斯", "項少龍", "幻影侍衞", "聖僧", "聖徒"];
+    "熊", "獅子", "熊貓", "桃樂斯", "項少龍", "幻影侍衞", "聖僧", "聖徒", "超級黑商"];
   function isWolf(r) { return WOLF.indexOf(r) !== -1; }
   function isThird(r) { return THIRD.indexOf(r) !== -1; }
   function isGod(r) { return GOD_ROLES.indexOf(r) !== -1; }
   function factionOf(r) { return isWolf(r) ? "wolf" : (isThird(r) ? "third" : "good"); }
-  function hasNightAction(r) { return NIGHT_ROLES.indexOf(r) !== -1 || isWolf(r); }
+  function hasNightAction(r) { return NIGHT_ROLES.indexOf(r) !== -1 || isWolf(r) || ["獵魔人","王子","熊","殭屍","獅子","熊貓","桃樂斯","項少龍","超級黑商","幻影侍衞","聖僧","聖徒","神父","舞者","鬼魅新娘","影子","復仇者","白牌"].indexOf(r) !== -1; }
 
   // Bot 平衡參數（規格書數字唔郁：信任+60/金水+40/查殺+85/歸票+40/
   // 女巫首夜90%救/好人80%跟票/狼刀15%變招；其餘係調校位）
@@ -305,6 +305,7 @@
   // 有效陣營：混子跟榜樣；人狼戀情侶第三方
   function effectiveFaction(g, p) {
     ensureState(g);
+    if (root.HK33 && root.HK33.faction) { var _f = root.HK33.faction(g, p); if (_f) return _f; }
     if (g.loverThird && g.lovers.indexOf(p.seat) !== -1) return "third";
     if (p.role === "混子" && g.hybridModel) {
       var m = player(g, g.hybridModel);
@@ -316,6 +317,7 @@
   function goodCount(g) { return alivePlayers(g).filter(function (p) { return effectiveFaction(g, p) === "good"; }).length; }
   function winCheck(g) {
     ensureState(g);
+    if (root.HK33 && root.HK33.win) return root.HK33.win(g);
     if (g.loverThird && g.lovers.length === 2) {
       var loversAlive = g.lovers.filter(function (s) { return player(g, s).alive; }).length;
       var othersAlive = alivePlayers(g).filter(function (p) { return g.lovers.indexOf(p.seat) === -1; }).length;
@@ -369,6 +371,7 @@
   function kill(g, seat, reason) {
     var p = player(g, seat);
     if (!p || !p.alive) return null;
+    if (root.HK33 && root.HK33.kill && root.HK33.kill(g, seat, reason) === false) return null;
     p.alive = false; p.deathReason = reason || "";
     g.events.push({ day: g.day, seat: seat, reason: reason || "" });
     return p;
@@ -402,8 +405,9 @@
       var cur = queue.shift();
       var p = player(g, cur.seat);
       if (!p || !p.alive) continue;
-      kill(g, cur.seat, cur.reason);
+      if (!kill(g, cur.seat, cur.reason)) continue;
       deaths.push(cur.seat);
+      if (root.HK33 && root.HK33.afterDeath) root.HK33.afterDeath(g, cur.seat, cur.reason, queue, rnd);
       // 警徽傳遞：等成條死亡連鎖（開槍/殉情）結算完先傳，唔傳俾跟住會死嘅人
       if (g.sheriffSeat === cur.seat) sheriffDied = { seat: cur.seat, reason: cur.reason };
       // 情侶殉情
@@ -779,6 +783,7 @@
         c.blackMarketItem = pick(["查驗", "毒藥", "免放逐"], rnd);
       }
     }
+    if (root.HK33 && root.HK33.bot) root.HK33.bot(g, c, rnd);
     return c;
   }
 
@@ -787,6 +792,7 @@
     ensureState(g);
     rnd = rnd || Math.random;
     choices = choices || {};
+    if (root.HK33 && root.HK33.pre) root.HK33.pre(g, choices, rnd);
     var deaths = [];
     var notes = [];
     function die(seat, reason) {
@@ -944,7 +950,7 @@
     var seer = byRole(g, "預言家");
     if (seerTarget && player(g, seerTarget)) {
       var st = player(g, seerTarget);
-      var res = st.faction === "wolf" ? "查殺" : "金水";
+      var res = effectiveFaction(g, st) === "wolf" ? "查殺" : "金水";
       g.seerChecks.push({ day: g.day, seat: seerTarget, result: res, by: seer ? seer.seat : 0 });
       g.seerKnown[seerTarget] = res;
       if (st.role === "惡靈騎士" && !g.nightmareReflectUsed && seer && seer.alive) {
@@ -957,7 +963,7 @@
     var psychic = byRole(g, "通靈師");
     if (psychicTarget && player(g, psychicTarget)) {
       var pt = player(g, psychicTarget);
-      g.psychicChecks.push({ day: g.day, seat: psychicTarget, role: pt.role, faction: pt.faction });
+      g.psychicChecks.push({ day: g.day, seat: psychicTarget, role: (pt.role === "機械狼" && g.mechLearnedRole) ? g.mechLearnedRole : pt.role, faction: effectiveFaction(g, pt) });
       g.psychicKnown[psychicTarget] = pt.role;
       if (pt.role === "惡靈騎士" && !g.nightmareReflectUsed && psychic && psychic.alive) {
         g.nightmareReflectUsed = true;
@@ -992,6 +998,7 @@
       guardProtect: guardProtect, seerTarget: seerTarget, psychicTarget: psychicTarget,
       dreamTarget: dreamTarget, crowTarget: crowTarget, charm: charm,
       magicianSwap: swap, milkThrough: milkThrough, notes: notes };
+    if (root.HK33 && root.HK33.post) root.HK33.post(g, choices, g.lastNight, rnd);
     return g.lastNight;
   }
 
@@ -1208,6 +1215,7 @@
   }
   function exileTally(g, votes) {
     ensureState(g);
+    if (root.HK33 && root.HK33.exile) root.HK33.exile(g, votes, Math.random);
     var tally = {}, voters = {};
     Object.keys(votes).forEach(function (v) {
       var vs = +v, t = votes[v];
@@ -1225,8 +1233,12 @@
     var exiled = 0;
     if (ranked.length === 1) exiled = ranked[0];
     else if (ranked.length > 1 && tally[ranked[0]] > tally[ranked[1]]) exiled = ranked[0];
+    if (root.HK33 && root.HK33.exileResult) {
+      var _ex = root.HK33.exileResult(g, { tally: tally, voters: voters, ranked: ranked, exiled: exiled, votes: votes }, Math.random);
+      if (_ex !== undefined && _ex !== null) exiled = _ex;
+    }
     var idiotSaved = false, giftSaved = false;
-    if (exiled) {
+    if (exiled && player(g, exiled)) {
       var p = player(g, exiled);
       if (p.role === "白癡" && !p.idiotFlipped) { p.idiotFlipped = true; idiotSaved = true; exiled = 0; addTrust(g, p.seat, 60); }
       else if (g.blackMarketGift && !g.blackMarketGift.used &&
