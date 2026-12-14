@@ -3,7 +3,7 @@
    來源：phase1-pack/02_工程與錄音規格書/HK狼人殺_廣東話法官30句錄音台詞表.md
    30 句全收錄（id / 檔名 / 觸發時機 / 台詞原文，一字不改）。
    用法：<script src="assets/judge-lines.js"></script> 之後
-         HKJudge.say("night_falls")            // 螢幕法官字幕 + TTS
+         HKJudge.say("night_falls")            // 法官語音（無字幕視窗，中間面板已有資訊）
          HKJudge.say("seer_wolf", {private:true})
          HKJudge.text("dawn") / HKJudge.file("dawn")
    Promise：say() / speakText() 回傳 Promise，錄音/TTS 真正播完（或失敗/
@@ -11,7 +11,7 @@
          HKJudge.whenDone() 回傳當前播放 Promise（無播放即 resolve）。
          舊呼叫忽略回傳值不受影響。
    發聲：跟 settings.html 嘅 localStorage "hk-settings" → sfx 開關（預設開，
-         同 motion.js 一致）；sfx 熄咗只出字幕、唔出聲。
+         同 motion.js 一致）；sfx 熄咗唔出聲（亦無字幕視窗）。
          2026-12-15 Leung 指示粵語／普通話／英文語音同步轉換：
          一個 hk-judge-lang（yue/cmn/en，預設 yue）同時控制法官錄音
          （粵 audio/judge/*.mp3＋內嵌、普 audio/judge/cmn/*.mp3、
@@ -19,8 +19,8 @@
          設定頁同對局設定彈窗即時同步，轉語言即停舊語言播放。
          預設先播 mp3，播唔到（404/自動播放被擋）先 fallback TTS。
          熄錄音改 TTS：window.HK_JUDGE_AUDIO = false 或 HKJudge.useAudio = false。
-   字幕：#hk-judge-line 金框牌（無陰影），掛喺 #phone 頂部中央（頂欄下面），
-         pointer-events:none 唔阻撳掣，約 3.4 秒自動收起。
+   字幕視窗已移除（2026-12-15 Leung：唔要法官視窗，中間已經有）：
+         say() 只播語音，唔再彈頂部法官框；opts.banner 參數保留相容但無作用。
    ============================================================================ */
 (function () {
   "use strict";
@@ -155,33 +155,7 @@
     } catch (e) { return true; }
   }
 
-  var banner = null, hideTimer = null, lastId = "";
-  function ensureBanner() {
-    if (banner && banner.isConnected) return banner;
-    var host = document.getElementById("phone") || document.body;
-    banner = document.createElement("div");
-    banner.id = "hk-judge-line";
-    banner.setAttribute("role", "status");
-    banner.setAttribute("aria-live", "polite");
-    banner.style.cssText =
-      "position:absolute;left:50%;top:9.2%;transform:translateX(-50%);" +
-      "z-index:90;max-width:86%;pointer-events:none;display:none;" +
-      "padding:8px 16px;text-align:center;" +
-      "background:rgba(14,8,28,.94);border:1.5px solid #d4af37;border-radius:10px;" +
-      "outline:1px solid rgba(255,240,184,.45);outline-offset:-5px;" +
-      "color:#ffe9a8;font-size:14.5px;line-height:1.5;font-weight:700;" +
-      "font-family:\"Noto Serif TC\",\"Noto Sans TC\",\"PingFang HK\",serif;" +
-      "box-shadow:none;text-shadow:none";
-    host.appendChild(banner);
-    return banner;
-  }
-  function showBanner(text) {
-    var b = ensureBanner();
-    b.textContent = judgeLang() === "en" ? "Judge: \u201c" + text + "\u201d" : "法官：「" + text + "」";
-    b.style.display = "block";
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(function () { b.style.display = "none"; }, 3400);
-  }
+  var lastId = ""; /* 法官字幕視窗已移除，只播語音 */
 
   /* ---- 播放 Promise 管理（2026-12-14 夜晚語音腰斬修復）----
      每句有聲播放開一個 session；播完/失敗/無聲 resolve。
@@ -318,10 +292,10 @@
       opts = opts || {};
       lastId = id;
       var text = lineText(id);
-      if (opts.banner !== false) showBanner(text);
+      /* 法官視窗已移除：唔彈字幕框，中間面板已有資訊 */
       try { var _s = JSON.parse(localStorage.getItem("hk-settings") || "{}");
         if (_s.vibrate !== false && navigator.vibrate) navigator.vibrate(15); } catch (e) {}
-      /* sfx 熄/voice:false 只出字幕唔出聲（同舊行為一致，唔打斷緊播嘅聲） */
+      /* sfx 熄/voice:false 唔出聲（唔打斷緊播嘅聲） */
       if (!sfxOn() || opts.voice === false) return Promise.resolve();
       var session = startPlay();
       var work;
@@ -373,7 +347,7 @@
     },
     /* 當前播放 Promise；無播放即 resolve。夜晚步驟 advance 前等佢，唔腰斬語音 */
     whenDone: function () { return currentPlay ? currentPlay.promise : Promise.resolve(); },
-    hide: function () { if (banner) banner.style.display = "none"; clearTimeout(hideTimer); }
+    hide: function () { var b = document.getElementById("hk-judge-line"); if (b) b.remove(); }
   };
   /* 測試加速切換：緊播嘅法官錄音即時改倍速 */
   window.addEventListener("hk-speed", function () {
