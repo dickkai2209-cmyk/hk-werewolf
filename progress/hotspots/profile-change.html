@@ -347,6 +347,9 @@ var view = 'change';
 function setTabs() {
 document.getElementById('tabChange').classList.toggle('on', view === 'change');
 document.getElementById('tabFrame').classList.toggle('on', view === 'frames');
+document.getElementById('tabScene').classList.toggle('on', view === 'scene');
+document.getElementById('tabEffect').classList.toggle('on', view === 'effect');
+document.getElementById('tabBack').classList.toggle('on', view === 'back');
 document.getElementById('tabRecords').classList.toggle('on', view === 'records');
 var ti = document.getElementById('stdTitleTx');
 if (view === 'records') { ti.textContent = '我的 · 戰績紀錄'; document.title = 'HK狼人殺 — 戰績紀錄'; }
@@ -604,5 +607,25 @@ html body #sceneBox .hero-contact-shadow{left:36%!important}
 html body #sceneBox .hero-pet{left:72%!important}
 html body #sceneBox .petrig{left:72%!important}
 </style>
+<style>/* seven-pages 2026-12-14 Leung: 人物向下踩實石磚地面同寵物同水平+分頁標籤唔頂邊(page-local)
+   mesh canvas含15%安全邊距:visual高=場景75.9%,邊距=15%/70%*75.9%=16.3%場景高,
+   bottom=4px-16.3% => 靴底離場景底4px,同petrig腳底(4px)同一水平;
+   目前出戰條由疊場景底(-4.1%)改落場景下方6px,唔遮靴/寵物腳 */
+html body #sceneBox .hero-char{bottom:4px!important}
+html body #sceneBox .charmesh{bottom:calc(4px - 16.3%)!important}
+html body #sceneBox .hero-pet{bottom:4px!important}
+html body #sceneBox .hero-contact-shadow{bottom:0!important}
+html body #sceneBox .petrig .petgpu-img{opacity:1!important;visibility:visible!important} /* char-mesh hideImgs誤hide寵物圖,頁內還原 */
+html body .equipwrap{margin-top:6px!important}
+html body .tabs{gap:5px!important;padding-left:12px!important;padding-right:12px!important}
+html body .tabs a,html body .tabs button{font-size:10px!important;letter-spacing:0!important;padding:0 2px!important}
+</style>
+<style>/* game-avatar-panel-2026-12-14: 旺角人物踩實地面/維港縮圖取景 */
+html body #sceneBox[data-scene="香港・霓虹旺角"] .hero-char{bottom:-6px!important}
+html body #sceneBox[data-scene="香港・霓虹旺角"] .charmesh{bottom:calc(-6px - 16.3%)!important}
+html body #sceneBox[data-scene="香港・霓虹旺角"] .hero-contact-shadow{bottom:-6px!important}
+html body #equipGrid img.cardart[data-scene="維多利亞港"]{object-fit:cover!important;object-position:center 70%!important}
+</style>
+<script>/* 場景標記供旺角企位微調；裝備後即時跟 */(function(){function mark(){var cur='維多利亞港';try{cur=localStorage.getItem('hk-equipped-scene')||cur}catch(e){}var box=document.getElementById('sceneBox');if(box)box.dataset.scene=cur}mark();document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#equipGrid .item'))setTimeout(mark,0)});window.addEventListener('storage',function(e){if(e.key==='hk-equipped-scene')mark()})})();</script>
 </body>
 </html>

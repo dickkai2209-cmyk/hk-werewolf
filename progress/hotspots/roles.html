@@ -139,6 +139,17 @@ main{scroll-snap-type:y proximity;scroll-padding-top:10px}
 #phone .rcard .no{padding:2px 0 0 !important;font-size:9.5px !important;letter-spacing:-.2px !important}
 #phone .rcard .no.no3{font-size:8.5px !important;letter-spacing:-.3px !important}
 </style>
+<style>/* Leung 2026-12-14 七頁批7: 分頁選中態統一亮金底深色字(同 boards/friends 選中態色值),
+   唔再用花紋金裁圖底(roles201-tab-gold.png)令字唔夠銳利;全部/神職/狼人/平民/中立/第三方
+   邊個選中都同一樣式,未選中維持深紫金字不變。頁內 CSS,唔改共用檔。 */
+#phone #ftabs button[data-f].on{
+  background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b) !important;
+  border-color:#8a6d1f !important;
+  color:#2a1c04 !important;
+  font-weight:900 !important;
+  text-shadow:none !important;
+  box-shadow:inset 0 0 0 1px rgba(255,246,200,.55),inset 0 1px 0 rgba(255,246,200,.8) !important}
+</style>
 </head>
 <body>
 <div id="phone">

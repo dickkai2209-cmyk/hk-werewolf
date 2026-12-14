@@ -256,6 +256,20 @@ html body #phone .bottomnav .navrow{height:70px!important}
 /* 詳情卡要蓋住「我的萌寵」黃線遮罩，唔好喺卡面拉一條藍橫線 */
 .stage{z-index:2}
 .mypets-line-mask{background:linear-gradient(180deg,rgba(27,32,64,0),rgba(27,32,64,.9) 35%,rgba(27,32,64,.9) 65%,rgba(27,32,64,0))}
+</style>
+<style id="petnest-20261214">
+/* Leung 2026-12-14：底三掣（派遣旅行／更換出戰／盲盒抽寵）之間留
+   約 7px 間距（390 闊計 1.8%），同底部導覽列保持約 6px 留白
+   （原本貼死橫向、底距約 12px，下移 5px 收至約 6–7px）；
+   右側背包／商店／圖鑑圓掣下方焗入標籤字加深紫半透明底牌，
+   底牌喺透明標籤圖後面透出，唔遮字。 */
+#view-room #roomDispatch{left:2.31% !important;width:30.26% !important;top:calc(90.28% + 5px) !important}
+#view-room #roomDeploy{left:34.36% !important;width:31.79% !important;top:calc(90.28% + 5px) !important}
+#view-room .hot[href="gacha.html"]{left:67.95% !important;width:29.74% !important;top:calc(90.28% + 5px) !important}
+#view-room .medal-plate{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);
+  width:42px;height:19px;border-radius:999px;pointer-events:none;
+  background:rgba(26,13,48,.8);border:1px solid rgba(212,175,55,.5)}
+#view-room .medal-plate+img{position:relative;z-index:1}
 </style></head>
 <body>
 <div id="phone">
@@ -268,9 +282,9 @@ html body #phone .bottomnav .navrow{height:70px!important}
     <a class="hot" href="index.html" aria-label="返回" style="left:3%;top:3.84%;width:18%;height:5.52%"><img loading="lazy" decoding="async" src="assets/crops/petnest151-room-back.png" alt="返回"></a>
     <h1 class="std-title" style="position:absolute;left:50%;top:0.96%;transform:translateX(-50%)"><span>萌寵小窩</span></h1>
     <a class="hot" href="pet-dispatch.html" aria-label="旅行手賬" style="left:78.6%;top:3.84%;width:20%;height:5.76%"><img loading="lazy" decoding="async" src="assets/crops/petnest151-room-journal.png" alt="旅行手賬"></a>
-    <a class="hot" href="shop-items.html" aria-label="背包" style="left:82.29%;top:13.45%;width:16.67%;height:12%"><img loading="lazy" decoding="async" src="assets/crops/petnest151-medal-bag-alpha.png" alt="背包"></a>
-    <a class="hot" href="shop.html" aria-label="商店" style="left:82.29%;top:26.41%;width:16.67%;height:11.76%"><img loading="lazy" decoding="async" src="assets/crops/petnest151-medal-shop-alpha.png" alt="商店"></a>
-    <a class="hot" href="pet-codex.html" aria-label="圖鑑" style="left:82.29%;top:38.18%;width:16.67%;height:11.28%"><img loading="lazy" decoding="async" src="assets/crops/petnest151-medal-codex-alpha.png" alt="圖鑑"></a>
+    <a class="hot" href="shop-items.html" aria-label="背包" style="left:82.29%;top:13.45%;width:16.67%;height:12%"><span class="medal-plate" aria-hidden="true"></span><img loading="lazy" decoding="async" src="assets/crops/petnest151-medal-bag-alpha.png" alt="背包"></a>
+    <a class="hot" href="shop.html" aria-label="商店" style="left:82.29%;top:26.41%;width:16.67%;height:11.76%"><span class="medal-plate" aria-hidden="true"></span><img loading="lazy" decoding="async" src="assets/crops/petnest151-medal-shop-alpha.png" alt="商店"></a>
+    <a class="hot" href="pet-codex.html" aria-label="圖鑑" style="left:82.29%;top:38.18%;width:16.67%;height:11.28%"><span class="medal-plate" aria-hidden="true"></span><img loading="lazy" decoding="async" src="assets/crops/petnest151-medal-codex-alpha.png" alt="圖鑑"></a>
     <div class="nest-carpet" aria-hidden="true"></div>
     <!-- 地毯只企目前出戰嗰一隻，置中地毯中央；預設招財柴犬。
          之前寫死月影狼寶／貓頭鷹／蝙仔／黑貓四隻＋rig 用寫死 slug，

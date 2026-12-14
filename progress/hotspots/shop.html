@@ -404,7 +404,7 @@ if (st) { var c = CONSUMABLES[name].count; st.textContent = c ? '持有 x' + fmt
 return;
 }
 var eqNow = cb ? (equippedBack() === cb) : (equippedName(cat) === name);
-if (eqNow) { btn.textContent = '使用中'; btn.disabled = true; if (st) st.textContent = '使用中'; }
+if (eqNow) { btn.textContent = '✓ 使用中'; btn.disabled = true; if (st) st.textContent = '✓ 使用中'; }
 else if (isOwned(name)) { btn.textContent = '裝備'; btn.disabled = false; if (st) st.textContent = '已擁有'; }
 else { btn.textContent = '購買'; btn.disabled = false; if (st) st.textContent = ''; }
 });
@@ -521,5 +521,11 @@ html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFan
 html body .item .nm,html body .buy,html body .pricebtn{font-weight:900 !important}
 </style>
 <script src="assets/scene-art.js"></script>
+<style>/* seven-pages 2026-12-14 Leung: 主體預留足夠padding-bottom,首充橫幅捲到底完整露出唔俾底欄遮(page-local);
+   tabpane內距確保scroll container padding喺各瀏覽器都計入捲動範圍 */
+html body #phone main{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+html body main .tabpane{padding-bottom:12px}
+html body main .banner{margin-bottom:12px}
+</style>
 </body>
 </html>

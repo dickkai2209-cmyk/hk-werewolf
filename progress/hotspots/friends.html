@@ -200,6 +200,18 @@ h1,h2,h3,h4{font-weight:900 !important}
 #phone #addBtn{position:relative;min-width:108px;min-height:38px;border-radius:3px}
 #phone #addBtn .addtxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;border-radius:3px;color:#2a1c04;font-size:14px;font-weight:900;letter-spacing:1px;line-height:1}
 #phone #addBtn img{position:relative;z-index:1;margin:0 auto}
+</style>
+<style>/* Leung 2026-12-14: 好友卡最右「...」縮細為精緻方形小按鈕（視覺 24×24，
+   透明 ::after 保留約 44px 高觸控區）；狀態行單行唔換行唔壓掣 */
+#phone .morebtn{position:relative;width:24px;height:24px;flex:none;padding:0 0 4px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);
+  border:1px solid rgba(201,162,39,.85);border-radius:4px;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 2px rgba(212,175,55,.28);
+  color:#f0d98c;font-size:13px;font-weight:900;line-height:1;letter-spacing:1px;cursor:pointer}
+#phone .morebtn::after{content:"";position:absolute;inset:-10px -6px -10px -4px}
+#phone .morebtn:active{transform:scale(.92)}
+#phone .dot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;letter-spacing:-.2px}
 </style></head>
 <body>
 <div id="phone">
@@ -271,6 +283,15 @@ function paintTabs(st){
     req:"申請 ("+(st.incoming.length+st.outgoing.length)+")", black:"黑名單 ("+st.blacklist.length+")" };
   document.querySelectorAll("#ftabs button").forEach(function(b){ b.textContent = labels[b.getAttribute("data-t")]; });
 }
+/* Leung 2026-12-14: 狀態欄改真實房間狀態格式（唔再標「（本機演示）」）——
+   有房號顯示房間、準備中顯示組局中、在線顯示大廳閒置、離線保留上次在線時間。
+   真人好友如有 server presence，下方 presence script 會用真狀態覆寫。 */
+function roomStatusText(f){
+  if (f.status === "gaming") return f.room ? "12人進階房 #" + f.room : "遊戲中";
+  if (f.status === "ready") return f.room ? "12人房 #" + f.room + " · 組局中" : "組局中";
+  if (f.status === "off") return f.statusText || "離線";
+  return "大廳閒置";
+}
 function friendRow(f){
   var btn = "";
   if (f.room && (f.status === "gaming" || f.status === "ready"))
@@ -281,7 +302,7 @@ function friendRow(f){
     '<div class="fav"><img loading="lazy" decoding="async" src="' + H.esc(f.av || "assets/crops/avatar10-01.webp") + '" alt="' + H.esc(f.name) + '"></div>' +
     '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div>' +
     '<div class="fsub">LV.' + (f.lv || 1) + ' · ID ' + H.esc(f.id) + '</div>' +
-    '<div class="dot ' + H.esc(f.status || "online") + '">● ' + H.esc(f.statusText || "在線中") + (f.demo ? '（本機演示）' : '') + '</div></div>' +
+    '<div class="dot ' + H.esc(f.status || "online") + '">● ' + H.esc(roomStatusText(f)) + '</div></div>' +
     btn + '<button class="morebtn" data-more="' + H.esc(f.id) + '" aria-label="更多操作">⋯</button></div></div>';
   if (openAct === f.id) {
     html += '<div class="actbar">' +
@@ -325,7 +346,7 @@ function render(){
     });
     list.innerHTML = (rows.map(friendRow).join("") ||
       '<div class="empty">' + (q ? "搵唔到符合嘅好友。" : "暫時未有好友。<br>撳「加好友」輸入玩家暱稱或 ID。<br>演示玩家 ID 例：100231（小琳）") + '</div>') +
-      (st.friends.some(function(f){return f.demo;}) ? '<div class="demonote">標示「本機演示」嘅係本機演示玩家，未連伺服器。</div>' : '');
+      (st.friends.some(function(f){return f.demo;}) ? '<div class="demonote">演示好友嘅房間狀態只作示範，未即時連線更新。</div>' : '');
   }
   bindList();
 }
@@ -446,6 +467,33 @@ render(); H.paint();
 </script>
 <script src="assets/server-client.js"></script>
 <script src="assets/invite-presence.js"></script>
+<script>
+/* Leung 2026-12-14: 真人好友有 server presence 就用真狀態覆寫狀態欄
+   （online=大廳閒置 / in_room=組局中 / gaming=遊戲中；server 無房號資料唔捏造）。
+   演示好友 ID 唔會喺 presence directory 出現，維持上面房間狀態格式。 */
+(function(){
+  if (!window.HKInvite || !HKInvite.refreshDirectory) return;
+  var MAP = { online:["online","大廳閒置"], in_room:["ready","組局中"], gaming:["gaming","遊戲中"] };
+  var lastDir = null;
+  function apply(dir){
+    if (!dir || !dir.friends) return;
+    lastDir = dir;
+    dir.friends.forEach(function(p){
+      var m = MAP[p.status]; if (!m) return;
+      var btn = document.querySelector('[data-more="' + String(p.playerId).replace(/"/g,"") + '"]');
+      var dot = btn && btn.closest(".frow-card") && btn.closest(".frow-card").querySelector(".dot");
+      if (dot && dot.textContent !== "● " + m[1]) { dot.className = "dot " + m[0]; dot.textContent = "● " + m[1]; }
+    });
+  }
+  /* 切 tab／搜尋重 render 後重新套用真狀態 */
+  var list = document.getElementById("flist");
+  if (list && window.MutationObserver) new MutationObserver(function(){ if (lastDir) apply(lastDir); })
+    .observe(list, { childList: true });
+  function refresh(){ try { HKInvite.refreshDirectory().then(apply).catch(function(){}); } catch(e){} }
+  refresh();
+  setInterval(refresh, 30000);
+})();
+</script>
 <script src="assets/avatar-apply.js"></script>
 </body>
 </html>

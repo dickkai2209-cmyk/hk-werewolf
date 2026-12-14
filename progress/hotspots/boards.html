@@ -205,6 +205,18 @@ h1,h2,h3,h4{font-weight:900 !important}
 .tabs button.on,.subtabs button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b) !important;
   border-color:#8a6d1f !important;color:#2a1c04 !important;text-shadow:none !important;
   box-shadow:inset 0 0 0 1px rgba(255,246,200,.55),inset 0 1px 0 rgba(255,246,200,.8) !important}
+</style>
+<style>/* Leung 2026-12-14: 每張板子橫幅左半部加「深紫漸淡至透明」水平漸層遮罩，
+   配置文字限寬，唔好壓住右側角色插畫。層次：插畫 z1 < 漸層遮罩 z1（::after
+   後出蓋插畫左緣）< 文字 z3 < 選擇掣 z5，遮罩唔遮文字同選擇掣。 */
+#phone .rowmain::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(34,14,66,.94) 0%,rgba(34,14,66,.86) 30%,rgba(38,16,72,.55) 44%,rgba(38,16,72,.22) 53%,rgba(38,16,72,0) 62%)}
+#phone .rowtext{position:relative;z-index:3;flex:none;width:59%;max-width:59%;padding-left:16px}
+#phone .rowtext h2{max-width:100%}
+#phone .rowtext .short{margin-left:14px;max-width:calc(100% - 14px);
+  font-size:11.5px;letter-spacing:-.2px}
+/* 最長配置（15字以上，如雙重幻影/真黑夜傳說）收細字，限寬內完整顯示唔截斷 */
+#phone .rowtext .short.short-long{font-size:10.5px;letter-spacing:-.4px}
 </style></head>
 <body>
 <div id="phone">
@@ -614,7 +626,7 @@ function render() {
     return "<article class=\"card\" data-id=\"" + b.id + "\">" +
       "<div class=\"rowmain\">" +
         "<div class=\"rowtext\"><h2>" + (i + 1) + ". " + b.name + "</h2>" +
-        "<div class=\"short\">" + (b.short || "") + "</div>" +
+        "<div class=\"short" + ((b.short || "").length >= 15 ? " short-long" : "") + "\">" + (b.short || "") + "</div>" +
         "<div class=\"counts\">" + counts + "</div></div>" +
         "<div class=\"rowillu" + (illuRoles.length === 1 ? " single" : "") + "\">" + illu + "</div>" +
         "<button class=\"choose\" type=\"button\" aria-label=\"選擇 " + b.name + "\"><img loading=\"lazy\" decoding=\"async\" src=\"assets/crops/boards200-choose.png\" alt=\"\"><span class=\"sr\">選擇</span></button>" +
