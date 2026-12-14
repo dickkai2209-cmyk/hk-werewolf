@@ -405,8 +405,8 @@ paintFrames();
 /* ---- 更換場景/特效/卡背(Leung 2026-12-13 我的頁入口):已擁有撳即裝備,未擁有去商城 ---- */
 var EQUIP_SETS = {
 scene:{label:'場景',key:'hk-equipped-scene',def:'維多利亞港',items:[
-['維多利亞港','assets/crops/qaB-cine-bg.webp'],['香港・山頂景','assets/crops/qaB-cine-bg.webp'],['香港・霓虹旺角','assets/crops/qaB-cine-bg.webp'],
-['台灣・九份山城','assets/crops/qaB-cine-bg.webp'],['台灣・台北101星空','assets/crops/qaB-cine-bg.webp'],['日本・京都鳥居','assets/crops/qaB-cine-bg.webp'],['日本・富士山月','assets/crops/qaB-cine-bg.webp']]},
+['維多利亞港','assets/scenes/scene-victoria-night.webp'],['香港・山頂景','assets/scenes/scene-peak-night.webp'],['香港・霓虹旺角','assets/scenes/scene-mongkok-night.webp'],
+['台灣・九份山城','assets/scenes/scene-jiufen-night.webp'],['台灣・台北101星空','assets/scenes/scene-taipei101-night.webp'],['日本・京都鳥居','assets/scenes/scene-kyoto-night.webp'],['日本・富士山月','assets/scenes/scene-fuji-night.webp']]},
 effect:{label:'特效',key:'hk-equipped-effect',def:'',items:[
 ['血月登場特效','assets/crops/shop142-fx-bloodmoon.png'],['星辰降臨特效','assets/crops/shop142-fx-galaxy.png'],['金色聲浪','assets/crops/shop142-fx-speak-1.png'],
 ['紫晶光環','assets/crops/shop142-fx-speak-2.png'],['暗影狼嘯','assets/crops/shop142-fx-speak-3.png'],['古金卷軸框','assets/crops/shop142-fx-chat-1.png'],
@@ -435,7 +435,7 @@ var g=document.getElementById('equipGrid'); g.innerHTML='';
 cfg.items.forEach(function(it){
 var name=it[0],val=it[2]||name,own=equipOwned(name),on=(cur===val);
 var d=document.createElement('div'); d.className='item'+(on?' equipped':'');
-d.innerHTML='<img loading="lazy" decoding="async" class="monoimg" src="'+it[1]+'" alt="'+name+'"><div class="cap"><div class="nm">'+name+'</div><div class="st">'+(on?'使用中':own?'已擁有':'前往商城')+'</div></div>';
+d.innerHTML='<img loading="lazy" decoding="async" class="'+(kind==='scene'?'cardart':'monoimg')+'"'+(kind==='scene'?' data-scene="'+name+'"':'')+' src="'+it[1]+'" alt="'+name+'"><div class="cap"><div class="nm"'+(kind==='scene'?' style="font-size:11px;letter-spacing:0"':'')+'>'+name+'</div><div class="st">'+(on?'使用中':own?'已擁有':'前往商城')+'</div></div>';
 d.addEventListener('click',function(){
 if(!own){location.href='shop.html?tab='+(kind==='back'?'back':kind);return;}
 try{localStorage.setItem(cfg.key,val);}catch(e){}
@@ -443,6 +443,7 @@ toast('已裝備'+cfg.label+'：'+name+'。'); showEquip(kind);
 });
 g.appendChild(d);
 });
+if(window.HKApplySceneArt)HKApplySceneArt();
 ['tabScene','tabEffect','tabBack'].forEach(function(id){document.getElementById(id).classList.toggle('on',view===kind&&id==='tab'+kind.charAt(0).toUpperCase()+kind.slice(1));});
 document.getElementById('tabChange').classList.remove('on');
 document.getElementById('tabFrame').classList.remove('on');
@@ -525,6 +526,7 @@ window.paint = paint;
 </script>
 <script src="assets/avatar-apply.js"></script>
 <script src="assets/char-solid.js"></script>
+<script src="assets/scene-art.js"></script>
 
 <style id="font-audit-c-20261213">
 /* 字體審計C組 2026-12-13：暗黑哥德金統一層級。
