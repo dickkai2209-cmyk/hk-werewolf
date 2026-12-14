@@ -1053,8 +1053,10 @@
       if (tied.length === 1) { winner = tied[0]; tied = []; }
     }
     g.election = { candidates: cands, tally: tally, ranked: ranked, winner: winner,
-      tied: tied, withdrawn: (opts.withdrawn || []).slice(), pkRound: opts.pkRound || 0 };
-    g.timeline.push({ kind: "sheriff", day: g.day, candidates: cands.slice(), tally: tally, winner: winner });
+      tied: tied, withdrawn: (opts.withdrawn || []).slice(), pkRound: opts.pkRound || 0,
+      votes: Object.assign({}, votes || {}) };
+    g.timeline.push({ kind: "sheriff", day: g.day, candidates: cands.slice(), tally: tally,
+      votes: Object.assign({}, votes || {}), winner: winner });
     g.sheriffSeat = winner;
     return g.election;
   }

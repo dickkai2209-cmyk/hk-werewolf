@@ -64,7 +64,6 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .panel h2 .pic svg{width:15px;height:15px;display:block}
 #panelBody{overflow-y:auto;min-height:16px;flex:1 1 auto}
 .panel p{font-size:12px;color:#f0e6cc;line-height:17px;text-align:left}
-.panel .hist{margin-top:7px;padding-top:7px;border-top:1px dashed rgba(212,175,55,.4);font-size:11px;color:#cbb877;line-height:16px;text-align:left}
 .panel .more{font-size:10px;color:#d8c690;margin-top:4px;min-height:15px;flex-shrink:0;white-space:nowrap;letter-spacing:-.5px;text-align:center}
 .panel .more:empty{display:none}
 .panel .gold{color:#f5d76e;font-weight:700}
@@ -171,15 +170,9 @@ h1,h2,h3,h4{font-weight:900 !important}
 #panelBody::-webkit-scrollbar{width:4px}
 #panelBody::-webkit-scrollbar-track{background:#1c1038;border-radius:2px}
 #panelBody::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#c9a227,#6b5316);border-radius:2px}
-.free-speak{flex:1 1 100%;width:100%;min-width:0;box-sizing:border-box;display:flex;gap:4px;margin-top:1px}
-.free-speak input{flex:1 1 0;width:0;min-width:0;height:24px;padding:0 7px;border-radius:6px;border:1px solid rgba(212,175,55,.65);background:rgba(28,16,56,.92);color:#fff6d8;font-size:10.5px;outline:none}
-.free-speak input::placeholder{color:rgba(232,220,192,.55)}
-.free-speak input:focus{border-color:#f5d76e}
-.free-speak button{flex:none;height:24px;padding:0 8px;border-radius:6px;border:1px solid #c9a227;background:linear-gradient(180deg,#3a2560,#1c1038);color:#ffe9a8;font-size:10.5px;font-weight:900;cursor:pointer}
 /* 加咗輸入行之後收緊快速語句，成組入返面板框唔貼底 */
 #panelBtns .speakbtn{padding:2px 6px;line-height:1.25}
 #panelBtns{gap:3px}
-.free-speak button:active{transform:scale(.96)}
 </style>
 <style>/* fix1-2026-12-13: 天亮維港日間背景/投票牌焗字重疊/死訊框遮2號/出局紅牌/正規箭咀 */
 #phone{background:linear-gradient(rgba(8,20,40,.06),rgba(8,20,40,0) 40%,rgba(8,20,40,.10)),var(--hk-day-victoria-bg,url(assets/crops/lobby-bg-anime-hires.webp))/* Leung 2026-12-14 白天維港新圖；binary 同名檔跟下個包 */ center/cover no-repeat #7ec8e8 !important}
@@ -208,9 +201,6 @@ background-image:url(assets/crops/lobby139-panel.png) !important;background-size
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
 <style>/* task4 2026-12-14: 筆記掣用 SVG 筆記圖示（唔靠 ✎ 字型）、下移避頂部太陽徽章；過咪/表水同高 */
-#phone #dayTools{top:116px}
-#phone #noteBtn{display:flex;align-items:center;justify-content:center;gap:5px}
-#phone #noteBtn svg{flex:none;display:block}
 #phone .midbtns{align-items:stretch}
 #phone .midbtns button{height:21px;box-sizing:border-box;line-height:1;padding-top:0;padding-bottom:0}
 #phone .midbtns.big button{height:27px}
@@ -231,6 +221,26 @@ background-image:url(assets/crops/lobby139-panel.png) !important;background-size
 .sheriff-groups .up{background:rgba(233,185,63,.22);border:1px solid #f5d76e;color:#ffeaa0}
 .sheriff-groups .down{background:rgba(22,77,122,.38);border:1px solid #59b7ff;color:#dff3ff}
 </style><script src="assets/scene-fx.js"></script><script src="assets/scene-apply.js"></script><!-- 裝備場景套用主頁/大廳/遊戲中 -->
+<style>/* panel-shrink 2026-12-14 Leung:中間視窗縮細,頭像唔遮視窗 */
+#phone .panel{top:178px !important;width:132px !important;max-width:132px !important;height:196px !important;max-height:196px !important;padding:13px 11px 9px !important}
+#phone .panel h2{font-size:11px !important;min-height:20px;margin-bottom:5px}
+#phone .panel p{font-size:11px;line-height:15.5px}
+#phone .panel .tallyline{font-size:10.5px;line-height:14.5px}
+#phone .panel .more{font-size:9.5px;min-height:13px}
+#phone .panel .record{margin-top:7px;padding-top:6px;border-top:1px dashed rgba(212,175,55,.55);text-align:left}
+#phone .panel .record-title{color:#f5d76e;font-size:11px;font-weight:900;letter-spacing:2px;text-align:center;margin-bottom:4px}
+#phone .panel .record-row{font-size:10.5px;line-height:15px;color:#f0e6cc;margin-bottom:3px;word-break:break-word}
+#phone .panel .record-row b{color:#f5d76e;margin-right:4px;white-space:nowrap}
+</style>
+<style>/* day-topbar 2026-12-14 Leung:移除頂中「第X日·X號發言」,左顯示日數,右顯示發言中玩家,筆記改撳頭像 */
+#phone .gamebar .phase b{display:none}
+#phone .gamebar .phase{top:44px}
+#dayBadge,#speakerBadge{position:absolute;top:78px;z-index:45;display:flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:8px;border:1.5px solid #c9a227;background:rgba(20,12,40,.94);color:#ffe9a8;font-size:12.5px;font-weight:900;letter-spacing:1px;white-space:nowrap;pointer-events:none}
+#dayBadge{left:10px}
+#speakerBadge{right:10px}
+#speakerBadge img{width:14px;height:14px;display:block}
+#speakerBadge[hidden]{display:none}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -240,6 +250,14 @@ background-image:url(assets/crops/lobby139-panel.png) !important;background-size
     <div class="phase"><b id="phaseName">第1日 · 公佈死訊</b><span id="timer">01:58</span></div>
     <div class="icons"><img loading="lazy" decoding="async" class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a class="exit" href="index.html" aria-label="離開"><img loading="lazy" decoding="async" src="assets/crops/audit2G-ic-exit.png" alt="離開"></a></div>
   </div>
+<div id="dayBadge">第1日</div><div id="speakerBadge" hidden></div>
+<script>/* day-topbar helper:左日數/右發言中玩家(真人房 real-room.js 共用) */
+window.__dayTopbar=function(day,rightText){
+  var d=document.getElementById("dayBadge"),sp=document.getElementById("speakerBadge");
+  if(d&&day)d.textContent="第"+day+"日";
+  if(sp){if(rightText){sp.innerHTML='<img src="assets/crops/lobby139-ic-mic.png" alt="">'+rightText;sp.hidden=false;}else sp.hidden=true;}
+};
+</script>
   <div class="stage" id="stage">
     <div class="panel" id="panel"><h2><span class="pic" id="panelIcon"></span><span id="panelTitle">天亮了</span></h2><div id="panelBody"><p>載入緊白天流程……</p></div><div class="btnrow" id="panelBtns"></div><div class="more" id="panelMore"></div></div>
   </div>
@@ -428,10 +446,11 @@ function renderSeats(opts) {
     var ringSrc = (isRaised || speakingSeat === p.seat || isSheriff || p.isMe) ? "assets/crops/qaB-ring-gold.png" : "assets/crops/qaB-ring-silver.png";
     var avHtml = (p.alive || hideDeath) ? '<img loading="lazy" decoding="async" src="' + p.avatar + '" alt="' + p.name + '">' : '<span class="skull" role="img" aria-label="已出局">☠️</span>'; /* 死人骷髏頭交叉唔係貓 */
     d.innerHTML = focus + '<span class="no">' + p.seat + '</span><div class="av">' + avHtml + '</div><img loading="lazy" decoding="async" class="ring" src="' + ringSrc + '" alt="">' + icons + ribHtml;
-    d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p.seat); });
+    d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p.seat); else if (!p.isMe && window.__openSeatNote) window.__openSeatNote(p.seat); });
     stage.appendChild(d);
   });
   if (window.__paintNotes) window.__paintNotes();
+  updateSpeakerBadge();
 }
 var timerInt = null, timerDeadline = 0, timerExpire = null, timerGen = 0;
 function fmtTimer(ms) { var s = Math.max(0, Math.ceil(ms / 1000));
@@ -470,14 +489,94 @@ document.addEventListener("visibilitychange", function () {
 });
 var stepTimer = null;
 function clearStepTimer() { if (stepTimer) { clearTimeout(stepTimer); stepTimer = null; } }
-function setPhase(name) { document.getElementById("phaseName").textContent = "第" + g.day + "日 · " + name; }
+var __phaseName = "";
+function updateSpeakerBadge() {
+  var m = /^(\d+)號(發言|遺言)$/.exec(__phaseName);
+  var txt = m ? m[1] + "號" + m[2] + "中"
+    : (speakingSeat && /發言/.test(__phaseName) ? speakingSeat + "號發言中" : __phaseName);
+  if (window.__dayTopbar) __dayTopbar(g.day, txt);
+}
+function setPhase(name) { __phaseName = name; document.getElementById("phaseName").textContent = name; updateSpeakerBadge(); }
 var ICON_STAR = '<svg viewBox="0 0 24 24" fill="#f5d76e"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>';
 var ICON_SPK = '<svg viewBox="0 0 24 24" fill="#f5d76e"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.7a4.8 4.8 0 010 6.6M19 6.2a8.4 8.4 0 010 11.6" stroke="#f5d76e" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
 var ICON_MIC = '<img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-mic.png" alt="">';
+
+/* 中間視窗對局記錄（Leung 2026-12-14）：視窗主要記錄上警/警下、警長投票、
+   警長、死訊、放逐票形、被放逐、警徽移交；唔記發言內容（全員開咪講嘢）。
+   死訊未正式公布（第一天警長競選期間）絕不顯示，防偷露首夜死亡。 */
+function panelRecordHtml() {
+  var rows = [];
+  function seatList(a) { return (a && a.length) ? a.map(function (x) { return x + "號"; }).join("、") : "無"; }
+  var flow = g.sheriffFlow, el = g.election;
+  var cands = (flow && flow.candidates && flow.candidates.length) ? flow.candidates
+    : ((el && el.candidates) || []);
+  var withdrawn = (flow && flow.withdrawn && flow.withdrawn.length) ? flow.withdrawn
+    : ((el && el.withdrawn) || []);
+  if (cands.length) {
+    var down = g.players.map(function (p) { return p.seat; })
+      .filter(function (x) { return cands.indexOf(x) === -1; });
+    rows.push(["上警", seatList(cands)]);
+    rows.push(["警下", seatList(down)]);
+    if (withdrawn.length) rows.push(["退水", seatList(withdrawn)]);
+  }
+  function tallyText(tally, votes) {
+    return Object.keys(tally || {}).map(Number)
+      .sort(function (a, b) { return tally[b] - tally[a] || a - b; })
+      .map(function (x) {
+        var vs = votes ? Object.keys(votes).filter(function (v) { return +votes[v] === x; }) : [];
+        return x + "號 " + tally[x] + "票" + (vs.length ? "（" + vs.join("、") + "）" : "");
+      }).join("；");
+  }
+  var rounds = (g.timeline || []).filter(function (t) { return t.kind === "sheriff"; });
+  if (rounds.length) {
+    rounds.forEach(function (r, i) {
+      rows.push([rounds.length > 1 ? (i === 0 ? "警長投票" : "PK投票") : "警長投票",
+        tallyText(r.tally, r.votes) || "無票"]);
+    });
+  } else if (el && el.tally && Object.keys(el.tally).length) {
+    rows.push(["警長投票", tallyText(el.tally, el.votes) || "無票"]);
+  }
+  if (el && (el.winner || el.swallowed || (flow && flow.stage === "done"))) {
+    rows.push(["警長", el.swallowed ? "警徽被吞（" + el.boomSeat + "號自爆）"
+      : el.winner ? el.winner + "號 " + G.player(g, el.winner).name : "無警長，警徽流失"]);
+  } else if (g.sheriffSeat) {
+    rows.push(["警長", g.sheriffSeat + "號 " + G.player(g, g.sheriffSeat).name]);
+  }
+  var announced = g.deathAnnouncedDay === g.day ||
+    ["speak", "vote", "tally"].indexOf(g.dayPhase) !== -1 ||
+    (g.deathFlow && g.deathFlow.day === g.day && g.deathFlow.stage !== "announce");
+  if (announced && g.lastNight) {
+    var deaths = g.lastNight.deaths || [];
+    rows.push(["死訊", deaths.length ? seatList(deaths) + " 倒牌" : "平安夜，無人倒牌"]);
+  }
+  if (g.lastTally) {
+    var t = g.lastTally;
+    var lines = (t.ranked || []).map(function (x) {
+      var vs = (t.voters[x] || []).map(function (v) {
+        return v + (v === g.sheriffSeat ? "（警1.5票）" : ""); }).join("，");
+      return x + "號 " + t.tally[x] + "票" + (vs ? "（" + vs + "）" : "");
+    });
+    if (t.abstain && t.abstain.length) lines.push("棄票 " + t.abstain.length + "票（" + t.abstain.join("、") + "）");
+    if (lines.length) rows.push(["放逐票形", lines.join("；")]);
+    rows.push(["放逐", t.exiled ? t.exiled + "號被放逐"
+      : t.idiotSaved ? "白癡翻牌，無人出局"
+      : t.giftSaved ? "免放逐道具生效，無人出局" : "平票，無人出局"]);
+  }
+  if (g.sheriffPass && (g.sheriffPass.announced || announced)) {
+    rows.push(["警徽移交", g.sheriffPass.to
+      ? g.sheriffPass.from + "號 → " + g.sheriffPass.to + "號"
+      : g.sheriffPass.from + "號警徽落地，無警長"]);
+  }
+  if (!rows.length) return "";
+  return '<div class="record"><div class="record-title">對局記錄</div>' +
+    rows.map(function (r) {
+      return '<div class="record-row"><b>' + r[0] + '</b><span>' + escHtml(r[1]) + '</span></div>';
+    }).join("") + '</div>';
+}
 function setPanel(title, html, btns, more, icon) {
   document.getElementById("panelTitle").textContent = title;
   document.getElementById("panelIcon").innerHTML = icon || "";
-  document.getElementById("panelBody").innerHTML = html;
+  document.getElementById("panelBody").innerHTML = html + panelRecordHtml();
   var wrap = document.getElementById("panelBtns"); wrap.innerHTML = ""; delete wrap.dataset.settled;
   (btns || []).forEach(function (b) {
     var btn = document.createElement("button");
@@ -669,10 +768,6 @@ function sheriffPassStep(done) {
 }
 
 function escHtml(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-function speakLinesHtml() {
-  if (!g.speakLines.length) return "";
-  return "<div class=\"hist\">發言紀錄：<br>" + g.speakLines.map(function (l) { return l.seat + "號 " + escHtml(l.name) + "：「" + escHtml(l.text) + "」"; }).join("<br>") + "</div>";
-}
 
 // ---------- 第一天先上警後死訊（網殺標準流程） ----------
 // 報名15秒（全員含首夜死者）→ 警上依序發言（可退水/狼自爆吞徽）
@@ -830,7 +925,7 @@ btns.push({ label: "💥 自爆吞警徽", onClick: function () { boom();}});
 }
 setPanel(seat + "號（你）" + (pk? "PK發言": "警上發言"),
 "<p>[系統] 輪到你" + (pk? "PK": "警上") + "發言（" + secs + "秒），可退水成為警下投票者。</p>" +
-(myClaim? "<p>「" + escHtml(myClaim) + "」</p>": "") +
+"" +
 (me.role === "預言家" && g.seerChecks.length
 ? "<p>你嘅查驗：" + g.seerChecks.map(function (c) { return c.seat + "號（" + c.result + "）";}).join("、") + "</p>": ""),
 btns, "", ICON_MIC);
@@ -851,9 +946,8 @@ save();
 var pend = flow.pending;
 if (pend.boom) { boom(); return;}
 setPanel(seat + "號 " + (pk? "PK發言": "警上發言"),
-"<p>[系統] " + seat + "號發言中……</p><p>「" + escHtml(pend.line) +
-(pend.withdraw? " 我退水，警下投票。": "") + "」</p>",
-[], "⌄ 下拉查看警上發言紀錄", ICON_MIC);
+"<p>[系統] " + seat + "號發言中（開咪講嘢）。</p>",
+[], "", ICON_MIC);
 currentPassAction = null;
 startTimer(secs, function () { advance(pend.withdraw, pend.line);});
 stepTimer = setTimeout(function () { advance(pend.withdraw, pend.line);}, botEarlyMs(pend.line));
@@ -879,7 +973,7 @@ setPanel(pk? "警長PK投票": "警長投票",
 "<p>[MC系統] 請警下玩家投票選警長（15秒）。警下包括未上警同退水玩家。</p>" +
 "<p>候選人：" + cands.map(function (s) { return s + "號 " + G.player(g, s).name;}).join("、") + "</p>" +
 (iAmCand? "<p>你係候選人，無票權，等警下投票。</p>": "<p>撳候選人頭像，再確認投票。</p>"),
-[], "⌄ 下拉查看警上發言紀錄", ICON_STAR);
+[], "", ICON_STAR);
 setVotePlaques([
 { label: "確認投票", disabled: iAmCand, onClick: function () {
 if (!selSeat) { toast("請先撳一個候選人。"); return false;} finishSheriffVote(selSeat);}},
@@ -904,7 +998,7 @@ flow.myVote = myVote; flow.voteCast = true; save();
 if (!iAmCand) {
 setPanel(pk? "警長PK投票": "警長投票",
 "<p>[MC系統] " + (myVote? "已投票俾" + myVote + "號": "已棄票") + "，等待其他警下玩家…</p>",
-[], "⌄ 下拉查看警上發言紀錄", ICON_STAR);
+[], "", ICON_STAR);
 startTimer(1.5, showResult);
 } else showResult();
 function showResult() {
@@ -929,7 +1023,7 @@ function goDeath() { if (goD) return; goD = true; stopTimer(); phaseDeath();}
 setPanel(pk? "警長PK投票": "警長投票",
 "<p>[MC系統] " + el.winner + "號 " + G.player(g, el.winner).name + " 當選警長（" +
 (el.tally[el.winner] || 0) + "票）。現公布昨夜死訊。</p><p>" + tallyTxt + "</p>",
-[{ label: "繼續", onClick: goDeath}], "⌄ 下拉查看警上發言紀錄", ICON_STAR);
+[{ label: "繼續", onClick: goDeath}], "", ICON_STAR);
 if (window.HKJudge) HKJudge.say("sheriff_elected");
 startTimer(resultSecs(), goDeath);
 return;
@@ -1294,6 +1388,7 @@ function phaseDeath(opts) {
   }
   if (df.afterBoom) deadTxt += "<p>[MC系統] 狼人自爆吞警徽，公布死訊及遺言後直接進入黑夜。</p>";
   /* 警徽移交唔喺死訊入面一句帶過：死訊後專門面板處理（真人警長親自揀） */
+  g.deathAnnouncedDay = g.day; save();
   setStandee(standeeTxt, pet, deaths[0] || 0);
   var dawnFxCount = (fxBearPending() ? 1 : 0) + fxDeathPending(deaths);
   function dawnFx() { fxBearRoar(); fxDeaths(deaths); }
@@ -1416,25 +1511,11 @@ function nextSpeaker() {
   var isMe = seat === g.mySeat;
   setMidGold(isMe && meAlive());
   if (isMe && meAlive()) {
-    /* fix23: 快速語句經上下文過濾（無警長唔出「我跟警長」、第1天唔出票型句）；
-       快速語句保留，下面加自由輸入框自己打字發言。 */
-    /* Leung: 輪到我發言開咪講嘢,唔係選擇句式 */
-    setPanel(seat + "號（你）正在發言", "<p>[系統] 輪到你發言，開咪講嘢。</p><p id=\"micStatus\">🎙 開咪中…</p>" + speakLinesHtml(),
+    /* Leung: 輪到我發言開咪講嘢,唔係選擇句式,冇得打字,唔留發言記錄 */
+    setPanel(seat + "號（你）正在發言", "<p>[系統] 輪到你發言，開咪講嘢。</p><p id=\"micStatus\">🎙 開咪中…</p>",
       [], "", ICON_MIC);
     openMyMic();
     var wrap = document.getElementById("panelBtns");
-    var free = document.createElement("div");
-    free.className = "free-speak";
-    free.innerHTML = '<input type="text" id="freeSpeakInput" maxlength="60" placeholder="自由輸入發言…" aria-label="自由輸入發言"><button type="button" id="freeSpeakSend">發送</button>';
-    wrap.appendChild(free);
-    var freeInput = free.querySelector("input");
-    function sendFree() {
-      var text = (freeInput.value || "").trim().slice(0, 60);
-      if (!text) { toast("請先輸入發言內容。"); freeInput.focus(); return; }
-      sayLine(seat, text);
-    }
-    free.querySelector("button").addEventListener("click", sendFree);
-    freeInput.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); sendFree(); } });
     function addBtn(label, cls, fn) {
       var b = document.createElement("button");
       b.type = "button"; b.className = cls; b.textContent = label;
@@ -1457,8 +1538,8 @@ function nextSpeaker() {
     var line = myClaim ? ("我跳" + (myClaim.kind === "god" ? myClaim.role : myClaim.kind === "psychic" ? "通靈師" : "預言家") +
       (myClaim.check ? "，報 " + myClaim.check + "號查殺，今日出佢！" : myClaim.gold ? "，報 " + myClaim.gold + "號金水。" : "。"))
       : G.botSpeakLine(g, Math.random);
-    setPanel(seat + "號 正在發言", "<p>[系統] " + seat + "號發言中……</p><p>「" + escHtml(line) + "」</p>" + speakLinesHtml(),
-      [], "⌄ 下拉查看更多發言紀錄", ICON_MIC);
+    setPanel(seat + "號 正在發言", "<p>[系統] " + seat + "號發言中（開咪講嘢）。</p>",
+      [], "", ICON_MIC);
     /* Bot 同真人同一標準發言窗（12人120秒／警長150秒等）；
        Bot 講完一句即過麥（同真人撳過麥一樣），唔等足成個窗 */
     startTimer(HKTime.speak(g.playerCount, seat === g.sheriffSeat),
@@ -1478,15 +1559,15 @@ function nextSpeaker() {
       HKVoice.start().then(function (r) {
         if (!stillMine()) { if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true); return; }
         if (r && r.ok) { HKVoice.setMuted(false); setSt("🎙 咪已開，講嘢啦（講完撳過咪）。"); }
-        else setSt("🎙 " + ((r && r.message) || "開唔到咪，可用下面文字發言。"));
+        else setSt("🎙 " + ((r && r.message) || "開唔到咪，請檢查麥克風權限。"));
       });
       return;
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setSt("🎙 此瀏覽器開唔到咪，可用下面文字發言。"); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setSt("🎙 此瀏覽器開唔到咪，請用支援麥克風嘅瀏覽器。"); return; }
     navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then(function (stream) {
       if (!stillMine()) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
       myMicStream = stream; setSt("🎙 咪已開，講嘢啦（講完撳過咪）。");
-    }).catch(function () { if (stillMine()) setSt("🎙 麥克風權限被拒，未有開咪，可用下面文字發言。"); });
+    }).catch(function () { if (stillMine()) setSt("🎙 麥克風權限被拒，未有開咪，請去設定開返麥克風。"); });
   }
   function closeMyMic() {
     micToken++; /* 過咪即令未 resolve 嘅開咪失效 */
@@ -1498,7 +1579,6 @@ function nextSpeaker() {
     currentPassAction = null;
     closeMyMic(); /* 過咪關咪：track ended / HKVoice mute */
     stopTimer(); clearStepTimer();
-    g.speakLines.push({ seat: s, name: G.player(g, s).name, text: text });
     g.speakIdx++; save();
     nextSpeaker();
   }
@@ -1712,9 +1792,6 @@ else phaseDeath();
 </script>
 
 <style>/* 座位筆記+快進Bot 2026-12-13 */
-#dayTools{position:absolute;top:104px;right:6px;z-index:45;display:flex;flex-direction:column;gap:6px}
-#dayTools button{min-width:52px;height:30px;padding:0 8px;border-radius:8px;border:1.5px solid #c9a227;background:rgba(20,12,40,.94);color:#ffe9a8;font-size:12px;font-weight:900;cursor:pointer}
-#dayTools button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04}
 .seat .notebadge{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);z-index:6;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:6px;background:rgba(20,12,40,.95);border:1px solid #d4af37;color:#ffe9a3;font-size:9.5px;font-weight:900;pointer-events:none}
 #noteBack{position:absolute;inset:0;z-index:80;background:rgba(8,4,20,.66);display:none;align-items:flex-end;justify-content:center}
 #noteBack.on{display:flex}
@@ -1728,17 +1805,15 @@ else phaseDeath();
 #noteSheet .nrow button{flex:1;height:38px;border-radius:8px;border:1px solid #c9a227;background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font-weight:900;cursor:pointer}
 #noteSheet .nrow button.ghost{background:transparent;color:#ffe9a8}
 </style>
-<div id="dayTools"><button type="button" id="noteBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M16 3v3h3"/><path d="M8.5 15.5l5-5 2 2-5 5H8.5z"/></svg>筆記</button></div>
 <div id="noteBack"><div id="noteSheet" role="dialog" aria-label="座位筆記">
-<h2>座位筆記</h2><div>揀座位</div><div id="noteSeats"></div>
+<h2 id="noteTitle">座位筆記</h2><div>揀座位</div><div id="noteSeats"></div>
 <div>快捷標籤（可多選）</div><div id="noteTags"></div>
 <textarea id="noteText" maxlength="120" placeholder="自由輸入筆記…例如：發言前後矛盾"></textarea>
 <div class="nrow"><button type="button" class="ghost" id="noteClear">清除此座</button><button type="button" id="noteDone">完成</button></div>
 </div></div>
 <script>
 (function(){
-  if (new URLSearchParams(location.search).get("srv")) return;
-  var phone=document.getElementById("phone");["dayTools","noteBack"].forEach(function(id){var el=document.getElementById(id);if(phone&&el)phone.appendChild(el)});
+  var phone=document.getElementById("phone");["noteBack"].forEach(function(id){var el=document.getElementById(id);if(phone&&el)phone.appendChild(el)});
   var KEY="hk-seat-notes"; var notes={};
   try{notes=JSON.parse(sessionStorage.getItem(KEY)||"{}")}catch(e){}
   var TAGS=["好人","狼","神職","平民","金水","查殺","警長","悍跳","倒鉤","表水差"];
@@ -1753,6 +1828,7 @@ else phaseDeath();
     });
   };
   function render(){
+    document.getElementById("noteTitle").textContent=cur+"號座位筆記";
     var seats=document.getElementById("noteSeats");seats.innerHTML="";
     var count=document.querySelectorAll(".seat").length||12;
     for(var i=1;i<=count;i++){(function(i){var b=document.createElement("button");b.type="button";b.textContent=i+"號";b.className=i===cur?"on":"";
@@ -1764,7 +1840,7 @@ else phaseDeath();
         if(ix>=0)notes[cur].tags.splice(ix,1);else notes[cur].tags.push(t);saveN();render()};tags.appendChild(b)});
     document.getElementById("noteText").value=(notes[cur]&&notes[cur].text)||"";
   }
-  document.getElementById("noteBtn").onclick=function(){render();document.getElementById("noteBack").classList.add("on")};
+  window.__openSeatNote=function(seat){cur=seat;render();document.getElementById("noteBack").classList.add("on")};
   document.getElementById("noteBack").addEventListener("click",function(e){if(e.target===this)this.classList.remove("on")});
   document.getElementById("noteText").addEventListener("input",function(e){notes[cur]=notes[cur]||{tags:[],text:""};notes[cur].text=e.target.value.slice(0,120);saveN()});
   document.getElementById("noteClear").onclick=function(){delete notes[cur];saveN();render()};
@@ -1781,10 +1857,10 @@ else phaseDeath();
 <link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/mesh-gl.js"></script><script src="assets/pet-rig.js"></script><script src="assets/char-mesh.js"></script><script src="assets/game-dynamics.js"></script><!-- 新動態覆蓋舊：人物mesh+寵物rig遊戲中出現 -->
 <style>/* game-avatar-panel-2026-12-14: 1:1大頭像/中央訊息唔斷字/身份提示只留一句/警徽唔壓下巴 */
 #phone .seat .av img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center top!important;transform:none!important}
-#phone .panel{width:min(190px,50vw)!important;max-width:190px!important;height:238px!important;max-height:238px!important;top:162px!important;padding-left:13px!important;padding-right:13px!important}
-#phone .panel h2{font-size:13px!important;line-height:1.35!important;white-space:normal!important;word-break:keep-all!important;overflow-wrap:break-word!important}
+#phone .panel{width:132px!important;max-width:132px!important;height:196px!important;max-height:196px!important;top:178px!important;padding-left:11px!important;padding-right:11px!important}
+#phone .panel h2{font-size:11px!important;line-height:1.35!important;white-space:normal!important;word-break:keep-all!important;overflow-wrap:break-word!important}
 #phone #panelBody{overflow-y:auto!important;word-break:keep-all!important;overflow-wrap:break-word!important}
-#phone .panel p,#phone .panel .hist,#phone .panel .tallyline{font-size:13px!important;line-height:19px!important;word-break:keep-all!important;overflow-wrap:break-word!important}
+#phone .panel p,#phone .panel .tallyline{font-size:11px!important;line-height:15.5px!important;word-break:keep-all!important;overflow-wrap:break-word!important}
 #phone .panel .nowrap{white-space:nowrap}
 #phone .seat .ribimg.badge{height:22px!important;margin-top:0!important}
 #phone .idcard .art{background-size:155% 155%!important;background-position:center 28%!important}
