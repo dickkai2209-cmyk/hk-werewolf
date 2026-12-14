@@ -354,7 +354,8 @@ function startTimer(secs, onExpire, voicePromise) {
       if (gen !== timerGen) return; /* 已被下一步 timer 取代，唔好污染新 timer */
       timerVoiceDone = true; timerTick(gen);
     };
-    Promise.resolve(voicePromise).then(markDone, markDone);
+    /* 語音播完再等 800ms 緩衝先推進，唔貼住尾音跳 */
+    Promise.resolve(voicePromise).then(function(){setTimeout(markDone,800);},function(){setTimeout(markDone,800);});
   }
   var el = document.getElementById("timer");
   el.classList.remove("low");
@@ -513,7 +514,7 @@ function advanceOnce() {
   if (!wait || typeof wait.then !== "function") { nextStep(); return; }
   var moved = false;
   function go() { if (moved) return; moved = true; nextStep(); }
-  Promise.race([Promise.resolve(wait),
+  Promise.race([Promise.resolve(wait).then(function(){return new Promise(function(r){setTimeout(r,800);});}),
     new Promise(function (res) { setTimeout(res, 10000); })]).then(go, go);
 }
 function aliveNotMe(s) { var p = G.player(g, s); return p && p.alive;}
