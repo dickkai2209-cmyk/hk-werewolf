@@ -215,7 +215,7 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
 <script src="assets/pet-state.js"></script>
-<script src="assets/pet-transparent.js"></script>
+<link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/pet-rig.js"></script><script src="assets/pet-transparent.js"></script>
 <style>/* corner-text-audit-2026-12-13 Group C */
 /* 旅行手賬/右邊三徽章右邊貼死螢幕邊缺角:內移留邊(圖本身標籤焗入) */
 #view-room .hot[href="pet-dispatch.html"]{left:77.4% !important}
@@ -228,7 +228,7 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
    用羽化夜空色遮走,只保留標題闊度內一段 */
 .mypets-line-mask{position:absolute;top:58.55%;height:2.3%;width:35.5%;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(38,51,110,0),#26336e 30%,#26336e 70%,rgba(38,51,110,0))}
 .mypets-line-mask.l{left:0;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent)}
-.mypets-line-mask.r{right:0;-webkit-mask-image:linear-gradient(270deg,#000 90%,transparent);mask-image:linear-gradient(270deg,#000 90%,transparent)}</style></head>
+.mypets-line-mask.r{right:0;-webkit-mask-image:linear-gradient(270deg,#000 90%,transparent);mask-image:linear-gradient(270deg,#000 90%,transparent)}</style><style>.pet-hot>img{animation:none!important}</style></head>
 <body>
 <div id="phone">
   <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
@@ -248,7 +248,7 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
     <button class="hot pet-hot" type="button" data-pet="占星貓頭鷹" aria-label="占星貓頭鷹" style="left:55%;top:55%;width:29%;height:25%"><img loading="lazy" decoding="async" alt="" data-hkpet="owl"></button>
     <button class="hot pet-hot" type="button" data-pet="血月蝙仔" aria-label="血月蝙仔" style="left:10%;top:70%;width:30%;height:19%"><img loading="lazy" decoding="async" alt="" data-hkpet="bat"></button>
     <button class="hot pet-hot" type="button" data-pet="女巫黑貓" aria-label="女巫黑貓" style="left:52%;top:71%;width:33%;height:20%"><img loading="lazy" decoding="async" alt="" data-hkpet="blackcat"></button>
-    <script>/* 透明寵圖用已上線 pet-transparent.js 內嵌 HKPET，唔再 request 透明寵 png 原檔（線上 404） */document.querySelectorAll("img[data-hkpet]").forEach(function(i){if(window.HKPET&&HKPET[i.dataset.hkpet])i.src=HKPET[i.dataset.hkpet];});</script>
+    <script>/* 透明寵圖用已上線 pet-transparent.js 內嵌 HKPET，唔再 request 透明寵 png 原檔（線上 404） */document.querySelectorAll("img[data-hkpet]").forEach(function(i){if(window.HKPET&&HKPET[i.dataset.hkpet])i.src=HKPET[i.dataset.hkpet];});document.querySelectorAll("img[data-hkpet]").forEach(function(i){if(window.mountRig)mountRig(i.parentElement,"pet",i.dataset.hkpet,i.parentElement.clientHeight||120);});</script>
     <div class="room-empty">
       <p>暫未有萌寵<br>抽到第一隻之後，佢就會住喺度。</p>
       <a class="go" href="gacha.html">去盲盒抽寵</a>

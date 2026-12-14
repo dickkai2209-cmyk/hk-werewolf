@@ -178,7 +178,7 @@ html[data-tester="1"] #phone .topbar .topdiv{top:39px !important}
 <link rel="stylesheet" href="assets/layout-guard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
-<script src="assets/pet-transparent.js"></script>
+<link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/pet-rig.js"></script><script src="assets/pet-transparent.js"></script>
 <style>
 /* audit-2026-12-12 Group A page-local fixes (no shared CSS change) */
 #phone .topbar .avatar{margin-left:5px !important}
@@ -348,7 +348,7 @@ html[data-hk-frame] #phone .topbar .avatar::before{width:158% !important;height:
 #phone .topbar .who{width:120px !important;height:28px !important;margin-left:-28px !important;padding:0 18px 0 62px !important}
 #phone .topbar .who .nm{font-size:14px !important;letter-spacing:2px !important}
 </style>
-<style>/* Leung 2026-12-13: 首頁logo新圖金字月亮狼耳完整呈現 */.home-logo .logo{width:150px !important;height:auto;object-fit:contain}</style><style>/* Leung 2026-12-13: 飛行寵縮細如圖,陸地寵貼近人物 */#homePet.land{left:128px !important;bottom:66px !important}#homePet.land .petstage{width:100px !important;height:104px !important}#homePet.land .petstage img{height:98px !important;max-width:100px !important}#homePet.fly{left:150px !important;bottom:296px !important}#homePet.fly .petstage{width:66px !important;height:66px !important}#homePet.fly .petstage img{height:60px !important;max-width:66px !important;bottom:4px !important}#homePet.fly .petshadow{width:44px !important}#homePet.fly .petbubble{bottom:72px !important}</style><style>/* 任務只出主頁:共用層隱藏,主頁開返 */html body #phone .topbar .taskbtn-hp{display:flex !important}</style></head>
+<style>/* Leung 2026-12-13: 首頁logo新圖金字月亮狼耳完整呈現 */.home-logo .logo{width:150px !important;height:auto;object-fit:contain}</style><style>/* Leung 2026-12-13: 飛行寵縮細如圖,陸地寵貼近人物 */#homePet.land{left:128px !important;bottom:66px !important}#homePet.land .petstage{width:100px !important;height:104px !important}#homePet.land .petstage img{height:98px !important;max-width:100px !important}#homePet.fly{left:150px !important;bottom:296px !important}#homePet.fly .petstage{width:66px !important;height:66px !important}#homePet.fly .petstage img{height:60px !important;max-width:66px !important;bottom:4px !important}#homePet.fly .petshadow{width:44px !important}#homePet.fly .petbubble{bottom:72px !important}</style><style>/* 任務只出主頁:共用層隱藏,主頁開返 */html body #phone .topbar .taskbtn-hp{display:flex !important}</style><style>/*真習性動態:停整隻上下浮*/#homePet .petstage>img,#homeChar>img{animation:none!important}</style></head>
 <body>
 <div id="phone">
 <div class="topbar"><a class="avatar" href="#playercard" id="pcOpen" aria-label="玩家頭像／阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><a class="taskbtn-hp" href="tasks.html"><img loading="lazy" decoding="async" class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">任務<span class="bdg">3</span></a><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><div class="topdiv"></div></div>
@@ -432,7 +432,7 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
   var stage=document.getElementById("homeStage"),btn=document.getElementById("homeChar"),img=document.getElementById("homeCharImg");
   if(!pet) stage.classList.add("solo");
   img.onerror=function(){img.onerror=null;img.src="assets/crops/ajie-fullbody-1024.webp";};
-  img.src=CHARS[name]; Array.prototype.forEach.call(btn.querySelectorAll("img"),function(x){x.src=CHARS[name];}); img.alt=name==="預設造型"?"阿傑":name; btn.setAttribute("aria-label","出戰人物："+img.alt);
+  img.src=CHARS[name]; Array.prototype.forEach.call(btn.querySelectorAll("img"),function(x){x.src=CHARS[name];}); var cslug=name==="預設造型"||name==="阿傑"?"ajie":(CHARS[name].match(/char10-\d\d/)||[])[0]; if(window.mountRig)mountRig(btn,"char",cslug,btn.clientHeight||292); img.alt=name==="預設造型"?"阿傑":name; btn.setAttribute("aria-label","出戰人物："+img.alt);
   var CHAR_LINES=["今晚邊個係狼？等我睇真啲先。","唔好亂投呀，聽晒發言先。","我表水好清㗎，信我啦。","維港夜色咁靚，開局啦！","警徽俾我，今日歸票跟我。"];
   var charIx=0,charTimer=null;
   btn.addEventListener("click",function(){btn.classList.remove("bounce");void btn.offsetWidth;btn.classList.add("bounce");burst(btn);setTimeout(function(){btn.classList.remove("bounce");},500);
@@ -464,6 +464,7 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
   var petStep = 0;
   img.onerror = function () { petStep++; if (petStep === 1) img.src = "assets/pets/transparent/" + PETS[name] + ".png"; else if (petStep === 2) img.src = "assets/pet-standee/" + PETS[name] + ".webp"; else img.onerror = null; };
   img.src = (window.HKPET && HKPET[PETS[name]]) || ("assets/pets/transparent/" + PETS[name] + ".png");
+  if(window.mountRig)mountRig(el.querySelector(".petstage"),"pet",PETS[name],FLY[name]?60:98);
   img.alt = name;
   el.classList.add(FLY[name] ? "fly" : "land");
   if (SSR[name]) {
