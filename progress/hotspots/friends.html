@@ -196,7 +196,11 @@ h1,h2,h3,h4{font-weight:900 !important}
 :where(button){text-align:center}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
-</head>
+<style>/* task4 2026-12-14: 加好友掣唔靠單張圖——金牌文字底層常駐，圖載入到就蓋面，圖失敗/未載入都見到掣 */
+#phone #addBtn{position:relative;min-width:108px;min-height:38px;border-radius:3px}
+#phone #addBtn .addtxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;border-radius:3px;color:#2a1c04;font-size:14px;font-weight:900;letter-spacing:1px;line-height:1}
+#phone #addBtn img{position:relative;z-index:1;margin:0 auto}
+</style></head>
 <body>
 <div id="phone">
 <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
@@ -209,7 +213,7 @@ h1,h2,h3,h4{font-weight:900 !important}
 <h1 class="std-title"><span>好友列表</span></h1>
 <div class="searchrow">
   <label class="searchbox"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#a99bc4" stroke-width="2.4"/><path d="M15.5 15.5 L21 21" stroke="#a99bc4" stroke-width="2.4" stroke-linecap="round"/></svg><input type="search" id="fq" placeholder="搜尋玩家暱稱或ID..." aria-label="搜尋好友"></label>
-  <button id="addBtn" aria-label="加好友"><img loading="lazy" decoding="async" src="assets/crops/friends199-add.png" alt="加好友"></button>
+  <button id="addBtn" type="button" aria-label="加好友"><span class="addtxt" aria-hidden="true">＋ 加好友</span><img decoding="async" src="assets/crops/friends199-add.png" alt="" onerror="this.remove()"></button>
 </div>
 <div class="addform" id="addForm">
   <input type="text" id="addName" placeholder="輸入玩家暱稱或 ID" aria-label="輸入玩家暱稱或 ID">

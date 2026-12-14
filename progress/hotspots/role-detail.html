@@ -140,7 +140,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-vis
 </style>
 <link rel="preconnect" href="https://dickkai2209-cmyk.github.io" crossorigin>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
-</head>
+<style>/* task4 2026-12-14: 底部留白加大，捲到底「確認」唔俾底導航遮（專用 selector，唔改共用 CSS） */
+#phone #scroll{padding-bottom:calc(112px + env(safe-area-inset-bottom)) !important;scroll-padding-bottom:112px !important}
+#phone #okBtn{margin-bottom:10px !important}
+</style></head>
 <body>
 <div id="phone">
 <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>

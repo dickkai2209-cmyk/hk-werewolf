@@ -205,7 +205,15 @@ background-image:url(assets/crops/lobby139-panel.png) !important;background-size
 .panel .more:not(:empty)::before{content:"";width:7px;height:7px;flex:none;border-right:2px solid #d8c690;border-bottom:2px solid #d8c690;transform:rotate(45deg) translateY(-2px)}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
-</head>
+<style>/* task4 2026-12-14: 筆記掣用 SVG 筆記圖示（唔靠 ✎ 字型）、下移避頂部太陽徽章；過咪/表水同高 */
+#phone #dayTools{top:116px}
+#phone #noteBtn{display:flex;align-items:center;justify-content:center;gap:5px}
+#phone #noteBtn svg{flex:none;display:block}
+#phone .midbtns{align-items:stretch}
+#phone .midbtns button{height:21px;box-sizing:border-box;line-height:1;padding-top:0;padding-bottom:0}
+#phone .midbtns.big button{height:27px}
+#phone .midbtns.big #passBtn,#phone .midbtns.big #skillBtn{background-image:url(assets/crops/lobby139-cap-pill.png) !important;background-size:100% 100% !important;color:#ffe9a8 !important;padding-left:0 !important}
+</style></head>
 <body>
 <div id="phone">
   <div class="gamebar">
@@ -1120,7 +1128,7 @@ else phaseDeath();
 #noteSheet .nrow button{flex:1;height:38px;border-radius:8px;border:1px solid #c9a227;background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font-weight:900;cursor:pointer}
 #noteSheet .nrow button.ghost{background:transparent;color:#ffe9a8}
 </style>
-<div id="dayTools"><button type="button" id="noteBtn">✎ 筆記</button><button type="button" id="fastBtn" aria-pressed="false">快進Bot</button></div>
+<div id="dayTools"><button type="button" id="noteBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M16 3v3h3"/><path d="M8.5 15.5l5-5 2 2-5 5H8.5z"/></svg>筆記</button><button type="button" id="fastBtn" aria-pressed="false">快進Bot</button></div>
 <div id="noteBack"><div id="noteSheet" role="dialog" aria-label="座位筆記">
 <h2>座位筆記</h2><div>揀座位</div><div id="noteSeats"></div>
 <div>快捷標籤（可多選）</div><div id="noteTags"></div>
