@@ -617,7 +617,7 @@ html body #phone .topbar::after{content:""!important;display:block!important;pos
 <body>
 <div id="hkHomeBg" aria-hidden="true"></div>
 <div id="phone">
-<div class="topbar"><a class="avatar" href="#playercard" id="pcOpen" aria-label="玩家頭像／阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><a class="taskbtn-hp" href="tasks.html"><img loading="lazy" decoding="async" class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">任務<span class="bdg" style="display:none"></span></a><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html" aria-label="迴避卡"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""><span class="pill-sr">迴避卡</span><b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><div class="topdiv"></div></div>
+<div class="topbar"><a class="avatar" href="#playercard" id="pcOpen" aria-label="玩家頭像／阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><a class="taskbtn-hp" href="tasks.html"><img loading="lazy" decoding="async" class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">任務<span class="bdg" style="display:none"></span></a><button type="button" class="spectatebtn-hp" id="spectateBtn" aria-label="觀戰真人局"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="#241a05" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="#241a05"/></svg>觀戰</button><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html" aria-label="迴避卡"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""><span class="pill-sr">迴避卡</span><b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><div class="topdiv"></div></div>
 <div id="homeStage" aria-label="出戰人物與寵物"><button id="homeChar" type="button" aria-label="出戰人物"><span class="charbubble" id="homeCharBubble"></span><span class="charshadow"></span><img loading="eager" fetchpriority="high" decoding="async" id="homeCharImg" src="assets/crops/ajie-fullbody-1024.webp" alt="阿傑"></button></div>
 <main>
 <div class="home-top">
@@ -853,5 +853,42 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
   render();
 })();
 </script>
-<script src="assets/commercial.js"></script></body>
+<script src="assets/commercial.js"></script><style>/* 2026-12-14 Leung:任務隔離加觀戰框,同任務68x22金牌匾同尺寸同基準線 */
+html body #phone .topbar .spectatebtn-hp{position:absolute!important;left:254px!important;top:59px!important;width:68px!important;height:22px!important;z-index:4!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:0 10px!important;color:#241a05!important;font-family:"Noto Serif TC","Noto Sans TC",serif!important;font-weight:900!important;font-size:13px!important;letter-spacing:2px!important;white-space:nowrap!important;background-image:url(assets/crops/qaA-taskplaque220.png)!important;background-size:100% 100%!important;background-repeat:no-repeat!important;background-color:transparent!important;border:0!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent}
+html body #phone .topbar .spectatebtn-hp svg{width:15px;height:15px;flex:none;display:block}
+html body #phone .topbar .spectatebtn-hp:active{transform:scale(.96)}
+#spectateBack{position:fixed;inset:0;z-index:140;background:rgba(8,4,20,.72);display:none;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+#spectateBack.on{display:flex}
+#spectateSheet{width:min(320px,100%);box-sizing:border-box;padding:20px 18px 16px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1.5px solid #c9a227;border-radius:14px;color:#f3e9c8;text-align:center}
+#spectateSheet h2{margin:0 0 8px;font-size:18px;letter-spacing:3px;color:#ffe9a3}
+#spectateSheet p{margin:0 0 14px;font-size:13px;line-height:1.6;color:#d8c99a}
+#spectateCode{width:100%;height:44px;box-sizing:border-box;border:1px solid rgba(212,175,55,.8);border-radius:9px;background:rgba(10,6,24,.92);color:#ffe9a8;font-size:18px;font-weight:900;letter-spacing:4px;text-align:center;text-transform:uppercase;outline:none}
+#spectateCode::placeholder{color:#8d7c55;letter-spacing:2px;font-size:14px}
+#spectateErr{min-height:18px;margin:6px 0 2px;font-size:12px;color:#ff9a9a}
+.spectate-btns{display:flex;gap:10px;margin-top:8px}
+.spectate-btns button{flex:1;height:40px;border-radius:9px;font-family:inherit;font-size:14px;font-weight:900;letter-spacing:1px;cursor:pointer}
+#spectateGo{border:1px solid #8a6d1f;background:linear-gradient(180deg,#ffe9a8,#eec95c 55%,#d9a83e);color:#241a05}
+#spectateCancel{border:1px solid rgba(212,175,55,.75);background:transparent;color:#ffe9a8}
+</style>
+<div id="spectateBack"><div id="spectateSheet" role="dialog" aria-modal="true" aria-label="觀戰真人局"><h2>觀戰</h2><p>輸入朋友嘅房號，入去睇真人局。<br>觀戰唔會見到任何人身份。</p><input id="spectateCode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="輸入房號"><div id="spectateErr"></div><div class="spectate-btns"><button type="button" id="spectateCancel">取消</button><button type="button" id="spectateGo">開始觀戰</button></div></div></div>
+<script>
+(function(){
+  var btn=document.getElementById("spectateBtn"),back=document.getElementById("spectateBack"),
+      input=document.getElementById("spectateCode"),err=document.getElementById("spectateErr");
+  if(!btn||!back)return;
+  function open(){err.textContent="";back.classList.add("on");setTimeout(function(){input.focus()},60)}
+  function close(){back.classList.remove("on")}
+  function go(){
+    var code=(input.value||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+    if(code.length<4){err.textContent="房號唔啱，入返朋友俾你嗰個房號。";input.focus();return}
+    location.href="night.html?srv=spectate&room="+encodeURIComponent(code);
+  }
+  btn.addEventListener("click",open);
+  document.getElementById("spectateCancel").addEventListener("click",close);
+  document.getElementById("spectateGo").addEventListener("click",go);
+  back.addEventListener("click",function(e){if(e.target===back)close()});
+  input.addEventListener("keydown",function(e){if(e.key==="Enter")go();if(e.key==="Escape")close()});
+})();
+</script>
+</body>
 </html>
