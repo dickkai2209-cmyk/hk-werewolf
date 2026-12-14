@@ -118,7 +118,7 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
 <script src="assets/pet-state.js"></script>
-<script src="assets/pet-transparent.js"></script>
+<script src="assets/pet-art.js"></script>
 <style>/* corner-text-audit-2026-12-13 Group C */
 /* 介紹框文字貼框:加內距 */
 body .doc{padding:9px 13px}
@@ -234,11 +234,18 @@ function render(name, pet) {
   document.getElementById("petSub").textContent = pet.rarity + " · 寵物" +
     (HKPet.stars(pet.name) ? " · " + HKPet.starText(pet.name) : "") +
     (ownedN ? " · 已擁有×" + ownedN + " · 親密度 " + HKPet.intimacy(pet.name) + "/" + HKPet.MAX_INTIMACY : " · 未收集");
-  if (window.HKPET && HKPET[pet.slug]) {
-    /* 舞台大圖用出戰造型透明立繪（內嵌，線上唔會 404），置中＋安全邊距 */
-    cardEl.className = "cardart stage " + pet.rarity;
-    try { showArt(HKPET[pet.slug], pet.name); }
-    catch (e) { loadEl.textContent = "寵物圖片待同步"; artEl.style.display = "none"; loadEl.style.display = "flex"; }
+  if (window.hkPetArt) {
+    /* 舞台大圖用出戰造型透明立繪（按需載單隻約20KB，唔同步載18隻360KB） */
+    hkPetArt(pet.slug, function (uri) {
+      if (uri) {
+        cardEl.className = "cardart stage " + pet.rarity;
+        try { showArt(uri, pet.name); }
+        catch (e) { loadEl.textContent = "寵物圖片待同步"; artEl.style.display = "none"; loadEl.style.display = "flex"; }
+      } else if (pet.card) {
+        cardEl.className = "cardart card";
+        try { showArt(pet.card, pet.name); } catch (e) {}
+      }
+    });
   } else if (pet.card) {
     cardEl.className = "cardart card";
     try { showArt(pet.card, pet.name); }

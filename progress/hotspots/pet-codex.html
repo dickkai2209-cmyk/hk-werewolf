@@ -215,11 +215,11 @@ function render() {
   /* 真實擁有（hk-owned-pets；測試 18/18、新號 0/18），星級真顯示 */
   const ownedMap = HKPet.ownedMap();
   const list = PETS.filter(function (p) { return filter === "ALL" || p.rarity === filter; });
-  grid.innerHTML = list.map(function (p) {
+  grid.innerHTML = list.map(function (p, ix) {
     const owned = ownedMap[p.name] > 0;
     const star = HKPet.stars(p.name);
     return "<div class=\"pet" + (owned ? "" : " locked") + "\" role=\"button\" tabindex=\"0\" aria-label=\"" + p.name + (owned ? "" : "（未收集）") + "\" data-name=\"" + p.name + "\" data-rarity=\"" + p.rarity + "\">" +
-      "<img loading=\"lazy\" decoding=\"async\" src=\"" + p.card + "\" alt=\"" + p.name + "\">" +
+      "<img loading=\"" + (ix < 6 ? "eager" : "lazy") + "\" fetchpriority=\"" + (ix < 3 ? "high" : "low") + "\" decoding=\"async\" src=\"" + p.card + "\" alt=\"" + p.name + "\">" +
       (owned ? (star ? "<span class=\"petstars\">" + HKPet.starText(p.name) + "</span>" : "")
              : "<span class=\"lock\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#e8d9ae\" stroke-width=\"2.4\" stroke-linecap=\"round\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\" fill=\"rgba(232,217,174,.25)\"/><path d=\"M8 11V8a4 4 0 018 0v3\"/></svg>未收集</span>") +
       "</div>";

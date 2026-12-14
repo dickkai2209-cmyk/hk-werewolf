@@ -461,7 +461,8 @@ var g=document.getElementById('equipGrid'); g.innerHTML='';
 cfg.items.forEach(function(it){
 var name=it[0],val=it[2]||name,own=equipOwned(name),on=(cur===val);
 var d=document.createElement('div'); d.className='item'+(on?' equipped':'');
-d.innerHTML='<img loading="lazy" decoding="async" class="'+(kind==='scene'?'cardart':'monoimg')+'"'+(kind==='scene'?' data-scene="'+name+'"':'')+' src="'+it[1]+'" alt="'+name+'"><div class="cap"><div class="nm"'+(kind==='scene'?' style="font-size:11px;letter-spacing:0"':'')+'>'+name+'</div><div class="st">'+(on?'使用中':own?'已擁有':'前往商城')+'</div></div>';
+/* perf:場景縮圖唔載800KB+全尺寸原圖,scene-art 360px內嵌版填入(HKApplySceneArt) */
+d.innerHTML='<img loading="lazy" decoding="async" fetchpriority="low" class="'+(kind==='scene'?'cardart':'monoimg')+'"'+(kind==='scene'?' data-scene="'+name+'"':'')+' src="'+(kind==='scene'?'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7':it[1])+'" alt="'+name+'"><div class="cap"><div class="nm"'+(kind==='scene'?' style="font-size:11px;letter-spacing:0"':'')+'>'+name+'</div><div class="st">'+(on?'使用中':own?'已擁有':'前往商城')+'</div></div>';
 d.addEventListener('click',function(){
 if(!own){location.href='shop.html?tab='+(kind==='back'?'back':kind);return;}
 try{localStorage.setItem(cfg.key,val);}catch(e){}
@@ -552,7 +553,7 @@ window.paint = paint;
 </script>
 <script src="assets/avatar-apply.js"></script>
 <script src="assets/char-solid.js"></script>
-<script src="assets/scene-fx.js"></script><script src="assets/scene-art.js"></script>
+<script src="assets/scene-fx.js"></script><script src="assets/scene-art.js" defer></script>
 
 <style id="font-audit-c-20261213">
 /* 字體審計C組 2026-12-13：暗黑哥德金統一層級。

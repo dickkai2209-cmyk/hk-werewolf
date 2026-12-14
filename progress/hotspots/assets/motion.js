@@ -342,7 +342,9 @@
 (function(){var seen={};function pf(h){if(!h||seen[h])return;seen[h]=1;var l=document.createElement('link');l.rel='prefetch';l.href=h;document.head.appendChild(l);}
 document.addEventListener('pointerdown',function(e){var a=e.target.closest&&e.target.closest('a[href$=".html"],a[href*=".html?"]');if(a)pf(a.getAttribute('href'));},true);
 /* fix-audit-2026-12-14-b: 唔再 idle 預載全部底欄頁搶頻寬/主線程，撳先預載 */
-document.querySelectorAll('img:not([loading])').forEach(function(i){i.loading='lazy';i.decoding='async';});})();
+/* perf 2026-12-14 每頁delay:唔再將全部圖設lazy(首屏hero/nav俾lazy拖慢FCP);
+   只加async解碼,below-fold lazy由上面process()按位置處理。 */
+document.querySelectorAll('img:not([decoding])').forEach(function(i){i.decoding='async';});})();
 
 /* hk-bottomnav-active 2026-12-13 修復第3項：底欄 active 隨頁高亮。
    各頁寫死嘅 .on 有漏（gacha/mail/minigames/寵物系/rules/topup 無 active）

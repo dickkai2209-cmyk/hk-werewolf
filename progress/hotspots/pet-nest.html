@@ -215,7 +215,7 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
 <script src="assets/pet-state.js"></script>
-<link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/mesh-gl.js"></script><script src="assets/pet-rig.js"></script><script src="assets/pet-transparent.js"></script>
+<link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/mesh-gl.js"></script><script src="assets/pet-rig.js"></script><script src="assets/pet-art.js"></script>
 <style>/* corner-text-audit-2026-12-13 Group C */
 /* 旅行手賬/右邊三徽章右邊貼死螢幕邊缺角:內移留邊(圖本身標籤焗入) */
 #view-room .hot[href="pet-dispatch.html"]{left:77.4% !important}
@@ -298,7 +298,7 @@ html body #phone .bottomnav .navrow{height:70px!important}
     var b=document.getElementById("carpetPet"),i=b.querySelector("img");
     b.setAttribute("data-pet",n);b.setAttribute("aria-label",n);
     i.setAttribute("data-hkpet",M[n]);i.alt=n;
-    if(window.HKPET&&HKPET[M[n]])i.src=HKPET[M[n]];})();</script>
+    if(window.hkPetArt)hkPetArt(M[n],function(u){if(u&&i.getAttribute("data-hkpet")===M[n])i.src=u;});})();</script>
     <div class="room-empty">
       <p>暫未有萌寵<br>抽到第一隻之後，佢就會住喺度。</p>
       <a class="go" href="gacha.html">去盲盒抽寵</a>
@@ -425,7 +425,8 @@ function toast(html, ms) {
     var img = el.querySelector("img");
     img.setAttribute("data-hkpet", PETS[n]);
     img.alt = n;
-    img.src = (window.HKPET && HKPET[PETS[n]]) || ("assets/crops/pet-card-" + PETS[n] + ".jpg");
+    if (window.hkPetArt) hkPetArt(PETS[n], function (u) { if (u && img.getAttribute("data-hkpet") === PETS[n]) img.src = u; });
+    else img.src = "assets/crops/pet-card-" + PETS[n] + ".jpg";
     if (window.mountRig) mountRig(el, "pet", PETS[n], el.clientHeight || 164);
   }
   renderCarpetPet();
