@@ -477,6 +477,21 @@ html body #homePet.land[data-pet="bloodmoon-king"]{bottom:88px!important}
 html body #homePet.fly{left:calc(52% - 31px)!important;bottom:168px!important;z-index:7!important}
 html body #phone .home-lower{transform:translateY(-10px)!important}
 </style>
+<style>/* 2026-12-14 Leung 首頁底橫條滿版+漸層過渡+底距(page-local,最後覆寫):
+   背景固定層滿版鋪至導覽欄後方及螢幕最底,唔截斷唔露深紫空隙;
+   導覽欄上緣40px漸層消除生硬斷層(pointer-events:none唔擋掣);
+   人物寵物上移12px入安全地面,小遊戲同導覽欄保持>=16px。 */
+#hkHomeBg{position:fixed!important;inset:0!important;width:100%!important;height:100lvh!important;min-height:100%!important;z-index:0!important;pointer-events:none!important;background-size:cover!important;background-position:center bottom!important;background-repeat:no-repeat!important;margin:0!important;padding:0!important}
+html body #phone canvas.hk-scenefx{position:fixed!important;inset:0!important;width:100%!important;height:100lvh!important;min-height:100%!important;z-index:0!important;pointer-events:none!important;margin:0!important;padding:0!important}
+html body #phone{margin-bottom:0!important;padding-bottom:0!important}
+html body #phone main{margin-bottom:0!important}
+html body #phone nav.bottomnav{position:relative!important;z-index:6!important;overflow:visible!important}
+html body #phone nav.bottomnav::before{content:""!important;display:block!important;position:absolute!important;left:0!important;right:0!important;top:-40px!important;height:40px!important;pointer-events:none!important;background:linear-gradient(to top,rgba(22,17,36,.85),transparent)!important;z-index:0!important}
+html body #homeChar{bottom:86px!important}
+html body #homePet.land{bottom:96px!important}
+html body #homePet.land[data-pet="bloodmoon-king"]{bottom:100px!important}
+html body #homePet.fly{bottom:180px!important}
+</style>
 </head>
 <body>
 <div id="hkHomeBg" aria-hidden="true"></div>
