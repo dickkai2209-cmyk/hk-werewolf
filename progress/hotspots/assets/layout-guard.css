@@ -664,3 +664,44 @@ html body #phone .topbar .who{padding:0 20px 0 64px !important}
 #phone .games .desc{font-size:12px !important;line-height:1.45 !important}
 #phone .gtext>*{flex:none !important}
 #phone .gtext .desc{min-height:17px !important}
+
+/* ---------- 30. 頂欄去電池＋資源行右移（2026-12-14 Leung） ----------
+   Leung：「呢行唔要電池，將整行所有嘢如水晶之後嘅嘢都移向右邊
+   唔好俾頭像框覆蓋」＋「幣圖完整顯示」。
+   實測舊版：頭像中心 x50、裝備框 174% 右緣 x104（預設框 x91），
+   但膠囊行 x66 起，水晶圖示（x71-83）成個俾框遮住、「水」字被蓋。
+   修法：電池元素唔再注入（avatar-apply.js）＋呢度強制隱藏舊快取殘留，
+   假訊號格一併唔出；騰出右邊約 66px，成行（水晶／幣／迴避卡膠囊
+   ＋齒輪＋郵件）改右對齊成組貼右緣，水晶膠囊左緣推到框右緣之後。
+   名字框位置不變（who 跨頭像欄＋膠囊欄，margin 補回原 x38）。
+   膠囊圖示（水晶／幣／迴避卡）固定 14px、flex:none、contain、
+   overflow visible，完整顯示唔裁唔縮。 */
+html body #phone .topbar .hk-battery,
+html body #phone .topbar .sig{display:none !important}
+html body #phone .topbar:not(.single){
+  grid-template-columns:94px minmax(0,1fr) auto auto !important;column-gap:4px !important}
+html body #phone .topbar:not(.single) .who{
+  grid-column:1 / span 2 !important;margin-left:30px !important}
+html body #phone .topbar:not(.single) .pills{
+  grid-column:2 !important;grid-row:1 !important;justify-self:end !important;
+  margin-left:0 !important;transform:none !important;gap:3px !important;z-index:6 !important}
+html body #phone .topbar:not(.single) a.ic[href="settings.html"]{grid-column:3 !important;grid-row:1 !important}
+html body #phone .topbar:not(.single) a.ic[href="mail.html"]{grid-column:4 !important;grid-row:1 !important}
+html body #phone .topbar .pill{
+  font-size:10px !important;padding:2px 5px !important;gap:3px !important;overflow:visible !important;flex:none !important}
+html body #phone .topbar .pill .pic,html body #phone .topbar .pill.pic{
+  width:14px !important;height:14px !important;flex:none !important;object-fit:contain !important;overflow:visible !important}
+html body #phone .topbar .ic{flex:none !important;position:relative !important;z-index:6 !important}
+html body #phone .topbar .ic img{width:20px !important;height:20px !important;object-fit:contain !important}
+html[data-tester="1"] body #phone .topbar .pill{font-size:9.5px !important;padding:2px 4px !important}
+html[data-tester="1"] body #phone .topbar .pill .pic{width:13px !important;height:13px !important}
+/* 單行頂欄（大廳／開房）：電池／訊號唔出，膠囊＋圖示推去右邊 */
+html body #phone .topbar.single .pills{margin-left:auto !important}
+@media (max-width:380px){
+  html body #phone .topbar .pill{font-size:9.5px !important;padding:2px 4px !important}
+  html body #phone .topbar .pill .pic{width:13px !important;height:13px !important}
+  /* 375 測試模式 99,999：再收窄，迴避卡唔掂齒輪；圖示仍完整顯示 */
+  html[data-tester="1"] body #phone .topbar .pills{gap:2px !important}
+  html[data-tester="1"] body #phone .topbar .pill{font-size:9px !important;padding:2px 3px !important;gap:2px !important}
+  html[data-tester="1"] body #phone .topbar .pill .pic{width:12px !important;height:12px !important}
+}
