@@ -16,7 +16,7 @@
     var fx = document.createElement("div");
     fx.className = "hk-bgfx" + (day ? " day" : "") + (pet ? " pet" : "");
     fx.setAttribute("aria-hidden", "true");
-    var html = '<i class="glow"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="water"></i>';
+    var html = ''; /* 2026-12-14 Leung: 背景白色霧清走，唔再建雲/光暈/水光層 */
     /* perf: 流星層移除 */
     fx.innerHTML = html;
     if (!day) {

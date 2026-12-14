@@ -3,7 +3,9 @@
 .hk-bgfx{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 #phone>*:not(.hk-bgfx){z-index:1}
 .hk-bgfx i{position:absolute;display:block;pointer-events:none}
-/* drifting clouds */
+/* 2026-12-14 Leung: 背景白色霧清走 — 雲層/月光暈/水面白光全部停用，只留星閃 */
+.hk-bgfx .cloud,.hk-bgfx .glow,.hk-bgfx .water{display:none!important}
+/* drifting clouds (disabled above) */
 .hk-bgfx .cloud{width:130%;height:26%;left:-15%;border-radius:50%;
  background:radial-gradient(ellipse at 30% 60%,rgba(255,255,255,.16),rgba(255,255,255,0) 65%),
             radial-gradient(ellipse at 68% 45%,rgba(255,255,255,.12),rgba(255,255,255,0) 60%);
