@@ -208,6 +208,11 @@
       "#hkIdentityCard .hk-id-desc{text-align:left;font-size:14px;line-height:1.65;white-space:pre-line;padding:12px;border:1px solid rgba(212,175,55,.45);border-radius:10px;background:rgba(10,6,28,.55)}",
       "#hkIdentityCard .hk-id-confirm{margin-top:14px;width:100%;min-height:42px;border:1px solid #ffe9a8;border-radius:9px;background:linear-gradient(180deg,#ffe9a8,#e3b83e);color:#3a2405;font-size:16px;font-weight:800;cursor:pointer}",
       ".idcard{cursor:pointer!important;-webkit-tap-highlight-color:transparent}",
+      /* 左下身份卡面 = 自己裝備中卡背（2026-12-14 Leung） */
+      ".idcard .art{background:none!important}",
+      ".idcard #idImg.hk-equipped-cardback{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:4px;pointer-events:none}",
+      ".idcard>#idImg.hk-equipped-cardback{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:82%!important}",
+      ".idcard .hk-id-cap{position:absolute;left:50%;bottom:1%;transform:translateX(-50%);width:108%;box-sizing:border-box;padding:2px 4px;background:linear-gradient(180deg,#3a2560,#1c1038 55%,#120826);border:1.5px solid #d4af37;border-radius:4px;color:#ffe9a8;font-size:10px;font-weight:700;text-align:center;white-space:nowrap;z-index:2}",
       ".idcard:focus-visible{outline:2px solid #ffe9a8;outline-offset:3px;border-radius:8px}"
     ].join("");
     document.head.appendChild(st);
@@ -263,8 +268,83 @@
     overlay.classList.remove("on");
     if (lastFocus && lastFocus.focus) lastFocus.focus({preventScroll:true});
   }
+  var CARD_BACKS = {
+    "original": "assets/crops/cardback-original.webp",
+    "moonstars": "assets/crops/cardback-01-moonstars.png",
+    "bloodwolf": "assets/crops/cardback-02-bloodwolf.png",
+    "goldrose": "assets/crops/cardback-03-goldrose.png",
+    "amethyst": "assets/crops/cardback-04-amethyst.png",
+    "clockwork": "assets/crops/cardback-05-clockwork.png",
+    "zodiac": "assets/crops/cardback-06-zodiac.png",
+    "starry-harbour": "assets/crops/cardback-old-starry-harbour.png",
+    "bloodmoon-wolfking": "assets/crops/cardback-old-bloodmoon-wolfking.png",
+    "violet-gold-array": "assets/crops/cardback-old-violet-gold-array.png",
+    "phantom-wings": "assets/crops/cardback-old-phantom-wings.png",
+    "jade-secret": "assets/crops/cardback-old-jade-secret.png",
+    "classic-darkpattern": "assets/crops/cardback-old-classic-darkpattern.png"
+  };
+  var cardbackLoading = {};
+  function equippedCardbackSlug() {
+    try {
+      var slug = localStorage.getItem("hk-equipped-cardback");
+      return CARD_BACKS[slug] ? slug : "original";
+    } catch (e) { return "original"; }
+  }
+  function applyEquippedCardback(card) {
+    ensureStyle();
+    var slug = equippedCardbackSlug();
+    var img = card.querySelector("#idImg") || card.querySelector("img");
+    if (!img) {
+      img = document.createElement("img");
+      img.id = "idImg";
+      var art = card.querySelector(".art");
+      (art || card).insertBefore(img, (art || card).firstChild);
+    }
+    if (!card.querySelector(".cap")) {
+      var cap = document.createElement("div");
+      cap.className = "cap hk-id-cap";
+      cap.textContent = "撳卡睇身份";
+      card.appendChild(cap);
+    }
+    img.classList.add("hk-equipped-cardback");
+    img.alt = "裝備卡背";
+    img.loading = "eager";
+    img.decoding = "async";
+    try { img.fetchPriority = "high"; } catch (e) {}
+    card.dataset.hkCardbackSlug = slug;
+    var hd = window.HKCARDBACK && window.HKCARDBACK[slug];
+    img.onerror = function () {
+      if (img.getAttribute("src") !== CARD_BACKS.original) img.src = CARD_BACKS.original;
+      else img.onerror = null;
+    };
+    /* 先用線上裁圖即時顯示，超高清內嵌版到咗再換，唔閃眼紋卡／身份卡。 */
+    img.src = hd || CARD_BACKS[slug];
+    if (hd || cardbackLoading[slug]) return;
+    cardbackLoading[slug] = true;
+    var s = document.createElement("script");
+    s.src = "assets/cardback-art/" + slug + ".js";
+    s.onload = function () {
+      delete cardbackLoading[slug];
+      var uri = window.HKCARDBACK && window.HKCARDBACK[slug];
+      if (!uri) return;
+      document.querySelectorAll("#idcard,.idcard").forEach(function (c) {
+        if (c.dataset.hkCardbackSlug !== slug) return;
+        var im = c.querySelector("#idImg.hk-equipped-cardback");
+        if (im) im.src = uri;
+      });
+    };
+    s.onerror = function () { delete cardbackLoading[slug]; };
+    document.head.appendChild(s);
+  }
+  function applyAllCardbacks() {
+    document.querySelectorAll("#idcard,.idcard").forEach(applyEquippedCardback);
+  }
+  window.addEventListener("storage", function (e) {
+    if (e.key === "hk-equipped-cardback") applyAllCardbacks();
+  });
   function bind() {
     document.querySelectorAll("#idcard,.idcard").forEach(function (card) {
+      applyEquippedCardback(card);
       if (card.dataset.hkIdentityBound) return;
       card.dataset.hkIdentityBound = "1";
       card.setAttribute("role", "button");
@@ -284,5 +364,5 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
   else bind();
-  window.HKIdentityCard = { open: open, close: close, bind: bind };
+  window.HKIdentityCard = { open: open, close: close, bind: bind, applyEquippedCardback: applyAllCardbacks };
 })();
