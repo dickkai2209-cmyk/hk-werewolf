@@ -420,7 +420,7 @@ var micOn = false;
 var EMPTY = view === "host" ? [n, n - 1] : [n, n - 1, 1];
 
 var NAMES = ["小琳", "阿軒", "Kiki", "大雄", "Shadow", "小夜", "夜神K", "小希", "阿明", "悠悠", "阿誠", "阿海"];
-var AVS = ["assets/crops/avatar10-01.webp", "assets/crops/avatar10-02.webp", "assets/crops/avatar10-03.webp", "assets/crops/avatar10-04.webp", "assets/crops/avatar10-05.webp", "assets/crops/avatar10-06.webp", "assets/crops/avatar10-07.webp", "assets/crops/avatar10-08.webp", "assets/crops/avatar10-09.webp", "assets/crops/avatar10-10.webp", "assets/crops/char10-01-512.webp", "assets/crops/char10-06-512.webp"]; /* fix-audit-2026-12-14-b */
+var AVS = ["assets/crops/avatar10-01.webp", "assets/crops/avatar10-02.webp", "assets/crops/avatar10-03.webp", "assets/crops/avatar10-04.webp", "assets/crops/avatar10-05.webp", "assets/crops/avatar10-06.webp", "assets/crops/avatar10-07.webp", "assets/crops/avatar10-08.webp", "assets/crops/avatar10-09.webp", "assets/crops/avatar10-10.webp", "assets/crops/ajie-avatar-256.webp", "assets/crops/avatar10-01.webp"]; /* fix-audit-2026-12-14-b */
 var BOT_FIT = ["none","none","none","none","none","none","none","none","none","none"];
 function selfAvatarSrc() {
   try { var v = localStorage.getItem("hk-avatar");
@@ -526,8 +526,8 @@ function renderSeats(fillAll) {
     } else {
       var bot = isMe ? null : botFor(s);
       var nm = isMe ? "阿傑" : bot.name;
-      var img = isMe ? (equippedOutfit() === "預設造型" ? selfAvatarSrc() : (CHAR_STANDEE[equippedOutfit()] || selfAvatarSrc())) : bot.av;
-      var cls = isMe ? (equippedOutfit() !== "預設造型" ? ' class="standee"' : "") : ' class="botimg"';
+      var img = isMe ? selfAvatarSrc() : bot.av; /* 座位一律1:1大頭像，造型只喺舞台顯示 */
+      var cls = isMe ? "" : ' class="botimg"';
       var isHost = (s === hostSeat);
       var isReady = isHost || (!isMe) || myReady;
       if (isReady) d.classList.add("ready");
@@ -587,7 +587,7 @@ function updateStatus() {
   var base = view === "host"
     ? ("撳「開始遊戲」即補 Bot 開局（1真人+Bot補滿" + n + "人）")
     : (myReady ? "已準備，房主（Bot）即將開局" : "歡迎加入，請準備迎接天黑");
-  document.getElementById("statusText").textContent = base + (isLocalRoom ? " · 本機 Bot 房（未接伺服器）" : "");
+  document.getElementById("statusText").textContent = isLocalRoom ? "本機 Bot 房測試中" : base;
 }
 updateStatus();
 if (pw) {
@@ -740,18 +740,15 @@ document.getElementById("sheetBody").addEventListener("click", function (e) {
     try { localStorage.setItem("hk-equipped", name); } catch (err) {}
     renderSeats(false);
     openSheet(lookSheetHtml());
-    showToast("已更換出戰造型：" + name + "。");
   } else if (kind === "pet") {
     try { localStorage.setItem("hk-equipped-pet", name); } catch (err) {}
     openSheet(lookSheetHtml());
-    showToast("已更換出戰萌寵：" + name + "。");
   } else if (kind === "frame") {
     if (ownedList().indexOf(name) === -1) { location.href = "shop.html"; return; }
     try { localStorage.setItem("hk-equipped-frame", name); } catch (err) {}
     renderSeats(false);
     if (window.HKApplyFrame) HKApplyFrame();
     openSheet(lookSheetHtml());
-    showToast("已更換頭像框：" + name + "。");
   }
 });
 
@@ -765,7 +762,7 @@ renderSeats(false);
 <script>
 /* Group A 多人伺服器 hook：試連伺服器，連唔到保持本機 Bot 房誠實標示，
    本機流程不變。連到先顯示伺服器已連接（真人房經 HKServer 開/入）。 */
-(function(){if(!window.HKServer||new URLSearchParams(location.search).get("srv"))return;HKServer.connect(window.HKWsUrl?HKWsUrl():null).then(function(ok){
+(function(){var _p=new URLSearchParams(location.search);var _lr=null;try{_lr=JSON.parse(localStorage.getItem("hk-local-room")||"null")}catch(e){}if(!window.HKServer||_p.get("srv")||_p.get("local")==="1"||(_lr&&_lr.code===_p.get("room")))return;HKServer.connect(window.HKWsUrl?HKWsUrl():null).then(function(ok){
   var el=document.getElementById("statusText")||document.querySelector(".online")||document.querySelector(".note");
   if(!el)return;
   if(ok){var tag=" · 伺服器已連接（真人多人房可用）";
@@ -806,7 +803,7 @@ html body .gamebar .room{letter-spacing:0 !important}
   function check() {
     var t = st ? st.textContent : "";
     if (isSrv && /伺服器已連接/.test(t) && !/連唔到|未接通/.test(t)) { notice.classList.remove("show"); return; }
-    if (!isSrv || /連唔到|未接通|未接伺服器|本機 Bot/.test(t)) notice.classList.add("show");
+    var isLocal=params.get("local")==="1"||/本機 Bot 房測試中/.test(t); if(isLocal){notice.classList.remove("show");return;} if (!isSrv || /連唔到|未接通|未接伺服器|本機 Bot/.test(t)) notice.classList.add("show");
   }
   check();
   if (st && window.MutationObserver) new MutationObserver(check).observe(st, { childList: true, characterData: true, subtree: true });
@@ -823,5 +820,19 @@ html body .gamebar .room{letter-spacing:0 !important}
 })();
 </script>
 <link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/mesh-gl.js"></script><script src="assets/pet-rig.js"></script><script src="assets/char-mesh.js"></script><script src="assets/game-dynamics.js"></script><!-- 新動態覆蓋舊：人物mesh+寵物rig遊戲中出現 -->
+<style>/* game-avatar-panel-2026-12-14: 1:1大頭像/中央訊息唔斷字/迴避卡數量上移 */
+#phone .seat .av img,#phone .seat .av img.botimg,#phone .seat .av img.standee{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center top!important;transform:none!important}
+#phone .seat .av img.frameov{object-fit:fill!important}
+#phone .panel{width:min(162px,43vw)!important;top:32.2%!important}
+#phone .panel h2{font-size:13px!important;line-height:1.35!important;word-break:keep-all!important;overflow-wrap:break-word!important}
+#phone .panel .rows{padding:0 11px!important;max-height:190px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#c9a227 #160a2e}
+#phone .panel p{font-size:13px!important;line-height:1.55!important;letter-spacing:0!important;word-break:keep-all!important;overflow-wrap:break-word!important}
+#phone .panel p.comp{font-size:12px!important;line-height:1.5!important}
+#phone .panel .sys{font-size:13px!important;line-height:1.55!important;word-break:keep-all!important;overflow-wrap:break-word!important}
+#phone .panel .nowrap{white-space:nowrap}
+#phone #statusText{display:block;margin-top:2px;white-space:nowrap}
+#phone #srvNotice{font-size:12px!important;line-height:1.45!important;word-break:keep-all!important}
+#phone .dodge .cnt{bottom:15px!important;right:7px!important}
+</style>
 </body>
 </html>

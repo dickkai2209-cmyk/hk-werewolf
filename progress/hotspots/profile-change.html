@@ -338,7 +338,6 @@ var name = el.getAttribute('data-char');
 if (ownedList().indexOf(name) === -1) { location.href = 'shop.html'; return; }
 try { localStorage.setItem('hk-equipped', name); } catch (e) {}
 paint();
-toast('已更換出戰造型：' + name + '。');
 });
 });
 /* 「更換出戰造型」掣已移除:上面撳任何已擁有人物即刻寫入 hk-equipped 直接改變 */
@@ -423,7 +422,6 @@ if (!frameOwned(f.name)) { location.href = 'shop.html'; return; }
 try { localStorage.setItem('hk-equipped-frame', f.name); } catch (e) {}
 paintFrames();
 if (window.HKApplyFrame) HKApplyFrame();
-toast('已裝備頭像框：' + f.name + '。');
 });
 g.appendChild(d);
 });
@@ -467,7 +465,7 @@ d.innerHTML='<img loading="lazy" decoding="async" class="'+(kind==='scene'?'card
 d.addEventListener('click',function(){
 if(!own){location.href='shop.html?tab='+(kind==='back'?'back':kind);return;}
 try{localStorage.setItem(cfg.key,val);}catch(e){}
-toast('已裝備'+cfg.label+'：'+name+'。'); showEquip(kind);
+showEquip(kind);
 });
 g.appendChild(d);
 });

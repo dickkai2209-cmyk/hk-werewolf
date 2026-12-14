@@ -18,7 +18,7 @@
     "assets/crops/avatar10-03.webp","assets/crops/avatar10-04.webp",
     "assets/crops/avatar10-05.webp","assets/crops/avatar10-06.webp",
     "assets/crops/avatar10-07.webp","assets/crops/avatar10-08.webp",
-    "assets/crops/avatar10-09.webp","assets/crops/avatar10-10.webp","assets/crops/char10-01-512.webp","assets/crops/char10-06-512.webp"]; /* fix-audit-2026-12-14-b */
+    "assets/crops/avatar10-09.webp","assets/crops/avatar10-10.webp","assets/crops/ajie-avatar-256.webp","assets/crops/avatar10-01.webp"]; /* fix-audit-2026-12-14-b */
   var state = null, myRole = null, prompt = null, voted = false, acted = false;
   var speaking = {}, mutedMap = {};
   var currentSpeechSeat = 0, speechToken = 0, voiceEnsured = false;
@@ -57,7 +57,7 @@
   css.textContent =
     ".seat.rr-seat{position:absolute;width:67px;margin-left:-33.5px;margin-top:-33.5px;text-align:center;z-index:3;transform:none}" +
     ".seat.rr-seat .av{width:59px !important;height:59px !important;margin:4px auto 0 !important;border-radius:50%;overflow:hidden;background:#1a1026;position:relative}" +
-    ".seat.rr-seat .av img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.12);transform-origin:50% 18%}" +
+    ".seat.rr-seat .av img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block;transform:none}" +
     ".seat.rr-seat .ring{position:absolute !important;left:0 !important;top:0 !important;width:67px !important;height:67px !important;margin:0 !important;pointer-events:none;z-index:2}" +
     ".seat.rr-seat .no{position:absolute;top:0;left:7px;width:21px;height:21px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a2a5e,#150b26 72%);border:2px solid #d4af37;color:#ffe9a8;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:4;box-sizing:border-box}" +
     ".seat.rr-seat .readypill{display:block;width:54px;height:16px;margin:-8px auto 0;position:relative;z-index:4}" +

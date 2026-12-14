@@ -169,7 +169,7 @@
     return phase === "day" ? l[1] : l[0];
   }
   var BOT_NAMES = ["小琳", "阿軒", "Kiki", "大雄", "Shadow", "小夜", "夜神K", "小希", "阿明", "悠悠", "阿誠", "阿海", "小風", "菜菜", "月影", "阿飛"];
-  var BOT_AVATARS = ["assets/crops/avatar10-01.webp", "assets/crops/avatar10-02.webp", "assets/crops/avatar10-03.webp", "assets/crops/avatar10-04.webp", "assets/crops/avatar10-05.webp", "assets/crops/avatar10-06.webp", "assets/crops/avatar10-07.webp", "assets/crops/avatar10-08.webp", "assets/crops/avatar10-09.webp", "assets/crops/avatar10-10.webp", "assets/crops/char10-01-512.webp", "assets/crops/char10-06-512.webp"]; /* fix-audit-2026-12-14-b 12人11bot唔重複頭像 */
+  var BOT_AVATARS = ["assets/crops/avatar10-01.webp", "assets/crops/avatar10-02.webp", "assets/crops/avatar10-03.webp", "assets/crops/avatar10-04.webp", "assets/crops/avatar10-05.webp", "assets/crops/avatar10-06.webp", "assets/crops/avatar10-07.webp", "assets/crops/avatar10-08.webp", "assets/crops/avatar10-09.webp", "assets/crops/avatar10-10.webp", "assets/crops/ajie-avatar-256.webp", "assets/crops/avatar10-01.webp"]; /* fix-audit-2026-12-14-b 12人11bot唔重複頭像 */
   var ROLE_ART_NO = { "狼人": 1, "平民": 2, "預言家": 3, "女巫": 4, "獵人": 5, "守衛": 6, "狼王": 7, "騎士": 8,
     "白癡": 9, "魔術師": 10, "惡靈騎士": 11, "獵魔人": 12, "通靈師": 13, "狼美人": 14, "血月使徒": 15,
     "機械狼": 17, "白狼王": 18, "夢魘": 19, "石像鬼": 20, "守墓人": 21, "攝夢人": 22, "丘比特": 31,
@@ -249,6 +249,8 @@
   }
   // 舊 session（v1）補齊引擎欄位；新局亦經呢度初始化
   function ensureState(g, rnd) {
+    /* 舊局全身圖頭像即時換返1:1大頭像，唔再圓框黑洞 */
+    if (g.players) g.players.forEach(function (p) { if (p.avatar === "assets/crops/char10-01-512.webp") p.avatar = "assets/crops/avatar10-01.webp"; else if (p.avatar === "assets/crops/char10-06-512.webp") p.avatar = "assets/crops/avatar10-06.webp"; });
     if (g._ensured && g.suspicionScore && g.claims) return g;
     rnd = rnd || Math.random;
     if (!g.suspicionScore) g.suspicionScore = {};

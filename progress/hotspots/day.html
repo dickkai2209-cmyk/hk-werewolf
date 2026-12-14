@@ -229,7 +229,7 @@ background-image:url(assets/crops/lobby139-panel.png) !important;background-size
   <div class="bottom">
     <div class="leftcol">
       <div class="midbtns" id="midbtns"><button type="button" id="passBtn">過咪</button><button type="button" id="skillBtn">技能</button></div>
-      <div class="idcard" id="idcard"><div class="art" id="idArt"><img loading="lazy" decoding="async" id="idImg" src="assets/crops/ajie-avatar-256.webp" alt="我的身份"></div><div class="cap">我的身份 · 長按偷窺</div><div class="peekname" id="peekName"></div></div>
+      <div class="idcard" id="idcard"><div class="art" id="idArt"><img loading="lazy" decoding="async" id="idImg" src="assets/crops/ajie-avatar-256.webp" alt="我的身份"></div><div class="cap">長按偷窺</div><div class="peekname" id="peekName"></div></div>
     </div>
     <div class="rightcol">
       <div class="voteplaques" id="votePlaques" hidden></div>
@@ -477,13 +477,13 @@ function fitPanel() {
   var layoutH = p.scrollHeight - Math.max(0, b.scrollHeight - b.clientHeight);
   if (layoutH > p.clientHeight) {
     var extra = layoutH - p.clientHeight;
-    var nh = Math.max(17, Math.floor((b.clientHeight - extra) / 17) * 17); /* fix-audit-2026-12-14-b 行高17唔切半行 */
+    var nh = Math.max(17, Math.floor((b.clientHeight - extra) / 19) * 19); /* 訊息13px/行高19唔切半行 */
     b.style.maxHeight = nh + "px";
   }
   // Flex shrink can also leave the body at a non-whole-line height
   // (e.g. 112px): clamp that too, so the clip never lands mid-glyph.
   if (b.scrollHeight > b.clientHeight) {
-    var nb = Math.max(17, Math.floor(b.clientHeight / 17) * 17);
+    var nb = Math.max(19, Math.floor(b.clientHeight / 19) * 19);
     if (nb < b.clientHeight) b.style.maxHeight = nb + "px";
   }
 }
@@ -500,9 +500,14 @@ function figForSeat(seat) {
   return slug ? "assets/crops/" + slug + ".png" : "assets/crops/chg-jade-butterfly.png";
 }
 function setStandee(who, petSrc, seat) {
-  document.getElementById("standeeWho").textContent = who;
-  document.getElementById("standeeFig").src = figForSeat(seat);
+  var whoEl = document.getElementById("standeeWho");
+  if (whoEl) whoEl.textContent = who;
+  var figEl = document.getElementById("standeeFig");
+  if (figEl) figEl.src = figForSeat(seat);
+  /* game-dynamics.js 會移除舊寵物 sprite（#standeePet）換新 rig；
+     冇 guard 會 throw，令 phaseDeath 死喺 setPanel 前——警長投票後卡死 */
   var pet = document.getElementById("standeePet");
+  if (!pet) return;
   if (petSrc) {
     pet.src = petSrc;
     pet.hidden = false;
@@ -1186,5 +1191,16 @@ else phaseDeath();
 <script src="assets/real-room.js"></script>
 <script src="assets/avatar-apply.js"></script><!-- 裝備框做座位外框(§19) -->
 <link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/mesh-gl.js"></script><script src="assets/pet-rig.js"></script><script src="assets/char-mesh.js"></script><script src="assets/game-dynamics.js"></script><!-- 新動態覆蓋舊：人物mesh+寵物rig遊戲中出現 -->
+<style>/* game-avatar-panel-2026-12-14: 1:1大頭像/中央訊息唔斷字/身份提示只留一句/警徽唔壓下巴 */
+#phone .seat .av img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center top!important;transform:none!important}
+#phone .panel{width:min(190px,50vw)!important;max-width:190px!important;height:238px!important;max-height:238px!important;top:162px!important;padding-left:13px!important;padding-right:13px!important}
+#phone .panel h2{font-size:13px!important;line-height:1.35!important;white-space:normal!important;word-break:keep-all!important;overflow-wrap:break-word!important}
+#phone #panelBody{overflow-y:auto!important;word-break:keep-all!important;overflow-wrap:break-word!important}
+#phone .panel p,#phone .panel .hist,#phone .panel .tallyline{font-size:13px!important;line-height:19px!important;word-break:keep-all!important;overflow-wrap:break-word!important}
+#phone .panel .nowrap{white-space:nowrap}
+#phone .seat .ribimg.badge{height:22px!important;margin-top:0!important}
+#phone .idcard .art{background-size:155% 155%!important;background-position:center 28%!important}
+#phone .idcard .cap{width:82px!important;margin-left:0!important}
+</style>
 </body>
 </html>
