@@ -161,6 +161,7 @@ main{flex:1;overflow-y:auto;padding:0 0 14px;-webkit-overflow-scrolling:touch}
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
 <link rel="stylesheet" href="assets/title-standard.css">
+<script src="assets/cardback-art.js" defer></script>
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
 <script src="assets/result-history.js"></script>
@@ -226,7 +227,8 @@ html body #sceneBox:has(.charfx-layer) .hk-pv-spark{display:none!important}
 @keyframes hk-pv-float{0%,100%{opacity:.18;transform:translate(-50%,-40%) scale(.72)}50%{opacity:.95;transform:translate(-50%,-66%) scale(1.14)}}
 @media (prefers-reduced-motion:reduce){html body #sceneBox .hk-pv-spark{display:none!important}}
 </style><style>/* final-bugs-c 2026-12-14: 經典暗紋卡背灰底矩形=圖本身銀灰光暈,裁走只留卡身;特效舞台預覽 */
-#equipGrid .item>img.monoimg[src*="shop208-cardback-6"]{clip-path:inset(9% 36.5% 37% 36.5% round 5px);transform:scale(1.24);transform-origin:50% 36%}
+/* cardback-hd:緊裁高清卡背填滿格上半,唔再細細張帶光暈 */
+#equipGrid .item>img.monoimg[src*="cardback"],#equipGrid .item>img.monoimg.hk-cb-hd{height:calc(100% - 40px);padding:5px 5px 0;object-position:center top}
 #sceneBox .fx-preview-glow{position:absolute;left:42.5%;bottom:8px;transform:translateX(-50%);width:170px;height:150px;border-radius:50%;z-index:2;pointer-events:none;mix-blend-mode:screen;animation:hk-fx-pulse 1.6s ease-in-out infinite alternate!important;visibility:visible!important}
 #sceneBox .fx-preview-img{position:absolute;left:42.5%;bottom:18px;transform:translateX(-50%);width:210px;height:132px;object-fit:cover;object-position:62% 50%;z-index:2;pointer-events:none;opacity:.96!important;visibility:visible!important;-webkit-mask-image:radial-gradient(ellipse 72% 72% at 50% 50%,#000 55%,transparent 98%);mask-image:radial-gradient(ellipse 72% 72% at 50% 50%,#000 55%,transparent 98%);animation:hk-fx-float 2.2s ease-in-out infinite alternate!important}
 #sceneBox .fx-preview-chip{position:absolute;left:8px;top:8px;z-index:5;pointer-events:none;padding:3px 9px;border-radius:999px;background:rgba(10,6,24,.72);border:1px solid rgba(245,215,110,.65);color:#f5d76e;font-size:11px;line-height:1.5;letter-spacing:.5px}
@@ -516,10 +518,10 @@ effect:{label:'特效',key:'hk-equipped-effect',def:'',items:[
 ['紫晶光環','assets/crops/shop142-fx-speak-2.png'],['暗影狼嘯','assets/crops/shop142-fx-speak-3.png'],['古金卷軸框','assets/crops/shop142-fx-chat-1.png'],
 ['血月霓虹框','assets/crops/shop142-fx-chat-2.png'],['星空流光框','assets/crops/shop142-fx-chat-3.png']]},
 back:{label:'卡背',key:'hk-equipped-cardback',def:'original',items:[
-['原始卡背','assets/crops/cardback-original.webp','original'],['星夜維港卡背','assets/crops/shop208-cardback-1.png','starry-harbour'],
-['血月狼皇卡背','assets/crops/shop208-cardback-2.png','bloodmoon-wolfking'],['紫金法陣卡背','assets/crops/shop208-cardback-3.png','violet-gold-array'],
-['幻影羽翼卡背','assets/crops/shop208-cardback-4.png','phantom-wings'],['翡翠秘境卡背','assets/crops/shop208-cardback-5.png','jade-secret'],
-['經典暗紋卡背','assets/crops/shop208-cardback-6.png','classic-darkpattern'],['月亮星辰卡背','assets/crops/cardback-01-moonstars.png','moonstars'],
+['原始卡背','assets/crops/cardback-original.webp','original'],['星夜維港卡背','assets/crops/cardback-old-starry-harbour.png','starry-harbour'],
+['血月狼皇卡背','assets/crops/cardback-old-bloodmoon-wolfking.png','bloodmoon-wolfking'],['紫金法陣卡背','assets/crops/cardback-old-violet-gold-array.png','violet-gold-array'],
+['幻影羽翼卡背','assets/crops/cardback-old-phantom-wings.png','phantom-wings'],['翡翠秘境卡背','assets/crops/cardback-old-jade-secret.png','jade-secret'],
+['經典暗紋卡背','assets/crops/cardback-old-classic-darkpattern.png','classic-darkpattern'],['月亮星辰卡背','assets/crops/cardback-01-moonstars.png','moonstars'],
 ['血月狼卡背','assets/crops/cardback-02-bloodwolf.png','bloodwolf'],['金玫瑰卡背','assets/crops/cardback-03-goldrose.png','goldrose'],
 ['紫水晶卡背','assets/crops/cardback-04-amethyst.png','amethyst'],['齒輪時鐘卡背','assets/crops/cardback-05-clockwork.png','clockwork'],
 ['星盤卡背','assets/crops/cardback-06-zodiac.png','zodiac']]}
