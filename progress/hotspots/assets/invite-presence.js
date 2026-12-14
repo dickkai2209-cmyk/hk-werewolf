@@ -75,11 +75,11 @@
   /* ---------- 樣式（跟紫金設計） ---------- */
   var css = document.createElement("style");
   css.textContent =
-    "#hkInvitePanel,#hkInvitePop{position:absolute;left:50%;transform:translateX(-50%);bottom:86px;width:min(92%,344px);" +
-    "z-index:70;background:linear-gradient(180deg,rgba(46,26,74,.98),rgba(16,8,26,.98));" +
+    "#phone>#hkInvitePanel,#phone>#hkInvitePop{position:absolute;left:50%;transform:translateX(-50%);bottom:86px;width:min(92%,344px);" +
+    "z-index:130;background:linear-gradient(180deg,rgba(46,26,74,.98),rgba(16,8,26,.98));" +
     "border:1px solid rgba(212,175,55,.9);border-radius:12px;padding:12px;color:#f3e9c8;" +
     "font-family:'Noto Serif TC','Noto Sans TC',serif;text-align:center;box-sizing:border-box}" +
-    "#hkInvitePop{bottom:auto;top:110px;z-index:90}" +
+    "#phone>#hkInvitePop{bottom:auto;top:110px;z-index:140}" +
     "#hkInvitePanel h3,#hkInvitePop h3{font-size:16px;color:#f5d76e;margin:0 0 4px}" +
     "#hkInvitePanel p,#hkInvitePop p{font-size:13px;line-height:1.6;margin:0 0 8px}" +
     "#hkInvitePanel .hi-tabs{display:flex;gap:6px;justify-content:center;margin:8px 0}" +
@@ -105,14 +105,23 @@
     "#hkInvitePanel .hi-note{font-size:12px;color:#cbbd92;line-height:1.6;padding:10px 4px}";
   document.head.appendChild(css);
 
+  /* 面板開住時收起大廳人物+寵物動態層，唔好遮住邀請名單/ID/按鈕（Leung 2026-12-14） */
+  function dynVisible(on) {
+    var d = $("hkGameDyn");
+    if (d) d.style.visibility = on ? "" : "hidden";
+  }
   function panelEl() {
     var el = $("hkInvitePanel");
     if (!el) { el = document.createElement("div"); el.id = "hkInvitePanel";
       ($("phone") || document.body).appendChild(el); }
     el.style.display = "block";
+    dynVisible(false);
     return el;
   }
-  function hidePanel() { var el = $("hkInvitePanel"); if (el) el.style.display = "none"; }
+  function hidePanel() {
+    var el = $("hkInvitePanel"); if (el) el.style.display = "none";
+    dynVisible(true);
+  }
 
   /* ---------- presence ---------- */
   function wsUrl() {
