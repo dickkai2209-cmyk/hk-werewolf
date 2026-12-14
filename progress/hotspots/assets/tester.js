@@ -1,7 +1,9 @@
 /* ============================================================================
-   HK狼人殺 — 測試帳號模式 tester.js (2026-12-11)
-   用途：Leung 嘅人物（阿傑）要有晒所有東西用作測試。OPT-IN，預設 OFF，
-   新號零狀態不變。開咗之後先會有測試包；熄咗就還原返零狀態。
+   HK狼人殺 — 測試版全開放 tester.js (2026-12-14)
+   用途：公開測試連結暫時全開放，任何人入嚟預設有晒所有嘢，唔使
+   加參數或開設定。真正上架時將 TEST_BUILD_OPEN_ALL 改返 false，
+   即回復新號零狀態／測試模式 OPT-IN。設定頁仍可暫時熄咗預覽
+   正式版（會記住 opt-out；?tester=1 可再開返）。
    用法：
      - settings.html「測試帳號」開關（寫入 localStorage hk-tester）
      - URL 參數 ?tester=1 開啟 / ?tester=0 關閉
@@ -27,22 +29,52 @@
    無新增外部資源；唔改零狀態預設值。
    ============================================================================ */
 (function () {
+  /* 上架開關：true＝測試版全開放；false＝正式版預設零狀態。 */
+  var TEST_BUILD_OPEN_ALL = true;
   var FLAG = "hk-tester";
+  var OPT_OUT_KEY = "hk-tester-optout";
   var OWNED_KEY = "hk-owned-extra";
   var BACKUP_KEY = "hk-owned-extra-backup";
+  var TITLES_KEY = "hk-titles";
+  var TITLES_BACKUP_KEY = "hk-titles-backup";
   var PET_KEY = "hk-equipped-pet";
   var TESTER_PET = "月影狼寶";
-  /* 測試包：9 人物（8 舊商城人物＋暗夜爵士，精選造型 380 水晶）＋6 框＋6 卡背＋7 場景＋8 特效＋4 道具＝40 名 */
+  /* 全開放名單跟現行商城／更換頁正式名稱；舊名保留作存檔相容。
+     商城另有 HK_TESTER 全擁有判斷，呢度種名單係令大廳／更換頁等
+     只讀 hk-owned-extra 嘅位置都一致全開。 */
   var TESTER_OWNED = [
+    /* 10 人物造型 */
     "血月伯爵", "星辰占卜師", "霓虹夜行者", "緋紅女武神",
-    "銀翼審判官", "翡翠蝶姬", "幽藍魔導士", "月見巫女",
+    "銀翼審判官", "翡翠蝶姬", "幽藍魔導士", "黑玫瑰大小姐",
+    "機械狼獵手", "月見巫女",
+    /* 頭像框（商城名＋更換頁名＋舊名） */
+    "血月狼瞳框", "星月法陣框", "翡翠秘境框", "幻影羽翼框",
+    "狼王金冠框", "經典銀月框",
+    "新月頭像框", "血玫瑰頭像框", "星穹頭像框", "翡翠頭像框",
+    "銀狼頭像框", "皇冠頭像框",
     "新月金", "血月玫瑰", "星辰藍", "翡翠藤", "銀狼牙", "皇冠鑽",
+    /* 13 卡背＋舊名 */
+    "原始卡背", "星夜維港卡背", "血月狼皇卡背", "紫金法陣卡背",
+    "幻影羽翼卡背", "翡翠秘境卡背", "經典暗紋卡背",
+    "月亮星辰卡背", "血月狼卡背", "金玫瑰卡背", "紫水晶卡背",
+    "齒輪時鐘卡背", "星盤卡背",
     "星月", "血月狼", "金玫瑰", "紫水晶", "齒輪鐘錶", "十二宮星盤",
-    "維多利亞港", "太平山頂", "旺角夜市", "九份", "台北101", "京都櫻", "富士山",
-    "血月", "星辰", "金聲浪", "紫晶", "暗影狼嘯", "古金卷軸", "血月霓虹", "星空流光",
-    "迴避卡", "雙倍經驗卡", "幸運金幣袋", "超值道具禮包",
-    "暗夜爵士", "黑玫瑰大小姐", "機械狼獵手"
+    /* 7 場景＋舊名 */
+    "維多利亞港", "香港・山頂景", "香港・霓虹旺角",
+    "台灣・九份山城", "台灣・台北101星空",
+    "日本・京都鳥居", "日本・富士山月",
+    "太平山頂", "旺角夜市", "九份", "台北101", "京都櫻", "富士山",
+    /* 8 特效＋舊名 */
+    "血月登場特效", "星辰降臨特效", "金色聲浪", "紫晶光環",
+    "暗影狼嘯", "古金卷軸框", "血月霓虹框", "星空流光框",
+    "血月", "星辰", "金聲浪", "紫晶", "古金卷軸", "血月霓虹", "星空流光",
+    /* 道具 */
+    "身份迴避卡", "迴避卡", "迴避卡 x3", "雙倍經驗卡",
+    "幸運金幣袋", "超值道具禮包",
+    /* 成就限定獎勵 */
+    "秘藥星環", "限定卡背"
   ];
+  var TESTER_TITLES = ["神探", "榮耀狼王"];
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function setLs(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function delLs(k) { try { localStorage.removeItem(k); } catch (e) {} }
@@ -55,6 +87,10 @@
     var cur = loadArr(OWNED_KEY);
     TESTER_OWNED.forEach(function (n) { if (cur.indexOf(n) === -1) cur.push(n); });
     setLs(OWNED_KEY, JSON.stringify(cur));
+    if (ls(TITLES_BACKUP_KEY) === null) setLs(TITLES_BACKUP_KEY, JSON.stringify(loadArr(TITLES_KEY)));
+    var titles = loadArr(TITLES_KEY);
+    TESTER_TITLES.forEach(function (n) { if (titles.indexOf(n) === -1) titles.push(n); });
+    setLs(TITLES_KEY, JSON.stringify(titles));
   }
   function restoreOwned() {
     var bak = ls(BACKUP_KEY);
@@ -63,13 +99,19 @@
       var cur = loadArr(OWNED_KEY).filter(function (n) { return TESTER_OWNED.indexOf(n) === -1; });
       setLs(OWNED_KEY, JSON.stringify(cur));
     }
+    var titleBak = ls(TITLES_BACKUP_KEY);
+    if (titleBak !== null) { setLs(TITLES_KEY, titleBak); delLs(TITLES_BACKUP_KEY); }
   }
   /* URL 參數 ?tester=1 / ?tester=0（喺頁面 parse 之前處理） */
   var param = null;
   try { param = new URLSearchParams(location.search).get("tester"); } catch (e) {}
   var enabling = false;
-  if (param === "1") { setLs(FLAG, "1"); enabling = true; }
-  else if (param === "0") { delLs(FLAG); }
+  if (param === "1") { delLs(OPT_OUT_KEY); setLs(FLAG, "1"); enabling = true; }
+  else if (param === "0") { setLs(OPT_OUT_KEY, "1"); delLs(FLAG); }
+  else if (TEST_BUILD_OPEN_ALL && ls(OPT_OUT_KEY) !== "1" && ls(FLAG) !== "1") {
+    /* 測試版：新訪客／以前未開過嘅人，第一次入任何一頁即全開放。 */
+    setLs(FLAG, "1");
+  }
   var on = ls(FLAG) === "1";
   window.HK_TESTER = on;
   if (on) {
@@ -82,13 +124,16 @@
   }
   window.HKTester = {
     isOn: function () { return ls(FLAG) === "1"; },
+    openAllBuild: TEST_BUILD_OPEN_ALL,
     enable: function () {
+      delLs(OPT_OUT_KEY);
       setLs(FLAG, "1");
       seedOwned();
       setLs(PET_KEY, TESTER_PET);
       location.reload();
     },
     disable: function () {
+      setLs(OPT_OUT_KEY, "1");
       delLs(FLAG);
       restoreOwned();
       location.reload();
@@ -127,7 +172,7 @@
     if (phone && !document.querySelector(".tester-badge")) {
       var tag = document.createElement("div");
       tag.className = "tester-badge";
-      tag.textContent = "測試";
+      tag.textContent = TEST_BUILD_OPEN_ALL ? "測試版" : "測試";
       phone.appendChild(tag);
     }
   });

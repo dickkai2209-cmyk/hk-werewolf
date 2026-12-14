@@ -23,8 +23,12 @@
  * localStorage wrapper, other tabs via the storage event) schedule a
  * debounced push (2s); a flush is attempted on page hide (keepalive).
  *
- * Never synced: hk-tester, *-tester (tester state), hk-auth-token,
- * hk-cloud-* (sync metadata: hk-cloud-meta {version,lastSyncAt}).
+ * Never synced: hk-tester, hk-tester-optout, *-tester (tester state),
+ * tester backups, hk-auth-token, hk-cloud-* (sync metadata:
+ * hk-cloud-meta {version,lastSyncAt}). While the test build is open to
+ * everyone, collect() sends the pre-tester backups for owned items and
+ * titles instead of the seeded all-owned lists, so test access does not
+ * permanently grant account inventory.
  * API base: window.HK_API_BASE || "" (same origin).
  */
 (function () {
@@ -59,7 +63,8 @@
   }
   function isSyncableKey(key) {
     if (!/^hk-[a-z0-9][a-z0-9-]*$/i.test(key)) return false;
-    if (key === "hk-tester" || key === TOKEN_KEY) return false;
+    if (key === "hk-tester" || key === "hk-tester-optout" || key === TOKEN_KEY) return false;
+    if (key === "hk-owned-extra-backup" || key === "hk-titles-backup") return false;
     if (/-tester$/i.test(key)) return false;
     if (/^hk-cloud-/i.test(key)) return false;
     return true;
@@ -71,6 +76,12 @@
         var k = localStorage.key(i);
         if (k && isSyncableKey(k)) out[k] = localStorage.getItem(k);
       }
+      if (window.HK_TESTER) {
+        var ownedBackup = localStorage.getItem("hk-owned-extra-backup");
+        var titlesBackup = localStorage.getItem("hk-titles-backup");
+        if (ownedBackup !== null) out["hk-owned-extra"] = ownedBackup;
+        if (titlesBackup !== null) out["hk-titles"] = titlesBackup;
+      }
     } catch (e) {}
     return out;
   }
@@ -78,6 +89,8 @@
     if (!data || typeof data !== "object") return;
     applying = true;
     try {
+      var testerOwned = window.HK_TESTER ? localStorage.getItem("hk-owned-extra") : null;
+      var testerTitles = window.HK_TESTER ? localStorage.getItem("hk-titles") : null;
       var local = collect();
       Object.keys(local).forEach(function (k) {
         if (!(k in data)) localStorage.removeItem(k);
@@ -87,6 +100,8 @@
         var v = data[k];
         localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
       });
+      if (testerOwned !== null) localStorage.setItem("hk-owned-extra", testerOwned);
+      if (testerTitles !== null) localStorage.setItem("hk-titles", testerTitles);
     } catch (e) {} finally { applying = false; }
     try {
       if (window.HKAvatar && HKAvatar.paintBalances) HKAvatar.paintBalances();
