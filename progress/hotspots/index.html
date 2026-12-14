@@ -524,6 +524,21 @@ html body #homeChar{bottom:92px!important}
 html body #homePet.land{bottom:102px!important}
 html body #homePet.land[data-pet="bloodmoon-king"]{bottom:106px!important}
 </style>
+<style>/* 2026-12-14 Leung 底部空位消失(page-local,最後覆寫):
+   人物/寵物/右掣欄整體落返貼近底欄,腳底同小遊戲掣下面唔再留
+   22-32px空露台帶;只留6-10px呼吸位唔壓底欄花紋。
+   矮屏(Safari網址列)右掣欄本身已貼底,改上移保6px唔入底欄。 */
+html body #homeChar{bottom:76px!important}
+html body #homePet.land{bottom:80px!important}
+html body #homePet.land[data-pet="bloodmoon-king"]{bottom:84px!important}
+html body #homePet.fly{bottom:164px!important}
+html body #phone .home-lower{transform:translateY(-6px)!important}
+html body #phone main{padding-bottom:0!important}
+html body #phone nav.bottomnav::before{top:-8px!important;height:8px!important}
+@media (max-height:700px){
+ html body #phone .home-lower{transform:translateY(-20px)!important}
+}
+</style>
 </head>
 <body>
 <div id="hkHomeBg" aria-hidden="true"></div>
