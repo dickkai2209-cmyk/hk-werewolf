@@ -4,7 +4,7 @@
    新做法：單張全圖 Canvas 2D 網格變形，永遠只有一層，物理上唔可能重影。
    - 呼吸：胸口帶橫向微擴 + 上身縱向微升，腳底釘死
    - 海風：髮絲/衣擺邊緣（離中軸越遠越大）正弦+陣風飄，軀幹核心穩定
-   - 頭部：繞頸微傾停頓打量；眨眼：每隻眼位已逐個量度，隨機 2.4–4.8s
+   - 頭部：繞頸微傾停頓打量；無假眼皮貼片（2026-12-14 刪除橢圓眼皮）
    - 每個角色專屬參數喺 assets/char-mesh/<slug>.js（長髮大風、短髮細風、呼吸快慢）
    mountCharMesh(container, slug, heightPx)：清走容器內所有舊 rig/mesh、隱藏原圖；
    非同步載入用 generation token，快速切換唔會舊圖蓋新圖。失敗還原原圖。 */
@@ -51,15 +51,16 @@
     var COLS = 10, ROWS = 26;
     var seed = 0; for (var i = 0; i < slug.length; i++) seed += slug.charCodeAt(i) * (i + 3);
     var phase = (seed % 628) / 100;
-    var tapT = -9, blinkAt = 1.2 + Math.random() * 2.4, blinkStart = -9, doubleBlink = false;
+    var tapT = -9;
     var raf = 0, running = false, visible = true, t0 = performance.now();
 
     function disp(x, y, t) {
       /* x,y: 0..1；回傳 [dx,dy] 以畫布闊/高比例計 */
       var cx = 0.5;
       var edge = Math.pow(clamp(Math.abs(x - cx) * 2, 0, 1), 1.6);
-      /* 腳底釘死：y>0.93 漸減到 0 */
-      var pin = y > 0.93 ? clamp((1 - y) / 0.07, 0, 1) : 1;
+      /* 腳底鎖定接地：底部15% smoothstep 漸減，y>=0.92 位移0 */
+      var pinT = clamp((0.92 - y) / 0.10, 0, 1);
+      var pin = pinT * pinT * (3 - 2 * pinT);
       /* 海風：陣風包絡 + 雙頻正弦，方向以向右飄為主、偶爾回擺 */
       var gust = 0.55 + 0.45 * Math.sin(t * 0.37 + phase) * Math.sin(t * 0.13 + phase * 2);
       var wind = gust * (Math.sin(t * 1.7 + phase + y * 5.2) * 0.7 + Math.sin(t * 2.9 + phase * 3 + y * 9.0) * 0.3);
@@ -94,8 +95,11 @@
       var f = dx2 - a * sx2 - c * sy2;
       var g = dy2 - b * sx2 - e * sy2;
       ctx.save();
+      var gx = (dx0 + dx1 + dx2) / 3, gy = (dy0 + dy1 + dy2) / 3;
+      function ex(px, py) { var vx = px - gx, vy = py - gy, l = Math.hypot(vx, vy) || 1; return [px + vx / l * 0.8, py + vy / l * 0.8]; }
+      var q0 = ex(dx0, dy0), q1 = ex(dx1, dy1), q2 = ex(dx2, dy2);
       ctx.beginPath();
-      ctx.moveTo(dx0, dy0); ctx.lineTo(dx1, dy1); ctx.lineTo(dx2, dy2); ctx.closePath();
+      ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.closePath();
       ctx.clip();
       ctx.transform(a, b, c, e, f, g);
       /* 只畫呢格源圖範圍（外擴 2px 防接縫），唔好每格畫全圖拖慢 */
@@ -129,38 +133,12 @@
           tri(sx1, sy0, sx1, sy1, sx0, sy1, p10[0], p10[1], p11[0], p11[1], p01[0], p01[1]);
         }
       }
-      /* 眨眼：眼皮（膚色橢圓）+ 睫毛線，跟隨頭部位移 */
-      if (!REDUCED && d.eyes) {
-        var age = t - blinkStart;
-        var lid = 0;
-        if (age >= 0 && age < 0.16) lid = Math.sin(age / 0.16 * Math.PI);
-        else if (doubleBlink && age >= 0.22 && age < 0.38) lid = Math.sin((age - 0.22) / 0.16 * Math.PI);
-        if (lid > 0.03) {
-          var ey = d.eyes[2] / 100;
-          [d.eyes[0] / 100, d.eyes[1] / 100].forEach(function (ex) {
-            var dd2 = disp(ex, ey, t);
-            var px = (ex + dd2[0]) * cw, py = (ey + dd2[1]) * ch;
-            var ew = cw * 0.045, eh = ch * 0.011 * lid + 1;
-            ctx.save();
-            ctx.fillStyle = d.skin || '#f0c8a8';
-            ctx.beginPath(); ctx.ellipse(px, py, ew, eh, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = 'rgba(60,35,25,0.85)';
-            ctx.lineWidth = Math.max(1, ch * 0.0016);
-            ctx.beginPath(); ctx.ellipse(px, py, ew, eh, 0, Math.PI * 0.08, Math.PI * 0.92); ctx.stroke();
-            ctx.restore();
-          });
-        }
-      }
+      /* 無假眼皮：唔疊加純色橢圓/圓點，只保留網格呼吸/頭傾/海風 */
     }
 
     function frame(now) {
       if (!running) return;
       var t = (now - t0) / 1000;
-      if (t >= blinkAt) {
-        blinkStart = t;
-        doubleBlink = Math.random() < 0.22;
-        blinkAt = t + 2.4 + Math.random() * 2.4;
-      }
       if (visible && !document.hidden) draw(t);
       raf = requestAnimationFrame(frame);
     }
@@ -170,7 +148,7 @@
       raf = requestAnimationFrame(frame);
     }
     canvas.__stop = function () { running = false; cancelAnimationFrame(raf); };
-    el.__meshTap = function () { tapT = (performance.now() - t0) / 1000; blinkStart = tapT; doubleBlink = true; };
+    el.__meshTap = function () { tapT = (performance.now() - t0) / 1000; };
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (en) { visible = en[0].isIntersecting; }).observe(canvas);
     }

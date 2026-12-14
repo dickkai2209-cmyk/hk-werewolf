@@ -1,132 +1,29 @@
-/* 寵物真習性動態（2026-12-14 Leung：唔係上下移動、唔係紙板公仔）
-   部件級 rig：頭/尾/翼/耳/掌各自繞關節郁，身體只做呼吸壓縮+重心微移，唔做 translate 上下浮。 */
-.petrig{position:relative;display:block;width:100%;height:100%;pointer-events:none}
-.petrig img{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;object-fit:contain;bottom:auto!important;left:0!important;transform:none;animation:none!important}
-.petrig .pr-base{animation:pr-body 3.6s ease-in-out infinite!important;transform-origin:50% 96%}
-@keyframes pr-body{0%,100%{transform:scaleY(1) rotate(0deg)}38%{transform:scaleY(1.012) rotate(.35deg)}72%{transform:scaleY(.994) rotate(-.3deg)}}
-/* 頭：歪頭好奇/嗅聞，唔係規律擺動——停頓+突然歪 */
-.petrig .pr-head{animation:pr-head 5.2s ease-in-out infinite!important}
-@keyframes pr-head{0%,18%,100%{transform:rotate(0deg)}26%,44%{transform:rotate(-4.5deg)}52%,68%{transform:rotate(3.2deg)}76%,88%{transform:rotate(-1.6deg)}}
-/* 尾：搖尾（快慢交替） */
-.petrig .pr-tail{animation:pr-tail 1.5s ease-in-out infinite!important}
-@keyframes pr-tail{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(7deg)}}
-/* 翼：拍翼 */
-.petrig .pr-wing{animation:pr-wing 1.9s ease-in-out infinite!important}
-@keyframes pr-wing{0%,55%,100%{transform:rotate(0deg)}62%{transform:rotate(-13deg)}70%{transform:rotate(4deg)}78%{transform:rotate(-11deg)}86%{transform:rotate(0deg)}}
-.petrig .pr-wingL{animation:pr-wingL 1.15s ease-in-out infinite!important}
-@keyframes pr-wingL{0%,100%{transform:rotate(3deg)}50%{transform:rotate(-17deg)}}
-.petrig .pr-wingR{animation:pr-wingR 1.15s ease-in-out infinite!important}
-@keyframes pr-wingR{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(17deg)}}
-/* 耳：抖耳/垂耳彈 */
-.petrig .pr-ear{animation:pr-ear 4.4s ease-in-out infinite!important}
-@keyframes pr-ear{0%,70%,100%{transform:rotate(0deg)}76%{transform:rotate(-7deg)}82%{transform:rotate(4deg)}88%{transform:rotate(-3deg)}}
-/* 掌：招手/撥竹 */
-.petrig .pr-paw{animation:pr-paw 2.6s ease-in-out infinite!important}
-@keyframes pr-paw{0%,30%,100%{transform:rotate(0deg)}42%{transform:rotate(-11deg)}54%{transform:rotate(5deg)}66%{transform:rotate(-9deg)}78%{transform:rotate(0deg)}}
-/* 企鵝鰭：拍鰭 */
-.petrig .pr-flipL{animation:pr-flipL 1.7s ease-in-out infinite!important}
-@keyframes pr-flipL{0%,100%{transform:rotate(2deg)}50%{transform:rotate(-14deg)}}
-.petrig .pr-flipR{animation:pr-flipR 1.7s ease-in-out infinite!important}
-@keyframes pr-flipR{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(14deg)}}
-/* 物種習性微調 */
-.petrig[data-pet="penguin"] .pr-base{animation:pr-waddle 1.7s ease-in-out infinite!important}
-@keyframes pr-waddle{0%,100%{transform:rotate(-2.4deg) scaleY(1)}50%{transform:rotate(2.4deg) scaleY(.995)}}
-.petrig[data-pet="moonrabbit"] .pr-base{animation:pr-hop 3.4s ease-in-out infinite!important}
-@keyframes pr-hop{0%,72%,100%{transform:scaleY(1)}78%{transform:scaleY(.93) scaleX(1.03)}84%{transform:scaleY(1.035) scaleX(.98)}90%{transform:scaleY(.985)}}
-.petrig[data-pet="mechwolf"] .pr-head{animation:pr-scan 4.8s steps(1,end) infinite!important}
-@keyframes pr-scan{0%,22%{transform:rotate(0deg)}24%,46%{transform:rotate(-5deg)}48%,70%{transform:rotate(4deg)}72%,100%{transform:rotate(0deg)}}
-.petrig[data-pet="mechwolf"] .pr-tail{animation-duration:.9s!important}
-.petrig[data-pet="bee"] .pr-wing{animation:pr-beewing .32s ease-in-out infinite!important}
-@keyframes pr-beewing{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(10deg)}}
-.petrig[data-pet="bat"] .pr-head{animation-duration:3.8s!important}
-.petrig[data-pet="owl"] .pr-head{animation:pr-owlhead 6s ease-in-out infinite!important}
-@keyframes pr-owlhead{0%,30%,100%{transform:rotate(0deg)}38%,58%{transform:rotate(-9deg)}66%,86%{transform:rotate(8deg)}}
-.petrig[data-pet="crow"] .pr-head,.petrig[data-pet="dove"] .pr-head{animation:pr-peck 3.6s ease-in-out infinite!important}
-@keyframes pr-peck{0%,58%,100%{transform:rotate(0deg)}64%{transform:rotate(9deg)}70%{transform:rotate(1deg)}76%{transform:rotate(8deg)}82%{transform:rotate(0deg)}}
-.petrig[data-pet="deer"] .pr-head,.petrig[data-pet="unicorn"] .pr-head{animation:pr-graze 6.4s ease-in-out infinite!important}
-@keyframes pr-graze{0%,24%,100%{transform:rotate(0deg)}36%,58%{transform:rotate(7deg)}70%,84%{transform:rotate(-3deg)}}
-.petrig[data-pet="blackcat"] .pr-tail{animation-duration:2.8s!important}
-.petrig[data-pet="fox"] .pr-tail{animation-duration:2.2s!important}
-.petrig[data-pet="panda"] .pr-head,.petrig[data-pet="bear"] .pr-head{animation-duration:6.8s!important}
-@media (prefers-reduced-motion:reduce){.petrig img{animation:none!important}}
-/* 人物部件：頭頸轉/上身腰傾呼吸/衣擺飄，唔上下浮 */
-.petrig .pr-chead{animation:pr-chead 6.2s ease-in-out infinite!important}
-@keyframes pr-chead{0%,22%,100%{transform:rotate(0deg)}32%,52%{transform:rotate(-3.4deg)}62%,82%{transform:rotate(2.6deg)}90%{transform:rotate(-1deg)}}
-.petrig .pr-cupper{animation:pr-cupper 3.8s ease-in-out infinite!important}
-@keyframes pr-cupper{0%,100%{transform:rotate(0deg) scaleY(1)}45%{transform:rotate(.9deg) scaleY(1.008)}78%{transform:rotate(-.7deg) scaleY(.997)}}
-.petrig .pr-chem{animation:pr-chem 4.6s ease-in-out infinite!important}
-@keyframes pr-chem{0%,100%{transform:rotate(0deg)}38%{transform:rotate(-1.1deg)}72%{transform:rotate(.8deg)}}
+/* 寵物單一連續網格動態（2026-12-14 Leung 修復重疊/假眼皮/踩字切邊）
+   畫面只有一張 Canvas mesh；無部件圖層、無眼皮貼片、無整圖上下浮。
+   源圖喺 JS 映射入中央78%安全區（四邊約11%），展開雙翼唔切邊。 */
+.petrig{position:relative;display:block;width:100%;height:100%;pointer-events:none;overflow:hidden}
 .petrig.rigabs{position:absolute;left:50%;transform:translateX(-50%)}
-
-/* ===== 2026-12-14 重構：呼吸/眨眼/部位習性（Leung 規格） ===== */
-/* 呼吸：腳底原點，軀幹 scaleX 1↔1.02 / scaleY 1↔0.985，雙腳踩實唔浮 */
-.petrig .pr-base{animation:pr-breathe 3.4s ease-in-out infinite!important;transform-origin:50% 98%}
-@keyframes pr-breathe{0%,100%{transform:scaleX(1) scaleY(1)}50%{transform:scaleX(1.02) scaleY(.985)}}
-.petrig[data-pet="penguin"] .pr-base{animation:pr-waddle2 1.6s ease-in-out infinite!important;transform-origin:50% 98%}
-@keyframes pr-waddle2{0%,100%{transform:rotate(-4deg) scaleX(1) scaleY(1)}50%{transform:rotate(4deg) scaleX(1.015) scaleY(.99)}}
-.petrig[data-pet="moonrabbit"] .pr-base{animation:pr-hop2 3.4s ease-in-out infinite!important;transform-origin:50% 98%}
-@keyframes pr-hop2{0%,70%,100%{transform:scaleX(1) scaleY(1)}77%{transform:scaleX(1.04) scaleY(.92)}84%{transform:scaleX(.98) scaleY(1.04)}90%{transform:scaleX(1.01) scaleY(.985)}}
-/* 蜜蜂振翅 15-20Hz */
-.petrig[data-pet="bee"] .pr-wing{animation:pr-beewing2 .06s linear infinite alternate!important}
-@keyframes pr-beewing2{from{transform:rotate(-9deg)}to{transform:rotate(13deg)}}
-/* 貓頭鷹/烏鴉：頭快速微轉12-15°停頓打量 */
-.petrig[data-pet="owl"] .pr-head{animation:pr-owlhead2 5.6s ease-in-out infinite!important}
-@keyframes pr-owlhead2{0%,26%,100%{transform:rotate(0deg)}33%,52%{transform:rotate(-13deg)}60%,80%{transform:rotate(12deg)}88%,94%{transform:rotate(-4deg)}}
-.petrig[data-pet="crow"] .pr-head{animation:pr-crowhead 4.6s ease-in-out infinite!important}
-@keyframes pr-crowhead{0%,30%,100%{transform:rotate(0deg)}37%,55%{transform:rotate(13deg)}63%,72%{transform:rotate(2deg)}78%,86%{transform:rotate(10deg)}}
-/* 白鴿/蝙蝠對稱扇翼 */
-.petrig[data-pet="dove"] .pr-wing{animation:pr-dovewing 2.4s ease-in-out infinite!important}
-@keyframes pr-dovewing{0%,52%,100%{transform:rotate(0deg)}60%{transform:rotate(-16deg)}68%{transform:rotate(5deg)}76%{transform:rotate(-14deg)}84%{transform:rotate(0deg)}}
-.petrig[data-pet="bat"] .pr-wingL{animation-duration:.9s!important}
-.petrig[data-pet="bat"] .pr-wingR{animation-duration:.9s!important}
-/* 幽靈小狐尾/幻夜獨角鬃尾：正弦波流體飄動 */
-.petrig[data-pet="fox"] .pr-tail,.petrig[data-pet="unicorn"] .pr-tail{animation:pr-sine 3.2s ease-in-out infinite!important}
-@keyframes pr-sine{0%,100%{transform:rotate(-3deg) skewX(0deg)}25%{transform:rotate(4deg) skewX(2.5deg)}50%{transform:rotate(-2deg) skewX(-2deg)}75%{transform:rotate(5deg) skewX(2deg)}}
-/* 招財柴犬右前爪招財揮動 */
-.petrig[data-pet="shiba"] .pr-paw{animation:pr-luckypaw 1.8s ease-in-out infinite!important}
-@keyframes pr-luckypaw{0%,100%{transform:rotate(0deg)}25%{transform:rotate(-16deg)}50%{transform:rotate(6deg)}75%{transform:rotate(-13deg)}}
-/* 眨眼層：跟頭部同一動畫/軸心，眼皮120ms閉合 */
-.petrig .pr-blinklayer{position:absolute;inset:0;pointer-events:none}
-.petrig .pr-lid{position:absolute;border-radius:50%;border-bottom:2px solid rgba(30,20,25,.75);box-sizing:border-box;transform:scaleY(0);transform-origin:50% 0;transition:transform .06s ease-in}
-.petrig.blink .pr-lid{transform:scaleY(1)}
-/* 機械狼胸口齒輪+鏡片光圈 */
-.petrig .pr-gear{position:absolute;width:17%;aspect-ratio:1;transform:translate(-50%,-50%);animation:pr-gearspin 3.6s linear infinite;opacity:.92}
-@keyframes pr-gearspin{to{transform:translate(-50%,-50%) rotate(360deg)}}
-.petrig .pr-lens{position:absolute;width:13%;aspect-ratio:1;border:2px solid rgba(255,214,120,.85);border-radius:50%;transform:translate(-50%,-50%);animation:pr-lens 2.6s ease-in-out infinite}
-@keyframes pr-lens{0%,100%{transform:translate(-50%,-50%) scale(.82);opacity:.45}50%{transform:translate(-50%,-50%) scale(1.12);opacity:.95}}
-/* 幽靈小狐鬼火繞行 */
-.petrig .pr-fireorbit{position:absolute;inset:6% 2%;animation:pr-orbit 5.2s linear infinite;pointer-events:none}
-@keyframes pr-orbit{to{transform:rotate(360deg)}}
-.petrig .pr-fire{position:absolute;width:9%;aspect-ratio:.72;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:radial-gradient(circle at 50% 72%,#eaffff 0 22%,#7fe7ff 45%,rgba(64,160,255,.15) 78%);filter:drop-shadow(0 0 5px #6fd8ff);animation:pr-fireflick .7s ease-in-out infinite alternate}
-@keyframes pr-fireflick{from{transform:scale(.86) rotate(-4deg)}to{transform:scale(1.12) rotate(4deg)}}
-/* 月餅兔鼻尖抽動 */
-.petrig .pr-nose{position:absolute;width:6%;aspect-ratio:1.25;border-radius:50%;background:rgba(255,150,175,.9);transform:translate(-50%,-50%);animation:pr-nosetwitch 2.8s ease-in-out infinite}
-@keyframes pr-nosetwitch{0%,58%,100%{transform:translate(-50%,-50%) scale(1)}64%,76%{transform:translate(-50%,-58%) scale(1.28,.82)}70%,82%{transform:translate(-50%,-44%) scale(.9,1.15)}}
-/* 點擊開心反應：部位加速（唔係整張平移） */
-.petrig.happy .pr-tail{animation-duration:.34s!important}
-.petrig.happy .pr-wing,.petrig.happy .pr-wingL,.petrig.happy .pr-wingR{animation-duration:.3s!important}
-.petrig.happy .pr-head{animation:pr-happyhead .9s ease-in-out!important}
-@keyframes pr-happyhead{0%,100%{transform:rotate(0deg)}25%{transform:rotate(-7deg)}55%{transform:rotate(6deg)}80%{transform:rotate(-3deg)}}
-.petrig.happy .pr-paw{animation-duration:.45s!important}
-.petrig.happy .pr-base{animation:pr-happysquash .9s ease-in-out!important}
-@keyframes pr-happysquash{0%,100%{transform:scaleX(1) scaleY(1)}30%{transform:scaleX(1.05) scaleY(.93)}58%{transform:scaleX(.97) scaleY(1.05)}80%{transform:scaleX(1.02) scaleY(.98)}}
+.petrig canvas.petmesh{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;animation:none!important}
 .petrig .pr-heart{position:absolute;color:#ff9ec4;font-size:13px;line-height:1;pointer-events:none;text-shadow:0 0 6px rgba(255,140,190,.9);animation:pr-heartrise 1s ease-out forwards;z-index:5}
 @keyframes pr-heartrise{to{transform:translate(var(--hx),-46px) scale(1.35) rotate(14deg);opacity:0}}
-@media (prefers-reduced-motion:reduce){.petrig .pr-gear,.petrig .pr-fireorbit,.petrig .pr-lens,.petrig .pr-nose{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.petrig .pr-heart{animation:none!important}}
 
-/* ===== 舊動態移除（2026-12-14 Leung：人物同寵物舊動態移除，動時會重疊）=====
-   新動態只剩：寵物部件 rig（本檔 pr-*）+ 人物 Canvas mesh（char-mesh.js）。
-   以下舊整圖動態全部停：首頁 hk-char-breathe/hk-pet-breathe/hk-pet-hover/
-   hk-pet-jump/hk-stage-bounce/hk-stage-in、motion.css hk-pet-float/hk-char-hero/
-   hk-pet-bounce、小窩 ux-pet-bob、舊人物 rig 部件 pr-chead/pr-cupper/pr-chem。
-   原圖喺 rig/mesh 在場時隱藏，永遠得一層郁，唔重疊唔重影。 */
+/* 舞台/卡片版面：上下分欄，舞台 overflow hidden + 安全邊距，
+   名稱獨立 24px 欄，寵物點郁都唔踩字、唔切邊 */
+.pet-card{display:flex;flex-direction:column;overflow:hidden}
+.pet-card-stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+.pet-card-name{flex:0 0 24px;height:24px;line-height:24px;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+html body .pet-hot{overflow:hidden}
+html body #homePet .petstage{overflow:hidden}
+
+/* 舊動態移除：新動態只剩寵物 Canvas mesh + 人物 Canvas mesh。
+   原圖喺 mesh 在場時隱藏，永遠得一層，唔重疊唔重影。 */
 html body #homeChar,html body #homePet,
 html body #homeChar>img,html body #homePet .petstage>img,
 html body #homeChar.bounce img,html body #homePet.bounce .petstage img,
 html body #homePet.jump .petstage img,html body #homePet:active #homePetImg,
 html body #homePet.fly .petshadow,
-html body .hero-char,html body .hero-pet,html body .pet-hot>img,
-html body .petrig .pr-chead,html body .petrig .pr-cupper,html body .petrig .pr-chem{
+html body .hero-char,html body .hero-pet,html body .pet-hot>img{
   animation:none!important;will-change:auto!important}
 html body #homeChar:has(>.charmesh)>img,
 html body #homePet .petstage:has(>.petrig)>img,
@@ -134,34 +31,3 @@ html body .pet-hot:has(>.petrig)>img,
 html body #sceneBox:has(>.charmesh) .hero-char,
 html body #sceneBox:has(>.petrig) .hero-pet{
   opacity:0!important;visibility:hidden!important;animation:none!important}
-
-/* ===== 重疊根源修復（2026-12-14 Leung：就咁睇仲係會重疊）=====
-   根源1：base 底層原本係模糊全剪影，部件一轉就露出鬼影頭/尾/翼
-          → 18 隻 base 已重做：部件剪影區挖走，只留關節/身體填充。
-   根源2：呼吸/搖擺/蹲跳只郁 base 一層，部件唔跟，邊位錯位重影
-          → 改郁成個 rig 容器（腳底原點），所有層同步，永遠對齊。 */
-.petrig.rigabs{--rigx:-50%}
-.petrig[data-pet]:not([data-pet^="char"]):not([data-pet="ajie"]){
-  animation:pr-breathe2 3.4s ease-in-out infinite;transform-origin:50% 98%}
-@keyframes pr-breathe2{0%,100%{transform:translateX(var(--rigx,0px)) scaleX(1) scaleY(1)}
-  50%{transform:translateX(var(--rigx,0px)) scaleX(1.02) scaleY(.985)}}
-.petrig .pr-base{animation:none!important}
-/* 頁面舊置中規則（#homePet .petstage img{left:50%;transform:translateX(-50%)}）
-   會將無動畫嘅 base 推左半身，同部件分家重疊——rig 內圖一律釘死左上，
-   部件靠 animation transform 郁，唔受影響。 */
-html body .petrig>img.pr-base{left:0!important;top:0!important;transform:none!important}
-html body .petrig>img{left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;bottom:auto!important}
-.petrig[data-pet="penguin"]{animation:pr-waddle3 1.6s ease-in-out infinite}
-@keyframes pr-waddle3{0%,100%{transform:translateX(var(--rigx,0px)) rotate(-4deg) scaleX(1) scaleY(1)}
-  50%{transform:translateX(var(--rigx,0px)) rotate(4deg) scaleX(1.015) scaleY(.99)}}
-.petrig[data-pet="moonrabbit"]{animation:pr-hop3 3.4s ease-in-out infinite}
-@keyframes pr-hop3{0%,70%,100%{transform:translateX(var(--rigx,0px)) scaleX(1) scaleY(1)}
-  77%{transform:translateX(var(--rigx,0px)) scaleX(1.04) scaleY(.92)}
-  84%{transform:translateX(var(--rigx,0px)) scaleX(.98) scaleY(1.04)}
-  90%{transform:translateX(var(--rigx,0px)) scaleX(1.01) scaleY(.985)}}
-.petrig.happy[data-pet]{animation:pr-happysquash2 .9s ease-in-out}
-@keyframes pr-happysquash2{0%,100%{transform:translateX(var(--rigx,0px)) scaleX(1) scaleY(1)}
-  30%{transform:translateX(var(--rigx,0px)) scaleX(1.05) scaleY(.93)}
-  58%{transform:translateX(var(--rigx,0px)) scaleX(.97) scaleY(1.05)}
-  80%{transform:translateX(var(--rigx,0px)) scaleX(1.02) scaleY(.98)}}
-@media (prefers-reduced-motion:reduce){.petrig[data-pet]{animation:none!important}}
