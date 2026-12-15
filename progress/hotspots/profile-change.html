@@ -239,11 +239,11 @@ html body #sceneBox:has(.charfx-layer) .hk-pv-spark{display:none!important}
 </style></head>
 <body>
 <div id="phone">
-<div class="topbar"><a class="avatar" href="profile.html" aria-label="玩家頭像／阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><span class="repplaque"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1l5 2v4c0 3.2-2.2 5.9-5 7-2.8-1.1-5-3.8-5-7V3l5-2z" fill="#e8c25a" stroke="#8a6d1f" stroke-width="1" stroke-linejoin="round"/></svg>信譽分 <span data-hk-rep>99</span></span><a class="taskbtn" href="tasks.html"><img loading="lazy" decoding="async" class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">我的任務</a></div>
+<div class="topbar"><a class="avatar" href="profile.html" aria-label="玩家頭像／阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><div class="pills"><div class="pill pill-crystal"><a class="pill-main" href="topup.html" aria-label="水晶"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""><span class="pill-sr">水晶</span><b>0</b></a><a class="pill-plus" href="topup.html" aria-label="儲值水晶">+</a></div><div class="pill pill-coin"><a class="pill-main" href="shop.html?tab=items" aria-label="金幣"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""><span class="pill-sr">幣</span><b>0</b></a><a class="pill-plus" href="shop.html?tab=items" aria-label="去商城兌換金幣">+</a></div><div class="pill pill-rep" aria-label="信譽"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1l5 2v4c0 3.2-2.2 5.9-5 7-2.8-1.1-5-3.8-5-7V3l5-2z" fill="#e8c25a" stroke="#8a6d1f" stroke-width="1" stroke-linejoin="round"/></svg><span class="rep-lab">信譽</span><b data-hk-rep>99</b></div></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><a class="taskbtn" href="tasks.html"><img loading="lazy" decoding="async" class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">我的任務</a></div>
 <script>/* sys-legal 2026-12-15: 同步預填頂欄真餘額，入頁唔閃0；頭像深底唔閃白 */
 (function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
 var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
-document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
+document.querySelectorAll('.topbar .pill').forEach(function(p){var b=p.querySelector('b');if(!b||b.hasAttribute('data-hk-rep'))return;var tx=p.textContent||'';var v=tx.indexOf('水晶')!==-1?vals[0]:(tx.indexOf('幣')!==-1?vals[1]:null);if(v!==null)b.textContent=v.toLocaleString('en-US');});
 var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';av.fetchPriority='high';}
 }catch(e){}})();</script>
 <div class="titlebar"><a class="backchev" href="profile.html" aria-label="返回">‹ 返回</a><h1 class="std-title len6" id="stdTitle"><span id="stdTitleTx">我的 · 更換人物</span></h1></div>
@@ -846,6 +846,38 @@ html body #phone .tabs{gap:5px!important;padding:3px 12px 0!important}
 #cbPreview .cb-use:disabled{opacity:.6}
 #cbPreview .cb-close{border:1px solid #c9a227;background:transparent;color:#f0d98c}
 @media (prefers-reduced-motion:reduce){html body #sceneBox .hero-char,html body #sceneBox .charmesh.ready{animation:none!important}}
+</style>
+
+<style id="profile-petnest-fix-20261216">
+/* Leung 2026-12-16 06:03 更換人物頁修復（page-local）：
+   1) 清單 grid 行高被 flex 容器壓縮（行距77 vs 卡154 名牌被遮）→
+      標準3欄等寬、固定行高175、align-content:start，全部清單同一套；
+   2) 頂欄同步首頁：Lv.1 置中壓頭像底邊、斜角銘牌、水晶/金幣膠囊
+      金色「+」掣、單一「信譽 99」膠囊（寶箱膠囊＋右下信譽牌已移除）；
+   3) 我的任務掣俾共用層 display:none 隱藏（0x0）→ 本頁還原可見可撳。 */
+html body #phone .grid3{display:grid!important;grid-template-columns:repeat(3,1fr)!important;grid-auto-rows:175px!important;align-content:start!important;gap:8px!important;padding:8px 12px 24px!important}
+html body #phone .grid3 .item{height:175px!important;aspect-ratio:auto!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;overflow:hidden!important;position:relative!important}
+html body #phone .grid3 .item>img{position:static!important;flex:1 1 auto!important;min-height:0!important;width:100%!important;height:auto!important;object-fit:contain!important;object-position:center!important;padding:6px 6px 2px!important;box-sizing:border-box!important;transform:none!important;clip-path:none!important}
+html body #phone .grid3 .item .cap{position:static!important;flex:none!important;height:46px!important;min-height:46px!important;margin:0 6px 6px!important;padding:3px 4px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important}
+html body #phone #charGrid{flex:1;min-height:0;overflow-y:auto}
+html body #phone .grid3[style*="display: none"],html body #phone #frameBox2[style*="display: none"],html body #phone #equipBox[style*="display: none"],html body #phone #recordsBox[style*="display: none"]{display:none!important}
+/* 頂欄 */
+html body #phone .topbar .avatar .lv{left:50%!important;right:auto!important;bottom:-8px!important;transform:translateX(-50%)!important}
+html body #phone .topbar:not(.single) .who{border-radius:0!important;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)!important;background:linear-gradient(160deg,#ffe9a8,#c9a227 55%,#8a6d1f)!important;box-shadow:none!important}
+html body #phone .topbar:not(.single) .who::before{content:""!important;display:block!important;position:absolute!important;inset:1.5px!important;width:auto!important;height:auto!important;margin:0!important;transform:none!important;border:0!important;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)!important;background:radial-gradient(ellipse at 36% 28%,rgba(130,88,200,.5),rgba(130,88,200,0) 68%),linear-gradient(180deg,#3d2366 0%,#261344 48%,#170b30 100%)!important;z-index:0!important}
+html body #phone .topbar:not(.single) .who::after{content:none!important}
+html body #phone .topbar .who .nm{position:relative!important;z-index:1!important}
+html body #phone .topbar .pills{gap:4px!important}
+html body #phone .topbar .pill{padding:2px 5px!important;gap:3px!important;font-size:11px!important;background:rgba(38,20,66,.72)!important}
+html body #phone .topbar .pill .pic{width:15px!important;height:15px!important}
+html body #phone .topbar .pill-main{display:flex;align-items:center;gap:3px;text-decoration:none;color:inherit}
+html body #phone .topbar .pill-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+html body #phone .topbar .pill-plus{flex:none;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff3c4,#e9cb5e 55%,#b8933e);border:1px solid #8a6d1f;color:#3a2703;font-size:12px;font-weight:900;line-height:1;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+html body #phone .topbar .pill-plus:active{transform:scale(.9)}
+html body #phone .topbar .pill-rep .rep-lab{display:inline!important;color:#e8dcc0!important;font-size:11px!important;white-space:nowrap!important}
+html body #phone .topbar .taskbtn{display:flex!important;position:absolute!important;left:auto!important;right:12px!important;top:auto!important;bottom:6px!important;width:92px!important;height:26px!important;align-items:center!important;justify-content:center!important;gap:4px!important;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b)!important;border:1px solid #8a6d1f!important;outline:1px solid rgba(122,90,8,.55);outline-offset:-4px;border-radius:3px!important;color:#2a1c04!important;font-family:"Noto Serif TC","Noto Sans TC",serif!important;font-weight:900!important;font-size:13px!important;letter-spacing:1px!important;text-decoration:none!important;z-index:5!important}
+html body #phone .topbar .taskbtn img.taskic{display:block!important;width:9px!important;height:14px!important;object-fit:contain!important}
+html body #phone .topbar .taskbtn:active{transform:scale(.96)}
 </style>
 </body>
 </html>
