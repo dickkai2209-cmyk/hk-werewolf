@@ -631,17 +631,6 @@ var tx=p.textContent||"";if(tx.indexOf("信譽")!==-1)return;var v=tx.indexOf("�
 b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
 </div>
 <div id="homeStage" aria-label="出戰人物與寵物"><button id="homeChar" type="button" aria-label="出戰人物"><span class="charbubble" id="homeCharBubble"></span><span class="charshadow"></span><img loading="eager" fetchpriority="high" decoding="async" id="homeCharImg" src="assets/crops/ajie-fullbody-1024.webp" alt="阿傑"></button></div>
-<div id="homeCommerce" aria-label="活動與公告">
-<a class="hc-banner" href="tasks.html" aria-label="活動即將推出，去任務頁">
-<span class="hc-tag">活動</span>
-<span class="hc-title">月夜盛典</span>
-<span class="hc-sub">即將推出 · 敬請期待</span>
-</a>
-<div class="hc-notice" role="note"><span class="hc-ntag">公告</span><span class="hc-ntx">新場景已上架商城，裝備即換首頁背景</span></div>
-<div class="hc-quick" aria-label="快捷入口">
-<a href="gacha.html">扭蛋</a><a href="shop.html?tab=scene">場景</a><a href="tasks.html">任務</a>
-</div>
-</div>
 <main>
 <div class="home-top">
 <div class="home-logo" aria-hidden="true" style="height:80px"></div>
@@ -650,7 +639,7 @@ b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
 <div class="home-upper">
 <div class="modewrap"><a class="mode" href="hall-6.html"><img loading="lazy" decoding="async" src="assets/crops/modecard-rookie.png" alt="新手場 基礎規則"></a></div>
 <a class="mode" href="hall-fun.html"><img loading="lazy" decoding="async" src="assets/crops/modecard-fun.png" alt="娛樂場 休閒組局"></a>
-<a class="mode" href="hall-12.html"><span class="hc-hot">熱門</span><img loading="lazy" decoding="async" src="assets/crops/modecard-adv.png" alt="進階場 策略對抗"></a>
+<a class="mode" href="hall-12.html"><img loading="lazy" decoding="async" src="assets/crops/modecard-adv.png" alt="進階場 策略對抗"></a>
 <div class="roomrow-home"><a class="sc-btn sc-create" href="create-room.html"><img loading="lazy" decoding="async" src="assets/crops/shortcut-create.png" alt="開房"></a><a class="sc-btn sc-join" href="join-room.html"><img loading="lazy" decoding="async" src="assets/crops/shortcut-join.png" alt="跟房"></a></div>
 </div>
 <div class="home-spacer"></div>
@@ -944,28 +933,9 @@ html body #phone .home-lower{transform:translateY(-11px)!important}
 <style>/* 2026-12-15 首頁商業優化（網易式商業手遊元素）：左側天空位活動banner+
    公告位+快捷入口，保留深紫金哥德同場景人物，唔遮模式卡/人物/寵物；
    未定活動只標即將推出，唔編造獎勵。熱門板子=右側模式卡（加熱門角標）。 */
-#homeCommerce{position:absolute;left:12px;top:196px;width:150px;z-index:5;display:flex;flex-direction:column;gap:7px}
-#homeCommerce .hc-banner{position:relative;display:block;padding:10px 12px 9px;text-decoration:none;border-radius:10px;
- background:linear-gradient(160deg,rgba(74,42,122,.88),rgba(30,16,58,.92) 60%,rgba(20,10,40,.94));
- border:1px solid rgba(212,175,55,.85);box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,233,168,.18)}
-#homeCommerce .hc-tag{position:absolute;top:-8px;left:10px;padding:2px 8px;border-radius:999px;
- background:linear-gradient(180deg,#ffe9a3,#dfae2e);color:#1A1005;font-size:10px;font-weight:900;letter-spacing:2px}
-#homeCommerce .hc-title{display:block;color:#ffe9a8;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:19px;font-weight:900;letter-spacing:3px;line-height:1.25}
-#homeCommerce .hc-sub{display:block;margin-top:2px;color:#d9c9f2;font-size:11px;font-weight:700;letter-spacing:1px}
-#homeCommerce .hc-notice{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;
- background:rgba(24,14,46,.78);border:1px solid rgba(212,175,55,.45)}
-#homeCommerce .hc-ntag{flex:none;padding:1px 6px;border-radius:4px;background:rgba(212,175,55,.22);color:#f5d76e;font-size:10px;font-weight:900;letter-spacing:1px}
-#homeCommerce .hc-ntx{color:#efe6ff;font-size:10.5px;font-weight:700;line-height:1.35}
-#homeCommerce .hc-quick{display:flex;gap:6px}
-#homeCommerce .hc-quick a{flex:1;text-align:center;padding:6px 0;border-radius:8px;text-decoration:none;
- background:linear-gradient(180deg,rgba(58,33,102,.9),rgba(28,15,56,.92));border:1px solid rgba(212,175,55,.6);
- color:#ffe9a8;font-size:12px;font-weight:900;letter-spacing:2px}
-#homeCommerce .hc-quick a:active,#homeCommerce .hc-banner:active{transform:scale(.97)}
 /* 熱門板子角標：進階場模式卡右上 */
-.hc-hot{position:absolute;top:-7px;right:-4px;z-index:3;padding:2px 8px;border-radius:999px;background:linear-gradient(180deg,#ff9d5c,#e5484d);color:#fff;font-size:10px;font-weight:900;letter-spacing:2px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 #phone .home-upper .mode{position:relative}
 #phone .home-upper .modewrap{position:relative}
-@media (max-width:380px){#homeCommerce{left:10px;top:188px;width:138px}#homeCommerce .hc-title{font-size:17px}}
 </style>
 <style>/* 2026-12-15 銘牌版首頁：玩家稱號銘牌+活動/公告/快捷銘牌式標題框，
    雙金線+菱形鉚釘，深紫金哥德，唔遮人物場景（左側天空位）。 */
@@ -973,13 +943,6 @@ html body #phone .home-lower{transform:translateY(-11px)!important}
  padding:4px 12px;border-radius:999px;background:linear-gradient(180deg,rgba(58,33,102,.88),rgba(28,15,56,.9));
  border:1px solid rgba(212,175,55,.8);box-shadow:inset 0 0 0 1px rgba(255,233,168,.16),0 3px 10px rgba(0,0,0,.4)}
 #homePlaque .hp-tx{color:#ffe9a8;font-size:11px;font-weight:900;letter-spacing:2px;white-space:nowrap}
-#homePlaque .hp-dia,#homeCommerce .hc-banner::before,#homeCommerce .hc-banner::after{content:"";width:6px;height:6px;flex:none;
- background:linear-gradient(160deg,#ffe9a8,#c9a227);transform:rotate(45deg);border:1px solid #8a6d1f}
-#homeCommerce .hc-banner{border-radius:6px!important;outline:1px solid rgba(212,175,55,.35);outline-offset:3px}
-#homeCommerce .hc-banner::before{position:absolute;top:6px;right:8px}
-#homeCommerce .hc-banner::after{position:absolute;bottom:6px;right:8px}
-#homeCommerce .hc-title{text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 12px rgba(245,215,110,.35)}
-#homeCommerce .hc-notice,#homeCommerce .hc-quick a{border-radius:6px!important;box-shadow:inset 0 0 0 1px rgba(255,233,168,.12)}
 @media (max-width:380px){#homePlaque{left:88px;top:90px;padding:3px 9px}#homePlaque .hp-tx{font-size:10px;letter-spacing:1px}}
 </style>
 <style>/* video5fix 2026-12-16 商業版首頁(page-local,最後覆寫;唔郁共用 assets):
