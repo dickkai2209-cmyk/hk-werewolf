@@ -129,6 +129,14 @@
     if (sheriffRule === "on" || sheriffRule === "optional") return true;
     return playerCount(boardId) >= 10;
   }
+  /* 吞警徽判定（2026-12-15 核對）：板子設定只有牌堆／板名／警長開關，
+     無任何一板另設一爆吞徽；Leung 狼人原文為雙爆吞警徽，故所有開警長
+     板子統一：第一爆唔吞徽、入夜，翌日退水環節續選；第二爆先吞徽入夜。 */
+  function sheriffBoomRule(boardId) {
+    return sheriffEnabled(boardId) ? "double" : "none";
+  }
+  var NO_SHERIFF_BOOM = ["大機", "小機", "覺醒機械狼", "機械狼", "白女巫", "狼父", "狼女",
+    "夜魘", "吸血鬼", "假面", "秦始皇", "石像鬼", "狼美人", "惡靈騎士"];
   /* 動態座位圈：按人數 n 排橢圓（seat 由 1 起，回傳 [x%, y%]）。
      kind="night" 用夜晚舞台橢圓、"day" 用白天舞台橢圓；6 人六角形上三下三。
      12 人夜晚設計圖 POS213 位置由 night.html 覆寫，唔經呢度。 */
@@ -245,11 +253,12 @@
         role: roles[seat], faction: factionOf(roles[seat]), alive: true, isMe: me,
         deathReason: "", idiotFlipped: false, likes: 0, score: 0 });
     }
-    var g = { v: 2, room: room || "", board: boardId, boardName: BOARD_NAMES[boardId] || boardId,
+    var g = { v: 2, room: room || "", roomId: room || "", board: boardId, boardName: BOARD_NAMES[boardId] || boardId,
       playerCount: n, sheriffRule: opts.sheriff || "", sheriffOn: sheriffEnabled(boardId, opts.sheriff),
       freshToken: opts.fresh || "", day: 1, phase: "night",
       players: players, mySeat: mySeat, myRole: roles[mySeat],
       sheriffSeat: 0, election: null, knightUsed: false,
+      sheriffBoom: { count: 0, boomSeats: [], swallowed: false, pendingWithdraw: false },
       witchSaveUsed: false, witchPoisonUsed: false,
       seerChecks: [], seerKnown: {},
       log: [], lastNight: null, lastExile: null, lastTally: null,
@@ -259,8 +268,25 @@
   }
   // 舊 session（v1）補齊引擎欄位；新局亦經呢度初始化
   function ensureState(g, rnd) {
+    /* 單一對局狀態：roomId 唯一 key；seats[1..n] 同 players 同一份物件
+       （getter，唔入 JSON，唔會序列化出第二份分叉） */
+    if (g && g.players) {
+      if (!g.roomId) g.roomId = g.room || "";
+      if (!Object.getOwnPropertyDescriptor(g, "seats")) {
+        Object.defineProperty(g, "seats", { enumerable: false, configurable: true,
+          get: function () { var a = [null]; g.players.forEach(function (p) { a[p.seat] = p; }); return a; } });
+      }
+    }
     /* 舊局全身圖頭像即時換返1:1大頭像，唔再圓框黑洞 */
     if (g.players) g.players.forEach(function (p) { if (p.avatar === "assets/crops/char10-01-512.webp") p.avatar = "assets/crops/avatar10-01.webp"; else if (p.avatar === "assets/crops/char10-06-512.webp") p.avatar = "assets/crops/avatar10-06.webp"; });
+    if (!g.sheriffBoom) {
+      var _legacySwallowed = !!(g.election && g.election.swallowed);
+      g.sheriffBoom = { count: _legacySwallowed ? 2 : 0,
+        boomSeats: (g.election && g.election.boomSeats) ? g.election.boomSeats.slice()
+          : ((g.election && g.election.boomSeat) ? [g.election.boomSeat] : []),
+        swallowed: _legacySwallowed, pendingWithdraw: false };
+    }
+    if (!g.sheriffBoom.boomSeats) g.sheriffBoom.boomSeats = [];
     if (g._ensured && g.suspicionScore && g.claims) return g;
     rnd = rnd || Math.random;
     if (!g.suspicionScore) g.suspicionScore = {};
@@ -443,6 +469,10 @@
         if ((p.role === "狼王" || learned === "狼王") && ["夜殺", "放逐"].indexOf(cur.reason) !== -1) {
           canShoot = true; shotReason = "狼王槍殺";
         }
+        /* 夢魘恐懼當晚技能失效：被恐懼嘅獵人/狼王當晚夜死唔可開槍
+           （毒殺/夢死/夢遊殉情等 reason 本來就唔喺開槍名單） */
+        if (canShoot && cur.reason === "夜殺" && g.s33 && g.s33.b1 &&
+            g.s33.b1.fearedSeat === cur.seat && g.s33.b1.fearedDay === g.day) canShoot = false;
         if (canShoot && opts.noShot && p.isMe) {
           /* 玩家揀唔開槍 */
         } else if (canShoot && opts.deferPlayerShot && p.isMe && !opts.shotTarget) {
@@ -886,6 +916,12 @@
         if (isGod(mt.role)) g.wolfKnownGods[mt.seat] = mt.role;
       }
     }
+    // 女巫禁同夜雙藥（引擎層兜底：UI/Bot 已互斥，呢度再擋一次，
+    // 救藥優先，毒藥取消且唔消耗）
+    if (choices.witchSave && choices.witchPoison) {
+      choices.witchPoison = 0; poisoned = 0;
+      notes.push("女巫同夜唔可以雙藥，毒藥取消（唔消耗）");
+    }
     // 女巫救藥判定（首夜唔自救）
     var witch = byRole(g, "女巫");
     var witchSave = !!(choices.witchSave && victim && !g.witchSaveUsed);
@@ -1072,7 +1108,10 @@
     }
     g.election = { candidates: cands, tally: tally, ranked: ranked, winner: winner,
       tied: tied, withdrawn: (opts.withdrawn || []).slice(), pkRound: opts.pkRound || 0,
-      votes: Object.assign({}, votes || {}) };
+      votes: Object.assign({}, votes || {}),
+      boomCount: g.sheriffBoom ? g.sheriffBoom.count : 0,
+      boomSeats: g.sheriffBoom ? g.sheriffBoom.boomSeats.slice() : [],
+      pendingWithdraw: false, swallowed: false };
     g.timeline.push({ kind: "sheriff", day: g.day, candidates: cands.slice(), tally: tally,
       votes: Object.assign({}, votes || {}), winner: winner });
     g.sheriffSeat = winner;
@@ -1137,29 +1176,54 @@
     if (activeCount <= 2) prob *= 0.5;
     return rnd() < prob;
   }
-  /* 狼人警上自爆（吞警徽）：普通自爆，白狼王都唔帶人（警上自爆規格）。
-     首夜已死嘅狼（死訊未公布）自爆唔重複結算死亡，但一樣吞徽入夜。
-     自爆後警徽流失、選舉作廢，呼叫方公布死訊後直接入夜。 */
+  /* 狼人警上自爆：雙爆吞警徽（Leung 狼人原文；板子無另設一爆吞徽）。
+     第一爆：唔吞徽，公布死訊後入夜，翌日天亮先進行退水環節續選警長。
+     第二爆（退水／續選期間）：先至警徽流失，公布死訊後直接入夜。
+     白狼王警上自爆唔帶人；原文列明不可自爆嘅狼角色唔可爆。
+     死訊未公布嘅已死狼候選人仍可自爆，唔重複結算死亡。 */
+  function sheriffBoomEligible(g, seat) {
+    ensureState(g);
+    var p = player(g, seat);
+    return !!(p && g.sheriffOn && effectiveFaction(g, p) === "wolf" &&
+      NO_SHERIFF_BOOM.indexOf(p.role) === -1 &&
+      !(g.sheriffBoom && (g.sheriffBoom.swallowed || g.sheriffBoom.boomSeats.indexOf(seat) !== -1)));
+  }
   function wolfBoom(g, seat, rnd) {
     ensureState(g);
     rnd = rnd || Math.random;
     var p = player(g, seat);
-    if (!p || effectiveFaction(g, p) !== "wolf") return null;
+    if (!sheriffBoomEligible(g, seat)) return null;
     if (g.wolfBoom && g.wolfBoom.day === g.day) return null;
     var deaths = p.alive ? resolveDeath(g, seat, "自爆", rnd) : [];
+    var sb = g.sheriffBoom;
+    sb.boomSeats.push(seat);
+    sb.count = sb.boomSeats.length;
+    sb.swallowed = sb.count >= 2;
+    sb.pendingWithdraw = sb.count === 1;
     g.sheriffSeat = 0;
-    g.wolfBoom = { seat: seat, day: g.day };
-    if (g.election) { g.election.winner = 0; g.election.swallowed = true; g.election.boomSeat = seat; }
-    g.timeline.push({ kind: "wolf-boom", day: g.day, seat: seat, sheriffSwallowed: true });
-    return { seat: seat, deaths: deaths, sheriffSwallowed: true, goNight: true };
+    g.wolfBoom = { seat: seat, day: g.day, count: sb.count };
+    if (!g.election) g.election = { candidates: [], tally: {}, ranked: [], winner: 0,
+      tied: [], withdrawn: [], votes: {} };
+    g.election.winner = 0;
+    g.election.swallowed = sb.swallowed;
+    g.election.pendingWithdraw = sb.pendingWithdraw;
+    g.election.boomSeat = seat;
+    g.election.boomSeats = sb.boomSeats.slice();
+    g.election.boomCount = sb.count;
+    g.timeline.push({ kind: "wolf-boom", day: g.day, seat: seat,
+      boomCount: sb.count, sheriffSwallowed: sb.swallowed,
+      pendingWithdraw: sb.pendingWithdraw });
+    return { seat: seat, deaths: deaths, boomCount: sb.count,
+      sheriffSwallowed: sb.swallowed, pendingWithdraw: sb.pendingWithdraw, goNight: true };
   }
-  /* Bot 狼警上自爆：低概率（2%），唔好令測試必爆；悍跳狼唔爆（要搶警徽）。 */
+  /* Bot 狼警上自爆：第一爆低概率（2%），唔好令測試必爆；退水環節第二爆
+     係狼隊完成雙爆吞徽嘅戰術窗口，概率提高。悍跳狼唔爆（要搶警徽）。 */
   function botWolfBoomSheriff(g, seat, rnd) {
     ensureState(g);
     rnd = rnd || Math.random;
-    var p = player(g, seat);
-    if (!p || effectiveFaction(g, p) !== "wolf" || seat === g.fakeSeerSeat) return false;
-    return rnd() < 0.02;
+    if (!sheriffBoomEligible(g, seat) || seat === g.fakeSeerSeat) return false;
+    var prob = (g.sheriffBoom && g.sheriffBoom.count === 1) ? 0.35 : 0.02;
+    return rnd() < prob;
   }
   function onSheriffDeath(g) {
     // resolveDeath 已處理傳徽；呢度只係相容舊呼叫（警長已死先傳）
@@ -1379,10 +1443,36 @@
     if (!ctx.hasSheriff && /警長/.test(line)) return false;
     return true;
   }
-  function botSpeakLine(g, rnd) {
+  /* Bot 發言台詞：跟場上公開資訊推理（報查驗/金水/表水/點票），
+     唔再得一句「開咪講嘢」乾等；無警長唔講警長（lineAllowed 兜底）。 */
+  function botSpeakLine(g, rnd, seat) {
     if (typeof g === "function") { rnd = g; g = null; }
     rnd = rnd || Math.random;
     var ctx = speakCtx(g);
+    if (g && seat && player(g, seat)) {
+      ensureState(g);
+      var mine = g.claims.filter(function (c) { return c.day === g.day && c.seat === seat; })[0];
+      if (mine && mine.check) return "我跳" + (mine.kind === "psychic" ? "通靈師" : "預言家") +
+        "，報 " + mine.check + "號查殺，今日點票出 " + mine.check + "號，唔好分票。";
+      if (mine && mine.gold) return "我跳" + (mine.kind === "psychic" ? "通靈師" : "預言家") +
+        "，報 " + mine.gold + "號金水，保住佢，今日喺外置位搵狼。";
+      var checks = g.claims.filter(function (c) { return c.day === g.day && c.check && player(g, c.check).alive; });
+      var golds = g.claims.filter(function (c) { return c.day === g.day && c.gold && player(g, c.gold).alive; });
+      var top = highestSuspicion(g, seat, rnd);
+      var lines = [];
+      if (checks.length) lines.push(checks[0].seat + "號報 " + checks[0].check +
+        "號查殺，我表水係好人，今日跟查驗點票出 " + checks[0].check + "號。");
+      if (golds.length) lines.push(golds[0].seat + "號報 " + golds[0].gold +
+        "號金水，我信呢條查驗線，唔好投金水位。");
+      if (ctx.hasSheriff && g.sheriffTarget && player(g, g.sheriffTarget).alive)
+        lines.push("我表水好人，跟警長歸票，今日出 " + g.sheriffTarget + "號。");
+      if (top && top !== seat) lines.push("我係好人表水，聽落 " + top +
+        "號發言最可疑，前後有啲矛盾，我今日傾向投 " + top + "號。");
+      if (ctx.deaths.length) lines.push("昨晚 " + ctx.deaths.join("、") +
+        "號倒牌，我冇咩視角，先聽查驗同票型，唔好亂投。");
+      lines = lines.filter(function (l) { return lineAllowed(l, ctx); });
+      if (lines.length) return pick(lines, rnd);
+    }
     var pool = SPEAK_LINES.filter(function (l) { return lineAllowed(l, ctx); });
     return pick(pool.length ? pool : SPEAK_LINES, rnd);
   }
@@ -1454,6 +1544,7 @@
     var rnd = mulberry32(seed || 1);
     var g = createGame(boardId, "", null, { rnd: rnd });
     var guard = 0;
+    var pendingSheriff = null; /* 第一爆後翌日退水續選（雙爆吞警徽） */
     while (guard++ < 40) {
       var ch = botNightChoices(g, rnd);
       nightResolve(g, ch, rnd);
@@ -1461,21 +1552,74 @@
       if (w) { g.winner = w; break; }
       // 白天：跳身 → 警長競選（首日）→ 歸票 → 白狼王自爆/騎士決鬥 → 投票
       dayStartClaims(g, rnd);
-      if (g.day === 1 && g.sheriffOn && !g.election) {
+      var sheriffInterrupted = false;
+      if (pendingSheriff && g.sheriffBoom && g.sheriffBoom.pendingWithdraw) {
+        /* 翌日退水環節：已公布死者唔再係候選人／選民；昨夜死訊未公布者照續選。
+           期間再有狼自爆即第二爆吞徽入夜；無第二爆就警下投票。 */
+        var knownDead = {};
+        (g.events || []).forEach(function (e) { if (e.day < g.day) knownDead[e.seat] = true; });
+        var pCands = pendingSheriff.cands.slice();
+        var pWithdrawn = pendingSheriff.withdrawn.slice();
+        var pActive0 = pCands.filter(function (s) {
+          return pWithdrawn.indexOf(s) === -1 && !knownDead[s] &&
+            g.sheriffBoom.boomSeats.indexOf(s) === -1; });
+        for (var pi = 0; pi < pActive0.length; pi++) {
+          var pSeat = pActive0[pi];
+          if (botWolfBoomSheriff(g, pSeat, rnd)) {
+            wolfBoom(g, pSeat, rnd);
+            g.election.candidates = pCands.slice();
+            g.election.withdrawn = pWithdrawn.slice();
+            pendingSheriff = null; sheriffInterrupted = true; break;
+          }
+          if (botSheriffWithdraw(g, pSeat, pActive0.length, rnd)) pWithdrawn.push(pSeat);
+        }
+        if (!sheriffInterrupted) {
+          var pActive = pActive0.filter(function (s) { return pWithdrawn.indexOf(s) === -1; });
+          var pVoters = g.players.map(function (p) { return p.seat; })
+            .filter(function (s) { return pActive.indexOf(s) === -1 && !knownDead[s]; });
+          var pVotes = {};
+          pVoters.forEach(function (s) { pVotes[s] = botSheriffVote(g, s, pActive, rnd); });
+          var pEl = sheriffElection(g, arrayMap(pActive), pVotes,
+            { allowDead: true, withdrawn: pWithdrawn, voterSeats: pVoters });
+          pEl.candidates = pCands.slice();
+          if (!pEl.winner && pEl.tied && pEl.tied.length > 1) {
+            var pPkVotes = {};
+            pVoters.filter(function (s) { return pEl.tied.indexOf(s) === -1; })
+              .forEach(function (s) { pPkVotes[s] = botSheriffVote(g, s, pEl.tied, rnd); });
+            pEl = sheriffElection(g, arrayMap(pEl.tied), pPkVotes,
+              { allowDead: true, withdrawn: pWithdrawn, pkRound: 1,
+                voterSeats: pVoters.filter(function (s) { return pEl.tied.indexOf(s) === -1; }) });
+            pEl.candidates = pCands.slice();
+          }
+          g.sheriffBoom.pendingWithdraw = false;
+          pendingSheriff = null;
+          if (g.sheriffSeat && !player(g, g.sheriffSeat).alive) passSheriff(g);
+        }
+      } else if (g.day === 1 && g.sheriffOn && !g.election) {
         /* 先上警後死訊：首夜死者都可上警/警下投票（allowDead） */
         var raise = {};
         g.players.forEach(function (p) { raise[p.seat] = botRaise(g, p.seat, rnd); });
         var cands = Object.keys(raise).map(Number).filter(function (s) { return raise[s]; });
-        /* 警上發言退水（抽象）：退水者轉警下投票 */
-        var withdrawn = cands.filter(function (s) {
-          return botSheriffWithdraw(g, s, cands.length, rnd); });
+        /* 警上依序發言（抽象）：可退水；狼自爆係第一爆，唔吞徽，翌日退水續選 */
+        var withdrawn = [];
+        for (var ci = 0; ci < cands.length; ci++) {
+          var cSeat = cands[ci];
+          if (botWolfBoomSheriff(g, cSeat, rnd)) {
+            wolfBoom(g, cSeat, rnd);
+            g.election.candidates = cands.slice();
+            g.election.withdrawn = withdrawn.slice();
+            pendingSheriff = { cands: cands.slice(), withdrawn: withdrawn.slice() };
+            sheriffInterrupted = true; break;
+          }
+          if (botSheriffWithdraw(g, cSeat, cands.length, rnd)) withdrawn.push(cSeat);
+        }
         var active = cands.filter(function (s) { return withdrawn.indexOf(s) === -1; });
         var votes = {};
-        g.players.forEach(function (p) {
+        if (!sheriffInterrupted) g.players.forEach(function (p) {
           if (active.indexOf(p.seat) !== -1) return;
           votes[p.seat] = botSheriffVote(g, p.seat, active, rnd);
         });
-        var el = sheriffElection(g, arrayMap(active), votes,
+        var el = sheriffInterrupted ? g.election : sheriffElection(g, arrayMap(active), votes,
           { allowDead: true, withdrawn: withdrawn,
             voterSeats: g.players.map(function (p) { return p.seat; })
               .filter(function (s) { return active.indexOf(s) === -1; }) });
@@ -1493,6 +1637,11 @@
         }
         /* 首夜死者當選：死訊公布後移交警徽（無合適即落地） */
         if (g.sheriffSeat && !player(g, g.sheriffSeat).alive) passSheriff(g);
+      }
+      if (sheriffInterrupted) {
+        w = winCheck(g);
+        if (w) { g.winner = w; break; }
+        g.day++; continue; /* 自爆公布死訊後直接入夜 */
       }
       setSheriffTarget(g, rnd);
       var boom = botWhiteWolfBoom(g, rnd);
@@ -1523,7 +1672,8 @@
     BOT_AVATARS: BOT_AVATARS, NIGHT_ROLES: NIGHT_ROLES, NIGHT_ORDER: NIGHT_ORDER, ROLE_IDS: ROLE_IDS,
     TUNING: TUNING, SPEAK_LINES: SPEAK_LINES, MY_SPEAK_LINES: MY_SPEAK_LINES,
     isWolf: isWolf, isThird: isThird, isGod: isGod, factionOf: factionOf, hasNightAction: hasNightAction,
-    sheriffEnabled: sheriffEnabled, playerCount: playerCount, seatPos: seatPos,
+    sheriffEnabled: sheriffEnabled, sheriffBoomRule: sheriffBoomRule,
+    sheriffBoomEligible: sheriffBoomEligible, playerCount: playerCount, seatPos: seatPos,
     skillLabel: skillLabel, SKILL_LABELS: SKILL_LABELS,
     roleArt: roleArt, createGame: createGame, ensureState: ensureState,
     alivePlayers: alivePlayers, aliveSeats: aliveSeats, player: player, byRole: byRole,

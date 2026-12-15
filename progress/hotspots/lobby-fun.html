@@ -621,6 +621,8 @@ document.getElementById("inviteBtn").addEventListener("click", function () {
 document.getElementById("copyPwBtn").addEventListener("click", function () { copyText(pw, "密碼已複製"); });
 
 document.getElementById("mainBtn").addEventListener("click", function () {
+  /* 入房預授權麥克風（用戶手勢嗰下攞權限，入局發言唔卡權限框） */
+  try { if (window.HKVoice && HKVoice.preauthorize) HKVoice.preauthorize(); } catch (e) {}
   try { sessionStorage.removeItem("hk-game-v1"); sessionStorage.removeItem("hk-game-result"); } catch (e) {}
   var btn = this;
   if (view === "host") {
@@ -667,7 +669,20 @@ document.getElementById("capMicHost").addEventListener("click", function () {
   showToast((speakMode === "free" ? "發言模式：自由麥。" : "發言模式：輪流發言。") + "語音未接通，本機 Bot 房無真人語音。");
 });
 document.getElementById("btnMicPlayer").addEventListener("click", function () {
-  /* 語音誠實（Group D）：未接語音服務，唔扮開麥／錄音 */
+  /* 入房預授權麥克風；本機 Bot 房攞權限後即停 track，唔扮錄音/傳送 */
+  var btn = this;
+  if (window.HKVoice && HKVoice.preauthorize) {
+    HKVoice.preauthorize().then(function (r) {
+      micOn = !!(r && r.ok && !r.local);
+      document.getElementById("micLabel").textContent = micOn ? "咪已開" : "開麥聊天";
+      btn.classList.toggle("on", micOn);
+      renderSeats(false);
+      showToast(r && r.ok
+        ? (r.local ? "麥克風已授權，入局發言即開咪（本機 Bot 房無真人語音傳送）。" : "麥克風已授權，語音待命。")
+        : "🎙 " + ((r && r.message) || "麥克風未授權。"));
+    });
+    return;
+  }
   micOn = false;
   document.getElementById("micLabel").textContent = "開麥聊天";
   this.classList.remove("on");

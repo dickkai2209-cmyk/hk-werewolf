@@ -312,14 +312,29 @@ var G = window.HKGame;
 var KEY = "hk-game-v1";
 /* 斷線重連：對局鏡像去 localStorage（6 小時內），關 tab／瀏覽器殺頁後
    重入同一局，座位號／身份／名字唔重新洗牌；過期唔復活舊局。 */
+/* 單一對局狀態以 roomId 為唯一 key（hk-game-v1:<roomId>），
+   lobby→draw→night→day→覆盤全程同一份；舊 key 只作相容鏡像。 */
+function stateKey(room) { return KEY + ":" + String(room || ""); }
 function load() {
-  try { var s = sessionStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {}
-  try { var m = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (m && Date.now() - (m._savedAt || 0) < 6 * 60 * 60 * 1000) return m; } catch (e) {}
+  var room = "";
+  try { room = new URLSearchParams(location.search).get("room") || ""; } catch (e) {}
+  var keys = room ? [stateKey(room), KEY] : [KEY];
+  for (var i = 0; i < keys.length; i++) {
+    try { var s = sessionStorage.getItem(keys[i]); if (s) return JSON.parse(s); } catch (e) {}
+  }
+  for (var j = 0; j < keys.length; j++) {
+    try { var m = JSON.parse(localStorage.getItem(keys[j]) || "null");
+      if (m && Date.now() - (m._savedAt || 0) < 6 * 60 * 60 * 1000) return m; } catch (e) {}
+  }
   return null;
 }
-function save() { try { g._savedAt = Date.now(); var s = JSON.stringify(g);
-  sessionStorage.setItem(KEY, s); localStorage.setItem(KEY, s); } catch (e) {} }
+function save() { try { g._savedAt = Date.now(); if (!g.roomId) g.roomId = g.room || "";
+  var s = JSON.stringify(g);
+  sessionStorage.setItem(KEY, s); localStorage.setItem(KEY, s);
+  if (g.roomId) { sessionStorage.setItem(stateKey(g.roomId), s);
+    localStorage.setItem(stateKey(g.roomId), s); } } catch (e) {} }
+function roomQuery() { return "?room=" + encodeURIComponent(g.roomId || g.room || "") +
+  "&board=" + encodeURIComponent(g.board || ""); }
 var g = load();
 var _params = new URLSearchParams(location.search);
 var _pBoard = _params.get("board") || "", _pRoom = _params.get("room") || "";
@@ -395,11 +410,170 @@ return skillFxRole("熊", { module: "roar", skill: "巨熊咆哮", targetSeat: 0
 visibility: "public", banner: "【熊】發動技能：巨熊咆哮"});
 }
 function toast(msg) { var t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, 2200); }
+/* Bot 開咪同步字幕+廣東話 TTS（voice-extras HKBotVoice；未載入就靠面板字幕） */
+function botCaption(seat, line) {
+  try { if (window.HKBotVoice) HKBotVoice.speakLine(seat, G.player(g, seat).name, line); } catch (e) {}
+}
+function botCaptionStop() { try { if (window.HKBotVoice) HKBotVoice.stop(); } catch (e) {} }
+/* 自己發言條：按住發言（PTT）旁文字輸入＋廣東話快捷標籤。
+   文字/標籤即時出字幕畀自己確認，唔留發言記錄。 */
+var speakBarEl = null, speakBarHandlers = null;
+function hideSpeakBar() { if (speakBarEl) speakBarEl.style.display = "none"; speakBarHandlers = null; }
+function showSpeakBar(handlers) {
+  speakBarHandlers = handlers || {};
+  if (!speakBarEl) {
+    speakBarEl = document.createElement("div");
+    speakBarEl.id = "speakBar";
+    speakBarEl.style.cssText = "position:absolute;left:8px;right:8px;bottom:158px;z-index:70;" +
+      "background:rgba(20,12,40,.96);border:1.5px solid #c9a227;border-radius:12px;padding:8px;" +
+      "box-shadow:none;color:#fdf6d8";
+    speakBarEl.innerHTML =
+      '<div style="display:flex;gap:6px;align-items:stretch">' +
+      '<button type="button" id="holdTalkBtn" style="flex:none;min-height:44px;padding:0 12px;border-radius:9px;' +
+      'border:1.5px solid #d4af37;background:linear-gradient(180deg,#6b4d08,#3d2c05);color:#ffe9a8;font-weight:900;cursor:pointer">按住發言</button>' +
+      '<input id="speakText" type="text" maxlength="80" placeholder="打字發言…例如：我表水好人" ' +
+      'style="flex:1;min-width:0;min-height:44px;border-radius:9px;border:1px solid #8a6d1f;background:#150b26;color:#fff6d8;padding:0 10px;font-size:16px;text-align:left">' +
+      '<button type="button" id="speakSendBtn" style="flex:none;min-height:44px;padding:0 12px;border-radius:9px;' +
+      'border:1.5px solid #d4af37;background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font-weight:900;cursor:pointer">送出</button></div>' +
+      '<div id="speakTags" style="display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;margin-top:7px;padding-bottom:2px;scrollbar-width:none"></div>';
+    document.getElementById("phone").appendChild(speakBarEl);
+    var hold = speakBarEl.querySelector("#holdTalkBtn");
+    var holdOn = function (e) { e.preventDefault(); hold.textContent = "發言中…放手靜音";
+      if (speakBarHandlers && speakBarHandlers.hold) speakBarHandlers.hold(true); };
+    var holdOff = function () { hold.textContent = "按住發言";
+      if (speakBarHandlers && speakBarHandlers.hold) speakBarHandlers.hold(false); };
+    hold.addEventListener("pointerdown", holdOn);
+    hold.addEventListener("pointerup", holdOff);
+    hold.addEventListener("pointerleave", holdOff);
+    hold.addEventListener("pointercancel", holdOff);
+    var send = function () {
+      var inp = speakBarEl.querySelector("#speakText");
+      var v = (inp.value || "").trim(); if (!v) return;
+      inp.value = "";
+      if (speakBarHandlers && speakBarHandlers.send) speakBarHandlers.send(v);
+    };
+    speakBarEl.querySelector("#speakSendBtn").addEventListener("click", send);
+    speakBarEl.querySelector("#speakText").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") send();
+    });
+  }
+  var tags = ["我表水好人", "報查驗", "金水", "查殺", "點票出查殺", "唔好分票"];
+  if (g.sheriffSeat && G.player(g, g.sheriffSeat).alive) tags.push("跟警長歸票");
+  var tagWrap = speakBarEl.querySelector("#speakTags");
+  tagWrap.innerHTML = "";
+  tags.forEach(function (tag) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = tag;
+    b.style.cssText = "min-height:32px;padding:2px 10px;border-radius:999px;border:1px solid rgba(212,175,55,.75);" +
+      "background:rgba(14,8,28,.92);color:#ffe9a8;font-weight:900;cursor:pointer";
+    b.addEventListener("click", function () {
+      if (speakBarHandlers && speakBarHandlers.send) speakBarHandlers.send(tag);
+    });
+    tagWrap.appendChild(b);
+  });
+  speakBarEl.style.display = "block";
+}
+/* 狼人自爆即時中斷發言：他人發言期間浮動掣（雙爆吞警徽／白天自爆入夜） */
+var boomFloatEl = null;
+function updateBoomFloat() {
+  var inSpeak = ["speak", "sheriff-speak", "sheriff-pk", "sheriff-withdraw"].indexOf(g.dayPhase) !== -1;
+  var eligible = inSpeak && meAlive() && speakingSeat !== g.mySeat &&
+    window.HK33 && HK33.boomEligible(g, me);
+  if (!boomFloatEl) {
+    boomFloatEl = document.createElement("button");
+    boomFloatEl.type = "button"; boomFloatEl.id = "boomFloatBtn";
+    boomFloatEl.textContent = "💥 自爆";
+    boomFloatEl.style.cssText = "position:absolute;right:8px;bottom:158px;z-index:71;min-height:44px;" +
+      "padding:0 14px;border-radius:999px;border:1.5px solid #ff9a9a;background:rgba(80,10,20,.94);" +
+      "color:#ffd7d7;font-weight:900;cursor:pointer;display:none";
+    boomFloatEl.addEventListener("click", interruptBoom);
+    document.getElementById("phone").appendChild(boomFloatEl);
+  }
+  boomFloatEl.style.display = eligible ? "block" : "none";
+}
+function interruptBoom() {
+  if (!meAlive() || !(window.HK33 && HK33.boomEligible(g, me))) return;
+  stopTimer(); clearStepTimer(); botCaptionStop(); hideSpeakBar();
+  if (boomFloatEl) boomFloatEl.style.display = "none";
+  var sheriffPhase = ["sheriff-speak", "sheriff-pk", "sheriff-withdraw"].indexOf(g.dayPhase) !== -1;
+  if (sheriffPhase) { doWolfBoom(g.mySeat); return; }
+  if (me.role === "白狼王" && !g.whiteWolfUsed) {
+    setPanel("白狼王 · 自爆", "<p>[系統] 白狼王自爆中斷發言：撳一個座位帶走佢，然後立即進入黑夜。</p>",
+      [{ label: "取消", ghost: true, onClick: function () { phaseSpeak(); } }], "");
+    window.__onSeat = function (s) {
+      if (s === g.mySeat || !G.player(g, s).alive) { toast("唔可以帶呢個座位。"); return; }
+      window.__onSeat = null;
+      var r = G.whiteWolfBoom(g, g.mySeat, s, Math.random); save(); renderSeats({});
+      var done = false;
+      function go() { if (done) return; done = true; stopTimer(); if (checkWin()) return; sheriffPassStep(nextNight); }
+      setPanel("白狼王自爆", "<p>[MC系統] 你自爆帶走 " + s + "號 " + G.player(g, s).name +
+        "！自爆遺言30秒，講完撳進入黑夜。</p>",
+        [{ label: "進入黑夜", cls: "goldbtn", onClick: go }], "");
+      startTimer(HKTime.boomLastWords, go);
+    };
+    return;
+  }
+  var r2 = HK33.dayBoom(g, g.mySeat, Math.random); save(); renderSeats({});
+  skillFxRole(me.role, { module: "boom", skill: me.role === "血月使徒" ? "血月自爆封神" : "狼人自爆",
+    targetSeat: g.mySeat, actorSeat: g.mySeat, visibility: "public" });
+  var done2 = false;
+  function go2() { if (done2) return; done2 = true; stopTimer(); if (checkWin()) return; sheriffPassStep(nextNight); }
+  setPanel(me.role + "自爆", "<p>[MC系統] 你自爆出局，中斷發言" +
+    (me.role === "血月使徒" ? "，今晚神職技能被封印" : "") +
+    "。自爆遺言30秒，之後進入黑夜。</p>",
+    [{ label: "進入黑夜", cls: "goldbtn", onClick: go2 }], "");
+  startTimer(HKTime.boomLastWords, go2);
+}
+setInterval(updateBoomFloat, 600);
+/* 按住發言通用開咪：真人房經 HKVoice unmute；Bot 房本機 track 開關。
+   放手即靜音；過麥/階段完結由 hideSpeakBar+pttRelease 收尾。 */
+var pttWant = false;
+function pttHold(on) {
+  pttWant = !!on;
+  if (window.HKVoice && HKVoice.isStarted && HKVoice.isStarted()) {
+    HKVoice.setMuted(!on);
+    try { if (window.HKStt) { if (on) HKStt.start(); else HKStt.stop(); } } catch (e) {}
+    return;
+  }
+  if (myMicStream) {
+    myMicStream.getAudioTracks().forEach(function (tr) { tr.enabled = !!on; });
+    try { if (window.HKStt) { if (on) HKStt.start(); else HKStt.stop(); } } catch (e) {}
+    return;
+  }
+  if (!on) return;
+  if (window.HKVoice && window.HKServer && HKServer.isOnline && HKServer.isOnline() &&
+      HKServer.room && HKServer.room()) {
+    HKVoice.start().then(function (r) {
+      if (r && r.ok) HKVoice.setMuted(!pttWant);
+      else toast("🎙 " + ((r && r.message) || "開唔到咪，請檢查麥克風權限。"));
+    });
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    toast("🎙 此瀏覽器開唔到咪，可以用文字輸入發言。"); return;
+  }
+  var denoise = true;
+  try { denoise = JSON.parse(localStorage.getItem("hk-settings") || "{}").denoise !== false; } catch (e) {}
+  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true,
+    noiseSuppression: denoise, autoGainControl: true }, video: false }).then(function (stream) {
+    myMicStream = stream;
+    stream.getAudioTracks().forEach(function (tr) { tr.enabled = pttWant; });
+    if (pttWant) { try { if (window.HKStt) HKStt.start(); } catch (e) {} }
+  }).catch(function () { toast("🎙 麥克風權限被拒，可以用文字輸入發言。"); });
+}
+function pttRelease() {
+  pttWant = false;
+  try { if (window.HKStt) HKStt.stop(); } catch (e) {}
+  if (myMicStream) { myMicStream.getTracks().forEach(function (tr) { tr.stop(); }); myMicStream = null; }
+  if (window.HKVoice && HKVoice.isStarted && HKVoice.isStarted()) HKVoice.setMuted(true);
+}
+
 /* 身份卡改撳開彈窗睇身份＋技能描述（assets/identity-card.js），唔再長按偷窺。 */
 /* 技能掣按身份：標籤跟角色白天技能，撳落講明可用狀態 */
 var skillBtn = document.getElementById("skillBtn");
 function refreshSkillBtn() {
   var label = G.skillLabel(me.role, "day");
+  if ((me.role === "獵人" || me.role === "狼王") && meAlive()) label = "開槍🔒";
   if (g.sheriffSeat === g.mySeat) label = "警徽";
   skillBtn.textContent = label;
   skillBtn.setAttribute("aria-label", "技能：" + label); /* aria 唔帶身份 */
@@ -411,7 +585,7 @@ skillBtn.addEventListener("click", function () {
   if (!meAlive() && !hidePhase) msg = "「" + me.role + "」已出局，觀戰中。";
   else if (me.role === "騎士") msg = g.knightUsed ? "騎士決鬥已用過（每局一次）。" : "騎士決鬥：發言階段投票前，喺你發言嗰陣撳「⚔ 決鬥」。每局一次。";
   else if (me.role === "白狼王") msg = g.whiteWolfUsed ? "白狼王自爆已用過。" : "白狼王自爆：發言階段喺你發言嗰陣撳「💥 自爆帶人」，帶走一人立即入夜。";
-  else if (me.role === "獵人" || me.role === "狼王") msg = me.role + "開槍：夜殺或放逐出局時可以開槍帶走一位存活玩家（毒殺唔可以）。";
+  else if (me.role === "獵人" || me.role === "狼王") msg = me.role + "開槍已鎖定：未出局唔可以開槍；夜殺或放逐出局時先彈窗揀目標（毒殺／夢死／恐懼唔可以）。";
   else if (me.role === "白癡") msg = me.idiotFlipped ? "白癡已翻牌免死一次，失去投票權。" : "白癡翻牌：被放逐時翻牌免死一次，之後失去投票權。";
   else if (me.role === "預言家") msg = "預言家查驗紀錄：" + (g.seerChecks.length ? g.seerChecks.map(function (c) { return "第" + c.day + "夜 " + c.seat + "號(" + c.result + ")"; }).join("、") : "暫無") + "。";
   else if (me.role === "女巫") msg = "女巫藥水：解藥" + (g.witchSaveUsed ? "已用" : "未用") + "、毒藥" + (g.witchPoisonUsed ? "已用" : "未用") + "，夜晚使用。";
@@ -425,7 +599,10 @@ var speakingSeat = 0, selSeat = 0, raiseMap = null, myRaise = null;
 var myMicStream = null, micToken = 0, currentSayLine = null;
 function renderSeats(opts) {
   opts = opts || {};
-  stage.querySelectorAll(".seat").forEach(function (el) { el.remove(); });
+  /* 頭像閃黑修復：座位 DOM 按 seat 重用，只局部更新 class/外框/標籤；
+     內容簽名不變嘅座位完全唔掂 innerHTML，頭像 img 唔重建唔閃。 */
+  var existing = {};
+  stage.querySelectorAll(".seat").forEach(function (el) { existing[el.dataset.seat] = el; });
   var n = g.players.length;
   stage.className = "stage seats-" + n;
   var cands = (g.sheriffFlow && g.sheriffFlow.candidates && g.sheriffFlow.candidates.length)
@@ -434,8 +611,9 @@ function renderSeats(opts) {
     (g.election && g.election.withdrawn) || [];
   /* 先上警後死訊：警長流程全程唔露首夜死亡（自爆者 opts.revealSeats 除外） */
   var hideDeathPhase = ["sheriff-raise", "sheriff-speak", "sheriff-vote",
-    "sheriff-pk", "sheriff-pk-vote", "sheriff-boom"].indexOf(g.dayPhase) !== -1;
+    "sheriff-pk", "sheriff-pk-vote", "sheriff-boom", "sheriff-withdraw"].indexOf(g.dayPhase) !== -1;
   var revealSeats = opts.revealSeats || [];
+  var knownDeadSeats = knownDeadBeforeToday();
   g.players.forEach(function (p, i) {
     // Ring geometry measured from designs 113/115/117 (1206x2144, x390/1206):
     // seat 1 top-right, seat 12 top-left, ellipse cx 50% rx 40.4%,
@@ -447,22 +625,26 @@ function renderSeats(opts) {
        （stage done/boom，含結果公布、死訊、正式發言）全部移除，
        只保留警長徽章／已出局。無警長場同樣唔出。 */
     var electionActivePhase = ["sheriff-raise", "sheriff-speak", "sheriff-vote",
-      "sheriff-pk", "sheriff-pk-vote"].indexOf(g.dayPhase) !== -1;
+      "sheriff-pk", "sheriff-pk-vote", "sheriff-withdraw"].indexOf(g.dayPhase) !== -1;
     var electionFinished = !!(g.sheriffFlow &&
-      (g.sheriffFlow.stage === "done" || g.sheriffFlow.stage === "boom"));
+      (g.sheriffFlow.stage === "done" ||
+       (g.sheriffFlow.stage === "boom" && g.election && g.election.swallowed)));
     var electionOn = !!(g.sheriffOn && electionActivePhase && !electionFinished &&
       (g.election || g.sheriffFlow) && cands.length);
-    var hideDeath = hideDeathPhase && revealSeats.indexOf(p.seat) === -1;
+    var hideDeath = hideDeathPhase && !knownDeadSeats[p.seat] && revealSeats.indexOf(p.seat) === -1;
     var isRaised = electionOn && !!(opts.raised && opts.raised[p.seat]);
-    var isWithdrawn = electionOn && !!opts.showDown && withdrawn.indexOf(p.seat) !== -1;
-    var isDown = electionOn && !!opts.showDown && !isRaised && !isWithdrawn;
+    var isWithdrawn = electionOn && !!opts.showDown && !knownDeadSeats[p.seat] && withdrawn.indexOf(p.seat) !== -1;
+    var isDown = electionOn && !!opts.showDown && !knownDeadSeats[p.seat] && !isRaised && !isWithdrawn;
     var isSheriff = p.seat === g.sheriffSeat;
-    var d = document.createElement("div");
+    var d = existing[p.seat] || document.createElement("div");
+    delete existing[p.seat];
     d.className = "seat" + (p.isMe ? " me" : "") + ((!p.alive && !hideDeath) ? " dead" : "") +
       (speakingSeat === p.seat ? " speaking" + (isRaised ? "" : " nomicroom") : "") + (opts.sel === p.seat ? " sel" : "") +
       (opts.selGold === p.seat ? " selgold" : "") + (isRaised ? " raised sheriff-up" : "") +
       (isDown ? " sheriff-down" : "") + (isWithdrawn ? " sheriff-withdrawn" : "");
-    d.style.left = x + "%"; d.style.top = y + "%"; d.dataset.seat = p.seat;
+    if (d.style.left !== x + "%") d.style.left = x + "%";
+    if (d.style.top !== y + "%") d.style.top = y + "%";
+    d.dataset.seat = p.seat;
     var ribHtml = "";
     if (!p.alive && !hideDeath) {
       ribHtml = '<span class="ribwrap red">已出局</span>'; /* fix1: 紅牌補「已出局」字，唔再係空紅牌 */
@@ -470,9 +652,9 @@ function renderSeats(opts) {
       ribHtml = '<img loading="lazy" decoding="async" class="ribimg badge" src="assets/crops/nav-shield.png" alt="警長">';
     } else if (isRaised) {
       ribHtml = '<span class="ribwrap gold sheriff-up-label">上警</span>';
-    } else if (opts.showDown && electionOn && withdrawn.indexOf(p.seat) !== -1) {
+    } else if (opts.showDown && electionOn && !knownDeadSeats[p.seat] && withdrawn.indexOf(p.seat) !== -1) {
       ribHtml = '<span class="ribwrap dark sheriff-withdrawn-label">退水</span>';
-    } else if (opts.showDown && electionOn && cands.indexOf(p.seat) === -1) {
+    } else if (opts.showDown && electionOn && !knownDeadSeats[p.seat] && cands.indexOf(p.seat) === -1) {
       ribHtml = '<span class="ribwrap dark sheriff-down-label">警下</span>';
     } else if (opts.voted && opts.voted[p.seat]) {
       ribHtml = '<span class="rib">投' + opts.voted[p.seat] + '號</span>';
@@ -486,10 +668,13 @@ function renderSeats(opts) {
     else if (opts.selGold === p.seat) focus = '<img loading="lazy" decoding="async" class="target" src="assets/crops/lobby139-ring-gold.png" alt="">';
     var ringSrc = (isRaised || speakingSeat === p.seat || isSheriff || p.isMe) ? "assets/crops/qaB-ring-gold.png" : "assets/crops/qaB-ring-silver.png";
     var avHtml = (p.alive || hideDeath) ? '<img loading="lazy" decoding="async" src="' + p.avatar + '" alt="' + p.name + '">' : '<span class="skull" role="img" aria-label="已出局">☠️</span>'; /* 死人骷髏頭交叉唔係貓 */
-    d.innerHTML = focus + '<span class="no">' + p.seat + '</span><div class="av">' + avHtml + '</div><img loading="lazy" decoding="async" class="ring" src="' + ringSrc + '" alt="">' + icons + ribHtml;
-    d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p.seat); }); /* 撳其他玩家頭像開個人檔案+座位筆記:player-profile.js */
-    stage.appendChild(d);
+    var html = focus + '<span class="no">' + p.seat + '</span><div class="av">' + avHtml + '</div><img loading="lazy" decoding="async" class="ring" src="' + ringSrc + '" alt="">' + icons + ribHtml;
+    if (d._sig !== html) { d._sig = html; d.innerHTML = html; }
+    if (!d._bound) { d._bound = true;
+      d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p.seat); }); }
+    if (d.parentNode !== stage) stage.appendChild(d);
   });
+  Object.keys(existing).forEach(function (k) { existing[k].remove(); });
   if (window.__paintNotes) window.__paintNotes();
   updateSpeakerBadge();
 }
@@ -536,6 +721,9 @@ function updateSpeakerBadge() {
   var txt = m ? m[1] + "號" + m[2] + "中"
     : (speakingSeat && /發言/.test(__phaseName) ? speakingSeat + "號發言中" : __phaseName);
   if (window.__dayTopbar) __dayTopbar(g.day, txt);
+  var db = document.getElementById("dayBadge");
+  if (db && g && g.players) db.textContent = "第" + g.day + "日 · 存活" +
+    g.players.filter(function (p) { return p.alive; }).length + "人";
 }
 function setPhase(name) { __phaseName = name; document.getElementById("phaseName").textContent = name; updateSpeakerBadge(); }
 var ICON_STAR = '<svg viewBox="0 0 24 24" fill="#f5d76e"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>';
@@ -577,9 +765,13 @@ function panelRecordHtml() {
   } else if (el && el.tally && Object.keys(el.tally).length) {
     rows.push(["警長投票", tallyText(el.tally, el.votes) || "無票"]);
   }
-  if (el && (el.winner || el.swallowed || (flow && flow.stage === "done"))) {
-    rows.push(["警長", el.swallowed ? "警徽被吞（" + el.boomSeat + "號自爆）"
-      : el.winner ? el.winner + "號 " + G.player(g, el.winner).name : "無警長，警徽流失"]);
+  if (el && (el.winner || el.swallowed || el.pendingWithdraw || el.boomCount ||
+      (flow && (flow.stage === "done" || flow.withdrawPending)))) {
+    rows.push(["警長", el.swallowed
+      ? "雙爆吞警徽（" + seatList(el.boomSeats && el.boomSeats.length ? el.boomSeats : [el.boomSeat]) + "自爆）"
+      : (el.boomCount === 1 && !(flow && flow.stage === "done"))
+        ? "第一爆（" + el.boomSeat + "號自爆），警徽未流失，退水環節續選"
+        : el.winner ? el.winner + "號 " + G.player(g, el.winner).name : "無警長，警徽流失"]);
   } else if (g.sheriffSeat) {
     rows.push(["警長", g.sheriffSeat + "號 " + G.player(g, g.sheriffSeat).name]);
   }
@@ -726,7 +918,7 @@ function goSettlement() {
   try { sessionStorage.setItem("hk-game-result", JSON.stringify(res)); } catch (e) {}
   if (window.HKResultHistory) HKResultHistory.record(res);
   save();
-  location.href = "settlement.html";
+  location.href = "settlement.html" + roomQuery();
 }
 function checkWin() {
   var w = G.winCheck(g);
@@ -735,10 +927,13 @@ function checkWin() {
 }
 function nextNight() {
   g.day++; g.phase = "night"; g.dayPhase = ""; g.speakIdx = 0; g.speakLines = []; g.speakOrder = [];
-  g.sheriffFlow = null; g.deathFlow = null; g.speakDirection = ""; g.speakStartSeat = 0;
+  /* 第一爆後保留警長競選狀態：翌日天亮先退水環節，唔好清走候選人／退水名單 */
+  if (g.sheriffFlow && g.sheriffFlow.withdrawPending) g.sheriffFlow.stage = "withdraw-pending";
+  else g.sheriffFlow = null;
+  g.deathFlow = null; g.speakDirection = ""; g.speakStartSeat = 0;
   g.lastExile = null; g.lastTally = null;
   save();
-  location.href = "night.html";
+  location.href = "night.html" + roomQuery();
 }
 
 /* 警長出局移交（2026-12-14 Leung）：任何出局途徑（夜死/放逐/槍殺/決鬥/爆死/殉情）
@@ -811,9 +1006,11 @@ function sheriffPassStep(done) {
 function escHtml(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
 // ---------- 第一天先上警後死訊（網殺標準流程） ----------
-// 報名15秒（全員含首夜死者）→ 警上依序發言（可退水/狼自爆吞徽）
+// 報名15秒（全員含首夜死者）→ 警上依序發言（可退水／狼自爆）
 // → 警下投票15秒（未上警+退水，含首夜死者）→ 平票PK發言+投票
 // → 再平票無警長 → 先公布昨夜死訊。狀態存 g.sheriffFlow，重載可重入。
+// 雙爆吞警徽（Leung 原文，板子無另設）：第一爆唔吞徽，公布死訊後入夜，
+// 翌日天亮先退水環節續選；退水／續選期間第二爆先吞徽，公布死訊後入夜。
 // 所有倒數用 startTimer(標準秒數)，加速（快進/tester）統一由 startTimer 處理；
 // Bot 發言/遺言係上限時長，講完提前過麥（stepTimer），倒數顯示標準秒數。
 var currentPassAction = null;
@@ -825,9 +1022,18 @@ function daySpeakSecs(seat) { return HKTime.speak(g.playerCount, seat === g.sher
 function botEarlyMs(line) { return HKTime.scaled(Math.min(9, 3.5 + String(line || "").length * 0.12)) * 1000; }
 function resultSecs() { return 4; }
 function sheriffFlow() { return g.sheriffFlow || null;}
+function knownDeadBeforeToday() {
+var m = {};
+(g.events || []).forEach(function (e) { if (e.day < g.day) m[e.seat] = true; });
+return m;
+}
 function flowActive(flow, pk) {
 var list = pk? (flow.pkCandidates || []): (flow.candidates || []);
-return list.filter(function (s) { return flow.withdrawn.indexOf(s) === -1;});
+var knownDead = knownDeadBeforeToday();
+var boomSeats = (g.sheriffBoom && g.sheriffBoom.boomSeats) || flow.boomSeats || [];
+return list.filter(function (s) {
+return flow.withdrawn.indexOf(s) === -1 && !knownDead[s] && boomSeats.indexOf(s) === -1;
+});
 }
 function claimLineFor(seat) {
 var c = g.claims.filter(function (x) { return x.day === g.day && x.seat === seat;})[0];
@@ -841,7 +1047,7 @@ var claim = claimLineFor(seat);
 if (claim) return claim;
 var lines = [
 "我上警想帶隊，係好人，警下聽完發言再投，唔好亂分票。",
-"我上警表水，昨晚無視角，邊個跳預言家報查驗就跟邊個。",
+"我上警表水，昨晚冇咩視角，邊個跳預言家報查驗就跟邊個。",
 "我上警係想攞警徽歸票，大家留意警上邊個發言前後矛盾。",
 "我係好人上警，退水位同警下票型要睇清楚，先唔好亂投。"
 ];
@@ -852,7 +1058,8 @@ G.dayStartClaims(g, Math.random); // 跳預言家/悍跳報查驗，更新懷疑
 if (!g.sheriffFlow || g.sheriffFlow.stage!== "raise") {
 g.sheriffFlow = { stage: "raise", candidates: [], withdrawn: [], spoken: [], pkSpoken: [],
 speakIdx: 0, pkRound: 0, pkCandidates: [], raiseMap: {}, myRaise: null,
-myVote: null, voteCast: false, lines: [], boomSeat: 0, pending: null, tally: null, tied: []};
+myVote: null, voteCast: false, lines: [], boomSeat: 0, boomCount: 0, boomSeats: [],
+withdrawPending: false, withdrawIdx: 0, pending: null, tally: null, tied: []};
 /* 全員可上警：含首夜被刀者（死訊未公布，座位唔露死亡） */
 g.players.forEach(function (p) {
 if (p.seat!== g.mySeat) g.sheriffFlow.raiseMap[p.seat] = G.botRaise(g, p.seat, Math.random);
@@ -863,7 +1070,8 @@ g.dayPhase = "sheriff-raise"; save();
 setPhase("舉手上警"); renderSeats({}); setMidGold(false); setStandee("法官 · 主持中", "");
 speakingSeat = 0; currentPassAction = null;
 setPanel("警長競選 · 舉手上警",
-"<p>[MC系統] 天亮了！未公布昨夜死訊，先競選警長。舉手上警 15 秒，所有玩家可上警或留警下投票。</p>",
+ "<p>[MC系統] 天亮了！未公布昨夜死訊，先競選警長。舉手上警 15 秒，所有玩家可上警或留警下投票。</p>" +
+"<p>[MC系統] 雙爆吞警徽：第一隻狼自爆唔吞徽，入夜後翌日退水環節續選；再有狼自爆先吞徽。</p>",
 [{ label: "✋ 舉手上警", onClick: function () { finishRaise(true);}},
 { label: "放棄上警", ghost: true, onClick: function () { finishRaise(false);}}],
 "⌄ 下拉查看本局規則", ICON_STAR);
@@ -938,6 +1146,7 @@ var done = false;
 function advance(withdraw, line) {
 if (done) return; done = true;
 stopTimer(); clearStepTimer(); currentPassAction = null; speakingSeat = 0;
+botCaptionStop(); hideSpeakBar(); pttRelease();
 if (withdraw) {
 if (flow.withdrawn.indexOf(seat) === -1) flow.withdrawn.push(seat);
 flow.lines.push({ seat: seat, text: "退水，警下投票。"});
@@ -952,6 +1161,7 @@ nextSheriffSpeaker(pk);
 function boom() {
 if (done) return; done = true;
 stopTimer(); clearStepTimer(); currentPassAction = null;
+botCaptionStop(); hideSpeakBar(); pttRelease();
 flow.pending = null; save();
 doWolfBoom(seat);
 }
@@ -961,8 +1171,9 @@ var myClaim = claimLineFor(seat);
 var btns = [{ label: "過麥", onClick: function () { advance(false, myClaim || "（警上發言）");}},
 { label: "退水", ghost: true, onClick: function () {
 toast("你已退水，成為警下投票者。"); advance(true);}}];
-if (G.effectiveFaction(g, me) === "wolf") {
-btns.push({ label: "💥 自爆吞警徽", onClick: function () { boom();}});
+if (G.sheriffBoomEligible(g, g.mySeat)) {
+btns.push({ label: (g.sheriffBoom && g.sheriffBoom.count === 1)
+? "💥 第二爆吞徽" : "💥 第一爆自爆", onClick: function () { boom();}});
 }
 setPanel(seat + "號（你）" + (pk? "PK發言": "警上發言"),
 "<p>[系統] 輪到你" + (pk? "PK": "警上") + "發言（" + secs + "秒），可退水成為警下投票者。</p>" +
@@ -971,6 +1182,7 @@ setPanel(seat + "號（你）" + (pk? "PK發言": "警上發言"),
 ? "<p>你嘅查驗：" + g.seerChecks.map(function (c) { return c.seat + "號（" + c.result + "）";}).join("、") + "</p>": ""),
 btns, "", ICON_MIC);
 currentPassAction = function () { advance(false, myClaim || "（警上發言）");};
+showSpeakBar({ hold: pttHold, send: function (v) { toast("你：" + v); } });
 speak("輪到你警上發言。");
 startTimer(secs, function () { advance(false, myClaim || "（警上發言）");});
 return;
@@ -987,10 +1199,93 @@ save();
 var pend = flow.pending;
 if (pend.boom) { boom(); return;}
 setPanel(seat + "號 " + (pk? "PK發言": "警上發言"),
-"<p>[系統] " + seat + "號發言中（開咪講嘢）。</p>",
+"<p>[系統] " + seat + "號 " + p.name + " 發言中（開咪講嘢）。</p><p>「" +
+escHtml(pend.withdraw ? "我退水，警下投票。" : pend.line) + "」</p>",
 [], "", ICON_MIC);
+botCaption(seat, pend.withdraw ? "我退水，警下投票。" : pend.line);
 currentPassAction = null;
 startTimer(secs, function () { advance(pend.withdraw, pend.line);});
+stepTimer = setTimeout(function () { advance(pend.withdraw, pend.line);}, botEarlyMs(pend.line));
+}
+function phaseSheriffWithdraw() {
+/* 第一爆翌日退水環節：剩餘候選人逐位揀退水／留警上，唔再發言；
+   期間再有狼自爆即第二爆吞徽；無第二爆就警下投票選警長。 */
+clearStepTimer();
+var flow = sheriffFlow();
+if (!flow) { phaseRaise(); return;}
+flow.stage = "withdraw"; flow.withdrawPending = false;
+if (g.sheriffBoom) g.sheriffBoom.pendingWithdraw = false;
+if (g.election) g.election.pendingWithdraw = false;
+g.dayPhase = "sheriff-withdraw"; save();
+nextSheriffWithdraw();
+}
+function nextSheriffWithdraw() {
+clearStepTimer();
+var flow = sheriffFlow();
+var pk = flow.pkRound > 0;
+var list = pk? (flow.pkCandidates || []): (flow.candidates || []);
+var active = flowActive(flow, pk);
+if (!active.length) { noSheriff("候選人全部退水或出局"); return;}
+if (flow.withdrawIdx === undefined) flow.withdrawIdx = 0;
+while (flow.withdrawIdx < list.length && active.indexOf(list[flow.withdrawIdx]) === -1) flow.withdrawIdx++;
+if (flow.withdrawIdx >= list.length) { save(); phaseSheriffVote(pk); return;}
+var seat = list[flow.withdrawIdx];
+var p = G.player(g, seat);
+speakingSeat = seat;
+renderSeats({ raised: arrayToMap(active, true), showDown: true});
+setPhase("警長退水環節");
+setStandee(seat + "號 · " + p.name, "assets/crops/" + (PET_BY_SEAT[seat - 1] || "pet-owl") + ".png", seat);
+var done = false;
+function advance(withdraw, line) {
+if (done) return; done = true;
+stopTimer(); clearStepTimer(); currentPassAction = null; speakingSeat = 0;
+botCaptionStop(); hideSpeakBar(); pttRelease();
+if (withdraw && flow.withdrawn.indexOf(seat) === -1) flow.withdrawn.push(seat);
+flow.lines.push({ seat: seat, text: line || (withdraw? "退水，警下投票。": "留警上，唔退水。")});
+flow.pending = null; flow.withdrawIdx++; save();
+nextSheriffWithdraw();
+}
+function boom() {
+if (done) return; done = true;
+stopTimer(); clearStepTimer(); currentPassAction = null;
+botCaptionStop(); hideSpeakBar(); pttRelease();
+flow.pending = null; save();
+doWolfBoom(seat);
+}
+if (seat === g.mySeat) {
+setMidGold(true);
+var btns = [{ label: "留警上", onClick: function () { advance(false);}},
+{ label: "退水", ghost: true, onClick: function () {
+toast("你已退水，成為警下投票者。"); advance(true);}}];
+if (G.sheriffBoomEligible(g, g.mySeat)) {
+btns.push({ label: "💥 第二爆吞徽", onClick: function () { boom();}});
+}
+setPanel(seat + "號（你）退水環節",
+ "<p>[MC系統] 第一爆後續選：只退水，唔再發言（15秒，逾時留警上）。再有狼自爆即雙爆吞徽。</p>",
+btns, "", ICON_STAR);
+currentPassAction = function () { advance(false);};
+speak("退水環節，請選擇留警上或者退水。");
+startTimer(HKTime.vote, function () { advance(false);});
+return;
+}
+setMidGold(false);
+if (!flow.pending || flow.pending.seat!== seat || !flow.pending.withdrawPhase) {
+flow.pending = { seat: seat, withdrawPhase: true,
+withdraw: G.botSheriffWithdraw(g, seat, active.length, Math.random),
+boom: G.botWolfBoomSheriff(g, seat, Math.random)};
+flow.pending.line = flow.pending.withdraw? "我退水，警下投票。": "我留警上，唔退水，請警下投票。";
+save();
+}
+var pend = flow.pending;
+if (pend.boom) { boom(); return;}
+setPanel(seat + "號 退水環節",
+"<p>[MC系統] 第一爆後續選警長，只進行退水環節。候選人：" +
+active.map(function (s) { return s + "號";}).join("、") + "。</p><p>「" +
+escHtml(pend.line) + "」</p>",
+[], "", ICON_STAR);
+botCaption(seat, pend.line);
+currentPassAction = null;
+startTimer(HKTime.vote, function () { advance(pend.withdraw, pend.line);});
 stepTimer = setTimeout(function () { advance(pend.withdraw, pend.line);}, botEarlyMs(pend.line));
 }
 function phaseSheriffVote(pk) {
@@ -1002,8 +1297,9 @@ g.dayPhase = pk? "sheriff-pk-vote": "sheriff-vote"; save();
 var cands = flowActive(flow, pk);
 if (!cands.length) { noSheriff("候選人全部退水"); return;}
 if (cands.length === 1) { electSheriff(cands[0], pk); return;}
+var knownDead = knownDeadBeforeToday();
 var voters = g.players.map(function (p) { return p.seat;})
-.filter(function (s) { return cands.indexOf(s) === -1;});
+.filter(function (s) { return cands.indexOf(s) === -1 && !knownDead[s];});
 var iAmCand = cands.indexOf(g.mySeat)!== -1;
 speakingSeat = 0; currentPassAction = null;
 setPhase(pk? "警長PK投票": "警長投票");
@@ -1055,7 +1351,7 @@ refreshSkillBtn();
 renderSeats({ raised: arrayToMap(cands, true), showDown: true});
 var tallyTxt = cands.map(function (s) { return s + "號：" + (el.tally[s] || 0) + "票";}).join("　");
 if (el.winner) {
-flow.stage = "done"; flow.winner = el.winner; save();
+flow.stage = "done"; flow.winner = el.winner; flow.withdrawPending = false; save();
 skillFx({ role: G.player(g, el.winner).role, art: G.player(g, el.winner).avatar, module: "sheriff",
 faction: "good", skill: "警長當選", banner: "當選警長",
 targetSeat: el.winner, visibility: "public", actorSeat: el.winner});
@@ -1083,7 +1379,7 @@ speak("平票，進入PK發言。");
 startTimer(resultSecs(), goPkSpeak);
 return;
 }
-flow.stage = "done"; g.sheriffSeat = 0; save();
+flow.stage = "done"; flow.withdrawPending = false; g.sheriffSeat = 0; save();
 var goN = false;
 function goNoDeath() { if (goN) return; goN = true; stopTimer(); phaseDeath();}
 setPanel("警長PK投票",
@@ -1099,7 +1395,7 @@ var flow = sheriffFlow();
 var el = G.sheriffElection(g, arrayToMap([winner], true), {},
 { allowDead: true, withdrawn: flow.withdrawn, pkRound: flow.pkRound, voterSeats: []});
 el.candidates = flow.candidates.slice();
-flow.stage = "done"; flow.winner = winner; save();
+flow.stage = "done"; flow.winner = winner; flow.withdrawPending = false; save();
 refreshSkillBtn(); speakingSeat = 0; currentPassAction = null;
 renderSeats({}); setMidGold(false);
 skillFx({ role: G.player(g, winner).role, art: G.player(g, winner).avatar, module: "sheriff",
@@ -1116,9 +1412,12 @@ startTimer(resultSecs(), goDeath);
 }
 function noSheriff(reason) {
 var flow = sheriffFlow();
-flow.stage = "done"; g.sheriffSeat = 0;
+flow.stage = "done"; flow.withdrawPending = false; g.sheriffSeat = 0;
 g.election = { candidates: flow.candidates.slice(), tally: flow.tally || {}, ranked: [],
-winner: 0, tied: [], withdrawn: flow.withdrawn.slice()};
+winner: 0, tied: [], withdrawn: flow.withdrawn.slice(),
+boomCount: g.sheriffBoom? g.sheriffBoom.count: 0,
+boomSeats: g.sheriffBoom? g.sheriffBoom.boomSeats.slice(): [],
+pendingWithdraw: false, swallowed: false};
 save();
 speakingSeat = 0; currentPassAction = null;
 renderSeats({ raised: {}, showDown: true}); setMidGold(false);
@@ -1132,34 +1431,47 @@ startTimer(resultSecs(), goDeath);
 }
 function doWolfBoom(seat) {
 var flow = sheriffFlow();
+if (!flow) return;
 var r = G.wolfBoom(g, seat, Math.random);
-if (!r &&!(g.wolfBoom && g.wolfBoom.seat === seat)) return;
-if (g.election) g.election.candidates = flow.candidates.slice();
+if (!r && !(g.sheriffBoom && g.sheriffBoom.boomSeats.indexOf(seat) !== -1)) return;
+if (g.election) {
+g.election.candidates = flow.candidates.slice();
+g.election.withdrawn = flow.withdrawn.slice();
+}
 flow.stage = "boom"; flow.boomSeat = seat;
+flow.boomCount = g.sheriffBoom? g.sheriffBoom.count: (r? r.boomCount: 1);
+flow.boomSeats = g.sheriffBoom? g.sheriffBoom.boomSeats.slice(): [seat];
+flow.withdrawPending = flow.boomCount === 1;
 g.dayPhase = "sheriff-boom"; save();
 refreshSkillBtn();
 showBoomPanel(seat);
 }
 function showBoomPanel(seat) {
 var flow = sheriffFlow();
+var boomCount = flow.boomCount || (g.sheriffBoom && g.sheriffBoom.count) || 1;
+var second = boomCount >= 2;
 speakingSeat = seat;
 renderSeats({ raised: arrayToMap(flowActive(flow, flow.pkRound > 0), true),
 showDown: true, revealSeats: [seat]});
-setPhase("狼人自爆"); setMidGold(seat === g.mySeat);
+setPhase(second? "狼人自爆 · 雙爆吞警徽": "狼人自爆 · 第一爆");
+setMidGold(seat === g.mySeat);
 setStandee(seat + "號 · 自爆遺言", "assets/crops/pet-crow.png", seat);
 var done = false;
 function finishBoom() {
 if (done) return; done = true;
 stopTimer(); clearStepTimer(); currentPassAction = null; speakingSeat = 0;
-phaseDeath({ afterBoom: true});
+phaseDeath({ afterBoom: true, boomCount: boomCount});
 }
-setPanel("狼人自爆 · 吞警徽",
-"<p>[MC系統] " + seat + "號狼人自爆，警徽被吞、流失，本日無警長。</p>" +
-"<p>自爆遺言 30 秒，其後公布昨夜死訊，直接進入黑夜（跳過放逐發言投票）。</p>",
+setPanel(second? "狼人自爆 · 雙爆吞警徽": "狼人自爆 · 第一爆",
+second
+? "<p>[MC系統] " + seat + "號 " + G.player(g, seat).name + " 狼人自爆，呢個係第二爆，警徽被吞、流失，本局無警長。</p>" +
+  "<p>自爆遺言 30 秒，其後公布昨夜死訊，直接進入黑夜（跳過放逐發言投票）。</p>"
+: "<p>[MC系統] " + seat + "號 " + G.player(g, seat).name + " 狼人自爆，呢個係第一爆，警徽未流失。</p>" +
+  "<p>自爆遺言 30 秒，其後公布昨夜死訊並進入黑夜；明日天亮先進行退水環節續選警長，若再有狼人自爆，先至雙爆吞警徽。</p>",
 [{ label: seat === g.mySeat? "過麥": "繼續", onClick: finishBoom}], "", ICON_SPK);
 currentPassAction = finishBoom;
 if (window.HKJudge) HKJudge.say("wolf_boom");
-toast(seat + "號狼人自爆吞警徽！");
+toast(second? seat + "號狼人第二爆，雙爆吞警徽！": seat + "號狼人第一爆，警徽未流失！");
 startTimer(HKTime.boomLastWords, finishBoom);
 if (seat !== g.mySeat) stepTimer = setTimeout(finishBoom, HKTime.scaled(6) * 1000);
 }
@@ -1169,10 +1481,11 @@ if (!flow) { phaseRaise(); return;}
 if (flow.stage === "raise") phaseRaise();
 else if (flow.stage === "speak") phaseSheriffSpeak(false);
 else if (flow.stage === "pk-speak") phaseSheriffSpeak(true);
+else if (flow.stage === "withdraw" || flow.stage === "withdraw-pending") phaseSheriffWithdraw();
 else if (flow.stage === "vote") phaseSheriffVote(false);
 else if (flow.stage === "pk-vote") phaseSheriffVote(true);
 else if (flow.stage === "boom") { g.dayPhase = "sheriff-boom"; save(); showBoomPanel(flow.boomSeat);}
-else phaseDeath(flow.boomSeat? { afterBoom: true}: {});
+else phaseDeath(flow.boomSeat? { afterBoom: true, boomCount: flow.boomCount || 1}: {});
 }
 
 function arrayToMap(arr, v) { var m = {}; arr.forEach(function (s) { m[s] = v; }); return m; }
@@ -1211,7 +1524,8 @@ function gunPicker(role, done) {
 // ---------- 公佈死訊（警長選出/流失後先公布） ----------
 // 第一天：公布死訊 → 新警長若首夜死先移交/撕毀警徽 → 首夜死者逐位遺言
 // → pendingShot 開槍（槍殺死者再遺言）→ 警長揀警左/警右 → 發言。
-// 狼自爆吞徽：公布死訊+遺言後直接入夜。狀態存 g.deathFlow，重載可重入。
+// 狼自爆：第一爆公布死訊+遺言後入夜，翌日退水續選；第二爆吞徽後入夜。
+// 狀態存 g.deathFlow，重載可重入。
 function phaseDeath(opts) {
   opts = opts || {};
   clearStepTimer();
@@ -1224,9 +1538,11 @@ function phaseDeath(opts) {
   var deaths = (g.lastNight && g.lastNight.deaths) || [];
   if (!g.deathFlow || g.deathFlow.day !== g.day) {
     g.deathFlow = { day: g.day, stage: "announce", legacyQueue: deaths.slice(), legacyIdx: 0,
-      afterBoom: !!opts.afterBoom, shotDone: false, directionDone: false };
+      afterBoom: !!opts.afterBoom, boomCount: opts.boomCount || 0,
+      shotDone: false, directionDone: false };
   } else if (opts.afterBoom) {
     g.deathFlow.afterBoom = true;
+    if (opts.boomCount) g.deathFlow.boomCount = opts.boomCount;
   }
   var df = g.deathFlow;
   g.dayPhase = "death"; save();
@@ -1269,9 +1585,9 @@ function phaseDeath(opts) {
       var goS = false;
       function goSpeak() { if (goS) return; goS = true; stopTimer(); finishDeath(); }
       setPanel("警長 · 發言順序",
-        "<p>[MC系統] 警長 " + g.sheriffSeat + "號決定：警左開始發言，警長最後歸票。</p>",
+        "<p>[MC系統] 警長 " + g.sheriffSeat + "號決定：警左開始發言，警長最後歸票（15秒，可撳開始發言提早）。</p>",
         [{ label: "開始發言", onClick: goSpeak }], "", ICON_STAR);
-      startTimer(resultSecs(), goSpeak);
+      startTimer(15, goSpeak);
       return;
     }
     /* 無警長：由最後一名死者旁邊開始；無死者由 1 號開始 */
@@ -1334,11 +1650,13 @@ function phaseDeath(opts) {
     setPhase(seat + "號遺言"); renderSeats({ death: true }); setMidGold(seat === g.mySeat);
     setStandee(seat + "號 · 遺言中", "assets/crops/pet-crow.png", seat);
     var claim = claimLineFor(seat);
-    var line = claim || ("我係 " + seat + "號好人，昨晚倒牌無乜視角，大家跟警長同查驗走，唔好亂投。");
+    var line = claim || ("我係 " + seat + "號好人，昨晚倒牌冇咩視角，大家" +
+      (g.sheriffSeat && G.player(g, g.sheriffSeat).alive ? "跟警長同查驗走" : "跟查驗走") + "，唔好亂投。");
     var done = false;
     function advance() {
       if (done) return; done = true;
       stopTimer(); clearStepTimer(); currentPassAction = null;
+      botCaptionStop(); hideSpeakBar(); pttRelease();
       df.legacyIdx++; save();
       legacyStep();
     }
@@ -1346,6 +1664,8 @@ function phaseDeath(opts) {
       "<p>[MC系統] " + seat + "號首夜倒牌，遺言 " + secs + "秒。</p><p>「" + escHtml(line) + "」</p>",
       [{ label: seat === g.mySeat ? "過麥" : "繼續", onClick: advance }], "", ICON_SPK);
     currentPassAction = advance;
+    if (seat === g.mySeat) showSpeakBar({ hold: pttHold, send: function (v) { toast("你：" + v); } });
+    else botCaption(seat, line);
     if (window.HKJudge) HKJudge.say("last_words");
     startTimer(secs, advance);
     /* Bot 講完提前過麥，倒數顯示標準秒數，唔真等足 */
@@ -1425,14 +1745,17 @@ function phaseDeath(opts) {
   if (!deaths.length) {
     deadTxt = "<p>[MC系統] 昨晚平安夜，無人倒牌。</p>";
   } else {
-    deadTxt = "<p>[MC系統] 昨晚 " + deaths.map(function (s) { return s + "號玩家"; }).join("、") + "倒牌" +
+    deadTxt = "<p>[MC系統] 昨晚 " + deaths.map(function (s) {
+      return s + "號 " + G.player(g, s).name; }).join("、") + "倒牌" +
       (g.day === 1 ? "，首夜死者有遺言（" + HKTime.lastWords(g.playerCount) + "秒）" : "，第二晚起夜裡死亡無遺言") + "。</p>";
     deaths.forEach(function (ds) { var dp2 = G.player(g, ds);
       if (dp2 && dp2.deathReason && dp2.deathReason.indexOf("槍殺") !== -1)
         deadTxt += "<p>[MC系統] 獵人／狼王開槍帶走 " + ds + "號。</p>"; });
     standeeTxt = deaths[0] + "號 · 倒牌"; pet = "assets/crops/pet-crow.png";
   }
-  if (df.afterBoom) deadTxt += "<p>[MC系統] 狼人自爆吞警徽，公布死訊及遺言後直接進入黑夜。</p>";
+  if (df.afterBoom) deadTxt += (df.boomCount >= 2)
+    ? "<p>[MC系統] 狼人第二爆，雙爆吞警徽，公布死訊後直接進入黑夜。</p>"
+    : "<p>[MC系統] 狼人第一爆，警徽未流失；公布死訊及遺言後進入黑夜，明日天亮先退水環節續選警長。</p>";
   /* 警徽移交唔喺死訊入面一句帶過：死訊後專門面板處理（真人警長親自揀） */
   g.deathAnnouncedDay = g.day; save();
   setStandee(standeeTxt, pet, deaths[0] || 0);
@@ -1538,10 +1861,10 @@ function finishSpeaking() {
   function goVote() { if (goV) return; goV = true; stopTimer(); clearStepTimer(); phaseVote(); }
   setPanel("警長歸票",
     "<p>[MC系統] 警長" + sSeat + "號歸票" + tSeat + "號。</p>" +
-    "<p>請跟票，或者自行判斷。</p>",
-    [], "", ICON_STAR);
+    "<p>請跟票，或者自行判斷（15秒，可撳開始投票提早）。</p>",
+    [{ label: "開始投票", onClick: goVote }], "", ICON_STAR);
   speak("警長" + sSeat + "號歸票" + tSeat + "號。");
-  startTimer(4, goVote);
+  startTimer(15, goVote);
 }
 function nextSpeaker() {
   clearStepTimer();
@@ -1561,6 +1884,11 @@ function nextSpeaker() {
     setPanel(seat + "號（你）正在發言", "<p>[系統] 輪到你發言，開咪講嘢。</p><p id=\"micStatus\">🎙 開咪中…</p>",
       [], "", ICON_MIC);
     openMyMic();
+    showSpeakBar({ hold: pttHold, send: function (v) {
+      var el = document.getElementById("micStatus");
+      if (el) el.textContent = "你：" + v;
+      toast("你：" + v);
+    } });
     var wrap = document.getElementById("panelBtns");
     function addBtn(label, cls, fn) {
       var b = document.createElement("button");
@@ -1598,9 +1926,11 @@ function nextSpeaker() {
     var myClaim = g.claims.filter(function (c) { return c.day === g.day && c.seat === seat; })[0];
     var line = myClaim ? ("我跳" + (myClaim.kind === "god" ? myClaim.role : myClaim.kind === "psychic" ? "通靈師" : "預言家") +
       (myClaim.check ? "，報 " + myClaim.check + "號查殺，今日出佢！" : myClaim.gold ? "，報 " + myClaim.gold + "號金水。" : "。"))
-      : G.botSpeakLine(g, Math.random);
-    setPanel(seat + "號 正在發言", "<p>[系統] " + seat + "號發言中（開咪講嘢）。</p>",
+      : G.botSpeakLine(g, Math.random, seat);
+    setPanel(seat + "號 正在發言", "<p>[系統] " + seat + "號 " + p.name +
+      " 發言中（開咪講嘢）。</p><p>「" + escHtml(line) + "」</p>",
       [], "", ICON_MIC);
+    botCaption(seat, line);
     /* Bot 同真人同一標準發言窗（12人120秒／警長150秒等）；
        Bot 講完一句即過麥（同真人撳過麥一樣），唔等足成個窗 */
     startTimer(HKTime.speak(g.playerCount, seat === g.sheriffSeat),
@@ -1643,6 +1973,7 @@ function nextSpeaker() {
   function sayLine(s, text) {
     if (said) return; said = true;
     currentPassAction = null;
+    botCaptionStop(); hideSpeakBar();
     closeMyMic(); /* 過咪關咪：track ended / HKVoice mute */
     stopTimer(); clearStepTimer();
     g.speakIdx++; save();
@@ -1782,7 +2113,7 @@ function phaseTally() {
   } else if (t.giftSaved) {
     resultHtml = "<p>[MC系統] 最高票玩家用咗黑市商人嘅免放逐道具，平安日，無人出局。</p>";
   } else if (exiled) {
-    resultHtml = "<p>[MC系統] <span class=\"gold\">" + exiled + "號放逐出局</span>，發表遺言（" + HKTime.lastWords(g.playerCount) + "秒，見上方計時器）。</p><p>「我係 " + exiled + "號，遺言就係咁多……」</p>";
+    resultHtml = "<p>[MC系統] <span class=\"gold\">" + exiled + "號 " + G.player(g, exiled).name + " 放逐出局</span>，發表遺言（" + HKTime.lastWords(g.playerCount) + "秒，見上方計時器）。</p><p>「我係 " + exiled + "號 " + G.player(g, exiled).name + "，遺言就係咁多……」</p>";
     setStandee(exiled + "號 · 遺言中", "assets/crops/pet-crow.png", exiled);
   } else {
     resultHtml = "<p>[MC系統] 平票，平安日，無人出局。</p>";
@@ -1899,11 +2230,12 @@ function phaseTally() {
 }
 
 // ---------- 入口 ----------
-if (["sheriff-raise", "sheriff-speak", "sheriff-vote", "sheriff-pk", "sheriff-pk-vote", "sheriff-boom"].indexOf(g.dayPhase) !== -1) resumeSheriff();
+if (["sheriff-raise", "sheriff-speak", "sheriff-vote", "sheriff-pk", "sheriff-pk-vote", "sheriff-boom", "sheriff-withdraw"].indexOf(g.dayPhase) !== -1) resumeSheriff();
 else if (g.dayPhase === "death") phaseDeath();
 else if (g.dayPhase === "speak") phaseSpeak();
 else if (g.dayPhase === "vote") phaseVote();
 else if (g.dayPhase === "tally") phaseTally();
+else if (g.sheriffFlow && g.sheriffFlow.withdrawPending) phaseSheriffWithdraw(); /* 第一爆翌日退水續選 */
 else if (g.day === 1 && g.sheriffOn && !g.election) phaseRaise(); /* 天亮直接上警,警長/警徽流失後先公布死訊 */
 else phaseDeath();
 }
@@ -1913,12 +2245,12 @@ else phaseDeath();
 .seat .notebadge{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);z-index:6;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:6px;background:rgba(20,12,40,.95);border:1px solid #d4af37;color:#ffe9a3;font-size:9.5px;font-weight:900;pointer-events:none}
 #noteBack{position:absolute;inset:0;z-index:80;background:rgba(8,4,20,.66);display:none;align-items:flex-end;justify-content:center}
 #noteBack.on{display:flex}
-#noteSheet{width:100%;max-height:72%;overflow:auto;box-sizing:border-box;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#2b1b4d,#170d30);border-top:2px solid #c9a227;color:#f3e9c8}
+#noteSheet{width:100%;max-height:52%;overflow:auto;box-sizing:border-box;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#2b1b4d,#170d30);border-top:2px solid #c9a227;color:#f3e9c8}
 #noteSheet h2{margin:0 0 8px;font-size:15px;letter-spacing:2px;color:#ffe9a3;text-align:center}
 #noteSeats,#noteTags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 #noteSeats button,#noteTags button{min-height:32px;padding:4px 10px;border-radius:8px;border:1px solid rgba(212,175,55,.7);background:rgba(14,8,28,.9);color:#e8d9a8;font-size:12.5px;font-weight:900;cursor:pointer}
 #noteSeats button.on,#noteTags button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04}
-#noteText{width:100%;box-sizing:border-box;min-height:56px;padding:8px;border-radius:8px;border:1px solid #c9a227;background:#150b26;color:#fff6d8;font-size:16px}
+#noteText{width:100%;box-sizing:border-box;min-height:40px;padding:8px;border-radius:8px;border:1px solid #c9a227;background:#150b26;color:#fff6d8;font-size:16px}
 #noteSheet .nrow{display:flex;gap:8px;margin-top:8px}
 #noteSheet .nrow button{flex:1;height:38px;border-radius:8px;border:1px solid #c9a227;background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font-weight:900;cursor:pointer}
 #noteSheet .nrow button.ghost{background:transparent;color:#ffe9a8}
@@ -1932,16 +2264,24 @@ else phaseDeath();
 <script>
 (function(){
   var phone=document.getElementById("phone");["noteBack"].forEach(function(id){var el=document.getElementById(id);if(phone&&el)phone.appendChild(el)});
-  var KEY="hk-seat-notes"; var notes={};
-  try{notes=JSON.parse(sessionStorage.getItem(KEY)||"{}")}catch(e){}
-  var TAGS=["好人","狼","神職","平民","金水","查殺","警長","悍跳","倒鉤","表水差"];
+  /* 筆記以 roomId 為 key 持久化（localStorage），唔同房唔串筆記 */
+  var _room=""; try{_room=new URLSearchParams(location.search).get("room")||""}catch(e){}
+  if(!_room){try{var _g=JSON.parse(sessionStorage.getItem("hk-game-v1")||"null");
+    _room=(_g&&(_g.roomId||_g.room))||""}catch(e){}}
+  var KEY="hk-seat-notes"+(_room?":"+_room:""); var notes={};
+  try{notes=JSON.parse(localStorage.getItem(KEY)||sessionStorage.getItem(KEY)||"{}")}catch(e){}
+  var TAGS=["金水","查殺","銀水","退水","猜身份：好人","猜身份：狼","猜身份：神職","警長","悍跳","倒鉤","表水差"];
   var cur=1;
-  function saveN(){try{sessionStorage.setItem(KEY,JSON.stringify(notes))}catch(e){} paint();}
+  function saveN(){try{localStorage.setItem(KEY,JSON.stringify(notes));
+    sessionStorage.setItem(KEY,JSON.stringify(notes))}catch(e){} paint();}
   window.__paintNotes=function(){
     document.querySelectorAll(".seat").forEach(function(el){
-      var old=el.querySelector(".notebadge"); if(old)old.remove();
-      var n=notes[el.dataset.seat]; if(!n)return;
-      var t=(n.tags||[]).join("·")||(n.text?"筆記":""); if(!t)return;
+      var n=notes[el.dataset.seat];
+      var t=n?((n.tags||[]).join("·")||(n.text?"筆記":"")):"";
+      var old=el.querySelector(".notebadge");
+      if(old&&old.textContent===t)return;
+      if(old)old.remove();
+      if(!t)return;
       var b=document.createElement("span");b.className="notebadge";b.textContent=t;el.appendChild(b);
     });
   };
@@ -1963,6 +2303,17 @@ else phaseDeath();
   document.getElementById("noteText").addEventListener("input",function(e){notes[cur]=notes[cur]||{tags:[],text:""};notes[cur].text=e.target.value.slice(0,120);saveN()});
   document.getElementById("noteClear").onclick=function(){delete notes[cur];saveN();render()};
   document.getElementById("noteDone").onclick=function(){document.getElementById("noteBack").classList.remove("on")};
+  var noteBtn=document.createElement("button");
+  noteBtn.type="button"; noteBtn.id="noteFloatBtn"; noteBtn.textContent="✎ 筆記";
+  noteBtn.style.cssText="position:absolute;left:8px;bottom:158px;z-index:69;min-height:40px;"+
+    "padding:0 12px;border-radius:999px;border:1.5px solid #c9a227;background:rgba(20,12,40,.94);"+
+    "color:#ffe9a8;font-weight:900;cursor:pointer";
+  noteBtn.addEventListener("click",function(){
+    var seat=1;
+    try{var sp=document.querySelector(".seat.speaking"); if(sp)seat=+sp.dataset.seat||1}catch(e){}
+    window.__openSeatNote(seat);
+  });
+  if(phone)phone.appendChild(noteBtn);
   paint();
   function paint(){window.__paintNotes()}
 })();
@@ -1988,6 +2339,11 @@ else phaseDeath();
 <script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><script src="assets/panel-collapse.js"></script><script src="assets/identity-card.js"></script><script src="assets/player-profile.js"></script><style>/* mustfix 2026-12-15: 空按鈕條隱藏;中央面板文底半行淡出 */
 #panelBtns button:empty{display:none !important}
 #panelBody{padding-bottom:16px;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent 100%)}
+</style>
+<style>/* engine 2026-12-15: 警長當選/中央彈窗高於寵物企位；金徽高於頭像外框 */
+#phone .panel{z-index:30 !important}
+#phone .seat .ribimg.badge{position:relative;z-index:6}
+#phone .bottom{z-index:5}
 </style>
 <style>/* game12-polish 2026-12-15: 面板標題唔俾收起掣遮/文底淡出收窄/底部離邊12px/測試徽章移中唔遮掣 */
 #phone .panel h2{padding:0 36px 0 4px !important;box-sizing:border-box !important}

@@ -334,6 +334,62 @@
   });
   window.addEventListener("pagehide", sttStop);
 
+  /* ================= Bot 開咪字幕 + 廣東話 TTS =================
+     Bot 發言唔再空白乾等：同步出字幕（座位+暱稱+台詞），
+     同時用廣東話 TTS 讀出（跟 hk-settings judgeVoice/sfx 開關；
+     瀏覽器唔支援/被 autoplay 擋就只出字幕，唔卡流程）。 */
+  var botCapTimer = null;
+  function botCaptionEl() {
+    var el = document.getElementById("hk-bot-caption");
+    if (el) return el;
+    el = document.createElement("div");
+    el.id = "hk-bot-caption";
+    el.setAttribute("aria-live", "polite");
+    el.style.cssText = [
+      "position:fixed", "left:50%", "transform:translateX(-50%)",
+      "bottom:calc(env(safe-area-inset-bottom,0px) + 118px)", "z-index:255",
+      "max-width:min(350px,90vw)", "box-sizing:border-box",
+      "padding:8px 14px", "border-radius:12px",
+      "background:rgba(20,12,40,.95)", "border:1.5px solid #c9a227",
+      "color:#fdf6d8", "font-size:14px", "line-height:1.55",
+      "text-align:left", "pointer-events:none", "display:none",
+      "box-shadow:none", "text-shadow:none",
+      "font-family:\"Noto Serif TC\",\"Noto Sans TC\",serif", "font-weight:700"
+    ].join(";");
+    document.body.appendChild(el);
+    return el;
+  }
+  function botSpeak(seat, name, text, holdMs) {
+    if (!text) return false;
+    try {
+      var el = botCaptionEl();
+      el.textContent = "🎙 " + seat + "號" + (name ? " " + name : "") + "：「" + text + "」";
+      el.style.display = "block";
+      clearTimeout(botCapTimer);
+      botCapTimer = setTimeout(function () { el.style.display = "none"; },
+        holdMs || Math.min(9000, 2600 + String(text).length * 130));
+    } catch (e) {}
+    try {
+      var s = readSettings();
+      var voiceOn = s.judgeVoice !== undefined ? s.judgeVoice !== false : s.sfx !== false;
+      if (voiceOn && window.speechSynthesis && window.SpeechSynthesisUtterance) {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(String(text));
+        u.lang = judgeLang() === "en" ? "en-US" : (judgeLang() === "cmn" ? "zh-CN" : "zh-HK");
+        u.rate = (window.HKTime && HKTime.voiceRate) ? HKTime.voiceRate() : 1;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+    return true;
+  }
+  function botStop() {
+    clearTimeout(botCapTimer);
+    var el = document.getElementById("hk-bot-caption");
+    if (el) el.style.display = "none";
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  window.HKBotVoice = { speakLine: botSpeak, stop: botStop };
+
   window.HKStt = {
     supported: function () { return !!RecCtor; },
     start: sttStart,

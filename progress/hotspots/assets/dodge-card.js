@@ -76,6 +76,19 @@
     }
     return role;
   }
+  /* 翻牌後重抽：扣 1 張，排除原身份，喺剩餘牌堆隨機換一張唔同身份畀自己
+     （deck[0] 係自己張牌；換走嗰張入返牌堆，總牌數/配置不變）。每局一次由
+     呼叫方以 used 標記把關；庫存 0 / 無其他身份回傳 "" 唔扣卡。 */
+  function redrawExclude(board,room,deckArr,origRole,rnd){
+    if(count()<1||!deckArr||deckArr.length<2||deckArr[0]!==origRole)return "";
+    var idxs=[];
+    for(var i=1;i<deckArr.length;i++)if(deckArr[i]!==origRole)idxs.push(i);
+    if(!idxs.length)return "";
+    setCount(count()-1);
+    var pickIdx=idxs[Math.floor((rnd||Math.random)()*idxs.length)];
+    var t=deckArr[0];deckArr[0]=deckArr[pickIdx];deckArr[pickIdx]=t;
+    return deckArr[0];
+  }
   function consumeForServer(board){
     var sel=selection(); if(!sel||sel.board!==board)return "";
     clear(); if(count()<1)return ""; setCount(count()-1); return sel.role;
@@ -97,6 +110,6 @@
       if(select(board,room,role)){notifyServer(role);if(sheet)sheet.innerHTML=sheetHtml(board,room)}
     });
   }
-  root.HKDodge={DECKS:DECKS,deck:deck,roles:roles,count:count,selection:selection,selectedRole:selectedRole,select:select,clear:clear,sheetHtml:sheetHtml,consumeForDraw:consumeForDraw,consumeForServer:consumeForServer,notifyServer:notifyServer};
+  root.HKDodge={DECKS:DECKS,deck:deck,roles:roles,count:count,selection:selection,selectedRole:selectedRole,select:select,clear:clear,sheetHtml:sheetHtml,consumeForDraw:consumeForDraw,redrawExclude:redrawExclude,consumeForServer:consumeForServer,notifyServer:notifyServer};
   if(typeof module!=="undefined"&&module.exports)module.exports=root.HKDodge;
 })(typeof window!=="undefined"?window:globalThis);

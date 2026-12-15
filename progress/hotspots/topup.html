@@ -136,13 +136,19 @@ footer{padding:7px 16px 5px;font-size:11.5px;line-height:1.55}
 <body>
 <div id="phone">
 <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<script>/* sys-legal 2026-12-15: 同步預填頂欄真餘額，入頁唔閃0；頭像深底唔閃白 */
+(function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
+var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
+document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
+var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';av.fetchPriority='high';}
+}catch(e){}})();</script>
 <div class="topdiv"></div>
 <div class="titlebar"><a class="backbtn" href="shop.html" aria-label="返回"><img loading="lazy" decoding="async" src="assets/crops/topup148-back.png" alt="返回"></a><h1 class="std-title"><span>水晶儲值</span></h1></div>
 <main>
 <div class="passcard"><div class="ptitle">月夜通行證（月卡）</div><div class="psub">即得 300 水晶 · 每日領 30 水晶</div><button class="passbtn" id="passBtn" type="button" aria-label="月夜通行證（月卡）HK$38"><img loading="lazy" decoding="async" src="assets/crops/topup148-price-month.png" alt=""><span class="sr">HK$38</span></button></div>
 <div class="packgrid"><div class="packcard"><img loading="lazy" decoding="async" class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img loading="lazy" decoding="async" class="pile" src="assets/crops/topup148-crystal-80.png" alt=""><div class="amt">80 水晶</div><button class="pricebtn" data-pack="80" data-price="8" type="button" aria-label="80 水晶 HK$8"><img loading="lazy" decoding="async" src="assets/crops/topup148-price-8.png" alt=""><span class="sr">HK$8</span></button></div><div class="packcard"><img loading="lazy" decoding="async" class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img loading="lazy" decoding="async" class="pile" src="assets/crops/topup148-crystal-400.png" alt=""><span class="bonus"><b>+20</b><span>贈送</span></span><div class="amt">400 水晶</div><button class="pricebtn" data-pack="400" data-price="38" type="button" aria-label="400 水晶 HK$38"><img loading="lazy" decoding="async" src="assets/crops/topup148-price-38.png" alt=""><span class="sr">HK$38</span></button></div><div class="packcard"><img loading="lazy" decoding="async" class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img loading="lazy" decoding="async" class="pile" src="assets/crops/topup148-crystal-880.png" alt=""><span class="bonus"><b>+100</b><span>贈送</span></span><div class="amt">880 水晶</div><button class="pricebtn" data-pack="880" data-price="78" type="button" aria-label="880 水晶 HK$78"><img loading="lazy" decoding="async" src="assets/crops/topup148-price-78.png" alt=""><span class="sr">HK$78</span></button></div><div class="packcard"><img loading="lazy" decoding="async" class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img loading="lazy" decoding="async" class="pile" src="assets/crops/topup148-crystal-1880.png" alt=""><span class="bonus"><b>+300</b><span>贈送</span></span><div class="amt">1,880 水晶</div><button class="pricebtn" data-pack="1880" data-price="158" type="button" aria-label="1,880 水晶 HK$158"><img loading="lazy" decoding="async" src="assets/crops/topup148-price-158.png" alt=""><span class="sr">HK$158</span></button></div><div class="packcard"><img loading="lazy" decoding="async" class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img loading="lazy" decoding="async" class="pile" src="assets/crops/topup148-crystal-4880.png" alt=""><span class="bonus"><b>+1,000</b><span>贈送</span></span><div class="amt">4,880 水晶</div><button class="pricebtn" data-pack="4880" data-price="388" type="button" aria-label="4,880 水晶 HK$388"><img loading="lazy" decoding="async" src="assets/crops/topup148-price-388.png" alt=""><span class="sr">HK$388</span></button></div><div class="packcard"><img loading="lazy" decoding="async" class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img loading="lazy" decoding="async" class="pile" src="assets/crops/topup148-crystal-10480.png" alt=""><span class="bonus"><b>+2,600</b><span>贈送</span></span><div class="amt">10,480 水晶</div><button class="pricebtn" data-pack="10480" data-price="788" type="button" aria-label="10,480 水晶 HK$788"><img loading="lazy" decoding="async" src="assets/crops/topup148-price-788.png" alt=""><span class="sr">HK$788</span></button></div></div>
 </main>
-<footer>儲值即將開放：App Store／Google Play 內購未接通前，購買功能停用，唔會扣款、唔會派水晶，亦唔會引導去外部付款。接通後只會經 App 商店內購付款，購買即代表同意<a href="terms.html">《儲值服務條款》</a>。客服：<a href="mailto:Joybok@wolfkingculture.com">Joybok@wolfkingculture.com</a></footer>
+<footer>儲值即將開放：App Store／Google Play 內購未接通前，購買功能停用，唔會扣款、唔會派水晶，亦唔會引導去外部付款。接通後只會經 App 商店內購付款，購買即代表同意<a href="terms.html">《服務條款與私隱政策》</a>。客服：<a href="mailto:Joybok@wolfkingculture.com">Joybok@wolfkingculture.com</a></footer>
 <nav class="bottomnav">
     <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
     <div class="navrow"><a href="index.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
@@ -390,6 +396,26 @@ html body .bottomnav .navrow a{font-weight:700 !important}
 html body .bottomnav .navrow a.on{font-weight:900 !important}
 html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important;font-weight:700}
 html body .ptitle,html body .amt,html body .bonus b{font-weight:900 !important}
+</style>
+<style>/* sys-legal-common 2026-12-15 */
+html{background:#0d0820!important}body{background:#0d0820!important}
+#phone .topbar .avatar{background:#241243!important}
+#phone .topbar .avatar img{background:#241243}
+</style>
+<style>/* sys-legal-phone-full 2026-12-15: header同index，唔好上下大空白 */
+html body #phone{width:min(100vw,430px)!important;height:100vh!important;height:100dvh!important;margin:0 auto!important}
+</style>
+<style>/* sys-legal topup 2026-12-15: HK$金膠囊高對比文字 + 6檔水晶份量遞增 */
+#phone .pricebtn img,#phone .passbtn img{display:none!important}
+#phone .pricebtn .sr,#phone .passbtn .sr{position:static!important;width:auto!important;height:auto!important;clip:auto!important;overflow:visible!important;display:flex;align-items:center;justify-content:center;width:100%;height:100%;border:1px solid #8a6d1f;border-radius:999px;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#241a05;font-size:14px;font-weight:900;letter-spacing:.5px;white-space:nowrap}
+#phone .passbtn{width:92px;height:34px}
+#phone .pricebtn{width:92px;height:30px}
+#phone .packgrid .packcard:nth-child(1) .pile{height:22px;max-width:40px;top:18px}
+#phone .packgrid .packcard:nth-child(2) .pile{height:26px;max-width:46px;top:16px}
+#phone .packgrid .packcard:nth-child(3) .pile{height:30px;max-width:52px;top:14px}
+#phone .packgrid .packcard:nth-child(4) .pile{height:34px;max-width:58px;top:12px}
+#phone .packgrid .packcard:nth-child(5) .pile{height:38px;max-width:64px;top:10px}
+#phone .packgrid .packcard:nth-child(6) .pile{height:42px;max-width:70px;top:8px}
 </style>
 </body>
 </html>

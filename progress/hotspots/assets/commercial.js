@@ -381,7 +381,7 @@
       x.fillStyle = "#ffe9a3"; x.font = "900 84px 'Noto Serif TC',serif";
       x.fillText("HK狼人殺", 540, 190);
       x.font = "700 40px 'Noto Serif TC',serif"; x.fillStyle = "#d8c690";
-      x.fillText("維港狼夜 · 戰績戰報", 540, 258);
+      x.fillText("HK狼人殺・狼王文化 · 戰績戰報", 540, 258);
       if (imgs[1]) {
         x.save(); x.beginPath(); x.arc(540, 470, 130, 0, 7); x.clip();
         x.drawImage(imgs[1], 410, 340, 260, 260); x.restore();

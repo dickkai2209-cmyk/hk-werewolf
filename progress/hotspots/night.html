@@ -211,14 +211,26 @@ var KEY = "hk-game-v1";
 var params = new URLSearchParams(location.search);
 /* 斷線重連：對局鏡像去 localStorage（6 小時內），關 tab／瀏覽器殺頁後
    重入同一局，座位號／身份／名字唔重新洗牌；過期唔復活舊局。 */
+/* 單一對局狀態以 roomId 為唯一 key（hk-game-v1:<roomId>），舊 key 作相容鏡像 */
+function stateKey(room) { return KEY + ":" + String(room || ""); }
 function load() {
-  try { var s = sessionStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {}
-  try { var m = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (m && Date.now() - (m._savedAt || 0) < 6 * 60 * 60 * 1000) return m; } catch (e) {}
+  var room = "";
+  try { room = new URLSearchParams(location.search).get("room") || ""; } catch (e) {}
+  var keys = room ? [stateKey(room), KEY] : [KEY];
+  for (var i = 0; i < keys.length; i++) {
+    try { var s = sessionStorage.getItem(keys[i]); if (s) return JSON.parse(s); } catch (e) {}
+  }
+  for (var j = 0; j < keys.length; j++) {
+    try { var m = JSON.parse(localStorage.getItem(keys[j]) || "null");
+      if (m && Date.now() - (m._savedAt || 0) < 6 * 60 * 60 * 1000) return m; } catch (e) {}
+  }
   return null;
 }
-function save() { try { g._savedAt = Date.now(); var s = JSON.stringify(g);
-  sessionStorage.setItem(KEY, s); localStorage.setItem(KEY, s); } catch (e) {}}
+function save() { try { g._savedAt = Date.now(); if (!g.roomId) g.roomId = g.room || "";
+  var s = JSON.stringify(g);
+  sessionStorage.setItem(KEY, s); localStorage.setItem(KEY, s);
+  if (g.roomId) { sessionStorage.setItem(stateKey(g.roomId), s);
+    localStorage.setItem(stateKey(g.roomId), s); } } catch (e) {}}
 var g = load();
 /* 房間參數權威（2026-12-13 動態引擎）：帶 board/room/role/fresh 入嚟即係新局入口
    （lobby→抽牌→夜晚），唔可以俾舊 session 蓋過——舊局房號/人數/夜數殘留就係
@@ -358,7 +370,9 @@ var currentStep = "";
 var seatLabel = { seat: 0, text: "", red: false };
 function syncNeedSeat(ok){document.querySelectorAll("#panelBtns .needseat").forEach(function(b){b.classList.toggle("picked",!!ok);b.setAttribute("aria-disabled",ok?"false":"true");});}
 function renderSeats(selSeat, checkedSeat) { syncNeedSeat(!!(selSeat||checkedSeat));
-stage.querySelectorAll(".seat").forEach(function (el) { el.remove();});
+/* 頭像閃黑修復：座位 DOM 按 seat 重用，內容簽名不變唔重建頭像 */
+var existing = {};
+stage.querySelectorAll(".seat").forEach(function (el) { existing[el.dataset.seat] = el; });
 var n = g.players.length;
 stage.className = "stage seats-" + n;
 var POS213 = {12:[39.1,25.05],1:[59.9,25.05],11:[20.3,32.1],2:[79.8,32.1],10:[10.5,43.15],3:[89.6,43.15],9:[10.5,56.5],4:[89.6,56.5],8:[20.9,68.2],5:[79.2,68.2],7:[39.6,73.15],6:[60.4,73.15]};
@@ -366,9 +380,11 @@ g.players.forEach(function (p, i) {
 /* 動態座位圈：12人跟設計圖 POS213；6/8/10 人按人數排橢圓（game.js seatPos） */
 var pos = (n === 12 && POS213[p.seat]) ? POS213[p.seat] : G.seatPos(n, p.seat, "night");
 var x = pos[0], y = pos[1];
-var d = document.createElement("div");
+var d = existing[p.seat] || document.createElement("div");
+delete existing[p.seat]; d.dataset.seat = p.seat;
 d.className = "seat" + (seatLabel.seat === p.seat ? " hastlabel" : "") + ((n===12 && [1,6,9,12].indexOf(p.seat)!==-1) ? " goldring" : "") + (p.isMe? " me": "") + (!p.alive? " dead": "") + (selSeat === p.seat? (currentStep === "wolf" ? " sel" : " selgold"): "") + (checkedSeat === p.seat? " checked": "") + ((currentStep === "wolf" && G.isWolf(me.role) && !(window.HK33 && HK33.isHiddenWolf(g, me)) && p.faction === "wolf" && !(window.HK33 && HK33.isHiddenWolf(g, p)))? " wolfmate": "");
-d.style.left = x + "%"; d.style.top = y + "%";
+if (d.style.left !== x + "%") d.style.left = x + "%";
+if (d.style.top !== y + "%") d.style.top = y + "%";
 var rib = "";
 if (!p.alive) rib = "已出局";
 else if (p.seat === g.sheriffSeat) rib = "警長";
@@ -384,14 +400,17 @@ var AVSHIFT = {};
 var avKey = (p.avatar.match(/avatar-\d+/) || [""])[0];
 var avSrc = p.avatar;
 var avStyle = AVSHIFT[avKey] ? " style=\"transform:scale(1.42) translate(" + AVSHIFT[avKey] + "%,9%)\"" : "";
-d.innerHTML = ring + "<div class=\"av\"><img loading=\"lazy\" decoding=\"async\" src=\"" + avSrc + "\" alt=\"" + p.name + "\"" + avStyle + "></div>" +
+var html = ring + "<div class=\"av\"><img loading=\"lazy\" decoding=\"async\" src=\"" + avSrc + "\" alt=\"" + p.name + "\"" + avStyle + "></div>" +
 "<span class=\"badge " + badgeKind + "\"><b>" + p.seat + "</b></span>" +
 (rib? "<span class=\"rib" + (p.seat === g.sheriffSeat? " sheriff": "") + "\">" + rib + "</span>": "") +
 tlabel +
 "<div class=\"nm\">" + p.seat + "號 · " + p.name + "</div>";
-d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p.seat);});
-stage.appendChild(d);
+if (d._sig !== html) { d._sig = html; d.innerHTML = html; }
+if (!d._bound) { d._bound = true;
+  d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p.seat);}); }
+if (d.parentNode !== stage) stage.appendChild(d);
 });
+Object.keys(existing).forEach(function (k) { existing[k].remove(); });
 }
 var timerInt = null, timerDeadline = 0, timerExpire = null, timerGen = 0;
 var timerVoiceDone = true, timerHardDeadline = 0;
@@ -826,15 +845,20 @@ g.phase = "day";
 /* 夜後必入白天公佈死訊，唔喺夜晚尾直接屠邊跳結算；已分勝負就跳過警長選舉，
    白天公佈完先 checkWin 入結算（day.html phaseDeath）。 */
 var w = G.winCheck(g);
-g.dayPhase = (!w && g.day === 1 && g.sheriffOn &&!g.election)? "sheriff-raise": "death";
+/* 雙爆吞警徽：第一爆翌日天亮先退水環節續選，死訊之後先公布 */
+var sheriffWithdrawPending = !w && g.sheriffOn && g.sheriffFlow &&
+  (g.sheriffFlow.withdrawPending || g.sheriffFlow.stage === "withdraw-pending");
+g.dayPhase = sheriffWithdrawPending? "sheriff-withdraw"
+  : (!w && g.day === 1 && g.sheriffOn &&!g.election)? "sheriff-raise": "death";
 g.speakIdx = 0; g.speakLines = []; g.speakOrder = [];
 save();
 setPhase("天亮了");
 /* P1: 夜晚結束唔公布死訊；天亮先上警，警長/警徽流失後白天先公布 */
 var dawnGo = false;
-function goDay() { if (dawnGo) return; dawnGo = true; stopTimer(); location.href = "day.html"; }
+function goDay() { if (dawnGo) return; dawnGo = true; stopTimer(); location.href = "day.html?room=" + encodeURIComponent(g.roomId || g.room || "") + "&board=" + encodeURIComponent(g.board || ""); }
 setPanel("天亮了", "<p>[MC系統] 天亮了。</p><p>" +
-  (g.dayPhase === "sheriff-raise" ? "先上警競選警長，死訊之後先公布。" : "死訊將於白天公布。") + "</p>", [
+  (g.dayPhase === "sheriff-withdraw" ? "第一爆後續選警長：先進行退水環節，死訊之後先公布。"
+    : g.dayPhase === "sheriff-raise" ? "先上警競選警長，死訊之後先公布。" : "死訊將於白天公布。") + "</p>", [
 { label: "進入白天", onClick: goDay }
 ], "", "夜晚結束");
 if (window.HKJudge) HKJudge.say("dawn");

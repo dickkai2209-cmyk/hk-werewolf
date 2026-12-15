@@ -113,6 +113,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
     </div>
     <a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a>
     <a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號" style="display:flex;align-items:center"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><rect x="0" y="9" width="3" height="5" rx="1" fill="#f5d76e"/><rect x="5" y="6" width="3" height="8" rx="1" fill="#f5d76e"/><rect x="10" y="3" width="3" height="11" rx="1" fill="#f5d76e"/><rect x="15" y="0" width="3" height="14" rx="1" fill="#f5d76e"/></svg></span>
+<script>/* sys-legal 2026-12-15: 同步預填頂欄真餘額，入頁唔閃0；頭像深底唔閃白 */
+(function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
+var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
+document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
+var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';av.fetchPriority='high';}
+}catch(e){}})();</script>
   </div>
 <div class="topdiv"></div>
   <div class="titlebar">
@@ -206,6 +212,14 @@ html body .doc h2,html body .subtabs button span{font-weight:900 !important}
 <style>/* mustfix 2026-12-15: 條款正文捲動底半行硬切似出框,底淡出;正文左右留邊入框 */
 #phone #scroll{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 28px),transparent 100%)}
 #phone .doc{max-width:100%;overflow-wrap:break-word}
+</style>
+<style>/* sys-legal-common 2026-12-15 */
+html{background:#0d0820!important}body{background:#0d0820!important}
+#phone .topbar .avatar{background:#241243!important}
+#phone .topbar .avatar img{background:#241243}
+</style>
+<style>/* sys-legal-phone-full 2026-12-15: header同index，唔好上下大空白 */
+html body #phone{width:min(100vw,430px)!important;height:100vh!important;height:100dvh!important;margin:0 auto!important}
 </style>
 </body>
 </html>

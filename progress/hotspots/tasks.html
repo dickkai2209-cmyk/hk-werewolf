@@ -158,6 +158,12 @@ main{scrollbar-width:thin !important;scrollbar-color:#e8c95e #160a2e !important}
 <body>
 <div id="phone">
 <div class="topbar"><div class="avatar"><img loading="eager" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑</div></div><div class="pills"><a class="pill" href="topup.html"><img loading="eager" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="eager" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="eager" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="eager" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="eager" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<script>/* sys-legal 2026-12-15: 同步預填頂欄真餘額，入頁唔閃0；頭像深底唔閃白 */
+(function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
+var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
+document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
+var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';av.fetchPriority='high';}
+}catch(e){}})();</script>
 <div class="topdiv"></div>
 <div class="titlebar"><a class="backbtn" href="profile.html" aria-label="返回">返回</a><h1 class="std-title"><span>我的任務</span></h1></div>
 <main>
@@ -169,7 +175,7 @@ main{scrollbar-width:thin !important;scrollbar-color:#e8c95e #160a2e !important}
 <div class="day" data-signin="3" role="button" aria-label="第4天簽到 迴避卡兩張"><span class="dlabel">第4天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic4.png" alt=""><span class="drw">迴避卡×2</span><span class="ck"></span></div>
 <div class="day" data-signin="4" role="button" aria-label="第5天簽到 500水晶加金幣袋"><span class="dlabel">第5天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic5.png" alt=""><span class="drw">500水晶<br>+金幣袋</span><span class="ck"></span></div>
 <div class="day" data-signin="5" role="button" aria-label="第6天簽到 萌寵抽獎券三張"><span class="dlabel">第6天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic6.png" alt=""><span class="drw">萌寵抽獎券<br>×3</span><span class="ck"></span></div>
-<div class="day" data-signin="6" role="button" aria-label="第7天簽到 880水晶加造型箱"><span class="dlabel">第7天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic7.png" alt=""><span class="drw">880水晶<br>+造型箱</span><span class="ck"></span></div>
+<div class="day" data-signin="6" role="button" aria-label="第7天簽到 隨機SSR加頭像框"><span class="dlabel">第7天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic7.png" alt=""><span class="drw">隨機SSR<br>+頭像框</span><span class="ck"></span></div>
 </div></div>
 <div class="tabs"><button data-ttab="daily" class="on" aria-label="每日任務">每日任務<span class="tbdg" hidden></span></button><button data-ttab="weekly" aria-label="每週挑戰">每週挑戰<span class="tbdg" hidden></span></button><button data-ttab="newbie" aria-label="新人任務">新人任務<span class="tbdg" hidden></span></button><button data-ttab="achieve" aria-label="成就">成就<span class="tbdg" hidden></span></button></div>
 <div id="taskList"></div>
@@ -194,8 +200,12 @@ var IC = { crystal:'assets/crops/tasks144-ic-crystal.png', coin:'assets/crops/ta
   mask:'assets/crops/tasks144-ic-mask.png', frame:'assets/crops/tasks144-ic-frame.png', exp:'assets/crops/tasks144-ic-exp.png' };
 /* 任務內容跟設計圖 144–147；進度讀本機真數據（hk-stats/好友/公會/教學），
    新號全 0；領取真入帳（HKState.grant），每日/每週按期重置領取。 */
-function friendCount() { var f = H.load(H.skey('hk-friends'), null); return f && f.friends ? f.friends.length : 0; }
-function guildJoined() { var g = H.load(H.skey('hk-guild'), null); return !!(g && g.joinedId); }
+function friendCount() { var f = H.load(H.skey('hk-friends'), null);
+  /* 全開放種子好友喺好友頁先寫入；未入過好友頁唔可以當0卡住新人任務（同好友頁種6位一致） */
+  if (!f && H.tester()) return 6;
+  return f && f.friends ? f.friends.length : 0; }
+function guildJoined() { var g = H.guildState ? H.guildState() : H.load(H.skey('hk-guild'), null);
+  return !!(g && g.joinedId); }
 function petCount() {
   if (H.tester()) return 18;
   var n = 0; try { if (localStorage.getItem('hk-equipped-pet')) n = 1; } catch (e) {}
@@ -259,7 +269,7 @@ var TASKS = {
 /* 簽到：7 日循環，每日領 1 格，真入帳，存 hk-signin(-tester) */
 var SIGNIN_REWARDS = [
   { crystals:300 }, { crystals:300 }, { coins:300, items:{'雙倍經驗卡':1} }, { dodge:2 },
-  { crystals:500, items:{'幸運金幣袋':1} }, { items:{'萌寵抽獎券':3} }, { crystals:880, items:{'造型箱':1} }
+  { crystals:500, items:{'幸運金幣袋':1} }, { items:{'萌寵抽獎券':3} }, {} /* Day7 隨機SSR+頭像框，領取時抽 */
 ];
 function signinState() {
   var st = H.load(H.skey('hk-signin'), null);
@@ -299,7 +309,16 @@ document.querySelectorAll('[data-signin]').forEach(function (el) {
     if (st.claimed.length >= 7) st.claimed = [];
     st.claimed.push(d); st.last = H.today();
     H.save(H.skey('hk-signin'), st);
-    var got = H.grant(SIGNIN_REWARDS[d]);
+    var got;
+    if (d === 6) {
+      var ssrPets = ['月影狼寶','血月狼皇','幻夜獨角'];
+      var frames = ['血月狼瞳框','星月法陣框','翡翠秘境框','幻影羽翼框','狼王金冠框','經典銀月框'];
+      var pet = ssrPets[Math.floor(Math.random() * ssrPets.length)];
+      var frame = frames[Math.floor(Math.random() * frames.length)];
+      var pk = H.skey('hk-owned-pets'), ownedPets = H.load(pk, {}) || {};
+      ownedPets[pet] = (ownedPets[pet] || 0) + 1; H.save(pk, ownedPets);
+      got = '隨機SSR萌寵「' + pet + '」、' + H.grant({ owned: [frame] }).replace('造型','頭像框');
+    } else got = H.grant(SIGNIN_REWARDS[d]);
     /* fix4: 簽到即時領取 — 每日上線簽到任務 100 金幣同步入帳，唔使再撳多下 */
     var cm = claimedMap();
     if (cm['daily-0'] !== periodOf('daily')) {
@@ -370,7 +389,8 @@ function renderTasks() {
     list.appendChild(card);
   });
   list.querySelectorAll('[data-claim]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
+    btn.addEventListener('click', function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
       var id = btn.getAttribute('data-claim');
       var tab = id.split('-')[0], idx = parseInt(id.split('-')[1], 10);
       var t = TASKS[tab][1][idx];
@@ -564,5 +584,10 @@ html body #phone .bottomnav .navrow{height:59px!important}
   });
 })();
 </script>
+<style>/* sys-legal-common 2026-12-15 */
+html{background:#0d0820!important}body{background:#0d0820!important}
+#phone .topbar .avatar{background:#241243!important}
+#phone .topbar .avatar img{background:#241243}
+</style>
 </body>
 </html>

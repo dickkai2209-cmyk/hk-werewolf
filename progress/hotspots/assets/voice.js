@@ -258,6 +258,32 @@
     isStarted: function () { return started; },
     onSpeaking: function (fn) { ensureListening(); speakingFns.push(fn); },
     onMute: function (fn) { ensureListening(); muteFns.push(fn); },
-    peerSeats: function () { return Object.keys(peers).map(Number); }
+    peerSeats: function () { return Object.keys(peers).map(Number); },
+    /* 入房預授權麥克風：大廳撳開始/開麥嗰下（用戶手勢）先攞權限，
+       入局發言唔使先彈權限框卡住。真人房直接 start（靜音待命）；
+       本機 Bot 房攞完權限即停 track，唔扮錄音/傳送。 */
+    preauthorize: function () {
+      if (started) return Promise.resolve({ ok: true });
+      if (window.HKServer && HKServer.isOnline() && HKServer.room()) {
+        return window.HKVoice.start();
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return Promise.resolve({ ok: false, reason: "unsupported",
+          message: "此瀏覽器不支援麥克風。" });
+      }
+      var denoise = true;
+      try { denoise = JSON.parse(localStorage.getItem("hk-settings") || "{}").denoise !== false; } catch (e) {}
+      return navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: denoise, autoGainControl: true },
+        video: false })
+        .then(function (s) {
+          s.getTracks().forEach(function (tr) { tr.stop(); });
+          return { ok: true, local: true };
+        })
+        .catch(function () {
+          return { ok: false, reason: "mic_denied",
+            message: "麥克風權限被拒，發言時開唔到咪，請去設定開返。" };
+        });
+    }
   };
 })();

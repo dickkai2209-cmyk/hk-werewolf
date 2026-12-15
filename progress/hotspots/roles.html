@@ -161,6 +161,16 @@ main{scroll-snap-type:y proximity;scroll-padding-top:10px}
 <body>
 <div id="phone">
 <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<script>/* 資源同一份狀態（2026-12-15 圖鑑板子組）：同 hk-state／avatar-apply 同一組 key
+   （全開放 -tester 後綴、預設 99999/99999/99；正式版 hk-crystals 等），
+   頂欄一出即同步畫真值，唔再先閃寫死嘅 0、等頁尾 avatar-apply 先跳數。 */
+(function(){try{var t=!!window.HK_TESTER;
+function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
+var vals=t?{crystal:n("hk-crystals-tester",99999),coin:n("hk-coins-tester",99999),dodge:n("hk-dodge-cards-tester",99)}
+:{crystal:n("hk-crystals",0),coin:n("hk-coins",0),dodge:n("hk-dodge-cards",0)};
+document.querySelectorAll(".topbar .pill").forEach(function(p){var b=p.querySelector("b");if(!b)return;
+var tx=p.textContent||"";var v=tx.indexOf("迴避卡")!==-1?vals.dodge:(tx.indexOf("水晶")!==-1?vals.crystal:vals.coin);
+b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
 <div class="topdiv"></div>
 <img loading="lazy" decoding="async" class="corner l" src="assets/crops/roles201-corner-l.png" alt="" aria-hidden="true">
 <img loading="lazy" decoding="async" class="corner r" src="assets/crops/roles201-corner-r.png" alt="" aria-hidden="true">

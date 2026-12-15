@@ -204,15 +204,19 @@
     st.textContent = [
       "#hkIdentityOverlay{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(5,3,16,.78);backdrop-filter:blur(3px);box-sizing:border-box}",
       "#hkIdentityOverlay.on{display:flex}",
-      "#hkIdentityCard{width:min(92vw,360px);max-height:calc(100dvh - 36px);overflow-y:auto;box-sizing:border-box;padding:16px 16px 18px;border:1.5px solid #d4af37;border-radius:16px;background:linear-gradient(180deg,rgba(43,27,77,.98),rgba(18,10,40,.98));box-shadow:0 18px 50px rgba(0,0,0,.65),inset 0 0 0 1px rgba(245,215,110,.22);color:#f7ecd0;text-align:center;font-family:'Noto Serif TC','Noto Sans TC',serif}",
-      "#hkIdentityCard .hk-id-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}",
+      "#hkIdentityCard{display:flex;flex-direction:column;width:min(92vw,360px);max-height:calc(100dvh - 36px);overflow:hidden;box-sizing:border-box;padding:16px 16px 18px;border:1.5px solid #d4af37;border-radius:16px;background:linear-gradient(180deg,rgba(43,27,77,.98),rgba(18,10,40,.98));box-shadow:0 18px 50px rgba(0,0,0,.65),inset 0 0 0 1px rgba(245,215,110,.22);color:#f7ecd0;text-align:center;font-family:'Noto Serif TC','Noto Sans TC',serif}",
+      "#hkIdentityCard .hk-id-top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}",
       "#hkIdentityCard h2{margin:0;font-size:20px;line-height:1.25;color:#ffe9a8;letter-spacing:1px}",
       "#hkIdentityCard .hk-id-close{flex:none;width:34px;height:34px;border:1px solid #d4af37;border-radius:50%;background:rgba(24,14,50,.95);color:#ffe9a8;font-size:20px;line-height:1;cursor:pointer}",
-      "#hkIdentityCard .hk-id-art{display:block;width:min(58vw,210px);aspect-ratio:2/3;object-fit:cover;margin:2px auto 12px;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.55),0 0 0 1px rgba(245,215,110,.45)}",
-      "#hkIdentityCard .hk-id-meta{font-size:13px;color:#e9d7a1;margin-bottom:10px}",
-      "#hkIdentityCard .hk-id-desc{text-align:left;font-size:14px;line-height:1.65;white-space:pre-line;padding:12px;border:1px solid rgba(212,175,55,.45);border-radius:10px;background:rgba(10,6,28,.55)}",
-      "#hkIdentityCard .hk-id-confirm{margin-top:14px;width:100%;min-height:42px;border:1px solid #ffe9a8;border-radius:9px;background:linear-gradient(180deg,#ffe9a8,#e3b83e);color:#3a2405;font-size:16px;font-weight:800;cursor:pointer}",
+      "#hkIdentityCard .hk-id-artwrap{flex:none;position:relative;width:min(48vw,176px);aspect-ratio:2/3;margin:2px auto 12px;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#3d2366,#170d30 78%);box-shadow:0 0 0 1px rgba(245,215,110,.45)}",
+      "#hkIdentityCard .hk-id-artph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;color:#f3d98b;font-size:17px;font-weight:900;letter-spacing:2px}",
+      "#hkIdentityCard .hk-id-art{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .22s ease}",
+      "#hkIdentityCard .hk-id-art.on{opacity:1}",
+      "#hkIdentityCard .hk-id-meta{flex:none;font-size:13px;color:#e9d7a1;margin-bottom:10px}",
+      "#hkIdentityCard .hk-id-desc{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;text-align:left;font-size:14px;line-height:1.65;white-space:pre-line;word-break:break-word;padding:12px 12px 16px;scroll-padding-bottom:16px;border:1px solid rgba(212,175,55,.45);border-radius:10px;background:rgba(10,6,28,.55)}",
+      "#hkIdentityCard .hk-id-confirm{flex:none;margin-top:14px;width:100%;min-height:42px;border:1px solid #ffe9a8;border-radius:9px;background:linear-gradient(180deg,#ffe9a8,#e3b83e);color:#3a2405;font-size:16px;font-weight:800;cursor:pointer}",
       ".idcard{cursor:pointer!important;-webkit-tap-highlight-color:transparent}",
+      "@media (prefers-reduced-motion:reduce){#hkIdentityCard .hk-id-art{transition:none}}",
       /* 左下身份卡面 = 自己裝備中卡背（2026-12-14 Leung） */
       ".idcard .art{background:none!important}",
       ".idcard #idImg.hk-equipped-cardback{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:4px;pointer-events:none}",
@@ -233,7 +237,8 @@
     overlay.innerHTML = '<section id="hkIdentityCard">' +
       '<div class="hk-id-top"><h2 id="hkIdentityTitle">我的身份</h2>' +
       '<button type="button" class="hk-id-close" aria-label="關閉">×</button></div>' +
-      '<img class="hk-id-art" alt="">' +
+      '<div class="hk-id-artwrap"><span class="hk-id-artph" aria-hidden="true"></span>' +
+      '<img class="hk-id-art" alt=""></div>' +
       '<div class="hk-id-meta"></div><div class="hk-id-desc"></div>' +
       '<button type="button" class="hk-id-confirm">確認</button></section>';
     document.body.appendChild(overlay);
@@ -253,13 +258,20 @@
     box.querySelector("#hkIdentityTitle").textContent = role ? "我的身份 · " + role : "我的身份";
     var img = box.querySelector(".hk-id-art");
     img.alt = role ? role + "身份卡" : "身份卡";
+    var ph = box.querySelector(".hk-id-artph");
+    if (ph) ph.textContent = role || "身份卡";
+    img.classList.remove("on");
     var candidates = artCandidates(info), candidateIdx = 0;
+    img.onload = function () { img.classList.add("on"); };
     img.onerror = function () {
       candidateIdx += 1;
       if (candidateIdx < candidates.length) img.src = candidates[candidateIdx];
       else img.onerror = null;
     };
     img.src = candidates[0];
+    if (img.complete && img.naturalWidth > 0) img.classList.add("on");
+    var descEl = box.querySelector(".hk-id-desc");
+    if (descEl) descEl.scrollTop = 0;
     box.querySelector(".hk-id-meta").textContent = info ?
       (info.faction + " · 官方卡 No." + info.no) : "未抽身份";
     box.querySelector(".hk-id-desc").textContent = info ?

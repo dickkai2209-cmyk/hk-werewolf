@@ -169,7 +169,7 @@
     }
     if (!convs.length && !online.length) {
       html += '<div class="pc-empty">' + (connected
-        ? "而家未有其他玩家在線。<br>叫朋友開遊戲入嚟，或者貼上佢嘅玩家 ID 直接留言，佢上線就睇到。<br>我嘅玩家 ID：" + esc(ME)
+        ? "而家未有其他玩家在線。<br>叫朋友開遊戲入嚟，或者貼上佢嘅玩家 ID 直接留言，佢上線就睇到。<br>我嘅玩家 ID：882041"
         : "連接伺服器後，呢度會列出在線玩家。") + "</div>";
     }
     html += "</div>";

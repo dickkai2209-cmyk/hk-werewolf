@@ -153,6 +153,12 @@ body.show-server .row.server-only{display:flex !important}
 <body>
 <div id="phone">
   <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號" style="display:flex;align-items:center"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><rect x="0" y="9" width="3" height="5" rx="1" fill="#f5d76e"/><rect x="5" y="6" width="3" height="8" rx="1" fill="#f5d76e"/><rect x="10" y="3" width="3" height="11" rx="1" fill="#f5d76e"/><rect x="15" y="0" width="3" height="14" rx="1" fill="#f5d76e"/></svg></span></div>
+<script>/* sys-legal 2026-12-15: 同步預填頂欄真餘額，入頁唔閃0；頭像深底唔閃白 */
+(function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
+var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
+document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
+var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';av.fetchPriority='high';}
+}catch(e){}})();</script>
 <div class="topdiv"></div>
   <div class="titlebar">
     <a class="back163" href="index.html" id="backBtn" aria-label="返回"><img loading="lazy" decoding="async" src="assets/crops/settings163-back.png" alt="返回"></a>
@@ -221,7 +227,7 @@ body.show-server .row.server-only{display:flex !important}
       <button class="bigbtn logout" id="logoutBtn" type="button" aria-label="登出帳號">登出帳號</button>
     </div>
 
-    <section class="sec" style="margin-top:38px"><img loading="lazy" decoding="async" class="corner tl" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner tr" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner bl" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner br" src="assets/crops/settings163-corner.png" alt="">
+    <section class="sec" id="testerSection" style="margin-top:38px;display:none"><img loading="lazy" decoding="async" class="corner tl" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner tr" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner bl" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner br" src="assets/crops/settings163-corner.png" alt="">
       <h2>測試版全開放</h2>
       <div class="row"><span>全開放（入嚟預設有晒所有嘢）</span>
         <label class="switch"><input type="checkbox" id="testerToggle"><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
@@ -307,6 +313,10 @@ vol.value = settings.musicVol;vol.addEventListener("input", function () { settin
 vol.addEventListener("change", function () { showToast("背景音樂音量：" + settings.musicVol + "%。"); });
 /* 測試帳號開關（tester.js 嘅 HKTester）：開咗阿傑就有晒所有嘢，熄返還原零狀態（會 reload 一次） */
 (function () {
+  /* 測試全開放區塊只 ?tester=1 顯示（預設全開放不變，普通玩家唔見測試字眼） */
+  var isTester1 = false; try { isTester1 = new URLSearchParams(location.search).get("tester") === "1"; } catch (e) {}
+  var sec = document.getElementById("testerSection");
+  if (sec && isTester1) sec.style.display = "";
   var t = document.getElementById("testerToggle");
   if (!t || !window.HKTester) return;
   t.checked = window.HKTester.isOn();
@@ -436,13 +446,14 @@ function paintAccount() {
     el.textContent = "伺服器帳號（已登入）";
     bind.textContent = "已綁定 ›";
   } else if (a.kind === "guest-server") {
-    el.textContent = "遊客帳號（已連伺服器）";
+    el.textContent = "遊客帳號（未綁定）";
     bind.textContent = "升級正式帳號 ›";
   } else if (a.kind === "guest") {
-    el.textContent = "遊客帳號（本機）";
+    el.textContent = "遊客帳號（未綁定）";
     bind.textContent = "升級正式帳號 ›";
   } else {
-    el.textContent = "未登入";
+    /* 頂欄係阿傑 Lv.1 遊客身份，唔好寫未登入自相矛盾 */
+    el.textContent = "遊客帳號（未綁定）";
     bind.textContent = "去登入 ›";
   }
 }
@@ -480,7 +491,7 @@ paintCloudLast();
 document.getElementById("cloudBtn").addEventListener("click", function () {
   var btn = this, a = acctKind();
   if (!authToken()) {
-    showToast("雲端存檔未同步：未登入正式帳號（而家係" + (a.kind === "guest" ? "本機遊客" : "未登入") + "）。先喺登入頁升級／登入正式帳號。", 4200);
+    showToast("雲端存檔未同步：未綁定正式帳號（而家係遊客帳號）。先喺登入頁升級／登入正式帳號。", 4200);
     return;
   }
   if (!window.HKCloud || (typeof window.HKCloud.syncNow !== "function" && typeof window.HKCloud.push !== "function")) {
@@ -679,5 +690,13 @@ document.getElementById("logoutYes").addEventListener("click", function () {
  if(del)del.addEventListener('click',function(){setTimeout(function(){var i=document.getElementById('deleteConfirmInput');if(i)i.focus();},60);});
 })();
 </script>
+<style>/* sys-legal-common 2026-12-15 */
+html{background:#0d0820!important}body{background:#0d0820!important}
+#phone .topbar .avatar{background:#241243!important}
+#phone .topbar .avatar img{background:#241243}
+</style>
+<style>/* sys-legal-phone-full 2026-12-15: header同index，唔好上下大空白 */
+html body #phone{width:min(100vw,430px)!important;height:100vh!important;height:100dvh!important;margin:0 auto!important}
+</style>
 </body>
 </html>

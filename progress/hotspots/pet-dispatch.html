@@ -303,6 +303,17 @@ body .emptybox p{font-size:12.5px}
 <div id="phone">
   <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
+<script>/* 資源同一份狀態（2026-12-15 首頁萌寵商城組，跟 roles/boards 同法）：
+   同 hk-state／avatar-apply 同一組 key（全開放 -tester 後綴、預設 99999/99999/99；
+   正式版 hk-crystals 等），頂欄一出即同步畫真值，唔再先閃寫死嘅 0。 */
+(function(){try{var t=!!window.HK_TESTER;
+function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
+var vals=t?{crystal:n("hk-crystals-tester",99999),coin:n("hk-coins-tester",99999),dodge:n("hk-dodge-cards-tester",99)}
+:{crystal:n("hk-crystals",0),coin:n("hk-coins",0),dodge:n("hk-dodge-cards",0)};
+document.querySelectorAll(".topbar .pill").forEach(function(p){var b=p.querySelector("b");if(!b)return;
+var tx=p.textContent||"";var v=tx.indexOf("迴避卡")!==-1?vals.dodge:(tx.indexOf("水晶")!==-1?vals.crystal:vals.coin);
+b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
+
   <div class="titlebar" style="position:relative;height:63px;justify-content:space-between">
     <a class="back" href="pet-nest.html"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d76e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>返回</a>
     <h1 class="std-title len6" style="position:absolute;left:50%;top:0;transform:translateX(-50%)"><span>萌寵派遣任務</span></h1>
@@ -555,6 +566,31 @@ html body .bottomnav .navrow a{font-weight:700 !important}
 html body .bottomnav .navrow a.on{font-weight:900 !important}
 html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:700}
 html body p{line-height:1.55}
+</style>
+<style>/* 2026-12-15 首頁萌寵商城組：子頁同 index 一樣滿版，header/底欄統一，
+   唔再上下深紫邊帶（#phone 694 置中）；底欄同 index 實色紫+金線。 */
+html,body{background:#14102a!important}
+html body #phone{width:100vw!important;height:100vh!important;height:100dvh!important}
+html body #phone .topbar .avatar{margin-left:18px!important}
+html body #phone nav.bottomnav{height:70px!important;box-sizing:border-box!important;background:linear-gradient(180deg,#1a1338,#0d0920)!important;border-top:1px solid rgba(212,175,55,.55)!important;overflow:hidden!important}
+html body #phone nav.bottomnav::before{display:none!important;content:none!important;background:none!important}
+html body #phone nav.bottomnav .navdiv{display:none!important}
+html body #phone nav.bottomnav .navrow{height:69px!important;align-items:stretch!important}
+html body #phone nav.bottomnav .navrow a{justify-content:center!important;padding:4px 0 6px!important;font-size:15px!important;gap:1px!important}
+html body #phone nav.bottomnav .navrow a img{width:34px!important;height:34px!important}
+html body #phone nav.bottomnav .navrow a.on{background:radial-gradient(ellipse at 50% 42%,rgba(255,196,66,.30) 0%,rgba(255,180,60,.10) 55%,rgba(255,180,60,0) 78%)!important}
+</style>
+<style>/* 2026-12-15 首頁萌寵商城組：頂欄同 index 收窄，右邊圖示唔貼邊唔切 */
+html body #phone .topbar{padding-right:8px!important}
+html body #phone .topbar .pills{gap:3px!important}
+html body #phone .topbar .pill{padding:2px 5px!important;gap:3px!important}
+html body #phone .topbar .ic{width:28px!important;height:28px!important;border-radius:50%!important;background:rgba(38,20,66,.72)!important;border:1px solid rgba(212,175,55,.75)!important;display:grid!important;place-items:center!important;flex:none!important}
+html body #phone .topbar .ic img{width:17px!important;height:17px!important}
+</style>
+<style>/* 2026-12-15 選寵彈窗全覆蓋標題；一鍵領取金掣深字高對比；底距11px */
+#phone .modal,#phone [class*="modal"],#phone [id*="Modal"],#phone [id*="modal"]{z-index:200!important}
+#phone .claimall{background:linear-gradient(180deg,#ffedae 0%,#f7dc8f 42%,#eec95c 72%,#dfae2e 100%)!important;color:#1A1005!important;border:1px solid #8a6414!important;border-radius:999px!important;font-weight:900!important;text-shadow:none!important}
+#phone .claimrow{padding-bottom:11px!important;margin-bottom:0!important}
 </style>
 </body>
 </html>

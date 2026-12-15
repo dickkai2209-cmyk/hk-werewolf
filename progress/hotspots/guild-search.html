@@ -180,6 +180,12 @@ h1,h2,h3,h4{font-weight:900 !important}
 <body>
 <div id="phone">
 <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<script>/* sys-legal 2026-12-15: 同步預填頂欄真餘額，入頁唔閃0；頭像深底唔閃白 */
+(function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
+var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
+document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
+var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';av.fetchPriority='high';}
+}catch(e){}})();</script>
 <div class="topdiv"></div>
 <div class="titlebar"><a class="backbtn" href="index.html" aria-label="返回">‹ 返回</a><h1 class="std-title"><span>尋找公會</span></h1></div>
 <main>
@@ -213,6 +219,7 @@ h1,h2,h3,h4{font-weight:900 !important}
 <script src="assets/hk-state.js"></script>
 <script>
 var H = window.HKState;
+var IS_TESTER1 = false; try { IS_TESTER1 = new URLSearchParams(location.search).get("tester") === "1"; } catch (e) {}
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},3200);}
 var curT = "rec";
 function render(){
@@ -234,7 +241,7 @@ function render(){
       else btn = '<button class="goldbtn" type="button" data-apply="' + H.esc(x.id) + '">申請</button>';
       return '<div class="gcard"><img decoding="async" class="gcrest" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
         '<div class="ginfo"><div class="gname">' + H.esc(x.name) + '</div>' +
-        '<div class="gsub">LV.' + x.lv + ' · ' + x.members + '/' + x.cap + ' 人 · ' + H.esc(x.note) + ' · 活躍 ' + H.fmt(x.activity) + (x.custom ? ' · 你建立' : ' · 本機演示') + '</div></div>' + btn + '</div>';
+        '<div class="gsub">LV.' + x.lv + ' · ' + x.members + '/' + x.cap + ' 人 · ' + H.esc(x.note) + ' · 活躍 ' + H.fmt(x.activity) + (x.custom ? ' · 你建立' : (IS_TESTER1 ? ' · 本機演示' : '')) + '</div></div>' + btn + '</div>';
     }).join("") || '<div class="empty">搵唔到符合嘅公會。</div>');
   el.querySelectorAll("[data-join]").forEach(function(b){
     b.addEventListener("click", function(){
@@ -255,9 +262,9 @@ function render(){
       H.saveGuild(g2);
       /* 本機演示公會即時審核，誠實標示，唔扮真人審核 */
       H.joinGuild(id);
-      H.addMail("公會申請已批准", "「" + guild.name + "」已批准你嘅申請（本機演示即時審核）。去公會頁簽到同做任務啦。", null);
+      H.addMail("公會申請已批准", "「" + guild.name + "」已批准你嘅申請" + (IS_TESTER1 ? "（本機演示即時審核）" : "") + "。去公會頁簽到同做任務啦。", null);
       render();
-      toast("已送出申請，「" + guild.name + "」本機演示即時批准，已加入。");
+      toast("已送出申請，「" + guild.name + "」" + (IS_TESTER1 ? "本機演示即時批准，" : "") + "已加入。");
     });
   });
 }
@@ -331,6 +338,14 @@ try { if (new URLSearchParams(location.search).get("create") === "1") { document
 #phone .newform .frow .goldbtn,#phone .newform .ghostbtn{height:46px}
 #phone .toast{bottom:152px;max-width:86%;padding:9px 14px;border-radius:12px;line-height:1.5;background:rgba(12,7,28,.94)}
 @media (prefers-reduced-motion:reduce){#phone *{animation:none!important;transition:none!important}}
+</style>
+<style>/* sys-legal-common 2026-12-15 */
+html{background:#0d0820!important}body{background:#0d0820!important}
+#phone .topbar .avatar{background:#241243!important}
+#phone .topbar .avatar img{background:#241243}
+</style>
+<style>/* sys-legal-phone-full 2026-12-15: header同index，唔好上下大空白 */
+html body #phone{width:min(100vw,430px)!important;height:100vh!important;height:100dvh!important;margin:0 auto!important}
 </style>
 </body>
 </html>

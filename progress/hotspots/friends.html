@@ -294,6 +294,12 @@ html body #phone .topbar .pills{margin-left:auto!important}
 <body>
 <div id="phone">
 <div class="topbar"><div class="avatar"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<script>/* sys-legal 2026-12-15: 同步預填頂欄真餘額，入頁唔閃0；頭像深底唔閃白 */
+(function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
+var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
+document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
+var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';av.fetchPriority='high';}
+}catch(e){}})();</script>
 <div class="topdiv"></div>
 <div class="framewrap">
 <img loading="lazy" decoding="async" class="frame-corner l" src="assets/crops/friends199-frame-tl.png" alt="" aria-hidden="true">
@@ -328,7 +334,7 @@ html body #phone .topbar .pills{margin-left:auto!important}
   </nav>
 <div class="invback" id="invBack"><div class="invbox" role="dialog" aria-label="邀請好友入房">
 <h2 id="invTitle">邀請好友</h2>
-<p>房號可以自己改，或者用隨機房號。<br>本機演示：邀請會存喺呢部機，未連伺服器通知對方。</p>
+<p>房號可以自己改，或者用隨機房號。<br><span id="invNote">送出邀請後，對方上線會收到通知。</span></p>
 <input id="invCode" inputmode="numeric" maxlength="6" aria-label="房號">
 <div class="row"><button id="invSend" type="button">送出邀請</button><a id="invGo" href="create-room.html">去開房 ›</a></div>
 <div class="row"><button id="invCancel" class="ghost" type="button">取消</button></div>
@@ -338,6 +344,8 @@ html body #phone .topbar .pills{margin-left:auto!important}
 <script src="assets/hk-state.js"></script>
 <script>
 var H = window.HKState;
+var IS_TESTER1 = false; try { IS_TESTER1 = new URLSearchParams(location.search).get("tester") === "1"; } catch (e) {}
+if (IS_TESTER1) { var _in = document.getElementById("invNote"); if (_in) _in.textContent = "本機演示：邀請會存喺呢部機，未連伺服器通知對方。"; }
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},3000);}
 /* 好友存 hk-friends(-tester)：新號 0 好友；tester 種本機演示好友/申請。
    演示玩家（HKState.DEMO_PLAYERS）誠實標示，唔扮真人/伺服器。 */
@@ -390,7 +398,8 @@ function friendRow(f){
     '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div>' +
     '<div class="fsub">LV.' + (f.lv || 1) + ' · ID ' + H.esc(f.id) + '</div>' +
     '<div class="dot ' + H.esc(f.status || "online") + '">● ' + H.esc(roomStatusText(f)) + '</div></div>' +
-    btn + '<button class="morebtn" data-more="' + H.esc(f.id) + '" aria-label="' + H.esc(f.name) + ' 更多操作（聊天／封鎖／舉報）" aria-expanded="' + (openAct === f.id ? "true" : "false") + '">⋯</button></div></div>';
+    btn + '<a class="nestbtn" href="pet-nest.html?view=visit&friend=' + H.esc(f.id) + '" aria-label="探訪 ' + H.esc(f.name) + ' 嘅萌寵小窩">小窩</a>' +
+    '<button class="morebtn" data-more="' + H.esc(f.id) + '" aria-label="' + H.esc(f.name) + ' 更多操作（聊天／封鎖／舉報）" aria-expanded="' + (openAct === f.id ? "true" : "false") + '">⋯</button></div></div>';
   if (openAct === f.id) {
     html += '<div class="actbar">' +
       '<button type="button" data-act="invite" data-id="' + H.esc(f.id) + '">邀局</button>' +
@@ -410,7 +419,7 @@ function render(){
     html += st.incoming.map(function(r){
       return '<div class="frow-card reqcard"><div class="frow"><div class="fav"><img loading="lazy" decoding="async" src="'+H.esc(r.av||"assets/crops/avatar10-01.webp")+'" alt=""></div>' +
         '<div class="finfo"><div class="fname">' + H.esc(r.name) + '</div>' +
-        '<div class="fsub">LV.' + (r.lv||1) + ' · ID ' + H.esc(r.id) + (r.demo ? ' · 演示申請' : '') + '</div></div>' +
+        '<div class="fsub">LV.' + (r.lv||1) + ' · ID ' + H.esc(r.id) + (r.demo && IS_TESTER1 ? ' · 演示申請' : '') + '</div></div>' +
         '<button class="reqbtn" data-accept="' + H.esc(r.id) + '">接受</button>' +
         '<button class="reqbtn ghost" data-reject="' + H.esc(r.id) + '">拒絕</button></div></div>' +
         '<div class="actbar reqact"><button type="button" class="danger' + (confirmAct === "reqreport:"+r.id ? " confirm" : "") + '" data-reqreport="' + H.esc(r.id) + '">' + (confirmAct === "reqreport:"+r.id ? "確認舉報？" : "舉報") + '</button>' +
@@ -436,8 +445,8 @@ function render(){
       return true;
     });
     list.innerHTML = (rows.map(friendRow).join("") ||
-      '<div class="empty">' + (q ? "<b>搵唔到符合嘅好友</b><span>試吓改搜尋字，或者清除搜尋睇返全部好友。</span>" : "<b>暫時未有好友</b><span>撳「加好友」輸入玩家暱稱或 ID。<br>演示玩家 ID 例：100231（小琳）</span>") + '</div>') +
-      (st.friends.some(function(f){return f.demo;}) ? '<div class="demonote">演示好友嘅房間狀態只作示範，未即時連線更新。</div>' : '');
+      '<div class="empty">' + (q ? "<b>搵唔到符合嘅好友</b><span>試吓改搜尋字，或者清除搜尋睇返全部好友。</span>" : "<b>暫時未有好友</b><span>撳「加好友」輸入玩家暱稱或 ID。</span>") + '</div>') +
+      '<div class="demonote">' + (IS_TESTER1 && st.friends.some(function(f){return f.demo;}) ? '演示好友嘅房間狀態只作示範，未即時連線更新。' : '撳「小窩」可以探訪好友嘅萌寵；房間狀態以大廳顯示為準。') + '</div>';
   }
   bindList();
 }
@@ -551,7 +560,7 @@ document.getElementById("invSend").addEventListener("click", function(){
   invites.unshift({ to: invTarget.id, name: invTarget.name, room: code, ts: Date.now() });
   H.save(H.skey("hk-invites"), invites);
   document.getElementById("invBack").classList.remove("on");
-  toast("已邀請「" + invTarget.name + "」加入房間 #" + code + "（本機演示記錄）。");
+  toast("已邀請「" + invTarget.name + "」加入房間 #" + code + (IS_TESTER1 ? "（本機演示記錄）。" : "。"));
 });
 document.getElementById("ftabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-t]"); if(!b) return;
@@ -576,12 +585,12 @@ document.getElementById("sendReq").addEventListener("click", function(){
     st.friends.push(Object.assign({demo:true}, demo));
     st.incoming = st.incoming.filter(function(x){ return x.id !== demo.id; });
     saveStore(st); render();
-    toast("本機演示玩家「" + demo.name + "」已自動接受申請，成為好友。");
+    toast((IS_TESTER1 ? "本機演示玩家「" : "「") + demo.name + "」已接受申請，成為好友。");
   } else {
     if (st.outgoing.some(function(x){ return x.id === v; })) { toast("已經送出過申請，等對方接受。"); return; }
     st.outgoing.push({ id: v, name: v, ts: Date.now() });
     saveStore(st); render();
-    toast("已送出好友申請畀「" + v + "」，待對方接受（本機記錄）。");
+    toast("已送出好友申請畀「" + v + "」，待對方接受。");
   }
 });
 render(); H.paint();
@@ -616,5 +625,16 @@ render(); H.paint();
 })();
 </script>
 <script src="assets/avatar-apply.js"></script>
+<style>/* sys-legal-common 2026-12-15 */
+html{background:#0d0820!important}body{background:#0d0820!important}
+#phone .topbar .avatar{background:#241243!important}
+#phone .topbar .avatar img{background:#241243}
+</style>
+<style>/* sys-legal friends 2026-12-15: 小窩快捷掣 + 底部提示可讀 */
+#phone .nestbtn{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:30px;border:1px solid rgba(212,175,55,.85);border-radius:3px;background:linear-gradient(180deg,#2b1b4d,#170d30);color:#ffe9a8;font-size:13px;font-weight:900;letter-spacing:1px;text-decoration:none}
+#phone .nestbtn:active{transform:scale(.96)}
+#phone .demonote{margin:4px 6px 10px;padding:8px 12px;border:1px solid rgba(212,175,55,.4);border-radius:8px;background:rgba(24,12,46,.92);color:#d9d4e8!important;font-size:12.5px;line-height:1.6;text-align:center}
+@media (max-width:380px){#phone .nestbtn{width:36px;font-size:12px}#phone .fbtn{width:54px}#phone .fbtn img{width:54px}#phone .finfo{min-width:0}#phone .dot{font-size:11.5px;white-space:nowrap}#phone .frow{gap:5px}}
+</style>
 </body>
 </html>

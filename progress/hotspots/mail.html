@@ -129,6 +129,12 @@ main#chatMain{padding-top:2px}
 <body>
 <div id="phone">
 <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<script>/* sys-legal 2026-12-15: 同步預填頂欄真餘額，入頁唔閃0；頭像深底唔閃白 */
+(function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
+var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
+document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
+var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';av.fetchPriority='high';}
+}catch(e){}})();</script>
 <div class="topdiv"></div>
 <div class="backrow"><a class="back" href="index.html">‹ 返回</a></div>
 <div class="titlebar" style="background:none;padding:0;margin-top:6px;min-height:63px"><h1 class="std-title "><span id="msgTitle">系統郵件</span></h1></div>
@@ -147,6 +153,13 @@ main#chatMain{padding-top:2px}
 <script src="assets/hk-state.js"></script>
 <script>
 var H = window.HKState;
+var IS_TESTER1 = false; try { IS_TESTER1 = new URLSearchParams(location.search).get("tester") === "1"; } catch (e) {}
+/* 種子信「本機演示說明」普通玩家顯示做新人指引與系統公告，測試字眼只 ?tester=1 */
+function mailTitle(m){ return (!IS_TESTER1 && m.id === "local-note") ? "新人指引與系統公告" : m.title; }
+function mailBody(m){
+  if (IS_TESTER1 || m.id !== "local-note") return m.body;
+  return "歡迎加入 HK狼人殺！新人可以先去「我的任務」領七日簽到同新人任務，再入大廳開一場新手局熟習流程。\n\n系統公告、活動獎勵同客服回覆都會寄到呢個郵箱，有附件記得撳「領取附件」或者「一鍵領取」入帳。";
+}
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show");},3000);}
 function attachText(a){
   if(!a) return "";
@@ -171,9 +184,9 @@ function render(){
   if (openId) {
     var m = list.filter(function(x){return x.id===openId;})[0];
     if (!m) { openId = null; render(); return; }
-    el.innerHTML = '<div class="card mdetail"><div class="mt">'+H.esc(m.title)+'</div>'+
+    el.innerHTML = '<div class="card mdetail"><div class="mt">'+H.esc(mailTitle(m))+'</div>'+
       '<div class="mf">'+H.esc(m.from)+' · '+dateText(m.ts)+'</div>'+
-      '<div class="mb">'+H.esc(m.body)+'</div>'+
+      '<div class="mb">'+H.esc(mailBody(m))+'</div>'+
       (m.attach ? '<div class="attach">附件：'+H.esc(attachText(m.attach))+(m.claimed?'（已領取）':'')+'</div>' : '')+
       '<div class="macts">'+
       (m.attach && !m.claimed ? '<button class="goldbtn" id="claimBtn" type="button">領取附件</button>' : '')+
@@ -204,9 +217,9 @@ function render(){
     html += list.map(function(m){
       return '<button class="mrow'+(m.read?' read':'')+'" type="button" data-open="'+H.esc(m.id)+'">'+
         '<img loading="lazy" decoding="async" class="mic" src="assets/crops/ic-mail.png" alt="">'+
-        '<span class="mtx"><span class="mt">'+H.esc(m.title)+'</span>'+
+        '<span class="mtx"><span class="mt">'+H.esc(mailTitle(m))+'</span>'+
         '<span class="mf" style="display:block">'+H.esc(m.from)+' · '+dateText(m.ts)+'</span></span>'+
-        (m.attach && !m.claimed ? '<span class="att">附件</span>' : '')+
+        (m.attach ? (m.claimed ? '<span class="att claimed">附件已領取</span>' : '<span class="att">附件</span>') : '')+
         (!m.read ? '<span class="dot" aria-label="未讀"></span>' : '')+'</button>';
     }).join("");
   }
@@ -410,6 +423,18 @@ html body #phone .bottomnav .navdiv{height:11px!important;width:100%;object-fit:
   opacity:1!important}
 html body #phone .bottomnav .navrow{height:63px!important}
 #phone .bottomnav .navrow a{justify-content:center!important;padding:3px 0 7px!important}
+</style>
+<style>/* sys-legal-common 2026-12-15 */
+html{background:#0d0820!important}body{background:#0d0820!important}
+#phone .topbar .avatar{background:#241243!important}
+#phone .topbar .avatar img{background:#241243}
+</style>
+<style>/* sys-legal-phone-full 2026-12-15: header同index，唔好上下大空白 */
+html body #phone{width:min(100vw,430px)!important;height:100vh!important;height:100dvh!important;margin:0 auto!important}
+</style>
+<style>/* sys-legal mail 2026-12-15 */
+#phone .mrow .att.claimed{background:rgba(36,18,66,.95);color:#d9d4e8;border:1px solid rgba(212,175,55,.5)}
+#phone #mailMain{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 </style>
 </body>
 </html>

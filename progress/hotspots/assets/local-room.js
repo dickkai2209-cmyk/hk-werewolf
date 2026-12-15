@@ -62,7 +62,10 @@
     } catch (e) { return null; }
   }
   function clearCreate() { try { sessionStorage.removeItem(CREATE_KEY); } catch (e) {} }
+  /* 單一對局狀態 key：roomId 唯一（day/night 以同一格式讀寫） */
+  function stateKey(roomId) { return "hk-game-v1:" + String(roomId || ""); }
   window.HKLocalRoom = { register: register, load: load, newCode: newCode, lobbyFor: lobbyFor, url: url,
+    stateKey: stateKey,
     saveRoster: saveRoster, loadRoster: loadRoster, clearRoster: clearRoster,
     saveCreate: saveCreate, loadCreate: loadCreate, clearCreate: clearCreate };
 })();

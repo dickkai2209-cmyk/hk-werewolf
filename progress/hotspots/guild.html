@@ -234,6 +234,12 @@ body.not-joined #checkin{width:92px;font-size:13px;letter-spacing:.5px;padding:0
 <body>
 <div id="phone">
 <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<script>/* sys-legal 2026-12-15: 同步預填頂欄真餘額，入頁唔閃0；頭像深底唔閃白 */
+(function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
+var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
+document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
+var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';av.fetchPriority='high';}
+}catch(e){}})();</script>
 <div class="topdiv"></div>
 <div class="titlebar"><a class="backbtn" href="index.html" aria-label="返回">‹ 返回</a><h1 class="std-title"><span>公會</span></h1></div>
 <main>
@@ -267,6 +273,7 @@ body.not-joined #checkin{width:92px;font-size:13px;letter-spacing:.5px;padding:0
 var H = window.HKState;
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},3200);}
 var curT = "hall", confirmLeave = false;
+var IS_TESTER1 = false; try { IS_TESTER1 = new URLSearchParams(location.search).get("tester") === "1"; } catch (e) {}
 var previewNotJoined = false;
 try { previewNotJoined = new URLSearchParams(location.search).get("preview") === "not-joined"; } catch (e) {}
 function currentGuild(){ return previewNotJoined ? null : H.myGuild(); }
@@ -342,9 +349,9 @@ function render(){
             if (g2.applied.indexOf(id) === -1) g2.applied.push(id);
             H.saveGuild(g2);
             H.joinGuild(id);
-            H.addMail("公會申請已批准", "「" + guild.name + "」已批准你嘅申請（本機演示即時審核）。去公會頁簽到同做任務啦。", null);
+            H.addMail("公會申請已批准", "「" + guild.name + "」已批准你嘅申請" + (IS_TESTER1 ? "（本機演示即時審核）" : "") + "。去公會頁簽到同做任務啦。", null);
             render();
-            toast("已送出申請，「" + guild.name + "」本機演示即時批准，已加入。");
+            toast("已送出申請，「" + guild.name + "」" + (IS_TESTER1 ? "本機演示即時批准，" : "") + "已加入。");
           } else {
             H.joinGuild(id);
             H.addMail("已加入公會「" + guild.name + "」", "歡迎加入「" + guild.name + "」！去公會頁簽到、捐獻同做公會任務可以賺貢獻。", null);
@@ -375,15 +382,14 @@ function render(){
       '</div></div>' +
       '<div class="divider"><span class="divtext">☾ 公會任務（每日）☽</span></div>' + tasksHtml +
       (mine.custom ? '' :
-      '<div class="divider"><span class="divtext">☾ 公會專屬房間（本機演示）☽</span></div>' +
+      '<div class="divider"><span class="divtext">☾ 公會專屬房間' + (IS_TESTER1 ? '（本機演示）' : '') + ' ☽</span></div>' +
       '<div class="card roomrow"><span class="roomname">房號 #6618 · 狼王守衛</span>' +
       '<span class="roomcount"><img decoding="async" src="assets/crops/guild197-ic-people.png" alt="">9/12 人</span>' +
       '<a class="goldbtn" href="join-room.html?room=6618">加入</a></div>' +
       '<div class="card roomrow"><span class="roomname">房號 #6625 · 石像鬼守墓人</span>' +
       '<span class="roomcount"><img decoding="async" src="assets/crops/guild197-ic-people.png" alt="">6/12 人</span>' +
       '<a class="goldbtn" href="join-room.html?room=6625">加入</a></div>') +
-      '<div style="text-align:center;margin:14px 0 4px"><button class="ghostbtn" id="leaveBtn" type="button">' +
-      (confirmLeave ? "確認退出公會？貢獻會清零" : "退出公會") + '</button></div>';
+      '';
     el.querySelectorAll("[data-donate]").forEach(function(b){
       b.addEventListener("click", function(){
         var n = parseInt(b.getAttribute("data-donate"), 10);
@@ -411,35 +417,50 @@ function render(){
         toast("公會任務「" + t.name + "」已領取：" + got + (t.contrib ? "、貢獻 +" + t.contrib : "") + "。");
       });
     });
-    var lb = document.getElementById("leaveBtn");
-    if (lb) lb.addEventListener("click", function(){
-      if (!confirmLeave) { confirmLeave = true; render(); return; }
-      confirmLeave = false;
-      var name = mine.name;
-      H.leaveGuild(); render();
-      toast("已退出「" + name + "」。");
-    });
+
   } else if (curT === "members") {
     if (!mine) { el.innerHTML = '<div class="card panelcard"><div class="pempty">未加入公會，未有成員列表。<br><a class="findlink" href="guild-search.html">尋找公會 →</a></div></div>'; return; }
     var p = H.profile();
     var rows = '<div class="pline">' + H.esc(p.name) + (p.title ? '「' + H.esc(p.title) + '」' : '') + ' LV.1 · ' + H.esc(g.role || "會員") + '（你）· 貢獻 ' + H.fmt(g.contribution) + '</div>';
     if (!mine.custom) {
       rows += H.DEMO_PLAYERS.filter(function(x){ return x.guild === mine.name; }).map(function(x){
-        return '<div class="pline">' + H.esc(x.name) + ' LV.' + x.lv + ' · 會員（本機演示成員）</div>';
+        return '<div class="pline">' + H.esc(x.name) + ' LV.' + x.lv + ' · 會員' + (IS_TESTER1 ? '（本機演示成員）' : '') + '</div>';
       }).join("");
-      rows += '<div class="pline" style="color:#8f83ad">其餘成員係本機演示資料，未逐一列出。</div>';
+      if (IS_TESTER1) rows += '<div class="pline" style="color:#8f83ad">其餘成員係本機演示資料，未逐一列出。</div>';
     }
-    el.innerHTML = '<div class="card panelcard"><div class="ptitle">成員 ' + mine.members + '/' + mine.cap + '</div>' + rows + '</div>';
+    el.innerHTML = '<div class="card panelcard"><div class="ptitle">成員 ' + mine.members + '/' + mine.cap + '</div>' + rows + '</div>' +
+      '<div style="text-align:center;margin:14px 0 4px">' +
+      (confirmLeave
+        ? '<div style="color:#ffb9a6;font-size:13.5px;line-height:1.7;margin-bottom:8px">確認退出「' + H.esc(mine.name) + '」？<br>退出後你嘅公會貢獻會清零。</div>' +
+          '<button class="ghostbtn" id="leaveBtn" type="button">確認退出公會</button> ' +
+          '<button class="ghostbtn" id="leaveCancel" type="button" style="border-color:#c9a227;color:#f0d98c">取消</button>'
+        : '<button class="ghostbtn" id="leaveBtn" type="button">退出公會</button>') + '</div>';
+    var lb = document.getElementById("leaveBtn");
+    if (lb) lb.addEventListener("click", function(){
+      if (!confirmLeave) { confirmLeave = true; render(); return; }
+      confirmLeave = false;
+      var name = mine.name;
+      H.leaveGuild(); curT = "hall";
+      document.querySelectorAll("#gtabs button").forEach(function(x){ x.classList.toggle("on", x.getAttribute("data-t") === "hall"); });
+      render();
+      toast("已退出「" + name + "」。");
+    });
+    var lc = document.getElementById("leaveCancel");
+    if (lc) lc.addEventListener("click", function(){ confirmLeave = false; render(); });
   } else if (curT === "rank") {
     var list = H.allGuilds().slice().sort(function(a,b){ return b.activity - a.activity; });
-    el.innerHTML = '<div class="card panelcard"><div class="ptitle">公會排行（本機演示）</div>' +
+    el.innerHTML = '<div class="card panelcard"><div class="ptitle">公會排行' + (IS_TESTER1 ? '（本機演示）' : '') + '</div>' +
       list.map(function(x, i){
         var isMine = mine && x.id === mine.id;
         return '<div class="pline"' + (isMine ? ' style="color:#ffe9a8;font-weight:900"' : '') + '>第 ' + (i+1) + ' 名 · ' + H.esc(x.name) +
           ' · LV.' + x.lv + ' · 成員 ' + x.members + '/' + x.cap + ' · 活躍 ' + H.fmt(x.activity) + (isMine ? '（你嘅公會）' : '') + '</div>';
       }).join("") + '</div>';
   } else {
-    el.innerHTML = '<div class="card panelcard"><div class="pempty">公會戰暫未開啟。<br>（賽制、獎勵待公佈）</div></div>';
+    el.innerHTML = '<div class="card panelcard"><div class="ptitle">公會戰 · 賽季獎勵規則（預告）</div>' +
+      '<div class="pline">公會戰暫未開啟，開啟時間以正式公告為準。</div>' +
+      '<div class="pline">賽季期間，公會成員完成公會任務、捐獻同組隊對局累積嘅活躍，將用作賽季排名依據。</div>' +
+      '<div class="pline">賽季結算後，按公會排名向合資格成員派發獎勵；獎勵內容、名次門檻同派發方式，全部以正式公告為準，未公佈前唔作任何獎勵承諾。</div>' +
+      '<div class="pline">公會戰未開啟期間唔會計分、唔會派獎；而家可以先做公會簽到同每日任務累積貢獻。</div></div>';
   }
 }
 document.getElementById("gtabs").addEventListener("click", function(e){
@@ -529,6 +550,14 @@ body.not-joined #phone .headinfo{right:112px}
   #phone .card.roomrow .roomname{max-width:calc(100% - 158px);font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){#phone *{animation:none!important;transition:none!important}}
+</style>
+<style>/* sys-legal-common 2026-12-15 */
+html{background:#0d0820!important}body{background:#0d0820!important}
+#phone .topbar .avatar{background:#241243!important}
+#phone .topbar .avatar img{background:#241243}
+</style>
+<style>/* sys-legal-phone-full 2026-12-15: header同index，唔好上下大空白 */
+html body #phone{width:min(100vw,430px)!important;height:100vh!important;height:100dvh!important;margin:0 auto!important}
 </style>
 </body>
 </html>

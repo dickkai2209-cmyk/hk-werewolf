@@ -57,7 +57,7 @@
   var css = document.createElement("style");
   css.textContent =
     "#hkGuildChat{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);" +
-    "width:min(100vw,calc(100dvh*607/1080));z-index:9999;display:none;flex-direction:column;" +
+    "width:min(100vw,430px);z-index:9999;display:none;flex-direction:column;" +
     "background:linear-gradient(180deg,#1e1236,#0c0618);color:#f3e9c8;" +
     "font-family:'Noto Serif TC','Noto Sans TC',serif}" +
     "#hkGuildChat.on{display:flex}" +
@@ -89,6 +89,10 @@
     "border:1px solid #8a6d1f;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);" +
     "color:#2a1c04;font-family:inherit;font-size:15px;font-weight:900}" +
     "#hkGuildChat .gc-send:disabled{opacity:.5;cursor:default}" +
+    "#hkGuildChat .gc-pin{flex:none;margin:10px 12px 0;padding:9px 12px;border:1px solid rgba(212,175,55,.65);border-radius:10px;background:rgba(36,18,66,.95);color:#e8dcc0;font-size:13px;line-height:1.6}" +
+    "#hkGuildChat .gc-pin b{color:#ffe9a8}" +
+    "#hkGuildChat .gc-emoji{flex:none;display:flex;gap:6px;padding:8px 12px 0;overflow-x:auto}" +
+    "#hkGuildChat .gc-emoji button{flex:none;min-width:44px;min-height:38px;border-radius:999px;cursor:pointer;border:1px solid rgba(212,175,55,.55);background:rgba(24,10,40,.92);font-size:18px}" +
     ".gc-entry{display:flex;gap:8px;margin:0 0 10px}" +
     ".gc-entry button{flex:1;min-height:42px;border-radius:999px;cursor:pointer;font-family:'Noto Serif TC',serif;" +
     "font-size:14px;font-weight:900;border:1px solid rgba(212,175,55,.85);" +
@@ -105,12 +109,24 @@
       '<div class="gc-head"><div class="gc-title"><b id="gcName">公會頻道</b>' +
       '<span id="gcStatus">連接緊…</span></div>' +
       '<button type="button" class="gc-close" id="gcClose">收起</button></div>' +
+      '<div class="gc-pin" id="gcPin"><b>📌 置頂公告</b><br><span id="gcPinTx">歡迎嚟到公會頻道，文明交流，組隊開局記得講明板子同時間。</span></div>' +
       '<div class="gc-list" id="gcList"></div>' +
+      '<div class="gc-emoji" aria-label="快捷表情">' +
+      ["🐺","🌙","👍","🎉","😂","❤️","🔥","👏"].map(function(e){
+        return '<button type="button" data-gc-emoji="' + e + '" aria-label="加入表情 ' + e + '">' + e + '</button>';
+      }).join("") + '</div>' +
       '<div class="gc-foot"><input class="gc-input" id="gcInput" type="text" maxlength="200" ' +
       'placeholder="同公會成員講句…" autocomplete="off">' +
       '<button type="button" class="gc-send" id="gcSend">傳送</button></div>';
     document.body.appendChild(el);
     $("gcClose").addEventListener("click", closePanel);
+    el.querySelectorAll("[data-gc-emoji]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var input = $("gcInput");
+        input.value = (input.value + b.getAttribute("data-gc-emoji")).slice(0, 200);
+        input.focus();
+      });
+    });
     $("gcSend").addEventListener("click", sendMsg);
     $("gcInput").addEventListener("keydown", function (e) {
       if (e.key === "Enter") { e.preventDefault(); sendMsg(); }
@@ -181,6 +197,12 @@
     var el = panel(), g = myGuild();
     open = true; el.classList.add("on");
     $("gcName").textContent = g ? g.name + " · 公會頻道" : "公會頻道";
+    var pinTx = $("gcPinTx");
+    if (pinTx) {
+      var desc = "";
+      try { var mg = window.HKState && HKState.myGuild(); desc = mg && (mg.desc || mg.note) || ""; } catch (e) {}
+      pinTx.textContent = desc || "歡迎嚟到公會頻道，文明交流，組隊開局記得講明板子同時間。";
+    }
     renderList(); connect();
   }
   function closePanel() {

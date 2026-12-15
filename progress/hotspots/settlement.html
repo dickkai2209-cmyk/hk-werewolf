@@ -269,7 +269,7 @@ body[data-tab="reward"] #rewardPanel{margin-top:14px}
 <div class="toast" id="toast"></div>
 <div id="reportBack"><div id="reportBox" role="dialog" aria-label="舉報記錄">
 <h2>舉報記錄</h2>
-<p class="sub">未接伺服器舉報系統：舉報只會記錄喺呢部裝置（本機），唔會送出。緊急／嚴重騷擾請電郵 <a href="mailto:Joybok@wolfkingculture.com" style="color:#ffe9a8">Joybok@wolfkingculture.com</a>，附上房號同對象座位。</p>
+<p class="sub">舉報會先記錄喺呢部裝置，唔會即時送出。緊急／嚴重騷擾請電郵 <a href="mailto:Joybok@wolfkingculture.com" style="color:#ffe9a8">Joybok@wolfkingculture.com</a>，附上房號同對象座位。</p>
 <label for="reportSeat">舉報對象</label><select id="reportSeat"></select>
 <label for="reportReason">原因</label>
 <select id="reportReason"><option>辱罵／騷擾</option><option>作弊／場外</option><option>消極遊戲</option><option>其他</option></select>
@@ -328,7 +328,7 @@ if (document.getElementById("reportBlock").checked) {
 document.getElementById("reportBack").classList.remove("on");
 document.getElementById("reportNote").value = "";
 document.getElementById("reportBlock").checked = false;
-toast("已記錄舉報 " + seat + "號（本機記錄，未送出伺服器）" + (blocked ? "，並已封鎖此玩家。" : "。"));
+toast("已記錄舉報 " + seat + "號（未送出伺服器）" + (blocked ? "，並已封鎖此玩家。" : "。"));
 });
 document.getElementById("scoreBtn").addEventListener("click", function(){
 var r = window.__setResult;
@@ -378,7 +378,19 @@ if (SETOK.indexOf(no)!== -1) return "assets/crops/set-art-" + no3 + ".webp";
 if ([18,99,100,101,102,150].indexOf(no)!== -1) return "assets/role-standee/" + no3 + ".webp";
 return "assets/crops/cardback-original.webp";
 }
-return Promise.all(players.map(function(pl){ return loadThumb(thumbSrc(pl));})).then(function(thumbs){
+function avatarSrc2(pl){
+var a=String(pl.avatar||"");
+if(a==="ajie")return "assets/crops/ajie-avatar-256.webp";
+if(/^a(0[1-9]|10)$/.test(a))return "assets/crops/avatar10-"+a.slice(1)+".webp";
+if(/^(assets\/|https?:|data:)/.test(a))return a;
+var fb=["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp","assets/crops/avatar10-03.webp","assets/crops/avatar10-04.webp","assets/crops/avatar10-05.webp","assets/crops/avatar10-06.webp","assets/crops/avatar10-07.webp","assets/crops/avatar10-08.webp","assets/crops/avatar10-09.webp","assets/crops/avatar10-10.webp"];
+return fb[(Math.max(1,pl.seat||1)-1)%fb.length];
+}
+return Promise.all([
+Promise.all(players.map(function(pl){ return loadThumb(thumbSrc(pl));})),
+Promise.all(players.map(function(pl){ return loadThumb(avatarSrc2(pl));}))
+]).then(function(pair){
+var thumbs=pair[0], avatars=pair[1];
 var c=document.createElement("canvas");c.width=W;c.height=H;var x=c.getContext("2d");
 var grd=x.createLinearGradient(0,0,0,H);grd.addColorStop(0,"#2b1b4d");grd.addColorStop(1,"#10081f");
 x.fillStyle=grd;x.fillRect(0,0,W,H);
@@ -407,21 +419,45 @@ var rwLine="本局收益：金幣+"+rw.coins+" · 水晶+"+rw.crystals+" · 經�
 fit(rwLine,700,23*S,W-110);x.fillText(rwLine,W/2,278*S);}
 var y=330*S, rowH=Math.min(46*S,(H-150*S-y)/Math.max(1,players.length));
 players.forEach(function(pl,i){
-var th=thumbs[i], tw=40, thh=Math.min(52,rowH-4);
-if (th) { x.save(); x.beginPath(); x.rect(64,y-thh+8,tw,thh); x.clip();
+var isMvp = pl.seat === r.mvpSeat;
+/* 自己座位高亮：整行金底金框（唔用刪除線標死者，死因用文字講） */
+if (pl.isMe) {
+  x.fillStyle="rgba(212,175,55,.20)"; x.fillRect(44,y-rowH+15,W-88,rowH-3);
+  x.strokeStyle="#f5d76e"; x.lineWidth=2; x.strokeRect(44,y-rowH+15,W-88,rowH-3);
+}
+/* 玩家頭像（圓形） */
+var av=avatars[i], avCx=84, avCy=y-13, avR=17;
+x.save(); x.beginPath(); x.arc(avCx,avCy,avR,0,Math.PI*2); x.clip();
+if (av) { var asc=Math.max((avR*2)/av.naturalWidth,(avR*2)/av.naturalHeight);
+  x.drawImage(av,avCx-av.naturalWidth*asc/2,avCy-av.naturalHeight*asc/2,av.naturalWidth*asc,av.naturalHeight*asc); }
+else { x.fillStyle=pl.faction==="wolf"?"#571420":"#1a2348"; x.fillRect(avCx-avR,avCy-avR,avR*2,avR*2); }
+x.restore();
+x.strokeStyle=isMvp?"#ffe9a3":"rgba(212,175,55,.85)"; x.lineWidth=isMvp?2.5:1.5;
+x.beginPath(); x.arc(avCx,avCy,avR,0,Math.PI*2); x.stroke();
+/* MVP 皇冠（頭像上方金冠） */
+if (isMvp) {
+  var cw=34, chh=20, cx0=avCx-cw/2, cy0=avCy-avR-chh+6;
+  x.fillStyle="#f5d76e"; x.strokeStyle="#8a6414"; x.lineWidth=1;
+  x.beginPath();
+  x.moveTo(cx0,cy0+chh); x.lineTo(cx0,cy0+4); x.lineTo(cx0+cw*0.28,cy0+chh*0.55);
+  x.lineTo(avCx,cy0); x.lineTo(cx0+cw*0.72,cy0+chh*0.55); x.lineTo(cx0+cw,cy0+4);
+  x.lineTo(cx0+cw,cy0+chh); x.closePath(); x.fill(); x.stroke();
+}
+var th=thumbs[i], tw=40, thh=Math.min(52,rowH-4), thX=112;
+if (th) { x.save(); x.beginPath(); x.rect(thX,y-thh+8,tw,thh); x.clip();
 var sc=Math.max(tw/th.naturalWidth, thh/th.naturalHeight);
-x.drawImage(th,64+(tw-th.naturalWidth*sc)/2,(y-thh+8)+(thh-th.naturalHeight*sc)/2,th.naturalWidth*sc,th.naturalHeight*sc);
+x.drawImage(th,thX+(tw-th.naturalWidth*sc)/2,(y-thh+8)+(thh-th.naturalHeight*sc)/2,th.naturalWidth*sc,th.naturalHeight*sc);
 x.restore();}
-else { x.fillStyle=pl.faction==="wolf"?"#571420":"#1a2348"; x.fillRect(64,y-thh+8,tw,thh);}
-x.strokeStyle="rgba(212,175,55,.8)";x.lineWidth=1;x.strokeRect(64,y-thh+8,tw,thh);
+else { x.fillStyle=pl.faction==="wolf"?"#571420":"#1a2348"; x.fillRect(thX,y-thh+8,tw,thh);}
+x.strokeStyle="rgba(212,175,55,.8)";x.lineWidth=1;x.strokeRect(thX,y-thh+8,tw,thh);
 x.textAlign="left";
-x.fillStyle=pl.isMe?"#ffe9a3":(pl.alive?"#f3e9c8":"#b8a888");
-var line=pl.seat+"號 "+pl.role+" · "+(pl.name||"")+(pl.isMe?"（你）":"")+" · "+(pl.score>=0?"+":"")+pl.score+"分 · "+(pl.alive?"存活":(pl.deathReason||"出局"));
-fit(line,900,23*S,W-64-52-56);x.fillText(line,116,y);
+x.fillStyle=pl.isMe?"#ffe9a3":(pl.alive?"#f3e9c8":"#cbbd8f");
+var line=pl.seat+"號 "+pl.role+" · "+(pl.name||"")+(pl.isMe?"（你）":"")+(isMvp?" · MVP":"")+" · "+(pl.score>=0?"+":"")+pl.score+"分 · "+(pl.alive?"存活":(pl.deathReason||"出局"));
+fit(line,900,23*S,W-164-52);x.fillText(line,164,y);
 y+=rowH;
 });
 x.textAlign="center";x.fillStyle="#cbbd8f";
-fit("香港狼人殺 · 維港狼夜",700,21*S,W-110);x.fillText("香港狼人殺 · 維港狼夜",W/2,H-52*S);
+fit("HK狼人殺・狼王文化",900,24*S,W-110);x.fillText("HK狼人殺・狼王文化",W/2,H-52*S);
 return new Promise(function(res){c.toBlob(function(b){res(b)},"image/png")});
 });
 }
@@ -510,7 +546,7 @@ function talkStart(e){
       var a = new Audio(url); talkState.audio = a;
       talkLabel.textContent = "播緊你把聲…";
       a.onended = a.onerror = function(){ if (talkState.audio === a) talkState.audio = null; URL.revokeObjectURL(url); talkResetLabel(); };
-      a.play().then(function(){ toast("呢個係你啱啱講嘅嘢（本機回放，冇上傳）。"); })
+      a.play().then(function(){ toast("呢個係你啱啱講嘅嘢（只播返俾你聽，冇上傳）。"); })
         .catch(function(){ if (talkState.audio === a) talkState.audio = null; URL.revokeObjectURL(url); talkResetLabel(); toast("錄到你把聲，但播唔出嚟。"); });
     };
     rec.start();
@@ -581,8 +617,10 @@ if (window.HKJudge && r.winner !== "third") HKJudge.say(r.winner === "good" ? "g
 var goodWin = r.winner === "good";
 document.getElementById("loseText").textContent = r.winner === "third" ? "神民／狼人 失敗" : (goodWin? "狼人陣營 失敗": "神民陣營 失敗");
 var best = document.getElementById("bestText");
-best.textContent = (r.winner === "third" ? "情侶第三方 勝利" : (goodWin? "神民陣營 勝利": "狼人陣營 勝利")) + " · 最佳評選";
-document.getElementById("setTitle").textContent = "覆盤結算 · " + r.boardName + "板";
+best.textContent = "最佳評選 · " + r.boardName + "板";
+/* 頂部主標題直接顯示勝方陣營（2026-12-15 圖鑑板子組） */
+document.getElementById("setTitle").textContent =
+  r.winner === "third" ? "情侶第三方勝利" : (goodWin ? "神民陣營勝利" : "狼人陣營勝利");
 if (best.scrollWidth > best.clientWidth) best.style.fontSize = Math.max(10, 12.4 * best.clientWidth / best.scrollWidth) + "px";
 var ART = {"狼人":1,"平民":2,"預言家":3,"女巫":4,"獵人":5,"守衛":6,"狼王":7,"騎士":8,"白癡":9,"魔術師":10,"獵魔人":12,"通靈師":13,"狼美人":14,"血月使徒":15,"機械狼":17,"夢魘":19,"石像鬼":20,"守墓人":21,"攝夢人":22,"丘比特":31,"熊":32,"影子":40,"復仇者":41,"鬼魅新娘":42,"超級黑商":48,"假面":58,"舞者":59,"詭術師":83,"神父":86,"夜魘":87,"吸血鬼":88,"混子":93,"桃樂斯":103,"壞女巫":104,"白牌":105,"殭屍":106,"王子":110,"狼妃":111,"大機":112,"小機":113,"覺醒機械狼":114,"幻影侍衞":115,"秦始皇":132,"項少龍":133,"獅子":134,"熊貓":135,"白女巫":136,"惡靈騎士":11,"白狼王":18,"烏鴉":51,"黑市商人":150,"狼父":99,"狼女":100,"聖徒":101,"聖僧":102};
 var REASON = {"\u591c\u6bba":"\u3010\u591c\u6bba\u3011","\u6bd2\u6bba":"\u3010\u6bd2\u6bba\u3011","\u653e\u9010":"\u3010\u653e\u9010\u3011","\u6c7a\u9b25":"\u3010\u6c7a\u9b25\u3011","\u72fc\u738b\u69cd\u6bba":"\u3010\u72fc\u738b\u69cd\u6bba\u3011","\u81ea\u7206":"\u3010\u81ea\u7206\u3011","\u591c\u5012\u724c":"\u3010\u591c\u5012\u724c\u3011","\u9996\u591c\u5012\u724c":"\u3010\u9996\u591c\u5012\u724c\u3011"};
@@ -797,7 +835,8 @@ body[data-tab="reward"] #hkRecap{display:none!important}
 #hkShare916{display:block;width:100%;height:40px;margin-top:10px;background:linear-gradient(180deg,#ffeeb0,#e9cb5e 45%,#c9a227);border:1.5px solid #7a5510;border-radius:6px;color:#241a05}
 #emptyPanel{min-height:0}
 .btnrow{flex:none;margin:8px 0 6px;padding:0 12px;gap:7px}
-#shareBtn{flex:1.32 1 0}#talkBtn{flex:1.12 1 0}.setbtn.dark{flex:.82 1 0}
+#shareBtn{flex:1.7 1 0}#talkBtn{flex:1 1 0}.setbtn.dark{flex:.72 1 0}
+#shareBtn span{font-size:14.5px}
 .setbtn{min-width:0;height:40px}
 .setbtn .bic{position:static;transform:none;flex:none}
 .setbtn span{font-size:13.5px;white-space:nowrap}
@@ -846,5 +885,181 @@ shareCanvas(r,720,1280,"hk-werewolf-916.png");
 });
 }
 })();
-</script></body>
+</script>
+<style>/* 圖鑑板子組 2026-12-15：賽後文字聊天分頁（深紫金） */
+.settabs{padding:5px 24px 2px}
+body[data-tab="chat"] .secbanner,body[data-tab="chat"] .sgrid,body[data-tab="chat"] #emptyPanel,
+body[data-tab="chat"] #rewardPanel,body[data-tab="chat"] #rewardEmpty,body[data-tab="chat"] #hkRecap,
+body[data-tab="chat"] .countdown{display:none!important}
+#hkChat{display:none}
+body[data-tab="chat"] #hkChat{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;
+  margin:10px 12px 4px;padding:12px;border:1.5px solid #c9a227;border-radius:6px;
+  background:rgba(23,13,51,.88);color:#f3e9c8;font-family:"Noto Serif TC","Noto Sans TC",serif}
+#hkChat h3{margin:0 0 4px;font-size:15px;color:#ffe9a8;text-align:center;letter-spacing:2px;text-indent:2px}
+#hkChat .hkchat-note{font-size:11.5px;color:#cbbd92;text-align:center;margin:0 0 8px;line-height:1.6}
+#hkChatMsgs{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;padding:4px 2px 10px;scrollbar-width:none}
+#hkChatMsgs::-webkit-scrollbar{display:none}
+.hkchat-row{display:flex;margin:7px 0}
+.hkchat-row.me{justify-content:flex-end}
+.hkchat-bubble{max-width:80%;padding:8px 12px;border-radius:14px;border-bottom-right-radius:4px;
+  background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font-size:14.5px;line-height:1.55;
+  word-break:break-word;text-align:left}
+.hkchat-who{display:block;font-size:10.5px;font-weight:900;color:#6b4d08;margin-bottom:2px}
+.hkchat-empty{text-align:center;color:#cbbd92;font-size:13px;line-height:1.9;padding:26px 14px}
+#hkChatForm{flex:none;display:flex;gap:8px;padding-top:8px;border-top:1px solid rgba(201,162,39,.4)}
+#hkChatInput{flex:1;min-width:0;height:42px;padding:0 14px;border-radius:999px;
+  border:1.5px solid rgba(212,175,55,.75);background:rgba(16,8,28,.95);color:#f3e9c8;
+  font-size:16px;font-family:inherit;outline:none;text-align:left!important}
+#hkChatInput::placeholder{color:#a89468}
+#hkChatSend{flex:none;height:42px;padding:0 18px;border-radius:999px;cursor:pointer;
+  border:1.5px solid #8a6d1f;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);
+  color:#2a1c04;font-family:inherit;font-weight:900;font-size:14.5px;letter-spacing:1px}
+#hkChatSend:disabled,#hkChatInput:disabled{opacity:.5}
+</style>
+<script>/* 圖鑑板子組 2026-12-15：覆盤時間線補齊自爆等事件＋賽後文字聊天。
+   commercial.js 嘅覆盤漏咗 wolf-boom（自爆）/sheriff-pass，喺呢頁範圍內
+   重畫完整時間線（事件種類跟 assets/game.js timeline），唔改 commercial。 */
+(function(){
+var r = window.__setResult || null;
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+
+/* ---- 時間線（含自爆） ---- */
+var recap = document.getElementById("hkRecap");
+if (r && recap) {
+  var seatName = function(s){
+    var pl = r.players.filter(function(x){return x.seat===s;})[0];
+    return pl ? s+"號"+pl.name+"（"+pl.role+"）" : s+"號";
+  };
+  var lines = [], sawBoom = false;
+  (r.timeline || []).forEach(function(ev){
+    if (ev.kind === "night") {
+      var bits = [];
+      bits.push(ev.wolfVictim ? "狼刀 " + seatName(ev.wolfVictim) : "狼人空刀");
+      if (ev.witchSave) bits.push("女巫救人" + (ev.saved ? "（成功）" : ""));
+      if (ev.witchPoison) bits.push("女巫毒 " + seatName(ev.witchPoison));
+      if (ev.seerTarget) bits.push("預言家驗 " + seatName(ev.seerTarget));
+      if (ev.psychicTarget) bits.push("通靈師驗 " + seatName(ev.psychicTarget));
+      if (ev.guardProtect) bits.push("守衛守 " + ev.guardProtect + "號");
+      bits.push(ev.deaths && ev.deaths.length ? "死者：" + ev.deaths.map(seatName).join("、") : "平安夜");
+      lines.push(["第 " + ev.day + " 夜", bits.join("；")]);
+    } else if (ev.kind === "sheriff") {
+      lines.push(["第 " + ev.day + " 日 · 警長競選",
+        ev.winner ? seatName(ev.winner) + " 當選（" + ((ev.tally||{})[ev.winner] || 0) + "票）" : "無人當選"]);
+    } else if (ev.kind === "sheriff-pass") {
+      lines.push(["第 " + ev.day + " 日 · 警徽",
+        ev.to ? seatName(ev.from) + " 將警徽交俾 " + seatName(ev.to)
+              : seatName(ev.from) + " 撕掉警徽，警徽流失"]);
+    } else if (ev.kind === "wolf-boom") {
+      sawBoom = true;
+      lines.push(["第 " + ev.day + " 日 · 自爆",
+        seatName(ev.seat) + " 自爆出局，立即入夜" +
+        (ev.sheriffSwallowed ? "；警徽流失（雙爆吞警徽）" : "")]);
+    } else if (ev.kind === "shot") {
+      lines.push(["第 " + ev.day + " 天 · 開槍",
+        seatName(ev.shooter) + " 開槍帶走 " + seatName(ev.target)]);
+    } else if (ev.kind === "exile") {
+      var tally = Object.keys(ev.tally || {}).map(function(s){
+        return s + "號 " + ev.tally[s] + "票（" + ((ev.voters||{})[s] || []).join("、") + "）";
+      }).join("；");
+      lines.push(["第 " + ev.day + " 日 · 放逐投票",
+        (tally || "無票") + (ev.exiled ? " → 放逐 " + seatName(ev.exiled) : " → 無人放逐") +
+        (ev.idiotSaved ? "（白癡翻牌免放逐）" : "")]);
+    } else if (ev.text) {
+      lines.push(["第 " + (ev.day || "-") + " 日", String(ev.text)]);
+    }
+  });
+  /* 舊局 timeline 無自爆事件時，用死因補返，唔好漏 */
+  if (!sawBoom) {
+    var boomed = r.players.filter(function(pl){ return pl.deathReason === "自爆"; });
+    if (boomed.length) lines.push(["自爆",
+      boomed.map(function(pl){ return seatName(pl.seat); }).join("、") + " 自爆出局"]);
+  }
+  var share916 = document.getElementById("hkShare916");
+  recap.innerHTML = '<h3 style="margin:0 0 8px;font-size:16px;color:#ffe9a8;text-align:center">上帝視角覆盤</h3>' +
+    '<p style="font-size:12.5px;line-height:1.7;margin:0 0 10px">' +
+    r.players.slice().sort(function(a,b){return a.seat-b.seat;})
+      .map(function(pl){ return pl.seat + "號" + esc(pl.name) + "＝" + esc(pl.role); }).join("、") + "</p>" +
+    (lines.length ? lines.map(function(l){
+      return '<div style="padding:7px 0;border-top:1px solid rgba(201,162,39,.35)">' +
+        '<b style="color:#f5d76e;font-size:13px">' + esc(l[0]) + "</b>" +
+        '<div style="font-size:12.5px;line-height:1.65">' + esc(l[1]) + "</div></div>";
+    }).join("") : '<p style="font-size:12.5px">呢局未有時間線紀錄，下一局開始會完整記錄每夜行動、自爆同票型。</p>');
+  if (share916) recap.appendChild(share916);
+}
+
+/* ---- 賽後文字聊天 ---- */
+var tabs = document.querySelector(".settabs"), main = document.querySelector("main");
+if (!tabs || !main) return;
+var chatTab = document.createElement("button");
+chatTab.type = "button"; chatTab.id = "tabChat"; chatTab.setAttribute("role","tab");
+chatTab.setAttribute("aria-selected","false"); chatTab.textContent = "賽後聊天";
+tabs.appendChild(chatTab);
+var panel = document.createElement("section");
+panel.id = "hkChat"; panel.setAttribute("aria-label","賽後聊天");
+panel.innerHTML = "<h3>賽後聊天</h3>" +
+  '<p class="hkchat-note">同今局玩家傾返呢局，訊息會保留喺呢局覆盤。</p>' +
+  '<div id="hkChatMsgs"></div>' +
+  '<form id="hkChatForm"><input id="hkChatInput" type="text" maxlength="200" ' +
+  'placeholder="輸入訊息…" aria-label="輸入賽後聊天訊息" autocomplete="off">' +
+  '<button id="hkChatSend" type="submit">傳送</button></form>';
+main.appendChild(panel);
+var msgsEl = panel.querySelector("#hkChatMsgs"),
+    input = panel.querySelector("#hkChatInput"),
+    sendBtn = panel.querySelector("#hkChatSend");
+var chatKey = "hk-settle-chat-" + (r ? (r.id || ((r.room||"")+"-"+(r.board||"")+"-"+(r.ts||""))) : "none");
+function loadMsgs(){
+  try { var v = JSON.parse(localStorage.getItem(chatKey) || "[]");
+    return Array.isArray(v) ? v : []; } catch(e){ return []; }
+}
+function renderMsgs(){
+  var list = loadMsgs();
+  msgsEl.innerHTML = list.length ? list.map(function(m){
+    return '<div class="hkchat-row me"><div class="hkchat-bubble">' +
+      '<span class="hkchat-who">' + esc(m.who || "我") + "</span>" + esc(m.text) + "</div></div>";
+  }).join("") : '<div class="hkchat-empty">未有訊息，<br>講低第一句賽後感想啦。</div>';
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+if (!r) {
+  input.disabled = true; sendBtn.disabled = true;
+  input.placeholder = "完成一局之後可以賽後聊天";
+  msgsEl.innerHTML = '<div class="hkchat-empty">尚未有對局結算，<br>完成一局之後呢度可以賽後聊天。</div>';
+} else {
+  renderMsgs();
+}
+panel.querySelector("#hkChatForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var text = input.value.trim();
+  if (!text || !r) return;
+  var me = r.players.filter(function(pl){ return pl.isMe; })[0] || {};
+  var list = loadMsgs();
+  list.push({ who: (me.seat ? me.seat + "號 " : "") + (me.name || "我"),
+    text: text, ts: Date.now() });
+  try { localStorage.setItem(chatKey, JSON.stringify(list.slice(-100))); } catch(err){}
+  /* 真人房連線仲喺度嘅話，同步經房間聊天送出 */
+  try { if (window.HKServer && HKServer.chat) HKServer.chat(text); } catch(err){}
+  input.value = "";
+  renderMsgs();
+});
+function setChatTab(on){
+  chatTab.classList.toggle("on", on);
+  chatTab.setAttribute("aria-selected", on ? "true" : "false");
+  if (on) {
+    document.body.dataset.tab = "chat";
+    ["tabReview","tabReward"].forEach(function(id){
+      var b = document.getElementById(id);
+      if (b) { b.classList.remove("on"); b.setAttribute("aria-selected","false"); }
+    });
+    renderMsgs();
+  }
+}
+chatTab.addEventListener("click", function(){ setChatTab(true); });
+["tabReview","tabReward"].forEach(function(id){
+  var b = document.getElementById(id);
+  if (b) b.addEventListener("click", function(){ setChatTab(false); });
+});
+})();
+</script>
+</body>
 </html>

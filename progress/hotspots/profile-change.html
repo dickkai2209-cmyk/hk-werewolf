@@ -240,6 +240,12 @@ html body #sceneBox:has(.charfx-layer) .hk-pv-spark{display:none!important}
 <body>
 <div id="phone">
 <div class="topbar"><a class="avatar" href="profile.html" aria-label="玩家頭像／阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span><span class="repplaque"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1l5 2v4c0 3.2-2.2 5.9-5 7-2.8-1.1-5-3.8-5-7V3l5-2z" fill="#e8c25a" stroke="#8a6d1f" stroke-width="1" stroke-linejoin="round"/></svg>信譽分 100</span><a class="taskbtn" href="tasks.html"><img loading="lazy" decoding="async" class="taskic" src="assets/crops/task-scroll-icon.png" alt="" width="9" height="14">我的任務</a></div>
+<script>/* sys-legal 2026-12-15: 同步預填頂欄真餘額，入頁唔閃0；頭像深底唔閃白 */
+(function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
+var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
+document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
+var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';av.fetchPriority='high';}
+}catch(e){}})();</script>
 <div class="titlebar"><a class="backchev" href="profile.html" aria-label="返回">‹ 返回</a><h1 class="std-title len6" id="stdTitle"><span id="stdTitleTx">我的 · 更換人物</span></h1></div>
 <div class="tabs"><a href="profile-change.html" id="tabChange" class="on">更換人物</a><a href="pet-nest.html">出戰萌寵</a><button data-frame2 id="tabFrame">頭像框</button><button data-equip="scene" id="tabScene">場景</button><button data-equip="effect" id="tabEffect">特效</button><button data-equip="back" id="tabBack">卡背</button><button data-records id="tabRecords">戰績</button></div>
 <main>
@@ -537,6 +543,23 @@ var glow=document.createElement('div');glow.className='fx-preview-glow';glow.set
 glow.style.background='radial-gradient(circle at 50% 55%,'+(FX_GLOW[name]||'rgba(245,215,110,.5)')+' 0%,rgba(0,0,0,0) 68%)';sb.appendChild(glow);
 var im=document.createElement('img');im.className='fx-preview-img';im.style.objectPosition='50% 50%';im.src=img;im.alt='';im.setAttribute('aria-hidden','true');sb.appendChild(im);
 var chip=document.createElement('div');chip.className='fx-preview-chip';chip.textContent='特效預覽：'+name;sb.appendChild(chip);}
+function previewCardback(name,img,val,own,on){
+var old=document.getElementById('cbPreview'); if(old)old.remove();
+var tag = name==='血月狼皇卡背' ? '血月狼皇 · 狼皇款' : (name==='血月狼卡背' ? '血月狼 · 狼首款' : name);
+var ov=document.createElement('div'); ov.id='cbPreview'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','卡背預覽 '+name);
+ov.innerHTML='<div class="cb-card"><img src="'+img+'" alt="'+name+'"><div class="cb-name">'+tag+'</div>'+
+'<div class="cb-acts"><button type="button" class="cb-use" '+(on?'disabled':'')+'>'+(on?'使用中':own?'使用此卡背':'前往商城')+'</button>'+
+'<button type="button" class="cb-close">關閉</button></div></div>';
+document.getElementById('phone').appendChild(ov);
+ov.addEventListener('click',function(e){ if(e.target===ov) ov.remove(); });
+ov.querySelector('.cb-close').addEventListener('click',function(){ ov.remove(); });
+var use=ov.querySelector('.cb-use');
+if(use&&!on)use.addEventListener('click',function(){
+  if(!own){ location.href='shop.html?tab=back'; return; }
+  try{localStorage.setItem('hk-equipped-cardback',val);}catch(e){}
+  ov.remove(); showEquip('back'); toast('已裝備卡背「'+name+'」。');
+});
+}
 function showEquip(kind){
 var cfg=EQUIP_SETS[kind]; if(!cfg)return; view=kind;
 document.getElementById('recordsBox').style.display='none';
@@ -552,8 +575,11 @@ cfg.items.forEach(function(it){
 var name=it[0],val=it[2]||name,own=equipOwned(name),on=(cur===val);
 var d=document.createElement('div'); d.className='item'+(on?' equipped':'');
 /* perf:場景縮圖唔載800KB+全尺寸原圖,scene-art 360px內嵌版填入(HKApplySceneArt) */
-d.innerHTML='<img loading="lazy" decoding="async" fetchpriority="low" class="'+(kind==='scene'?'cardart':'monoimg')+'"'+(kind==='scene'?' data-scene="'+name+'"':'')+' src="'+(kind==='scene'?'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7':it[1])+'" alt="'+name+'"><div class="cap"><div class="nm"'+(kind==='scene'?' style="font-size:11px;letter-spacing:0"':'')+'>'+name+'</div><div class="st">'+(on?'使用中':own?'已擁有':'前往商城')+'</div></div>';
+var backTag = name==='血月狼皇卡背' ? ' · 狼皇' : (name==='血月狼卡背' ? ' · 狼首' : '');
+d.setAttribute('data-equip-name',name);
+d.innerHTML='<img loading="lazy" decoding="async" fetchpriority="low" class="'+(kind==='scene'?'cardart':'monoimg')+'"'+(kind==='scene'?' data-scene="'+name+'"':'')+' src="'+(kind==='scene'?'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7':it[1])+'" alt="'+name+'"><div class="cap"><div class="nm"'+(kind==='scene'?' style="font-size:11px;letter-spacing:0"':'')+'>'+name+'</div><div class="st">'+(on?'使用中':own?'已擁有':'前往商城')+backTag+'</div></div>';
 d.addEventListener('click',function(){
+if(kind==='back'){previewCardback(name,it[1],val,own,on);return;}
 if(kind==='effect')previewEffect(name,it[1]);
 if(!own){if(kind==='effect'&&fxPreviewName===name&&d.getAttribute('data-fx-previewed')!=='1'){d.setAttribute('data-fx-previewed','1');var stEl=d.querySelector('.st');if(stEl)stEl.textContent='預覽中 · 再撳前往商城';return;}
 location.href='shop.html?tab='+(kind==='back'?'back':kind);return;}
@@ -794,5 +820,32 @@ document.addEventListener('keydown',function(e){
   if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('item')){e.preventDefault();e.target.click();}
 });})();
 </script>
+<style>/* sys-legal-common 2026-12-15 */
+html{background:#0d0820!important}body{background:#0d0820!important}
+#phone .topbar .avatar{background:#241243!important}
+#phone .topbar .avatar img{background:#241243}
+</style>
+<style>/* sys-legal profile-change 2026-12-15 */
+html body #phone main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden!important;padding-bottom:0}
+html body #sceneBox{flex:none}
+html body #equipWrap{flex:none}
+html body #charGrid,html body #frameBox2,html body #equipBox,html body #recordsBox{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:14px}
+@keyframes hk-sys-breathe{0%,100%{scale:1 1;rotate:-0.8deg}50%{scale:1 1.022;rotate:0.8deg}}
+html body #sceneBox .hero-char,html body #sceneBox .charmesh.ready{transform-origin:50% 96%!important;animation:hk-sys-breathe 2.8s ease-in-out infinite!important}
+html body #equipGrid img.cardart[data-scene="維多利亞港"]{object-fit:cover!important;object-position:center 75%!important}
+html body #equipGrid .item[data-equip-name="經典暗紋卡背"]{background:radial-gradient(circle at 50% 34%,#2a1a4d,#120826)!important}
+html body #equipGrid .item[data-equip-name="經典暗紋卡背"]>img.monoimg{transform:scale(1.14);clip-path:inset(3% 6% 0 6%);background:transparent!important}
+html body #phone .tabs{gap:5px!important;padding:3px 12px 0!important}
+#cbPreview{position:absolute;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(5,3,14,.82)}
+#cbPreview .cb-card{width:min(72vw,280px);padding:14px;border:1px solid rgba(212,175,55,.8);border-radius:10px;background:linear-gradient(180deg,#2b1b4d,#120826);text-align:center}
+#cbPreview .cb-card img{display:block;width:100%;max-height:52dvh;object-fit:contain;border-radius:6px}
+#cbPreview .cb-name{margin:10px 0;color:#ffe9a8;font-size:16px;font-weight:900;letter-spacing:1px}
+#cbPreview .cb-acts{display:flex;gap:8px}
+#cbPreview .cb-acts button{flex:1;height:44px;border-radius:4px;font-family:inherit;font-weight:900;font-size:14px;cursor:pointer}
+#cbPreview .cb-use{border:1px solid #8a6d1f;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04}
+#cbPreview .cb-use:disabled{opacity:.6}
+#cbPreview .cb-close{border:1px solid #c9a227;background:transparent;color:#f0d98c}
+@media (prefers-reduced-motion:reduce){html body #sceneBox .hero-char,html body #sceneBox .charmesh.ready{animation:none!important}}
+</style>
 </body>
 </html>

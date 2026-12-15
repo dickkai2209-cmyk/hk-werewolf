@@ -14,7 +14,7 @@ function overlay(page){
  if(page==='night')return 'linear-gradient(rgba(5,3,14,.48),rgba(5,3,14,.32) 45%,rgba(5,3,14,.58))';
  if(page==='settlement')return 'linear-gradient(rgba(8,4,16,.58),rgba(8,4,16,.46) 45%,rgba(8,4,16,.62))';
  if(page.indexOf('hall')===0||page==='draw-card')return 'linear-gradient(rgba(8,4,16,.38),rgba(8,4,16,.24) 45%,rgba(8,4,16,.45))';
- if(page==='index')return 'linear-gradient(to bottom,rgba(16,12,28,.45),transparent 22%)'; /* 首頁:只留頂端輕漸層,地面唔壓暗出黑帶 */
+ if(page==='index')return 'linear-gradient(to bottom,rgba(16,12,28,0),rgba(16,12,28,0))'; /* 首頁:唔加頂底半透明黑邊條,場景原圖貼齊 */
  return 'linear-gradient(rgba(8,4,16,.14),rgba(8,4,16,.05) 45%,rgba(8,4,16,.24))'; /* lobby */
 }
 function pageName(){var m=location.pathname.match(/([^\/]+)\.html$/);return m?m[1]:'index';}

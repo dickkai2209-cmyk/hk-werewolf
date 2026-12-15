@@ -38,7 +38,7 @@ a{color:#f5d76e;text-decoration:none}
 .card{position:absolute;width:64px;height:92px;margin-left:-32px;margin-top:-46px;cursor:pointer;perspective:600px;transition:transform .25s ease}
 .card .inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s ease}
 .card.flipped .inner{transform:rotateY(180deg)}
-.card .face{position:absolute;inset:0;border-radius:8px;border:2px solid #c9a227;backface-visibility:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.card .face{position:absolute;inset:0;border-radius:8px;border:2px solid #c9a227;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column}
 .card .back{background:linear-gradient(160deg,#2a1845,#100818);color:#f5d76e;font-size:26px;overflow:hidden;padding:0}
 .card .back img{width:100%;height:100%;object-fit:cover;display:block}
 .card .front{background:linear-gradient(180deg,#3a2456,#160b28);color:#f5d76e;transform:rotateY(180deg);padding:4px;text-align:center}
@@ -360,6 +360,7 @@ html:not([data-seg2-tester="1"]) .tester-badge{display:none!important}
       <img loading="lazy" decoding="async" class="topbarbg" src="assets/crops/topbar206-frame.png" alt="" aria-hidden="true">
       <div class="cine-room" id="cineRoom">房號 —<br>香港狼人殺</div>
       <div class="cine-plaque" id="cinePlaque">等待開局 —/—</div>
+    <div id="cineTimer" style="position:absolute;left:50%;transform:translateX(-50%);top:16.8cqw;z-index:2;padding:0.6cqw 3cqw;border-radius:999px;border:1px solid rgba(212,175,55,.7);background:rgba(10,6,24,.78);color:#ffe9a8;font-size:3.4cqw;font-weight:900;white-space:nowrap">00:15</div>
       <div class="cine-icons"><img loading="lazy" decoding="async" class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" id="cineGear" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a href="index.html" id="cineExit" aria-label="退出"><img loading="lazy" decoding="async" src="assets/crops/audit2G-ic-exit.png" alt="退出"></a></div>
     </div>
     <button id="dodgeBtn" type="button">迴避卡</button>
@@ -502,8 +503,21 @@ const params = new URLSearchParams(location.search);
 const boardId = params.get("board") || "12-wolfking-guard";
 const boardKnown = !!DECKS[boardId];
 const deck = (DECKS[boardId] || DECKS["12-wolfking-guard"]).slice();
-/* 人數跟牌堆走，唔再寫死 12 人 */
-document.getElementById("modeLabel").textContent = deck.length + "人香港狼人殺";
+/* 人數跟牌堆走，唔再寫死 12 人；板名同大廳/game.js 統一 */
+const BOARD_NAMES = {"6-rookie":"新手局","8-standard":"預女獵（標準）","8-wolfking-guard":"狼王守衛",
+"8-fool":"混血兒娛樂","8-idiot-fun":"白痴歡樂局","10-standard":"預女獵白（標準）",
+"10-wolfking-guard":"狼王守衛","10-knight-dreamer":"騎士攝夢人","10-cupids":"丘比特情侶",
+"10-fool":"混血兒局","12-standard":"標準場","12-fool":"混子","12-wolfking-guard":"狼王守衛",
+"12-wolfking-dreamer":"狼王攝夢人","12-gargoyle":"石像鬼守墓人","12-wolfbeauty":"狼美人騎士",
+"12-bloodmoon":"血月獵魔人","12-nightmare":"夢魘攝夢","12-mechwolf":"單機械狼",
+"12-wolflady":"狼妃王子","12-narnia":"納尼亞傳奇","12-oz":"綠野仙蹤","12-doublemech":"雙機械狼",
+"12-phantom":"雙重幻影","12-supertrader":"超級黑商","12-qin":"尋秦記","12-bearking":"百變狼王",
+"12-trickster":"詭術師","12-darknight":"真黑夜傳說","12-masquerade":"假面舞會",
+"12-wolffamily":"狼父狼女","12-bride":"鬼魅新娘","12-shadow":"影子復仇者","12-zombie":"殭屍",
+"12-nightmare-knight":"惡靈騎士","12-white-wolf-king":"白狼王","12-crow":"烏鴉",
+"12-black-market":"黑市商人","12-magician":"魔術師"};
+const boardLabel = deck.length + "人 · " + (BOARD_NAMES[boardId] || "香港狼人殺");
+document.getElementById("modeLabel").textContent = boardLabel;
 /* 房號同大廳一致：URL 無房號就用登記咗嘅本機房（板子對得上先用），唔顯示「—」入夜變無房 */
 const roomCode = params.get("room") || (function () {
   try { var lr = JSON.parse(localStorage.getItem("hk-local-room") || "null");
@@ -517,9 +531,11 @@ try { _drawPending = JSON.parse(localStorage.getItem("hk-draw-pending") || "null
 const _drawPendingOk = !!(_drawPending && _drawPending.board === boardId &&
   String(_drawPending.room) === String(roomCode) && deck.indexOf(_drawPending.role) !== -1 &&
   Date.now() - (_drawPending.ts || 0) < 30 * 60 * 1000);
+let dodgeUsedThisGame = !!(_drawPendingOk && _drawPending.dodgeUsed);
 function persistDraw(role, deadline) {
   try { localStorage.setItem("hk-draw-pending", JSON.stringify(
-    { room: roomCode, board: boardId, role: role, ts: Date.now(), deadline: deadline || 0 })); } catch (e) {}
+    { room: roomCode, board: boardId, role: role, ts: Date.now(), deadline: deadline || 0,
+      dodgeUsed: dodgeUsedThisGame })); } catch (e) {}
 }
 window.__hkDrawPersist = persistDraw;
 document.getElementById("sysDeck").textContent = deck.length + "張底牌已洗勻";
@@ -631,12 +647,15 @@ function drawTick() {
     clearInterval(tick);
     timerEl.textContent = "00:00";
     timerEl.classList.add("low");
+    var _ct = document.getElementById("cineTimer"); if (_ct) _ct.textContent = "00:00";
     document.getElementById("hint").textContent = "時間到 — 自動進入黑夜";
     goNight();
     return;
   }
   const secs = Math.ceil(left / 1000);
   timerEl.textContent = "00:" + String(secs).padStart(2, "0");
+  var _ct2 = document.getElementById("cineTimer");
+  if (_ct2) _ct2.textContent = timerEl.textContent;
   timerEl.classList.toggle("low", left <= 5000);
 }
 const tick = setInterval(drawTick, 200);
@@ -684,7 +703,7 @@ persistDraw(drawnRole, drawDeadline);
   var role = drawnRole;
   var art = ROLE_ART[role] || [1, "狼人"];
   var artUrl = roleArtUrl(role);
-  document.getElementById("cineRoom").innerHTML = "房號 " + (roomCode || "—") + "<br>" + deck.length + "人香港狼人殺";
+  document.getElementById("cineRoom").innerHTML = "房號 " + (roomCode || "—") + "<br>" + boardLabel;
   document.getElementById("cinePlaque").textContent = "等待開局 " + deck.length + "/" + deck.length;
   /* 技能描述翻卡後先填入 DOM，翻卡前唔洩露身份 */
   document.getElementById("cineSkill").innerHTML = "";
@@ -741,7 +760,18 @@ persistDraw(drawnRole, drawDeadline);
     if (window.__seg2DodgeOpen) { window.__seg2PendingReveal = true; return; }
     cineRevealed = true;
     role = drawnRole;
-    var db = document.getElementById("dodgeBtn"); if (db) db.style.display = "none";
+    var db = document.getElementById("dodgeBtn");
+    if (db) {
+      if (dodgeUsedThisGame || dodgedRole) { db.style.display = "none"; }
+      else {
+        db.style.display = "";
+        var _c = window.HKDodge ? HKDodge.count() : 0;
+        db.textContent = "迴避卡重抽 ×" + _c;
+        db.disabled = _c < 1;
+        db.style.filter = _c < 1 ? "grayscale(1)" : "";
+        db.style.opacity = _c < 1 ? ".55" : "";
+      }
+    }
     drawn = true;
     /* 計時繼續行，到期自動入夜（唔停表凍結） */
     var cs = document.getElementById("cineSkill");
@@ -795,8 +825,13 @@ persistDraw(drawnRole, drawDeadline);
   if (!btn || !sheet) return;
   function count() { return window.HKDodge ? HKDodge.count() : 0; }
   function paint() {
-    if (dodgedRole) { btn.textContent = "已迴避「" + dodgedRole + "」"; btn.disabled = true; }
-    else btn.textContent = "迴避卡 ×" + count();
+    if (dodgedRole || dodgeUsedThisGame) { btn.textContent = dodgedRole ? "已迴避「" + dodgedRole + "」" : "迴避卡已使用"; btn.disabled = true; }
+    else {
+      btn.textContent = "迴避卡 ×" + count();
+      btn.disabled = count() < 1;
+      btn.style.filter = count() < 1 ? "grayscale(1)" : "";
+      btn.style.opacity = count() < 1 ? ".55" : "";
+    }
   }
   paint();
   function closeSheet() {
@@ -810,7 +845,26 @@ persistDraw(drawnRole, drawDeadline);
   }
   btn.addEventListener("click", function (e) {
     e.stopPropagation();
-    if (cineRevealed || dodgedRole) return;
+    if (dodgedRole || dodgeUsedThisGame) return;
+    if (cineRevealed) {
+      /* 翻牌後迴避重抽：扣 1、排除原身份、每局限 1 */
+      if (count() < 1) { showToast("未有迴避卡，去商城買咗先用得。"); return; }
+      var orig = drawnRole;
+      var next = window.HKDodge ? HKDodge.redrawExclude(boardId, roomCode, deck, orig) : "";
+      if (!next || next === orig) { showToast("迴避卡用唔到，請再試。"); return; }
+      dodgeUsedThisGame = true;
+      drawnRole = next;
+      if (window.__hkDrawPersist) window.__hkDrawPersist(drawnRole, drawDeadline);
+      btn.style.display = "none";
+      var cs = document.getElementById("cineSkill");
+      cs.innerHTML = skillHtml(next);
+      document.getElementById("revealSkill").innerHTML = skillHtml(next);
+      document.getElementById("hint").textContent = "你的身份係「" + next + "」，切勿俾人偷睇";
+      applyRoleArt(document.getElementById("cineArt"), next);
+      applyRoleArt(document.getElementById("revealArt"), next);
+      showToast("迴避卡已使用，排除原身份重抽完成。");
+      return;
+    }
     var roles = window.HKDodge ? HKDodge.roles(boardId) : [];
     if (!roles.length) {
       var seen = {}; deck.forEach(function (r) { seen[r] = (seen[r] || 0) + 1; });
@@ -834,6 +888,7 @@ persistDraw(drawnRole, drawDeadline);
       used = HKDodge.consumeForDraw(boardId, roomCode, deck);
     }
     if (used) {
+      dodgeUsedThisGame = true;
       drawnRole = deck[0];
       if (window.__hkDrawPersist) window.__hkDrawPersist(drawnRole, drawDeadline);
       btn.textContent = "已迴避「" + used + "」"; btn.disabled = true;

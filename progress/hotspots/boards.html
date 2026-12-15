@@ -114,6 +114,21 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 /* Group B audit：展開面板華麗框（放 style 尾，蓋過上面 .detail 素框） */
 .card .detail{box-shadow:none;border:14px solid transparent;border-image:url(assets/crops/lobby-panel-frame.png) 140 fill / 14px;border-image-repeat:stretch;border-radius:0;padding:8px 10px;background:rgba(22,17,36,.92)}
 .card .role img{box-shadow:none}
+/* 圖鑑板子組 2026-12-15：每板詳情掣＋總狼數（含特殊狼）統一＋勝利條件＋長配置唔截斷 */
+#phone .detailbtn{position:absolute;right:8px;bottom:6px;z-index:5;padding:3px 12px;cursor:pointer;
+  background:linear-gradient(180deg,rgba(43,27,77,.95),rgba(20,12,40,.95));border:1px solid #c9a227;border-radius:999px;
+  color:#ffe9a8;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:12px;font-weight:900;letter-spacing:2px;text-indent:2px;line-height:1.5}
+#phone .detailbtn:active{transform:scale(.95)}
+#phone .card.open .detailbtn{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04;border-color:#8a6d1f}
+#phone .boardsummary{font-size:12.5px;font-weight:900;color:#ffe9a8;text-align:center;line-height:1.7;
+  padding:6px 4px;margin-bottom:8px;border:1px solid rgba(212,175,55,.5);border-radius:4px;background:rgba(0,0,0,.35)}
+#phone .boarddesc{font-size:12.5px;line-height:1.7;color:#e8d9ae;margin-bottom:4px}
+#phone .wincond{font-size:12.5px;line-height:1.75;color:#f3e9c8}
+#phone .rowtext .short.short-xlong{font-size:9.5px;letter-spacing:-.6px}
+/* 詳情面板唔用 border-image 花框（花紋伸入中間遮標題字），改深紫底＋幼金邊 */
+#phone .card .detail{border:1.5px solid #c9a227 !important;border-image:none !important;border-radius:6px;
+  outline:1px solid rgba(212,175,55,.35);outline-offset:-5px;padding:12px 12px 14px;
+  background:linear-gradient(180deg,rgba(34,20,58,.96),rgba(14,8,26,.97)) !important}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
@@ -225,6 +240,16 @@ h1,h2,h3,h4{font-weight:900 !important}
 <body>
 <div id="phone">
   <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<script>/* 資源同一份狀態（2026-12-15 圖鑑板子組）：同 hk-state／avatar-apply 同一組 key
+   （全開放 -tester 後綴、預設 99999/99999/99；正式版 hk-crystals 等），
+   頂欄一出即同步畫真值，唔再先閃寫死嘅 0、等頁尾 avatar-apply 先跳數。 */
+(function(){try{var t=!!window.HK_TESTER;
+function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
+var vals=t?{crystal:n("hk-crystals-tester",99999),coin:n("hk-coins-tester",99999),dodge:n("hk-dodge-cards-tester",99)}
+:{crystal:n("hk-crystals",0),coin:n("hk-coins",0),dodge:n("hk-dodge-cards",0)};
+document.querySelectorAll(".topbar .pill").forEach(function(p){var b=p.querySelector("b");if(!b)return;
+var tx=p.textContent||"";var v=tx.indexOf("迴避卡")!==-1?vals.dodge:(tx.indexOf("水晶")!==-1?vals.crystal:vals.coin);
+b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
 <div class="topdiv"></div>
 <div class="stage">
 <img loading="lazy" decoding="async" class="corner tl" src="assets/crops/boards200-corner-tl.png" alt="" aria-hidden="true">
@@ -290,8 +315,18 @@ const ROLE = {
   crow: R(51, "鳥鴉"), blackmarket: R(150, "黑市商人"),
 };
 function roleImg(r) {
-  if (r.no === 150) return "assets/crops/cardback-original.webp"; /* 遠端無 150 卡，用本地 */
+  if (r.no === 150) return "assets/role-standee/150.webp"; /* 遠端無 150 卡，用本地立繪 */
   return REMOTE + encodeURIComponent(String(r.no).padStart(3, "0") + "_" + r.file + ".webp");
+}
+/* 詳情角色圈用本地圖（唔等遠端、唔空白黑影）：set-art 有嘅用 set-art，
+   其餘板子角色用 role-standee，惡靈騎士/烏鴉無本地圖先用遠端原卡 */
+var DETAIL_ART_OK = [1,2,3,4,5,6,7,8,9,10,12,13,14,15,17,19,20,21,22,31,32,40,41,42,48,58,59,83,86,87,88,93,103,104,105,106,110,111,112,113,114,115,132,133,134,135,136];
+var DETAIL_STANDEE_OK = [18,99,100,101,102,150];
+function detailRoleImg(r) {
+  var no3 = String(r.no).padStart(3, "0");
+  if (DETAIL_ART_OK.indexOf(r.no) !== -1) return "assets/crops/set-art-" + no3 + ".webp";
+  if (DETAIL_STANDEE_OK.indexOf(r.no) !== -1) return "assets/role-standee/" + no3 + ".webp";
+  return roleImg(r);
 }
 const DISPLAY = { "守衞": "守衛", "白痴": "白癡", "邱比特": "丘比特", "鳥鴉": "烏鴉" };
 function displayName(r) { return DISPLAY[r.file] || r.file; }
@@ -454,8 +489,8 @@ const BOARDS = [
   { id: "12-supertrader", name: "超級黑商", cat: "12-special", tag: "特別板", short: "3狼狼王｜預女守｜4民｜黑商第三方",
     desc: "狼王入狼隊，超級黑商第三方（第二晚知陣營：禮物全好人入狼隊，有狼留神陣）。",
     wolves: [withCount(ROLE.wolf, 3), ROLE.wolfking],
-    gods: [ROLE.seer, ROLE.witch, ROLE.guard, ROLE.supertrader],
-    civs: [civ(4)], third: [] },
+    gods: [ROLE.seer, ROLE.witch, ROLE.guard],
+    civs: [civ(4)], third: [ROLE.supertrader] },
   { id: "12-qin", name: "尋秦記", cat: "12-special", tag: "特別板", short: "2狼夢魘秦始皇｜預女攝項｜4民",
     desc: "夢魘、秦始皇入狼隊，項少龍入神隊。",
     wolves: [withCount(ROLE.wolf, 2), ROLE.nightmare, ROLE.qin],
@@ -528,8 +563,23 @@ function roleListHTML(title, list, cls) {
   if (!list.length) return "";
   return "<h3>" + title + "（" + sum(list) + "）</h3><div class=\"roles\">" +
     list.map(function (r) {
-      return "<div class=\"role " + cls + "\"><img src=\"" + roleImg(r) + "\" alt=\"" + displayName(r) + "\" loading=\"lazy\" onerror=\"this.src=\'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7\'\"><div class=\"rn\">" + displayName(r) + "</div><div class=\"rc\">×" + (r.count || 1) + "</div></div>";
+      return "<div class=\"role " + cls + "\"><img src=\"" + detailRoleImg(r) + "\" alt=\"" + displayName(r) + "\" loading=\"lazy\" onerror=\"this.onerror=null;this.src=\'assets/crops/cardback-original.webp\'\"><div class=\"rn\">" + displayName(r) + "</div><div class=\"rc\">×" + (r.count || 1) + "</div></div>";
     }).join("") + "</div>";
+}
+
+function winCondHTML(b) {
+  var third = sum(b.third) > 0;
+  return "<h3>勝利條件</h3><div class=\"wincond\">" +
+    "好人陣營：消滅全部狼人（總狼數（含特殊狼）" + sum(b.wolves) + "）。<br>" +
+    "狼人陣營：屠邊——殺死全部神職或全部平民。" +
+    (third ? "<br>第三方／特殊角色：按該角色技能說明獨立結算，唔計入好人／狼人勝負。" : "") +
+    "</div>";
+}
+function boardSummaryHTML(b) {
+  return "<div class=\"boardsummary\">總狼數（含特殊狼）" + sum(b.wolves) +
+    " · 神職 " + sum(b.gods) + " · 平民 " + sum(b.civs) +
+    (sum(b.third) ? " · 第三方 " + sum(b.third) : "") +
+    " · 共 " + playersOf(b) + "/" + expectedOf(b) + " 人</div>";
 }
 
 /* 每行右邊兩張招牌角色圖（Leung 2026-12-12：70px＋左漸變遮罩，用現有 roles 圖庫；
@@ -630,16 +680,20 @@ function render() {
     return "<article class=\"card\" data-id=\"" + b.id + "\" data-cat=\"" + b.cat + "\">" +
       "<div class=\"rowmain\">" +
         "<div class=\"rowtext\"><h2>" + (i + 1) + ". " + b.name + "</h2>" +
-        "<div class=\"short" + ((b.short || "").length >= 15 ? " short-long" : "") + "\">" + (b.short || "") + "</div>" +
+        "<div class=\"short" + ((b.short || "").length >= 17 ? " short-xlong" : (b.short || "").length >= 15 ? " short-long" : "") + "\">" + (b.short || "") + "</div>" +
         "<div class=\"counts\">" + counts + "</div></div>" +
         "<div class=\"rowillu" + (illuRoles.length === 1 ? " single" : "") + "\">" + illu + "</div>" +
         "<button class=\"choose\" type=\"button\" aria-label=\"選擇 " + b.name + "\"><img loading=\"lazy\" decoding=\"async\" src=\"assets/crops/boards200-choose.png\" alt=\"\"><span class=\"sr\">選擇</span></button>" +
+        "<button class=\"detailbtn\" type=\"button\" aria-expanded=\"false\" aria-label=\"睇 " + b.name + " 詳情\">詳情</button>" +
       "</div>" +
       "<div class=\"detail\">" +
-        roleListHTML("狼隊", b.wolves, "wolf") +
+        boardSummaryHTML(b) +
+        (b.desc ? "<div class=\"boarddesc\">" + b.desc + "</div>" : "") +
+        roleListHTML("總狼數（含特殊狼）", b.wolves, "wolf") +
         roleListHTML("神職", b.gods, "god") +
         roleListHTML("平民", b.civs, "civ") +
         roleListHTML("第三方", b.third, "third") +
+        winCondHTML(b) +
         (b.sheriff === "none"
           ? "<div class=\"sheriffnote\">警長規則：預設不設警長，屠邊勝利。</div>"
           : b.sheriff === "optional"
@@ -652,11 +706,17 @@ function render() {
     "</article>";
   }).join("");
 
+  function syncDetailBtn(card) {
+    var db = card.querySelector(".detailbtn");
+    if (db) { db.setAttribute("aria-expanded", card.classList.contains("open") ? "true" : "false");
+      db.textContent = card.classList.contains("open") ? "收起" : "詳情"; }
+  }
   listEl.querySelectorAll(".card").forEach(function (card) {
     card.addEventListener("click", function (e) {
       if (e.target.closest("[data-play]")) return;
       if (e.target.closest(".choose")) return;
       card.classList.toggle("open");
+      syncDetailBtn(card);
     });
   });
   listEl.querySelectorAll(".choose").forEach(function (btn) {
@@ -666,6 +726,7 @@ function render() {
       if (fromCreate) { location.href = "create-room.html?board=" + encodeURIComponent(b.id) + (b.sheriff ? "&sheriff=" + b.sheriff : ""); return; }
       if (fromLobby) { location.href = lobbyReturnUrl(b); return; }
       btn.closest(".card").classList.toggle("open");
+      syncDetailBtn(btn.closest(".card"));
     });
   });
   listEl.querySelectorAll("[data-play]").forEach(function (btn) {

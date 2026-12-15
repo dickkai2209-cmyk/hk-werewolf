@@ -171,6 +171,17 @@ h1,h2,h3,h4{font-weight:900 !important}
 <div id="phone">
   <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b id="crystals">0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
+<script>/* 資源同一份狀態（2026-12-15 首頁萌寵商城組，跟 roles/boards 同法）：
+   同 hk-state／avatar-apply 同一組 key（全開放 -tester 後綴、預設 99999/99999/99；
+   正式版 hk-crystals 等），頂欄一出即同步畫真值，唔再先閃寫死嘅 0。 */
+(function(){try{var t=!!window.HK_TESTER;
+function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
+var vals=t?{crystal:n("hk-crystals-tester",99999),coin:n("hk-coins-tester",99999),dodge:n("hk-dodge-cards-tester",99)}
+:{crystal:n("hk-crystals",0),coin:n("hk-coins",0),dodge:n("hk-dodge-cards",0)};
+document.querySelectorAll(".topbar .pill").forEach(function(p){var b=p.querySelector("b");if(!b)return;
+var tx=p.textContent||"";var v=tx.indexOf("迴避卡")!==-1?vals.dodge:(tx.indexOf("水晶")!==-1?vals.crystal:vals.coin);
+b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
+
 
   <div class="titlebar">
     <a class="plaquebtn" href="index.html" aria-label="返回"><img loading="lazy" decoding="async" src="assets/crops/gachastar162-back.png" alt="返回"></a>
@@ -212,6 +223,7 @@ h1,h2,h3,h4{font-weight:900 !important}
     <button class="hot hot-ok" id="ratesClose" type="button" aria-label="確認"></button>
   </div></div>
 
+  <button id="skipBtn" type="button" hidden>跳過動畫 &raquo;</button>
   <div id="toast"></div>
 </div>
 
@@ -295,7 +307,11 @@ function doPull(n) {
   machine.classList.remove("spin"); void machine.offsetWidth; machine.classList.add("spin");
   document.getElementById("singleBtn").disabled = true;
   document.getElementById("tenBtn").disabled = true;
-  setTimeout(function () {
+  document.getElementById("skipBtn").hidden = false;
+  let finished = false;
+  const finish = function () {
+    if (finished) return; finished = true;
+    document.getElementById("skipBtn").hidden = true;
     const results = [];
     for (let i = 0; i < n; i++) results.push(pickOne());
     /* 重複外觀自動轉化為水晶（設計 160）：暫定轉換 SSR 重複 +40、SR 重複 +20 水晶
@@ -314,8 +330,11 @@ function doPull(n) {
       try { localStorage.setItem(k, String(cur)); } catch (e) {}
       return cur;
     }
+    const seenBatch = {};
     const rows = results.map(function (p) {
       let dup = 0, grant = "";
+      const firstInBatch = !seenBatch[p.name]; seenBatch[p.name] = 1;
+      const isNew = p.rarity !== "R" && firstInBatch && (window.HK_TESTER || owned.indexOf(p.name) === -1);
       if (p.rarity !== "R") {
         /* 測試模式全擁有：SSR/SR 一律當重複轉換，方便驗證轉換額 */
         if (window.HK_TESTER || owned.indexOf(p.name) !== -1) { dup = p.rarity === "SSR" ? 40 : 20; refund += dup; }
@@ -330,7 +349,7 @@ function doPull(n) {
       } else if (p.name === "身份迴避卡") { grant = "迴避卡 +1（持有 " + grantCount("hk-dodge-cards", window.HK_TESTER ? 99 : 0, 1) + "）"; }
       else if (p.name === "雙倍經驗卡") { grant = "雙倍經驗卡 +1（持有 " + grantCount("hk-exp-cards", window.HK_TESTER ? 99 : 0, 1) + "）"; }
       else if (p.name.indexOf("金幣袋") === 0) { grant = "幣 +200（幣 " + grantCount("hk-coins", window.HK_TESTER ? 99999 : 0, 200).toLocaleString("en-US") + "）"; }
-      return { p: p, dup: dup, grant: grant };
+      return { p: p, dup: dup, grant: grant, isNew: isNew };
     });
     saveOwned(owned);
     if (refund > 0) setBalance(getBalance() + refund);
@@ -339,7 +358,7 @@ function doPull(n) {
     document.getElementById("results").className = "results" + (n === 10 ? " compact" : "");
     document.getElementById("results").innerHTML = rows.map(function (row) {
       const p = row.p;
-      return "<div class=\"res " + p.rarity + "\"><div class=\"ch\"><img loading=\"lazy\" decoding=\"async\" src=\"" + p.img + "\" alt=\"" + p.name + "\"></div>" +
+      return "<div class=\"res " + p.rarity + "\">" + (row.isNew ? "<span class=\"newtag\">NEW!</span>" : "") + "<div class=\"ch\"><img loading=\"lazy\" decoding=\"async\" src=\"" + p.img + "\" alt=\"" + p.name + "\"></div>" +
         "<div class=\"cat\">【" + p.cat + "】</div><div class=\"nm\">" + p.name + "</div>" +
         "<div class=\"rt\">" + (p.rarity === "SSR" ? "傳說 (SSR)" : p.rarity === "SR" ? "史詩 (SR)" : "稀有道具 (R)") + "</div>" +
         (row.dup ? "<div class=\"dup\">重複獲得，暫定轉換 +" + row.dup + " 水晶</div>" : "") +
@@ -351,12 +370,19 @@ function doPull(n) {
     document.getElementById("resultModal").classList.add("show");
     document.getElementById("singleBtn").disabled = false;
     document.getElementById("tenBtn").disabled = false;
-  }, 1000);
+  };
+  const timer = setTimeout(finish, 1000);
+  document.getElementById("skipBtn").onclick = function () {
+    clearTimeout(timer);
+    document.getElementById("resultModal").classList.add("skip-anim");
+    finish();
+  };
 }
 document.getElementById("singleBtn").addEventListener("click", function () { doPull(1); });
 document.getElementById("tenBtn").addEventListener("click", function () { doPull(10); });
 document.getElementById("collectBtn").addEventListener("click", function () {
   document.getElementById("resultModal").classList.remove("show");
+  document.getElementById("resultModal").classList.remove("skip-anim");
 });
 document.getElementById("ratesBtn").addEventListener("click", function () {
   document.getElementById("ratesModal").classList.add("show");
@@ -382,5 +408,47 @@ renderPity();
 renderBalance();
 </script>
 <script src="assets/avatar-apply.js"></script>
-<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script></body>
+<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><style>/* 2026-12-15 首頁萌寵商城組：子頁同 index 一樣滿版，header/底欄統一，
+   唔再上下深紫邊帶（#phone 694 置中）；底欄同 index 實色紫+金線。 */
+html,body{background:#14102a!important}
+html body #phone{width:100vw!important;height:100vh!important;height:100dvh!important}
+html body #phone .topbar .avatar{margin-left:18px!important}
+html body #phone nav.bottomnav{height:70px!important;box-sizing:border-box!important;background:linear-gradient(180deg,#1a1338,#0d0920)!important;border-top:1px solid rgba(212,175,55,.55)!important;overflow:hidden!important}
+html body #phone nav.bottomnav::before{display:none!important;content:none!important;background:none!important}
+html body #phone nav.bottomnav .navdiv{display:none!important}
+html body #phone nav.bottomnav .navrow{height:69px!important;align-items:stretch!important}
+html body #phone nav.bottomnav .navrow a{justify-content:center!important;padding:4px 0 6px!important;font-size:15px!important;gap:1px!important}
+html body #phone nav.bottomnav .navrow a img{width:34px!important;height:34px!important}
+html body #phone nav.bottomnav .navrow a.on{background:radial-gradient(ellipse at 50% 42%,rgba(255,196,66,.30) 0%,rgba(255,180,60,.10) 55%,rgba(255,180,60,0) 78%)!important}
+</style>
+<style>/* 2026-12-15 首頁萌寵商城組：頂欄同 index 收窄，右邊圖示唔貼邊唔切 */
+html body #phone .topbar{padding-right:8px!important}
+html body #phone .topbar .pills{gap:3px!important}
+html body #phone .topbar .pill{padding:2px 5px!important;gap:3px!important}
+html body #phone .topbar .ic{width:28px!important;height:28px!important;border-radius:50%!important;background:rgba(38,20,66,.72)!important;border:1px solid rgba(212,175,55,.75)!important;display:grid!important;place-items:center!important;flex:none!important}
+html body #phone .topbar .ic img{width:17px!important;height:17px!important}
+</style>
+<style>/* 2026-12-15 星願扭蛋同主扭蛋：彈窗全覆蓋、十連5x2一屏、NEW!、SSR金紫/SR紫光暈、跳過動畫 */
+#phone>.modal{z-index:200!important}
+#phone>#toast{z-index:230!important}
+.pullrow{padding-bottom:11px!important}
+#resultModal{padding:12px!important}
+#resultModal .sheet{max-height:96%!important;padding:14px 12px 12px!important;overflow-y:hidden!important;width:100%!important}
+#resultModal .sheet h2{font-size:18px!important;margin-bottom:2px!important}
+#resultSub{font-size:12.5px!important;line-height:1.5!important}
+.results.compact{display:grid!important;grid-template-columns:repeat(5,1fr)!important;gap:8px 6px!important;margin:11px 0 4px!important}
+.results.compact .res{width:100%!important;min-width:0!important;padding:6px 2px!important;position:relative!important}
+.results.compact .res .ch img{width:30px!important;height:30px!important;object-fit:contain!important}
+.results.compact .cat,.results.compact .nm,.results.compact .rt{font-size:9.5px!important;line-height:1.3!important;word-break:break-all!important}
+.results.compact .dup{font-size:8.5px!important;line-height:1.3!important}
+#resultModal .note{font-size:10.5px!important;line-height:1.5!important;margin-top:6px!important}
+.res .newtag{position:absolute;top:-8px;left:-6px;z-index:3;transform:rotate(-9deg);background:linear-gradient(180deg,#fff3c4,#f7dc8f 55%,#dfae2e);color:#5a3a05;font-size:10px;font-weight:900;letter-spacing:.5px;line-height:1;padding:3px 6px;border:1px solid #8a6414;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.55)}
+.res.SSR{border-color:#f5d76e!important;box-shadow:0 0 0 2px #f5d76e,0 0 16px 4px rgba(245,215,110,.85),0 0 28px 9px rgba(150,90,255,.55)!important}
+.res.SR{border-color:#c07dff!important;box-shadow:0 0 0 2px #c07dff,0 0 14px 3px rgba(192,125,255,.78)!important}
+#phone>#skipBtn{z-index:220!important}
+#skipBtn{position:absolute;bottom:158px;right:12px;min-height:44px;padding:8px 14px;border:1.5px solid #d4af37;border-radius:999px;cursor:pointer;background:linear-gradient(180deg,#4a2a7a,#241040);color:#ffe9a8;font-size:13px;font-weight:900;letter-spacing:1px;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+#skipBtn[hidden]{display:none}
+#resultModal.skip-anim .res,#resultModal.skip-anim .sheet{animation:none!important}
+</style>
+</body>
 </html>
