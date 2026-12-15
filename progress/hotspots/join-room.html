@@ -165,7 +165,7 @@ html body #phone main::-webkit-scrollbar-thumb{background:linear-gradient(180deg
 <main>
   <div class="card">
     <div class="lab">房號</div>
-    <input type="tel" id="jr" maxlength="4" inputmode="numeric" placeholder="輸入 4 位數房號...">
+    <input type="tel" id="jr" maxlength="6" placeholder="輸入 6 位真人房號（或 4 位本機房號）" autocapitalize="characters" autocomplete="off">
     <button class="bigbtn" id="jgo">加入房間</button>
   </div>
   <div style="text-align:center;color:#b9a86a;font-size:13px;margin:12px 0 8px">— 快速加入 —</div>
@@ -183,16 +183,25 @@ html body #phone main::-webkit-scrollbar-thumb{background:linear-gradient(180deg
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},2200);}
 
 var params = new URLSearchParams(location.search);
-var pre = params.get("room");
-if (pre) document.getElementById("jr").value = pre;
+/* 身份／密碼唔入 URL：舊連結帶 role/pw 即刻抹走 */
+if (params.get("role") || params.get("pw")) {
+  try { var _ju = new URL(location.href); _ju.searchParams.delete("role");
+    _ju.searchParams.delete("pw"); history.replaceState(null, "", _ju.toString()); } catch (e) {}
+}
+var pre = (params.get("room") || "").trim().toUpperCase();
+/* 只預填格式啱嘅房號（4 位本機／6 位真人英數唔含 0/1），亂碼唔扮入到房 */
+if (/^\d{4}$/.test(pre) || /^[A-Z2-9]{6}$/.test(pre)) document.getElementById("jr").value = pre;
 document.querySelectorAll(".qrow .goldbtn").forEach(function(a){
   a.addEventListener("click", function(){
     try { var u = new URL(a.href); if (window.HKLocalRoom) HKLocalRoom.register(u.searchParams.get("board"), "player", "join-list", u.searchParams.get("room")); } catch(e){}
   });
 });
 document.getElementById("jgo").addEventListener("click", function(){
-  var room = (document.getElementById("jr").value || "").trim();
-  if (!/^\d{4}$/.test(room)) { toast("請輸入 4 位數字房號"); return; }
+  var room = (document.getElementById("jr").value || "").trim().toUpperCase();
+  /* 6 位真人房號正常由 real-room.js 接管入真人房；行到呢度即係真人房未接通，
+     誠實講明，唔可以截斷／入 Bot 房扮入咗真人房 */
+  if (/^[A-Z2-9]{6}$/.test(room)) { toast("真人房 " + room + " 連接未就緒，未入到房（唔會入 Bot 房扮）"); return; }
+  if (!/^\d{4}$/.test(room)) { toast("房號格式唔啱：4 位數字係本機 Bot 房，6 位英數（唔含 0/1）係真人房"); return; }
   var stored = window.HKLocalRoom ? HKLocalRoom.load() : null;
   var board = params.get("board") || (stored && stored.code === room ? stored.board : "") || "12-wolfking-guard";
   var rec = window.HKLocalRoom ? HKLocalRoom.register(board, "player", "join", room) : null;

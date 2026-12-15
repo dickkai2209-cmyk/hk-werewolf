@@ -158,7 +158,7 @@ h1,h2,h3,h4{font-weight:900 !important}
   <div class="roomrow"><div class="rinfo">#1024 · <b>新手局</b> · 本機 Bot 房</div><a class="join" href="lobby-6.html?room=1024&amp;board=6-rookie&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
   <div class="roomrow"><div class="rinfo">#2048 · <b>新手局</b> · 本機 Bot 房</div><a class="join" href="lobby-6.html?room=2048&amp;board=6-rookie&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
   <div class="roomrow"><div class="rinfo">#3066 · <b>新手局</b> · 本機 Bot 房</div><a class="join" href="lobby-6.html?room=3066&amp;board=6-rookie&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
-  <div style="flex:1;min-height:8px"></div>
+  <div style="flex:1;min-height:0"></div>
   <div class="duobtn"><button class="goldbig" id="quickMatch" type="button" aria-label="快速配對">快速配對</button><a class="darkbig" href="create-room.html?board=6-rookie" aria-label="建立房間">建立房間</a></div>
 </main>
 <nav class="bottomnav">
@@ -215,5 +215,46 @@ document.getElementById("quickMatch").addEventListener("click", function(){
   });})();
 </script>
 <script src="assets/avatar-apply.js"></script>
-<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script></body>
+<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><style>/* hall6-polish 2026-12-15 子任務P：快速配對/建立房間完整喺底欄金線（navdiv）之上 11px；
+   375 寬收緊 main 內間距（唔郁 header 基準線/掣尺寸），唔再俾底欄壓住掣底。 */
+#phone main{padding-bottom:11px !important}
+#phone .duobtn{flex:none !important}
+@media (max-width:380px){
+  #phone main{padding-top:4px !important}
+  #phone .tutrow{margin-top:6px !important}
+  #phone .seclabel{margin:6px 0 4px !important}
+  #phone .roomrow{margin-bottom:5px !important}
+}
+</style>
+<script>/* hall6-polish 2026-12-15 子任務P：新手引導（commercial.js 注入）加「跳過」。
+   跳過寫同一 key hk-rookie-guide=1 唔再彈、唔派完成獎勵；下一步重繪後自動補返跳過掣。 */
+(function () {
+  function addSkip() {
+    var next = document.getElementById("hkGuideNext");
+    if (!next || document.getElementById("hkGuideSkip")) return;
+    var card = next.parentNode;
+    if (!card) return;
+    card.style.position = "relative";
+    var b = document.createElement("button");
+    b.id = "hkGuideSkip";
+    b.type = "button";
+    b.textContent = "跳過";
+    b.setAttribute("aria-label", "跳過新手引導");
+    b.style.cssText = "position:absolute;top:12px;right:14px;min-width:58px;min-height:40px;" +
+      "padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.8);" +
+      "background:rgba(20,10,36,.68);color:#ffe9a8;font:900 13px 'Noto Serif TC','Noto Sans TC',serif;cursor:pointer";
+    b.addEventListener("click", function () {
+      try { localStorage.setItem("hk-rookie-guide", "1"); } catch (e) {}
+      var wrap = card.parentNode;
+      if (wrap) wrap.remove();
+    });
+    card.appendChild(b);
+  }
+  addSkip();
+  if (window.MutationObserver && document.body) {
+    new MutationObserver(addSkip).observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
+</body>
 </html>

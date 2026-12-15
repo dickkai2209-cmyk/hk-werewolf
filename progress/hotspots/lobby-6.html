@@ -816,5 +816,46 @@ html body .gamebar .room{letter-spacing:0 !important}
 .panel:has(#srvNotice.show) .sys{display:none !important}
 .panel:has(#srvNotice.show) #srvNotice{margin:6px 8px 2px !important;padding:6px 6px !important;gap:4px !important}
 </style>
+<style>/* hall6-polish 2026-12-15 子任務P：375 寬中央面板房主行唔折孤字「發言」、文字入框。
+   配置行維持鎖定 2狼｜預獵｜2民（預獵+2民無女巫），唔改板。 */
+#phone .panel #row1,#phone .panel #row2{white-space:nowrap !important}
+#phone .panel #row2{font-size:8.6px !important;letter-spacing:-.5px !important}
+@media (max-width:380px){
+  #phone .panel .rows{padding:0 8px !important}
+  #phone .panel p{font-size:9px !important;letter-spacing:-.3px !important}
+  #phone .panel #row1{font-size:8.7px !important;letter-spacing:-.4px !important}
+  #phone .panel #row2{font-size:8.4px !important}
+}
+</style>
+<script>/* hall6-polish 2026-12-15 子任務P：新手引導（commercial.js 注入）加「跳過」。
+   跳過寫同一 key hk-rookie-guide=1 唔再彈、唔派完成獎勵；下一步重繪後自動補返跳過掣。 */
+(function () {
+  function addSkip() {
+    var next = document.getElementById("hkGuideNext");
+    if (!next || document.getElementById("hkGuideSkip")) return;
+    var card = next.parentNode;
+    if (!card) return;
+    card.style.position = "relative";
+    var b = document.createElement("button");
+    b.id = "hkGuideSkip";
+    b.type = "button";
+    b.textContent = "跳過";
+    b.setAttribute("aria-label", "跳過新手引導");
+    b.style.cssText = "position:absolute;top:12px;right:14px;min-width:58px;min-height:40px;" +
+      "padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.8);" +
+      "background:rgba(20,10,36,.68);color:#ffe9a8;font:900 13px 'Noto Serif TC','Noto Sans TC',serif;cursor:pointer";
+    b.addEventListener("click", function () {
+      try { localStorage.setItem("hk-rookie-guide", "1"); } catch (e) {}
+      var wrap = card.parentNode;
+      if (wrap) wrap.remove();
+    });
+    card.appendChild(b);
+  }
+  addSkip();
+  if (window.MutationObserver && document.body) {
+    new MutationObserver(addSkip).observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
 </body>
 </html>

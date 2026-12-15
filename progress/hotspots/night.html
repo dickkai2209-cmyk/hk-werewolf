@@ -172,13 +172,53 @@ background:linear-gradient(180deg,rgba(42,58,102,0) 0%,rgba(44,60,104,.97) 18%,r
 <div id="toast"></div>
 </div>
 <script>
+/* 房號身份斷層修復 2026-12-15（頁內）：
+   - URL 明文 role/pw 一入頁即抹走（同局參數一致都抹）。
+   - 身份來源隔離：真人局唔讀舊本機局身份；本機局唔讀舊真人局身份；
+     觀戰唔顯示任何身份。
+   - 真人房重連 room_state 有 you.role 但無寫 hk-server-role，身份卡會變
+     「未抽身份」；呢度同步返（房號對得上先寫）。 */
+(function () {
+  var q = new URLSearchParams(location.search);
+  if (q.get("role") || q.get("pw")) {
+    try { var u = new URL(location.href); u.searchParams.delete("role");
+      u.searchParams.delete("pw"); history.replaceState(null, "", u.toString()); } catch (e) {}
+  }
+  try {
+    if (q.get("srv")) {
+      sessionStorage.removeItem("hk-game-v1"); localStorage.removeItem("hk-game-v1");
+      if (q.get("srv") === "spectate") sessionStorage.removeItem("hk-server-role");
+    } else sessionStorage.removeItem("hk-server-role");
+  } catch (e) {}
+  if (q.get("srv") && q.get("srv") !== "spectate") {
+    setInterval(function () {
+      try {
+        var st = window.HKRealRoom && HKRealRoom.state();
+        if (st && st.you && st.you.role && st.code &&
+            (!q.get("room") || String(st.code).toUpperCase() === q.get("room").toUpperCase()))
+          sessionStorage.setItem("hk-server-role",
+            JSON.stringify({ role: st.you.role, code: st.code, seat: st.you.seat }));
+      } catch (e) {}
+    }, 800);
+  }
+})();
+</script>
+<script>
 /* 真人局（srv=1）停用本機 Bot 引擎，事件全部經 server（real-room.js） */
 if (!new URLSearchParams(location.search).get("srv")) {
 var G = window.HKGame;
 var KEY = "hk-game-v1";
 var params = new URLSearchParams(location.search);
-function load() { try { var s = sessionStorage.getItem(KEY); return s? JSON.parse(s): null;} catch (e) { return null;}}
-function save() { try { sessionStorage.setItem(KEY, JSON.stringify(g));} catch (e) {}}
+/* 斷線重連：對局鏡像去 localStorage（6 小時內），關 tab／瀏覽器殺頁後
+   重入同一局，座位號／身份／名字唔重新洗牌；過期唔復活舊局。 */
+function load() {
+  try { var s = sessionStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {}
+  try { var m = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (m && Date.now() - (m._savedAt || 0) < 6 * 60 * 60 * 1000) return m; } catch (e) {}
+  return null;
+}
+function save() { try { g._savedAt = Date.now(); var s = JSON.stringify(g);
+  sessionStorage.setItem(KEY, s); localStorage.setItem(KEY, s); } catch (e) {}}
 var g = load();
 /* 房間參數權威（2026-12-13 動態引擎）：帶 board/room/role/fresh 入嚟即係新局入口
    （lobby→抽牌→夜晚），唔可以俾舊 session 蓋過——舊局房號/人數/夜數殘留就係
@@ -847,6 +887,13 @@ html body .gamebar .timer,html body .timer{font-variant-numeric:tabular-nums}
 #panelBtns button:empty{display:none !important}
 #panelBtns button.status:only-child{height:72px !important;aspect-ratio:auto !important}
 #panelBody{padding-bottom:16px;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent 100%)}
+</style>
+<style>/* game12-polish 2026-12-15: 面板標題唔俾收起掣遮/文底淡出收窄/身份卡離底約12px/測試徽章移中唔遮掣 */
+#phone .panel h2{padding:0 38px 0 6px !important;box-sizing:border-box !important;white-space:normal !important;line-height:1.2 !important}
+#panelBody{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 8px),transparent 100%) !important;mask-image:linear-gradient(180deg,#000 calc(100% - 8px),transparent 100%) !important}
+#phone .idcard{top:84.4% !important}
+#phone #panelBody{padding-right:18px !important;box-sizing:border-box !important}
+#phone .tester-badge{left:50% !important;right:auto !important;bottom:100px !important;transform:translateX(-50%) !important}
 </style>
 </body>
 </html>

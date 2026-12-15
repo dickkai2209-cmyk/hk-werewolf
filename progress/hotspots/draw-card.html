@@ -204,7 +204,13 @@ window.__hkCardbackSlug=slug;
 document.write('<script src="assets/cardback-art/'+slug+'.js"><\/script>');})();</script>
 <script src="assets/cardback-art.js" defer></script>
 <script src="assets/motion.js" defer></script>
-<script src="assets/tester.js"></script><script src="assets/dodge-card.js"></script>
+<script src="assets/tester.js"></script>
+<script>/* seg2 2026-12-15: tester tools 只限當前網址 ?tester=1，唔靠 session 延續外露 */
+(function(){var t=new URLSearchParams(location.search).get("tester")==="1";
+if(t){document.documentElement.setAttribute("data-seg2-tester","1");}
+else{try{sessionStorage.removeItem("hk-tester-mode");}catch(e){}
+window.HK_TESTER_TOOLS=false;document.documentElement.removeAttribute("data-tester-tools");}})();</script>
+<script src="assets/dodge-card.js"></script>
 <script src="assets/judge-lines.js"></script>
 <style>/* audit2G 2026-12-13 round2: borders/font/colour/consistency, no UI shadows */
 .gamebar .room,.gamebar .phase b,.gamebar .phase span,#cine .cine-room,#cine .cine-plaque,#cine .cine-skip,.hint,.gamebar .who2{text-shadow:none}
@@ -282,6 +288,30 @@ h1,h2,h3,h4{font-weight:900 !important}
 #cine.done .cine-reveal{filter:none !important}
 </style>
 <script src="assets/scene-fx.js"></script><script src="assets/scene-apply.js"></script><!-- 裝備場景套用主頁/大廳/遊戲中 -->
+<style>/* seg2-polish 2026-12-15 抽身份段：卡完整唔遮/高清/迴避掣/文字入框 */
+.moon,#cine .cine-moon{display:none!important}
+.gamebar .who2{position:absolute;left:0;top:52px;font-size:10px;white-space:nowrap;display:inline-block;background:rgba(10,6,24,.78);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:1px 8px;margin-top:6px}
+#cine .cine-reveal{top:11cqh!important;width:59cqw!important}
+#cine .cine-skill{top:62cqh!important;max-height:23cqh!important;font-size:3.4cqw!important}
+#cine .cine-go{bottom:3.2cqh!important}
+#cine .cine-skip{bottom:3.4cqh}
+.reveal .rart{max-height:52dvh}
+html:not([data-seg2-tester="1"]) .tester-badge{display:none!important}
+#dodgeBtn{position:absolute;left:4cqw;bottom:11.5cqh;z-index:12;min-height:44px;padding:2.6cqw 4.5cqw;border:1.5px solid #d4af37;border-radius:999px;background:rgba(16,8,32,.92);color:#ffe9a8;font-size:3.8cqw;font-weight:900;cursor:pointer;white-space:nowrap}
+#dodgeBtn:disabled{opacity:.75;cursor:default}
+#dodgeBtn:active:not(:disabled){transform:scale(.96)}
+#dodgeSheet{position:absolute;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(5,2,14,.82);padding:5cqw}
+#dodgeSheet.on{display:flex}
+#dodgeSheet .dbox{width:100%;max-height:86cqh;overflow-y:auto;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1.5px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-5px;border-radius:4cqw;padding:5cqw;color:#f3e9c8}
+#dodgeSheet h2{font-size:5cqw;color:#ffe9a8;text-align:center;letter-spacing:1px}
+#dodgeSheet .dsub{font-size:3.5cqw;line-height:1.6;text-align:center;color:#d8c690;margin:2cqw 0 3.5cqw}
+#dodgeSheet .dgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2.2cqw}
+#dodgeSheet .drole{min-height:48px;border:1px solid #8a6d1f;border-radius:2.6cqw;background:linear-gradient(180deg,#3a2566,#1d123d);color:#f3e9c8;cursor:pointer;padding:2cqw 1cqw}
+#dodgeSheet .drole b{display:block;font-size:4.2cqw;color:#ffe9a8;line-height:1.3}
+#dodgeSheet .drole span{display:block;font-size:3cqw;color:#b9a86a;line-height:1.5}
+#dodgeSheet .drole:disabled{opacity:.45;cursor:not-allowed}
+#dodgeSheet .dclose{display:block;width:100%;margin-top:4cqw;min-height:46px;border:1.5px solid #c9a227;border-radius:2.6cqw;background:transparent;color:#ffe9a8;font-size:4.2cqw;font-weight:900;cursor:pointer}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -307,7 +337,7 @@ h1,h2,h3,h4{font-weight:900 !important}
     <button class="ready" id="readyBtn" type="button" disabled>確認準備 · 進入黑夜</button>
   </div>
 <div class="reveal" id="reveal"><div class="rcard">
-    <div class="rwrap"><img loading="eager" fetchpriority="high" decoding="sync" class="rart" id="revealArt" src="" alt="底牌角色"></div>
+    <div class="rwrap"><img loading="eager" fetchpriority="high" decoding="sync" class="rart" id="revealArt" alt=""></div>
     <p class="rsub" id="revealSub">你嘅底牌，切勿俾人偷睇。</p>
     <div class="rskill" id="revealSkill" aria-label="技能描述"></div>
     <button class="rbtn" id="revealOk" type="button">我知道了</button>
@@ -321,8 +351,8 @@ h1,h2,h3,h4{font-weight:900 !important}
     <div class="cine-centre" aria-hidden="true"><img loading="eager" fetchpriority="high" decoding="sync" src="assets/crops/cardback-original.webp" alt=""></div>
     <div class="cine-burst" aria-hidden="true"></div>
     <div class="cine-sparks" id="cineSparks" aria-hidden="true"></div>
-    <div class="cine-reveal">
-      <img loading="eager" fetchpriority="high" decoding="sync" class="cart" id="cineArt" src="" alt="底牌角色">
+    <div class="cine-reveal" aria-hidden="true">
+      <img loading="eager" fetchpriority="high" decoding="sync" class="cart" id="cineArt" alt="">
     </div>
     <div class="cine-skill" id="cineSkill" aria-label="技能描述"></div>
     <div class="cine-flash" aria-hidden="true"></div>
@@ -332,6 +362,13 @@ h1,h2,h3,h4{font-weight:900 !important}
       <div class="cine-plaque" id="cinePlaque">等待開局 —/—</div>
       <div class="cine-icons"><img loading="lazy" decoding="async" class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" id="cineGear" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a href="index.html" id="cineExit" aria-label="退出"><img loading="lazy" decoding="async" src="assets/crops/audit2G-ic-exit.png" alt="退出"></a></div>
     </div>
+    <button id="dodgeBtn" type="button">迴避卡</button>
+    <div id="dodgeSheet" role="dialog" aria-label="身份迴避卡"><div class="dbox">
+      <h2>身份迴避卡</h2>
+      <p class="dsub" id="dodgeSub">揀一個今局身份，開局唔會抽中；揀咗即扣 1 張。</p>
+      <div class="dgrid" id="dodgeGrid"></div>
+      <button class="dclose" id="dodgeClose" type="button">取消</button>
+    </div></div>
     <div class="cine-skip">撳任何位置跳過</div>
     <button class="cine-go" id="cineGo" type="button">確認準備 · 進入黑夜</button>
   </div>
@@ -424,11 +461,38 @@ const ROLE_ART = {
   "影子": [40, "影子"], "復仇者": [41, "復仇者"], "殭屍": [106, "殭屍"], "獅子": [134, "獅子"], "熊貓": [135, "熊貓"],
 };
 const REMOTE = "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/";
-function roleArtUrl(role) { const a = ROLE_ART[role] || [1, "狼人"];
-  /* uxF: 本地已有 001-007 用本地（快+離線），唔好等遠端先破圖洩露 alt */
-  /* online: use remote official art */
-  return a[0] === 150 ? "assets/crops/cardback-original.webp"
-    : REMOTE + encodeURIComponent(String(a[0]).padStart(3, "0") + "_" + a[1] + ".webp"); }
+var SET_ART = [1,2,3,4,5,6,7,8,9,10,12,13,14,15,17,19,20,21,22,31,32,40,41,42,48,58,59,83,86,87,88,93,103,104,105,106,110,111,112,113,114,115,132,133,134,135,136];
+var STANDEE = [1,2,3,4,5,6,7,8,9,10,12,13,14,15,17,18,19,20,21,22,31,32,40,41,42,48,58,59,83,86,87,88,93,99,100,101,102,103,104,105,106,110,111,112,113,114,115,122,132,133,134,135,136,150];
+function roleArtCandidates(role) {
+  var a = ROLE_ART[role] || [1, "狼人"], no = a[0], no3 = String(no).padStart(3, "0"), list = [];
+  if (no <= 7) list.push("assets/roles/" + no3 + ".webp");           /* 本地 1664px 高清卡 */
+  if (no === 150) list.push("assets/roles/150_黑市商人.jpg");
+  if (SET_ART.indexOf(no) !== -1) list.push("assets/crops/set-art-" + no3 + ".webp");
+  if (STANDEE.indexOf(no) !== -1) list.push("assets/role-standee/" + no3 + ".webp");
+  list.push(REMOTE + encodeURIComponent(no3 + "_" + a[1] + ".webp")); /* 遠端官方高清卡 */
+  list.push(CARD_BACK_SRC);
+  return list.filter(function (v, i) { return list.indexOf(v) === i; });
+}
+function roleArtUrl(role) { return roleArtCandidates(role)[0]; }
+/* 揭示嗰刻先載身份圖：本地圖即刻顯示唔空白，遠端高清載到先換上（唔濛、唔等網絡） */
+function applyRoleArt(img, role) {
+  if (!img) return;
+  var cands = roleArtCandidates(role), remote = cands.filter(function (u) { return u.indexOf("http") === 0; })[0];
+  var local = cands.filter(function (u) { return u.indexOf("http") !== 0; });
+  img.dataset.seg2Role = role;
+  img.onerror = function () {
+    var cur = img.getAttribute("src") || "", idx = cands.indexOf(cur);
+    var next = cands.slice(idx + 1).filter(function (u) { return u.indexOf("http") !== 0; })[0] || CARD_BACK_SRC;
+    if (cur !== next) img.src = next;
+  };
+  img.src = local[0] || remote || CARD_BACK_SRC;
+  img.classList.add("loaded");
+  if (remote && local[0] && local[0].indexOf("assets/roles/") !== 0) {
+    var pre = new Image();
+    pre.onload = function () { if (img.dataset.seg2Role === role && pre.naturalWidth >= 600) img.src = remote; };
+    pre.src = remote;
+  }
+}
 function lobbyFor(boardId, count) {
   if (count === 6 || boardId.indexOf("-6") !== -1) return "lobby-6.html";
   if (count === 8 || count === 10) return "lobby-fun.html";
@@ -440,7 +504,24 @@ const boardKnown = !!DECKS[boardId];
 const deck = (DECKS[boardId] || DECKS["12-wolfking-guard"]).slice();
 /* 人數跟牌堆走，唔再寫死 12 人 */
 document.getElementById("modeLabel").textContent = deck.length + "人香港狼人殺";
-document.getElementById("roomNo").textContent = params.get("room") || "—";
+/* 房號同大廳一致：URL 無房號就用登記咗嘅本機房（板子對得上先用），唔顯示「—」入夜變無房 */
+const roomCode = params.get("room") || (function () {
+  try { var lr = JSON.parse(localStorage.getItem("hk-local-room") || "null");
+    return (lr && lr.board === boardId && lr.code) ? String(lr.code) : ""; } catch (e) { return ""; }
+})();
+document.getElementById("roomNo").textContent = roomCode || "—";
+/* 身份斷層修復 2026-12-15：已派底牌存本機（唔入 URL），refresh／重入同一房
+   同一板唔重新洗牌換身份；大廳開新局會清走，入夜後亦清走。 */
+let _drawPending = null;
+try { _drawPending = JSON.parse(localStorage.getItem("hk-draw-pending") || "null"); } catch (e) {}
+const _drawPendingOk = !!(_drawPending && _drawPending.board === boardId &&
+  String(_drawPending.room) === String(roomCode) && deck.indexOf(_drawPending.role) !== -1 &&
+  Date.now() - (_drawPending.ts || 0) < 30 * 60 * 1000);
+function persistDraw(role, deadline) {
+  try { localStorage.setItem("hk-draw-pending", JSON.stringify(
+    { room: roomCode, board: boardId, role: role, ts: Date.now(), deadline: deadline || 0 })); } catch (e) {}
+}
+window.__hkDrawPersist = persistDraw;
 document.getElementById("sysDeck").textContent = deck.length + "張底牌已洗勻";
 document.getElementById("seatCount").textContent = "已入座 " + deck.length + " / " + deck.length;
 if (!boardKnown) showToast("未識別板子，已用預設 12人狼王守衛。");
@@ -471,7 +552,7 @@ if (testerRole) {
 } else if (testerMode) {
   const sel = document.createElement("select");
   sel.id = "testerRoleSel"; sel.setAttribute("aria-label", "測試指定身份");
-  sel.style.cssText = "position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:99;max-width:86%;padding:8px;border-radius:8px;border:1.5px solid #c9a227;background:rgba(20,12,40,.95);color:#ffe9a8;font-weight:900";
+  sel.style.cssText = "position:absolute;bottom:86px;left:50%;transform:translateX(-50%);z-index:99;max-width:86%;min-height:44px;padding:8px;border-radius:8px;border:1.5px solid #c9a227;background:rgba(20,12,40,.95);color:#ffe9a8;font-weight:900";
   sel.innerHTML = '<option value="">測試：隨機抽牌</option>' + [...new Set(deck)].map(function (r) {
     return '<option value="' + r + '">指定抽：' + r + "</option>"; }).join("");
   sel.addEventListener("change", function () {
@@ -481,9 +562,13 @@ if (testerRole) {
     const u = new URL(location.href); u.searchParams.set("tester", "1");
     u.searchParams.delete("role"); location.href = u.toString();
   });
-  document.body.appendChild(sel);
+  document.getElementById("phone").appendChild(sel);
 }
-const dodgedRole = testerRole ? "" : (window.HKDodge ? HKDodge.consumeForDraw(boardId, params.get("room") || "", deck) : "");
+/* refresh 恢復已派身份時唔再扣迴避卡／唔再洗走已派牌 */
+const dodgedRole = (testerRole || _drawPendingOk) ? "" : (window.HKDodge ? HKDodge.consumeForDraw(boardId, roomCode, deck) : "");
+if (!testerRole && _drawPendingOk) {
+  deck.splice(deck.indexOf(_drawPending.role), 1); deck.unshift(_drawPending.role);
+}
 if (dodgedRole) document.getElementById("sysDeck").textContent = deck.length + "張底牌已洗勻 · 迴避卡已使用，唔會抽中「" + dodgedRole + "」";
 const arc = document.getElementById("arc");
 let drawn = false;
@@ -516,14 +601,14 @@ deck.forEach(function (role, i) {
     setTimeout(function () {
       var front = card.querySelector(".face.front");
       if (front) { front.removeAttribute("aria-hidden");
-        front.querySelector("img").src = roleArtUrl(role);
+        applyRoleArt(front.querySelector("img"), role);
         front.querySelector("b").textContent = role; }
       card.setAttribute("aria-label", "你嘅底牌");
       card.classList.add("flipped");
       document.querySelectorAll(".card").forEach(function (c) { if (c !== card) c.classList.add("dim"); });
       document.getElementById("hint").textContent = "你的身份係「" + role + "」，切勿俾人偷睇";
       document.getElementById("readyBtn").disabled = false;
-      document.getElementById("revealArt").src = roleArtUrl(role);
+      applyRoleArt(document.getElementById("revealArt"), role);
       document.getElementById("revealSkill").innerHTML = skillHtml(role);
       document.getElementById("revealArt").alt = "";
       document.getElementById("reveal").classList.add("show");
@@ -533,10 +618,13 @@ deck.forEach(function (role, i) {
 });
 /* 計時 00:15 deadline 校正；到期自動入夜，唔凍結喺 00:00 */
 const timerEl = document.getElementById("timer");
-const drawDeadline = Date.now() + 15000;
+/* refresh 唔重置 15 秒：沿用首次派牌 deadline（過咗就即入夜，身份不變） */
+let drawDeadline = (_drawPendingOk && _drawPending.deadline)
+  ? _drawPending.deadline : Date.now() + 15000;
 let drawTimerDone = false;
 function drawTick() {
   if (drawTimerDone) return;
+  if (window.__seg2DodgeOpen) { drawDeadline += 200; return; }
   const left = drawDeadline - Date.now();
   if (left <= 0) {
     drawTimerDone = true;
@@ -569,11 +657,12 @@ function goNight() {
   drawTimerDone = true; clearInterval(tick);
   document.getElementById("readyBtn").disabled = true;
   document.getElementById("cineGo").disabled = true;
-  var room = params.get("room") || "";
+  var room = roomCode;
   /* 抽完底牌入黑夜（night.html），帶埋阿傑抽到嘅角色；警長規則跟 ?sheriff= */
   var sheriff = params.get("sheriff") || (deck.length === 8 ? "none" : deck.length === 10 ? "optional" : "");
   /* 新局：清走舊局 session + 派 fresh token，夜晚必由第1夜起，唔殘留舊房/舊夜數 */
-  try { sessionStorage.removeItem("hk-game-v1"); sessionStorage.removeItem("hk-game-result"); } catch (e) {}
+  try { sessionStorage.removeItem("hk-game-v1"); sessionStorage.removeItem("hk-game-result");
+    localStorage.removeItem("hk-game-v1"); localStorage.removeItem("hk-draw-pending"); } catch (e) {}
   /* 身份經 session 一次性交接，URL 只帶房號／板子／fresh，唔帶 role/pw */
   var fresh = String(Date.now());
   try { sessionStorage.setItem("hk-draw-handoff", JSON.stringify(
@@ -590,11 +679,12 @@ document.getElementById("readyBtn").addEventListener("click", goNight);
 var cine = document.getElementById("cine");
 var cineRevealed = false;
 drawnRole = deck[0];
+persistDraw(drawnRole, drawDeadline);
 (function cineInit() {
   var role = drawnRole;
   var art = ROLE_ART[role] || [1, "狼人"];
   var artUrl = roleArtUrl(role);
-  document.getElementById("cineRoom").innerHTML = "房號 " + (params.get("room") || "—") + "<br>" + deck.length + "人香港狼人殺";
+  document.getElementById("cineRoom").innerHTML = "房號 " + (roomCode || "—") + "<br>" + deck.length + "人香港狼人殺";
   document.getElementById("cinePlaque").textContent = "等待開局 " + deck.length + "/" + deck.length;
   /* 技能描述翻卡後先填入 DOM，翻卡前唔洩露身份 */
   document.getElementById("cineSkill").innerHTML = "";
@@ -602,7 +692,7 @@ drawnRole = deck[0];
   document.getElementById("arc").style.pointerEvents = "none"; /* cinematic 派牌，底層牌弧唔再揀牌 */
   var cineArt = document.getElementById("cineArt");
   /* 身份圖揭示嗰刻先載入：翻牌前 DOM／網絡請求都唔出現身份檔名 */
-  cineArt.alt = ""; cineArt.onload = function(){ cineArt.classList.add("loaded"); }; cineArt.onerror = function(){ cineArt.onerror = null; cineArt.src = CARD_BACK_SRC; cineArt.classList.add("loaded"); };
+  cineArt.alt = ""; cineArt.onload = function(){ cineArt.classList.add("loaded"); };
   /* 星星 */
   var stars = document.getElementById("cineStars");
   for (var s = 0; s < 14; s++) /* fix-audit-2026-12-14-b 93動畫減載 */ {
@@ -648,7 +738,10 @@ drawnRole = deck[0];
   }
   function onReveal() {
     if (cineRevealed) return;
+    if (window.__seg2DodgeOpen) { window.__seg2PendingReveal = true; return; }
     cineRevealed = true;
+    role = drawnRole;
+    var db = document.getElementById("dodgeBtn"); if (db) db.style.display = "none";
     drawn = true;
     /* 計時繼續行，到期自動入夜（唔停表凍結） */
     var cs = document.getElementById("cineSkill");
@@ -658,8 +751,9 @@ drawnRole = deck[0];
     document.getElementById("revealSkill").innerHTML = skillHtml(role);
     document.getElementById("hint").textContent = "你的身份係「" + role + "」，切勿俾人偷睇";
     document.getElementById("readyBtn").disabled = false;
-    cineArt.src = artUrl;
-    document.getElementById("revealArt").src = artUrl;
+    applyRoleArt(cineArt, role);
+    applyRoleArt(document.getElementById("revealArt"), role);
+    document.querySelector(".cine-reveal").removeAttribute("aria-hidden");
     document.getElementById("revealArt").alt = "";
     document.querySelectorAll("#arc .card").forEach(function (c, idx) {
       if (idx === 0) { c.classList.add("picked"); c.classList.add("flipped"); }
@@ -673,7 +767,7 @@ drawnRole = deck[0];
     onReveal();
   }
   cine.addEventListener("click", function (e) {
-    if (e.target.closest("a")) return; /* 齒輪／退出照行連結 */
+    if (e.target.closest("a,#dodgeBtn,#dodgeSheet")) return; /* 齒輪／退出／迴避卡照行 */
     if (!cineRevealed) skipToReveal();
   });
   document.getElementById("cineGo").addEventListener("click", function (e) {
@@ -692,6 +786,65 @@ drawnRole = deck[0];
   } else {
     setTimeout(onReveal, 4700);
   }
+})();
+
+/* seg2 迴避卡掣：翻牌前可撳，揀身份即扣卡重派（保證唔抽中），唔洩露已派身份 */
+(function () {
+  var btn = document.getElementById("dodgeBtn"), sheet = document.getElementById("dodgeSheet");
+  var grid = document.getElementById("dodgeGrid"), sub = document.getElementById("dodgeSub");
+  if (!btn || !sheet) return;
+  function count() { return window.HKDodge ? HKDodge.count() : 0; }
+  function paint() {
+    if (dodgedRole) { btn.textContent = "已迴避「" + dodgedRole + "」"; btn.disabled = true; }
+    else btn.textContent = "迴避卡 ×" + count();
+  }
+  paint();
+  function closeSheet() {
+    sheet.classList.remove("on"); window.__seg2DodgeOpen = false;
+    if (window.__seg2PendingReveal && !cineRevealed) {
+      window.__seg2PendingReveal = false;
+      cine.classList.add("done");
+      /* onReveal 喺 cineInit closure 入面，經跳過點擊觸發 */
+      cine.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    }
+  }
+  btn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (cineRevealed || dodgedRole) return;
+    var roles = window.HKDodge ? HKDodge.roles(boardId) : [];
+    if (!roles.length) {
+      var seen = {}; deck.forEach(function (r) { seen[r] = (seen[r] || 0) + 1; });
+      roles = Object.keys(seen).map(function (r) { return { role: r, count: seen[r] }; });
+    }
+    sub.textContent = "擁有迴避卡 ×" + count() + "。揀一個今局身份，唔會抽中；揀咗即扣 1 張。";
+    grid.innerHTML = roles.map(function (x) {
+      var WOLF_ROLES = ["狼人","狼王","白狼王","惡靈騎士","石像鬼","狼美人","血月使徒","夢魘","機械狼","狼妃","白女巫","壞女巫","大機","小機","覺醒機械狼","詭術師","秦始皇","夜魘","吸血鬼","假面","狼父","狼女"];
+      var faction = WOLF_ROLES.indexOf(x.role) !== -1 ? "狼人陣營" : (x.role === "平民" ? "平民" : "神職");
+      return '<button type="button" class="drole" data-dodge-pick="' + x.role + '"' + (count() < 1 ? " disabled" : "") +
+        '><b>' + x.role + (x.count > 1 ? " ×" + x.count : "") + "</b><span>" + faction + "</span></button>";
+    }).join("");
+    window.__seg2DodgeOpen = true;
+    sheet.classList.add("on");
+  });
+  grid.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-dodge-pick]"); if (!b || b.disabled) return;
+    e.stopPropagation();
+    var role = b.getAttribute("data-dodge-pick"), used = "";
+    if (window.HKDodge && HKDodge.select(boardId, roomCode, role)) {
+      used = HKDodge.consumeForDraw(boardId, roomCode, deck);
+    }
+    if (used) {
+      drawnRole = deck[0];
+      if (window.__hkDrawPersist) window.__hkDrawPersist(drawnRole, drawDeadline);
+      btn.textContent = "已迴避「" + used + "」"; btn.disabled = true;
+      showToast("迴避卡已使用，唔會抽中「" + used + "」。");
+    } else {
+      showToast(count() < 1 ? "未有迴避卡，去商城買咗先用得。" : "迴避卡用唔到，請再試。");
+    }
+    closeSheet();
+  });
+  document.getElementById("dodgeClose").addEventListener("click", function (e) { e.stopPropagation(); closeSheet(); });
+  sheet.addEventListener("click", function (e) { if (e.target === sheet) closeSheet(); });
 })();
 </script>
 <script src="assets/avatar-apply.js"></script>

@@ -326,6 +326,9 @@ color:#241a05;font-size:11.5px;font-weight:900;cursor:pointer;white-space:nowrap
 <style>/* task4 2026-12-14: 頂部 Bot補滿字唔貼太陽牌邊、左下迴避卡離底同 ×0 牌入框 */
 #phone .gamebar .phase{padding:0 14px !important;box-sizing:border-box}
 #phone .gamebar .phase #occCount{font-size:11.5px !important;letter-spacing:0 !important;padding:0 2px !important;white-space:nowrap}
+/* 房號身份斷層修復 2026-12-15：頂欄房號要撳得到（複製），唔俾 stage 遮住 */
+#phone .gamebar{z-index:20 !important}
+#phone .gamebar .room{cursor:pointer;-webkit-tap-highlight-color:transparent;pointer-events:auto !important}
 #phone .dodge{margin-bottom:6px !important}
 #phone .dodge .cnt{bottom:8px !important;right:7px !important}
 </style><script src="assets/scene-fx.js"></script><script src="assets/scene-apply.js"></script><!-- 裝備場景套用主頁/大廳/遊戲中 -->
@@ -392,10 +395,32 @@ var params = new URLSearchParams(location.search);
 var view = params.get("view") === "player" ? "player" : "host";
 var _localRoom = null;
 try { _localRoom = JSON.parse(localStorage.getItem("hk-local-room") || "null"); } catch (e) {}
-var room = params.get("room") || (_localRoom && _localRoom.code) ||
-  String(Math.floor(1000 + Math.random() * 9000));
-var boardId = params.get("board") ||
-  ((_localRoom && BOARDS[_localRoom.board]) ? _localRoom.board : DEFAULT_BOARD);
+/* 房號身份斷層修復 2026-12-15：
+   - 真人房（srv）未派號前顯示「—」，唔隨機作一個 4 位房號扮真房（refresh 又變）。
+   - 本機房：房號一經定落就寫入 URL + localStorage，顯示／複製／分享／refresh
+     全部同一個號；舊登記板子同今次房號唔對應就唔借用，唔顯示錯板。 */
+var _srvMode = !!params.get("srv");
+var _pRoom = (params.get("room") || "").trim().toUpperCase();
+var room, boardId;
+if (_srvMode) {
+  room = _pRoom || "—";
+  boardId = params.get("board") || DEFAULT_BOARD;
+} else {
+  boardId = params.get("board") ||
+    ((_localRoom && (!_pRoom || String(_localRoom.code) === _pRoom) && BOARDS[_localRoom.board])
+      ? _localRoom.board : DEFAULT_BOARD);
+  room = _pRoom ||
+    ((_localRoom && _localRoom.board === boardId && _localRoom.code)
+      ? String(_localRoom.code)
+      : String(Math.floor(1000 + Math.random() * 9000)));
+  try { localStorage.setItem("hk-local-room", JSON.stringify(
+    { code: room, board: boardId, view: view, source: "lobby", local: true, ts: Date.now() })); } catch (e) {}
+  try { var _ru = new URL(location.href);
+    if (_ru.searchParams.get("room") !== room || _ru.searchParams.get("board") !== boardId) {
+      _ru.searchParams.set("room", room); _ru.searchParams.set("board", boardId);
+      history.replaceState(null, "", _ru.toString());
+    } } catch (e) {}
+}
 if (!BOARDS[boardId]) {
   /* 板子唔屬於呢個大廳（例如 8/10 人板入咗 lobby-12）：按人數轉去啱嘅大廳，
      保留全部房間參數，唔靜靜雞換成預設板顯示錯人數 */
@@ -414,7 +439,9 @@ var sheriff = params.get("sheriff") || "";
 /* 密碼只經 session 交接（開房頁寫入），唔入 URL；舊連結帶 pw 即刻抹走 */
 var _createSet = null;
 try { _createSet = JSON.parse(sessionStorage.getItem("hk-room-create") || "null"); } catch (e) {}
-var pw = (_createSet && _createSet.board === boardId && _createSet.perm === "private")
+/* 密碼只俾開房房主自己睇（player 視角／過期交接唔顯示，唔漏舊房密碼） */
+var pw = (view === "host" && _createSet && _createSet.board === boardId &&
+    _createSet.perm === "private" && Date.now() - (_createSet.ts || 0) < 30 * 60 * 1000)
   ? (_createSet.pw || "") : "";
 var permPrivate = params.get("perm") === "private" || !!pw;
 if (params.get("pw") || params.get("role")) {
@@ -587,12 +614,27 @@ if (view === "host") {
   document.getElementById("row2Label").textContent = "權限：";
   document.getElementById("row2Text").textContent = permSpeakText();
 } else {
-  panelTitleEl.textContent = "已加入房間 · 等待開始";
+  /* 真人房未收到 server 狀態前唔扮已加入／唔作房主名，狀態到先更新 */
+  panelTitleEl.textContent = _srvMode ? "連接真人房中…" : "已加入房間 · 等待開始";
   panelTitleEl.style.fontSize = "12px";
   document.getElementById("row1Icon").src = "assets/crops/lobby204-ic-mic.png";
   document.getElementById("row2Icon").style.display = "none";
   document.getElementById("row1Label").textContent = "房主：";
-  document.getElementById("row1Text").textContent = hostName + " · " + (speakMode === "free" ? "自由麥" : "輪流發言");
+  document.getElementById("row1Text").textContent = _srvMode
+    ? "連接伺服器中…" : hostName + " · " + (speakMode === "free" ? "自由麥" : "輪流發言");
+  if (_srvMode) {
+    var _srvTitleTick = setInterval(function () {
+      try {
+        var st = window.HKRealRoom && HKRealRoom.state();
+        if (st && st.you) {
+          panelTitleEl.textContent = "已加入房間 · 等待開始";
+          var host = (st.players || []).filter(function (pp) { return pp.host; })[0];
+          if (host) document.getElementById("row1Text").textContent = host.name + " · 真人房";
+          clearInterval(_srvTitleTick);
+        }
+      } catch (e) {}
+    }, 800);
+  }
   document.getElementById("row2Label").textContent = "配置：";
   document.getElementById("row2").classList.add("comp");
   document.getElementById("row2Text").textContent = (BOARD_COMP[boardId] || "").replace(/^(\d狼)(?=[^｜])/, "$1 ");
@@ -602,8 +644,7 @@ if (view === "host") {
 }
 document.querySelectorAll(".dodgeCount").forEach(function (el) { var c = dodgeCount(); el.textContent = "×" + c; el.style.display = ""; }); /* fix1: 0 唔顯示 */
 function readyCount() { return view === "host" ? occupied : (occupied - (myReady ? 0 : 1)); }
-var isLocalRoom = params.get("local") === "1";
-try { var _lr = JSON.parse(localStorage.getItem("hk-local-room") || "null"); if (_lr && _lr.code === room) isLocalRoom = true; } catch (e) {}
+var isLocalRoom = !_srvMode;
 function updateStatus() {
   var base = view === "host"
     ? ("撳「開始遊戲」即補 Bot 開局（1真人+Bot補滿" + n + "人）")
@@ -642,15 +683,34 @@ document.getElementById("stage").addEventListener("click", function (e) {
     showToast((no ? no.textContent + "號" : "") + (seat.classList.contains("me") ? "係你自己，已入座。" : "玩家已入座，準備開局。"));
   }
 });
+/* 顯示／複製／分享用同一個房號：以畫面顯示中嘅房號為準（真人房派號後即更新） */
+function shownRoomCode() {
+  var el = document.getElementById("roomNo");
+  var code = el ? el.textContent.trim() : "";
+  return (code && code !== "—") ? code : "";
+}
+document.querySelector(".gamebar .room").addEventListener("click", function () {
+  var code = shownRoomCode();
+  if (!code) { showToast("連接伺服器中，攞到房號先複製。"); return; }
+  copyText(code, "房號已複製：" + code);
+});
 document.getElementById("inviteBtn").addEventListener("click", function () {
-  var text = "房號 " + room + "（" + boardName + "），入嚟玩狼人殺！（本機 Bot 房，唔係真人房，房號只作本機標籤）";
+  var code = shownRoomCode();
+  if (!code) { showToast("連接伺服器中，攞到房號先邀請。"); return; }
+  var link = location.origin + location.pathname.replace(/[^/]*$/, "") +
+    "join-room.html?room=" + encodeURIComponent(code) + "&board=" + encodeURIComponent(boardId);
+  var text = _srvMode
+    ? "HK狼人殺真人房 " + code + "（" + boardName + "），撳連結入房一齊玩：" + link
+    : "房號 " + code + "（" + boardName + "），入嚟玩狼人殺！（本機 Bot 房，唔係真人房，房號只作本機標籤）" + link;
   if (navigator.share) { navigator.share({ title: "HK狼人殺", text: text }).catch(function () {}); }
   else copyText(text, "房號已複製");
 });
 document.getElementById("copyPwBtn").addEventListener("click", function () { copyText(pw, "密碼已複製"); });
 
 document.getElementById("mainBtn").addEventListener("click", function () {
-  try { sessionStorage.removeItem("hk-game-v1"); sessionStorage.removeItem("hk-game-result"); } catch (e) {}
+  if (_srvMode) { showToast("連唔到真人伺服器，未開局（唔會入 Bot 房扮真人房）。"); return; }
+  try { sessionStorage.removeItem("hk-game-v1"); sessionStorage.removeItem("hk-game-result");
+    localStorage.removeItem("hk-game-v1"); localStorage.removeItem("hk-draw-pending"); } catch (e) {}
   var btn = this;
   if (view === "host") {
     if (btn.disabled) return;
@@ -864,6 +924,11 @@ html body .gamebar .room{letter-spacing:0 !important}
 .panel:has(#srvNotice.show){max-height:248px !important}
 .panel:has(#srvNotice.show) .sys{display:none !important}
 .panel:has(#srvNotice.show) #srvNotice{margin:6px 8px 2px !important;padding:6px 6px !important;gap:4px !important}
+</style>
+<style>/* game12-polish 2026-12-15: 中央面板收窄唔壓5/8號座,系統文縮細入框唔貼底框 */
+#phone .panel{width:154px !important;max-width:154px !important;padding-bottom:18px !important}
+#phone .panel .rows p{font-size:12px !important;line-height:1.55 !important}
+#phone .panel .sys,#phone #statusText{font-size:11.5px !important;line-height:1.5 !important}
 </style>
 </body>
 </html>
