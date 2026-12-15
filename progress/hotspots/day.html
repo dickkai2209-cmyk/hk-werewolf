@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#100818">
 <title>HK狼人殺 — 白天</title>
-<script src="assets/tester.js"></script><script src="assets/day-victoria-bg.js"></script><!-- Leung 2026-12-14 白天維港新圖，同步載入避免閃舊圖 -->
+<style>html{background:#100818 url(assets/crops/lobby-bg-anime-hires.webp) center/cover no-repeat}</style><link rel="prefetch" href="night.html"><link rel="preload" as="image" href="assets/crops/lobby-bg-anime-hires.webp"><script src="assets/tester.js"></script><script src="assets/day-victoria-bg.js"></script><!-- Leung 2026-12-14 白天維港新圖，同步載入避免閃舊圖 -->
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}html{background:#000}
-body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+html,body{height:100%}html{background:#100818}
+body{background:#100818;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
 #phone{position:relative;width:min(100vw,calc(100vh*607/1080));width:min(100vw,calc(100dvh*607/1080));height:min(100vh,calc(100vw*1080/607));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.10),rgba(8,4,16,.04) 45%,rgba(8,4,16,.18)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a5a8a 0%,#16324e 55%,#0a1420 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}/* 頂欄框：Leung 設計 206/207（topbar206-frame.png，1206x300，同尺寸全頁一致；flow 高度維持 68px） */
 .gamebar{position:relative;height:68px;flex:none;z-index:6}
 .gamebar .topbarbg{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none}
@@ -931,6 +931,7 @@ function nextNight() {
   if (g.sheriffFlow && g.sheriffFlow.withdrawPending) g.sheriffFlow.stage = "withdraw-pending";
   else g.sheriffFlow = null;
   g.deathFlow = null; g.speakDirection = ""; g.speakStartSeat = 0;
+  g.speakDay = 0; g.speakWindowsDay = 0; g.deathAnnouncedDay = 0;
   g.lastExile = null; g.lastTally = null;
   save();
   location.href = "night.html" + roomQuery();
@@ -1339,10 +1340,14 @@ setPanel(pk? "警長PK投票": "警長投票",
 startTimer(1.5, showResult);
 } else showResult();
 function showResult() {
-var votes = {};
+var votes = flow.votesCast && flow.votesCast.pk === !!pk ? flow.votesCast.votes : null;
+if (!votes) {
+votes = {};
 voters.forEach(function (s) {
 votes[s] = (s === g.mySeat)? (myVote || 0): G.botSheriffVote(g, s, cands, Math.random);
 });
+flow.votesCast = { pk: !!pk, votes: votes }; save();
+}
 var el = G.sheriffElection(g, arrayToMap(cands, true), votes,
 { allowDead: true, withdrawn: flow.withdrawn, pkRound: flow.pkRound, voterSeats: voters});
 el.candidates = flow.candidates.slice(); /* 保留最初上警名單做座位標籤 */
@@ -1535,11 +1540,16 @@ function phaseDeath(opts) {
       toast(_bear.text); speak(_bear.text); }
   }
   G.dayStartClaims(g, Math.random);
-  var deaths = (g.lastNight && g.lastNight.deaths) || [];
+  /* 只公布今晚死訊：lastNight 係舊日數（未結算/殘留）唔再重複宣布；
+     死者必須真係 alive===false，去重。 */
+  var deaths = (g.lastNight && g.lastNight.day === g.day && g.lastNight.deaths)
+    ? g.lastNight.deaths.filter(function (x, i, a) {
+        return a.indexOf(x) === i && G.player(g, x) && !G.player(g, x).alive; })
+    : [];
   if (!g.deathFlow || g.deathFlow.day !== g.day) {
     g.deathFlow = { day: g.day, stage: "announce", legacyQueue: deaths.slice(), legacyIdx: 0,
       afterBoom: !!opts.afterBoom, boomCount: opts.boomCount || 0,
-      shotDone: false, directionDone: false };
+      shotDone: false, directionDone: false, announced: false };
   } else if (opts.afterBoom) {
     g.deathFlow.afterBoom = true;
     if (opts.boomCount) g.deathFlow.boomCount = opts.boomCount;
@@ -1645,6 +1655,8 @@ function phaseDeath(opts) {
     df.stage = "legacy"; save();
     if (df.legacyIdx >= df.legacyQueue.length) { afterLegacy(); return; }
     var seat = df.legacyQueue[df.legacyIdx];
+    if (!G.player(g, seat) || G.player(g, seat).alive) {
+      df.legacyIdx++; save(); legacyStep(); return; }
     var secs = legacySecs();
     speakingSeat = seat;
     setPhase(seat + "號遺言"); renderSeats({ death: true }); setMidGold(seat === g.mySeat);
@@ -1731,11 +1743,15 @@ function phaseDeath(opts) {
     showPassResult(to);
   }
 
-  if (df.stage === "legacy") { legacyStep(); return; }
-  if (df.stage === "pass") { passStepGeneric(); return; }
-  if (df.stage === "shot") { shotStep(); return; }
-  if (df.stage === "direction") { directionStep(); return; }
-  if (df.stage === "done") { finishDeath(); return; }
+  /* 警長當選後必須先公布死訊/平安夜：未 announced 就唔准跳去遺言/順序/發言，
+     就算 stage 殘留 direction/done 都先補公布（bug3 根因）。 */
+  if (df.announced) {
+    if (df.stage === "legacy") { legacyStep(); return; }
+    if (df.stage === "pass") { passStepGeneric(); return; }
+    if (df.stage === "shot") { shotStep(); return; }
+    if (df.stage === "direction") { directionStep(); return; }
+    if (df.stage === "done") { finishDeath(); return; }
+  }
 
   /* announce：警長選出/流失後先公布昨夜死訊 */
   setPhase("公佈死訊");
@@ -1743,7 +1759,7 @@ function phaseDeath(opts) {
   renderSeats({ death: true }); setMidGold(false);
   var deadTxt, standeeTxt = "法官 · 主持中", pet = "";
   if (!deaths.length) {
-    deadTxt = "<p>[MC系統] 昨晚平安夜，無人倒牌。</p>";
+    deadTxt = "<p>[MC系統] 昨晚係平安夜，無人倒牌。</p>";
   } else {
     deadTxt = "<p>[MC系統] 昨晚 " + deaths.map(function (s) {
       return s + "號 " + G.player(g, s).name; }).join("、") + "倒牌" +
@@ -1757,7 +1773,7 @@ function phaseDeath(opts) {
     ? "<p>[MC系統] 狼人第二爆，雙爆吞警徽，公布死訊後直接進入黑夜。</p>"
     : "<p>[MC系統] 狼人第一爆，警徽未流失；公布死訊及遺言後進入黑夜，明日天亮先退水環節續選警長。</p>";
   /* 警徽移交唔喺死訊入面一句帶過：死訊後專門面板處理（真人警長親自揀） */
-  g.deathAnnouncedDay = g.day; save();
+  g.deathAnnouncedDay = g.day; df.announced = true; save();
   setStandee(standeeTxt, pet, deaths[0] || 0);
   var dawnFxCount = (fxBearPending() ? 1 : 0) + fxDeathPending(deaths);
   function dawnFx() { fxBearRoar(); fxDeaths(deaths); }
@@ -1769,7 +1785,8 @@ function phaseDeath(opts) {
     } });
   dawnFx();
   if (window.HKJudge) HKJudge.say(deaths.length ? "death_announce" : "peace_night");
-  startTimer(4 + dawnFxCount, function () {
+  /* 死訊/平安夜至少真實停留 4 秒（tester 加速唔縮短公布步驟，唔俾自動點擊跳過） */
+  startTimer((4 + dawnFxCount) * (window.HKTime ? HKTime.speed() : 1), function () {
     if (g.dayPhase !== "death") return;
     if (checkWin()) return;
     if (sheriffPassNeeded()) { passStepGeneric(); return; }
@@ -1779,29 +1796,33 @@ function phaseDeath(opts) {
 }
 
 // ---------- 發言（圖 09） ----------
+function buildSpeakOrder() {
+  var alive = G.aliveSeats(g).sort(function (a, b) { return a - b; });
+  if (g.sheriffSeat && G.player(g, g.sheriffSeat).alive) {
+    var sh = g.sheriffSeat;
+    if (g.speakDirection === "right") {
+      return alive.filter(function (x) { return x < sh; }).reverse()
+        .concat(alive.filter(function (x) { return x > sh; }).reverse()).concat([sh]);
+    }
+    return alive.filter(function (x) { return x > sh; })
+      .concat(alive.filter(function (x) { return x < sh; })).concat([sh]);
+  }
+  var deaths = (g.lastNight && g.lastNight.day === g.day && g.lastNight.deaths) || [];
+  var start = g.speakStartSeat || (deaths.length ? (deaths[deaths.length - 1] % g.players.length) + 1 : 1);
+  return alive.filter(function (x) { return x >= start; }).concat(alive.filter(function (x) { return x < start; }));
+}
 function phaseSpeak() {
   stopTimer(); clearStepTimer();
   g.dayPhase = "speak"; save();
   setPhase("發言");
-  if (g.speakOrder && g.speakOrder.length && g.speakDay === g.day && g.speakIdx > 0) { nextSpeaker(); return; }
-  /* 發言順序：有警長跟警左/警右，警長最後歸票；
-     無警長由最後一名死者旁開始（無死者 1 號），順序輪流。只限存活玩家。 */
-  var alive = G.aliveSeats(g).sort(function (a, b) { return a - b; });
-  var order;
-  if (g.sheriffSeat && G.player(g, g.sheriffSeat).alive) {
-    var sh = g.sheriffSeat;
-    if (g.speakDirection === "right") {
-      order = alive.filter(function (x) { return x < sh; }).reverse()
-        .concat(alive.filter(function (x) { return x > sh; }).reverse()).concat([sh]);
-    } else {
-      order = alive.filter(function (x) { return x > sh; })
-        .concat(alive.filter(function (x) { return x < sh; })).concat([sh]);
-    }
-  } else {
-    var deaths = (g.lastNight && g.lastNight.deaths) || [];
-    var start = g.speakStartSeat || (deaths.length ? (deaths[deaths.length - 1] % g.players.length) + 1 : 1);
-    order = alive.filter(function (x) { return x >= start; }).concat(alive.filter(function (x) { return x < start; }));
+  if (g.speakOrder && g.speakOrder.length && g.speakDay === g.day && g.speakIdx > 0) {
+    /* 續發言：剩餘隊列即時剔除死者，唔排死人發言 */
+    g.speakOrder = g.speakOrder.slice(g.speakIdx).filter(function (x) {
+      return G.player(g, x) && G.player(g, x).alive; });
+    g.speakIdx = 0; save();
+    nextSpeaker(); return;
   }
+  var order = buildSpeakOrder();
   g.speakOrder = order; g.speakIdx = 0; g.speakDay = g.day; g.speakLines = g.speakLines || [];
   if (g.speakWindowsDay === g.day) { save(); nextSpeaker(); return; }
   g.speakWindowsDay = g.day; save();
@@ -1834,7 +1855,7 @@ function phaseSpeak() {
       startTimer(4, goDuelNight);
       return;
     }
-    g.speakOrder = G.aliveSeats(g).sort(function (a, b) { return a - b; }); g.speakDay = g.day;
+    g.speakOrder = buildSpeakOrder(); g.speakIdx = 0; g.speakDay = g.day;
     save();
     duelFx.then(function () { sheriffPassStep(nextSpeaker); });
     return;
@@ -1849,6 +1870,10 @@ function phaseSpeak() {
 var sheriffTargetShown = false;
 function finishSpeaking() {
   if (g.dayPhase === "vote" || g.dayPhase === "tally") return;
+  /* 未輪晒存活玩家唔准入投票（tester 加速只縮短停留，唔跳過發言） */
+  var _remain = (g.speakOrder || []).slice(g.speakIdx || 0).filter(function (x) {
+    return G.player(g, x) && G.player(g, x).alive; });
+  if (_remain.length) { nextSpeaker(); return; }
   var sSeat = g.sheriffSeat, tSeat = g.sheriffTarget;
   if (sheriffTargetShown || !sSeat || !tSeat ||
       !G.player(g, sSeat).alive || !G.player(g, tSeat).alive) { phaseVote(); return; }
@@ -1866,8 +1891,10 @@ function finishSpeaking() {
   speak("警長" + sSeat + "號歸票" + tSeat + "號。");
   startTimer(15, goVote);
 }
+var speakGen = 0;
 function nextSpeaker() {
   clearStepTimer();
+  var myGen = ++speakGen;
   if (g.speakIdx >= g.speakOrder.length) { finishSpeaking(); return; }
   var seat = g.speakOrder[g.speakIdx];
   var p = G.player(g, seat);
@@ -1971,7 +1998,8 @@ function nextSpeaker() {
     if (window.HKVoice && HKVoice.isStarted && HKVoice.isStarted()) HKVoice.setMuted(true);
   }
   function sayLine(s, text) {
-    if (said) return; said = true;
+    if (said || myGen !== speakGen) return; said = true;
+    if (g.speakOrder[g.speakIdx] !== s) return; /* 舊 closure 唔可以再推進跳過下一位 */
     currentPassAction = null;
     botCaptionStop(); hideSpeakBar();
     closeMyMic(); /* 過咪關咪：track ended / HKVoice mute */

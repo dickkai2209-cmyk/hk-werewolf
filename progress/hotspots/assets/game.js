@@ -226,8 +226,16 @@
       if (_me && _me.seat >= 1 && _me.seat <= n) mySeat = _me.seat; }
     if (mySeat > n) mySeat = n;
     var roles = new Array(n + 1);
-    if (myRole && deck.indexOf(myRole) !== -1) {
-      deck.splice(deck.indexOf(myRole), 1);
+    if (myRole) {
+      /* 抽牌身份權威：myRole 唔喺牌堆都唔可以靜靜隨機換走（覆盤變另一陣營根因之一）；
+         將牌堆一張同陣營牌換成抽到嘅角色，總人數不變。 */
+      var _di = deck.indexOf(myRole);
+      if (_di === -1) {
+        _di = deck.findIndex(function (r) { return factionOf(r) === factionOf(myRole); });
+        if (_di === -1) _di = 0;
+        deck[_di] = myRole;
+      }
+      deck.splice(_di, 1);
       roles[mySeat] = myRole;
     } else {
       var di = Math.floor(rnd() * deck.length);
@@ -271,6 +279,17 @@
     /* 單一對局狀態：roomId 唯一 key；seats[1..n] 同 players 同一份物件
        （getter，唔入 JSON，唔會序列化出第二份分叉） */
     if (g && g.players) {
+      /* 單一身份來源：players 按 seat 排序，myRole/faction 一律由 seats[].role 推導，
+         唔俾第二份欄位分叉（抽平民覆盤變狼人）。白牌改身份時 role 已同步改。 */
+      g.players.sort(function (a, b) { return a.seat - b.seat; });
+      g.players.forEach(function (p) {
+        /* 白牌轉化/超級黑商/混子陣營係動態狀態，唔可以由 role 重置 */
+        if (!isThird(p.role) && p.role !== "超級黑商" && p.role !== "混子")
+          p.faction = factionOf(p.role);
+      });
+      var _meSeat = g.players.filter(function (p) { return p.isMe; })[0];
+      if (_meSeat) { g.mySeat = _meSeat.seat; g.myRole = _meSeat.role; }
+      else if (g.mySeat && g.players[g.mySeat - 1]) g.myRole = g.players[g.mySeat - 1].role;
       if (!g.roomId) g.roomId = g.room || "";
       if (!Object.getOwnPropertyDescriptor(g, "seats")) {
         Object.defineProperty(g, "seats", { enumerable: false, configurable: true,
@@ -336,7 +355,11 @@
   }
   function alivePlayers(g) { return g.players.filter(function (p) { return p.alive; }); }
   function aliveSeats(g) { return alivePlayers(g).map(function (p) { return p.seat; }); }
-  function player(g, seat) { return g.players[seat - 1]; }
+  function player(g, seat) {
+    var p = g.players[seat - 1];
+    if (p && p.seat === seat) return p;
+    return g.players.filter(function (x) { return x.seat === seat; })[0] || null;
+  }
   function byRole(g, role) { return alivePlayers(g).find(function (p) { return p.role === role; }) || null; }
   // 有效陣營：混子跟榜樣；人狼戀情侶第三方
   function effectiveFaction(g, p) {
@@ -830,6 +853,10 @@
   // ---- 夜晚結算 ----
   function nightResolve(g, choices, rnd) {
     ensureState(g);
+    /* Idempotent：同一夜重入（reload/雙擊/轉場重跑）唔再結算第二次，
+       唔會救咗又死、死者翌日再宣布倒牌。 */
+    if (g._nightResolvedDay === g.day && g.lastNight) return g.lastNight;
+    g._nightResolvedDay = g.day;
     rnd = rnd || Math.random;
     choices = choices || {};
     if (root.HK33 && root.HK33.pre) root.HK33.pre(g, choices, rnd);
@@ -1040,7 +1067,7 @@
       witchSave: !!witchSave, saved: saved, witchPoison: choices.witchPoison || 0,
       seerTarget: seerTarget, psychicTarget: psychicTarget, guardProtect: guardProtect,
       dreamTarget: dreamTarget, deaths: deaths.slice(), notes: notes.slice() });
-    g.lastNight = { victim: victim, saved: saved, poisoned: poisonDeath, deaths: deaths,
+    g.lastNight = { day: g.day, victim: victim, saved: saved, poisoned: poisonDeath, deaths: deaths,
       guardProtect: guardProtect, seerTarget: seerTarget, psychicTarget: psychicTarget,
       dreamTarget: dreamTarget, crowTarget: crowTarget, charm: charm,
       magicianSwap: swap, milkThrough: milkThrough, notes: notes };
@@ -1095,6 +1122,7 @@
     cands.forEach(function (s) { tally[s] = 0; });
     Object.keys(votes || {}).forEach(function (v) {
       if (voterSet && !voterSet[v]) return;
+      if (!opts.allowDead && (!player(g, +v) || !player(g, +v).alive)) return;
       if (cands.indexOf(+v) !== -1) return; /* 候選人無票權 */
       var t = votes[v];
       if (t && tally[t] !== undefined) tally[t] += 1;
@@ -1289,10 +1317,16 @@
   }
   function exileTally(g, votes) {
     ensureState(g);
+    /* Idempotent：同一日已開票唔重算（王子逆轉重投會先清 lastTally）。 */
+    if (g._tallyDay === g.day && g.lastTally) return g.lastTally;
     if (root.HK33 && root.HK33.exile) root.HK33.exile(g, votes, Math.random);
     var tally = {}, voters = {};
     Object.keys(votes).forEach(function (v) {
       var vs = +v, t = votes[v];
+      /* 死者唔投票、唔做放逐目標；白癡翻牌無投票權 */
+      var vp = player(g, vs);
+      if (!vp || !vp.alive || vp.idiotFlipped) return;
+      if (t && (!player(g, t) || !player(g, t).alive)) t = 0;
       if (!t) { (voters[0] = voters[0] || []).push(vs); return; }
       var w = (vs === g.sheriffSeat) ? 1.5 : 1;
       tally[t] = (tally[t] || 0) + w;
@@ -1323,6 +1357,7 @@
     g.timeline.push({ kind: "exile", day: g.day, tally: tally, voters: voters, exiled: exiled, idiotSaved: idiotSaved });
     g.lastTally = { tally: tally, voters: voters, ranked: ranked, exiled: exiled,
       idiotSaved: idiotSaved, giftSaved: giftSaved, abstain: voters[0] || [] };
+    g._tallyDay = g.day;
     return g.lastTally;
   }
   function applyExile(g, rnd, opts) {
@@ -1330,6 +1365,9 @@
     rnd = rnd || Math.random;
     var t = g.lastTally;
     if (!t || !t.exiled) return null;
+    if (g._exileAppliedDay === g.day) return t.exiled; /* 已結算，唔重複死亡/學習 */
+    if (!player(g, t.exiled) || !player(g, t.exiled).alive) return null;
+    g._exileAppliedDay = g.day;
     var seat = t.exiled;
     var p = player(g, seat);
     // 守墓人資訊：被放逐者陣營（僅守墓人知；bot 抽象為懷疑調整）
@@ -1365,6 +1403,8 @@
     ensureState(g);
     rnd = rnd || Math.random;
     var t = player(g, targetSeat);
+    var k = player(g, knightSeat);
+    if (!t || !t.alive || !k || !k.alive || g.knightUsed) return null;
     g.knightUsed = true;
     if (t.faction === "wolf") {
       var deaths = resolveDeath(g, targetSeat, "決鬥", rnd);
@@ -1530,11 +1570,14 @@
     var myWin = g.winner === "third" ? g.lovers.indexOf(me.seat) !== -1 : mySide === g.winner;
     return { id: g.room + "-" + g.board + "-" + g.day + "-" + g.players.map(function (p) { return p.role + (p.alive ? "1" : "0"); }).join("."),
       ts: Date.now(), room: g.room, board: g.board, boardName: g.boardName, winner: g.winner,
-      myRole: g.myRole, mySeat: g.mySeat, myScore: me.score, myWin: myWin,
+      /* 覆盤身份只讀 seats：myRole = 自己座位 role，唔讀另一份 g.myRole */
+      myRole: me.role, mySeat: me.seat, myScore: me.score, myWin: myWin,
       mvpSeat: mvp.seat, mvpName: mvp.name, mvpRole: mvp.role, mvpScore: mvp.score,
       days: g.day, timeline: g.timeline || [], sheriffSeat: g.sheriffSeat || 0,
       players: g.players.map(function (p) { return { seat: p.seat, name: p.name, role: p.role,
-        faction: p.faction, alive: p.alive, isMe: p.isMe, deathReason: p.deathReason,
+        faction: (isThird(p.role) || p.role === "超級黑商" || p.role === "混子")
+          ? p.faction : factionOf(p.role),
+        alive: p.alive, isMe: p.isMe, deathReason: p.deathReason,
         score: p.score, likes: p.likes, avatar: p.avatar }; }) };
   }
 

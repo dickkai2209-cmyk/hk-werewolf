@@ -664,6 +664,14 @@ return "<div class=\"" + cls + "\"><img loading=\"eager\" decoding=\"async\" cla
 "<div class=\"like\">" + THUMB + " " + pl.likes + "</div><img loading=\"lazy\" decoding=\"async\" class=\"frame\" src=\"assets/crops/settle171-card-frame.png\" alt=\"\"></div>";
 }
 var bySeat = function (a, b) { return a.seat - b.seat;};
+/* 覆盤陣營由 role 推導，唔讀可能分叉嘅 faction 欄（平民唔會入狼人組） */
+var WOLF_ROLES = ["狼人","狼王","白狼王","惡靈騎士","石像鬼","狼美人","血月使徒","夢魘","機械狼","狼妃","白女巫","壞女巫","大機","小機","覺醒機械狼","詭術師","秦始皇","夜魘","吸血鬼","假面","狼父","狼女"];
+r.players.forEach(function (x) {
+  x.faction = (WOLF_ROLES.indexOf(x.role) !== -1 ||
+    (x.role === "白牌" && x.faction === "wolf")) ? "wolf" : "good"; });
+var _mePl = r.players.filter(function (x) { return x.isMe; })[0] ||
+  r.players.filter(function (x) { return x.seat === r.mySeat; })[0];
+if (_mePl) { r.myRole = _mePl.role; r.mySeat = _mePl.seat; }
 var wolves = r.players.filter(function (x) { return x.faction === "wolf";}).sort(bySeat);
 var goods = r.players.filter(function (x) { return x.faction!== "wolf";}).sort(bySeat);
 document.getElementById("wolfGrid").innerHTML = wolves.map(cardHTML).join("");

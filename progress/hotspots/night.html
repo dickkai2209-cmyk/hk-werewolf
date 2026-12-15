@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#100818">
 <title>HK狼人殺 — 黑夜</title>
-<script src="assets/tester.js"></script>
+<style>html{background:#100818 url(assets/crops/lobby-bg-anime-hires.webp) center/cover no-repeat}</style><link rel="prefetch" href="day.html"><script src="assets/tester.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}html{background:#000}
-body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+html,body{height:100%}html{background:#100818}
+body{background:#100818;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
 /* 設計 213 exact：1206×2144 全幅背景（頂欄太陽徽章／月亮／面板框／海濱前景／身份眼卡／牌匾全部原圖），live 文字同座位疊上 */
 #phone{position:relative;container-type:inline-size;width:min(100vw,calc(100dvh*1206/2144));height:min(100dvh,calc(100vw*2144/1206));overflow:hidden;background:url(assets/crops/night213-bg.jpg) center/100% 100% no-repeat #0a1226}
 .gamebar,.stage,.bottom{position:absolute;inset:0;pointer-events:none}
@@ -260,6 +260,23 @@ try {
     sessionStorage.removeItem("hk-draw-handoff");
   }
 } catch (e) {}
+/* 交接遺失（fresh 對唔上/被清）唔可以靜靜隨機派另一身份：先由抽牌 pending
+   恢復同一張底牌；都無就返抽牌頁重抽，唔開一局身份錯配嘅局。 */
+if (!pRole && (pFresh || pNight === 1)) {
+  try {
+    var _dp = JSON.parse(localStorage.getItem("hk-draw-pending") || "null");
+    if (_dp && _dp.role && (!pBoard || _dp.board === pBoard) &&
+        (!pRoom || String(_dp.room) === pRoom) &&
+        Date.now() - (_dp.ts || 0) < 30 * 60 * 1000) pRole = _dp.role;
+  } catch (e) {}
+  var _sameFreshGame = g && pFresh && pFresh === g.freshToken;
+  if (!pRole && !_sameFreshGame && (pBoard || pRoom)) {
+    location.href = "draw-card.html?board=" + encodeURIComponent(pBoard || "12-wolfking-guard") +
+      "&room=" + encodeURIComponent(pRoom || "") +
+      (params.get("tester") === "1" ? "&tester=1" : "");
+    throw new Error("draw handoff missing");
+  }
+}
 /* 座位名冊：大廳定落嘅座位號／名字／頭像一路用落去 */
 function localRoster(board, room) {
   try {
@@ -851,6 +868,8 @@ var sheriffWithdrawPending = !w && g.sheriffOn && g.sheriffFlow &&
 g.dayPhase = sheriffWithdrawPending? "sheriff-withdraw"
   : (!w && g.day === 1 && g.sheriffOn &&!g.election)? "sheriff-raise": "death";
 g.speakIdx = 0; g.speakLines = []; g.speakOrder = [];
+g.deathFlow = null; g.speakDay = 0; g.speakWindowsDay = 0;
+g.deathAnnouncedDay = 0; g.sheriffTarget = 0;
 save();
 setPhase("天亮了");
 /* P1: 夜晚結束唔公布死訊；天亮先上警，警長/警徽流失後白天先公布 */

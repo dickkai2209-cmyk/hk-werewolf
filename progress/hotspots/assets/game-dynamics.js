@@ -52,6 +52,18 @@
     box.style.display = "";
     box.innerHTML = '<img alt="' + n + '" style="width:100%;height:100%;object-fit:contain">';
     mountRig(box, "pet", PETS[n], heightPx);
+    /* 寵物名固定名牌：深紫底金邊牌，唔俾白字裸疊畫面（月影狼寶/狼皇） */
+    var plate = document.createElement("div");
+    plate.className = "gd-petname";
+    plate.textContent = n;
+    plate.style.cssText = "position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);" +
+      "z-index:6;pointer-events:none;white-space:nowrap;padding:2px 8px;border-radius:999px;" +
+      "background:linear-gradient(180deg,#3a2560,#1c1038 55%,#120826);" +
+      "border:1.5px solid #d4af37;color:#ffe9a8;font-size:10px;font-weight:900;" +
+      "letter-spacing:1px;line-height:1.3;text-shadow:0 1px 2px #000;" +
+      "box-shadow:inset 0 0 0 1px rgba(245,215,110,.35),0 2px 6px rgba(0,0,0,.45)";
+    box.style.overflow = "visible";
+    box.appendChild(plate);
   }
   function mountChar(box, heightPx) {
     if (!window.mountCharMesh) return;
