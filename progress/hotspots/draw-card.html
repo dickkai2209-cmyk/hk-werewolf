@@ -449,13 +449,25 @@ for (let i = deck.length - 1; i > 0; i--) {
   const j = Math.floor(Math.random() * (i + 1));
   const t = deck[i]; deck[i] = deck[j]; deck[j] = t;
 }
-/* 身份迴避卡：大廳揀咗身份就扣 1 張，保證自己唔抽中嗰個身份 */
-/* ?tester=1 指定抽牌：&role=角色名 直接派該身份；無 role 參數就出揀牌選單 */
+/* 身份唔入 URL：舊連結帶 role/pw 即刻抹走並忽略（明文身份／密碼唔准留喺網址） */
+if (params.get("role") || params.get("pw")) {
+  try { var _u = new URL(location.href); _u.searchParams.delete("role");
+    _u.searchParams.delete("pw"); history.replaceState(null, "", _u.toString()); } catch (e) {}
+}
+/* 指定身份選單只限 tester（?tester=1 入口，session 延續）；正常模式無選單。
+   指定身份經 session 交接，唔用 URL 明文。 */
 const testerMode = params.get("tester") === "1" || window.HK_TESTER;
-let testerRole = testerMode ? (params.get("role") || "") : "";
-if (testerRole && deck.indexOf(testerRole) !== -1) {
+let testerRole = "";
+if (testerMode) {
+  try {
+    var _tr = JSON.parse(sessionStorage.getItem("hk-tester-role") || "null");
+    sessionStorage.removeItem("hk-tester-role");
+    if (_tr && _tr.board === boardId && deck.indexOf(_tr.role) !== -1) testerRole = _tr.role;
+  } catch (e) {}
+}
+if (testerRole) {
   deck.splice(deck.indexOf(testerRole), 1); deck.unshift(testerRole);
-  document.getElementById("sysDeck").textContent = "測試模式：指定抽中「" + testerRole + "」";
+  document.getElementById("sysDeck").textContent = "測試模式：已指定身份";
 } else if (testerMode) {
   const sel = document.createElement("select");
   sel.id = "testerRoleSel"; sel.setAttribute("aria-label", "測試指定身份");
@@ -464,8 +476,10 @@ if (testerRole && deck.indexOf(testerRole) !== -1) {
     return '<option value="' + r + '">指定抽：' + r + "</option>"; }).join("");
   sel.addEventListener("change", function () {
     if (!sel.value) return;
+    try { sessionStorage.setItem("hk-tester-role",
+      JSON.stringify({ role: sel.value, board: boardId, ts: Date.now() })); } catch (e) {}
     const u = new URL(location.href); u.searchParams.set("tester", "1");
-    u.searchParams.set("role", sel.value); location.href = u.toString();
+    u.searchParams.delete("role"); location.href = u.toString();
   });
   document.body.appendChild(sel);
 }
@@ -485,10 +499,12 @@ deck.forEach(function (role, i) {
   card.style.left = x + "px";
   card.style.top = y + "px";
   card.style.transform = "rotate(" + angle * 0.55 + "deg)";
-  const art = ROLE_ART[role] || [1, "狼人"];
+  /* 翻牌前牌面唔入 DOM：無身份文字、無身份圖 src、aria-label 只講未翻開 */
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", "未翻開嘅底牌");
   card.innerHTML = "<div class=\"inner\">" +
     "<div class=\"face back\"><img loading=\"eager\" fetchpriority=\"high\" decoding=\"sync\" src=\"" + CARD_BACK_SRC + "\" alt=\"卡背\"></div>" +
-    "<div class=\"face front\"><img loading=\"lazy\" decoding=\"async\" src=\"" + roleArtUrl(role) + "\" alt=\"\" onerror=\"this.style.display='none'\"><b>" + role + "</b><span>你的底牌</span></div>" +
+    "<div class=\"face front\" aria-hidden=\"true\"><img loading=\"lazy\" decoding=\"async\" alt=\"\" onerror=\"this.style.display='none'\"><b></b><span>你的底牌</span></div>" +
     "</div>";
   card.addEventListener("click", function () {
     if (drawn) return;
@@ -498,6 +514,11 @@ deck.forEach(function (role, i) {
     flash.classList.remove("show"); void flash.offsetWidth; flash.classList.add("show");
     card.classList.add("picked");
     setTimeout(function () {
+      var front = card.querySelector(".face.front");
+      if (front) { front.removeAttribute("aria-hidden");
+        front.querySelector("img").src = roleArtUrl(role);
+        front.querySelector("b").textContent = role; }
+      card.setAttribute("aria-label", "你嘅底牌");
       card.classList.add("flipped");
       document.querySelectorAll(".card").forEach(function (c) { if (c !== card) c.classList.add("dim"); });
       document.getElementById("hint").textContent = "你的身份係「" + role + "」，切勿俾人偷睇";
@@ -553,9 +574,12 @@ function goNight() {
   var sheriff = params.get("sheriff") || (deck.length === 8 ? "none" : deck.length === 10 ? "optional" : "");
   /* 新局：清走舊局 session + 派 fresh token，夜晚必由第1夜起，唔殘留舊房/舊夜數 */
   try { sessionStorage.removeItem("hk-game-v1"); sessionStorage.removeItem("hk-game-result"); } catch (e) {}
-  var href = "night.html?room=" + encodeURIComponent(room) + "&board=" + encodeURIComponent(boardId) + "&role=" + encodeURIComponent(drawnRole || "") + "&playerCount=" + deck.length + "&night=1&fresh=" + Date.now();
+  /* 身份經 session 一次性交接，URL 只帶房號／板子／fresh，唔帶 role/pw */
+  var fresh = String(Date.now());
+  try { sessionStorage.setItem("hk-draw-handoff", JSON.stringify(
+    { role: drawnRole || "", board: boardId, room: room, fresh: fresh, ts: Date.now() })); } catch (e) {}
+  var href = "night.html?room=" + encodeURIComponent(room) + "&board=" + encodeURIComponent(boardId) + "&playerCount=" + deck.length + "&night=1&fresh=" + fresh;
   if (sheriff) href += "&sheriff=" + encodeURIComponent(sheriff);
-  if (params.get("pw")) href += "&pw=" + encodeURIComponent(params.get("pw"));
   if (testerMode) href += "&tester=1";
   location.href = href;
 }
@@ -577,7 +601,8 @@ drawnRole = deck[0];
   document.getElementById("revealSkill").innerHTML = "";
   document.getElementById("arc").style.pointerEvents = "none"; /* cinematic 派牌，底層牌弧唔再揀牌 */
   var cineArt = document.getElementById("cineArt");
-  cineArt.alt = ""; cineArt.onload = function(){ cineArt.classList.add("loaded"); }; cineArt.onerror = function(){ cineArt.onerror = null; cineArt.src = CARD_BACK_SRC; cineArt.classList.add("loaded"); }; cineArt.src = artUrl; if (cineArt.complete && cineArt.naturalWidth) cineArt.classList.add("loaded");
+  /* 身份圖揭示嗰刻先載入：翻牌前 DOM／網絡請求都唔出現身份檔名 */
+  cineArt.alt = ""; cineArt.onload = function(){ cineArt.classList.add("loaded"); }; cineArt.onerror = function(){ cineArt.onerror = null; cineArt.src = CARD_BACK_SRC; cineArt.classList.add("loaded"); };
   /* 星星 */
   var stars = document.getElementById("cineStars");
   for (var s = 0; s < 14; s++) /* fix-audit-2026-12-14-b 93動畫減載 */ {
@@ -633,6 +658,7 @@ drawnRole = deck[0];
     document.getElementById("revealSkill").innerHTML = skillHtml(role);
     document.getElementById("hint").textContent = "你的身份係「" + role + "」，切勿俾人偷睇";
     document.getElementById("readyBtn").disabled = false;
+    cineArt.src = artUrl;
     document.getElementById("revealArt").src = artUrl;
     document.getElementById("revealArt").alt = "";
     document.querySelectorAll("#arc .card").forEach(function (c, idx) {

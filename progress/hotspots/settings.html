@@ -191,6 +191,8 @@ body.show-server .row.server-only{display:flex !important}
       </div>
       <div class="row"><span>清除快取</span><button class="val" id="cacheBtn" type="button">計算中…</button></div>
       <div class="row"><span>服務條款與私隱政策</span><a class="val" href="terms.html">查看 ›</a></div>
+      <div class="row"><span>客服支援</span><a class="val" href="mailto:Joybok@wolfkingculture.com?subject=HK%E7%8B%BC%E4%BA%BA%E6%AE%BA%E5%AE%A2%E6%9C%8D%E6%94%AF%E6%8F%B4">Joybok@wolfkingculture.com</a></div>
+      <div class="row"><span>刪除帳號</span><button class="val" id="deleteAcctBtn" type="button" style="color:#ff9a8a">刪除帳號 ›</button></div>
     </section>
 
     <div class="btnrow">
@@ -217,6 +219,20 @@ body.show-server .row.server-only{display:flex !important}
     <p>登出後要重新登入先可以繼續玩。<br>遊客帳號資料有機會遺失。</p>
     <button class="mbtn" id="logoutYes" type="button">確認登出</button>
     <button class="mbtn ghost" id="logoutNo" type="button">取消</button>
+  </div></div>
+  <div class="modal" id="supportModal"><div class="sheet">
+    <h2>客服支援</h2>
+    <p>有帳號、儲值、舉報或私隱問題，請電郵客服：<br><a href="mailto:Joybok@wolfkingculture.com?subject=HK%E7%8B%BC%E4%BA%BA%E6%AE%BA%E5%AE%A2%E6%9C%8D%E6%94%AF%E6%8F%B4">Joybok@wolfkingculture.com</a><br>請附上帳號名稱／ID 同問題詳情，唔好傳送密碼。</p>
+    <a class="mbtn ghost" style="display:block;text-decoration:none" href="mailto:Joybok@wolfkingculture.com?subject=HK%E7%8B%BC%E4%BA%BA%E6%AE%BA%E5%AE%A2%E6%9C%8D%E6%94%AF%E6%8F%B4">寫電郵畀客服</a>
+    <button class="mbtn ghost" id="supportNo" type="button">關閉</button>
+  </div></div>
+  <div class="modal" id="deleteModal"><div class="sheet">
+    <h2>刪除帳號？</h2>
+    <p>刪除後無法復原：本機帳號、進度、好友、貨幣同道具記錄會清除；如已登入伺服器帳號，會同時向伺服器要求刪除帳號資料。未用完嘅虛擬物品唔會退款（法律另有規定除外）。</p>
+    <p style="margin-top:8px">二次確認：請輸入「刪除」先可以繼續。</p>
+    <input id="deleteConfirmInput" type="text" autocomplete="off" placeholder="輸入「刪除」" aria-label="輸入刪除以確認" style="width:100%;height:42px;margin-top:8px;padding:0 12px;border:1px solid #c9a227;border-radius:4px;background:rgba(10,6,24,.85);color:#f3e9c8;font-family:inherit;font-size:16px;text-align:center;outline:none">
+    <button class="mbtn" id="deleteYes" type="button" disabled style="opacity:.45">確認刪除帳號</button>
+    <button class="mbtn ghost" id="deleteNo" type="button">取消</button>
   </div></div>
   <div id="toast"></div>
 </div>
@@ -511,8 +527,75 @@ document.getElementById("cacheBtn").addEventListener("click", function () {
   showToast(freed ? "已清除裝飾快取 " + (freed/1024).toFixed(1) + " KB（進度唔受影響）。" : "未有可清嘅裝飾快取；進度資料唔會喺呢度刪。", 3400);
 });
 document.getElementById("supportBtn").addEventListener("click", function () {
-  showToast("客服支援：系統郵件有本機演示說明；正式客服渠道待公佈。", 3400);
+  document.getElementById("supportModal").classList.add("show");
 });
+document.getElementById("supportNo").addEventListener("click", function () {
+  document.getElementById("supportModal").classList.remove("show");
+});
+/* 合規 2026-12-15：App 內刪除帳號（二次確認：輸入「刪除」）。
+   有伺服器 token 就先經 HKCloud.deleteAccount()（DELETE /api/auth/account，
+   cloud-save.js 合約）或直接 HKNet DELETE；伺服器刪除失敗就停手唔清本機，
+   唔扮已刪。成功／純本機帳號先清本地帳戶資料（hk-*，保留裝置偏好
+   hk-settings／語言同伺服器位址設定），再去登入頁。 */
+(function () {
+  var modal = document.getElementById("deleteModal");
+  var input = document.getElementById("deleteConfirmInput");
+  var yes = document.getElementById("deleteYes");
+  document.getElementById("deleteAcctBtn").addEventListener("click", function () {
+    input.value = ""; yes.disabled = true; yes.style.opacity = ".45";
+    yes.textContent = "確認刪除帳號";
+    modal.classList.add("show");
+  });
+  document.getElementById("deleteNo").addEventListener("click", function () {
+    modal.classList.remove("show");
+  });
+  input.addEventListener("input", function () {
+    var ok = input.value.trim() === "刪除";
+    yes.disabled = !ok; yes.style.opacity = ok ? "1" : ".45";
+  });
+  function clearLocalAccount() {
+    var keep = { "hk-settings": 1, "hk-ui-lang": 1, "hk-judge-lang": 1, "hk-server-url": 1 };
+    try {
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+      keys.forEach(function (k) {
+        if (k && k.indexOf("hk-") === 0 && !keep[k]) localStorage.removeItem(k);
+      });
+    } catch (e) {}
+    try {
+      var skeys = [];
+      for (var j = 0; j < sessionStorage.length; j++) skeys.push(sessionStorage.key(j));
+      skeys.forEach(function (k) { if (k && k.indexOf("hk-") === 0) sessionStorage.removeItem(k); });
+    } catch (e) {}
+  }
+  yes.addEventListener("click", function () {
+    if (input.value.trim() !== "刪除") return;
+    yes.disabled = true; yes.textContent = "刪除緊…";
+    var done = function () {
+      clearLocalAccount();
+      modal.classList.remove("show");
+      showToast("帳號已刪除，本機帳戶資料已清除。", 3000);
+      setTimeout(function () { location.href = "login.html"; }, 900);
+    };
+    var fail = function (msg) {
+      yes.disabled = false; yes.style.opacity = "1"; yes.textContent = "確認刪除帳號";
+      showToast("刪除失敗：" + msg + "。帳號未刪除，請稍後再試，或電郵 Joybok@wolfkingculture.com。", 5200);
+    };
+    if (!authToken()) { done(); return; }
+    var job;
+    if (window.HKCloud && typeof window.HKCloud.deleteAccount === "function") {
+      job = Promise.resolve().then(function () { return window.HKCloud.deleteAccount(); });
+    } else {
+      job = HKNet.req("DELETE", "/api/auth/account", undefined, 10000).then(function (r) {
+        if (!r.ok) throw new Error((r.data && (r.data.error || r.data.message)) || ("伺服器回應 " + r.status));
+        return r;
+      });
+    }
+    job.then(done, function (err) {
+      fail((err && err.message) || "連唔到伺服器（" + (HKNet.base() || "未設定伺服器位址") + "）");
+    });
+  });
+})();
 document.getElementById("logoutBtn").addEventListener("click", function () {
   if (!this.dataset.formal) { location.href = "login.html"; return; }
   document.getElementById("logoutModal").classList.add("show");

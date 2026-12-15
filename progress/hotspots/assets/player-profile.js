@@ -175,6 +175,35 @@
     return "sent";
   }
 
+  /* 合規 2026-12-15：局內舉報＋封鎖（撳座位開檔案可達）。
+     舉報存本機 hk-reports（未有伺服器舉報 API，唔扮送出）；
+     封鎖寫入好友黑名單，同好友頁共用 hk-friends。 */
+  function saveReport(p) {
+    var list = loadJSON(localStorage, "hk-reports", []);
+    if (!Array.isArray(list)) list = [];
+    list.unshift({ ts: Date.now(), source: "in-game", seat: p.seat,
+      targetId: p.id || "", name: p.name || "", reason: "局內舉報（未分類）",
+      note: "", local: true, sent: false });
+    try { localStorage.setItem("hk-reports", JSON.stringify(list.slice(0, 50))); } catch (e) {}
+  }
+  function toggleBlock(p) {
+    var st = friendStore();
+    var id = p.id || p.name;
+    var blocked = st.blacklist.some(function (f) { return f.id === id || f.name === p.name; });
+    if (blocked) {
+      st.blacklist = st.blacklist.filter(function (f) { return f.id !== id && f.name !== p.name; });
+      saveFriends(st);
+      return false;
+    }
+    st.friends = st.friends.filter(function (f) { return f.id !== id && f.name !== p.name; });
+    st.incoming = st.incoming.filter(function (f) { return f.id !== id && f.name !== p.name; });
+    st.outgoing = st.outgoing.filter(function (f) { return f.id !== id && f.name !== p.name; });
+    st.blacklist.push(p.demo ? Object.assign({ demo: true }, p.demo)
+      : { id: id, name: p.name, av: p.avatar });
+    saveFriends(st);
+    return true;
+  }
+
   var NOTE_TAGS = ["好人", "狼", "神職", "平民", "金水", "查殺", "警長", "悍跳", "倒鉤", "表水差"];
   function notes() { return loadJSON(sessionStorage, "hk-seat-notes", {}); }
   function saveNotes(n) {
@@ -220,7 +249,9 @@
         (fs === "friend" || fs === "sent" || fs === "blacklist" ? " disabled" : "") + '>' + friendLabel + '</button>' +
       '<button type="button" data-pp="goto" data-target="ppGuild">公會</button>' +
       '<button type="button" data-pp="goto" data-target="ppRecord">戰績</button>' +
-      '<button type="button" data-pp="goto" data-target="ppRank">排行榜</button></div>' +
+      '<button type="button" data-pp="goto" data-target="ppRank">排行榜</button>' +
+      '<button type="button" data-pp="report">舉報</button>' +
+      '<button type="button" data-pp="block">' + (fs === "blacklist" ? "解除封鎖" : "封鎖") + '</button></div>' +
       '<div class="pp-msg" id="ppMsg" role="status"></div>' +
       '<section id="ppRecord"><h3>戰績記錄</h3>' + statsHtml + '</section>' +
       '<section id="ppGuild"><h3>所屬公會</h3>' + guildHtml + '</section>' +
@@ -243,6 +274,28 @@
       render(p);
       var msg2 = document.getElementById("ppMsg");
       if (msg2) msg2.textContent = msg ? msg.textContent : "";
+    };
+    var reportBtn = sheet.querySelector('[data-pp="report"]');
+    reportBtn.onclick = function () {
+      var msg = document.getElementById("ppMsg");
+      if (reportBtn.dataset.confirm !== "1") {
+        reportBtn.dataset.confirm = "1";
+        reportBtn.textContent = "確認舉報？";
+        if (msg) msg.textContent = "再撳一次確認舉報「" + p.name + "」。";
+        return;
+      }
+      saveReport(p);
+      reportBtn.dataset.confirm = "";
+      reportBtn.textContent = "舉報";
+      if (msg) msg.textContent = "已記錄舉報「" + p.name + "」（本機記錄，未送出伺服器）。緊急請電郵 Joybok@wolfkingculture.com。";
+    };
+    sheet.querySelector('[data-pp="block"]').onclick = function () {
+      var nowBlocked = toggleBlock(p);
+      render(p);
+      var msg2 = document.getElementById("ppMsg");
+      if (msg2) msg2.textContent = nowBlocked
+        ? "已封鎖「" + p.name + "」（加入黑名單，唔再收到佢嘅申請／邀請）。"
+        : "已解除封鎖「" + p.name + "」（唔會自動加返好友）。";
     };
     sheet.querySelectorAll('[data-pp="goto"]').forEach(function (b) {
       b.onclick = function () {

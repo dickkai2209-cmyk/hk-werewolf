@@ -2,7 +2,7 @@
    HK狼人殺 — 本機狀態 hk-state.js (2026-12-13, Group B social/economy)
    誠實本機版：未連伺服器，所有進度只存呢部機 localStorage。
    零狀態：新號水晶/幣/迴避卡 0、戰績 0、好友 0、未入公會。
-   測試模式（hk-tester=1）：錢包/好友/郵件/公會/任務領取用 -tester
+   測試模式（只限 ?tester=1 入口，session 延續）：錢包/好友/郵件/公會/任務領取用 -tester
    後綴 key，唔污染新號；熄返 tester 即還原零狀態。
    錢包 key 沿用既有：hk-crystals(/-tester, gacha) · hk-coins (tutorial)
    · hk-dodge-cards (tutorial)。頂欄膠囊由 paint() 畫真餘額。
@@ -16,7 +16,10 @@
   function setLs(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function load(k, d) { try { var v = JSON.parse(ls(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
   function save(k, v) { setLs(k, JSON.stringify(v)); }
-  function tester() { return ls("hk-tester") === "1" || !!window.HK_TESTER; }
+  function tester() {
+    if (window.HK_TESTER) return true;
+    try { return sessionStorage.getItem("hk-tester-mode") === "1"; } catch (e) { return false; }
+  }
   function skey(base) { return tester() ? base + "-tester" : base; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function fmt(n) { return Number(n || 0).toLocaleString("en-US"); }
@@ -54,14 +57,14 @@
       save(skey("hk-items"), it);
     }
     if (r.owned && r.owned.length) {
-      var owned = load("hk-owned-extra", []);
+      var owned = load(skey("hk-owned-extra"), []);
       r.owned.forEach(function (n) { if (owned.indexOf(n) === -1) owned.push(n); parts.push("造型「" + n + "」"); });
-      save("hk-owned-extra", owned);
+      save(skey("hk-owned-extra"), owned);
     }
     if (r.titles && r.titles.length) {
       var t = titles();
       r.titles.forEach(function (n) { if (t.indexOf(n) === -1) t.push(n); parts.push("稱號「" + n + "」"); });
-      save("hk-titles", t);
+      save(skey("hk-titles"), t);
     }
     paint();
     return parts.join("、");
@@ -85,7 +88,12 @@
     paint();
     return profile();
   }
-  function titles() { return load("hk-titles", []); }
+  function titles() {
+    var all = load("hk-titles", []);
+    if (tester()) load("hk-titles-tester", []).forEach(function (n) {
+      if (all.indexOf(n) === -1) all.push(n); });
+    return all;
+  }
 
   /* ---------- 戰績 / 任務計數 ---------- */
   function blankPeriod(stampKey, stamp) {

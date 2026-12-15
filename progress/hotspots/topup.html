@@ -142,7 +142,7 @@ footer{padding:7px 16px 5px;font-size:11.5px;line-height:1.55}
 <div class="passcard"><div class="ptitle">月夜通行證（月卡）</div><div class="psub">即得 300 水晶 · 每日領 30 水晶</div><button class="passbtn" id="passBtn" type="button" aria-label="月夜通行證（月卡）HK$38"><img loading="lazy" decoding="async" src="assets/crops/topup148-price-month.png" alt=""><span class="sr">HK$38</span></button></div>
 <div class="packgrid"><div class="packcard"><img loading="lazy" decoding="async" class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img loading="lazy" decoding="async" class="pile" src="assets/crops/topup148-crystal-80.png" alt=""><div class="amt">80 水晶</div><button class="pricebtn" data-pack="80" data-price="8" type="button" aria-label="80 水晶 HK$8"><img loading="lazy" decoding="async" src="assets/crops/topup148-price-8.png" alt=""><span class="sr">HK$8</span></button></div><div class="packcard"><img loading="lazy" decoding="async" class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img loading="lazy" decoding="async" class="pile" src="assets/crops/topup148-crystal-400.png" alt=""><span class="bonus"><b>+20</b><span>贈送</span></span><div class="amt">400 水晶</div><button class="pricebtn" data-pack="400" data-price="38" type="button" aria-label="400 水晶 HK$38"><img loading="lazy" decoding="async" src="assets/crops/topup148-price-38.png" alt=""><span class="sr">HK$38</span></button></div><div class="packcard"><img loading="lazy" decoding="async" class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img loading="lazy" decoding="async" class="pile" src="assets/crops/topup148-crystal-880.png" alt=""><span class="bonus"><b>+100</b><span>贈送</span></span><div class="amt">880 水晶</div><button class="pricebtn" data-pack="880" data-price="78" type="button" aria-label="880 水晶 HK$78"><img loading="lazy" decoding="async" src="assets/crops/topup148-price-78.png" alt=""><span class="sr">HK$78</span></button></div><div class="packcard"><img loading="lazy" decoding="async" class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img loading="lazy" decoding="async" class="pile" src="assets/crops/topup148-crystal-1880.png" alt=""><span class="bonus"><b>+300</b><span>贈送</span></span><div class="amt">1,880 水晶</div><button class="pricebtn" data-pack="1880" data-price="158" type="button" aria-label="1,880 水晶 HK$158"><img loading="lazy" decoding="async" src="assets/crops/topup148-price-158.png" alt=""><span class="sr">HK$158</span></button></div><div class="packcard"><img loading="lazy" decoding="async" class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img loading="lazy" decoding="async" class="pile" src="assets/crops/topup148-crystal-4880.png" alt=""><span class="bonus"><b>+1,000</b><span>贈送</span></span><div class="amt">4,880 水晶</div><button class="pricebtn" data-pack="4880" data-price="388" type="button" aria-label="4,880 水晶 HK$388"><img loading="lazy" decoding="async" src="assets/crops/topup148-price-388.png" alt=""><span class="sr">HK$388</span></button></div><div class="packcard"><img loading="lazy" decoding="async" class="tag" src="assets/crops/topup148-tag.png" alt="首充雙倍"><img loading="lazy" decoding="async" class="pile" src="assets/crops/topup148-crystal-10480.png" alt=""><span class="bonus"><b>+2,600</b><span>贈送</span></span><div class="amt">10,480 水晶</div><button class="pricebtn" data-pack="10480" data-price="788" type="button" aria-label="10,480 水晶 HK$788"><img loading="lazy" decoding="async" src="assets/crops/topup148-price-788.png" alt=""><span class="sr">HK$788</span></button></div></div>
 </main>
-<footer>購買即代表同意<a href="terms.html">《儲值服務條款》</a></footer>
+<footer>儲值即將開放：App Store／Google Play 內購未接通前，購買功能停用，唔會扣款、唔會派水晶，亦唔會引導去外部付款。接通後只會經 App 商店內購付款，購買即代表同意<a href="terms.html">《儲值服務條款》</a>。客服：<a href="mailto:Joybok@wolfkingculture.com">Joybok@wolfkingculture.com</a></footer>
 <nav class="bottomnav">
     <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
     <div class="navrow"><a href="index.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
@@ -256,9 +256,9 @@ HKNet.req('GET','/api/config').then(function(r){
 if(r.ok&&r.data){var c=r.data;iapState.configIap=(c.iap&&typeof c.iap.enabled==='boolean')?c.iap.enabled:(typeof c.iapEnabled==='boolean'?c.iapEnabled:null);}
 },function(){});
 function missingNote(product){
-if(!iapState.reachable)return '付款未接通：連唔到伺服器（'+(HKNet.base()||'未設定伺服器位址')+'），IAP 產品未載入。<br>而家撳唔會扣款，亦唔會派水晶；伺服器起好並喺設定填位址後先買到。';
-if(iapState.configIap===false)return '付款未接通：伺服器 IAP 未啟用（App Store／Google Play 產品同驗證設定未齊）。<br>而家撳唔會扣款，亦唔會派水晶。';
-if(!product)return '付款未接通：伺服器未有呢個產品嘅 IAP 設定（/api/iap/products 無對應產品）。<br>而家撳唔會扣款，亦唔會派水晶。';
+if(!iapState.reachable)return '儲值即將開放：App Store／Google Play 內購未接通（連唔到伺服器／IAP 產品未載入）。<br>購買功能停用，而家撳唔會扣款，亦唔會派水晶，唔會引導去外部付款。';
+if(iapState.configIap===false)return '儲值即將開放：App Store／Google Play 內購未啟用（產品同驗證設定未齊）。<br>購買功能停用，而家撳唔會扣款，亦唔會派水晶。';
+if(!product)return '儲值即將開放：呢個產品未有 App Store／Google Play 內購設定。<br>購買功能停用，而家撳唔會扣款，亦唔會派水晶。';
 if(!nativeIAP())return '伺服器 IAP 已設定，但呢度係網頁版，未有 App 內購橋（HKNativeIAP）。<br>要喺 iOS／Android App 入面先買到；而家撳唔會扣款，亦唔會派水晶。';
 if(!authToken())return '購買前要先登入正式帳號，水晶先入到你帳戶。<br>而家撳唔會扣款，亦唔會派水晶。';
 return '';
@@ -299,7 +299,7 @@ closeSheet();
 toast(updated?'購買成功，水晶已入帳：'+fmt(balOf('hk-crystals',99999))+'。':'購買已驗證，但伺服器未回傳新餘額；重新登入後同步。',4200);
 }else{
 btn.disabled=false;btn.textContent='再試一次';
-toast('收據驗證失敗：'+((r.data&&(r.data.error||r.data.message))||('伺服器回應 '+r.status))+'。未派水晶，如已扣款請保留收據聯絡客服。',5200);
+toast('收據驗證失敗：'+((r.data&&(r.data.error||r.data.message))||('伺服器回應 '+r.status))+'。未派水晶，如已扣款請保留收據電郵 Joybok@wolfkingculture.com。',5200);
 }
 },function(err){
 btn.disabled=false;btn.textContent='再試一次';
@@ -313,10 +313,10 @@ openSheet(title,rows,'撳確認會開 App 內購付款，成功後伺服器驗�
 }else if(product&&nativeIAP()&&!authToken()){
 openSheet(title,rows,note,'去登入',function(){location.href='login.html';});
 }else{
-openSheet(title,rows,note,(!iapState.reachable||iapState.configIap===false||!product)?'付款未接通':'需要 App 版購買');
+openSheet(title,rows,note,(!iapState.reachable||iapState.configIap===false||!product)?'即將開放（購買停用）':'需要 App 版購買');
 }
 }
-var PAY_NOTE='付款未接通（App Store／Google Play 內購待接）。<br>而家撳唔會扣款，亦唔會派水晶；接通後先可以正式購買。';
+var PAY_NOTE='儲值即將開放（App Store／Google Play 內購待接），購買功能停用。<br>而家撳唔會扣款，亦唔會派水晶；接通後只會經 App 商店內購正式購買，唔會用外部付款。';
 function claimMonthly(btn){
 btn.disabled=true;btn.textContent='領取緊…';
 HKNet.req('POST','/api/iap/monthly/claim',{},10000).then(function(r){

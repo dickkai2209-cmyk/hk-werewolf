@@ -147,6 +147,26 @@
   }
   window.HKCommercial = { sfx: SFX, highlight: highlight, vibrate: vibrate };
 
+  /* 合規 2026-12-15：共用客服／舉報常數（好友、局內、結算頁各自寫入
+     同一 hk-reports 本機記錄；未有伺服器舉報 API 前唔扮已送出）。
+     扭蛋機率公示保留喺 gacha.html 機率說明（SSR 3.0%／SR 15.0%／R 82.0%），
+     呢度唔改機率。 */
+  window.HKCompliance = {
+    supportEmail: "Joybok@wolfkingculture.com",
+    supportMailto: "mailto:Joybok@wolfkingculture.com?subject=" +
+      encodeURIComponent("HK狼人殺客服支援"),
+    ageNotice: "建議 12 歲或以上玩家 · 未成年請先徵得家長同意",
+    saveReport: function (rec) {
+      var list = [];
+      try { list = JSON.parse(ls("hk-reports") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
+      rec = rec || {};
+      rec.ts = Date.now(); rec.local = true; rec.sent = false;
+      list.unshift(rec);
+      setLs("hk-reports", JSON.stringify(list.slice(0, 50)));
+      return rec;
+    }
+  };
+
   /* 對局事件偵測（面板文字變化）+ 倒數最後 3 秒 */
   (function watchGame() {
     var seen = {}, lastTick = "";

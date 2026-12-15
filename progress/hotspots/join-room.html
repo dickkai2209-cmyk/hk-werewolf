@@ -170,7 +170,7 @@ html body #phone main::-webkit-scrollbar-thumb{background:linear-gradient(180deg
   </div>
   <div style="text-align:center;color:#b9a86a;font-size:13px;margin:12px 0 8px">— 快速加入 —</div>
   <div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #2408 · 12人狼王守衛</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img loading="lazy" decoding="async" src="assets/crops/nav-people.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 本機 Bot 房</div></div><a class="goldbtn" href="lobby-12.html?room=2408&board=12-wolfking-guard&view=player&local=1">加入</a></div></div><div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #6618 · 狼王守衛</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img loading="lazy" decoding="async" src="assets/crops/nav-people.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 本機 Bot 房</div></div><a class="goldbtn" href="lobby-12.html?room=6618&board=12-wolfking-guard&view=player&local=1">加入</a></div></div><div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #6625 · 石像鬼守墓人</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img loading="lazy" decoding="async" src="assets/crops/nav-people.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 本機 Bot 房</div></div><a class="goldbtn" href="lobby-12.html?room=6625&board=12-gargoyle&view=player&local=1">加入</a></div></div><div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #8520 · 狼王守衛</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img loading="lazy" decoding="async" src="assets/crops/nav-people.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 遊戲中</div></div><span class="goldbtn" aria-disabled="true" style="opacity:.55;filter:grayscale(.4)">遊戲中</span></div></div>
-  <p class="note">未接伺服器：房號係本機 Bot 房標籤，唔係真人房。想自己開房？去 <a href="create-room.html" style="color:#f5d76e">開房 / 跟房</a>。</p>
+  <p class="note">連接伺服器中… 6 位房號係真人房（亂入搵唔到會講明，唔會入 Bot 房扮）；4 位房號係本機 Bot 房標籤。想自己開房？去 <a href="create-room.html" style="color:#f5d76e">開房 / 跟房</a>。</p>
 </main>
 
 <nav class="bottomnav">
@@ -196,7 +196,7 @@ document.getElementById("jgo").addEventListener("click", function(){
   var stored = window.HKLocalRoom ? HKLocalRoom.load() : null;
   var board = params.get("board") || (stored && stored.code === room ? stored.board : "") || "12-wolfking-guard";
   var rec = window.HKLocalRoom ? HKLocalRoom.register(board, "player", "join", room) : null;
-  toast("加入本機 Bot 房 #" + room + "（未接伺服器）");
+  toast("加入本機 Bot 房 #" + room + "（唔係真人房）");
   setTimeout(function(){
     location.href = rec ? HKLocalRoom.url(rec)
       : "lobby-12.html?room=" + room + "&board=" + encodeURIComponent(board) + "&view=player&local=1";
@@ -209,17 +209,14 @@ document.getElementById("jgo").addEventListener("click", function(){
 <script src="assets/real-room.js"></script>
 <script src="assets/invite-presence.js"></script>
 <script>
-/* Group A 多人伺服器 hook：試連伺服器，連唔到保持本機 Bot 房誠實標示，
-   本機流程不變。連到先顯示伺服器已連接（真人房經 HKServer 開/入）。 */
-(function(){if(!window.HKServer||new URLSearchParams(location.search).get("srv"))return;HKServer.connect().then(function(ok){
-  var el=document.getElementById("statusText")||document.querySelector(".online")||document.querySelector(".note");
-  if(!el)return;
-  if(ok){var tag=" · 伺服器已連接（真人多人房可用）";
-    var apply=function(){if(el.textContent.indexOf("伺服器已連接")===-1)el.textContent=el.textContent.replace(/ · 本機 Bot 房（未接伺服器）/,"")+tag;};
-    apply();setInterval(apply,1500);}
-  else if(el.id==="statusText"&&el.textContent.indexOf("本機 Bot 房")===-1){
-    el.textContent+=" · 本機 Bot 房（未接伺服器）";}
-});})();
+/* 伺服器狀態講法全站一致（同 HKServer.label）：連接中／已連接／連唔到·本機 Bot */
+(function(){if(!window.HKServer)return;var el=document.getElementById("statusText")||document.querySelector(".online")||document.querySelector(".note");if(!el)return;
+  var base=el.textContent.replace(/^連接伺服器中…\s*/,"");
+  el.textContent="連接伺服器中…";
+  HKServer.connect(window.HKWsUrl?HKWsUrl():null).then(function(ok){
+    el.textContent=ok?"伺服器已連接（真人多人房可用） · "+(base.replace(/^(本機 Bot 大堂 · 未接伺服器|6 位房號.*|4 位房號.*)$/,"")||"一鍵湊局入真人房，唔夠人 Bot 補位")
+      :"連唔到伺服器 · 本機 Bot 房（唔係真人房）";
+  });})();
 </script>
 <script src="assets/avatar-apply.js"></script>
 <style id="font-audit-b-20261213">

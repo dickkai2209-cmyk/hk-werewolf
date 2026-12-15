@@ -8,7 +8,7 @@
   var THIRD = ["鬼魅新娘", "影子", "復仇者", "殭屍", "白牌"];
   var SEL_KEY = "hk-dodge-selection";
   function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
-  function tester(){return !!root.HK_TESTER || ls("hk-tester")==="1"}
+  function tester(){return !!root.HK_TESTER}
   function countKey(){return tester()?"hk-dodge-cards-tester":"hk-dodge-cards"}
   function count(){var raw=ls(countKey());if(raw===null)return tester()?99:0;var v=parseInt(raw,10);return isNaN(v)||v<0?0:v}
   function setCount(n){try{localStorage.setItem(countKey(),String(Math.max(0,n)))}catch(e){}}

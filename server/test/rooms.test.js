@@ -297,3 +297,53 @@ test("TURN_URLS env: multiple urls + credentials reach iceServers, unset = STUN 
   assert.strictEqual(iceServers(legacy)[1].urls, "turn:old.example.com:3478");
   assert.strictEqual("username" in iceServers(legacy)[1], false);
 });
+
+test("password private room: never public, join/spectate need password, quick-match skips it", async (t) => {
+  const app = createServer({ config: { port: 0, host: "127.0.0.1", staticDir: null, phaseTimeoutMs: 0 } });
+  const addr = await app.listen(0, "127.0.0.1");
+  t.after(() => app.close());
+  const host = new RawWs(addr.port), guest = new RawWs(addr.port),
+    spec = new RawWs(addr.port), quick = new RawWs(addr.port), bad = new RawWs(addr.port);
+  await Promise.all([host, guest, spec, quick, bad].map((c) => c.connect()));
+  t.after(() => [host, guest, spec, quick, bad].forEach((c) => c.close()));
+
+  // Bad password format rejected; even public:true cannot make a pw room public.
+  bad.send({ type: "create_room", board: "6-rookie", name: "壞密碼", public: true, password: "12" });
+  const badErr = await bad.waitFor((m) => m.type === "error", "bad password");
+  assert.strictEqual(badErr.code, "bad_password");
+
+  host.send({ type: "create_room", board: "6-rookie", name: "房主", public: true, password: "2468" });
+  const joined = await host.waitFor((m) => m.type === "room_joined", "host joined private");
+  assert.strictEqual(joined.public, false);
+  assert.strictEqual(joined.hasPassword, true);
+  const hostState = await host.waitFor((m) => m.type === "room_state", "host state");
+  assert.strictEqual(hostState.public, false);
+  assert.strictEqual(hostState.hasPassword, true);
+  assert.ok(!("pwHash" in hostState) && !JSON.stringify(hostState).includes("2468"),
+    "password/hash never in state");
+
+  guest.send({ type: "join_room", code: joined.code, name: "無密碼" });
+  const noPw = await guest.waitFor((m) => m.type === "error", "password required");
+  assert.strictEqual(noPw.code, "password_required");
+  guest.send({ type: "join_room", code: joined.code, name: "錯密碼", password: "0000" });
+  const wrong = await guest.waitFor(
+    (m) => m.type === "error" && m.code === "wrong_password", "wrong password");
+  assert.ok(wrong);
+  guest.send({ type: "join_room", code: joined.code, name: "啱密碼", password: "2468" });
+  const guestJoined = await guest.waitFor((m) => m.type === "room_joined", "guest joined");
+  assert.strictEqual(guestJoined.seat, 2);
+
+  spec.send({ type: "spectate_room", code: joined.code, name: "觀眾" });
+  const specErr = await spec.waitFor((m) => m.type === "error", "spectate needs password");
+  assert.strictEqual(specErr.code, "password_required");
+  spec.send({ type: "spectate_room", code: joined.code, name: "觀眾", password: "2468" });
+  const specJoined = await spec.waitFor((m) => m.type === "room_joined", "spectator joined");
+  assert.strictEqual(specJoined.spectator, true);
+
+  // Quick match must not land in the password room.
+  quick.send({ type: "quick_match", board: "6-rookie", name: "湊局" });
+  const quickJoined = await quick.waitFor((m) => m.type === "room_joined", "quick joined");
+  assert.notStrictEqual(quickJoined.code, joined.code);
+  assert.strictEqual(quickJoined.public, true);
+  assert.strictEqual(quickJoined.hasPassword, false);
+});

@@ -3,8 +3,9 @@
    start / nightAction / speechDone / vote / chat / voiceSignal / onEvent.
    Server URL resolution: ?server= > localStorage hk-server-url >
    same-origin /ws (when served over http/https) > none.
-   Honest fallback: when unreachable, status() is "offline" and label()
-   returns 「本機 Bot 房（未接伺服器）」— existing local flow is unchanged. */
+   狀態講法全站一致：connecting=「連接伺服器中…」、
+   online=「伺服器已連接（真人多人房可用）」、
+   offline=「連唔到伺服器 · 本機 Bot 房（唔係真人房）」。 */
 (function () {
   "use strict";
   var ws = null;
@@ -118,7 +119,9 @@
     status: function () { return state; },
     isOnline: function () { return state === "online"; },
     label: function () {
-      return state === "online" ? "伺服器已連接（真人多人房）" : "本機 Bot 房（未接伺服器）";
+      if (state === "online") return "伺服器已連接（真人多人房可用）";
+      if (state === "connecting") return "連接伺服器中…";
+      return "連唔到伺服器 · 本機 Bot 房（唔係真人房）";
     },
     url: serverUrl,
     iceServers: function () { return iceServers; },
@@ -129,8 +132,17 @@
       listeners.push(fn);
       return function () { listeners = listeners.filter(function (f) { return f !== fn; }); };
     },
-    createRoom: function (board, name, avatar) { return send({ type: "create_room", board: board, name: name, avatar: avatar || null }); },
-    joinRoom: function (code, name, avatar) { return send({ type: "join_room", code: code, name: name, avatar: avatar || null }); },
+    /* opts: {public:boolean, password:"1234"}；有密碼必定私房（server 再強制） */
+    createRoom: function (board, name, avatar, opts) {
+      opts = opts || {};
+      return send({ type: "create_room", board: board, name: name, avatar: avatar || null,
+        public: !opts.password && opts.public === true,
+        password: opts.password || null });
+    },
+    joinRoom: function (code, name, avatar, password) {
+      return send({ type: "join_room", code: code, name: name, avatar: avatar || null,
+        password: password || null });
+    },
     reconnect: function (code, token) {
       var s = savedRoom();
       return send({ type: "reconnect", code: code || (s && s.code), token: token || (s && s.token) });
@@ -138,7 +150,9 @@
     quickMatch: function (board, name, avatar) { return send({ type: "quick_match", board: board, name: name, avatar: avatar || null }); },
     hostMute: function (seat, muted) { return send({ type: "host_mute", seat: seat, muted: muted !== false }); },
     hostSpeechNext: function () { return send({ type: "host_speech_next" }); },
-    spectate: function (code, name) { return send({ type: "spectate_room", code: code, name: name }); },
+    spectate: function (code, name, password) {
+      return send({ type: "spectate_room", code: code, name: name, password: password || null });
+    },
     wolfChat: function (text) { return send({ type: "wolf_chat", text: text }); },
     presenceHello: function (info) { return send(Object.assign({ type: "presence_hello" }, info || {})); },
     inviteDirectory: function (friendIds, guildId) {

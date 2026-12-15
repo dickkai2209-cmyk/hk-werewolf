@@ -214,6 +214,8 @@
     var deck = (opts.deck || DECKS[boardId]).slice();
     var n = deck.length;
     var mySeat = opts.mySeat || 4;
+    if (opts.roster) { var _me = opts.roster.filter(function (p) { return p && p.isMe; })[0];
+      if (_me && _me.seat >= 1 && _me.seat <= n) mySeat = _me.seat; }
     if (mySeat > n) mySeat = n;
     var roles = new Array(n + 1);
     if (myRole && deck.indexOf(myRole) !== -1) {
@@ -226,12 +228,20 @@
     var rest = shuffle(deck, rnd);
     var ri = 0;
     for (var s = 1; s <= n; s++) { if (s === mySeat) continue; roles[s] = rest[ri++]; }
-    var names = shuffle(BOT_NAMES.slice(), rnd);
-    var avs = shuffle(BOT_AVATARS.filter(function (a) { return a !== selfAvatar(); }), rnd);
-    var players = [], ni = 0, avi = 0;
+    /* 座位名冊一致（2026-12-15）：大廳定落嘅座位號／名字／頭像經
+       opts.roster 帶入嚟，夜晚／白天照用，唔再入局重新洗牌換人。
+       無名冊（直接入夜晚）就用座位號決定嘅固定名／頭像，唔隨機。 */
+    var roster = (opts.roster && opts.roster.length === n) ? opts.roster : null;
+    var players = [];
     for (var seat = 1; seat <= n; seat++) {
       var me = seat === mySeat;
-      players.push({ seat: seat, name: me ? "阿傑" : names[ni++], avatar: me ? selfAvatar() : avs[avi++ % avs.length],
+      var r = roster ? roster[seat - 1] : null;
+      var botAv = "assets/crops/avatar10-" + String(((seat - 1) % 10) + 1).padStart(2, "0") + ".webp";
+      if (!me && botAv === selfAvatar())
+        botAv = "assets/crops/avatar10-" + String(((seat + 2) % 10) + 1).padStart(2, "0") + ".webp";
+      players.push({ seat: seat,
+        name: (r && r.name) || (me ? "阿傑" : BOT_NAMES[(seat - 1) % BOT_NAMES.length]),
+        avatar: (r && r.avatar) || (me ? selfAvatar() : botAv),
         role: roles[seat], faction: factionOf(roles[seat]), alive: true, isMe: me,
         deathReason: "", idiotFlipped: false, likes: 0, score: 0 });
     }

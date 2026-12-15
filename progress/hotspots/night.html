@@ -188,12 +188,37 @@ var g = load();
    - 無參數（白天→下一夜）→ 續局；無舊局又無參數 → 用登記咗嘅本機房，
      再無就返首頁揀房，唔寫死任何房號/板子。 */
 var pBoard = params.get("board") || "", pRoom = params.get("room") || "",
-    pRole = params.get("role") || "", pFresh = params.get("fresh") || "",
+    pFresh = params.get("fresh") || "",
     pSheriff = params.get("sheriff") || "",
     pCount = parseInt(params.get("playerCount") || "0", 10) || 0,
     pNight = parseInt(params.get("night") || "0", 10) || 0;
+/* 身份唔入 URL：舊連結帶 role/pw 抹走並忽略；抽牌身份經 session
+   一次性交接（hk-draw-handoff，fresh/board/room 對得上先用，用完即刪） */
+if (params.get("role") || params.get("pw")) {
+  try { var _u = new URL(location.href); _u.searchParams.delete("role");
+    _u.searchParams.delete("pw"); history.replaceState(null, "", _u.toString()); } catch (e) {}
+}
+var pRole = "";
+try {
+  var _ho = JSON.parse(sessionStorage.getItem("hk-draw-handoff") || "null");
+  if (_ho && _ho.fresh === pFresh && (!pBoard || _ho.board === pBoard) &&
+      (!pRoom || String(_ho.room) === pRoom)) {
+    pRole = _ho.role || "";
+    sessionStorage.removeItem("hk-draw-handoff");
+  }
+} catch (e) {}
+/* 座位名冊：大廳定落嘅座位號／名字／頭像一路用落去 */
+function localRoster(board, room) {
+  try {
+    var r = JSON.parse(sessionStorage.getItem("hk-local-roster") || "null");
+    if (r && r.board === board && String(r.room) === String(room) &&
+        Array.isArray(r.players)) return r.players;
+  } catch (e) {}
+  return null;
+}
 function newGame(board, room, role) {
-  var ng = G.createGame(board, room, role || null, { sheriff: pSheriff, fresh: pFresh });
+  var ng = G.createGame(board, room, role || null,
+    { sheriff: pSheriff, fresh: pFresh, roster: localRoster(board, room) });
   ng.phase = "night";
   return ng;
 }
@@ -268,7 +293,7 @@ function toast(msg) { var t = document.getElementById("toast"); t.textContent = 
 /* 技能掣按身份：標籤跟角色夜技能，撳落講明而家狀態（輪到你／未輪到／藥水剩餘） */
 var skillBtn = document.getElementById("skillBtn");
 skillBtn.textContent = G.skillLabel(me.role, "night");
-skillBtn.setAttribute("aria-label", me.role + "技能：" + skillBtn.textContent);
+skillBtn.setAttribute("aria-label", "技能：" + skillBtn.textContent); /* aria 唔帶身份 */
 var STEP_ROLE = { wolf: "狼隊", seer: "預言家", witch: "女巫", guard: "守衛", cupid: "丘比特",
   hybrid: "混子", mech: "機械狼", magician: "魔術師", gargoyle: "石像鬼", beauty: "狼美人",
   psychic: "通靈師", dream: "攝夢人", crow: "烏鴉", blackmarket: "黑市商人" };
@@ -817,5 +842,10 @@ html body .gamebar .timer,html body .timer{font-variant-numeric:tabular-nums}
 #phone .actionbtns .goldbtn.needseat:not(.picked){filter:grayscale(.55)!important;opacity:.62!important}
 </style>
 <script src="assets/game-settings-overlay.js"></script>
-<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><script src="assets/panel-collapse.js"></script><script src="assets/identity-card.js"></script><script src="assets/player-profile.js"></script></body>
+<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><script src="assets/panel-collapse.js"></script><script src="assets/identity-card.js"></script><script src="assets/player-profile.js"></script><style>/* mustfix 2026-12-15: 空按鈕紅條遮畫面隱藏;中央面板文底半行淡出 */
+#panelBtns button:empty{display:none !important}
+#panelBtns button.status:only-child{height:72px !important;aspect-ratio:auto !important}
+#panelBody{padding-bottom:16px;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent 100%)}
+</style>
+</body>
 </html>

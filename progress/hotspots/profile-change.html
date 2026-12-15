@@ -722,5 +722,8 @@ html body #equipGrid img.cardart[data-scene="維多利亞港"]{object-fit:cover!
 html body main{scrollbar-width:none!important}
 html body main::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 html body #equipGrid img.cardart[data-scene="維多利亞港"]{object-fit:cover!important;object-position:center 70%!important}
-</style></body>
+</style><style>/* mustfix 2026-12-15: 更換人物卡列俾底欄硬切半截,捲動底淡出 */
+#phone main{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%)}
+</style>
+</body>
 </html>

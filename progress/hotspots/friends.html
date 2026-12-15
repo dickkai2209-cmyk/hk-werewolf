@@ -276,6 +276,15 @@ function store(){
   return st;
 }
 function saveStore(st){ H.save(H.skey("hk-friends"), st); }
+/* 合規 2026-12-15：舉報記錄（本機 hk-reports，同結算頁共用格式）；
+   未有伺服器舉報 API，唔扮已送出；緊急／騷擾請電郵客服。 */
+function saveReport(target, source){
+  var list = [];
+  try { list = JSON.parse(localStorage.getItem("hk-reports") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
+  list.unshift({ ts: Date.now(), source: source, targetId: target.id || "", name: target.name || "",
+    reason: "好友頁舉報（未分類）", note: "", local: true, sent: false });
+  try { localStorage.setItem("hk-reports", JSON.stringify(list.slice(0, 50))); } catch (e) {}
+}
 var curT = "all", openAct = null, confirmAct = null;
 function paintTabs(st){
   var online = st.friends.filter(function(f){ return f.status !== "off"; }).length;
@@ -308,7 +317,8 @@ function friendRow(f){
     html += '<div class="actbar">' +
       '<button type="button" data-act="invite" data-id="' + H.esc(f.id) + '">邀局</button>' +
       '<button type="button" class="danger' + (confirmAct === "del:"+f.id ? " confirm" : "") + '" data-act="del" data-id="' + H.esc(f.id) + '">' + (confirmAct === "del:"+f.id ? "確認刪除？" : "刪除好友") + '</button>' +
-      '<button type="button" class="danger' + (confirmAct === "black:"+f.id ? " confirm" : "") + '" data-act="black" data-id="' + H.esc(f.id) + '">' + (confirmAct === "black:"+f.id ? "確認拉黑？" : "加入黑名單") + '</button></div>';
+      '<button type="button" class="danger' + (confirmAct === "black:"+f.id ? " confirm" : "") + '" data-act="black" data-id="' + H.esc(f.id) + '">' + (confirmAct === "black:"+f.id ? "確認封鎖？" : "封鎖") + '</button>' +
+      '<button type="button" class="danger' + (confirmAct === "report:"+f.id ? " confirm" : "") + '" data-act="report" data-id="' + H.esc(f.id) + '">' + (confirmAct === "report:"+f.id ? "確認舉報？" : "舉報") + '</button></div>';
   }
   return html;
 }
@@ -323,7 +333,9 @@ function render(){
         '<div class="finfo"><div class="fname">' + H.esc(r.name) + '</div>' +
         '<div class="fsub">LV.' + (r.lv||1) + ' · ID ' + H.esc(r.id) + (r.demo ? ' · 本機演示申請' : '') + '</div></div>' +
         '<button class="reqbtn" data-accept="' + H.esc(r.id) + '">接受</button>' +
-        '<button class="reqbtn ghost" data-reject="' + H.esc(r.id) + '">拒絕</button></div></div>';
+        '<button class="reqbtn ghost" data-reject="' + H.esc(r.id) + '">拒絕</button></div></div>' +
+        '<div class="actbar"><button type="button" class="danger' + (confirmAct === "reqreport:"+r.id ? " confirm" : "") + '" data-reqreport="' + H.esc(r.id) + '">' + (confirmAct === "reqreport:"+r.id ? "確認舉報？" : "舉報") + '</button>' +
+        '<button type="button" class="danger' + (confirmAct === "reqblack:"+r.id ? " confirm" : "") + '" data-reqblack="' + H.esc(r.id) + '">' + (confirmAct === "reqblack:"+r.id ? "確認封鎖？" : "封鎖") + '</button></div>';
     }).join("");
     html += st.outgoing.map(function(r){
       return '<div class="frow-card reqcard"><div class="frow"><div class="fav">？</div>' +
@@ -335,7 +347,7 @@ function render(){
   } else if (curT === "black") {
     list.innerHTML = st.blacklist.length ? st.blacklist.map(function(f){
       return '<div class="frow-card"><div class="frow"><div class="fav"><img loading="lazy" decoding="async" src="'+H.esc(f.av||"assets/crops/avatar10-01.webp")+'" alt=""></div>' +
-        '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div><div class="fsub">ID ' + H.esc(f.id) + ' · 已拉黑</div></div>' +
+        '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div><div class="fsub">ID ' + H.esc(f.id) + ' · 已封鎖（黑名單）</div></div>' +
         '<button class="reqbtn" data-unblack="' + H.esc(f.id) + '">解除拉黑</button></div></div>';
     }).join("") : '<div class="empty">黑名單暫時係空。</div>';
   } else {
@@ -367,11 +379,18 @@ function bindList(){
       var st2 = store(), f = st2.friends.filter(function(x){return x.id===id;})[0];
       if (act === "invite") { openInvite(id); return; }
       if (confirmAct !== act+":"+id) { confirmAct = act+":"+id; render(); return; }
+      if (act === "report") {
+        confirmAct = null; openAct = null;
+        saveReport(f || { id: id, name: id }, "friends");
+        render();
+        toast("已記錄舉報「"+(f?f.name:id)+"」（本機記錄，未送出伺服器）。緊急請電郵 Joybok@wolfkingculture.com。");
+        return;
+      }
       confirmAct = null; openAct = null;
       st2.friends = st2.friends.filter(function(x){return x.id!==id;});
       if (act === "black" && f) st2.blacklist.push(f);
       saveStore(st2); render();
-      toast(act === "black" ? "已將「"+(f?f.name:id)+"」加入黑名單。" : "已刪除好友「"+(f?f.name:id)+"」。");
+      toast(act === "black" ? "已封鎖「"+(f?f.name:id)+"」（加入黑名單，唔再收到佢嘅申請／邀請）。" : "已刪除好友「"+(f?f.name:id)+"」。");
     });
   });
   list.querySelectorAll("[data-accept]").forEach(function(b){
@@ -389,6 +408,29 @@ function bindList(){
       var r = st2.incoming.filter(function(x){return x.id===id;})[0];
       st2.incoming = st2.incoming.filter(function(x){return x.id!==id;});
       saveStore(st2); render(); toast("已拒絕「"+(r?r.name:id)+"」嘅好友申請。");
+    });
+  });
+  list.querySelectorAll("[data-reqreport]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id = b.getAttribute("data-reqreport");
+      if (confirmAct !== "reqreport:"+id) { confirmAct = "reqreport:"+id; render(); return; }
+      confirmAct = null;
+      var st2 = store(), r = st2.incoming.filter(function(x){return x.id===id;})[0];
+      saveReport(r || { id: id, name: id }, "friend-request");
+      render();
+      toast("已記錄舉報「"+(r?r.name:id)+"」（本機記錄，未送出伺服器）。緊急請電郵 Joybok@wolfkingculture.com。");
+    });
+  });
+  list.querySelectorAll("[data-reqblack]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id = b.getAttribute("data-reqblack");
+      if (confirmAct !== "reqblack:"+id) { confirmAct = "reqblack:"+id; render(); return; }
+      confirmAct = null;
+      var st2 = store(), r = st2.incoming.filter(function(x){return x.id===id;})[0];
+      st2.incoming = st2.incoming.filter(function(x){return x.id!==id;});
+      if (r && !st2.blacklist.some(function(x){return x.id===id;})) st2.blacklist.push(r);
+      saveStore(st2); render();
+      toast("已封鎖「"+(r?r.name:id)+"」（加入黑名單）。");
     });
   });
   list.querySelectorAll("[data-cancel]").forEach(function(b){

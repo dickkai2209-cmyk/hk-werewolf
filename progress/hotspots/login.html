@@ -82,6 +82,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-with
   <a class="hot" id="termsLink" href="terms.html?from=login" aria-label="服務條款"></a>
   <a class="hot" id="privacyLink" href="terms.html?tab=privacy&amp;from=login" aria-label="私隱政策"></a>
   <div id="guestChip"></div>
+  <div id="ageNotice" role="note" aria-label="年齡提示" style="position:absolute;left:50%;top:1.6%;transform:translateX(-50%);z-index:20;max-width:92%;padding:6px 12px;border:1px solid rgba(212,175,55,.75);border-radius:999px;background:rgba(16,8,32,.88);color:#f5d76e;font-size:12px;font-weight:900;letter-spacing:.5px;text-align:center;line-height:1.5">建議 12 歲或以上玩家 · 未成年請先徵得家長同意</div>
 <div id="guestSheet" role="dialog" aria-modal="true" aria-label="遊客帳號"><div class="sheet">
 <h2 id="guestTitle">遊客快速體驗</h2>
 <p class="sub" id="guestSub">遊客帳號同進度保存喺呢部裝置（localStorage），唔使註冊。換裝置或清瀏覽器資料會唔見；下面填電郵可升級正式帳號綁定進度。</p>
@@ -110,7 +111,7 @@ document.getElementById("consentChk").addEventListener("click", function () {
   document.getElementById("consentBox").textContent = consent ? "✓" : "";
 });
 function needConsent() {
-  if (!consent) { showToast("請先勾選同意《服務條款》與《私隱政策》。"); return true; }
+  if (!consent) { showToast("請先勾選同意《服務條款》與《私隱政策》。本遊戲建議 12 歲或以上玩家，未成年請先徵得家長同意。"); return true; }
   return false;
 }
 /* unfinishedC 2026-12-13：遊客帳號本地持久化。

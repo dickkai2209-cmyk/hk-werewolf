@@ -264,11 +264,12 @@ body[data-tab="reward"] #rewardPanel{margin-top:14px}
 <div class="toast" id="toast"></div>
 <div id="reportBack"><div id="reportBox" role="dialog" aria-label="舉報記錄">
 <h2>舉報記錄</h2>
-<p class="sub">未接伺服器：舉報只會記錄喺呢部裝置（本機），唔會送出。</p>
+<p class="sub">未接伺服器舉報系統：舉報只會記錄喺呢部裝置（本機），唔會送出。緊急／嚴重騷擾請電郵 <a href="mailto:Joybok@wolfkingculture.com" style="color:#ffe9a8">Joybok@wolfkingculture.com</a>，附上房號同對象座位。</p>
 <label for="reportSeat">舉報對象</label><select id="reportSeat"></select>
 <label for="reportReason">原因</label>
 <select id="reportReason"><option>辱罵／騷擾</option><option>作弊／場外</option><option>消極遊戲</option><option>其他</option></select>
 <label for="reportNote">補充（可選）</label><textarea id="reportNote" maxlength="200" placeholder="簡單講下發生咩事…"></textarea>
+<label style="display:flex;align-items:center;gap:8px;font-weight:700"><input type="checkbox" id="reportBlock" style="width:18px;height:18px">同時封鎖此玩家（加入黑名單）</label>
 <div class="rowbtns"><button type="button" id="reportCancel">取消</button><button type="button" id="reportSave">記錄舉報</button></div>
 </div></div>
 </div>
@@ -302,9 +303,27 @@ var list = [];
 try { list = JSON.parse(localStorage.getItem("hk-reports") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
 list.unshift(rec);
 try { localStorage.setItem("hk-reports", JSON.stringify(list.slice(0, 50))); } catch (e) {}
+var blocked = false;
+if (document.getElementById("reportBlock").checked) {
+  /* 合規 2026-12-15：結算舉報可同時封鎖，寫入好友黑名單（hk-friends，tester 鍵跟 HKState.skey） */
+  try {
+    var fk = (window.HKState && HKState.skey) ? HKState.skey("hk-friends") : "hk-friends";
+    var fst = JSON.parse(localStorage.getItem(fk) || "null") || {};
+    ["friends","incoming","outgoing","blacklist"].forEach(function(k){ if (!Array.isArray(fst[k])) fst[k] = []; });
+    var bid = target.id || ("seat-" + seat + "-" + (target.name || ""));
+    fst.friends = fst.friends.filter(function(x){ return x.id !== bid && x.name !== target.name; });
+    fst.incoming = fst.incoming.filter(function(x){ return x.id !== bid && x.name !== target.name; });
+    fst.outgoing = fst.outgoing.filter(function(x){ return x.id !== bid && x.name !== target.name; });
+    if (!fst.blacklist.some(function(x){ return x.id === bid || x.name === target.name; }))
+      fst.blacklist.push({ id: bid, name: target.name || (seat + "號玩家"), av: target.avatar || "" });
+    localStorage.setItem(fk, JSON.stringify(fst));
+    blocked = true;
+  } catch (e) {}
+}
 document.getElementById("reportBack").classList.remove("on");
 document.getElementById("reportNote").value = "";
-toast("已記錄舉報 " + seat + "號（本機記錄，未送出伺服器）。");
+document.getElementById("reportBlock").checked = false;
+toast("已記錄舉報 " + seat + "號（本機記錄，未送出伺服器）" + (blocked ? "，並已封鎖此玩家。" : "。"));
 });
 document.getElementById("scoreBtn").addEventListener("click", function(){
 var r = window.__setResult;

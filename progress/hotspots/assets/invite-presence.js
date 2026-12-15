@@ -18,7 +18,7 @@
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function load(k, d) { try { var v = JSON.parse(ls(k)); return v == null ? d : v; } catch (e) { return d; } }
-  function tester() { return ls("hk-tester") === "1"; }
+  function tester() { return !!window.HK_TESTER; }
   function skey(b) { return tester() ? b + "-tester" : b; }
   function playerId() {
     var id = ls("hk-player-id");

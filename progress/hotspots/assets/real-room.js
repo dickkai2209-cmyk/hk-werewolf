@@ -20,6 +20,7 @@
     "assets/crops/avatar10-07.webp","assets/crops/avatar10-08.webp",
     "assets/crops/avatar10-09.webp","assets/crops/avatar10-10.webp","assets/crops/ajie-avatar-256.webp","assets/crops/avatar10-01.webp"]; /* fix-audit-2026-12-14-b */
   var state = null, myRole = null, prompt = null, voted = false, acted = false;
+  var pendingJoinCode = ""; /* 等密碼重試嘅真人房號 */
   var speaking = {}, mutedMap = {};
   var currentSpeechSeat = 0, speechToken = 0, voiceEnsured = false;
 
@@ -358,7 +359,9 @@
     markNewbie("invite");
     if (window.HKInvite) { HKInvite.showPanel({ code: code }); return; }
     var link = inviteLink(code);
-    var text = "HK狼人殺真人房 " + code + "，撳連結即入房一齊玩（唔夠人 Bot 補位）：" + link;
+    var text = "HK狼人殺真人房 " + code + "，撳連結即入房一齊玩（唔夠人 Bot 補位）" +
+      (state && state.hasPassword ? "，密碼私房要入房主俾嘅 4 位密碼（密碼唔喺連結入面）" : "") +
+      "：" + link;
     var wa = "https://wa.me/?text=" + encodeURIComponent(text);
     panel("<h3>邀請好友入房</h3><p>房號 <b>" + esc(code) + "</b><br>朋友撳連結會自動填房號入房。</p>" +
       '<div class="rr-btns">' +
@@ -567,12 +570,41 @@
     } else if (ev.type === "presence") {
       toast(ev.seat + "號" + (ev.connected ? "已連接" : "斷線（Bot代打）"));
     } else if (ev.type === "error") {
-      var msgs = { room_not_found: "搵唔到呢個真人房號。", room_full: "房間已滿。",
+      var msgs = { room_not_found: "搵唔到呢個真人房號，唔會入 Bot 房扮真人房。",
+        room_full: "房間已滿。",
         game_started: "遊戲已開始，入唔到。", not_all_ready: "未全部真人準備好。",
         host_only: "只有房主可以開始。", unsupported_board: "呢個板子未支援真人房。",
         already_in_room: "你已經喺房入面。", bad_token: "重連失敗，請重新入房。",
+        password_required: "呢間係密碼私房，要入 4 位房間密碼。",
+        wrong_password: "房間密碼唔啱。",
+        bad_password: "房間密碼要 4 位數字。",
+        too_many_attempts: "密碼連錯太多次，請等 1 分鐘再試。",
         not_speech: "而家唔係發言階段。" };
       toast(msgs[ev.code] || ("伺服器錯誤：" + ev.code));
+      /* 密碼私房：彈窗入密碼再重試入房／觀戰，密碼唔入 URL */
+      if ((ev.code === "password_required" || ev.code === "wrong_password") &&
+          (params.get("srv") === "join" || params.get("srv") === "spectate")) {
+        var code2 = pendingJoinCode || (params.get("room") || "").toUpperCase();
+        var pwIn = window.prompt("密碼私房 " + code2 + "：請輸入 4 位房間密碼", "");
+        if (pwIn && /^\d{4}$/.test(pwIn.trim())) {
+          try { sessionStorage.setItem("hk-room-join-pw", pwIn.trim()); } catch (e) {}
+          if (params.get("srv") === "spectate") HKServer.spectate(code2, myName(), pwIn.trim());
+          else HKServer.joinRoom(code2, myName(), myAvatarKey(), pwIn.trim());
+        } else {
+          var stEl = $("statusText");
+          if (stEl) stEl.textContent = "入唔到房：密碼私房未入啱密碼";
+          setTimeout(function () { location.href = "join-room.html?room=" + encodeURIComponent(code2); }, 1200);
+        }
+        return;
+      }
+      /* 亂房號／房唔存在：講明並返跟房頁，唔留喺假大廳扮真人房 */
+      if (ev.code === "room_not_found" &&
+          (params.get("srv") === "join" || params.get("srv") === "spectate")) {
+        var stEl2 = $("statusText");
+        if (stEl2) stEl2.textContent = "搵唔到呢個真人房號";
+        setTimeout(function () { location.href = "join-room.html"; }, 1200);
+        return;
+      }
       if (ev.code === "game_started" && params.get("room")) {
         panel("<h3>遊戲已開始</h3><p>入唔到做玩家，可以觀戰。</p>" +
           '<div class="rr-btns"><button type="button" class="rr-gold" data-rr-spec="1">👁 觀戰呢局</button></div>');
@@ -594,7 +626,8 @@
     var st = $("statusText");
     var humans = state.players.filter(function (p) { return !p.isBot; });
     var ready = humans.filter(function (p) { return p.ready; }).length;
-    if (st) st.textContent = (state.public ? "一鍵湊局房 " : "真人房 ") + state.code + " · 真人 " + humans.length +
+    if (st) st.textContent = (state.hasPassword ? "密碼私房 " :
+      state.public ? "公開真人房 " : "真人房 ") + state.code + " · 真人 " + humans.length +
       " 人，已準備 " + ready + "/" + humans.length +
       (state.players.length < state.size ? "，空位開局時 Bot 填補" : "");
     var btn = $("mainBtn");
@@ -603,6 +636,10 @@
         : (state.you.ready ? "取消準備" : "準備遊戲");
       btn.classList.toggle("purple", !state.you.host && !!state.you.ready);
     }
+    var r2 = $("row2Text");
+    if (r2 && params.get("view") !== "player")
+      r2.textContent = (state.hasPassword ? "密碼私房" : state.public ? "公開房" : "真人房") +
+        " · " + (params.get("speak") === "free" ? "自由麥" : "輪流發言");
     var host = state.players.filter(function (p) { return p.host; })[0];
     var r1 = $("row1Text");
     if (r1 && host && params.get("view") === "player")
@@ -627,6 +664,7 @@
           if (window.HKVoice) HKVoice.stop();
           HKServer.leave();
           try { localStorage.removeItem("hk-server-room"); } catch (err) {}
+          try { sessionStorage.removeItem("hk-room-create"); sessionStorage.removeItem("hk-room-join-pw"); } catch (err) {}
           location.href = "index.html";
         }, true);
       }
@@ -672,8 +710,26 @@
       if (!ok) { toast("連唔到真人伺服器，請檢查網絡再試。");
         if (st) st.textContent = "連唔到伺服器（真人房未接通）"; return; }
       if (mode === "quick") HKServer.quickMatch(board, myName(), myAvatarKey());
-      else if (mode === "create") HKServer.createRoom(board, myName(), myAvatarKey());
-      else if (mode === "join") HKServer.joinRoom(code, myName(), myAvatarKey());
+      else if (mode === "create") {
+        /* 開房設定（權限／密碼）由 create-room 經 session 交接，密碼唔入 URL；
+           無交接（直接入連結）預設公開房，唔靜靜雞變私房或掉轉。 */
+        var cr = window.HKLocalRoom ? HKLocalRoom.loadCreate(board) : null;
+        var perm = cr ? cr.perm : (params.get("perm") === "private" ? "private" : "public");
+        if (perm === "private" && !(cr && /^\d{4}$/.test(cr.pw || ""))) {
+          toast("密碼私房要先喺開房頁設定 4 位密碼。");
+          if (st) st.textContent = "未開房：密碼私房未設定密碼";
+          setTimeout(function () { location.href = "create-room.html?board=" + encodeURIComponent(board); }, 1200);
+          return;
+        }
+        HKServer.createRoom(board, myName(), myAvatarKey(),
+          { public: perm !== "private", password: perm === "private" ? cr.pw : null });
+      }
+      else if (mode === "join") {
+        pendingJoinCode = code;
+        var jpw = null;
+        try { jpw = sessionStorage.getItem("hk-room-join-pw"); } catch (e) {}
+        HKServer.joinRoom(code, myName(), myAvatarKey(), jpw);
+      }
       else HKServer.reconnect(code, null);
     });
   }
@@ -687,7 +743,10 @@
     HKServer.connect(wsUrl(), 8000).then(function (ok) {
       if (!ok) { panel("<h3>連唔到伺服器</h3><p>真人局未接通，請檢查網絡。</p>"); return; }
       if (params.get("srv") === "spectate") {
-        HKServer.spectate((params.get("room") || "").toUpperCase(), myName());
+        pendingJoinCode = (params.get("room") || "").toUpperCase();
+        var spw = null;
+        try { spw = sessionStorage.getItem("hk-room-join-pw"); } catch (e) {}
+        HKServer.spectate(pendingJoinCode, myName(), spw);
         panel("<h3>👁 觀戰中</h3><p>睇緊真人局，唔會見到任何人身份。</p>");
       } else HKServer.reconnect((params.get("room") || "").toUpperCase(), null);
       setTimeout(ensureVoice, 600); // B1 跳頁自動接返（room_state 到咗再 ensure 一次）
@@ -711,8 +770,20 @@
   }
 
   /* ---------- create / join / hall 接線 ---------- */
-  function goCreate(board) {
-    location.href = lobbyFor(board) + "?srv=create&board=" + encodeURIComponent(board) + "&view=host";
+  function goCreate(board, perm, speak, sheriff) {
+    location.href = lobbyFor(board) + "?srv=create&board=" + encodeURIComponent(board) +
+      "&view=host&perm=" + encodeURIComponent(perm || "public") +
+      "&speak=" + encodeURIComponent(speak || "turn") +
+      (sheriff ? "&sheriff=" + encodeURIComponent(sheriff) : "");
+  }
+  /* 讀開房頁而家揀咗嘅權限／密碼／發言模式 */
+  function readCreateSettings() {
+    var permBtn = document.querySelector("#permSeg button.on");
+    var speakBtn = document.querySelector("#speakSeg button.on");
+    var pwEl = $("pw");
+    return { perm: permBtn ? permBtn.getAttribute("data-v") : "public",
+      speak: speakBtn ? speakBtn.getAttribute("data-v") : "turn",
+      pw: pwEl ? (pwEl.value || "").trim() : "" };
   }
   function goJoin(code) {
     location.href = "lobby-12.html?srv=join&room=" + encodeURIComponent(code) + "&view=player";
@@ -721,11 +792,21 @@
     var btn = $("createBtn");
     if (btn) btn.addEventListener("click", function (e) {
       var board = params.get("board") || "12-wolfking-guard";
+      var set = readCreateSettings();
+      /* 私房密碼先驗證：唔啱就停，唔可以跌返公開房照開 */
+      if (set.perm === "private" && !/^\d{4}$/.test(set.pw)) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        toast("請輸入 4 位數字房間密碼（密碼私房唔會變公開房）");
+        return;
+      }
+      if (window.HKLocalRoom) HKLocalRoom.saveCreate({ board: board, perm: set.perm,
+        pw: set.perm === "private" ? set.pw : "", speak: set.speak,
+        sheriff: params.get("sheriff") || "" });
       if (SUPPORTED.indexOf(board) === -1) {
-        toast("呢個板子未支援真人房，開本機 Bot 房。"); return; // 原流程
+        toast("呢個板子未支援真人房，開本機 Bot 房（唔係真人房）。"); return; // 原流程（本機）
       }
       e.preventDefault(); e.stopImmediatePropagation();
-      goCreate(board);
+      goCreate(board, set.perm, set.speak, params.get("sheriff") || "");
     }, true);
     ["quickRoom", "joinRoom"].forEach(function (id) {
       var inp = $(id);
@@ -763,8 +844,8 @@
     var online = document.querySelector(".online");
     HKServer.connect(wsUrl(), 8000).then(function (ok) {
       if (online) online.textContent = ok
-        ? "真人伺服器已連接 · 一鍵湊局入真人房（唔夠人 Bot 補位）"
-        : "本機 Bot 大堂 · 未接伺服器";
+        ? "伺服器已連接（真人多人房可用） · 一鍵湊局入真人房，唔夠人 Bot 補位"
+        : "連唔到伺服器 · 本機 Bot 房（唔係真人房）";
     });
     var q = $("quickMatch");
     if (q) q.textContent = "一鍵湊局";

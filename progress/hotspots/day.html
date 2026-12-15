@@ -285,6 +285,7 @@ var _params = new URLSearchParams(location.search);
 var _pBoard = _params.get("board") || "", _pRoom = _params.get("room") || "";
 if ((_pBoard && (!g || _pBoard !== g.board)) || (_pRoom && (!g || _pRoom !== String(g.room)))) {
   /* 帶新房間參數入白天頁：唔顯示舊局，轉去夜晚按參數開新局（第1夜起） */
+  _params.delete("role"); _params.delete("pw"); /* 身份／密碼唔入 URL */
   location.href = "night.html?" + _params.toString();
   throw new Error("room params mismatch");
 }
@@ -361,7 +362,7 @@ function refreshSkillBtn() {
   var label = G.skillLabel(me.role, "day");
   if (g.sheriffSeat === g.mySeat) label = "警徽";
   skillBtn.textContent = label;
-  skillBtn.setAttribute("aria-label", me.role + "技能：" + label);
+  skillBtn.setAttribute("aria-label", "技能：" + label); /* aria 唔帶身份 */
 }
 refreshSkillBtn();
 skillBtn.addEventListener("click", function () {
@@ -1944,5 +1945,9 @@ else phaseDeath();
 #phone .idcard .cap{width:82px!important;margin-left:0!important}
 </style>
 <script src="assets/game-settings-overlay.js"></script>
-<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><script src="assets/panel-collapse.js"></script><script src="assets/identity-card.js"></script><script src="assets/player-profile.js"></script></body>
+<script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><script src="assets/panel-collapse.js"></script><script src="assets/identity-card.js"></script><script src="assets/player-profile.js"></script><style>/* mustfix 2026-12-15: 空按鈕條隱藏;中央面板文底半行淡出 */
+#panelBtns button:empty{display:none !important}
+#panelBody{padding-bottom:16px;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent 100%)}
+</style>
+</body>
 </html>

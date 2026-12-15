@@ -2,13 +2,19 @@
 /* HK狼人殺 — room registry + WS message protocol (Group A).
    Protocol (JSON text frames):
    Client -> server:
-     {type:"create_room", board, name}        -> room_joined {code, seat, token, host:true}
-     {type:"join_room", code, name}           -> room_joined {code, seat, token, host:false}
+     {type:"create_room", board, name, public?, password?}
+                                              -> room_joined {code, seat, token, host:true}
+                                                 有 password（4 位數字）必定係密碼私房，
+                                                 唔會入一鍵湊局，入房要啱密碼。
+     {type:"join_room", code, name, password?} -> room_joined {code, seat, token, host:false}
+                                                 私房無／錯密碼 -> password_required /
+                                                 wrong_password（連錯 5 次鎖 60 秒）
      {type:"reconnect", code, token}          -> room_joined + state (secrets re-sent to owner only)
      {type:"quick_match", board, name}       -> join open public room or create one (Bot fill)
      {type:"host_mute", seat, muted}          host only: mute/unmute a player
      {type:"host_speech_next"}               host only: skip current speaker
-     {type:"spectate_room", code, name}       watch started game (no role secrets)
+     {type:"spectate_room", code, name, password?} watch started game (no role secrets);
+                                                 密碼私房觀戰同樣要啱密碼
      {type:"wolf_chat", text}                 wolves only, night only
      {type:"presence_hello", playerId, name, avatar, guildId, guildName}
      {type:"invite_directory", friendIds, guildId} -> online friends/guild
@@ -50,6 +56,7 @@ class RoomManager {
     this.playerChat = new Map(); // pairKey -> last 100 direct messages (memory)
     this.chatProfiles = new Map(); // playerId -> {name,avatar,lastSeen}
     this.connRoom = new Map(); // conn -> room
+    this.joinFails = new Map(); // conn -> {count, until} 私房密碼連錯鎖定
     this.sweep = setInterval(() => this.sweepRooms(), 60000);
     if (this.sweep.unref) this.sweep.unref();
   }
@@ -76,8 +83,25 @@ class RoomManager {
       if (!this.rooms.has(code)) return code;
     }
   }
-  createRoom(board, hostName, avatar, isPublic) {
+  hashRoomPassword(password) {
+    const salt = crypto.randomBytes(16).toString("hex");
+    const hash = crypto.createHash("sha256").update(salt + ":" + password).digest("hex");
+    return { salt, hash };
+  }
+  /* 回傳 null = 通過；私房無密碼 password_required、錯 wrong_password */
+  checkRoomPassword(room, password) {
+    if (!room.pwHash) return null;
+    if (password == null || password === "") return "password_required";
+    const hash = crypto.createHash("sha256")
+      .update(room.pwSalt + ":" + String(password)).digest("hex");
+    const a = Buffer.from(hash), b = Buffer.from(room.pwHash);
+    return a.length === b.length && crypto.timingSafeEqual(a, b) ? null : "wrong_password";
+  }
+  createRoom(board, hostName, avatar, isPublic, password) {
     if (!DECKS[board]) return { error: "unsupported_board" };
+    if (password != null && password !== "" && !/^\d{4}$/.test(String(password)))
+      return { error: "bad_password" };
+    const pw = password ? this.hashRoomPassword(String(password)) : null;
     const room = {
       code: this.newCode(),
       board,
@@ -85,7 +109,10 @@ class RoomManager {
       players: [], // {seat,name,isBot,connected,ready,host,token,conn,muted,speaking,botTakeover,role?,alive?}
       game: null,
       started: false,
-      public: !!isPublic,
+      /* 有密碼必定私房：唔可以俾 public:true 覆寫成公開房 */
+      public: pw ? false : !!isPublic,
+      pwSalt: pw ? pw.salt : null,
+      pwHash: pw ? pw.hash : null,
       spectators: [],
       touchedAt: Date.now(),
     };
@@ -115,9 +142,11 @@ class RoomManager {
     room.touchedAt = Date.now();
     return player;
   }
-  joinRoom(code, name, avatar) {
+  joinRoom(code, name, avatar, password) {
     const room = this.rooms.get(String(code || "").toUpperCase());
     if (!room) return { error: "room_not_found" };
+    const pwErr = this.checkRoomPassword(room, password);
+    if (pwErr) return { error: pwErr };
     if (room.started) return { error: "game_started" };
     if (room.players.length >= room.size) return { error: "room_full" };
     return { room, player: this.addHuman(room, name, false, avatar) };
@@ -128,7 +157,7 @@ class RoomManager {
     if (!DECKS[board]) return { error: "unsupported_board" };
     let best = null;
     for (const room of this.rooms.values()) {
-      if (!room.public || room.started || room.board !== board) continue;
+      if (!room.public || room.pwHash || room.started || room.board !== board) continue;
       const humans = room.players.filter((q) => !q.isBot);
       if (humans.length >= room.size) continue;
       if (!humans.some((q) => q.connected)) continue;
@@ -199,6 +228,7 @@ class RoomManager {
       lastDeaths: g ? g.lastDeaths : [],
       sheriffEnabled: false,
       public: !!room.public,
+      hasPassword: !!room.pwHash,
       players: room.players.map((p) => this.publicPlayer(p, room)),
       you: me ? { seat: me.seat, host: me.host, ready: me.ready,
         hostMuted: !!me.hostMuted, micAllowed: this.micAllowed(room, me) } : null,
@@ -231,10 +261,18 @@ class RoomManager {
     if (humans.some((p) => !p.ready)) return { error: "not_all_ready" };
     // Bot fill to board size.
     let botIdx = 0;
+    const usedAvatars = new Set(room.players.map((p) => p.avatar).filter(Boolean));
     while (room.players.length < room.size) {
       const seat = room.players.length + 1;
+      /* Bot 頭像開局定死、唔同真人撞：大廳／夜晚／白天同一座位同一頭像 */
+      let avNum = ((seat - 1) % 10) + 1, avatar = null;
+      for (let k = 0; k < 10; k++) {
+        const cand = "a" + String(((avNum - 1 + k) % 10) + 1).padStart(2, "0");
+        if (!usedAvatars.has(cand)) { avatar = cand; break; }
+      }
+      if (avatar) usedAvatars.add(avatar);
       room.players.push({
-        seat, name: BOT_NAMES[botIdx++ % BOT_NAMES.length] + " (Bot)",
+        seat, name: BOT_NAMES[botIdx++ % BOT_NAMES.length] + " (Bot)", avatar,
         isBot: true, connected: true, ready: true, host: false, token: null,
         conn: null, muted: true, speaking: false, botTakeover: false, hostMuted: false, alive: true,
       });
@@ -424,7 +462,8 @@ class RoomManager {
       if (r.game) r.game.onReconnect(p.seat);
       if (p._takeoverTimer) { clearTimeout(p._takeoverTimer); p._takeoverTimer = null; }
       conn.send(Object.assign({ type: "room_joined", code: r.code, board: r.board, size: r.size,
-        seat: p.seat, token: p.token, host: p.host, public: !!r.public }, extra || {}));
+        seat: p.seat, token: p.token, host: p.host, public: !!r.public,
+        hasPassword: !!r.pwHash }, extra || {}));
       conn.send(this.stateFor(r, p.seat));
       // Page navigation (lobby->night->day) reconnects: resend the
       // current private night prompt / speech turn / vote to this seat.
@@ -445,7 +484,8 @@ class RoomManager {
       r.spectators.push(me);
       r.touchedAt = Date.now();
       conn.send({ type: "room_joined", code: r.code, board: r.board, size: r.size,
-        seat: 0, spectator: true, host: false, public: !!r.public });
+        seat: 0, spectator: true, host: false, public: !!r.public,
+        hasPassword: !!r.pwHash });
       const st = this.stateFor(r, 0); st.spectator = true; conn.send(st);
       this.broadcastState(r);
     };
@@ -459,7 +499,7 @@ class RoomManager {
     });
 
     conn.on("close", () => {
-      this.presence.delete(conn); this.connRoom.delete(conn);
+      this.presence.delete(conn); this.connRoom.delete(conn); this.joinFails.delete(conn);
       if (!room || !me) return;
       if (me.spectator) {
         room.spectators = (room.spectators || []).filter((s) => s !== me);
@@ -497,13 +537,27 @@ class RoomManager {
     });
   }
 
+  /* 私房密碼閘：連錯 5 次鎖 60 秒（4 位密碼防 brute force） */
+  gatedPassword(conn, room, password) {
+    const rec = this.joinFails.get(conn);
+    if (rec && rec.until > Date.now()) return "too_many_attempts";
+    const pwErr = this.checkRoomPassword(room, password);
+    if (pwErr === "wrong_password") {
+      const next = { count: (rec ? rec.count : 0) + 1, until: 0 };
+      if (next.count >= 5) { next.until = Date.now() + 60000; next.count = 0; }
+      this.joinFails.set(conn, next);
+    } else if (!pwErr) this.joinFails.delete(conn);
+    return pwErr;
+  }
+
   dispatch(msg, ctx) {
     const { conn, err } = ctx;
     switch (msg.type) {
       case "ping": conn.send({ type: "pong" }); return;
       case "create_room": {
         if (ctx.me) return err("already_in_room");
-        const r = this.createRoom(msg.board, msg.name, msg.avatar, msg.public);
+        const r = this.createRoom(msg.board, msg.name, msg.avatar,
+          msg.public === true && !msg.password, msg.password || null);
         if (r.error) return err(r.error);
         ctx.bind(r.room, r.player);
         return;
@@ -519,12 +573,19 @@ class RoomManager {
         if (ctx.me) return err("already_in_room");
         const room = this.rooms.get(String(msg.code || "").toUpperCase());
         if (!room) return err("room_not_found");
+        const pwErr = this.gatedPassword(conn, room, msg.password);
+        if (pwErr) return err(pwErr);
         ctx.bindSpectator(room, msg.name);
         return;
       }
       case "join_room": {
         if (ctx.me) return err("already_in_room");
-        const r = this.joinRoom(msg.code, msg.name, msg.avatar);
+        const room = this.rooms.get(String(msg.code || "").toUpperCase());
+        if (room && room.pwHash) {
+          const pwErr = this.gatedPassword(conn, room, msg.password);
+          if (pwErr) return err(pwErr);
+        }
+        const r = this.joinRoom(msg.code, msg.name, msg.avatar, msg.password);
         if (r.error) return err(r.error);
         ctx.bind(r.room, r.player);
         return;
