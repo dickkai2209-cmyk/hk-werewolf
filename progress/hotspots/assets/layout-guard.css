@@ -788,3 +788,35 @@ img{-webkit-user-drag:none !important}
    gamebar 本體唔食點擊、入面連結/掣照撳，唔擋 stage 頂部點擊。 */
 #phone > .gamebar{z-index:6 !important;pointer-events:none !important}
 #phone > .gamebar a, #phone > .gamebar button{pointer-events:auto !important}
+
+/* ---------- 35. 手遊級精修 (2026-12-15 Leung: 改善核突位,唔好變差) ----------
+   實測 390x844 逐頁截圖後定:
+   1) 頂欄:迴避卡膠囊連字太闊,齒輪/郵件逼到貼邊,郵件紅徽章俾畫面切走。
+      全站統一跟首頁:迴避卡只出圖示+數字(圖示本身已表意),騰出約33px,
+      齒輪郵件回返正常間距,徽章完整入畫面。375px 窄屏再收細膠囊字距。
+   2) 商城精選格:商品圖得68px高,格下半大片空白似未載入。圖區加高到96px
+      填滿格身,格高不變,唔推走第二行。
+   3) 12人大廳:中央面板高286px壓住6/7號座位上半,系統字俾切。
+      面板限高232px+內捲,底邊停喺座位頂(536)之前,座位完整露出。
+   4) 底欄:五圖示視覺大小唔均(城堡大/盾牌細)。統一圖示盒32x30 contain
+      置中,標籤同高同基線。
+   5) 測試版牌:紅底太搶眼。收細做暗紅半透明細牌,唔搶標題。
+   6) 首頁小遊戲掣:同寵物/公會/排名同寬同高(82x30已同),字同圖示置中對齊。
+   只郁尺寸/間距/透明度,唔改內容/顏色系統/版式結構。 */
+html body #phone .topbar .pills .pill:nth-child(3){font-size:0 !important;padding:2px 8px !important}
+html body #phone .topbar .pills .pill:nth-child(3) b{font-size:11px !important}
+.topbar .pills{gap:5px !important}
+.topbar .ic{margin-left:2px !important}
+@media (max-width:400px){
+  .topbar .pill{font-size:10.5px !important;padding:2px 6px !important}
+  .topbar .pills .pill:nth-child(3){padding:2px 7px !important}
+  .topbar .pills .pill:nth-child(3) b{font-size:10.5px !important}
+}
+#pane-featured .item .art{height:74px !important}
+#pane-featured .item .st:empty{display:none !important}
+.stage .panel{width:150px !important;max-height:232px !important;overflow-y:auto !important;scrollbar-width:none !important}
+.stage .panel::-webkit-scrollbar{display:none !important}
+.bottomnav .navrow a img{width:32px !important;height:30px !important;object-fit:contain !important;object-position:center bottom !important}
+.bottomnav .navrow a{justify-content:flex-end !important}
+.tester-badge{font-size:10px !important;padding:2px 8px !important;background:rgba(96,18,22,.82) !important;border-color:rgba(245,215,110,.75) !important;opacity:.94 !important}
+.home-lower .sc-mini{display:flex !important;align-items:center !important;justify-content:center !important;gap:5px !important}

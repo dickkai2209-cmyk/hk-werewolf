@@ -124,9 +124,9 @@ function draw(t){
     ctx.beginPath();ctx.arc(x,y,1.3*p.sz,0,6.283);ctx.fill();break;
    case 'shimmer':
     x=p.x*W+Math.sin(t*1.4*p.sp+p.ph)*7;y=p.y*H;
-    a=(day?.42:.68)*Math.abs(Math.sin(t*1.8*p.sp+p.ph));
+    a=(day?.26:.4)*Math.abs(Math.sin(t*1.8*p.sp+p.ph));
     ctx.strokeStyle=day?'rgba(255,255,235,'+a.toFixed(2)+')':'rgba(255,214,140,'+a.toFixed(2)+')';
-    ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x-9*p.sz,y);ctx.lineTo(x+9*p.sz,y);ctx.stroke();break;
+    ctx.lineWidth=1;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-4.5*p.sz,y);ctx.lineTo(x+4.5*p.sz,y);ctx.stroke();break;
    case 'citylight':
     a=.3+.6*Math.abs(Math.sin(t*1.1*p.sp+p.ph));
     ctx.fillStyle='rgba(255,205,120,'+a.toFixed(2)+')';
@@ -135,7 +135,7 @@ function draw(t){
     x=(((t*.04)%1.3)-.15)*W;y=H*.66+Math.sin(t*1.6)*1.5; /* 小輪約32秒橫過海面，肉眼跟得到 */
     glow(x,y,15,'255,220,150',.9);
     ctx.fillStyle='rgba(255,240,200,.95)';ctx.beginPath();ctx.arc(x,y,1.8,0,6.283);ctx.fill();
-    ctx.strokeStyle='rgba(255,220,150,.45)';ctx.beginPath();ctx.moveTo(x-22,y+3);ctx.lineTo(x-3,y+3);ctx.stroke();break;
+    ctx.strokeStyle='rgba(255,220,150,.3)';ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-13,y+3);ctx.lineTo(x-3,y+3);ctx.stroke();break;
    case 'meteor':{
     var cyc=(t*.11+p.ph)%1; /* 流星約每9秒一劃 */
     if(cyc<.12){var k=cyc/.12;x=W*(.85-k*.45);y=H*(.06+k*.16);
