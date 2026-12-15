@@ -614,6 +614,12 @@ html body #homePet.land[data-pet="bloodmoon-king"]{bottom:74px!important}
    goldline219),頂欄維持透明+輕漸層,唔加返整塊黑底。 */
 html body #phone .topbar::after{content:""!important;display:block!important;position:absolute!important;left:0!important;right:0!important;top:43px!important;height:7px!important;background:url(assets/crops/goldline219.png) center/auto 100% repeat-x!important;z-index:2!important;opacity:1!important;pointer-events:none!important}
 </style>
+<style>/* 2026-12-16 模式卡黑角修復(Leung):外層透明無底無影,底圖層向內縮收喺金框雙線內,四角唔再露深黑矩形 */
+html body .home-upper .modewrap,html body .home-upper .mode{background:transparent!important;box-shadow:none!important}
+html body .home-upper .mode{overflow:visible!important;border-radius:0!important}
+html body .home-upper .mode img{clip-path:inset(4px 5px round 14px)!important;border-radius:14px!important}
+html body .home-upper .mode::after{top:4px!important;bottom:4px!important;left:5px!important;right:5px!important;border-radius:14px!important}
+</style>
 </head>
 <body>
 <div id="hkHomeBg" aria-hidden="true"></div>
