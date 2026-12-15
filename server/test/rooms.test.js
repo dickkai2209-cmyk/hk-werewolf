@@ -118,7 +118,7 @@ test("health + public config", async (t) => {
   assert.strictEqual(cfg.json.multiplayer, true);
   assert.strictEqual(cfg.json.voice, true);
   assert.ok(cfg.json.boards.includes("12-standard"));
-  assert.ok(cfg.json.iceServers[0].urls.startsWith("stun:"));
+  assert.strictEqual(cfg.json.iceServers, undefined); // TURN credential never public; WS welcome only
   assert.strictEqual(cfg.json.turnConfigured, false); // honest: no TURN env in test
 });
 

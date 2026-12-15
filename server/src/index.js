@@ -156,7 +156,9 @@ function createServer(options) {
         voice: true,
         voiceMode: "webrtc-mesh",
         turnConfigured: turnConfigured(config),
-        iceServers: ice,
+        /* iceServers (with TURN credential) only via WS welcome to joined
+           clients — never in this public config, or anyone could scrape
+           and abuse the relay quota. */
         boards: Object.keys(DECKS),
         auth: !!routers.auth,
         oauth: !!routers.oauth,
