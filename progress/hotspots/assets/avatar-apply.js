@@ -316,6 +316,12 @@
     });
   }
   window.HKAvatar = { list: LIST, get: get, set: set, src: src, apply: apply, open: open, close: close, paintBalances: paintBalances };
+  /* 全站同一錢包來源：其他分頁/雲端改咗餘額即重畫；bfcache 返嚟都重畫，
+     唔好首頁同圖鑑/板子各顯示一個數。 */
+  window.addEventListener("storage", function (e) {
+    if (!e.key || /^hk-(crystals|coins|dodge-cards)/.test(e.key)) paintBalances();
+  });
+  window.addEventListener("pageshow", function () { paintBalances(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
   else bind();
 })();

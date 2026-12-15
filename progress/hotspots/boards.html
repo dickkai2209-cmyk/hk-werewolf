@@ -713,7 +713,9 @@ document.getElementById("subtabs12").addEventListener("click", function (e) {
   });
   input.addEventListener("input", function () { boardQuery = input.value.trim(); render(); });
   input.addEventListener("keydown", function (e) { if (e.key === "Escape") { boardQuery = ""; input.value = ""; setOpen(false); render(); } });
-  clear.addEventListener("click", function () { boardQuery = ""; input.value = ""; setOpen(false); render(); });
+  function syncClear() { clear.style.visibility = input.value ? "visible" : "hidden"; }
+  input.addEventListener("input", syncClear); syncClear();
+  clear.addEventListener("click", function () { boardQuery = ""; input.value = ""; syncClear(); render(); input.focus(); });
 })();
 render();
 </script>
@@ -722,5 +724,6 @@ render();
 <style>/* mustfix 2026-12-15: 板子列表底卡俾底欄硬切半截,捲動底淡出 */
 #phone #list{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%)}
 </style>
+<style id="boards-fix-20261215">/* 底淡出會連捲到底嘅最後一張卡都淡走,改用底距 */#phone #list{padding-bottom:36px;scroll-padding-bottom:36px;-webkit-mask-image:none;mask-image:none}input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}</style>
 </body>
 </html>

@@ -181,15 +181,10 @@
      「測試」徽章只限 tools。只改顯示文字，唔寫正常存檔（錢包真值喺 -tester key）。 */
   document.addEventListener("DOMContentLoaded", function () {
     if (!window.HK_TESTER && !window.HK_TESTER_TOOLS) return;
-    var pills = window.HK_TESTER ? document.querySelectorAll(".pill") : [];
-    for (var i = 0; i < pills.length; i++) {
-      var p = pills[i], b = p.querySelector("b");
-      if (!b) continue;
-      var t = p.textContent || "";
-      if (t.indexOf("水晶") !== -1) b.textContent = "99,999";
-      else if (t.indexOf("迴避卡") !== -1) b.textContent = "99";
-      else if (t.indexOf("幣") !== -1) b.textContent = "99,999";
-    }
+    /* 頂欄餘額只由 avatar-apply paintBalances / HKState.paint 畫真值
+       （hk-crystals[-tester] 等同一份 key，全站一致）。
+       以前呢度硬寫 99,999，同真值 paint 邊個後行就邊個贏，
+       令首頁 96,396、圖鑑變第二個數（2026-12-15 Leung 實測）。 */
     var counter = window.HK_TESTER ? document.querySelector(".counter") : null;
     if (counter && counter.textContent.indexOf("已收集") !== -1) counter.textContent = "已收集 18 / 18";
     var badgeNum = window.HK_TESTER ? document.getElementById("codexBadgeNum") : null;
