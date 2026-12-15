@@ -338,7 +338,16 @@ function resolveRole(name){
   return ROLE_MAP[key] || null;
 }
 const params = new URLSearchParams(location.search);
-const roleName = params.get("role") || "";
+/* 只帶 no（無 role）都要由編號查返角色名，圖文一致；no 有效時以 no 為準
+   （卡圖 preload 都係跟 no），role 同 no 不符唔好圖文各講各。 */
+function resolveRoleByNo(no){
+  if(!no) return null;
+  for(var name in ROLE_MAP){ if(ROLE_MAP[name] && ROLE_MAP[name].no===no)
+    return { name: name, info: ROLE_MAP[name] }; }
+  return null;
+}
+const _byNo = resolveRoleByNo(parseInt(params.get("no"), 10));
+const roleName = _byNo ? _byNo.name : (params.get("role") || "");
 /* 角色卡圖部署位址（同 draw-card.html / boards.html 相同）。
    注意：呢個常數之前喺由 fetch 索引改做內嵌 ROLE_MAP 嗰輪重寫入面漏咗，
    令 artURL() 拋 ReferenceError、render() 中途停低：圖永遠停喺「載入角色卡…」、
@@ -447,8 +456,8 @@ document.getElementById("doc").innerHTML = "<p>" + descHtml + "</p>";
 }
 /* 確認掣（2026-12-14 11:38 全螢幕版明示保留，取代較早移除指示）：撳即返角色圖鑑。 */
 document.getElementById("okBtn").addEventListener("click", function () { location.href = "roles.html"; });
-loadEl.addEventListener("click", function(){ var info=resolveRole(roleName); if(info){ showArt(artURL(info), roleName, info); } else { location.href = "roles.html"; } });
-render(roleName, resolveRole(roleName));
+loadEl.addEventListener("click", function(){ var info=_byNo ? _byNo.info : resolveRole(roleName); if(info){ showArt(artURL(info), roleName, info); } else { location.href = "roles.html"; } });
+render(roleName, _byNo ? _byNo.info : resolveRole(roleName));
 /* 索引已內嵌喺上面 ROLE_MAP，唔再 fetch（免二次 render／雙重前綴 404）。 */
 </script>
 <style>/* mustfix 2026-12-15 + Leung 2026-12-15 詳情修復:

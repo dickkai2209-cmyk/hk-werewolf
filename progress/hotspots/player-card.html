@@ -3,14 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="refresh" content="0; url=index.html?card=1">
 <title>HK狼人殺 — 玩家名片</title>
-<script>location.replace('index.html?card=1');</script>
+<script>
+/* 玩家名片彈窗已搬入首頁（2026-12-12，跟 92 號圖重做）：呢頁只係轉跳，舊連結照常用到。
+   tester 參數必須照傳：?tester=0 正式預覽唔可以轉跳後變返全開放 99,999；
+   無 tester 就唔加，保留預設全開放。 */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var out = new URLSearchParams();
+  out.set("card", "1");
+  if (q.get("tester") !== null) out.set("tester", q.get("tester"));
+  location.replace("index.html?" + out.toString() + location.hash);
+})();
+</script>
 <style id="font-audit-c-20261213">body{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:600;background:#0a0618;color:#f3e9c8}a{color:#f5d76e;font-weight:700}</style>
 <script src="assets/i18n.js" defer></script>
 </head>
 <body>
-<!-- 玩家名片彈窗已搬入首頁（2026-12-12，跟 92 號圖重做）：呢頁只係轉跳，舊連結照常用到 -->
 <p><a href="index.html?card=1">玩家名片</a></p>
 </body>
 </html>

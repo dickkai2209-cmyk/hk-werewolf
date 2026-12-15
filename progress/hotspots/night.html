@@ -205,6 +205,7 @@ background:linear-gradient(180deg,rgba(42,58,102,0) 0%,rgba(44,60,104,.97) 18%,r
 </script>
 <script>
 /* 真人局（srv=1）停用本機 Bot 引擎，事件全部經 server（real-room.js） */
+try {
 if (!new URLSearchParams(location.search).get("srv")) {
 var G = window.HKGame;
 var KEY = "hk-game-v1";
@@ -274,7 +275,7 @@ if (!pRole && (pFresh || pNight === 1)) {
     location.href = "draw-card.html?board=" + encodeURIComponent(pBoard || "12-wolfking-guard") +
       "&room=" + encodeURIComponent(pRoom || "") +
       (params.get("tester") === "1" ? "&tester=1" : "");
-    throw new Error("draw handoff missing");
+    throw { __hkRedirect: true }; /* 優雅跳回抽牌，唔拋 PAGEERROR */
   }
 }
 /* 座位名冊：大廳定落嘅座位號／名字／頭像一路用落去 */
@@ -287,6 +288,8 @@ function localRoster(board, room) {
   return null;
 }
 function newGame(board, room, role) {
+  /* seeded 只帶 board 無房號：派返一個房號，頂欄唔好空白 */
+  if (!room) room = String(Math.floor(100000 + Math.random() * 900000));
   var ng = G.createGame(board, room, role || null,
     { sheriff: pSheriff, fresh: pFresh, roster: localRoster(board, room) });
   ng.phase = "night";
@@ -315,11 +318,14 @@ if (pBoard || pRoom || pFresh || pRole || pNight === 1) {
     save();
   } else {
     location.href = "index.html";
-    throw new Error("no room params");
+    throw { __hkRedirect: true }; /* 無參數直入優雅跳回首頁 */
   }
 }
 G.ensureState(g);
 g.sheriffPassChoice = true; /* 真人警長夜死：白天親自揀移交對象 */
+/* 舊 seeded 局房號空白：補返房號先顯示 */
+if (!g.room) { g.room = pRoom || String(Math.floor(100000 + Math.random() * 900000));
+  g.roomId = g.room; save(); }
 document.getElementById("roomNo").textContent = g.room;
 document.getElementById("modeLabel").textContent = g.players.length + "人香港狼人殺";
 var me = G.player(g, g.mySeat);
@@ -895,6 +901,7 @@ actorSeat: g.mySeat, visibility: G.isWolf(me.role)? "wolf-team": "secret"});
 renderSeats(0, 0);
 if (!steps.length) { finishNight();} else { runStep(steps[0]);}
 }
+} catch (e) { if (!e || !e.__hkRedirect) throw e; }
 </script>
 <script src="assets/hk-state.js"></script><!-- Group B: settings apply (peek toggle) -->
 <script src="assets/server-client.js"></script>

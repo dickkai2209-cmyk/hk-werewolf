@@ -264,9 +264,17 @@ function paintMe(){
 }
 function render(){
   var el = document.getElementById("rbody");
-  var note = '<p class="note">' + ((window.HKTester && HKTester.isOn())
-    ? '本機演示排行（未連伺服器）；你嗰行係本機真數據。'
-    : '每週日 23:59 賽季結算') + '</p>';
+  var formalRank = !(window.HKTester && HKTester.isOn());
+  if (formalRank) {
+    /* fix-pages 2026-12-16 正式模式唔扮真數據：假排行/頒獎台唔出，
+       只誠實標示未連伺服器 + 自己本機真分（底欄未上榜bar同步）。 */
+    var me0 = selfRow();
+    el.innerHTML = '<p class="note">排行未連伺服器，暫無真實排行。</p>' +
+      '<div class="empty">你嘅本機天梯分：' + H.fmt(me0.score) + ' 分' +
+      (me0.score > 0 ? '' : ' · 未上榜') + '<br>連到伺服器後先會顯示真人排行。</div>';
+    paintMe(); return;
+  }
+  var note = '<p class="note">本機演示排行（未連伺服器）；你嗰行係本機真數據。</p>';
   if (curT === "ladder") {
     var list = ladderList();
     var rows = list.slice(3);
@@ -363,6 +371,21 @@ render(); H.paint();
 </style>
 <script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><style>/* mustfix 2026-12-15: 排名列表第5行半截俾未上榜條硬切,捲動底淡出 */
 #phone #rbody{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%)}
+</style>
+<style>/* fix-pages ranking-mebar 2026-12-16 */
+/* 未上榜bar唔遮第5名：去rbody底部淡出mask，列表留底距可捲到完整一行 */
+html body #phone #rbody{-webkit-mask-image:none!important;mask-image:none!important}
+html body #phone main{padding-bottom:16px!important;scroll-padding-bottom:16px!important}
+html body #phone .rankrows{padding-bottom:12px!important}
+/* 頒獎台收細少少，第5名完整露出唔俾未上榜bar遮 */
+html body #phone .podium .pod1{width:min(98px,27vw)!important}
+html body #phone .podium .pod2,html body #phone .podium .pod3{width:min(88px,24vw)!important}
+html body #phone .hrow{margin-top:6px!important}
+@media (max-width:380px){
+ html body #phone .podium .pod1{width:86px!important}
+ html body #phone .podium .pod2,html body #phone .podium .pod3{width:78px!important}
+ html body #phone .hrow{height:46px!important}
+}
 </style>
 </body>
 </html>

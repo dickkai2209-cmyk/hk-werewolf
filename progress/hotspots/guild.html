@@ -316,7 +316,12 @@ function render(){
   var g = H.guildState(), mine = currentGuild();
   if (curT === "hall") {
     if (!mine) {
-      var recs = H.allGuilds().slice().sort(function(a,b){ return b.activity - a.activity; }).slice(0,3);
+      var formalGuild = !(window.HKTester && HKTester.isOn());
+      /* fix-pages 2026-12-16 正式模式唔扮真數據：推薦只出自己建立嘅公會，
+         預設假公會唔出；預設全開放測試照舊出推薦。 */
+      var recs = H.allGuilds().filter(function(x){
+        return !formalGuild || x.custom || String(x.id).indexOf("g-custom-") === 0;
+      }).slice().sort(function(a,b){ return b.activity - a.activity; }).slice(0,3);
       el.innerHTML =
         '<div class="card nj-hero">' +
         '<img class="nj-crest" src="assets/crops/qaE-guild-crest-big.png" alt="公會會徽">' +
@@ -328,16 +333,16 @@ function render(){
         '<div class="nj-benefit"><b>專屬房間</b><span>公會組隊<br>一齊上分</span></div>' +
         '</div>' +
         '</div>' +
-        '<div class="divider"><span class="divtext">☾ 推薦公會 ☽</span></div>' +
-        recs.map(function(x){
+        '<div class="divider"><span class="divtext">' + (formalGuild ? '☾ 公會 ☽' : '☾ 推薦公會 ☽') + '</span></div>' +
+        (recs.length ? recs.map(function(x){
           var applied = g.applied.indexOf(x.id) !== -1;
           var btn = applied ? '<button class="goldbtn" type="button" disabled>已申請</button>'
             : '<button class="goldbtn" type="button" data-nj-join="' + H.esc(x.id) + '">' + (x.mode === "join" ? "加入" : "申請") + '</button>';
           return '<div class="card roomrow recrow"><img class="reccrest" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
             '<div class="recinfo"><div class="recname">' + H.esc(x.name) + '</div>' +
             '<div class="recsub">LV.' + x.lv + ' · ' + x.members + '/' + x.cap + ' 人 · ' + H.esc(x.note) + ' · 活躍 ' + H.fmt(x.activity) + '</div></div>' + btn + '</div>';
-        }).join("") +
-        '<div class="nj-more"><a class="goldbtn" href="guild-search.html">查看全部公會 →</a></div>';
+        }).join("") : '<div class="card panelcard"><div class="pline">未連伺服器，暫無推薦公會。你可以撳下面「建立新公會」建立自己嘅公會。</div></div>') +
+        (formalGuild ? '' : '<div class="nj-more"><a class="goldbtn" href="guild-search.html">查看全部公會 →</a></div>');
       el.querySelectorAll("[data-nj-join]").forEach(function(b){
         b.addEventListener("click", function(){
           if (previewNotJoined) { toast("呢個係未加入畫面預覽，未更改你嘅公會。"); return; }
@@ -558,6 +563,13 @@ html{background:#0d0820!important}body{background:#0d0820!important}
 </style>
 <style>/* sys-legal-phone-full 2026-12-15: header同index，唔好上下大空白 */
 html body #phone{width:min(100vw,430px)!important;height:100vh!important;height:100dvh!important;margin:0 auto!important}
+</style>
+<style>/* fix-pages guild-tabs375 2026-12-16 */
+/* 375 tab首尾唔貼邊、字唔俾菱形裁 */
+@media (max-width:380px){
+ html body #phone .tabs{gap:3px!important;padding:0 2px!important;box-sizing:border-box!important}
+ html body #phone .tabs button{font-size:11.5px!important;padding:0 2px!important;letter-spacing:0!important}
+}
 </style>
 </body>
 </html>

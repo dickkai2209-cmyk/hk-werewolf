@@ -86,6 +86,12 @@
   }
 
   /* ---------- 個人檔案（名字/稱號，全站） ---------- */
+  /* 信譽分同一來源（2026-12-16）：首頁信譽99／profile／profile-change
+     全部讀 hk-reputation，預設 99，唔再一邊 99 一邊 100。 */
+  function reputation() {
+    var v = parseInt(ls("hk-reputation"), 10);
+    return isNaN(v) ? 99 : Math.max(0, Math.min(100, v));
+  }
   function profile() {
     var p = load("hk-profile", {});
     return { name: (p.name || "阿傑"), title: (p.title || ""), id: "882041" };
@@ -377,6 +383,7 @@
     var _exp = parseInt(localStorage.getItem(skey("hk-exp")) || "0", 10) || 0;
     var _lv = Math.floor(_exp / 500) + 1;
     document.querySelectorAll(".topbar .lv i").forEach(function (el) { el.textContent = "Lv." + _lv; });
+    document.querySelectorAll("[data-hk-rep]").forEach(function (el) { el.textContent = String(reputation()); });
     document.querySelectorAll(".topbar .who .nm, [data-hk-name]").forEach(function (el) { el.textContent = p.name; });
     document.querySelectorAll("[data-hk-title]").forEach(function (el) {
       el.textContent = p.title ? "「" + p.title + "」" : "";
@@ -406,7 +413,7 @@
     load: load, save: save, skey: skey, tester: tester, esc: esc, fmt: fmt,
     today: today, weekKey: weekKey,
     wallet: wallet, bal: bal, grant: grant, spend: spend, items: items,
-    profile: profile, setProfile: setProfile, titles: titles,
+    profile: profile, setProfile: setProfile, titles: titles, reputation: reputation,
     stats: stats, bump: bump, taskClaimable: taskClaimable, recordGame: recordGame,
     settings: settings, setSetting: setSetting, applySettings: applySettings, vibrate: vibrate,
     mails: mails, saveMails: saveMails, addMail: addMail, unreadMail: unreadMail,

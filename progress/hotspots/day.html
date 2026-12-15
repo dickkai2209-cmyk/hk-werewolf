@@ -307,6 +307,7 @@ window.__dayTopbar=function(day,rightText){
 </script>
 <script>
 /* 真人局（srv=1）停用本機 Bot 引擎，事件全部經 server（real-room.js） */
+try {
 if (!new URLSearchParams(location.search).get("srv")) {
 var G = window.HKGame;
 var KEY = "hk-game-v1";
@@ -342,11 +343,14 @@ if ((_pBoard && (!g || _pBoard !== g.board)) || (_pRoom && (!g || _pRoom !== Str
   /* 帶新房間參數入白天頁：唔顯示舊局，轉去夜晚按參數開新局（第1夜起） */
   _params.delete("role"); _params.delete("pw"); /* 身份／密碼唔入 URL */
   location.href = "night.html?" + _params.toString();
-  throw new Error("room params mismatch");
+  throw { __hkRedirect: true }; /* 優雅跳回，唔拋 PAGEERROR */
 }
-if (!g) { location.href = "index.html"; throw new Error("no game"); }
+if (!g) { location.href = "index.html"; throw { __hkRedirect: true }; } /* 無參數直入優雅跳回首頁 */
 G.ensureState(g);
 g.sheriffPassChoice = true; /* 真人警長出局親自揀移交對象 */
+/* seeded/舊局房號空白：補返一個房號顯示，唔好「房號 」後面空白 */
+if (!g.room) { g.room = _pRoom || String(Math.floor(100000 + Math.random() * 900000));
+  g.roomId = g.room; save(); }
 document.getElementById("roomNo").textContent = g.room;
 document.getElementById("modeLabel").textContent = g.players.length + "人香港狼人殺";
 var me = G.player(g, g.mySeat);
@@ -716,6 +720,30 @@ document.addEventListener("visibilitychange", function () {
 var stepTimer = null;
 function clearStepTimer() { if (stepTimer) { clearTimeout(stepTimer); stepTimer = null; } }
 var __phaseName = "";
+/* 公開存活數：死訊公布前（警長競選/退水/自爆後未公布）唔數未公布嘅夜死，
+   只扣已知死亡（今日之前已公布 + 今日公開自爆），免頂欄洩露夜死人數。
+   公布後（deathAnnouncedDay=今日，或已入 death/speak/vote/tally）先數真存活。 */
+function publicAliveCount() {
+  var announced = g.deathAnnouncedDay === g.day ||
+    ["death", "speak", "vote", "tally"].indexOf(g.dayPhase) !== -1 ||
+    (g.deathFlow && g.deathFlow.day === g.day && g.deathFlow.stage !== "announce");
+  if (announced) return g.players.filter(function (p) { return p.alive; }).length;
+  var knownDead = {}, todayEvent = {};
+  (g.events || []).forEach(function (e) {
+    if (e.day < g.day) knownDead[e.seat] = true;
+    else if (e.day === g.day) todayEvent[e.seat] = true;
+  });
+  [g.sheriffBoom, g.election, g.sheriffFlow].forEach(function (o) {
+    if (!o) return;
+    (o.boomSeats || []).forEach(function (s) { knownDead[s] = true; });
+    if (o.boomSeat) knownDead[o.boomSeat] = true;
+  });
+  /* 舊局無 event 嘅死者：今日無死亡 event 即今日之前已死，屬已知 */
+  g.players.forEach(function (p) {
+    if (!p.alive && !todayEvent[p.seat]) knownDead[p.seat] = true;
+  });
+  return g.players.filter(function (p) { return !knownDead[p.seat]; }).length;
+}
 function updateSpeakerBadge() {
   var m = /^(\d+)號(發言|遺言)$/.exec(__phaseName);
   var txt = m ? m[1] + "號" + m[2] + "中"
@@ -723,7 +751,7 @@ function updateSpeakerBadge() {
   if (window.__dayTopbar) __dayTopbar(g.day, txt);
   var db = document.getElementById("dayBadge");
   if (db && g && g.players) db.textContent = "第" + g.day + "日 · 存活" +
-    g.players.filter(function (p) { return p.alive; }).length + "人";
+    publicAliveCount() + "人";
 }
 function setPhase(name) { __phaseName = name; document.getElementById("phaseName").textContent = name; updateSpeakerBadge(); }
 var ICON_STAR = '<svg viewBox="0 0 24 24" fill="#f5d76e"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>';
@@ -2267,6 +2295,7 @@ else if (g.sheriffFlow && g.sheriffFlow.withdrawPending) phaseSheriffWithdraw();
 else if (g.day === 1 && g.sheriffOn && !g.election) phaseRaise(); /* 天亮直接上警,警長/警徽流失後先公布死訊 */
 else phaseDeath();
 }
+} catch (e) { if (!e || !e.__hkRedirect) throw e; }
 </script>
 
 <style>/* 座位筆記+快進Bot 2026-12-13 */

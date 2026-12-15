@@ -216,8 +216,11 @@
     H.note(g, g.s33.bearResult.text);
     return g.s33.bearResult;
   }
-  var NO_BOOM = ["大機", "小機", "覺醒機械狼", "白女巫", "狼父", "狼女", "夜魘",
-    "吸血鬼", "假面", "秦始皇", "石像鬼", "狼美人"];
+  /* 自爆資格單一名單：跟 game.js NO_SHERIFF_BOOM（機械狼/惡靈騎士全程不可自爆），
+     唔再兩套名單；fallback 同步含機械狼/惡靈騎士。 */
+  var NO_BOOM = (G && G.NO_SHERIFF_BOOM) || ["大機", "小機", "覺醒機械狼", "機械狼",
+    "白女巫", "狼父", "狼女", "夜魘", "吸血鬼", "假面", "秦始皇", "石像鬼",
+    "狼美人", "惡靈騎士"];
   function boomEligible(g, p) {
     return p && p.alive && H.eff(g, p) === "wolf" && NO_BOOM.indexOf(p.role) === -1;
   }

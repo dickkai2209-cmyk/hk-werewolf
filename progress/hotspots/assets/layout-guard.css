@@ -829,3 +829,17 @@ html body #phone .topbar .pills .pill:nth-child(3) b{font-size:11px !important}
   html body{background:#0d0721 !important}
   html body div#phone{width:min(100vw,calc(100dvh * 0.562)) !important;margin-left:auto !important;margin-right:auto !important}
 }
+
+/* ---------- 37. iPad >=768px 最大闊置中 (2026-12-16) ----------
+   §36 >=600px 用 100dvh*0.562 定闊:iPad 直屏 768x1024 計出約575px,
+   商城橫幅(.banner img width:100%)跟住拉到約543px闊,比手機版(430px屏
+   約398px)放大兼變糊;index #hkHomeBg 係 position:fixed 全屏,更繞過
+   #phone 上限拉滿成部 iPad。>=768px 再收緊:#phone 最大480px置中
+   (接近430px手機版式,唔改內部排版),固定背景層跟同一上限置中,
+   商城橫幅唔超出欄闊、保持原比例。手機同600-767px完全唔受影響。 */
+@media (min-width:768px){
+  html body div#phone{width:min(480px,100vw) !important;max-width:480px !important;margin-left:auto !important;margin-right:auto !important}
+  html body #hkHomeBg,html body #phone canvas.hk-scenefx{left:50% !important;right:auto !important;width:min(480px,100vw) !important;max-width:480px !important;transform:translateX(-50%) !important}
+  html body #phone .banner{max-width:100% !important;margin-left:auto !important;margin-right:auto !important}
+  html body #phone .banner img{width:100% !important;height:auto !important;object-fit:contain !important}
+}

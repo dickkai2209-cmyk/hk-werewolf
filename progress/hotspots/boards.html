@@ -786,5 +786,8 @@ render();
 #phone #list{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%)}
 </style>
 <style id="boards-fix-20261215">/* 底淡出會連捲到底嘅最後一張卡都淡走,改用底距 */#phone #list{padding-bottom:36px;scroll-padding-bottom:36px;-webkit-mask-image:none;mask-image:none}input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}</style>
+<style>/* fix-pages divider 2026-12-16 */
+html body #phone .divider{width:calc(100% - 52px)!important;max-width:calc(100% - 52px)!important}
+</style>
 </body>
 </html>

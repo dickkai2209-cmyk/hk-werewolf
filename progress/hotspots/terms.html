@@ -221,5 +221,10 @@ html{background:#0d0820!important}body{background:#0d0820!important}
 <style>/* sys-legal-phone-full 2026-12-15: header同index，唔好上下大空白 */
 html body #phone{width:min(100vw,430px)!important;height:100vh!important;height:100dvh!important;margin:0 auto!important}
 </style>
+<style>/* fix-pages terms-agree 2026-12-16 */
+/* 同意掣唔壓條文：去底部淡出mask，捲動區留底距，同意欄有實底 */
+html body #phone #scroll{-webkit-mask-image:none!important;mask-image:none!important;padding-bottom:24px!important;scroll-padding-bottom:24px!important}
+html body #phone .agree{background:linear-gradient(180deg,rgba(20,12,42,.92),#120826)!important;border-top:1px solid rgba(212,175,55,.55)!important;padding:12px 16px calc(12px + env(safe-area-inset-bottom))!important}
+</style>
 </body>
 </html>
