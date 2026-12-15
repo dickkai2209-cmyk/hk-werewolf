@@ -4,6 +4,9 @@
    Env: PORT (8787) HOST (0.0.0.0) JWT_SECRET DATABASE_URL
         TURN_URLS (comma/space separated, e.g. turn:host:3478,turns:host:5349)
         TURN_URL (legacy single URL) TURN_USERNAME TURN_CREDENTIAL
+        CF_TURN_KEY_ID CF_TURN_API_TOKEN (Cloudflare Realtime TURN,
+          preferred when set; server mints short-lived credentials,
+          falls back to the fixed TURN_* relay above on any failure)
           (voice relay; unset = public STUN only, voice may fail across
           strict NATs until Leung provisions a TURN account and sets these
           in the host env — never commit credential values)
@@ -22,6 +25,7 @@ const path = require("path");
 const { attachWebSocket } = require("./ws");
 const { RoomManager } = require("./rooms");
 const { DECKS } = require("./game-engine");
+const cfTurn = require("./cloudflare-turn");
 
 function loadConfig(env) {
   env = env || process.env;
@@ -54,7 +58,8 @@ function iceServers(config) {
   return list;
 }
 function turnConfigured(config) {
-  return !!((config.turnUrls && config.turnUrls.length) || config.turnUrl);
+  return cfTurn.cloudflareConfigured() ||
+    !!((config.turnUrls && config.turnUrls.length) || config.turnUrl);
 }
 
 function sendJson(res, status, obj) {
@@ -187,7 +192,15 @@ function createServer(options) {
   attachWebSocket(server, "/ws", (conn) => {
     allConns.add(conn);
     conn.on("close", () => allConns.delete(conn));
-    rooms.handleConnection(conn, ice);
+    /* Prefer Cloudflare-minted ICE (cached 12h); legacy Metered ice is
+       the fallback and also wins if minting takes >3s, so join never
+       hangs on the relay provider. */
+    const legacy = () => ({ iceServers: ice, turn: turnConfigured(config) });
+    Promise.race([
+      cfTurn.getIceServers(legacy),
+      new Promise((r) => setTimeout(() => r(legacy()), 3000)),
+    ]).then((r) => rooms.handleConnection(conn, r.iceServers))
+      .catch(() => rooms.handleConnection(conn, ice));
   });
 
   // Heartbeat: drop dead sockets so bot takeover can kick in.
