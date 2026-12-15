@@ -160,7 +160,7 @@ main{scroll-snap-type:y proximity;scroll-padding-top:10px}
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><a class="avatar" href="profile.html" aria-label="阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><a class="who" href="profile.html" aria-label="阿傑，狼夜新星，前往個人頁改名"><span class="nm-row"><span class="nm">阿傑</span><svg class="who-pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h14M14.5 4.5l5 5L10 19H5v-5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.5 6.5l5 5" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="who-title">狼夜新星</span><span class="expbar" aria-hidden="true"><i></i></span></a><div class="pills"><div class="pill pill-crystal"><a class="pill-main" href="topup.html" aria-label="水晶"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""><span class="pill-sr">水晶</span><b>0</b></a><a class="pill-plus" href="topup.html" aria-label="儲值水晶">+</a></div><div class="pill pill-coin"><a class="pill-main" href="shop.html?tab=items" aria-label="金幣"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""><span class="pill-sr">幣</span><b>0</b></a><a class="pill-plus" href="shop.html?tab=items" aria-label="去商城兌換金幣">+</a></div><div class="pill pill-rep" aria-label="信譽 99"><svg class="rep-shield" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.5v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6z" fill="rgba(212,175,55,.18)" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m8.5 12 2.4 2.4L15.6 9.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="rep-lab">信譽</span><b data-hk-rep>99</b></div></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a></div>
 <script>/* 資源同一份狀態（2026-12-15 圖鑑板子組）：同 hk-state／avatar-apply 同一組 key
    （全開放 -tester 後綴、預設 99999/99999/99；正式版 hk-crystals 等），
    頂欄一出即同步畫真值，唔再先閃寫死嘅 0、等頁尾 avatar-apply 先跳數。 */
@@ -169,7 +169,7 @@ function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseIn
 var vals=t?{crystal:n("hk-crystals-tester",99999),coin:n("hk-coins-tester",99999),dodge:n("hk-dodge-cards-tester",99)}
 :{crystal:n("hk-crystals",0),coin:n("hk-coins",0),dodge:n("hk-dodge-cards",0)};
 document.querySelectorAll(".topbar .pill").forEach(function(p){var b=p.querySelector("b");if(!b)return;
-var tx=p.textContent||"";var v=tx.indexOf("迴避卡")!==-1?vals.dodge:(tx.indexOf("水晶")!==-1?vals.crystal:vals.coin);
+var tx=p.textContent||"";if(tx.indexOf("信譽")!==-1)return;var v=tx.indexOf("迴避卡")!==-1?vals.dodge:(tx.indexOf("水晶")!==-1?vals.crystal:vals.coin);
 b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
 <div class="topdiv"></div>
 <img loading="lazy" decoding="async" class="corner l" src="assets/crops/roles201-corner-l.png" alt="" aria-hidden="true">
@@ -245,7 +245,8 @@ function render(){
       return '<div class="rcard" data-no="' + r.no + '" data-f="' + r.f + '" data-name="' + r.name + '" role="button" aria-label="No.' + r.no + ' ' + r.name + '">' +
         '<span class="no ' + r.f + (r.no >= 100 ? ' no3' : '') + '">No.' + r.no + '</span>' +
         '<span class="rph" aria-hidden="true">No.' + r.no + ' ' + r.name + '<small>' + FNAME[r.f] + '陣營</small></span>' +
-        '<span class="rthumb" data-i="' + i + '" role="img" aria-label="' + r.name + '"></span></div>';
+        '<span class="rthumb" data-i="' + i + '" role="img" aria-label="' + r.name + '"></span>' +
+        '<span class="frib ' + r.f + '" aria-hidden="true">' + FNAME[r.f] + '陣營</span></div>';
     }).join("") + '<div class="hkempty" id="roleEmpty" style="display:none">搵唔到符合嘅角色。<br>試下搜其他角色名或者編號。</div>';
     /* HD分段: IntersectionObserver捲到先載該段+預載下一段;閒置逐段預載入快取 */
     var hdLoaded={}, hdLoading={};
@@ -404,6 +405,74 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
 #phone .gbtn,#phone .bigbtn,#phone .go,#phone .ov-btn,#phone .gplaque{font-weight:900!important}
 #phone input::placeholder,#phone textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:600}
 #phone .filters button,#phone .tabs button{font-weight:700!important}#phone .filters button.on,#phone .tabs button.on{font-weight:900!important}#phone .rph{font-weight:900!important}#phone .rph small,#phone .hkempty{font-weight:600!important}
+</style>
+
+<style id="roles3fix-20261216">
+/* Leung 2026-12-16 圖鑑3點(頂部唔郁):
+   1) 6陣營分頁統一雙層幼金邊圓角膠囊,選中金漸變深啡字;第三方加寬留內距;分頁下12px先到卡
+   2) No.角標縮20%(48x35->38x28)向內收,半透明低飽和陣營底+幼金邊金字,唔遮卡角雕花
+   3) 銘牌精修:卡圖焗入陣營小字太細,覆一條清晰HTML陣營絲帶(金邊/陣營暗底/9px粗金字) */
+#phone #ftabs{gap:5px!important;padding:6px 18px 2px!important}
+#phone #ftabs button{flex:1 1 0!important;height:30px!important;padding:0 6px 1px!important;border-radius:999px!important;
+  border:1px solid rgba(212,175,55,.85)!important;outline:1px solid rgba(212,175,55,.32);outline-offset:-3px;
+  background:linear-gradient(180deg,#2e1c52,#1a0f36 58%,#241243)!important;background-image:linear-gradient(180deg,#2e1c52,#1a0f36 58%,#241243)!important;
+  color:#f0dc9e!important;font-size:12.5px!important;letter-spacing:1px!important;text-indent:1px;white-space:nowrap!important;box-shadow:none!important}
+#phone #ftabs button[data-f="third"]{flex:1.38 1 0!important;padding:0 8px 1px!important}
+#phone #ftabs button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b)!important;background-image:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b)!important;
+  border-color:#8a6d1f!important;outline-color:rgba(255,246,200,.55);color:#2a1c04!important}
+#phone main{padding-top:10px!important}
+#phone .rcard .no{width:38px!important;height:28px!important;left:-4px!important;top:-4px!important;
+  font-size:9px!important;letter-spacing:-.2px!important;padding:1px 0 0!important;color:#ffe9a8!important;
+  border:0;border-radius:0;filter:none;background-color:transparent!important}
+#phone .rcard .no.no3{font-size:8px!important;letter-spacing:-.4px!important}
+#phone .rcard .frib{position:absolute;z-index:2;left:50%;bottom:.5%;transform:translateX(-50%);
+  padding:0 7px 1px;border-radius:999px;border:1px solid rgba(212,175,55,.9);
+  outline:1px solid rgba(212,175,55,.30);outline-offset:-3px;
+  font-size:8px;font-weight:900;letter-spacing:1.5px;text-indent:1.5px;line-height:1.3;
+  color:#ffe9a8;white-space:nowrap;pointer-events:none}
+#phone .rcard .frib.wolf{background:linear-gradient(180deg,rgba(122,26,26,.94),rgba(74,14,14,.94))}
+#phone .rcard .frib.god{background:linear-gradient(180deg,rgba(30,52,116,.94),rgba(16,30,72,.94))}
+#phone .rcard .frib.civ{background:linear-gradient(180deg,rgba(24,84,48,.94),rgba(13,52,30,.94))}
+#phone .rcard .frib.neutral,#phone .rcard .frib.third{background:linear-gradient(180deg,rgba(72,38,116,.94),rgba(44,22,78,.94))}
+#phone .rcard .rph small{font-size:12.5px!important;color:#ffe9a8!important;font-weight:700!important}
+</style>
+
+<style id="roles-header-20261216">
+/* 統一Header跟首頁新版:Lv.1置中壓頭像底邊/斜角銘牌/水晶幣+/信譽99 */
+html body #phone .topbar{position:relative!important;display:block!important;height:98px!important;flex:none!important;padding:0!important;overflow:visible!important;z-index:6}
+html body #phone .topbar .avatar{position:absolute!important;left:12px!important;top:8px!important;width:60px!important;height:60px!important;margin:0!important;border:2px solid #d4af37!important;border-radius:50%!important;overflow:visible!important;z-index:5}
+html body #phone .topbar .avatar>img{width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover!important;display:block!important}
+html body #phone .topbar .avatar .lv{position:absolute!important;left:50%!important;right:auto!important;bottom:-8px!important;transform:translateX(-50%)!important;width:auto!important;height:17px!important;min-width:38px!important;padding:0 8px!important;clip-path:none!important;border-radius:999px!important;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b)!important;border:1px solid #8a6d1f!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:6}
+html body #phone .topbar .avatar .lv::before{content:none!important;display:none!important}
+html body #phone .topbar .avatar .lv i{color:#3a2703!important;font-size:10.5px!important;font-weight:900!important;font-style:normal!important;letter-spacing:.3px!important;transform:none!important}
+html body #phone .topbar .who{position:absolute!important;left:66px!important;top:50px!important;width:118px!important;height:44px!important;margin:0!important;margin-left:0!important;margin-top:0!important;grid-column:auto!important;grid-row:auto!important;padding:5px 16px 8px 16px!important;transform:none!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;text-decoration:none!important;z-index:4;
+  background:linear-gradient(180deg,#3a2166,#21113f 60%,#2c1850)!important;border:1px solid rgba(212,175,55,.85)!important;
+  clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)!important}
+html body #phone .topbar .who::before,html body #phone .topbar .who::after{content:none!important;display:none!important}
+html body #phone .topbar .who .nm-row{display:flex!important;align-items:center!important;gap:5px!important;line-height:1.15!important}
+html body #phone .topbar .who .nm{font-size:16px!important;font-weight:900!important;letter-spacing:2px!important;color:#fff!important;background:none!important;-webkit-background-clip:initial!important;background-clip:initial!important}
+html body #phone .topbar .who .who-pen{width:13px!important;height:13px!important;color:#f5d76e!important;flex:none!important}
+html body #phone .topbar .who .who-title{font-size:10.5px!important;font-weight:900!important;letter-spacing:2.5px!important;line-height:1.3!important;color:#e8c55c!important}
+html body #phone .topbar .who .expbar{position:absolute!important;left:16px!important;right:20px!important;bottom:4px!important;height:3px!important;border-radius:99px!important;background:rgba(212,175,55,.28)!important;overflow:hidden!important}
+html body #phone .topbar .who .expbar i{display:block!important;height:100%!important;width:35%!important;border-radius:99px!important;background:linear-gradient(90deg,#c9a227,#ffe9a3)!important}
+html body #phone .topbar .pills{position:absolute!important;left:84px!important;right:66px!important;top:10px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:3px!important;margin:0!important;transform:none!important;z-index:6}
+html body #phone .topbar .pill{display:flex!important;align-items:center!important;gap:2px!important;height:25px!important;padding:2px 4px 2px 6px!important;background:rgba(30,16,58,.78)!important;border:1px solid rgba(212,175,55,.65)!important;border-radius:999px!important;font-size:9.5px!important;white-space:nowrap!important;color:#efe6ff!important;text-decoration:none!important}
+html body #phone .topbar .pill .pic{width:12px!important;height:14px!important;object-fit:contain!important;flex:none!important}
+html body #phone .topbar .pill b{color:#ffe9a8!important;font-weight:900!important;font-size:9.5px!important}
+html body #phone .topbar .pill-sr{display:none!important}
+html body #phone .topbar .pill-main{display:flex!important;align-items:center!important;gap:2px!important;text-decoration:none!important;color:inherit!important}
+html body #phone .topbar .pill-plus{flex:none!important;width:14px!important;height:14px!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:radial-gradient(circle at 35% 30%,#fff3c4,#e9cb5e 55%,#b8933e)!important;border:1px solid #8a6d1f!important;color:#3a2703!important;font-size:11px!important;font-weight:900!important;line-height:1!important;text-decoration:none!important}
+html body #phone .topbar .pill-rep{padding-right:7px!important}
+html body #phone .topbar .pill-rep .rep-shield{width:13px!important;height:15px!important;color:#f5d76e!important;flex:none!important}
+html body #phone .topbar .pill-rep .rep-lab{font-size:9.5px!important;font-weight:900!important;letter-spacing:1px!important;color:#efe6ff!important}
+html body #phone .topbar .ic{position:absolute!important;top:10px!important;width:24px!important;height:25px!important;margin:0!important;display:grid!important;place-items:center!important;z-index:6;background:none!important;border:0!important}
+html body #phone .topbar .ic[href="settings.html"]{right:36px!important}
+html body #phone .topbar .ic[href="mail.html"]{right:8px!important}
+html body #phone .topbar .ic img{width:20px!important;height:20px!important;object-fit:contain!important;display:block!important}
+html body #phone .topbar .sig{display:none!important}
+@media (max-width:380px){html body #phone .topbar .pills{left:80px!important;right:62px!important}html body #phone .topbar .who{width:112px!important}}
+html body #phone .topbar:not(.single) a.who{margin-left:0!important;margin-top:0!important}
+html body #phone .topbar:not(.single) .pills{width:auto!important;max-width:none!important;justify-self:stretch!important}
 </style>
 </body>
 </html>
