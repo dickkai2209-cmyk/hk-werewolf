@@ -169,11 +169,10 @@ html body #phone .tabs button.on{color:#241a05 !important;text-shadow:none}
 <main>
   <div id="panel-create" class="panel">
     <div class="crow" id="crowBoard"><span class="clab">遊戲板子</span><div class="cctl"><span class="cval" id="boardLine">12人　狼王守衛</span><a class="mini-gold" href="boards.html?from=create">更換</a></div></div>
-    <div class="crow" id="crowPerm"><span class="clab">房間權限</span><div class="cctl"><div class="seg" id="permSeg"><button data-v="public" class="on">公開</button><button data-v="private">密碼私房</button></div></div></div>
-    <div class="crow" id="pwWrap" style="display:none"><span class="clab">房間密碼</span><div class="cctl"><input type="tel" id="pw" maxlength="4" inputmode="numeric" placeholder="請輸入 4 位數字"></div></div>
-    <div class="crow" id="crowSpeak"><span class="clab">發言模式</span><div class="cctl"><div class="seg" id="speakSeg"><button data-v="turn" class="on">輪流發言</button><button data-v="free">自由麥</button></div></div></div>
-    <div class="crow" id="crowQuick"><span class="clab">輸入房號快速跟房</span><div class="cctl"><input type="tel" id="quickRoom" maxlength="4" inputmode="numeric" placeholder="輸入 4 位房號..."><button class="mini-gold" id="quickJoin" type="button">加入</button></div></div>
-    <button class="bigbtn" id="createBtn" aria-label="立即建立房間"></button>
+    <div class="crow" id="crowPerm"><span class="clab">房間權限</span><div class="cctl"><div class="seg" id="permSeg"><button data-v="public" class="on" aria-pressed="true">公開</button><button data-v="private" aria-pressed="false">密碼私房</button></div></div></div>
+    <div class="crow" id="pwWrap" style="display:none"><span class="clab">房間密碼</span><div class="cctl"><input type="tel" id="pw" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="請輸入 4 位數字" aria-label="房間密碼（4 位數字）"></div></div>
+    <div class="crow" id="crowSpeak"><span class="clab">發言模式</span><div class="cctl"><div class="seg" id="speakSeg"><button data-v="turn" class="on" aria-pressed="true">輪流發言</button><button data-v="free" aria-pressed="false">自由麥</button></div></div></div>
+    <div class="crow" id="crowQuick"><span class="clab">輸入房號快速跟房</span><div class="cctl"><input type="tel" id="quickRoom" maxlength="6" inputmode="numeric" placeholder="輸入 4 位房號..." aria-label="快速跟房房號"><button class="mini-gold" id="quickJoin" type="button">加入</button></div></div>
   </div>
   <div id="panel-join" class="panel" style="display:none">
     <div class="crow"><span class="clab">輸入房號跟房</span><div class="cctl"><input type="tel" id="joinRoom" maxlength="4" inputmode="numeric" placeholder="輸入 4 位房號..."><button class="mini-gold" id="joinBtn" type="button">加入</button></div></div>
@@ -183,6 +182,8 @@ html body #phone .tabs button.on{color:#241a05 !important;text-shadow:none}
     <div class="roomrow"><div class="rinfo">#8520 · <b>狼王守衛</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=8520&amp;board=12-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
     <p class="note">連接伺服器中… 6 位房號係真人房；4 位房號係本機 Bot 房標籤，唔係真人房。或者去 <a href="join-room.html" style="color:#f5d76e">跟房頁面</a> 睇快速加入列表。</p>
   </div>
+  <!-- 主掣喺捲動區之外固定：揀私房多咗密碼行都唔會跌出畫面／俾底欄遮 -->
+  <button class="bigbtn" id="createBtn" aria-label="立即建立房間"></button>
 </main>
 <nav class="bottomnav">
     <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
@@ -217,11 +218,17 @@ var perm = "public", speak = "turn";
 function segWire(id, fn){
   document.getElementById(id).addEventListener("click", function(e){
     var b = e.target.closest("button[data-v]"); if(!b) return;
-    document.querySelectorAll("#" + id + " button").forEach(function(x){ x.classList.toggle("on", x === b); });
+    document.querySelectorAll("#" + id + " button").forEach(function(x){ x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
     fn(b.getAttribute("data-v"));
   });
 }
-segWire("permSeg", function(v){ perm = v; document.getElementById("pwWrap").style.display = (v === "private") ? "flex" : "none"; document.getElementById("panel-create").classList.toggle("has-pw", v === "private"); });
+segWire("permSeg", function(v){ perm = v; document.getElementById("pwWrap").style.display = (v === "private") ? "flex" : "none"; document.getElementById("panel-create").classList.toggle("has-pw", v === "private"); requestAnimationFrame(updatePanelFade); });
+/* 面板底仲有未捲到嘅內容就淡出底邊做捲動提示，捲到底就還原 */
+var createPanel = document.getElementById("panel-create");
+function updatePanelFade(){ createPanel.classList.toggle("fade-b", createPanel.scrollHeight - createPanel.clientHeight - createPanel.scrollTop > 4); }
+createPanel.addEventListener("scroll", updatePanelFade, { passive: true });
+window.addEventListener("resize", updatePanelFade);
+requestAnimationFrame(updatePanelFade);
 segWire("speakSeg", function(v){ speak = v; });
 function lobbyFor(cat){
   if (cat === "6") return "lobby-6.html";
@@ -270,6 +277,7 @@ document.getElementById("ctabs").addEventListener("click", function(e){
   document.querySelectorAll("#ctabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
   document.getElementById("panel-create").style.display = (t === "create") ? "flex" : "none";
   document.getElementById("panel-join").style.display = (t === "join") ? "flex" : "none";
+  document.getElementById("createBtn").style.display = (t === "create") ? "block" : "none";
 });
 </script>
 <script src="assets/local-room.js"></script>
@@ -288,9 +296,59 @@ document.getElementById("ctabs").addEventListener("click", function(e){
   });})();
 </script>
 <script src="assets/avatar-apply.js"></script>
-<style>/* mustfix 2026-12-15: 立即建立房間俾底欄壓住2px,上移留8px空隙同大廳一致 */
-#phone #panel-create{gap:9px !important}
-#phone #createBtn{margin-bottom:2px !important}
+<style id="create-room-polish-20261215">
+/* 子任務G 2026-12-15 開房頁優化（只改本頁 inline，唔郁共用 CSS）：
+   根源係共用 guard 俾 main 留咗 86px 底 padding，面板內容溢出、
+   揀私房後主掣跌出畫面俾底欄遮。修法：main 底 padding 收返 11px，
+   主掣移出捲動面板固定喺底導航金線之上 11px，選項行喺上面捲；
+   公開／私房同一套行高唔再縮細跳版，選中膠囊同密碼框提對比。 */
+/* header／返回／標題基準線：標題字中心對返牌匾中心同返回掣 */
+html body #phone .hallhead{padding-top:12px !important}
+html body #phone .hallhead .std-title>span{transform:translateY(1px)}
+html body #phone .tabs{margin-top:8px !important}
+html body #phone .tabs button{display:flex;align-items:center;justify-content:center;padding:0 !important}
+/* 主區：底留 11px，主掣完整喺金線之上 */
+html body #phone main{padding:8px 14px 11px !important}
+html body #phone #panel-create{overflow-y:auto !important;gap:8px !important;
+  padding:2px 2px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html body #phone #panel-create::-webkit-scrollbar{display:none}
+html body #phone #panel-create>.crow{flex:none}
+html body #phone #panel-create.has-pw{gap:6px !important}
+/* 仲有內容喺下面時底邊淡出，唔好硬切一行字 */
+html body #phone #panel-create.fade-b{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 16px),transparent)}
+html body #phone #panel-join{padding-bottom:6px}
+/* 選項卡：公開／私房同高，文字入框 */
+html body #phone #panel-create .crow{padding:9px 14px !important}
+/* 私房多一行密碼：行距收緊少少，390 全入框唔使捲都睇晒 */
+html body #phone #panel-create.has-pw .crow{padding:7px 14px !important}
+html body #phone #panel-create.has-pw .seg{height:34px !important}
+html body #phone #panel-create.has-pw input[type=tel]{height:36px !important}
+html body #phone #panel-create .clab,
+html body #phone #panel-create.has-pw .clab{font-size:17px !important;line-height:1.15 !important;white-space:nowrap}
+html body #phone #panel-create .cval{font-size:15px !important;white-space:nowrap}
+/* 分段選項：選中金膠囊深字＋內圈，未選中提亮，字置中入框 */
+html body #phone .seg{width:182px !important;max-width:182px !important;height:36px !important;padding:3px}
+html body #phone .seg button{display:flex;align-items:center;justify-content:center;
+  padding:0 !important;font-size:15px !important;color:#e8d49c;white-space:nowrap}
+html body #phone .seg button.on{color:#241a05;box-shadow:inset 0 0 0 1px rgba(122,86,8,.65)}
+/* 輸入框：金邊深底高對比；密碼數字置中疏排，一眼睇清入咗幾多位 */
+html body #phone #panel-create input[type=tel],
+html body #phone #panel-create.has-pw input[type=tel]{height:38px !important;
+  border:1.5px solid rgba(212,175,55,.72);background:rgba(5,2,12,.76);color:#fff3cf}
+html body #phone #pw{text-align:center;letter-spacing:8px;font-size:18px !important;font-weight:900}
+html body #phone #pw::placeholder{letter-spacing:1px;font-size:14px;color:#d8c9a8 !important;text-align:center}
+html body #phone #quickRoom::placeholder,
+html body #phone #joinRoom::placeholder{color:#d8c9a8 !important;font-size:13px !important}
+@media (max-width:380px){html body #phone #quickRoom::placeholder,
+html body #phone #joinRoom::placeholder{font-size:11.5px !important}}
+html body #phone #panel-create input[type=tel]:focus{border-color:#f5d76e;
+  outline:2px solid rgba(245,215,110,.55) !important;outline-offset:1px}
+html body #phone .mini-gold{width:86px;height:32px;font-size:15px}
+/* 主掣：216x52 同原牌匾比例，固定唔捲走，投影同背景分開 */
+html body #phone #createBtn,
+html body #phone #panel-create.has-pw .bigbtn{flex:none;width:216px;height:52px;
+  margin:10px auto 0 !important;filter:drop-shadow(0 5px 10px rgba(0,0,0,.7)) brightness(1.06)}
+html body #phone .toast{bottom:142px}
 </style>
 </body>
 </html>

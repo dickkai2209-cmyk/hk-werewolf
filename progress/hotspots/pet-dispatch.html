@@ -256,6 +256,48 @@ body .emptybox p{font-size:12.5px}
 .pick-pet img{background:#1a0f30}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
+<style id="dispatch-polish-20261215">
+/* Leung 實機反饋 2026-12-15（只改本頁）：
+   1) bg-motion.css「#phone>*:not(.hk-bgfx){z-index:1}」壓過 #picker 原 z80，
+      標題列 z4 反而蓋住選寵彈窗半行字；本頁強制彈窗全覆蓋標題。 */
+#phone>#picker{z-index:200 !important;background:rgba(6,3,14,.9)}
+#phone>#toast{z-index:210 !important}
+#picker .pick-card{max-height:92%}
+#pickSub{background:rgba(10,4,22,.82);border:1px solid rgba(212,175,55,.4);border-radius:8px;padding:4px 8px;position:relative;z-index:1}
+.pick-pet img{height:54px}
+.pick-grid{gap:7px}
+.pick-close{height:40px;margin-top:9px}
+/* 2) 一鍵領取：深紫底＋亮金字高對比（唔再金底深字俾圖紋食字） */
+#phone .claimall{background:linear-gradient(180deg,#4a2a7a 0%,#2e1656 55%,#1e0c3c 100%);
+  color:#ffe9a8;border:1.5px solid #d4af37;border-radius:999px;font-weight:900;
+  font-size:13.5px !important;min-height:40px !important;height:40px;letter-spacing:.5px;
+  box-shadow:inset 0 1px 0 rgba(255,233,168,.35),0 3px 10px rgba(0,0,0,.45);text-shadow:0 1px 2px rgba(0,0,0,.8)}
+/* 3) 任務左圖：未派出＝香港地標場景＋「未派遣」牌；派出＝實際寵物＋名牌 */
+.mart .mart-tag{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);z-index:2;
+  font-size:10px;font-weight:900;letter-spacing:1px;white-space:nowrap;color:#ffe9a8;
+  background:rgba(10,4,22,.82);border:1px solid rgba(212,175,55,.65);border-radius:999px;padding:1px 7px}
+.mart-empty::after{content:"";position:absolute;inset:3px;z-index:1;border:1.5px dashed rgba(245,215,110,.55);border-radius:5px;pointer-events:none}
+.mart-empty img.art{filter:brightness(.82) saturate(.92)}
+.mart-pet .cut img{height:126%;max-width:none}
+/* 4) 底部掣同底導航金線保留 11px：捲動區 flex，領取行 margin-top:auto 貼底，
+      padding-bottom 11px；同時收緊卡高，390/375 首屏見齊唔俾導航切底。 */
+#scroll{padding:6px 19px 4px}
+#phone #scroll{padding-bottom:4px !important} /* 蓋 layout-guard 96px：領取行已錨定導航上，唔使預留 */
+.mission{height:93px}
+.mission+.mission{margin-top:7px}
+.mart{height:61px;align-self:center}
+.mydivider{margin:5px 0}
+.slot{height:72px}
+/* 領取行搬出捲動區、貼喺底導航上面：掣底同金線永遠 11px，唔俾導航切底 */
+.claimrow{flex:none;margin:0;padding:9px 19px 11px}
+@media (max-width:380px){
+  #scroll{padding:4px 19px 4px}
+  .mission{height:88px}
+  .mart{height:56px}
+  .mydivider{margin:4px 0}
+  .slot{height:66px}
+}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -276,9 +318,9 @@ body .emptybox p{font-size:12.5px}
     </div>
     <div class="mydivider" id="idleDivider"><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5d76e" aria-hidden="true"><circle cx="7" cy="9" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="17" cy="9" r="2.2"/><path d="M12 11.5c-3 0-5.5 2.3-5.5 4.3 0 1.6 1.2 2.7 2.8 2.7 1 0 1.7-.5 2.7-.5s1.7.5 2.7.5c1.6 0 2.8-1.1 2.8-2.7 0-2-2.5-4.3-5.5-4.3z"/></svg>空閒萌寵<svg width="14" height="14" viewBox="0 0 24 24" fill="#f5d76e" aria-hidden="true"><circle cx="7" cy="9" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="17" cy="9" r="2.2"/><path d="M12 11.5c-3 0-5.5 2.3-5.5 4.3 0 1.6 1.2 2.7 2.8 2.7 1 0 1.7-.5 2.7-.5s1.7.5 2.7.5c1.6 0 2.8-1.1 2.8-2.7 0-2-2.5-4.3-5.5-4.3z"/></svg></div>
     <div class="slots" id="slots"></div>
-    <div class="claimrow" id="claimAllRow">
-      <button class="claimall" id="claimAllBtn" type="button">一鍵全部領取 / 自動續派</button>
-    </div>
+  </div>
+  <div class="claimrow" id="claimAllRow">
+    <button class="claimall" id="claimAllBtn" type="button">一鍵全部領取 / 自動續派</button>
   </div>
   <nav class="bottomnav">
     <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
@@ -305,13 +347,13 @@ function toast(html, ms) {
    由首次入頁起計，唔追溯。新號無寵：空狀態去扭蛋，唔捏造任務進度。 */
 (function () {
   var MISSIONS = [
-    { id: 'm1', name: '深水埗夜市尋寶', mins: 15, art: 'assets/crops/pet-blackcat.png',
+    { id: 'm1', name: '深水埗夜市尋寶', mins: 15, scene: 'assets/crops/cardback-hd-starry-harbour.webp', scenePos: '50% 74%',
       rewards: [{ kind: 'dodge', n: 1, icon: 'assets/crops/ic-chest.png', label: '迴避卡×1' },
                 { kind: 'coins', n: 500, icon: 'assets/crops/ic-coin.png', label: '幣+500' }] },
-    { id: 'm2', name: '維港月夜巡邏', mins: 60, art: 'assets/crops/pet-moonwolf.png',
+    { id: 'm2', name: '維港月夜巡邏', mins: 60, scene: 'assets/crops/petrace165-scene-harbour.jpg', scenePos: '80% 58%',
       rewards: [{ kind: 'coins', n: 300, icon: 'assets/crops/ic-coin.png', label: '幣+300' },
                 { kind: 'shard', n: 5, icon: 'assets/crops/petcodex152-brk-mat-crystal.png', label: '紫晶碎×5' }] },
-    { id: 'm3', name: '太平山頂星願探險', mins: 240, scene: 'assets/crops/qaB-cine-bg.webp',
+    { id: 'm3', name: '太平山頂星願探險', mins: 240, scene: 'assets/crops/profile141-harbour.jpg', scenePos: '84% 42%',
       rewards: [{ kind: 'crystals', n: 10, icon: 'assets/crops/ic-crystal.png', label: '水晶+10' },
                 { kind: 'essence', n: 5, icon: 'assets/crops/petcodex152-brk-mat-bottle.png', label: '月華精華×5' }] }
   ];
@@ -324,8 +366,8 @@ function toast(html, ms) {
   var owned = HKPet.ownedNames();
   document.body.classList.toggle('has-pet', owned.length > 0);
   /* 收尾B：預載任務圖＋空閒萌寵卡圖，入頁即暖快取，唔偶發空白 */
-  MISSIONS.forEach(function (m) { var i = new Image(); i.src = m.scene || m.art; });
-  owned.slice(0, 4).forEach(function (n) { var i = new Image(); i.src = 'assets/crops/pet-card-' + HKPet.BY_NAME[n].slug + '.jpg'; });
+  MISSIONS.forEach(function (m) { var i = new Image(); i.src = m.scene; });
+  owned.forEach(function (n) { var i = new Image(); i.src = 'assets/crops/pet-card-' + HKPet.BY_NAME[n].slug + '.jpg'; }); /* 選寵彈窗即開即有圖 */
   var IMG_RETRY = ' onerror="if(!this.dataset.r){this.dataset.r=1;this.src=this.src.split(\'?\')[0]+\'?r=1\'}else{this.onerror=null;this.src=\'assets/crops/pet-card-moonwolf.jpg\'}"';
 
   function busyPets() {
@@ -390,9 +432,8 @@ function toast(html, ms) {
       var done = a && now >= a.endsAt, running = a && !done;
       var petSlug = a ? HKPet.BY_NAME[a.pet].slug : null;
       var art = a
-        ? '<div class="mart night"><div class="cut"><img loading="eager" decoding="async"' + IMG_RETRY + ' src="assets/crops/pet-' + petSlug + '.png" alt="' + a.pet + '"></div></div>'
-        : (m.scene ? '<div class="mart"><img loading="eager" decoding="async" class="art"' + IMG_RETRY + ' src="' + m.scene + '" alt=""></div>'
-                   : '<div class="mart night"><div class="cut"><img loading="eager" decoding="async"' + IMG_RETRY + ' src="' + m.art + '" alt=""></div></div>');
+        ? '<div class="mart night mart-pet"><div class="cut"><img loading="eager" decoding="async" onerror="this.onerror=null;this.src=\'assets/crops/pet-card-' + petSlug + '.jpg\'" src="assets/crops/pet-' + petSlug + '.png" alt="' + a.pet + '"></div><span class="mart-tag">' + a.pet + '</span></div>'
+        : '<div class="mart mart-empty"><img loading="eager" decoding="async" class="art" style="object-position:' + m.scenePos + '" src="' + m.scene + '" alt="' + m.name + '"><span class="mart-tag">未派遣</span></div>';
       var status = done ? '<span class="st done">已完成</span>'
         : running ? '<span class="st busy">' + a.pet + ' 掛機中</span>'
         : '<span class="st time">' + durLabel(m.mins) + '</span>';

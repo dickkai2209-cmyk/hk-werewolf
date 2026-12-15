@@ -205,6 +205,7 @@ body .tabs button,body .tabs a{padding:0 11px;letter-spacing:0;text-indent:0}
 <style>.tabs a,.tabs button{font-size:12px !important;letter-spacing:0 !important;padding:0 2px !important}</style><style>.tabs a::before,.tabs a::after,.tabs button::before,.tabs button::after{display:none !important}.tabs a,.tabs button{font-size:11.5px !important;white-space:nowrap !important;overflow:hidden !important}</style><link rel="stylesheet" href="assets/pet-rig.css"><script src="assets/mesh-gl.js"></script><script src="assets/pet-rig.js"></script><script src="assets/char-mesh.js"></script><style>#sceneBox .petrig{z-index:3;left:42.5%!important}#sceneBox .charmesh{z-index:3;left:42.5%!important}#sceneBox:has(.petrig.ready) .hero-pet{opacity:0!important;visibility:hidden!important}#sceneBox:has(.charmesh.ready) .hero-char{opacity:0!important;visibility:hidden!important}</style>
 <link rel="preload" as="image" href="assets/crops/profile141-harbour.jpg">
 <link rel="preload" as="image" href="assets/crops/ajie-fullbody-1024.webp">
+<link rel="preload" as="image" href="assets/crops/ajie-avatar-256.webp">
 <style>/* fix1 2026-12-14 人物重疊鬼影/企位(page-local):刪三層hero-solid疊圖只留單層,
    無drop-shadow滲紅殘影,只留腳下扁橢圓接觸陰影opacity.35 blur8;
    舞台人物縮88%(86.3%->75.9%)+上移,靴底高於目前出戰標題條;舞台預載平滑淡入避消失/黑閃 */
@@ -725,5 +726,73 @@ html body #equipGrid img.cardart[data-scene="維多利亞港"]{object-fit:cover!
 </style><style>/* mustfix 2026-12-15: 更換人物卡列俾底欄硬切半截,捲動底淡出 */
 #phone main{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%)}
 </style>
+<style id="profile-change-polish-20261215">
+/* profile-change polish 2026-12-15 (page-local only, shared files untouched)
+   1) Panel offset / black bars: #phone was locked to 607/1080 ratio, so on
+      390x844 it letterboxed (75px dark bands top/bottom, nav floating).
+      Match index.html full-viewport phone; cap 430px + centre on wider
+      screens so nothing stretches and no left black strip. */
+html body #phone{width:min(100vw,430px)!important;height:100vh!important;height:100dvh!important;margin:0 auto!important}
+/* 2) Header = index.html geometry: avatar right a touch, nameplate clear of
+      Lv.1, gear/mail in circular gold frames, rep plaque pinned right so
+      375px no longer clips it off-screen. */
+html body #phone .topbar .avatar{margin-left:18px!important;background:#241243!important}
+html body #phone .topbar .avatar img{animation:hk-pc-fade .3s ease both}
+html body #phone .topbar:not(.single) .who{width:80px!important;height:30px!important;margin-left:76px!important;padding:0 10px 0 22px!important;transform:translateY(-7px)!important;border-radius:5px 14px 14px 5px!important;justify-content:center!important}
+html body #phone .topbar:not(.single) .who .nm{font-size:15px!important;letter-spacing:3px!important;text-indent:3px!important}
+html body #phone .topbar .ic{width:28px!important;height:28px!important;border-radius:50%!important;background:rgba(38,20,66,.72)!important;border:1px solid rgba(212,175,55,.75)!important;display:grid!important;place-items:center!important;flex:none!important}
+html body #phone .topbar .ic img,html[data-tester="1"] body #phone .topbar .ic img{width:17px!important;height:17px!important;filter:brightness(1.3) saturate(1.1)!important}
+html body #phone .topbar .repplaque{left:auto!important;right:12px!important;bottom:6px!important}
+/* 3) Back + title same baseline, title truly centred: shared mobile CSS
+      turned .backchev position:relative, so it sat in the flex row and
+      pushed the plaque right / dropped below the title line. Absolute it
+      back, sized to clear the plaque wing at 375px (hit area stays 44px
+      via the shared ::after). */
+html body #phone .titlebar{padding:0 10px!important}
+html body #phone .titlebar .backchev{position:absolute!important;left:10px!important;top:50%!important;transform:translateY(-50%)!important;width:54px!important;height:36px!important;font-size:13px!important;z-index:5!important}
+html body #phone .titlebar .std-title{margin:0 auto!important}
+/* 4) Tabs: 4-char labels were hugging both edges; vw-sized type keeps
+      >=3px breathing room at 375 and 390, text centred in frame. */
+html body #phone .tabs{gap:5px!important;padding:3px 12px 0!important}
+html body #phone .tabs a,html body #phone .tabs button{font-size:min(10.5px,2.65vw)!important;padding:0 1px!important;letter-spacing:0!important;text-indent:0!important;text-align:center!important}
+/* 5) Hero/pet: transparent assets only (ajie/char10 webp all RGBA) — no
+      black rectangle backing, no side-fade mask pretending to cut out.
+      Images fade in over the harbour scene instead of black/blank first. */
+html body #sceneBox .hero-char,html body #sceneBox .hero-pet,html body #sceneBox .charmesh,html body #sceneBox .petrig{background:transparent!important;-webkit-mask-image:none!important;mask-image:none!important}
+html body #sceneBox .hero-char,html body #sceneBox .hero-pet{animation:hk-pc-fade .35s ease both}
+@keyframes hk-pc-fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){html body #sceneBox .hero-char,html body #sceneBox .hero-pet,html body #phone .topbar .avatar img,html body #phone .item>img{animation:none!important}}
+/* 6) Equip ribbon: long names (黑玫瑰大小姐 + pet) hugged the frame at 68%;
+      widen + vw type so text sits inside with padding. */
+html body #phone .equip-ribbon{width:min(80%,330px)!important;font-size:clamp(11px,3.5vw,14px)!important;padding:0 18px!important}
+/* 7) Option cards: centred captions with padding, complete gold edge,
+      clear selected state (2px bright frame + bright 使用中), fade-in art. */
+html body #phone .item{border:1px solid rgba(201,162,39,.65)!important}
+html body #phone .item>img{animation:hk-pc-fade .3s ease both}
+html body #phone .item .cap{left:6px!important;right:6px!important;bottom:6px!important;height:auto!important;min-height:40px!important;padding:4px 4px 5px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important}
+html body #phone .item .nm,html body #phone .item .st{text-align:center!important;width:100%!important;letter-spacing:0!important}
+html body #phone .item .nm{font-size:12.5px!important}
+html body #phone #equipGrid .item .nm{font-size:10px!important;letter-spacing:-.5px!important}
+html body #phone .item.equipped{border-color:#f5d76e!important;box-shadow:inset 0 0 0 2px rgba(245,215,110,.95)!important}
+html body #phone .item.equipped .cap{border-color:rgba(245,215,110,.85)!important}
+html body #phone .item.equipped .st{color:#ffe9a8!important;font-weight:900!important}
+html body #phone .item:focus-visible{outline:2px solid #f5d76e!important;outline-offset:2px!important}
+/* 8) Bottom safe distance: drop the scroll fade-mask (it ate the last
+      row's captions); content ends 12px above the bottom-nav gold line. */
+html body #phone main{-webkit-mask-image:none!important;mask-image:none!important;padding-bottom:12px!important}
+html body #phone .grid3{padding-bottom:2px!important}
+html body #phone .note{padding-bottom:2px!important}
+</style>
+<script>/* profile-change polish 2026-12-15: option cards keyboard/AT pressable
+   (click handlers + hk-equipped persistence unchanged) */
+(function(){function tag(){document.querySelectorAll('#phone .item').forEach(function(el){
+  if(!el.hasAttribute('tabindex')){el.setAttribute('tabindex','0');el.setAttribute('role','button');}
+  var nm=el.querySelector('.nm');if(nm)el.setAttribute('aria-label',nm.textContent.trim());
+});}
+tag();new MutationObserver(tag).observe(document.getElementById('phone'),{childList:true,subtree:true});
+document.addEventListener('keydown',function(e){
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('item')){e.preventDefault();e.target.click();}
+});})();
+</script>
 </body>
 </html>

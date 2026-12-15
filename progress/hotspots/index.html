@@ -124,6 +124,7 @@ html[data-tester="1"] #phone .topbar .topdiv{top:39px !important}
 .pc153-ribbon{left:44.87%;top:18.92%;width:41.45%}
 .pc153-id{left:46.63%;top:25.65%;font-size:4.15cqw;font-weight:700;color:#e8dcc0;letter-spacing:.04em;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap}
 .pc153-copy{left:73.6%;top:25%;width:14.92%;padding:0;border:0;background:none;cursor:pointer}
+.pc153-copy::after{content:"";position:absolute;inset:-12px -6px}/* id-fix 2026-12-15:複製掣撳壓範圍加大,圖唔郁 */
 .pc153-guild{left:46.63%;top:30.3%;font-size:4.35cqw;font-weight:700;color:#e8dcc0;letter-spacing:.03em;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap}
 .pc153-stat{top:37.84%}
 .pc153-stat1{left:8.29%;width:25.91%}.pc153-stat2{left:35.85%;width:26.32%}.pc153-stat3{left:63.83%;width:26.32%}
@@ -795,7 +796,9 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
       txt.textContent = '· 未攜帶';
     }
   }
-  function open() { paintPet(); ov.classList.add('open'); ov.setAttribute('aria-hidden', 'false'); }
+  function open() { paintPet();
+    try { if (window.HKState && HKState.profile) document.getElementById('pcPid').textContent = HKState.profile().id; } catch (e) {}
+    ov.classList.add('open'); ov.setAttribute('aria-hidden', 'false'); }
   function close() { ov.classList.remove('open'); ov.setAttribute('aria-hidden', 'true'); }
   var a = document.getElementById('pcOpen');
   if (a) a.addEventListener('click', function (e) { e.preventDefault(); open(); });
@@ -807,8 +810,16 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
     function show(m) { t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 2600); }
     if (!v || v === '—') { show('玩家 ID 未有資料，無法複製。'); return; }
     function done() { show('已複製玩家 ID：' + v); }
-    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(v).then(done, function () { show('複製失敗，請手動抄低。'); }); }
-    else { show('呢個瀏覽器唔支援一鍵複製，請手動抄低。'); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = v; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, v.length);
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove(); if (ok) done(); else show('複製失敗，請手動抄低玩家 ID：' + v);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(v).then(done, fallback); }
+    else fallback();
   });
   if (/[?#&]card=1/.test(location.search + location.hash) || location.hash === '#playercard') open();
 })();

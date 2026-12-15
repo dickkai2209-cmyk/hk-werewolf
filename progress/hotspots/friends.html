@@ -212,17 +212,95 @@ h1,h2,h3,h4{font-weight:900 !important}
 #phone .morebtn::after{content:"";position:absolute;inset:-10px -6px -10px -4px}
 #phone .morebtn:active{transform:scale(.92)}
 #phone .dot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;letter-spacing:-.2px}
-</style></head>
+</style>
+<style id="friends-polish-2026-12-15">
+/* 子任務E 2026-12-15 好友頁優化（只本頁 inline，唔改共用）：
+   #phone 填滿視窗同 index 基準線對齊（舊版 607/1080 比例上下黑帶、底導航浮空）；
+   名牌移至 Lv.1 右邊唔重疊；頭像深紫底唔閃白；底金線 11px。 */
+#phone{width:min(100vw,430px)!important;height:100vh!important;height:100dvh!important;margin:0 auto}
+html body #phone .topbar{display:flex!important;justify-content:flex-end!important;height:99px!important;min-height:99px;align-items:flex-start!important;padding:14px 12px 0!important;gap:6px!important;position:relative;z-index:6}
+html body #phone .topbar .avatar{position:absolute!important;left:26px;top:20.5px;width:62px!important;height:62px!important;margin:0!important;align-self:flex-start!important;background:#1c1033!important;border-radius:50%}
+#phone .topbar .avatar img{background:#1c1033!important;border-radius:50%}
+html body #phone .topbar .avatar .lv{right:-9px!important;bottom:-3px!important;width:21px!important;height:23px!important;z-index:7!important}
+#phone .topbar .avatar .lv i{font-size:8.5px!important}
+html body #phone .topbar .who{position:absolute!important;left:72px!important;top:55px!important /* +共用margin-left:30 = 102，Lv.1右緣97右邊5px */;width:86px!important;height:30px!important;margin:0!important;padding:0 10px!important;transform:none!important;display:flex!important;align-items:center;justify-content:center;z-index:5}
+html body #phone .topbar .pills,html body #phone .topbar .ic{align-self:flex-start!important;margin-top:0!important}
+html body #phone .topbar .pills{margin-left:auto!important}
+#phone .topbar .who .nm{font-size:14px!important;letter-spacing:2px;white-space:nowrap}
+#phone .topbar .pills{gap:3px!important;margin-left:auto!important;position:relative;z-index:6}
+#phone .topbar .pill{font-size:10.5px!important;padding:2px 5px!important;gap:3px}
+#phone .topbar .pill .pic{width:11px!important;height:11px!important}
+#phone .topbar .ic{width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid rgba(212,175,55,.75);border-radius:50%;background:rgba(18,10,36,.88);position:relative;z-index:6}
+#phone .topbar .ic img{width:20px!important;height:20px!important}
+/* 標題列：返回掣同標題同一基準線（置中對齊），唔俾 tester 徽章壓住 */
+#phone .titlebar{position:relative;flex:none;z-index:3}
+#phone .titlebar .std-title{margin:0 auto}
+#phone .backbtn{position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:6;width:54px;height:32px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:3px;color:#ffe9a8;font-size:13px;font-weight:900;letter-spacing:1px;text-decoration:none;white-space:nowrap}
+#phone .backbtn::after{content:"";position:absolute;inset:-6px -4px}
+#phone .backbtn:active{transform:translateY(-50%) scale(.96)}
+#phone .tester-badge{top:106px!important;right:8px!important;left:auto!important;bottom:auto!important;pointer-events:none!important;z-index:5!important}
+#phone .frame-corner{top:70px}
+#phone .frame-side{top:118px;bottom:12px}
+/* 好友列：文字入框唔貼邊，頭像深底唔閃白 */
+#phone main{padding:12px 26px 12px;scroll-padding-bottom:12px}
+#phone .frow-card{height:68px;padding:8px 14px 8px 16px}
+#phone .frow{gap:8px}
+#phone .fav{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#3d2366,#1c1033 72%)}
+#phone .fav img{width:46px;height:46px;background:#1c1033}
+#phone .finfo{padding-right:2px}
+#phone .fname{font-size:15px;line-height:1.25}
+#phone .fsub{font-size:11px;line-height:1.35;margin-top:2px;color:#d8c690}
+#phone .dot{font-size:11.5px;line-height:1.3;margin-top:2px}
+#phone .fbtn{position:relative;width:67px;height:30px;padding:0!important;flex:none}
+#phone .fbtn .fbtntxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;border-radius:3px;color:#2a1c04;font-size:13px;font-weight:900;letter-spacing:2px;line-height:1}
+#phone .fbtn img{position:relative;z-index:1;width:67px;height:30px;object-fit:contain}
+#phone .fbtn::after{content:"";position:absolute;inset:-7px -2px}
+#phone .morebtn{color:#ffe9a8}
+/* 操作列：邀局/聊天/舉報 + 刪除/封鎖，邊完整、高對比、44px 觸控 */
+#phone .actbar{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:-4px 2px 10px}
+#phone .actbar button,#phone .actbar a{grid-column:span 2;height:40px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#33205c,#1c1038);border:1px solid #c9a227;border-radius:3px;color:#ffe9a8;font-size:13px;font-weight:900;letter-spacing:1px;text-decoration:none;cursor:pointer;padding:0 4px;white-space:nowrap}
+#phone .actbar button:nth-child(4),#phone .actbar button:nth-child(5){grid-column:span 3}
+#phone .actbar.reqact{grid-template-columns:1fr 1fr}
+#phone .actbar.reqact button{grid-column:auto}
+#phone .actbar .danger{color:#ffb0a0;border-color:#c05a44}
+#phone .actbar .confirm{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04;border-color:#8a6d1f}
+#phone .actbar button:active,#phone .actbar a:active{transform:scale(.97)}
+#phone .reqbtn{height:40px;min-width:56px;padding:0 12px;position:relative}
+#phone .reqbtn.ghost{background:linear-gradient(180deg,#33205c,#1c1038);color:#ffe9a8}
+#phone .frow-card.reqcard{padding:8px 10px 8px 12px}
+#phone .frow-card.reqcard .fav{width:38px;height:38px}
+#phone .frow-card.reqcard .fav img{width:38px;height:38px}
+#phone .frow-card.reqcard .fname{font-size:14.5px}
+#phone .frow-card.reqcard .fsub{font-size:10.5px;white-space:normal;line-height:1.35}
+#phone .frow-card.reqcard .reqbtn{min-width:52px;padding:0 8px}
+/* 空狀態/載入：金框深紫牌，唔係黑塊空白 */
+#phone .empty{min-height:96px;flex-direction:column;gap:4px;border:1px solid rgba(201,162,39,.65);border-radius:4px;background:linear-gradient(180deg,rgba(43,27,77,.92),rgba(23,13,48,.94));color:#e8d9ae;padding:18px 24px}
+#phone .empty b{color:#ffe9a8;font-size:14px;letter-spacing:1px}
+#phone .empty span{font-size:12.5px;line-height:1.65;color:#cbbd92}
+#phone .demonote{color:#b3a6cf;padding-bottom:2px}
+/* 底部：金線 11px，底導航同 index 高 70px 貼底 */
+#phone .bottomnav{height:70px!important;flex:none}
+#phone .bottomnav .navdiv{height:11px!important;width:100%}
+#phone .bottomnav .navrow{height:59px!important}
+#phone .bottomnav .navrow a{justify-content:center;padding:0;gap:1px;font-size:15px}
+#phone .toast{bottom:82px;border:1px solid rgba(212,175,55,.7);line-height:1.55;padding:10px 16px}
+@media (max-width:380px){
+  #phone .topbar .pill{font-size:10px!important;padding:2px 4px!important}
+  html body #phone .topbar .who{left:70px!important;width:82px!important}
+  #phone .backbtn{left:8px;width:52px}
+}
+</style>
+</head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><div class="avatar"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
 <div class="framewrap">
 <img loading="lazy" decoding="async" class="frame-corner l" src="assets/crops/friends199-frame-tl.png" alt="" aria-hidden="true">
 <img loading="lazy" decoding="async" class="frame-corner r" src="assets/crops/friends199-frame-tr.png" alt="" aria-hidden="true">
 <div class="frame-side l" aria-hidden="true"></div>
 <div class="frame-side r" aria-hidden="true"></div>
-<h1 class="std-title"><span>好友列表</span></h1>
+<div class="titlebar"><a class="backbtn" href="index.html" aria-label="返回首頁">‹ 返回</a><h1 class="std-title"><span>好友列表</span></h1></div>
 <div class="searchrow">
   <label class="searchbox"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#a99bc4" stroke-width="2.4"/><path d="M15.5 15.5 L21 21" stroke="#a99bc4" stroke-width="2.4" stroke-linecap="round"/></svg><input type="search" id="fq" placeholder="搜尋玩家暱稱或ID..." aria-label="搜尋好友"></label>
   <button id="addBtn" type="button" aria-label="加好友"><span class="addtxt" aria-hidden="true">＋ 加好友</span><img decoding="async" src="assets/crops/friends199-add.png" alt="" onerror="this.remove()"></button>
@@ -242,7 +320,7 @@ h1,h2,h3,h4{font-weight:900 !important}
   <button data-t="black">黑名單</button>
 </div>
 <a class="visitbar" href="pet-nest.html?view=visit" aria-label="探訪好友萌寵小窩">探訪好友萌寵小窩 ›</a>
-<main id="flist"></main>
+<main id="flist"><div class="empty" role="status"><b>載入好友列表…</b><span>正在讀取本機好友記錄</span></div></main>
 </div>
 <nav class="bottomnav">
     <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
@@ -304,21 +382,22 @@ function roomStatusText(f){
 function friendRow(f){
   var btn = "";
   if (f.room && (f.status === "gaming" || f.status === "ready"))
-    btn = '<a class="fbtn" href="join-room.html?room=' + H.esc(f.room) + '" aria-label="跟 ' + H.esc(f.name) + ' 房"><img loading="lazy" decoding="async" src="assets/crops/friends199-btn-join.png" alt="跟房"></a>';
+    btn = '<a class="fbtn" href="join-room.html?room=' + H.esc(f.room) + '" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
   else if (f.status !== "off")
-    btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '"><img loading="lazy" decoding="async" src="assets/crops/friends199-btn-invite.png" alt="邀局"></button>';
+    btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '"><span class="fbtntxt" aria-hidden="true">邀局</span><img decoding="async" src="assets/crops/friends199-btn-invite.png" alt="" onerror="this.remove()"></button>';
   var html = '<div class="frow-card"><div class="frow">' +
-    '<div class="fav"><img loading="lazy" decoding="async" src="' + H.esc(f.av || "assets/crops/avatar10-01.webp") + '" alt="' + H.esc(f.name) + '"></div>' +
+    '<div class="fav"><img loading="lazy" decoding="async" src="' + H.esc(f.av || "assets/crops/avatar10-01.webp") + '" alt="' + H.esc(f.name) + '" onerror="this.onerror=null;this.src=\'assets/crops/avatar10-01.webp\'"></div>' +
     '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div>' +
     '<div class="fsub">LV.' + (f.lv || 1) + ' · ID ' + H.esc(f.id) + '</div>' +
     '<div class="dot ' + H.esc(f.status || "online") + '">● ' + H.esc(roomStatusText(f)) + '</div></div>' +
-    btn + '<button class="morebtn" data-more="' + H.esc(f.id) + '" aria-label="更多操作">⋯</button></div></div>';
+    btn + '<button class="morebtn" data-more="' + H.esc(f.id) + '" aria-label="' + H.esc(f.name) + ' 更多操作（聊天／封鎖／舉報）" aria-expanded="' + (openAct === f.id ? "true" : "false") + '">⋯</button></div></div>';
   if (openAct === f.id) {
     html += '<div class="actbar">' +
       '<button type="button" data-act="invite" data-id="' + H.esc(f.id) + '">邀局</button>' +
+      '<a href="mail.html?tab=chat" aria-label="同 ' + H.esc(f.name) + ' 聊天（去訊息頁）">聊天</a>' +
+      '<button type="button" class="danger' + (confirmAct === "report:"+f.id ? " confirm" : "") + '" data-act="report" data-id="' + H.esc(f.id) + '">' + (confirmAct === "report:"+f.id ? "確認舉報？" : "舉報") + '</button>' +
       '<button type="button" class="danger' + (confirmAct === "del:"+f.id ? " confirm" : "") + '" data-act="del" data-id="' + H.esc(f.id) + '">' + (confirmAct === "del:"+f.id ? "確認刪除？" : "刪除好友") + '</button>' +
-      '<button type="button" class="danger' + (confirmAct === "black:"+f.id ? " confirm" : "") + '" data-act="black" data-id="' + H.esc(f.id) + '">' + (confirmAct === "black:"+f.id ? "確認封鎖？" : "封鎖") + '</button>' +
-      '<button type="button" class="danger' + (confirmAct === "report:"+f.id ? " confirm" : "") + '" data-act="report" data-id="' + H.esc(f.id) + '">' + (confirmAct === "report:"+f.id ? "確認舉報？" : "舉報") + '</button></div>';
+      '<button type="button" class="danger' + (confirmAct === "black:"+f.id ? " confirm" : "") + '" data-act="black" data-id="' + H.esc(f.id) + '">' + (confirmAct === "black:"+f.id ? "確認封鎖？" : "封鎖") + '</button></div>';
   }
   return html;
 }
@@ -331,10 +410,10 @@ function render(){
     html += st.incoming.map(function(r){
       return '<div class="frow-card reqcard"><div class="frow"><div class="fav"><img loading="lazy" decoding="async" src="'+H.esc(r.av||"assets/crops/avatar10-01.webp")+'" alt=""></div>' +
         '<div class="finfo"><div class="fname">' + H.esc(r.name) + '</div>' +
-        '<div class="fsub">LV.' + (r.lv||1) + ' · ID ' + H.esc(r.id) + (r.demo ? ' · 本機演示申請' : '') + '</div></div>' +
+        '<div class="fsub">LV.' + (r.lv||1) + ' · ID ' + H.esc(r.id) + (r.demo ? ' · 演示申請' : '') + '</div></div>' +
         '<button class="reqbtn" data-accept="' + H.esc(r.id) + '">接受</button>' +
         '<button class="reqbtn ghost" data-reject="' + H.esc(r.id) + '">拒絕</button></div></div>' +
-        '<div class="actbar"><button type="button" class="danger' + (confirmAct === "reqreport:"+r.id ? " confirm" : "") + '" data-reqreport="' + H.esc(r.id) + '">' + (confirmAct === "reqreport:"+r.id ? "確認舉報？" : "舉報") + '</button>' +
+        '<div class="actbar reqact"><button type="button" class="danger' + (confirmAct === "reqreport:"+r.id ? " confirm" : "") + '" data-reqreport="' + H.esc(r.id) + '">' + (confirmAct === "reqreport:"+r.id ? "確認舉報？" : "舉報") + '</button>' +
         '<button type="button" class="danger' + (confirmAct === "reqblack:"+r.id ? " confirm" : "") + '" data-reqblack="' + H.esc(r.id) + '">' + (confirmAct === "reqblack:"+r.id ? "確認封鎖？" : "封鎖") + '</button></div>';
     }).join("");
     html += st.outgoing.map(function(r){
@@ -343,13 +422,13 @@ function render(){
         '<div class="fsub">已送出申請 · 待對方接受（本機記錄）</div></div>' +
         '<button class="reqbtn ghost" data-cancel="' + H.esc(r.id) + '">取消申請</button></div></div>';
     }).join("");
-    list.innerHTML = html || '<div class="empty">暫時未有好友申請。</div>';
+    list.innerHTML = html || '<div class="empty"><b>暫時未有好友申請</b><span>有人加你做好友，申請會顯示喺呢度。</span></div>';
   } else if (curT === "black") {
     list.innerHTML = st.blacklist.length ? st.blacklist.map(function(f){
       return '<div class="frow-card"><div class="frow"><div class="fav"><img loading="lazy" decoding="async" src="'+H.esc(f.av||"assets/crops/avatar10-01.webp")+'" alt=""></div>' +
         '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div><div class="fsub">ID ' + H.esc(f.id) + ' · 已封鎖（黑名單）</div></div>' +
         '<button class="reqbtn" data-unblack="' + H.esc(f.id) + '">解除拉黑</button></div></div>';
-    }).join("") : '<div class="empty">黑名單暫時係空。</div>';
+    }).join("") : '<div class="empty"><b>黑名單暫時係空</b><span>封鎖咗嘅玩家會顯示喺呢度，可以隨時解除拉黑。</span></div>';
   } else {
     var rows = st.friends.filter(function(f){
       if (curT === "online" && f.status === "off") return false;
@@ -357,7 +436,7 @@ function render(){
       return true;
     });
     list.innerHTML = (rows.map(friendRow).join("") ||
-      '<div class="empty">' + (q ? "搵唔到符合嘅好友。" : "暫時未有好友。<br>撳「加好友」輸入玩家暱稱或 ID。<br>演示玩家 ID 例：100231（小琳）") + '</div>') +
+      '<div class="empty">' + (q ? "<b>搵唔到符合嘅好友</b><span>試吓改搜尋字，或者清除搜尋睇返全部好友。</span>" : "<b>暫時未有好友</b><span>撳「加好友」輸入玩家暱稱或 ID。<br>演示玩家 ID 例：100231（小琳）</span>") + '</div>') +
       (st.friends.some(function(f){return f.demo;}) ? '<div class="demonote">演示好友嘅房間狀態只作示範，未即時連線更新。</div>' : '');
   }
   bindList();

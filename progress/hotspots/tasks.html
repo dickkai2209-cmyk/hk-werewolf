@@ -7,6 +7,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#100818">
 <title>HK狼人殺 — 我的任務</title>
+<link rel="preload" as="image" href="assets/crops/qaB-cine-bg.webp">
+<link rel="preload" as="image" href="assets/crops/title-standard-blank-perf.webp">
+<link rel="preload" as="image" href="assets/crops/tasks144-sign-frame.png">
+<link rel="preload" as="image" href="assets/crops/tasks144-btn-claim.png">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
@@ -153,7 +157,7 @@ main{scrollbar-width:thin !important;scrollbar-color:#e8c95e #160a2e !important}
 </head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑</div></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><div class="avatar"><img loading="eager" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑</div></div><div class="pills"><a class="pill" href="topup.html"><img loading="eager" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="eager" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="eager" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="eager" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="eager" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
 <div class="titlebar"><a class="backbtn" href="profile.html" aria-label="返回">返回</a><h1 class="std-title"><span>我的任務</span></h1></div>
 <main>
@@ -167,12 +171,12 @@ main{scrollbar-width:thin !important;scrollbar-color:#e8c95e #160a2e !important}
 <div class="day" data-signin="5" role="button" aria-label="第6天簽到 萌寵抽獎券三張"><span class="dlabel">第6天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic6.png" alt=""><span class="drw">萌寵抽獎券<br>×3</span><span class="ck"></span></div>
 <div class="day" data-signin="6" role="button" aria-label="第7天簽到 880水晶加造型箱"><span class="dlabel">第7天</span><img loading="eager" decoding="async" class="dicon" src="assets/crops/tasks144-sign-ic7.png" alt=""><span class="drw">880水晶<br>+造型箱</span><span class="ck"></span></div>
 </div></div>
-<div class="tabs"><button data-ttab="daily" class="on" aria-label="每日任務">每日任務</button><button data-ttab="weekly" aria-label="每週挑戰">每週挑戰</button><button data-ttab="newbie" aria-label="新人任務">新人任務</button><button data-ttab="achieve" aria-label="成就">成就</button></div>
+<div class="tabs"><button data-ttab="daily" class="on" aria-label="每日任務">每日任務<span class="tbdg" hidden></span></button><button data-ttab="weekly" aria-label="每週挑戰">每週挑戰<span class="tbdg" hidden></span></button><button data-ttab="newbie" aria-label="新人任務">新人任務<span class="tbdg" hidden></span></button><button data-ttab="achieve" aria-label="成就">成就<span class="tbdg" hidden></span></button></div>
 <div id="taskList"></div>
 </main>
 <nav class="bottomnav">
-<img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
-<div class="navrow"><a href="index.html" class="on"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
+<img loading="eager" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+<div class="navrow"><a href="index.html" class="on"><img loading="eager" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="eager" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="eager" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="eager" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="eager" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
 </nav>
 <div id="toast"></div>
 </div>
@@ -232,7 +236,7 @@ var TASKS = {
       prog:function(){ return H.stats().weekly.dispatch; } }
   ]],
   newbie: ['完成新人目標領限定造型', [
-    { name:'完成 1 場新手教學對局', target:1, rw:'500 金幣 + <img loading="lazy" decoding="async" class="ric" src="' + IC.exp + '" alt="">雙倍經驗卡', icon:IC.coin, bar:0, go:'tutorial.html', reward:{coins:500, items:{'雙倍經驗卡':1}},
+    { name:'完成 1 場新手教學對局', target:1, rw:'500 金幣 + <img loading="eager" decoding="async" class="ric" src="' + IC.exp + '" alt="">雙倍經驗卡', icon:IC.coin, bar:0, go:'tutorial.html', reward:{coins:500, items:{'雙倍經驗卡':1}},
       prog:function(){ try { return localStorage.getItem('hk-tutorial-done') ? 1 : 0; } catch (e) { return 0; } } },
     { name:'首次裝備 1 隻出戰萌寵', target:1, rw:'200 水晶 + 寵物糧食 ×5', icon:IC.crystal, bar:0, go:'pet-nest.html', reward:{crystals:200, items:{'寵物糧食':5}},
       prog:function(){ try { return (localStorage.getItem('hk-equipped-pet') || H.tester()) ? 1 : 0; } catch (e) { return 0; } } },
@@ -284,6 +288,7 @@ function paintSignin() {
       lab.classList.toggle('claim', d === next);
     }
   });
+  try { paintTabBadges(); } catch (e) {}
 }
 document.querySelectorAll('[data-signin]').forEach(function (el) {
   el.addEventListener('click', function () {
@@ -316,6 +321,24 @@ function claimedMap() {
   return m;
 }
 function periodOf(tab) { return tab === 'daily' ? H.today() : tab === 'weekly' ? H.weekKey() : 'once'; }
+/* 分頁紅徽：只計真可領取（達標未領；每日另計今日簽到格），同首頁
+   HKState.taskClaimable() 總數一致；0 就隱藏，唔寫死假數。 */
+function paintTabBadges() {
+  var claimed = claimedMap();
+  var labels = { daily:'每日任務', weekly:'每週挑戰', newbie:'新人任務', achieve:'成就' };
+  Object.keys(TASKS).forEach(function (tab) {
+    var n = 0;
+    TASKS[tab][1].forEach(function (t, i) {
+      if ((t.prog() || 0) >= t.target && claimed[tab + '-' + i] !== periodOf(tab)) n++;
+    });
+    if (tab === 'daily' && signinNext(signinState()) >= 0) n++;
+    var btn = document.querySelector('[data-ttab="' + tab + '"]');
+    if (!btn) return;
+    var b = btn.querySelector('.tbdg');
+    if (b) { b.textContent = n > 9 ? '9+' : String(n); b.hidden = n === 0; }
+    btn.setAttribute('aria-label', labels[tab] + (n ? '，' + n + ' 個可領取' : ''));
+  });
+}
 var current = 'daily';
 function renderTasks() {
   var claimed = claimedMap();
@@ -335,7 +358,7 @@ function renderTasks() {
     var card = document.createElement('div');
     card.className = 'task' + (t.bar ? ' bar' : '');
     var pct = '';
-    if (t.bar) pct = '<div class="pbar"><i style="width:' + Math.round(prog / t.target * 100) + '%"></i><span>' + dispProg + '</span></div>';
+    if (t.bar) pct = '<div class="pbar"><i style="width:calc((100% - 18px) * ' + (prog / t.target).toFixed(4) + ')"></i><span>' + dispProg + '</span></div>';
     var btnHtml;
     if (claimed[id] === periodOf(current)) btnHtml = '<button class="gbtn claimed" disabled>已領取</button>';
     else if (isDone) btnHtml = '<button class="gbtn claim" data-claim="' + id + '" aria-label="領取">領取</button>';
@@ -343,7 +366,7 @@ function renderTasks() {
     else btnHtml = '<button class="gbtn doing" data-doing="' + dispProg + '" aria-label="進行中">進行中</button>';
     var title = t.name + ' (' + dispProg + ')';
     card.innerHTML = '<div class="tx"><b class="tt' + (title.length > 19 ? ' xlong' : (title.length > 17 ? ' long' : '')) + '">' + title + '</b>' +
-      '<span class="rw"><img loading="eager" decoding="async" class="ric" src="' + t.icon + '" alt="">' + t.rw + '</span>' + pct + '</div>' + btnHtml;
+      '<span class="rw"><img loading="eager" decoding="async" class="ric" src="' + t.icon + '" alt=""><span class="rwt">' + t.rw + '</span></span>' + pct + '</div>' + btnHtml;
     list.appendChild(card);
   });
   list.querySelectorAll('[data-claim]').forEach(function (btn) {
@@ -364,6 +387,7 @@ function renderTasks() {
       toast('任務進行中，進度 ' + btn.getAttribute('data-doing') + '，完成後可喺呢度領取。');
     });
   });
+  paintTabBadges();
 }
 document.querySelectorAll('[data-ttab]').forEach(function (btn) {
   btn.addEventListener('click', function () {
@@ -411,6 +435,134 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(fix,0);});win
 window.addEventListener('pageshow',function(){try{paintSignin();renderTasks();}catch(e){}});
 window.addEventListener('focus',function(){try{renderTasks();}catch(e){}});
 window.addEventListener('storage',function(){try{renderTasks();}catch(e){}});
+</script>
+<style id="tasks-polish-2026-12-15">
+/* ===== 子任務H 2026-12-15 任務頁全面優化（只本頁 inline，唔改共用、唔 push）=====
+   修：#phone 填滿視窗同 index 基準線對齊（舊 607/1080 上下黑帶、底導航浮空）；
+   返回掣俾 position:relative 推歪標題牌（舊牌中心 x225≠195）；
+   名牌移至 Lv.1 右邊唔重疊；簽到框窄過任務卡（舊 x24/342 vs x14/362）；
+   進度條貼卡底邊；main 俾共用 padding-bottom:86 撐出捲動空白；
+   領取掣高對比金牌（圖失效自動轉金漸變＋HTML 深字，唔空白）；分頁紅徽只出真可領取數；
+   底卡同底導航金線留 11px、金線厚 11px。預設全開放不變，tester 紅牌只 ?tester=1。 */
+#phone{width:min(100vw,430px)!important;height:100vh!important;height:100dvh!important;margin:0 auto}
+/* --- 頂欄：同 index 基準（高 99、膠囊 y14、頭像 x26/y20.5、Lv.1 右緣 97）--- */
+html body #phone .topbar{display:flex!important;justify-content:flex-end!important;height:99px!important;min-height:99px;align-items:flex-start!important;padding:14px 12px 0!important;gap:6px!important;position:relative;z-index:6}
+html body #phone .topbar .avatar{position:absolute!important;left:26px;top:20.5px;width:62px!important;height:62px!important;margin:0!important;align-self:flex-start!important;background:#1c1033!important;border-radius:50%}
+#phone .topbar .avatar img{background:#1c1033!important;border-radius:50%}
+html body #phone .topbar .avatar .lv{right:-9px!important;bottom:-3px!important;width:21px!important;height:23px!important;z-index:7!important}
+#phone .topbar .avatar .lv i{font-size:8.5px!important}
+/* 名牌：左緣 102（72+共用 margin 30），喺 Lv.1 右緣 97 右邊 5px，唔重疊 */
+html body #phone .topbar .who{position:absolute!important;left:72px!important;top:55px!important;width:86px!important;height:30px!important;margin:0!important;padding:0 10px!important;transform:none!important;display:flex!important;align-items:center;justify-content:center;z-index:5}
+#phone .topbar .who .nm{font-size:14px!important;letter-spacing:2px;text-indent:2px;white-space:nowrap}
+html body #phone .topbar .pills{margin-left:auto!important;gap:3px!important;position:relative;z-index:6;align-self:flex-start!important}
+#phone .topbar .ic{align-self:flex-start!important;margin-top:-4px}
+#phone .topbar .pill{font-size:10.5px!important;padding:2px 5px!important;gap:3px;background:rgba(38,20,66,.72)!important}
+#phone .topbar .pill .pic{width:14px!important;height:14px!important;object-fit:contain}
+#phone .topbar .ic{width:28px!important;height:28px!important;flex:none;display:grid!important;place-items:center!important;border-radius:50%!important;background:rgba(38,20,66,.72)!important;border:1px solid rgba(212,175,55,.75)!important;position:relative;z-index:6}
+#phone .topbar .ic img{width:17px!important;height:17px!important;filter:brightness(1.3) saturate(1.1)}
+#phone .topbar .hk-mail-badge{right:-3px!important;top:-5px!important;min-width:16px!important;height:16px!important;line-height:16px!important;border:1px solid #ffd9d4;box-sizing:border-box}
+/* --- 標題列：返回同標題牌同一基準線（中心對齊），標題真置中 --- */
+#phone .titlebar{position:relative;flex:none;z-index:3;height:63px;margin:0!important;display:flex;align-items:center;justify-content:center}
+#phone .titlebar .std-title{margin:0 auto}
+html body #phone .titlebar a.backbtn{position:absolute!important;left:8px;top:50%;transform:translateY(-50%);z-index:6;width:56px;height:27px}
+html body #phone .titlebar a.backbtn:active{transform:translateY(-50%) scale(.96)}
+html body #phone .titlebar a.backbtn::after{content:"";position:absolute;inset:-9px -2px}
+/* tester 紅牌：只 ?tester=1（html.tasks-tester1）先出，右上唔壓返回/標題 */
+#phone .tester-badge{display:none!important;top:106px!important;right:8px!important;left:auto!important;bottom:auto!important;pointer-events:none!important;z-index:5!important}
+html.tasks-tester1 #phone .tester-badge{display:block!important}
+/* --- 主區：flex 填滿，底卡同金線留 11px，唔再捲出空白 --- */
+#phone main{flex:1;min-height:0;display:flex;flex-direction:column;padding:2px 14px 11px!important;overflow-y:auto;scroll-padding-bottom:11px}
+#resetLine{flex:none;font-size:15px;margin:2px 0 6px;color:#f0d98c}
+/* 簽到：同任務卡同闊同邊（x14），格內文字唔貼邊 */
+#phone .signpanel{flex:none;height:132px;max-width:none!important;width:100%;margin:0!important;box-sizing:border-box}
+#phone .signin{gap:5px;padding:34px 18px 0}
+#phone .signin .day{height:90px;padding:6px 2px 6px}
+#phone .signin .day .dlabel{font-size:12px;line-height:1.25}
+#phone .signin .day .dicon{height:30px;max-width:40px;margin:2px 0}
+#phone .signin .day .drw{font-size:9.5px!important;line-height:1.35;letter-spacing:0;transform:none}
+#phone .signin .day .ck{font-size:10px;letter-spacing:0;transform:none;min-height:14px;line-height:1.4}
+#phone .signin .day:active{transform:scale(.97)}
+#phone .signin .day:focus-visible{outline:2px solid #ffe9a8;outline-offset:1px}
+/* 分頁：等闊等高＋真可領取紅徽（0 隱藏） */
+#phone .tabs{flex:none;gap:6px;margin-top:10px;padding-bottom:8px!important}
+#phone .tabs button{position:relative;height:32px;overflow:visible}
+#phone .tabs button .tbdg{position:absolute;top:-7px;right:-3px;z-index:3;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#d92c1f;color:#fff;border:1px solid #ffd9d4;font-size:10px;font-weight:900;line-height:14px;text-align:center;pointer-events:none}
+#phone .tabs button .tbdg[hidden]{display:none!important}
+#phone .tabs button:active{transform:scale(.97)}
+/* 任務卡：flex 填滿主區，文字/進度/獎勵入框唔貼邊，長字唔壓掣 */
+#phone #taskList{flex:1;min-height:0;margin-top:10px;gap:8px}
+#phone .task{flex:1 1 0;min-height:66px;height:auto;padding:10px 16px 10px 22px;gap:10px}
+#phone .task.bar{flex:1.18 1 0;min-height:78px;height:auto;padding-bottom:10px}
+#phone .task .tx{min-width:0;align-self:center}
+#phone .task .tt{font-size:16px;line-height:1.32;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phone .task .tt.long{font-size:15px;letter-spacing:0}
+#phone .task .tt.xlong{font-size:11.5px;letter-spacing:-.3px}
+#phone .task .rw{font-size:12.5px;letter-spacing:-.2px;line-height:1.4;margin-top:4px;gap:5px;min-width:0}
+#phone .task .rw .ric{width:18px;height:18px;flex:none}
+#phone .task .rw .rwt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#phone .task .rw .rwt .ric{width:16px;height:16px;vertical-align:-3px;margin:0 2px}
+#phone .pbar{width:100%;height:15px;margin-top:6px}
+#phone .pbar>span{font-size:10.5px;padding:1px 7px;line-height:1.35}
+/* 按鈕：領取高對比金牌（圖失效轉金漸變＋深字）；44px 觸控 */
+#phone .task .gbtn{width:84px;height:36px;flex:none;position:relative;align-self:center}
+#phone .gbtn::after{content:"";position:absolute;inset:-5px -2px}
+#phone .gbtn.claim{background-image:url(assets/crops/tasks144-btn-claim.png);background-color:transparent}
+html.claim-img-fail #phone .gbtn.claim{background-image:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;border-radius:4px;font-size:16px;font-weight:900;letter-spacing:3px;text-indent:3px;color:#2a1c04}
+#phone .gbtn.claim:active,#phone .gbtn.go:active,#phone .gbtn.doing:active{transform:scale(.96)}
+#phone .gbtn.claimed{font-size:14px;color:#f0d98c;opacity:.88}
+/* --- 底導航：同 index 高 70 貼底，金線厚 11px，標籤唔貼底 --- */
+#phone .bottomnav{height:70px!important;flex:none;overflow:hidden}
+#phone .bottomnav .navdiv{height:11px!important;width:100%}
+html body #phone .bottomnav .navrow{height:59px!important}
+#phone .bottomnav .navrow a{justify-content:center;padding:0 0 4px;gap:1px;font-size:15px}
+#phone #toast{bottom:82px;z-index:99}
+@media (max-width:380px){
+  #phone .topbar .pill{font-size:10px!important;padding:2px 4px!important}
+  html body #phone .topbar .who{left:70px!important;width:82px!important}
+  #phone main{padding-left:12px;padding-right:12px}
+  #phone .signin{padding-left:15px;padding-right:15px;gap:4px}
+  #phone .task{padding-left:20px;padding-right:14px;gap:8px}
+  #phone .task .tt{font-size:15px}
+  #phone .task .tt.long{font-size:14px}
+  #phone .task .tt.xlong{font-size:11px}
+  #phone .task .rw{font-size:12px}
+  #phone .task .gbtn{width:80px}
+}
+@media (max-height:700px){
+  #phone .signpanel{height:118px}
+  #phone .signin{padding-top:30px}
+  #phone .signin .day{height:80px}
+  #phone .signin .day .dicon{height:24px}
+}
+@media (prefers-reduced-motion:reduce){
+  #phone .signin .day,#phone .tabs button,#phone .gbtn{transition:none!important;animation:none!important}
+}
+</style>
+<script>/* tasks-polish-2026-12-15: tester 紅牌只 ?tester=1；簽到格鍵盤可領；圖失效唔空白 */
+(function(){
+  var isTester1=false;
+  try{isTester1=new URLSearchParams(location.search).get('tester')==='1';}catch(e){}
+  if(isTester1)document.documentElement.classList.add('tasks-tester1');
+  var claimImg=new Image();
+  claimImg.onerror=function(){document.documentElement.classList.add('claim-img-fail');};
+  claimImg.src='assets/crops/tasks144-btn-claim.png';
+  document.addEventListener('DOMContentLoaded',function(){
+    if(!isTester1){var b=document.querySelector('.tester-badge');if(b)b.remove();}
+    document.querySelectorAll('[data-signin]').forEach(function(el){
+      el.setAttribute('tabindex','0');
+      el.addEventListener('keydown',function(ev){
+        if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();el.click();}
+      });
+    });
+    document.querySelectorAll('img').forEach(function(img){
+      img.addEventListener('error',function(){
+        img.style.background='radial-gradient(ellipse at 50% 40%,rgba(212,175,55,.35),rgba(28,16,51,.9) 75%)';
+        img.style.border='1px solid rgba(212,175,55,.6)';
+        img.style.borderRadius='6px';
+      },{once:true});
+    });
+  });
+})();
 </script>
 </body>
 </html>

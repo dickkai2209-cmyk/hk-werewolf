@@ -164,7 +164,7 @@ main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a8842a,#5e470f)
 <main>
 <div class="card"><div class="sec">— 個人檔案 —</div>
 <div style="text-align:center;font-family:'Noto Serif TC',serif"><span data-hk-name style="font-size:19px;font-weight:900;color:#ffe9a8">阿傑</span> <span id="profileTitleLine" style="color:#d8c690;font-size:13px;font-weight:700">未有稱號</span></div>
-<div style="text-align:center;color:#a99bc4;font-size:12px;margin-top:3px">玩家 ID：882041 <button type="button" id="copyId" style="background:transparent;border:1px solid rgba(201,162,39,.7);border-radius:3px;color:#f0d98c;font-size:11px;font-weight:900;padding:2px 8px;cursor:pointer;box-shadow:none">複製</button></div>
+<div style="text-align:center;color:#a99bc4;font-size:12px;margin-top:3px">玩家 ID：<span id="profileId">882041</span> <button type="button" id="copyId" style="background:transparent;border:1px solid rgba(201,162,39,.7);border-radius:3px;color:#f0d98c;font-size:11px;font-weight:900;padding:2px 8px;cursor:pointer;box-shadow:none">複製</button></div>
 <div class="editrow"><label for="editName">名字</label><input id="editName" maxlength="12" aria-label="名字"></div>
 <div class="editrow"><label for="editTitle">稱號</label><input id="editTitle" maxlength="10" placeholder="自訂稱號（可留空）" aria-label="稱號"></div>
 <div id="ownedTitles" style="margin-top:8px"></div>
@@ -196,6 +196,7 @@ function toast(html, ms) {
 function pct(w, g) { return g ? Math.round(w / g * 100) : 0; }
 function paintProfile() {
   var p = H.profile(), s = H.stats();
+  document.getElementById('profileId').textContent = p.id;
   document.getElementById('editName').value = p.name;
   document.getElementById('editTitle').value = p.title;
   document.getElementById('profileTitleLine').textContent = p.title ? '「' + p.title + '」' : '未有稱號';
@@ -240,10 +241,20 @@ document.getElementById('saveProfile').addEventListener('click', function () {
   toast('已儲存：' + H.esc(p.name) + (p.title ? '「' + H.esc(p.title) + '」' : '') + '，全站即時生效。');
 });
 document.getElementById('copyId').addEventListener('click', function () {
+  /* id-fix 2026-12-15：複製失敗唔再扮成功；clipboard API 唔可用／被拒時用 execCommand 後備，真複製先報成功 */
   var id = H.profile().id;
   function done() { toast('已複製玩家 ID：' + id + '（好友可用 ID 加你）'); }
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(id).then(done, done);
-  else done();
+  function fail() { toast('複製失敗，請手動抄低玩家 ID：' + id); }
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = id; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, id.length);
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove(); if (ok) done(); else fail();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(id).then(done, fallback);
+  else fallback();
 });
 paintProfile();
 </script>

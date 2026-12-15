@@ -7,6 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#100818">
 <title>HK狼人殺 — 尋找公會</title>
+<link rel="preload" as="image" href="assets/crops/guild-hall-bg-1170x2080.webp">
+<link rel="preload" as="image" href="assets/crops/guild197-card-frame.png">
+<link rel="preload" as="image" href="assets/crops/qa-guild-title-blank.png">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
@@ -202,7 +205,7 @@ h1,h2,h3,h4{font-weight:900 !important}
   </div>
 </div>
 <nav class="bottomnav">
-    <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <img decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
     <div class="navrow"><a href="index.html" class="on"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
   </nav>
 <div class="toast" id="toast"></div>
@@ -229,7 +232,7 @@ function render(){
       else if (applied) btn = '<button class="goldbtn" type="button" disabled>已申請</button>';
       else if (x.mode === "join") btn = '<button class="goldbtn" type="button" data-join="' + H.esc(x.id) + '">加入</button>';
       else btn = '<button class="goldbtn" type="button" data-apply="' + H.esc(x.id) + '">申請</button>';
-      return '<div class="gcard"><img loading="lazy" decoding="async" class="gcrest" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
+      return '<div class="gcard"><img decoding="async" class="gcrest" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
         '<div class="ginfo"><div class="gname">' + H.esc(x.name) + '</div>' +
         '<div class="gsub">LV.' + x.lv + ' · ' + x.members + '/' + x.cap + ' 人 · ' + H.esc(x.note) + ' · 活躍 ' + H.fmt(x.activity) + (x.custom ? ' · 你建立' : ' · 本機演示') + '</div></div>' + btn + '</div>';
     }).join("") || '<div class="empty">搵唔到符合嘅公會。</div>');
@@ -295,5 +298,39 @@ render(); H.paint();
 try { if (new URLSearchParams(location.search).get("create") === "1") { document.getElementById("newForm").classList.add("open"); } } catch (e) {}
 </script>
 <script src="assets/avatar-apply.js"></script>
+<style>/* guild-polish 2026-12-15 (page-local, same fixes as guild.html):
+   拆卡框 border-image fill 黑矩形、返回 absolute 同牌匾一中線、
+   搜尋行唔再靠 margin-top:30 補位、底掣同底導航金線留 11px。 */
+#phone{background-color:#17102e}
+#phone .titlebar{height:70px;display:flex;align-items:center;justify-content:center}
+#phone .titlebar h1.std-title{margin:0 auto}
+#phone .titlebar .backbtn{position:absolute!important;left:12px;top:50%;transform:translateY(-50%);width:64px;height:44px;z-index:5}
+#phone .titlebar .backbtn:active{transform:translateY(-50%) scale(.96)}
+#phone main{padding:2px 14px 0!important}
+#phone .searchrow{margin-top:8px!important}
+#phone .searchrow input{height:44px;font-size:15px;background:rgba(18,12,38,.82)}
+#phone .searchbtn{height:44px}
+#phone .tabs{gap:5px;margin-top:9px}
+#phone .tabs button{flex:1 1 0;min-width:0;height:42px;font-size:13px!important;padding:0 8px!important;overflow:hidden;text-overflow:ellipsis}
+#phone #glist{margin-top:9px;gap:8px;padding-bottom:4px;scrollbar-width:thin}
+#phone .gcard,#phone .empty,#phone .newform{border:16px solid transparent!important;
+  border-image:url(assets/crops/guild197-card-frame.png) 48 / 16px stretch!important;
+  background:linear-gradient(180deg,rgba(42,28,80,.72),rgba(18,11,40,.80))!important;background-clip:border-box!important}
+#phone .gcard{height:70px}
+#phone .empty{height:auto;min-height:52px;padding:2px 8px;font-size:13.5px;text-align:center;line-height:1.6}
+#phone .gcrest{left:4px;width:48px;height:50px}
+#phone .ginfo{left:58px;right:96px}
+#phone .gname{font-size:16px}
+#phone .gsub{font-size:10.5px;line-height:1.45}
+#phone .gcard .goldbtn{right:6px;width:80px;height:42px;font-size:14px;padding:0 12px}
+#phone .goldbtn:disabled{opacity:.66;filter:saturate(.72)!important}
+#phone .createwrap{padding:9px 0 11px}
+#phone .createwrap .goldbtn{height:46px;min-height:46px;min-width:176px;font-size:15.5px}
+#phone .newform{left:16px;right:16px;bottom:140px;padding:2px 6px 8px;background:linear-gradient(180deg,rgba(34,22,68,.96),rgba(16,9,36,.97))!important}
+#phone .newform input{height:46px;font-size:15px}
+#phone .newform .frow .goldbtn,#phone .newform .ghostbtn{height:46px}
+#phone .toast{bottom:152px;max-width:86%;padding:9px 14px;border-radius:12px;line-height:1.5;background:rgba(12,7,28,.94)}
+@media (prefers-reduced-motion:reduce){#phone *{animation:none!important;transition:none!important}}
+</style>
 </body>
 </html>

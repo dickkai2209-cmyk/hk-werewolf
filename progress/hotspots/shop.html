@@ -8,6 +8,24 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#100818">
 <title>HK狼人殺 — 商城</title>
+<!-- shop-polish-2026-12-15 preload -->
+<link rel="preload" as="image" fetchpriority="high" href="assets/crops/ajie-avatar-256.webp">
+<link rel="preload" as="image" fetchpriority="high" href="assets/crops/avatar-frame218-perf.webp">
+<link rel="preload" as="image" href="assets/crops/ic-gear.png">
+<link rel="preload" as="image" href="assets/crops/ic-mail.png">
+<link rel="preload" as="image" fetchpriority="high" href="assets/crops/shop208-frame-1.png">
+<link rel="preload" as="image" fetchpriority="high" href="assets/crops/cardback-old-starry-harbour.png">
+<link rel="preload" as="image" fetchpriority="high" href="assets/crops/shop142-item-4.png">
+<link rel="preload" as="image" fetchpriority="high" href="assets/crops/shop142-fx-bloodmoon.png">
+<link rel="preload" as="image" href="assets/crops/shop142-featured-banner.png">
+<!-- shop-tabs-polish-2026-12-15 其餘分頁首行預載(low,唔搶精選) -->
+<link rel="preload" as="image" fetchpriority="low" href="assets/crops/char10-01-512.webp">
+<link rel="preload" as="image" fetchpriority="low" href="assets/crops/char10-02-512.webp">
+<link rel="preload" as="image" fetchpriority="low" href="assets/crops/shop208-frame-2.png">
+<link rel="preload" as="image" fetchpriority="low" href="assets/crops/cardback-old-bloodmoon-wolfking.png">
+<link rel="preload" as="image" fetchpriority="low" href="assets/crops/shop142-scene-1.jpg">
+<link rel="preload" as="image" fetchpriority="low" href="assets/crops/shop142-scene-2.jpg">
+<link rel="preload" as="image" fetchpriority="low" href="assets/crops/shop142-fx-galaxy.png">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
@@ -255,13 +273,13 @@ main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e8c95e,#8a6d1f)
 </style></head>
 <body>
 <div id="phone">
-<div class="topbar"><a class="avatar" href="player-card.html" aria-label="玩家頭像／阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a>
+<div class="topbar"><a class="avatar" href="player-card.html" aria-label="玩家頭像／阿傑"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a>
 <div class="who"><div class="nm">阿傑 </div></div>
-<div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop.html?tab=items"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="pills"><a class="pill" href="topup.html"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop.html?tab=items"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
 <div class="titlebar"><a class="plaquebtn" href="index.html" aria-label="返回"><img loading="lazy" decoding="async" src="assets/crops/shop208-back.png" alt="返回"></a><h1 class="std-title shop-title"><span>商城</span></h1><a class="plaquebtn" href="gacha.html" aria-label="扭蛋"><img loading="lazy" decoding="async" src="assets/crops/shop208-gacha.png" alt="扭蛋"></a></div>
 <div class="tabs"><button type="button" data-tab="featured" aria-label="精選"><img loading="lazy" decoding="async" src="assets/crops/shop142-tab-featured-on.png" alt="精選"></button><button type="button" data-tab="char" aria-label="人物"><img loading="lazy" decoding="async" src="assets/crops/shop142-tab-char-on.png" alt="人物"></button><button type="button" data-tab="frame" aria-label="頭像框"><img loading="lazy" decoding="async" src="assets/crops/shop142-tab-frame-off.png" alt="頭像框"></button><button type="button" data-tab="back" aria-label="卡背"><img loading="lazy" decoding="async" src="assets/crops/shop142-tab-back-off.png" alt="卡背"></button><button type="button" data-tab="scene" aria-label="場景"><img loading="lazy" decoding="async" src="assets/crops/shop142-tab-scene-off.png" alt="場景"></button><button type="button" data-tab="effect" aria-label="特效"><img loading="lazy" decoding="async" src="assets/crops/shop142-tab-effect-off.png" alt="特效"></button><button type="button" data-tab="items" aria-label="道具"><img loading="lazy" decoding="async" src="assets/crops/shop142-tab-items-off.png" alt="道具"></button></div>
-<main><div class="tabpane" id="pane-featured"><div class="grid2 tall"><div class="item "><div class="nm">狼王金冠框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop208-frame-1.png" alt="狼王金冠框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 500 水晶</div><button class="buy" data-buy="狼王金冠框" data-price="500" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">星夜維港卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-old-starry-harbour.png" alt="星夜維港卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="星夜維港卡背" data-price="480" data-cur="crystal" data-cardback="starry-harbour">購買</button><div class="st"></div></div><div class="item "><div class="nm">迴避卡 x3</div><div class="art"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/shop142-item-4.png" onerror="this.onerror=null;this.src='assets/crops/shop142-item-1.png'" alt="迴避卡 x3"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 300 水晶</div><button class="buy" data-buy="迴避卡 x3" data-price="300" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月登場特效</div><div class="art"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/shop142-fx-bloodmoon.png" onerror="this.onerror=null;this.src='assets/crops/shop142-featured-bloodmoon.png'" alt="血月登場特效"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 880 水晶</div><button class="buy" data-buy="血月登場特效" data-price="880" data-cur="crystal">購買</button><div class="st"></div></div></div><a class="banner" href="topup.html" aria-label="首充水晶雙倍回饋，去水晶儲值"><img loading="lazy" decoding="async" src="assets/crops/shop142-featured-banner.png" alt="首充水晶雙倍回饋 · 限時特惠 · 儲值"></a></div><div class="tabpane" id="pane-char" style="display:none"><div class="sec"><img loading="lazy" decoding="async" class="secfull" src="assets/crops/shop-div-limited-full.png" alt="限定人物"></div>
+<main><div class="tabpane" id="pane-featured"><div class="grid2 tall"><div class="item "><div class="nm">狼王金冠框</div><div class="art"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/shop208-frame-1.png" alt="狼王金冠框"></div><div class="pr"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 500 水晶</div><button class="buy" data-buy="狼王金冠框" data-price="500" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">星夜維港卡背</div><div class="art"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/cardback-old-starry-harbour.png" alt="星夜維港卡背"></div><div class="pr"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="星夜維港卡背" data-price="480" data-cur="crystal" data-cardback="starry-harbour">購買</button><div class="st"></div></div><div class="item "><div class="nm">迴避卡 x3</div><div class="art"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/shop142-item-4.png" onerror="this.onerror=null;this.src='assets/crops/shop142-item-1.png'" alt="迴避卡 x3"></div><div class="pr"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 300 水晶</div><button class="buy" data-buy="迴避卡 x3" data-price="300" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月登場特效</div><div class="art"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/shop142-fx-bloodmoon.png" onerror="this.onerror=null;this.src='assets/crops/shop142-featured-bloodmoon.png'" alt="血月登場特效"></div><div class="pr"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 880 水晶</div><button class="buy" data-buy="血月登場特效" data-price="880" data-cur="crystal">購買</button><div class="st"></div></div></div><a class="banner" href="topup.html" aria-label="首充水晶雙倍回饋，去水晶儲值"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/shop142-featured-banner.png" alt="首充水晶雙倍回饋 · 限時特惠 · 儲值"></a></div><div class="tabpane" id="pane-char" style="display:none"><div class="sec"><img loading="lazy" decoding="async" class="secfull" src="assets/crops/shop-div-limited-full.png" alt="限定人物"></div>
 <div class="grid2"><div class="item person"><div class="nm">血月伯爵</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-01-512.webp" alt="血月伯爵"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="血月伯爵" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">星辰占卜師</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-02-512.webp" alt="星辰占卜師"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="星辰占卜師" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div></div>
 <div class="sec"><img loading="lazy" decoding="async" class="secfull" src="assets/crops/shop-div-popular-full.png" alt="人氣造型"></div>
 <div class="grid3"><div class="item person"><div class="nm">霓虹夜行者</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-03-512.webp" alt="霓虹夜行者"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 280 水晶</div><button class="buy" data-buy="霓虹夜行者" data-price="280" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">緋紅女武神</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-04-512.webp" alt="緋紅女武神"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="緋紅女武神" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">銀翼審判官</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-05-512.webp" alt="銀翼審判官"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="銀翼審判官" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div></div>
@@ -528,9 +546,112 @@ html body .item .nm,html body .buy,html body .pricebtn{font-weight:900 !importan
 <script src="assets/scene-art.js" defer></script>
 <style>/* seven-pages 2026-12-14 Leung: 主體預留足夠padding-bottom,首充橫幅捲到底完整露出唔俾底欄遮(page-local);
    tabpane內距確保scroll container padding喺各瀏覽器都計入捲動範圍 */
-html body #phone main{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+html body #phone main{padding-bottom:0!important;scroll-padding-bottom:12px!important}
 html body main .tabpane{padding-bottom:12px}
-html body main .banner{margin-bottom:12px}
+html body main .banner{margin-bottom:0}
 </style>
+<style>/* shop-polish-2026-12-15 (page-local only)
+   1) header 跟 index.html:圓形金框齒輪/信封28px、名牌避 Lv.1、頭像深底唔閃白
+   2) 亮金掣深棕黑字 #1A1005 加粗;價錢圖示/數字間距唔擠
+   3) 捲到底橫幅/最尾掣同底導航金線保留12px(見 tabpane padding-bottom) */
+html body #phone .topbar .ic{width:28px!important;height:28px!important;border-radius:50%!important;background:rgba(38,20,66,.72)!important;border:1px solid rgba(212,175,55,.75)!important;display:grid!important;place-items:center!important;flex:none!important;box-sizing:border-box!important}
+html body #phone .topbar .ic img{width:17px!important;height:17px!important;filter:brightness(1.3) saturate(1.1)!important}
+html body #phone .topbar:not(.single) .who{width:80px!important;height:30px!important;margin-left:84px!important;padding:0 10px 0 18px!important;justify-content:center!important;background:radial-gradient(ellipse at 50% 0%,rgba(255,233,168,.28),rgba(255,233,168,0) 62%),linear-gradient(180deg,#4a2a7d 0%,#2c1852 52%,#1a0e36 100%)!important;border:1.5px solid #d4af37!important;border-radius:5px 14px 14px 5px!important;box-shadow:inset 0 0 0 1px rgba(18,8,36,.9),inset 0 1px 0 rgba(255,233,168,.5),inset 0 -6px 10px rgba(0,0,0,.35)!important;box-sizing:border-box!important}
+html body #phone .topbar:not(.single) .who .nm{font-size:15px!important;letter-spacing:3px!important;text-indent:3px!important;background:linear-gradient(180deg,#fff6cf,#ffe9a3 45%,#e8c55c)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
+html body #phone .topbar:not(.single) .who::after{content:""!important;display:block!important;position:absolute!important;right:5px!important;top:50%!important;width:5px!important;height:5px!important;margin-top:-3px!important;background:linear-gradient(160deg,#ffe9a8,#c9a227)!important;transform:rotate(45deg)!important;border:1px solid #8a6d1f!important}
+html body #phone .topbar .avatar{background:#1a0e36!important}
+html body #phone .topbar .avatar img{background:#1a0e36!important}
+html body #phone .buy,html body #phone .pricebtn.coin,html body #phone .tabs button.on::after,html body #buySheet .confirm{color:#1A1005!important;font-weight:900!important;text-shadow:none!important}
+html body #phone .item .pr{gap:7px!important;letter-spacing:.5px!important}
+html body #phone .item.row .prices{gap:10px!important}
+html body #phone #pane-featured .banner{margin-top:10px!important}
+html body #phone main{padding-bottom:0!important;scroll-padding-bottom:12px!important}
+html body #phone main .tabpane{padding-bottom:12px!important}
+html body #phone main .banner{margin-bottom:0!important}
+html body #phone #pane-items .item.row:last-child{margin-bottom:0!important}
+@media (max-width:380px){
+ html body #phone .topbar .pill{padding:2px 4px!important;gap:2px!important}
+ html body #phone .topbar .pills{gap:2px!important}
+}
+</style>
+<script>/* shop-polish-2026-12-15 精選圖防空白 + shop-tabs-polish-2026-12-15 擴至全部分頁(唔用假圖):
+   根因:卡背(cardback-art)/人物(char-solid)/場景(scene-art)都會喺原圖未畫出時
+   換成大 data-URI 圖 + decoding=async,解碼期間成格空白,慢機/切分頁偶發耐唔出;
+   頭像框/特效係 lazy 真圖檔,失敗無重試會永久空白。
+   修法:全分頁裝守衛——換 data-URI 時先還原原圖,離屏 decode 完成先換;
+   還原後共用腳本可能即刻再換返 data-URI(唔可以同佢鬥還原,會無限循環),
+   所以同時用原圖墊喺父層、img 透明等 decode(透明底人物唔會雙影),decode 完先顯示;
+   可見分頁圖改 eager,隱藏分頁保留 lazy(唔拖慢精選),切入該分頁先 eager;
+   load/解碼失敗自動重試一次真圖檔。 */
+(function(){
+function paneVisible(img){var pane=img.closest('.tabpane');return !pane||pane.style.display!=='none';}
+function guard(img){
+ if(!img||img._shopGuard)return; img._shopGuard=1;
+ var orig=img.getAttribute('src');
+ if(orig&&(orig.indexOf('cardback-')!==-1||img.classList.contains('sceneimg'))&&img.parentElement){
+  /* 不透明圖(卡背/場景)提早墊父層背景同原圖一齊載,換圖嗰刻即刻有圖墊底;
+     人物透明底唔提早墊,避免同原圖重疊雙影,等換圖先墊 */
+  var h0=img.parentElement,c0=getComputedStyle(img);
+  h0.style.backgroundImage='url("'+orig+'")';
+  h0.style.backgroundSize=(c0.objectFit==='cover')?'cover':'contain';
+  h0.style.backgroundPosition=c0.objectPosition||'50% 50%';
+  h0.style.backgroundRepeat='no-repeat';
+ }
+ if(orig&&orig.indexOf('data:')!==0){
+  var swapping=false,done=false;
+  new MutationObserver(function(){
+   var cur=img.getAttribute('src')||'';
+   if(done||swapping||cur.indexOf('data:')!==0)return;
+   swapping=true;
+   /* 原圖墊喺父層 .art,img 本身透明等 decode:人物圖係透明底,
+      背景墊喺 img 會同已畫出嘅高清圖重疊成雙影,咁樣先唔會 */
+   var host=img.parentElement,cs=getComputedStyle(img);
+   if(host){
+    host.style.backgroundImage='url("'+orig+'")';
+    host.style.backgroundSize=(cs.objectFit==='cover')?'cover':'contain';
+    host.style.backgroundPosition=cs.objectPosition||'50% 50%';
+    host.style.backgroundRepeat='no-repeat';
+   }
+   img.style.opacity='0';
+   img.src=orig;
+   function reveal(src){
+    done=true;
+    if(host)host.style.backgroundImage='';
+    img.style.opacity='';
+    img.src=src;
+   }
+   var pre=new Image();
+   pre.onload=function(){ if(pre.decode){pre.decode().catch(function(){}).then(function(){reveal(cur);});} else reveal(cur); };
+   pre.onerror=function(){ /* data 圖壞:用 blob 原圖顯示,共用腳本認唔到 blob 唔會再換返壞圖 */
+    fetch(orig).then(function(r){return r.blob();}).then(function(bl){reveal(URL.createObjectURL(bl));}).catch(function(){reveal(orig);});
+   };
+   pre.src=cur;
+  }).observe(img,{attributes:true,attributeFilter:['src']});
+ }
+ var retried=false;
+ function retry(){
+  if(retried)return; retried=true;
+  var src=img.getAttribute('src')||'';
+  if(src.indexOf('data:')===0){ img.src=orig; return; }
+  img.src=src+(src.indexOf('?')===-1?'?r=1':'&r=1');
+ }
+ img.addEventListener('error',retry);
+ img._shopWake=function(){
+  img.loading='eager';
+  if(img.complete&&img.naturalWidth===0&&img.getAttribute('src'))retry();
+  else if(img.decode)img.decode().catch(function(){ if(img.naturalWidth===0)retry(); });
+ };
+ if(paneVisible(img)){ try{img.fetchPriority='high';}catch(e){} img._shopWake(); }
+}
+var sel='.tabpane .item .art>img,.tabpane .sec img,.tabpane .item .pr .pic,#pane-featured .banner img,.topbar .avatar img,.topbar .ic img';
+document.querySelectorAll(sel).forEach(guard);
+document.querySelectorAll('[data-tab]').forEach(function(btn){
+ btn.addEventListener('click',function(){
+  var pane=document.getElementById('pane-'+btn.getAttribute('data-tab'));
+  if(pane)pane.querySelectorAll('img').forEach(function(img){ if(img._shopWake)img._shopWake(); });
+ });
+});
+})();
+</script>
 </body>
 </html>

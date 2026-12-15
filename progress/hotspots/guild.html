@@ -7,6 +7,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#100818">
 <title>HK狼人殺 — 公會</title>
+<link rel="preload" as="image" href="assets/crops/guild-hall-bg-1170x2080.webp">
+<link rel="preload" as="image" href="assets/crops/guild197-card-frame.png">
+<link rel="preload" as="image" href="assets/crops/qa-guild-title-blank.png">
+<link rel="preload" as="image" href="assets/crops/qaE-guild-crest-big.png">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
@@ -234,8 +238,8 @@ body.not-joined #checkin{width:92px;font-size:13px;letter-spacing:.5px;padding:0
 <div class="titlebar"><a class="backbtn" href="index.html" aria-label="返回">‹ 返回</a><h1 class="std-title"><span>公會</span></h1></div>
 <main>
   <div class="card headcard">
-    <img loading="lazy" decoding="async" class="headring" src="assets/crops/guild197-head-ring.png" alt="" aria-hidden="true">
-    <img loading="lazy" decoding="async" class="headcrest" id="headCrest" src="assets/crops/qaE-guild-crest-big.png" alt="公會會徽">
+    <img decoding="async" class="headring" src="assets/crops/guild197-head-ring.png" alt="" aria-hidden="true">
+    <img decoding="async" fetchpriority="high" class="headcrest" id="headCrest" src="assets/crops/qaE-guild-crest-big.png" alt="公會會徽">
     <div class="headinfo"><div class="headname" id="headName">維港狼影會</div>
     <div class="headsub" id="headSub">LV.5 · 成員 28/40 · 活躍 4,820</div></div>
     <button class="goldbtn" id="checkin" type="button">簽到</button>
@@ -253,7 +257,7 @@ body.not-joined #checkin{width:92px;font-size:13px;letter-spacing:.5px;padding:0
   <a class="goldbtn" id="guildFootB" href="shop-dynamic.html">公會商店</a>
 </div>
 <nav class="bottomnav">
-    <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <img decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
     <div class="navrow"><a href="index.html" class="on"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
   </nav>
 <div class="toast" id="toast"></div>
@@ -360,7 +364,7 @@ function render(){
               : '<button class="goldbtn" type="button" data-gtask="' + t.id + '"' + (can ? '' : ' disabled') + '>領取</button>') + '</div>';
     }).join("");
     el.innerHTML =
-      '<div class="card announce"><div class="ahead"><img loading="lazy" decoding="async" src="assets/crops/guild197-ic-megaphone.png" alt="">' +
+      '<div class="card announce"><div class="ahead"><img decoding="async" src="assets/crops/guild197-ic-megaphone.png" alt="">' +
       '<span class="atitle">公會公告</span><a class="findlink" href="guild-search.html">尋找其他公會 →</a></div>' +
       '<div class="atext">' + H.esc(mine.desc || mine.note || "") + '</div>' +
       '<div class="atext" style="margin-top:6px">你嘅貢獻：<b style="color:#ffe9a8">' + H.fmt(g.contribution) + '</b> · 累計捐獻 ' + H.fmt(g.donated) + ' 幣 · 身份：' + H.esc(g.role || "會員") + '</div></div>' +
@@ -373,10 +377,10 @@ function render(){
       (mine.custom ? '' :
       '<div class="divider"><span class="divtext">☾ 公會專屬房間（本機演示）☽</span></div>' +
       '<div class="card roomrow"><span class="roomname">房號 #6618 · 狼王守衛</span>' +
-      '<span class="roomcount"><img loading="lazy" decoding="async" src="assets/crops/guild197-ic-people.png" alt="">9/12 人</span>' +
+      '<span class="roomcount"><img decoding="async" src="assets/crops/guild197-ic-people.png" alt="">9/12 人</span>' +
       '<a class="goldbtn" href="join-room.html?room=6618">加入</a></div>' +
       '<div class="card roomrow"><span class="roomname">房號 #6625 · 石像鬼守墓人</span>' +
-      '<span class="roomcount"><img loading="lazy" decoding="async" src="assets/crops/guild197-ic-people.png" alt="">6/12 人</span>' +
+      '<span class="roomcount"><img decoding="async" src="assets/crops/guild197-ic-people.png" alt="">6/12 人</span>' +
       '<a class="goldbtn" href="join-room.html?room=6625">加入</a></div>') +
       '<div style="text-align:center;margin:14px 0 4px"><button class="ghostbtn" id="leaveBtn" type="button">' +
       (confirmLeave ? "確認退出公會？貢獻會清零" : "退出公會") + '</button></div>';
@@ -458,8 +462,73 @@ render(); H.paint();
 <script src="assets/invite-presence.js"></script>
 <script src="assets/guild-chat.js"></script>
 <script src="assets/avatar-apply.js"></script>
-<style>/* mustfix 2026-12-15: 公會內容捲動底半行字硬切喺固定掣上面,加底淡出+尾留位 */
-#phone #gbody{padding-bottom:40px !important;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%)}
+<style>/* guild-polish 2026-12-15 (page-local only):
+   1) 黑矩形根源 = 卡框 border-image 帶 fill，框圖中心係不透明深色 (24,20,43)，
+      成張卡內部俾佢填實遮住大廳背景同內容層次。拆 fill + 半透明底，露出背景。
+   2) 返回掣俾 mobile-375-430.css 嘅 position:relative 拉返入流，推到標題牌匾
+      跌落 44px 壓住公會名牌卡頂邊。返回改 absolute，牌匾/返回同一中線。
+   3) 5 個 tab（連頻道）375 闊爆邊；名牌副行溢出掂簽到掣；分隔線長字出界；
+      gbody 底 mask 淡出遮字；toast 壓底部掣。一併修。 */
+#phone{background-color:#17102e}
+#phone .titlebar{height:70px;display:flex;align-items:center;justify-content:center}
+#phone .titlebar h1.std-title{margin:0 auto}
+#phone .titlebar .backbtn{position:absolute!important;left:12px;top:50%;transform:translateY(-50%);width:64px;height:44px;z-index:5}
+#phone .titlebar .backbtn:active{transform:translateY(-50%) scale(.96)}
+#phone main{padding:0 14px}
+#phone .headcard{margin-top:8px!important;height:96px}
+#phone .card,#phone .card.roomrow{border:16px solid transparent!important;
+  border-image:url(assets/crops/guild197-card-frame.png) 48 / 16px stretch!important;
+  background:linear-gradient(180deg,rgba(42,28,80,.72),rgba(18,11,40,.80))!important;background-clip:border-box!important}
+#phone .headcrest{left:4px;width:62px;height:62px}
+#phone .headring{right:-2px;width:96px;opacity:.5}
+#phone .headinfo{left:74px;right:94px}
+body.not-joined #phone .headinfo{right:112px}
+#phone .headname{font-size:20px;letter-spacing:1px;overflow:hidden;text-overflow:ellipsis}
+#phone .headsub{font-size:10.5px;letter-spacing:-.2px;margin-top:4px;overflow:hidden;text-overflow:ellipsis}
+#phone #checkin{right:6px;width:80px;height:44px;min-height:44px;font-size:14px;padding:0 12px}
+#phone #checkin.done{opacity:.88}
+#phone .tabs{gap:4px;margin-top:9px}
+#phone .tabs button{flex:1 1 0;min-width:0;height:42px;font-size:12.5px!important;padding:0 7px!important;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}
+#phone #gbody{margin-top:9px;padding-bottom:12px!important;overflow-x:hidden!important;-webkit-mask-image:none!important;mask-image:none!important;scrollbar-width:thin}
+#phone #gbody .announce{height:auto;min-height:0;padding:0 4px 6px}
+#phone .announce .ahead{min-height:36px}
+#phone .announce .atitle{font-size:16px;letter-spacing:1px}
+#phone a.findlink{min-height:40px!important;font-size:11.5px}
+#phone .announce .atext{font-size:13.5px;line-height:1.6;margin-top:4px;overflow-wrap:anywhere}
+#phone .divider{padding:8px 2px 5px}
+#phone .divider .divtext{width:100%;justify-content:center;font-size:14.5px;letter-spacing:1px;text-indent:1px;white-space:normal;text-align:center}
+#phone .divider .divtext::before,#phone .divider .divtext::after{flex:1 1 18px;min-width:18px;width:auto}
+#phone #gbody .panelcard{flex:none;height:auto;padding:2px 6px 6px;overflow:visible}
+#phone .panelcard .ptitle{font-size:15.5px;margin-bottom:4px}
+#phone .panelcard .pline{font-size:13.5px;line-height:1.75;padding:5px 2px;border-bottom:1px solid rgba(212,175,55,.16);overflow-wrap:anywhere}
+#phone .panelcard .pline:last-child{border-bottom:0}
+#phone .panelcard .pempty{padding:16px 4px 12px;line-height:1.8}
+#phone .donaterow{gap:8px;margin-top:9px}
+#phone .donaterow .goldbtn{height:44px;font-size:13.5px;padding:0 10px}
+#phone #gbody .roomrow{height:68px}
+#phone .card.roomrow .roomname{left:6px;max-width:calc(100% - 160px);font-size:13.5px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+#phone .card.roomrow .roomcount{right:92px;font-size:13px}
+#phone .card.roomrow .goldbtn{right:6px;width:78px;height:42px;font-size:14px;padding:0 12px}
+#phone .recrow .reccrest{left:4px;width:48px;height:48px}
+#phone .recrow .recinfo{left:58px;right:96px}
+#phone .recrow .recname{font-size:15.5px}
+#phone .recrow .recsub{font-size:10.5px}
+#phone .nj-hero{padding:0 6px 8px}
+#phone .nj-benefit{background:rgba(12,7,28,.62)}
+#phone .nj-actions .goldbtn{height:44px}
+#phone .nj-more .goldbtn{height:44px}
+#phone .ghostbtn{min-width:156px;height:44px;padding:0 22px;background:linear-gradient(180deg,#3a1630,#200d24 55%,#2c1226)!important;border-color:#c96a55;color:#ffb9a6}
+#phone .goldbtn:disabled{opacity:.66;filter:saturate(.72)!important;cursor:default}
+#phone .guildfoot{gap:10px;padding:10px 14px 11px}
+#phone .guildfoot .goldbtn{height:46px;font-size:15.5px}
+#phone .toast{bottom:152px;max-width:86%;padding:9px 14px;border-radius:12px;line-height:1.5;background:rgba(12,7,28,.94)}
+@media (max-width:380px){
+  #phone .tabs button{font-size:12px!important;padding:0 5px!important}
+  #phone .headinfo{left:70px;right:92px}
+  #phone .headname{font-size:19px}
+  #phone .card.roomrow .roomname{max-width:calc(100% - 158px);font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){#phone *{animation:none!important;transition:none!important}}
 </style>
 </body>
 </html>

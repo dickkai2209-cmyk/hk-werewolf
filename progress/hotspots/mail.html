@@ -134,7 +134,7 @@ main#chatMain{padding-top:2px}
 <div class="titlebar" style="background:none;padding:0;margin-top:6px;min-height:63px"><h1 class="std-title "><span id="msgTitle">系統郵件</span></h1></div>
 <div class="msgtabs" role="tablist">
 <button type="button" id="tabChat" role="tab">玩家聊天<span id="chatUnread"></span></button>
-<button type="button" id="tabMail" role="tab">系統郵件</button>
+<button type="button" id="tabMail" role="tab">系統郵件<span id="mailUnread"></span></button>
 </div>
 <main id="chatMain" aria-label="玩家聊天"></main>
 <main id="mailMain" aria-label="系統郵件"></main>
@@ -142,8 +142,8 @@ main#chatMain{padding-top:2px}
     <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
     <div class="navrow"><a href="index.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
   </nav>
+<div id="toast" role="status" aria-live="polite"></div>
 </div>
-<div id="toast"></div>
 <script src="assets/hk-state.js"></script>
 <script>
 var H = window.HKState;
@@ -159,8 +159,15 @@ function attachText(a){
 }
 function dateText(ts){var d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 var openId = null;
+function paintMailBadge(list){
+  var b=document.getElementById("mailUnread"); if(!b) return;
+  var n=list.filter(function(x){return !x.read;}).length;
+  b.textContent=n>9?"9+":String(n); b.style.display=n?"inline-flex":"none";
+  b.setAttribute("aria-label","未讀 "+n+" 封");
+}
 function render(){
   var list = H.mails(), el = document.getElementById("mailMain");
+  paintMailBadge(list);
   if (openId) {
     var m = list.filter(function(x){return x.id===openId;})[0];
     if (!m) { openId = null; render(); return; }
@@ -170,7 +177,7 @@ function render(){
       (m.attach ? '<div class="attach">附件：'+H.esc(attachText(m.attach))+(m.claimed?'（已領取）':'')+'</div>' : '')+
       '<div class="macts">'+
       (m.attach && !m.claimed ? '<button class="goldbtn" id="claimBtn" type="button">領取附件</button>' : '')+
-      '<button class="ghostbtn" id="delBtn" type="button">刪除信件</button>'+
+      '<button class="ghostbtn dangerbtn" id="delBtn" type="button">刪除信件</button>'+
       '<button class="ghostbtn" id="backBtn" type="button">返回列表</button></div></div>';
     var cb = document.getElementById("claimBtn");
     if (cb) cb.addEventListener("click", function(){
@@ -192,7 +199,7 @@ function render(){
   var html = '<div class="mailbar"><span class="cnt">共 '+list.length+' 封 · 未讀 '+unread+'</span>'+
     '<button class="goldbtn" id="claimAll" type="button"'+(claimable?'':' disabled')+'>一鍵領取'+(claimable?' ('+claimable+')':'')+'</button></div>';
   if (!list.length) {
-    html += '<div class="card"><div class="empty"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt=""><h2>暫無信件</h2><p>系統公告、活動獎勵同客服回覆<br>會喺呢度出現。</p></div></div>';
+    html += '<div class="card empty-card"><div class="empty"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt=""><h2>暫無信件</h2><p>系統公告、活動獎勵同客服回覆<br>會喺呢度出現。</p></div></div>';
   } else {
     html += list.map(function(m){
       return '<button class="mrow'+(m.read?' read':'')+'" type="button" data-open="'+H.esc(m.id)+'">'+
@@ -243,6 +250,8 @@ render(); H.paint();
     document.getElementById("mailMain").classList.toggle("on", !chat);
     document.getElementById("tabChat").className = chat ? "on-chat" : "";
     document.getElementById("tabMail").className = chat ? "" : "on-mail";
+    document.getElementById("tabChat").setAttribute("aria-selected", chat ? "true" : "false");
+    document.getElementById("tabMail").setAttribute("aria-selected", chat ? "false" : "true");
     document.getElementById("msgTitle").textContent = chat ? "訊息" : "系統郵件";
     document.title = chat ? "HK狼人殺 — 玩家聊天" : "HK狼人殺 — 系統郵件";
     if (chat && window.HKPlayerChat) HKPlayerChat.open();
@@ -269,6 +278,138 @@ html body .bottomnav .navrow a.on{font-weight:900 !important}
 html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:700}
 html body p{line-height:1.55}
 html body .mf{line-height:1.45}
+</style>
+
+<style id="mail-polish-20261215">
+/* ===== 訊息/郵件頁全面優化 2026-12-15（只本頁 inline，唔改共用） =====
+   修：詳情卡 flex row 令標題/正文/按鈕直排；公會入口喺聊天分頁跌落底部；
+   未讀徽章貼邊；空狀態大黑塊；底導航金線 9px 太薄、標籤貼底；
+   toast 蓋住底導航；文字透底唔清。預設全開放不變，tester 紅牌仍只 ?tester=1。 */
+
+/* --- 頁面骨架次序：公會入口永遠喺分頁下面，唔再跳去底部 --- */
+#phone>.topbar{order:1}
+#phone>.topdiv{order:2}
+#phone>.titlebar{order:3}
+#phone>.msgtabs{order:4}
+#phone>#gcEntry{order:5}
+#phone>#chatMain,#phone>#mailMain{order:6}
+#phone>.bottomnav{order:7}
+#phone>#gcEntry{flex:none;margin:0 14px 10px}
+#phone>#gcEntry button{min-height:44px;font-size:15px;color:#06283d;
+  background:linear-gradient(180deg,#a8dcf7,#4f9fd8);border:1px solid #cfeaff}
+
+/* --- 頂欄：名牌文字入框唔溢出、郵件徽章唔貼邊 --- */
+#phone .topbar{padding-right:12px!important}
+#phone .topbar .who .nm{white-space:nowrap}
+#phone .topbar a.ic[href="mail.html"]{margin-right:3px}
+#phone .topbar .hk-mail-badge{right:-3px!important;top:-5px!important;
+  min-width:16px!important;height:16px!important;line-height:16px!important;
+  border:1px solid #ffd9d4;box-sizing:border-box}
+
+/* --- 返回掣同標題牌匾同一基準線（中心對齊），唔壓牌匾翼尖 --- */
+#phone .titlebar{margin:0 14px!important;min-height:63px!important;height:63px;
+  display:flex;align-items:center;justify-content:center;flex:none}
+#phone .backrow{top:114px!important;left:10px!important;z-index:4}
+#phone a.back{width:56px!important;height:25px!important}
+#phone .msgtabs{margin:8px 14px 10px;flex:none}
+#phone .msgtabs button{min-height:44px}
+#mailUnread{display:none;align-items:center;justify-content:center;min-width:20px;
+  height:20px;border-radius:999px;background:#d92c1f;color:#fff;font-size:12px;
+  font-weight:900;padding:0 5px;margin-left:6px;vertical-align:2px;
+  border:1px solid #ffd9d4;box-sizing:border-box}
+
+/* --- 主區：底部同底導航金線留 12px --- */
+html body #phone main{flex:1;min-height:0;padding:10px 16px 12px!important}
+html body #phone main#chatMain{padding-top:10px!important}
+
+/* --- 郵件列表：文字入框、唔透字 --- */
+#phone .mailbar{margin:0 0 12px}
+#phone .mailbar .cnt{background:rgba(14,7,28,.85);border:1px solid rgba(212,175,55,.45);
+  border-radius:999px;padding:7px 12px;color:#f0d98c;text-shadow:none!important}
+#phone .mrow{background:rgba(22,13,42,.94);border:1px solid rgba(212,175,55,.65);
+  min-height:68px;padding:13px 14px}
+#phone .mrow .mt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phone .mrow .mf{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:#d3c6ef}
+#phone .mrow.read .mt{color:#d8c690}
+#phone .mrow .dot{width:10px;height:10px;background:#e83224;border:1px solid #ffd9d4;
+  box-sizing:border-box}
+#phone .mrow .mic{width:34px;height:34px;object-fit:contain}
+
+/* --- 詳情（彈窗式卡）：直向排版，唔再直排怪字；正文內捲、掣釘底 --- */
+#phone .card.mdetail{flex:1;min-height:0;display:flex;flex-direction:column;
+  align-items:stretch;justify-content:flex-start;text-align:left;
+  writing-mode:horizontal-tb;border:1px solid rgba(212,175,55,.75);border-image:none;
+  border-radius:10px;padding:18px 16px 14px;margin-bottom:0;
+  background:linear-gradient(180deg,rgba(40,25,70,.97),rgba(19,11,36,.98))}
+#phone .mdetail .mt{font-size:18px;line-height:1.45;overflow-wrap:anywhere}
+#phone .mdetail .mf{color:#d3c6ef;line-height:1.5;overflow-wrap:anywhere}
+#phone .mdetail .mb{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  font-size:15px;line-height:1.85;color:#f3e9c8;overflow-wrap:anywhere;
+  word-break:normal;padding-right:2px}
+#phone .mdetail .attach{flex:none;background:#33240d;border:1px dashed #e8b93e;
+  color:#ffe9a8;overflow-wrap:anywhere}
+#phone .mdetail .macts{flex:none;display:flex;gap:8px;margin-top:14px;flex-wrap:nowrap}
+#phone .mdetail .macts button{flex:1 1 0;min-width:0;white-space:nowrap}
+
+/* --- 按鈕：高對比、44px 觸控、真生效 --- */
+#phone .goldbtn,#phone .ghostbtn{min-height:44px;padding:10px 16px;font-size:14px;
+  line-height:1.3;border-radius:6px}
+#phone .goldbtn{color:#241703;background:linear-gradient(180deg,#ffedb0,#eebd45 55%,#c99312);
+  border:1px solid #7a5a08}
+#phone .goldbtn:disabled{opacity:1;color:#e6d5a3;
+  background:linear-gradient(180deg,#5a4a26,#42351a);border-color:#8a6d1f;cursor:default}
+#phone .ghostbtn{color:#ffe9a8;background:#2c1c50;border:1px solid #c9a227}
+#phone .dangerbtn{color:#fff;background:linear-gradient(180deg,#b03a32,#7c1f24);
+  border:1px solid #ffb3ab}
+#phone .goldbtn:active,#phone .ghostbtn:active{transform:scale(.97)}
+
+/* --- 空狀態：透景金框，唔係大黑塊 --- */
+#phone .card.empty-card{flex:1;min-height:0;display:flex;align-items:center;
+  justify-content:center;border:1px solid rgba(212,175,55,.55);border-image:none;
+  border-radius:10px;margin-bottom:0;padding:20px 16px;
+  background:radial-gradient(ellipse at 50% 38%,rgba(245,215,110,.20),rgba(245,215,110,0) 62%),
+    linear-gradient(180deg,rgba(44,28,78,.66),rgba(22,13,44,.72))}
+#phone .empty{padding:20px 12px}
+#phone .empty img{height:60px;opacity:1}
+#phone .empty h2{color:#ffe9a8}
+#phone .empty p{color:#e8dcc0}
+
+/* --- 玩家聊天：狀態字有實底、列表文字入框、空狀態唔黑塊 --- */
+#phone #chatMain .pc-status{background:rgba(14,7,28,.85);
+  border:1px solid rgba(127,196,232,.45);border-radius:999px;
+  padding:7px 12px;color:#e8dcc0;margin:0 0 10px}
+#phone #chatMain .pc-row{background:rgba(22,13,42,.94);min-height:62px;text-align:left}
+#phone #chatMain .pc-nm,#phone #chatMain .pc-sub{display:block;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+#phone #chatMain .pc-sub{color:#d3c6ef}
+#phone #chatMain .pc-empty{background:radial-gradient(ellipse at 50% 38%,rgba(127,196,232,.18),rgba(127,196,232,0) 62%),linear-gradient(180deg,rgba(30,34,72,.66),rgba(18,16,48,.72));
+  color:#e8dcc0;border:1px dashed rgba(127,196,232,.65)}
+#phone #chatMain .pc-search input,#phone #chatMain .pc-compose input{min-height:44px}
+#phone #chatMain .pc-search button,#phone #chatMain .pc-compose button{min-height:44px}
+
+/* --- toast：喺 phone 入面、底導航上面，唔蓋掣 --- */
+#phone #toast{position:absolute;left:50%;bottom:148px;transform:translateX(-50%);
+  pointer-events:none;
+  z-index:99;width:max-content;max-width:calc(100% - 32px);
+  background:rgba(10,5,24,.97);color:#ffe9a8}
+
+/* --- 公會頻道面板（共用 JS 注入，只本頁加皮）：唔係全黑塊 --- */
+#hkGuildChat{background:linear-gradient(rgba(10,5,22,.82),rgba(10,5,22,.92)),
+  url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,#160b2c}
+#hkGuildChat .gc-head{background:rgba(18,10,36,.94);padding-top:calc(14px + env(safe-area-inset-top))}
+#hkGuildChat .gc-close{min-height:44px;padding:0 18px;border-radius:999px;color:#ffe9a8}
+#hkGuildChat .gc-empty{color:#e8dcc0;background:rgba(22,13,42,.72);
+  border:1px dashed rgba(212,175,55,.55);border-radius:10px;margin:18px 2px}
+#hkGuildChat .gc-foot{background:rgba(14,8,30,.96)}
+#hkGuildChat .gc-input::placeholder{color:#cbbd92}
+
+/* --- 底導航：金線 11px、標籤唔貼底 --- */
+html body #phone .bottomnav{height:74px!important;flex:none}
+html body #phone .bottomnav .navdiv{height:11px!important;width:100%;object-fit:fill;
+  opacity:1!important}
+html body #phone .bottomnav .navrow{height:63px!important}
+#phone .bottomnav .navrow a{justify-content:center!important;padding:3px 0 7px!important}
 </style>
 </body>
 </html>

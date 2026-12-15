@@ -282,9 +282,9 @@ document.getElementById("guestBtn").addEventListener("click", function () {
   document.getElementById("guestName").value = (acc && acc.name) || name || "阿傑";
   document.getElementById("guestTitle").textContent = acc ? "繼續遊客帳號" : "遊客快速體驗";
   document.getElementById("guestConfirm").textContent = acc ? "繼續遊戲" : "開始遊戲";
-  if (acc) document.getElementById("guestSub").textContent = "已保存嘅遊客帳號（" + acc.id + "）。可以改名，或者直接繼續，進度保存喺呢部裝置。";
+  if (acc) document.getElementById("guestSub").textContent = "已保存嘅遊客帳號（本機編號 " + acc.id + "，唔係玩家 ID）。可以改名，或者直接繼續，進度保存喺呢部裝置。";
   document.getElementById("mailNote").textContent = acc
-    ? "升級正式帳號：填電郵註冊，遊客進度（" + acc.id + "）會綁定到正式帳號，可雲端同步。"
+    ? "升級正式帳號：填電郵註冊，遊客進度（本機編號 " + acc.id + "）會綁定到正式帳號，可雲端同步。"
     : "用電郵註冊／登入正式帳號，進度可雲端同步；遊客進度會綁定到正式帳號。";
   document.getElementById("guestSheet").classList.add("show");
 });

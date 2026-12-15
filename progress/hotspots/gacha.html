@@ -223,6 +223,45 @@ h1,h2,h3,h4{font-weight:900 !important}
 #ratesClose{color:#fff3c4;text-shadow:0 1px 2px rgba(58,36,5,.95),0 -1px 2px rgba(58,36,5,.75),1px 0 2px rgba(58,36,5,.75),-1px 0 2px rgba(58,36,5,.75)}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
+<style id="gacha-polish-20261215">
+/* Leung 實機反饋 2026-12-15（只改本頁）：
+   bg-motion.css「#phone>*:not(.hk-bgfx){z-index:1}」壓過 .modal 原 z50，
+   標題列 z4 蓋住結果彈窗標題半行；本頁強制彈窗全覆蓋。 */
+#phone>.modal{z-index:200 !important}
+#phone>#toast{z-index:230 !important}
+/* 單抽/十連掣同底導航金線保留 11px */
+.pullrow{padding-bottom:11px}
+/* 十連結果：5x2 兩行一屏十宮格，唔使捲動 */
+#resultModal.ten{padding:12px}
+#resultModal.ten .sheet{max-height:96%;padding:14px 14px 12px;overflow-y:hidden}
+#resultModal.ten .sheet h2{font-size:18px;margin-bottom:2px}
+#resultModal.ten #resultSub{font-size:12.5px;line-height:1.5}
+.results.ten{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 6px;margin:11px 0 4px}
+#resultModal .results.ten .res{width:100%;min-width:0} /* 蓋舊 flex 18% 規則 */
+#resultModal.ten .note{font-size:10.5px;line-height:1.5;margin-top:6px}
+.btnrow{display:flex;gap:8px;margin-top:12px}
+.btnrow .bigbtn{flex:1;width:auto;margin-top:0;min-height:44px;padding:10px 2px;font-size:13.5px}
+/* 首次獲得：金色 NEW! 標籤 */
+.res{position:relative}
+.res .newtag{position:absolute;top:-8px;left:-6px;z-index:3;transform:rotate(-9deg);
+  background:linear-gradient(180deg,#fff3c4,#f7dc8f 55%,#dfae2e);color:#5a3a05;
+  font-size:10px;font-weight:900;letter-spacing:.5px;line-height:1;padding:3px 6px;
+  border:1px solid #8a6414;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.55)}
+/* SSR 金紫光、SR 紫光邊框光暈 */
+.res.card.SSR{border-radius:4px;box-shadow:0 0 0 2px #f5d76e,0 0 16px 4px rgba(245,215,110,.85),0 0 28px 9px rgba(150,90,255,.55)}
+.res.card.SR{border-radius:4px;box-shadow:0 0 0 2px #c07dff,0 0 14px 3px rgba(192,125,255,.78)}
+.res.SSR:not(.card){box-shadow:0 0 14px 3px rgba(245,215,110,.8),0 0 24px 7px rgba(150,90,255,.5)}
+.res.SR:not(.card){box-shadow:0 0 12px 3px rgba(192,125,255,.75)}
+/* 跳過動畫快捷鍵 */
+#phone>#skipBtn{z-index:220 !important}
+#skipBtn{position:absolute;bottom:158px;right:12px;min-height:44px;padding:8px 14px;
+  border:1.5px solid #d4af37;border-radius:999px;cursor:pointer;
+  background:linear-gradient(180deg,#4a2a7a,#241040);color:#ffe9a8;
+  font-size:13px;font-weight:900;letter-spacing:1px;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+#skipBtn:active{transform:scale(.95)}
+#skipBtn[hidden]{display:none}
+#resultModal.skip-anim .res,#resultModal.skip-anim .sheet{animation:none !important}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -285,8 +324,8 @@ h1,h2,h3,h4{font-weight:900 !important}
     <p id="resultSub"></p>
     <div class="results" id="results"></div>
     <p class="note" id="resultNote"></p>
-    <button class="bigbtn" id="collectBtn" type="button">收好</button>
-    <button class="bigbtn ghost" id="toCodexBtn" type="button">去寵物圖鑑睇睇</button>
+    <div class="btnrow"><button class="bigbtn" id="collectBtn" type="button">收好</button>
+    <button class="bigbtn ghost" id="toCodexBtn" type="button">去寵物圖鑑睇睇</button></div>
   </div></div>
 
   <div class="modal" id="ratesModal"><div class="sheet">
@@ -296,6 +335,7 @@ h1,h2,h3,h4{font-weight:900 !important}
     <button class="bigbtn" id="ratesClose" type="button">知道喇</button>
   </div></div>
 
+  <button id="skipBtn" type="button" hidden>跳過動畫 &raquo;</button>
   <div id="toast"></div>
 </div>
 
@@ -372,6 +412,13 @@ function burstSparkles() {
     setTimeout(function () { s.remove(); }, 900);
   }
 }
+let pullTimer = null, pullFinish = null, pullState = "idle", skipHideTimer = null;
+function showSkip(v) { document.getElementById("skipBtn").hidden = !v; }
+document.getElementById("skipBtn").addEventListener("click", function () {
+  if (pullState === "charging" && pullFinish) pullFinish();
+  document.getElementById("resultModal").classList.add("skip-anim");
+  clearTimeout(skipHideTimer); showSkip(false); pullState = "idle";
+});
 function doPull(n) {
   const cost = n === 1 ? 60 : 540;
   const btn = document.getElementById(n === 1 ? "singleBtn" : "tenBtn");
@@ -388,7 +435,11 @@ function doPull(n) {
   burstSparkles();
   document.getElementById("singleBtn").disabled = true;
   document.getElementById("tenBtn").disabled = true;
-  setTimeout(function () {
+  pullState = "charging"; showSkip(true);
+  let finished = false;
+  pullFinish = function () {
+    if (finished) return; finished = true;
+    clearTimeout(pullTimer); pullTimer = null; pullState = "reveal";
     const results = [];
     for (let i = 0; i < n; i++) results.push(pickPet());
     if (n === 10 && !results.some(function (p) { return p.rarity !== "R"; })) {
@@ -397,11 +448,23 @@ function doPull(n) {
     }
     document.getElementById("resultTitle").textContent = n === 1 ? "單抽結果" : "十連抽結果";
     document.getElementById("resultSub").textContent = n === 1 ? "恭喜獲得：" : "恭喜獲得以下 10 隻萌寵：";
-    document.getElementById("results").innerHTML = results.map(function (p) {
+    /* NEW! 按入帳前實際 owned 判斷；同批重複只第一隻算首次獲得 */
+    const seenInBatch = {};
+    const isNewArr = results.map(function (p) {
+      const fresh = HKPet.ownedCount(p.name) === 0 && !seenInBatch[p.name];
+      seenInBatch[p.name] = 1;
+      return fresh;
+    });
+    const resultsEl = document.getElementById("results");
+    resultsEl.classList.toggle("ten", n === 10);
+    document.getElementById("resultModal").classList.toggle("ten", n === 10);
+    document.getElementById("resultModal").classList.remove("skip-anim");
+    resultsEl.innerHTML = results.map(function (p, idx) {
+      const tag = isNewArr[idx] ? "<span class=\"newtag\">NEW!</span>" : "";
       if (p.card) {
-        return "<div class=\"res card\"><img loading=\"lazy\" decoding=\"async\" src=\"" + p.card + "\" alt=\"" + p.name + "\"></div>";
+        return "<div class=\"res card " + p.rarity + "\">" + tag + "<img loading=\"lazy\" decoding=\"async\" src=\"" + p.card + "\" alt=\"" + p.name + "\"></div>";
       }
-      return "<div class=\"res " + p.rarity + "\"><div class=\"ch\"><img loading=\"lazy\" decoding=\"async\" src=\"assets/crops/pet-" + p.slug + ".png\" alt=\"" + p.name + "\"></div><div class=\"nm\">" + p.name + "</div><div class=\"rt\">" + p.rarity + "</div></div>";
+      return "<div class=\"res " + p.rarity + "\">" + tag + "<div class=\"ch\"><img loading=\"lazy\" decoding=\"async\" src=\"assets/crops/pet-" + p.slug + ".png\" alt=\"" + p.name + "\"></div><div class=\"nm\">" + p.name + "</div><div class=\"rt\">" + p.rarity + "</div></div>";
     }).join("");
     /* 真入帳：抽到嘅寵寫入擁有（重複留作突破材料）；第一隻自動出戰 */
     var freshPets = HKPet.addOwned(results.map(function (p) { return p.name; }));
@@ -418,12 +481,17 @@ function doPull(n) {
     machine.classList.remove("pulling");
     document.getElementById("singleBtn").disabled = false;
     document.getElementById("tenBtn").disabled = false;
-  }, reducedMotion ? 160 : 980);
+    /* 結果逐格彈出期間跳過掣仍可用，彈完自動收起 */
+    clearTimeout(skipHideTimer);
+    skipHideTimer = setTimeout(function () { showSkip(false); if (pullState === "reveal") pullState = "idle"; }, reducedMotion ? 60 : 1100);
+  };
+  pullTimer = setTimeout(pullFinish, reducedMotion ? 160 : 980);
 }
 document.getElementById("singleBtn").addEventListener("click", function () { doPull(1); });
 document.getElementById("tenBtn").addEventListener("click", function () { doPull(10); });
 document.getElementById("collectBtn").addEventListener("click", function () {
   document.getElementById("resultModal").classList.remove("show");
+  clearTimeout(skipHideTimer); showSkip(false); pullState = "idle";
 });
 document.getElementById("toCodexBtn").addEventListener("click", function () { location.href = "pet-codex.html"; });
 document.getElementById("ratesBtn").addEventListener("click", function () {

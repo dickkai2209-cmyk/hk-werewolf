@@ -290,7 +290,110 @@ html body #phone .bottomnav .navrow{height:70px!important}
 /* 圖鑑計數：肉球書圖示喺牌匾左半、「圖鑑」右上，計數右對齊貼牌匾右內邊
    坐「圖鑑」正下方，8/18 同 18/18 都唔壓肉球／唔貼邊 */
 #view-detail .codex-num{left:auto;right:3.6%;width:14%;top:7.5%;text-align:right;font-size:11px;letter-spacing:0;white-space:nowrap;z-index:2}
-</style></head>
+</style><style id="pet-polish-20261215">
+/* ===== Leung 2026-12-15 實機全面優化（只限 pet-nest）=====
+   1) 拆走生硬黑金大橢圓底座：只留貼合木地板嘅柔和橢圓陰影＋
+      壁爐暖光暈＋微弱星塵，壁爐火光唔再俾底座遮住。 */
+#view-room .nest-carpet{left:50%!important;top:76.5%!important;width:74%!important;height:12%!important;
+  transform:translateX(-50%);border:0!important;border-radius:50%;box-shadow:none!important;
+  -webkit-mask-image:none!important;mask-image:none!important;pointer-events:none;
+  background:
+    radial-gradient(ellipse 46% 62% at 50% 46%,rgba(18,8,4,.52) 0%,rgba(18,8,4,.34) 46%,rgba(18,8,4,0) 78%),
+    radial-gradient(ellipse 78% 92% at 50% 30%,rgba(255,166,66,.30) 0%,rgba(255,140,50,.14) 42%,rgba(255,140,50,0) 74%)}
+#view-room .nest-carpet::before{content:"";position:absolute;inset:-38% -14%;border:0!important;border-radius:50%;
+  box-shadow:none!important;pointer-events:none;
+  background:
+    radial-gradient(circle 2.6px at 14% 62%,rgba(255,232,170,.95) 98%,transparent),
+    radial-gradient(circle 1.6px at 30% 38%,rgba(255,214,140,.7) 98%,transparent),
+    radial-gradient(circle 2.8px at 80% 44%,rgba(255,232,170,.95) 98%,transparent),
+    radial-gradient(circle 1.5px at 84% 66%,rgba(255,205,120,.65) 98%,transparent),
+    radial-gradient(circle 1.4px at 58% 78%,rgba(255,226,160,.6) 98%,transparent),
+    radial-gradient(circle 1.8px at 42% 84%,rgba(255,214,140,.55) 98%,transparent);
+  animation:nest-stardust 3.6s ease-in-out infinite}
+#view-room .nest-carpet::after{content:"";position:absolute;inset:-72% 6% 30%;border:0!important;border-radius:50%;
+  box-shadow:none!important;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 88%,rgba(255,150,55,.34) 0%,rgba(255,120,40,.13) 48%,rgba(255,120,40,0) 76%);
+  animation:nest-fireglow 2.8s ease-in-out infinite}
+@keyframes nest-stardust{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes nest-fireglow{0%,100%{opacity:.65}45%{opacity:1}70%{opacity:.8}}
+/* 寵物上移少少，腳底貼陰影，名牌同底掣之間留得返氣 */
+#view-room .pet-hot{left:50%!important;top:49.6%!important;width:35%!important;height:31%!important;
+  transform:translateX(-50%);z-index:3;animation:nest-pet-in .55s ease both}
+#view-room .pet-hot:active{transform:translateX(-50%)}
+@keyframes nest-pet-in{from{opacity:0}to{opacity:1}}
+#view-room .pet-hot.pet-swap{animation:nest-pet-swap .45s ease both}
+@keyframes nest-pet-swap{from{opacity:.25}to{opacity:1}}
+#view-room .pet-hot.q-bounce{animation:nest-q-bounce .62s cubic-bezier(.34,1.56,.64,1)}
+@keyframes nest-q-bounce{0%{transform:translateX(-50%) translateY(0) scale(1,1)}
+  30%{transform:translateX(-50%) translateY(4px) scale(1.07,.9)}
+  55%{transform:translateX(-50%) translateY(-16px) scale(.95,1.07)}
+  75%{transform:translateX(-50%) translateY(2px) scale(1.04,.95)}
+  100%{transform:translateX(-50%) translateY(0) scale(1,1)}}
+.nest-heart{position:absolute;z-index:5;pointer-events:none;color:#ff9ec7;font-size:15px;line-height:1;
+  text-shadow:0 1px 4px rgba(0,0,0,.55);animation:nest-heart-float 1.05s ease-out forwards}
+@keyframes nest-heart-float{0%{opacity:0;transform:translate(-50%,0) scale(.6)}
+  18%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--hx,0px)),-74px) scale(1.15) rotate(var(--hr,0deg))}}
+/* 2) 半透明名牌膠囊＋快捷餵食（寵物正下方，唔遮腳、唔壓底掣） */
+.pet-nameplate{position:absolute;left:50%;top:80.9%;transform:translateX(-50%);z-index:4;
+  display:flex;align-items:center;gap:8px;max-width:94%;animation:nest-pet-in .55s ease both}
+body.fresh .pet-nameplate{display:none}
+.pet-nameplate .plate{min-width:0;padding:6px 14px 7px;border-radius:999px;text-align:center;
+  background:rgba(24,12,42,.66);border:1px solid rgba(245,215,110,.55);
+  box-shadow:0 4px 14px rgba(0,0,0,.35);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.pet-nameplate .line{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+  font-size:13.5px;font-weight:700;color:#ffe9a8;line-height:1.25}
+.pet-nameplate .rarity{color:#ffd76e;letter-spacing:.4px}
+.pet-nameplate .pname2{color:#fff3d6}
+.pet-nameplate .lv{font-size:11.5px;color:#e8dcc0;font-weight:600}
+.pet-nameplate .heart{color:#ff9ec7;font-size:12px}
+.pet-nameplate .intim-num{font-size:12px;color:#ffd9ec;font-weight:700}
+.pet-nameplate .bar{height:4px;margin-top:4px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.18)}
+.pet-nameplate .bar i{display:block;height:100%;width:0;border-radius:999px;
+  background:linear-gradient(90deg,#ff9ec7,#e08ae0);transition:width .45s ease}
+.pet-nameplate .quick-feed{flex:none;height:38px;padding:0 15px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(245,215,110,.75);background:linear-gradient(180deg,rgba(90,58,16,.88),rgba(58,36,10,.88));
+  color:#ffe9a8;font-family:inherit;font-size:13.5px;font-weight:700;white-space:nowrap;
+  box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.pet-nameplate .quick-feed:active{transform:scale(.95)}
+.pet-nameplate .quick-feed:disabled{opacity:.55}
+/* 3) 詳情：出戰卡縮細上移，親密度成條喺縮圖列上方，實色底唔透字唔重疊 */
+#view-detail .stage{left:27.5%!important;width:45%!important;top:12.9%!important;z-index:2}
+#view-detail .stage .info{padding:12px 14px 10px!important;border-radius:0 0 10px 10px;
+  background:linear-gradient(180deg,rgba(10,4,22,0),rgba(10,4,22,.82) 46%,rgba(10,4,22,.97) 70%)!important}
+#view-detail .stage .art{transition:opacity .35s ease}
+#view-detail .stage .art.fading{opacity:.25}
+#view-detail #slotStrip{top:67.6%!important}
+/* 圖鑑 18/18：內移唔貼牌匾右邊，同肉球圖示留返間距 */
+#view-detail .codex-num{right:6.2%!important;width:13%!important;top:7.6%!important;
+  text-align:right;font-size:11.5px;letter-spacing:.5px;white-space:nowrap;z-index:3}
+/* 4) 頂部返回／標題／旅行手賬同一水平基準線（中心線對齊） */
+#view-room .std-title,#view-detail .std-title{top:5px!important}
+#view-room .hot[href="index.html"],#view-room .hot[href="pet-dispatch.html"],
+#view-detail #detailBack,#view-detail #codexBadge{top:22px!important}
+/* 測試紅框：只 ?tester=1 顯示（inline script 加 class），移去返回掣下方唔壓掣 */
+#phone .tester-badge{display:none!important}
+html.show-tester-badge #phone .tester-badge{display:block!important;left:10px!important;right:auto!important;
+  top:158px!important;bottom:auto!important;z-index:60!important}
+/* 5) 底三掣同底導航金線保留 11px 安全距（390/375 實測） */
+#view-room #roomDispatch,#view-room #roomDeploy,#view-room .hot[href="gacha.html"]{top:calc(90.28% + 1px)!important}
+#view-detail #deployBtn,#view-detail .hot[href="gacha.html"]{top:calc(89.22% + 5px)!important}
+@media (prefers-reduced-motion:reduce){
+  #view-room .nest-carpet::before,#view-room .nest-carpet::after,
+  #view-room .pet-hot,#view-room .pet-hot.q-bounce,.pet-nameplate,.nest-heart{animation:none!important}
+  #view-detail .stage .art,.pet-nameplate .bar i{transition:none!important}}
+</style>
+<script>/* 預設寵物預載：head 階段就開始載出戰寵透明圖＋房間底圖，
+   首幀唔等 body script 先至 fetch，配合淡入消除空白閃爐。
+   同時標記 ?tester=1，先至顯示測試紅框（session 延續唔算）。 */
+(function(){try{
+  if(new URLSearchParams(location.search).get("tester")==="1")
+    document.documentElement.classList.add("show-tester-badge");
+  var bg=new Image();bg.src="assets/crops/pet-home-bg-1170x2080.webp";
+  var slug=null;
+  if(window.HKPet&&HKPet.equipped){var n=HKPet.equipped();if(n&&HKPet.BY_NAME[n])slug=HKPet.BY_NAME[n].slug;}
+  if(slug&&window.hkPetArt)hkPetArt(slug,function(){});
+}catch(e){}})();</script>
+</head>
 <body>
 <div id="phone">
   <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
@@ -298,7 +401,7 @@ html body #phone .bottomnav .navrow{height:70px!important}
 
   <!-- ===== 房間（設計 151）===== -->
   <section class="view" id="view-room" aria-label="萌寵小窩房間">
-    <img loading="lazy" decoding="async" class="bg" src="assets/crops/pet-home-bg-1170x2080.webp" alt="">
+    <img loading="eager" fetchpriority="high" decoding="async" class="bg" src="assets/crops/pet-home-bg-1170x2080.webp" alt="">
     <a class="hot" href="index.html" aria-label="返回" style="left:3%;top:3.84%;width:18%;height:5.52%"><img loading="lazy" decoding="async" src="assets/crops/petnest151-room-back.png" alt="返回"></a>
     <h1 class="std-title" style="position:absolute;left:50%;top:0.96%;transform:translateX(-50%)"><span>萌寵小窩</span></h1>
     <a class="hot" href="pet-dispatch.html" aria-label="旅行手賬" style="left:78.6%;top:3.84%;width:20%;height:5.76%"><img loading="lazy" decoding="async" src="assets/crops/petnest151-room-journal.png" alt="旅行手賬"></a>
@@ -319,6 +422,13 @@ html body #phone .bottomnav .navrow{height:70px!important}
     b.setAttribute("data-pet",n);b.setAttribute("aria-label",n);
     i.setAttribute("data-hkpet",M[n]);i.alt=n;
     if(window.hkPetArt)hkPetArt(M[n],function(u){if(u&&i.getAttribute("data-hkpet")===M[n])i.src=u;});})();</script>
+    <div class="pet-nameplate" id="petNameplate">
+      <div class="plate">
+        <div class="line"><span class="rarity" id="plateRarity">SSR</span><span aria-hidden="true">・</span><span class="pname2" id="plateName">月影狼寶</span><span class="lv" id="plateLv">Lv.1</span><span class="heart" aria-hidden="true">♥</span><span class="intim-num" id="plateIntim">0/500</span></div>
+        <div class="bar" aria-hidden="true"><i id="plateBar"></i></div>
+      </div>
+      <button class="quick-feed" id="quickFeed" type="button" aria-label="餵食">餵食</button>
+    </div>
     <div class="room-empty">
       <p>暫未有萌寵<br>抽到第一隻之後，佢就會住喺度。</p>
       <a class="go" href="gacha.html">去盲盒抽寵</a>
@@ -330,7 +440,7 @@ html body #phone .bottomnav .navrow{height:70px!important}
 
   <!-- ===== 詳情（設計 154）===== -->
   <section class="view" id="view-detail" aria-label="萌寵小窩詳情">
-    <img loading="lazy" decoding="async" class="bg" src="assets/crops/petnest151-detail-bg.jpg" alt="">
+    <img loading="eager" fetchpriority="high" decoding="async" class="bg" src="assets/crops/petnest151-detail-bg.jpg" alt="">
     <span class="detail-under-mask" aria-hidden="true"></span>
     <span class="mypets-line-mask l" aria-hidden="true"></span><span class="mypets-line-mask r" aria-hidden="true"></span>
     <button class="hot" id="detailBack" type="button" aria-label="返回" style="left:2.49%;top:4.09%;width:18.41%;height:5.33%"><img loading="lazy" decoding="async" src="assets/crops/petnest151-detail-back.png" alt="返回"></button>
@@ -426,6 +536,64 @@ function toast(html, ms) {
   var badgeNum = document.getElementById("codexBadgeNum");
   if (badgeNum) badgeNum.textContent = owned.length + "/18";
 
+  /* 名牌膠囊：稀有度・名稱 Lv. ♥親密度/500，全部讀 HKPet 真數據。
+     pet-state 無獨立等級欄：Lv 以親密度推導（每 100 親密度升 1 級，
+     0–99 = Lv.1），餵食加親密度後即時反映，唔寫死假等級。 */
+  function petLevel(name) { return 1 + Math.floor(HKPet.intimacy(name) / 100); }
+  function renderNameplate() {
+    var plate = document.getElementById("petNameplate");
+    if (!plate) return;
+    var n = HKPet.equipped();
+    if (!n || !HKPet.BY_NAME[n]) { plate.style.display = "none"; return; }
+    plate.style.display = "";
+    var intim = HKPet.intimacy(n);
+    document.getElementById("plateRarity").textContent = HKPet.BY_NAME[n].rarity;
+    document.getElementById("plateName").textContent = n;
+    document.getElementById("plateLv").textContent = "Lv." + petLevel(n);
+    document.getElementById("plateIntim").textContent = intim + "/" + HKPet.MAX_INTIMACY;
+    document.getElementById("plateBar").style.width = (intim / HKPet.MAX_INTIMACY * 100) + "%";
+    document.getElementById("quickFeed").setAttribute("aria-label", "餵食" + n);
+  }
+  function burstHearts(anchorEl, count) {
+    var view = document.getElementById("view-room");
+    if (!view || !anchorEl) return;
+    var vr = view.getBoundingClientRect(), r = anchorEl.getBoundingClientRect();
+    for (var i = 0; i < (count || 8); i++) {
+      var h = document.createElement("span");
+      h.className = "nest-heart"; h.textContent = "♥"; h.setAttribute("aria-hidden", "true");
+      h.style.left = (r.left - vr.left + r.width * (0.14 + Math.random() * 0.72)) + "px";
+      h.style.top = (r.top - vr.top + r.height * (0.48 + Math.random() * 0.3)) + "px";
+      h.style.setProperty("--hx", (Math.random() * 56 - 28) + "px");
+      h.style.setProperty("--hr", (Math.random() * 36 - 18) + "deg");
+      h.style.animationDelay = (i * 0.06) + "s";
+      h.style.fontSize = (12 + Math.random() * 8) + "px";
+      view.appendChild(h);
+      setTimeout(function (x) { x.remove(); }, 1600, h);
+    }
+  }
+  /* 切換預載：新圖 load 完先換 src，舊圖留住淡出，唔閃空白 */
+  function swapStageArt(name) {
+    var img = document.getElementById("stageArt");
+    var src = name === "月影狼寶" ? "assets/crops/petnest151-card-moonwolf.jpg"
+                                   : "assets/crops/pet-card-" + PETS[name] + ".jpg";
+    img.className = name === "月影狼寶" ? "art" : "art card";
+    img.alt = name;
+    if (img.getAttribute("data-pet") === name && img.src.indexOf(src) !== -1) return;
+    img.setAttribute("data-pet", name);
+    var pre = new Image();
+    var done = false;
+    function apply() {
+      if (done || img.getAttribute("data-pet") !== name) return;
+      done = true;
+      img.classList.add("fading");
+      setTimeout(function () { img.src = src; img.classList.remove("fading"); }, 60);
+    }
+    pre.onload = apply; pre.onerror = apply;
+    pre.src = src;
+    if (pre.complete) apply();
+    setTimeout(apply, 700); /* 網絡慢都唔好卡住唔換 */
+  }
+
   /* 地毯寵：嚴格只顯示目前出戰嗰一隻（HKPet.equipped() 讀
      hk-equipped-pet；新號預設招財柴犬），置中地毯中央。
      圖同 rig 用同一個 slug，唔再出現出戰柴犬但地毯企灰白小狼。
@@ -436,11 +604,13 @@ function toast(html, ms) {
     if (!el) return;
     var n = HKPet.equipped();
     deployed = n;
-    if (!n || !PETS[n]) { el.style.display = "none"; carpetPetName = null; return; }
+    if (!n || !PETS[n]) { el.style.display = "none"; carpetPetName = null; renderNameplate(); return; }
+    renderNameplate();
     el.style.display = "";
     var rig = el.querySelector(".petrig");
     if (n === carpetPetName && rig && (!el.clientHeight || Math.abs(rig.clientHeight - el.clientHeight / 0.78) < 4)) return;
     carpetPetName = n;
+    el.classList.remove("pet-swap"); void el.offsetWidth; el.classList.add("pet-swap");
     el.setAttribute("data-pet", n);
     el.setAttribute("aria-label", n);
     var img = el.querySelector("img");
@@ -471,15 +641,9 @@ function toast(html, ms) {
   function showPet(name) {
     if (!name || !PETS[name]) return;
     preview = name;
-    var img = document.getElementById("stageArt");
-    if (name === "月影狼寶") {
-      img.src = "assets/crops/petnest151-card-moonwolf.jpg";
-      img.className = "art";
-    } else {
-      img.src = "assets/crops/pet-card-" + PETS[name] + ".jpg";
-      img.className = "art card";
-    }
-    img.alt = name;
+    swapStageArt(name);
+    if (window.hkPetArt) hkPetArt(PETS[name], function () {}); /* 預載透明圖，切返房間唔閃 */
+    renderNameplate();
     document.getElementById("stageName").textContent = name + (HKPet.stars(name) ? ' ' + HKPet.starText(name) : '');
     var intim = HKPet.intimacy(name);
     document.getElementById("intimFill").style.width = (intim / HKPet.MAX_INTIMACY * 100) + '%';
@@ -514,11 +678,11 @@ function toast(html, ms) {
   }
 
   /* 房間撳寵／詳情撳格 = 預覽（唔改 hk-equipped-pet） */
+  /* 撳寵物：Q 彈跳＋愛心粒子，留喺房間互動（入詳情用「更換出戰」） */
   document.querySelectorAll(".pet-hot").forEach(function (el) {
     el.addEventListener("click", function () {
-      var n = el.getAttribute("data-pet");
-      try { localStorage.setItem("hk-equipped-pet", n); } catch (e) {}
-      deployed = n; showPet(n); showView("detail");
+      el.classList.remove("q-bounce"); void el.offsetWidth; el.classList.add("q-bounce");
+      burstHearts(el, 8);
     });
   });
   document.querySelectorAll(".slot").forEach(function (el) {
@@ -548,8 +712,7 @@ function toast(html, ms) {
 
   /* 餵食／派遣 */
   var FEED_COST = 50, FEED_GAIN = 10;
-  document.getElementById("feedBtn").addEventListener("click", function () {
-    var target = preview || deployed;
+  function feedPet(target) {
     if (!target) { toast("仲未有萌寵，抽到第一隻之後就可以餵食。<br><a href=\"gacha.html\">去扭蛋抽第一隻 &rarr;</a>"); return; }
     if (HKPet.intimacy(target) >= HKPet.MAX_INTIMACY) { toast(target + " 親密度已滿 " + HKPet.MAX_INTIMACY + "/" + HKPet.MAX_INTIMACY + "，唔使再餵。"); return; }
     if (HKPet.coins() < FEED_COST) {
@@ -558,9 +721,14 @@ function toast(html, ms) {
     }
     HKPet.addCoins(-FEED_COST);
     var now = HKPet.addIntimacy(target, FEED_GAIN);
-    showPet(target);
+    showPet(target); renderNameplate();
+    burstHearts(document.getElementById("carpetPet"), 6);
     toast(target + " 食飽飽！幣-" + FEED_COST + "，親密度 +" + FEED_GAIN + "（" + now + "/" + HKPet.MAX_INTIMACY + "）");
-  });
+  }
+  document.getElementById("feedBtn").addEventListener("click", function () { feedPet(preview || deployed); });
+  /* 快捷餵食：餵目前出戰寵，同詳情餵食同一機制（幣-50、親密度+10、
+     HKPet.addIntimacy 寫入 hk-pet-intimacy 持久化，唔係假數） */
+  document.getElementById("quickFeed").addEventListener("click", function () { feedPet(HKPet.equipped()); });
   function goDispatch() {
     if (deployed) location.href = "pet-dispatch.html";
     else toast("仲未有出戰萌寵，抽到第一隻之後就可以派遣旅行。<br><a href=\"gacha.html\">去扭蛋抽第一隻 &rarr;</a>");
@@ -600,7 +768,7 @@ function toast(html, ms) {
     v.patToday++; v.pats++; v.pop += 1;
     HKPet.saveObj('hk-pet-visit', v);
     var now = HKPet.addIntimacy(deployed, 2);
-    renderVisit(); if (preview) showPet(preview);
+    renderVisit(); renderNameplate(); if (preview) showPet(preview);
     toast("摸摸 " + deployed + "，佢好開心！人氣+1，親密度+2（" + now + "/" + HKPet.MAX_INTIMACY + "，今日 " + v.patToday + "/10）");
   });
   document.getElementById("blessBtn").addEventListener("click", function () {
@@ -612,7 +780,7 @@ function toast(html, ms) {
     v.lastBless = (d.getMonth() + 1) + '月' + d.getDate() + '日';
     HKPet.saveObj('hk-pet-visit', v);
     var now = HKPet.addIntimacy(deployed, 5);
-    renderVisit(); if (preview) showPet(preview);
+    renderVisit(); renderNameplate(); if (preview) showPet(preview);
     toast("送出祝福俾 " + deployed + "！人氣+3，親密度+5（" + now + "/" + HKPet.MAX_INTIMACY + "，今日 " + v.blessToday + "/3）");
   });
   document.getElementById("ownerBtn").addEventListener("click", function () {
