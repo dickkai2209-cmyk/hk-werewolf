@@ -820,3 +820,12 @@ html body #phone .topbar .pills .pill:nth-child(3) b{font-size:11px !important}
 .bottomnav .navrow a{justify-content:flex-end !important}
 .tester-badge{font-size:10px !important;padding:2px 8px !important;background:rgba(96,18,22,.82) !important;border-color:rgba(245,215,110,.75) !important;opacity:.94 !important}
 .home-lower .sc-mini{display:flex !important;align-items:center !important;justify-content:center !important;gap:5px !important}
+
+/* ---------- 36. iPad 適配 (2026-12-15 檢查 768/820/1024/橫屏) ----------
+   實測:各頁無橫向溢出;但 index/day 全闊拉伸,其他頁置中欄,唔統一,
+   大屏元素散開。>=600px 全站統一置中欄(607/1080 比例,同手機版式一致),
+   兩邊深紫底,唔拉伸背景唔變形。手機(<600px)完全唔受影響。 */
+@media (min-width:600px){
+  html body{background:#0d0721 !important}
+  html body div#phone{width:min(100vw,calc(100dvh * 0.562)) !important;margin-left:auto !important;margin-right:auto !important}
+}
