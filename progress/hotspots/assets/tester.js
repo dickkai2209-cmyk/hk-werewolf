@@ -1,20 +1,24 @@
 /* ============================================================================
-   HK狼人殺 — 測試模式 tester.js（2026-12-15 安全收緊）
-   正常模式（預設）：無指定身份選單、無加速掣、無 99,999、無全擁有。
-   Tester 只可以由 URL ?tester=1 開啟；開咗之後靠 sessionStorage
-   hk-tester-mode 喺同一分頁流程（大廳→抽牌→夜晚）延續，閂分頁即完。
-   ?tester=0 即時熄。舊版 localStorage hk-tester / 全開放種子一律清除／
-   還原，唔再有「任何人入嚟自動全開放」。
-   唔污染正常存檔：全擁有／稱號／出戰寵／造型／頭像框喺 tester 期間
+   HK狼人殺 — 測試版全開放 tester.js（2026-12-15 Leung 改返預設全開放）
+   普通連結預設全開放：99,999 水晶／幣、迴避卡 99、全擁有、寵物 18/18。
+   設定頁熄掣或 ?tester=0 可預覽正式版零狀態，並以 hk-tester-optout
+   記住，唔會自動彈返開；設定頁開掣或 ?tester=1 即清除 opt-out。
+   指定身份選單同 3× 加速係另一層 tester tools，只限 ?tester=1 入口，
+   再靠 sessionStorage hk-tester-mode 喺同一分頁流程延續，普通全開放
+   唔會外露呢啲工具。真正上架前將 OPEN_ALL_BUILD 改 false，即全站
+   預設正式版零狀態（tools 仍然只限 ?tester=1）。
+   唔污染正常存檔：全擁有／稱號／出戰寵／造型／頭像框喺全開放期間
    經 session 虛擬覆蓋層（virtual overlay）讀寫，正常 key
    hk-owned-extra / hk-titles / hk-equipped-pet / hk-equipped /
-   hk-equipped-frame 永遠唔會被 tester 寫入；錢包等沿用 -tester 後綴 key。
-   hk-owned-extra-backup / hk-titles-backup 只喺 tester 期間留低正常值
-   畀 cloud-save 識別「唔好同步 tester 擁有」，返正常模式即還原＋刪除。
+   hk-equipped-frame 永遠唔會被全開放寫入；錢包等沿用 -tester 後綴 key。
+   hk-owned-extra-backup / hk-titles-backup 只喺全開放期間留低正常值
+   畀 cloud-save 識別「唔好同步測試擁有」，熄全開放即還原＋刪除。
    載入方式：同步 <script>，放喺 <head>（各頁 inline script 讀擁有之前）。
    ============================================================================ */
 (function () {
-  var SESSION_KEY = "hk-tester-mode";
+  var OPEN_ALL_BUILD = true; /* 正式上架開關：改 false 即預設零狀態 */
+  var SESSION_KEY = "hk-tester-mode"; /* 只代表指定身份／加速 tools */
+  var OPT_OUT_KEY = "hk-tester-optout";
   var OWNED_KEY = "hk-owned-extra";
   var BACKUP_KEY = "hk-owned-extra-backup";
   var TITLES_KEY = "hk-titles";
@@ -86,19 +90,29 @@
     }
     return hadBackup;
   }
-  /* ---- 開關判定：只認 ?tester=1 入口 + 同 session 延續 ---- */
+  /* ---- 開關判定 ----
+     ?tester=1：開全開放 + 指定身份／加速 tools（tools 靠 session 延續）。
+     ?tester=0：熄 tools + 記住 opt-out，預覽正式版零狀態。
+     無參數：全開放跟 OPEN_ALL_BUILD 同 opt-out；tools 只跟 session。 */
   var param = null;
   try { param = new URLSearchParams(location.search).get("tester"); } catch (e) {}
-  if (param === "1") setSs(SESSION_KEY, "1");
-  else if (param === "0") { delSs(SESSION_KEY); delSs("hk-speed"); }
-  var on = ss(SESSION_KEY) === "1";
-  /* 舊持久旗標一律唔再有效（設定頁舊開關寫嘅 hk-tester 都唔算數） */
-  delLs("hk-tester"); delLs("hk-tester-optout");
+  if (param === "1") { setSs(SESSION_KEY, "1"); delLs(OPT_OUT_KEY); }
+  else if (param === "0") {
+    delSs(SESSION_KEY); delSs("hk-speed"); setLs(OPT_OUT_KEY, "1");
+  }
+  var toolsOn = ss(SESSION_KEY) === "1";
+  var on = OPEN_ALL_BUILD && ls(OPT_OUT_KEY) !== "1";
+  /* 舊 hk-tester 旗標唔再用；hk-tester-optout 係現行零狀態記憶，唔可刪。 */
+  delLs("hk-tester");
   restoreLegacy();
-  window.HK_TESTER = on;
+  window.HK_OPEN_ALL = on;
+  window.HK_TESTER_TOOLS = toolsOn;
+  window.HK_TESTER = on; /* 相容既有全開放判斷（錢包／擁有／寵物） */
   try {
     if (on) document.documentElement.setAttribute("data-tester", "1");
     else document.documentElement.removeAttribute("data-tester");
+    if (toolsOn) document.documentElement.setAttribute("data-tester-tools", "1");
+    else document.documentElement.removeAttribute("data-tester-tools");
   } catch (e) {}
 
   if (on) {
@@ -146,23 +160,28 @@
   }
 
   window.HKTester = {
-    isOn: function () { return ss(SESSION_KEY) === "1"; },
-    openAllBuild: false,
+    /* isOn = 全開放（設定頁開關／排名演示註明）；tools 另用 isToolsOn。 */
+    isOn: function () { return OPEN_ALL_BUILD && ls(OPT_OUT_KEY) !== "1"; },
+    isOpenAll: function () { return OPEN_ALL_BUILD && ls(OPT_OUT_KEY) !== "1"; },
+    isToolsOn: function () { return ss(SESSION_KEY) === "1"; },
+    openAllBuild: OPEN_ALL_BUILD,
     enable: function () {
-      var u = new URL(location.href); u.searchParams.set("tester", "1");
+      delLs(OPT_OUT_KEY);
+      var u = new URL(location.href); u.searchParams.delete("tester");
       location.href = u.toString();
     },
     disable: function () {
+      setLs(OPT_OUT_KEY, "1");
       delSs(SESSION_KEY); delSs("hk-speed");
       var u = new URL(location.href); u.searchParams.delete("tester");
       location.href = u.toString();
     }
   };
-  /* DOM 覆寫（只限 tester）：頂欄 99,999／迴避卡 99、圖鑑 18/18、測試徽章。
-     只改顯示文字，唔寫正常存檔（錢包真值喺 -tester key）。 */
+  /* DOM 覆寫（全開放）：頂欄 99,999／迴避卡 99、圖鑑 18/18。
+     「測試」徽章只限 tools。只改顯示文字，唔寫正常存檔（錢包真值喺 -tester key）。 */
   document.addEventListener("DOMContentLoaded", function () {
-    if (!window.HK_TESTER) return;
-    var pills = document.querySelectorAll(".pill");
+    if (!window.HK_TESTER && !window.HK_TESTER_TOOLS) return;
+    var pills = window.HK_TESTER ? document.querySelectorAll(".pill") : [];
     for (var i = 0; i < pills.length; i++) {
       var p = pills[i], b = p.querySelector("b");
       if (!b) continue;
@@ -171,12 +190,12 @@
       else if (t.indexOf("迴避卡") !== -1) b.textContent = "99";
       else if (t.indexOf("幣") !== -1) b.textContent = "99,999";
     }
-    var counter = document.querySelector(".counter");
+    var counter = window.HK_TESTER ? document.querySelector(".counter") : null;
     if (counter && counter.textContent.indexOf("已收集") !== -1) counter.textContent = "已收集 18 / 18";
-    var badgeNum = document.getElementById("codexBadgeNum");
+    var badgeNum = window.HK_TESTER ? document.getElementById("codexBadgeNum") : null;
     if (badgeNum) badgeNum.textContent = "18/18";
-    else { var badge = document.getElementById("codexBadge"); if (badge) badge.textContent = "圖鑑 18/18"; }
-    var heropet = document.querySelector(".heropet");
+    else if (window.HK_TESTER) { var badge = document.getElementById("codexBadge"); if (badge) badge.textContent = "圖鑑 18/18"; }
+    var heropet = window.HK_TESTER ? document.querySelector(".heropet") : null;
     if (heropet) {
       heropet.innerHTML = "<img src=\"assets/crops/pet-moonwolf.png\" alt=\"月影狼寶\" style=\"width:64px;height:64px;object-fit:contain;display:block\">" +
         "<span>月影狼寶 · 出戰中</span>";
@@ -184,7 +203,7 @@
     try { if (typeof window.paintOwned === "function") window.paintOwned(); } catch (e) {}
     try { if (typeof window.paint === "function") window.paint(); } catch (e) {}
     var phone = document.getElementById("phone");
-    if (phone && !document.querySelector(".tester-badge")) {
+    if (window.HK_TESTER_TOOLS && phone && !document.querySelector(".tester-badge")) {
       var tag = document.createElement("div");
       tag.className = "tester-badge";
       tag.textContent = "測試";

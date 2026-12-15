@@ -2,8 +2,10 @@
    HK狼人殺 — 本機狀態 hk-state.js (2026-12-13, Group B social/economy)
    誠實本機版：未連伺服器，所有進度只存呢部機 localStorage。
    零狀態：新號水晶/幣/迴避卡 0、戰績 0、好友 0、未入公會。
-   測試模式（只限 ?tester=1 入口，session 延續）：錢包/好友/郵件/公會/任務領取用 -tester
-   後綴 key，唔污染新號；熄返 tester 即還原零狀態。
+   測試版預設全開放（tester.js OPEN_ALL_BUILD；設定熄掣/?tester=0 記住
+   hk-tester-optout 預覽零狀態）：錢包/好友/郵件/公會/任務領取用 -tester
+   後綴 key，唔污染新號；熄全開放即還原零狀態。指定身份/加速 tools
+   只限 ?tester=1，唔影響呢度嘅全開放判斷。
    錢包 key 沿用既有：hk-crystals(/-tester, gacha) · hk-coins (tutorial)
    · hk-dodge-cards (tutorial)。頂欄膠囊由 paint() 畫真餘額。
    其他組可 call：HKState.recordGame({win,faction,mvp,board,role})
@@ -17,8 +19,15 @@
   function load(k, d) { try { var v = JSON.parse(ls(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
   function save(k, v) { setLs(k, JSON.stringify(v)); }
   function tester() {
-    if (window.HK_TESTER) return true;
-    try { return sessionStorage.getItem("hk-tester-mode") === "1"; } catch (e) { return false; }
+    /* tester() 喺呢度代表「全開放」，唔係指定身份/加速 tools。 */
+    if (typeof window.HK_OPEN_ALL === "boolean") return window.HK_OPEN_ALL;
+    if (typeof window.HK_TESTER === "boolean") return window.HK_TESTER;
+    try {
+      var param = new URLSearchParams(location.search).get("tester");
+      if (param === "1") return true;
+      if (param === "0") return false;
+      return localStorage.getItem("hk-tester-optout") !== "1";
+    } catch (e) { return true; }
   }
   function skey(base) { return tester() ? base + "-tester" : base; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }

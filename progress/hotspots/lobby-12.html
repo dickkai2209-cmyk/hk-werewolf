@@ -658,7 +658,7 @@ document.getElementById("mainBtn").addEventListener("click", function () {
     renderSeats(true);
     showToast("開局啦，抽底牌！");
     setTimeout(function () {
-      saveRoster(); location.href = "draw-card.html?room=" + encodeURIComponent(room) + "&board=" + encodeURIComponent(boardId) + (sheriff ? "&sheriff=" + encodeURIComponent(sheriff) : "") + (window.HK_TESTER ? "&tester=1" : "");
+      saveRoster(); location.href = "draw-card.html?room=" + encodeURIComponent(room) + "&board=" + encodeURIComponent(boardId) + (sheriff ? "&sheriff=" + encodeURIComponent(sheriff) : "") + (window.HK_TESTER_TOOLS ? "&tester=1" : "");
     }, 700);
   } else {
     myReady = !myReady;
@@ -672,7 +672,7 @@ document.getElementById("mainBtn").addEventListener("click", function () {
       renderSeats(true);
       showToast("開局啦，抽底牌！");
       setTimeout(function () {
-        saveRoster(); location.href = "draw-card.html?room=" + encodeURIComponent(room) + "&board=" + encodeURIComponent(boardId) + (sheriff ? "&sheriff=" + encodeURIComponent(sheriff) : "") + (window.HK_TESTER ? "&tester=1" : "");
+        saveRoster(); location.href = "draw-card.html?room=" + encodeURIComponent(room) + "&board=" + encodeURIComponent(boardId) + (sheriff ? "&sheriff=" + encodeURIComponent(sheriff) : "") + (window.HK_TESTER_TOOLS ? "&tester=1" : "");
       }, 600);
     }, 900);
   }

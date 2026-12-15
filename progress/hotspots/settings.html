@@ -205,7 +205,7 @@ body.show-server .row.server-only{display:flex !important}
       <div class="row"><span>全開放（入嚟預設有晒所有嘢）</span>
         <label class="switch"><input type="checkbox" id="testerToggle"><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
-      <div class="row" style="font-size:13px;font-weight:400;color:#d8c690;line-height:1.7">而家係測試版本，任何人入嚟都預設全開放：水晶／幣 99,999、迴避卡 99；商城人物＋框＋卡背＋場景＋特效＋道具全部已擁有；寵物 18/18，換角造型任換。等級／EXP／信譽分／任務／成就／保底／戰績保持 0，方便測試領取流程。熄咗可預覽正式版零狀態（會記住，唔會自動彈返開）；真正上架再調整全開放。亦可以用 ?tester=1 / ?tester=0 快速開關。</div>
+      <div class="row" style="font-size:13px;font-weight:400;color:#d8c690;line-height:1.7">而家係測試版本，任何人入嚟都預設全開放：水晶／幣 99,999、迴避卡 99；商城人物＋框＋卡背＋場景＋特效＋道具全部已擁有；寵物 18/18，換角造型任換。等級／EXP／信譽分／任務／成就／保底／戰績保持 0，方便測試領取流程。熄咗可預覽正式版零狀態（會記住，唔會自動彈返開）；真正上架再調整全開放。?tester=0 可預覽零狀態；?tester=1 另外開指定身份／加速測試工具。</div>
     </section>
   </div>
 
@@ -434,7 +434,7 @@ function paintAuthBtn() {
   btn.dataset.formal = formal ? "1" : "";
 }
 paintAccount(); paintAuthBtn();
-if (window.HKTester && HKTester.isOn()) document.body.classList.add("show-server");
+if (window.HKTester && HKTester.isToolsOn()) document.body.classList.add("show-server");
 document.getElementById("bindBtn").addEventListener("click", function () {
   var a = acctKind();
   if (a.kind === "apple" || a.kind === "google" || a.kind === "email" || a.kind === "server") {

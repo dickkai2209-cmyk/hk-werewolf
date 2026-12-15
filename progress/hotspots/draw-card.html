@@ -454,9 +454,9 @@ if (params.get("role") || params.get("pw")) {
   try { var _u = new URL(location.href); _u.searchParams.delete("role");
     _u.searchParams.delete("pw"); history.replaceState(null, "", _u.toString()); } catch (e) {}
 }
-/* 指定身份選單只限 tester（?tester=1 入口，session 延續）；正常模式無選單。
+/* 指定身份選單只限 tester tools（?tester=1 入口，session 延續）；普通預設全開放無選單。
    指定身份經 session 交接，唔用 URL 明文。 */
-const testerMode = params.get("tester") === "1" || window.HK_TESTER;
+const testerMode = params.get("tester") === "1" || window.HK_TESTER_TOOLS;
 let testerRole = "";
 if (testerMode) {
   try {

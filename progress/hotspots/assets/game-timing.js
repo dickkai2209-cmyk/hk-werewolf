@@ -8,7 +8,7 @@
          狼人 30s，守衛／女巫／預言家／入夜特殊各 25s。
    Bot 同真人同一標準窗：Bot 講完／確認完即提早過麥／進入下一步
    （同真人撳「過麥」一樣），唔再有 Bot 專屬短秒數倒數。
-   測試加速掣：只喺 ?tester=1（同 session 之後頁面）顯示
+   測試加速掣：只喺 ?tester=1 tools（同 session 之後頁面）顯示；普通連結預設全開放唔出加速掣
    「加速：1× / 3×」；3× 時所有對局倒數除 3（120→40、30→10、15→5），
    法官語音 1.8×。正式對局無掣、永遠 1×。
    ============================================================================ */
@@ -17,10 +17,13 @@
   var param = null;
   try { param = new URLSearchParams(location.search).get("tester"); } catch (e) {}
   try {
-    if (param === "1") sessionStorage.setItem("hk-tester-mode", "1");
-    else if (param === "0") {
+    if (param === "1") {
+      sessionStorage.setItem("hk-tester-mode", "1");
+      localStorage.removeItem("hk-tester-optout");
+    } else if (param === "0") {
       sessionStorage.removeItem("hk-tester-mode");
       sessionStorage.removeItem("hk-speed");
+      localStorage.setItem("hk-tester-optout", "1");
     }
   } catch (e) {}
   var tester = false;

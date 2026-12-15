@@ -37,8 +37,8 @@
     if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
       navigator.serviceWorker.register("sw.js").catch(function () {});
     }
-    /* 無 ?tester=1：隱藏紅色測試浮動掣/徽章（全開放內容不變，只收 UI） */
-    if (params.get("tester") !== "1") {
+    /* 普通預設全開放唔出測試 UI；只有 ?tester=1 tools 先顯示徽章。 */
+    if (params.get("tester") !== "1" && !window.HK_TESTER_TOOLS) {
       var st = document.createElement("style");
       st.textContent = ".tester-badge,#testerBtn,.tester-btn,[data-tester-ui]{display:none!important}";
       head.appendChild(st);
