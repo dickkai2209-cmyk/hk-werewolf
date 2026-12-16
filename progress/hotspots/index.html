@@ -983,5 +983,9 @@ html body .home-upper>.mode:nth-child(2) .mode-inner::after{animation-delay:1.8s
 html body .home-upper>.mode:nth-child(3) .mode-inner::after{animation-delay:3.6s}
 @media (prefers-reduced-motion:reduce){html body .mode .mode-inner::after{animation:none!important;display:none!important}}
 </style>
+<style>/* 2026-12-16 topdivfix+badge: 1)分隔線素材之前center/300px置中,390闊右邊留空斷咗;改拉滿全闊100%貼齊左右邊 2)任務紅點數字俾掣身透明-webkit-text-fill-color繼承食咗,紅點自己寫返白字 */
+html body #phone .topbar::after{background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important;left:0!important;right:0!important}
+html body #phone .topbar .taskbtn-hp .bdg{color:#fff!important;-webkit-text-fill-color:#fff!important;width:15px!important;height:15px!important;font-size:10px!important;line-height:15px!important;right:-6px!important;top:-7px!important;z-index:5!important}
+</style>
 </body>
 </html>
