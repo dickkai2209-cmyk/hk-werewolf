@@ -176,6 +176,7 @@ b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
 <div class="topdiv"></div>
 <img loading="lazy" decoding="async" class="corner l" src="assets/crops/roles201-corner-l.png" alt="" aria-hidden="true">
 <img loading="lazy" decoding="async" class="corner r" src="assets/crops/roles201-corner-r.png" alt="" aria-hidden="true">
+<div class="roles-topline" aria-hidden="true"></div>
 <div class="sideline l" aria-hidden="true"></div>
 <div class="sideline r" aria-hidden="true"></div>
 <div class="titlebar"><h1 class="std-title"><span>角色圖鑑</span></h1><button class="hksearch-btn" id="roleSearchBtn" type="button" aria-label="搜尋角色" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
@@ -475,6 +476,10 @@ html body #phone .topbar .sig{display:none!important}
 @media (max-width:380px){html body #phone .topbar .pills{left:80px!important;right:62px!important}html body #phone .topbar .who{width:112px!important}}
 html body #phone .topbar:not(.single) a.who{margin-left:0!important;margin-top:0!important}
 html body #phone .topbar:not(.single) .pills{width:auto!important;max-width:none!important;justify-self:stretch!important}
+</style>
+<style>/* roles-framefix 2026-12-16 Leung:3)左右卷草角之間少咗條線——角飾素材橫線喺角頂下約3.5px(粗)+8.5px(幼),補一條同高金雙線接通兩邊角;4)唔使多一邊框住啲卡——左右sideline金線移除,卡唔再俾外框框住,版面尺寸不變 */
+html body #phone .sideline{display:none!important}
+html body #phone .roles-topline{position:absolute;left:86px;right:86px;top:91.5px;height:6px;z-index:1;pointer-events:none;background:linear-gradient(180deg,#e8c55c 0,#c9a227 2px,transparent 2px,transparent 5px,rgba(212,175,55,.75) 5px,rgba(212,175,55,.75) 6px)}
 </style>
 </body>
 </html>

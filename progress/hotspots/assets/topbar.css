@@ -52,3 +52,9 @@ html body #phone#phone .topbar.hk-topbar.hk-topbar .taskbtn-hp{left:196px!import
 html body #phone#phone .topbar.hk-topbar.hk-topbar .spectatebtn-hp{left:255px!important}
 html body #phone#phone .topbar.hk-topbar.hk-topbar .msgbtn-hp{left:314px!important}
 }
+/* topbar-leakfix 2026-12-16 Leung角色頁:個別頁舊頂欄樣式漏入共用組件——
+   roles/profile-change舊斜切名牌clip-path切走阿傑名牌右下角(少咗啲角);
+   舊Lv膠囊min-width:38px+padding將Lv.1六角牌拉闊變形(無端端變成咁)。
+   共用層寫死reset,所有頁同首頁100%一致。 */
+html body #phone#phone .topbar.hk-topbar.hk-topbar .who{clip-path:none!important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .avatar .lv{left:auto!important;min-width:0!important;max-width:none!important;padding:0!important;clip-path:none!important}
