@@ -78,6 +78,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #f5d76e;outline-offset:2p
 <link rel="stylesheet" href="assets/layout-guard.css">
 <link rel="stylesheet" href="assets/topbar.css">
 <script defer src="assets/topbar.js"></script>
+<script defer src="assets/subpage-layout.js"></script>
 <link rel="stylesheet" href="assets/title-standard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
@@ -159,9 +160,10 @@ main{scroll-snap-type:y proximity;scroll-padding-top:10px}
 #phone .rcard .rthumb.on{opacity:1}
 @media (prefers-reduced-motion:reduce){#phone .rcard .rthumb{transition:none}}
 </style>
+<link rel="stylesheet" href="assets/subpage-layout.css">
 </head>
 <body>
-<div id="phone">
+<div id="phone" class="hk-subpage">
 <div class="topbar"><a class="avatar" href="profile.html" aria-label="阿傑"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a><a class="who" href="profile.html" aria-label="阿傑，狼夜新星，前往個人頁改名"><span class="nm-row"><span class="nm">阿傑</span><svg class="who-pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h14M14.5 4.5l5 5L10 19H5v-5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.5 6.5l5 5" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="who-title">狼夜新星</span><span class="expbar" aria-hidden="true"><i></i></span></a><div class="pills"><div class="pill pill-crystal"><a class="pill-main" href="topup.html" aria-label="水晶"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""><span class="pill-sr">水晶</span><b>0</b></a><a class="pill-plus" href="topup.html" aria-label="儲值水晶">+</a></div><div class="pill pill-coin"><a class="pill-main" href="shop.html?tab=items" aria-label="金幣"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""><span class="pill-sr">幣</span><b>0</b></a><a class="pill-plus" href="shop.html?tab=items" aria-label="去商城兌換金幣">+</a></div><div class="pill pill-rep" aria-label="信譽 99"><svg class="rep-shield" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.5v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6z" fill="rgba(212,175,55,.18)" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m8.5 12 2.4 2.4L15.6 9.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="rep-lab">信譽</span><b data-hk-rep>99</b></div></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a></div>
 <script>/* 資源同一份狀態（2026-12-15 圖鑑板子組）：同 hk-state／avatar-apply 同一組 key
    （全開放 -tester 後綴、預設 99999/99999/99；正式版 hk-crystals 等），

@@ -1,0 +1,52 @@
+/* HK狼人殺共用內頁外框 SubPageLayout（2026-12-16 Leung）
+   角色圖鑑／板子配置／好友列表／我的戰績紀錄四頁共用同一外框容器：
+   以板子配置頁為唯一基準——TopBar 高101px、石翼月亮標題橫幅 margin-top:1px
+   （標題頂 y=102、高63）、金色捲草角 top:138px/寬74px 對齊標題左右兩側、
+   左右細金線由捲草角連續向下直通到底部導航欄上方。四頁切換像素級對齊唔跳動。
+   個別頁唔好再寫死自己嘅 corner/sideline/titlebar 座標。 */
+html body #phone.hk-subpage{
+  position:relative!important;
+  width:min(100vw,calc(100vh * 607 / 1080))!important;
+  width:min(100vw,calc(100dvh * 607 / 1080))!important;
+  height:min(100vh,calc(100vw * 1080 / 607))!important;
+  height:min(100dvh,calc(100vw * 1080 / 607))!important;
+  margin:0 auto!important;
+}
+/* 統一標題高度：四頁標題橫幅同一 margin-top、同一高度、同一材質 */
+html body #phone.hk-subpage .titlebar{
+  flex:none!important;position:relative!important;z-index:4!important;
+  height:63px!important;min-height:63px!important;
+  margin:1px 0 0!important;padding:0!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  background:none!important;
+}
+html body #phone.hk-subpage .titlebar .std-title{
+  width:246px!important;height:63px!important;min-height:63px!important;
+  margin:0 auto!important;flex:none!important;
+}
+/* 舊各頁外框件全部停用，改用共用 .hk-subframe（subpage-layout.js 注入） */
+html body #phone.hk-subpage .corner,
+html body #phone.hk-subpage .frame-corner,
+html body #phone.hk-subpage .frame-side,
+html body #phone.hk-subpage .sideline,
+html body #phone.hk-subpage .rail,
+html body #phone.hk-subpage .roles-topline,
+html body #phone.hk-subpage .backbtn{display:none!important}
+/* 共用外框：捲草角＋左右直通金線，bottom 由 JS 對齊底部導航欄頂 */
+html body #phone.hk-subpage .hk-subframe{
+  position:absolute!important;left:0!important;right:0!important;
+  top:138px!important;bottom:62px;z-index:1!important;pointer-events:none!important;
+}
+html body #phone.hk-subpage .hk-subframe .hk-corner{
+  position:absolute!important;top:0!important;width:74px!important;height:auto!important;
+  display:block!important;pointer-events:none!important;
+}
+html body #phone.hk-subpage .hk-subframe .hk-corner.l{left:3px!important}
+html body #phone.hk-subpage .hk-subframe .hk-corner.r{right:3px!important}
+html body #phone.hk-subpage .hk-subframe .hk-side{
+  position:absolute!important;top:26px!important;bottom:0!important;width:2px!important;
+  pointer-events:none!important;
+  background:linear-gradient(180deg,rgba(212,175,55,.15),#c9a227 6%,#8a6d1f 55%,#c9a227 94%,rgba(212,175,55,.3))!important;
+}
+html body #phone.hk-subpage .hk-subframe .hk-side.l{left:11px!important}
+html body #phone.hk-subpage .hk-subframe .hk-side.r{right:11px!important}

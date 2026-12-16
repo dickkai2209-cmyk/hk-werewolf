@@ -105,6 +105,7 @@ main::-webkit-scrollbar{display:none}
 <link rel="stylesheet" href="assets/layout-guard.css">
 <link rel="stylesheet" href="assets/topbar.css">
 <script defer src="assets/topbar.js"></script>
+<script defer src="assets/subpage-layout.js"></script>
 <link rel="stylesheet" href="assets/title-standard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
@@ -292,9 +293,10 @@ html body #phone .topbar .pills{margin-left:auto!important}
   #phone .backbtn{left:8px;width:52px}
 }
 </style>
+<link rel="stylesheet" href="assets/subpage-layout.css">
 </head>
 <body>
-<div id="phone">
+<div id="phone" class="hk-subpage">
 <div class="topbar"><div class="avatar"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <script>/* sys-legal 2026-12-15: 同步預填頂欄真餘額，入頁唔閃0；頭像深底唔閃白 */
 (function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
@@ -308,7 +310,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 <img loading="lazy" decoding="async" class="frame-corner r" src="assets/crops/friends199-frame-tr.png" alt="" aria-hidden="true">
 <div class="frame-side l" aria-hidden="true"></div>
 <div class="frame-side r" aria-hidden="true"></div>
-<div class="titlebar"><a class="backbtn" href="index.html" aria-label="返回首頁">‹ 返回</a><h1 class="std-title"><span>好友列表</span></h1></div>
+<div class="titlebar"><h1 class="std-title"><span>好友列表</span></h1></div>
 <div class="searchrow">
   <label class="searchbox"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#a99bc4" stroke-width="2.4"/><path d="M15.5 15.5 L21 21" stroke="#a99bc4" stroke-width="2.4" stroke-linecap="round"/></svg><input type="search" id="fq" placeholder="搜尋玩家暱稱或ID..." aria-label="搜尋好友"></label>
   <button id="addBtn" type="button" aria-label="加好友"><span class="addtxt" aria-hidden="true">＋ 加好友</span><img decoding="async" src="assets/crops/friends199-add.png" alt="" onerror="this.remove()"></button>
