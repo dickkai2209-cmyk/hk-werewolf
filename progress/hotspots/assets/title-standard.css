@@ -10,3 +10,7 @@
 .titlebar h1.std-title{position:relative;width:246px;height:63px;overflow:visible;clip:auto;white-space:normal}
 /* beat layout-guard hall h1 gradient-text rule + join-room h1 rule */
 #phone .hallhead .titlebar h1.std-title,.titlebar h1.std-title{background:url(crops/title-standard-blank-perf.webp) center/246px 63px no-repeat !important;-webkit-background-clip:border-box !important;background-clip:border-box !important}
+/* 標題浮光（2026-12-16 Leung）：金字流光掃過，浮光只喺字入面，唔出標題框 */
+.std-title>span{background:linear-gradient(100deg,#f0d48a 30%,#ffe9a8 42%,#fffdf0 50%,#f5d76e 58%,#f0d48a 70%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:hkTitleShine 3.4s ease-in-out infinite}
+@keyframes hkTitleShine{0%{background-position:115% 0}55%{background-position:-15% 0}100%{background-position:-15% 0}}
+@media (prefers-reduced-motion:reduce){.std-title>span{animation:none}}
