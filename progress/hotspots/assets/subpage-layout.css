@@ -43,12 +43,9 @@ html body #phone.hk-subpage .hk-subframe .hk-corner{
 }
 html body #phone.hk-subpage .hk-subframe .hk-corner.l{left:3px!important}
 html body #phone.hk-subpage .hk-subframe .hk-corner.r{right:3px!important}
-html body #phone.hk-subpage .hk-subframe .hk-side{
-  position:absolute!important;top:26px!important;bottom:0!important;width:2px!important;
-  pointer-events:none!important;
-  background:linear-gradient(180deg,rgba(212,175,55,.15),#c9a227 6%,#8a6d1f 55%,#c9a227 94%,rgba(212,175,55,.3))!important;
-}
+/* 去卡黃線（2026-12-16 Leung）：左右直通金線唔要，唔好框住啲卡；捲草角保留 */
+html body #phone.hk-subpage .hk-subframe .hk-side{display:none!important}
 html body #phone.hk-subpage .hk-subframe .hk-side.l{left:11px!important}
 html body #phone.hk-subpage .hk-subframe .hk-side.r{right:11px!important}
-/* 搜尋掣上移（2026-12-16 Leung）：角色/板子搜尋圓掣由標題中心上移8px */
-html body #phone.hk-subpage .hksearch-btn{top:calc(50% - 8px)!important}
+/* 搜尋掣上移（2026-12-16 Leung）：角色/板子搜尋圓掣由標題中心上移16px，唔貼捲草框 */
+html body #phone.hk-subpage .hksearch-btn{top:calc(50% - 16px)!important}
