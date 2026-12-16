@@ -1043,5 +1043,10 @@ html body #phone .topbar a.ic[href="settings.html"] img{width:15px!important;hei
 html body #phone .topbar .pills .pill:nth-child(-n+2){padding-right:14px!important}
 }
 </style>
+<style>/* 2026-12-16 topnopurple-badge-sm: Leung 09:45 唔要資源膠囊紫色菱形角(水晶左/水晶右+幣左/幣右共4粒),任務紅徽連數字縮細 15px->11px */
+html body #phone .topbar .pills .pill:nth-child(-n+2)::before{content:none!important;display:none!important}
+html body #phone .topbar .pills .pill:nth-child(-n+2) b::after{content:none!important;display:none!important}
+html body #phone .topbar .taskbtn-hp .bdg{width:11px!important;height:11px!important;font-size:7.5px!important;line-height:10px!important;right:-4px!important;top:-5px!important;box-sizing:border-box!important}
+</style>
 </body>
 </html>
