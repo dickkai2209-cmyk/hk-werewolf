@@ -1026,5 +1026,22 @@ html body #phone .topbar .spectatebtn-hp{left:255px!important}
 html body #phone .topbar .msgbtn-hp{left:314px!important}
 }
 </style>
+<style>/* 2026-12-16 topbar-balance: 三資源膠囊同高同框,水晶縮15%同金幣睇齊,水晶/幣右端金「+」掣還原(之前俾膠囊底色蓋咗);齒輪/信封同直徑同圓形金紫徽章框等距;阿傑名牌左移貼實Lv.1六角牌成一組,同任務/觀戰/訊息保持闊空隙;任務紅徽金邊保留 */
+html body #phone .topbar:not(.single) .pills .pill{height:19px!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;padding:1px 6px!important;gap:2px!important;background:linear-gradient(180deg,rgba(74,42,125,.88),rgba(28,16,56,.94))!important;border:1px solid rgba(232,197,92,.95)!important;border-radius:999px!important;box-shadow:inset 0 0 0 1px rgba(20,12,40,.9),inset 0 0 0 2px rgba(212,175,55,.45),inset 0 1px 1px rgba(255,244,200,.28),0 1px 3px rgba(0,0,0,.45)!important}
+html body #phone .topbar .pills .pill b{font-size:9px!important;line-height:1!important}
+html body #phone .topbar .pills .pill:nth-child(-n+2){padding-right:15px!important}
+html body #phone .topbar .pills .pill:nth-child(-n+2)::after{content:"+"!important;position:absolute!important;right:3px!important;top:50%!important;left:auto!important;bottom:auto!important;width:9px!important;height:9px!important;transform:translateY(-50%)!important;border-radius:50%!important;background:radial-gradient(circle at 38% 30%,#fff3c4,#e8c55c 55%,#a97b1e)!important;border:1px solid #8a641c!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 1px 2px rgba(0,0,0,.5)!important;color:#4a2c05!important;font-size:8px!important;font-weight:900!important;line-height:8px!important;text-align:center!important;z-index:3!important;pointer-events:none!important}
+html body #phone .topbar .pills .pill:nth-child(1) .pic{width:10px!important;height:12px!important;transform:rotate(-16deg)!important}
+html body #phone .topbar .pills .pill:nth-child(2) .pic,html body #phone .topbar .pills .pill:nth-child(3) .pic{width:11px!important;height:11px!important}
+html body #phone .topbar:not(.single) a.ic{width:23px!important;height:23px!important;box-sizing:border-box!important;border-radius:50%!important;background:radial-gradient(circle at 50% 32%,#4b2a7d 0%,#2c1852 58%,#170d30 100%)!important;border:1.5px solid #d4af37!important;box-shadow:inset 0 0 0 1px rgba(255,233,168,.35),inset 0 1px 2px rgba(255,244,200,.35),0 1px 3px rgba(0,0,0,.55)!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important;justify-self:end!important}
+html body #phone .topbar a.ic[href="settings.html"] img{width:16px!important;height:16px!important;object-fit:contain!important}
+html body #phone .topbar a.ic[href="mail.html"] img{width:14px!important;height:11px!important;object-fit:contain!important}
+html body #phone .topbar:not(.single) .who{transform:translate(6px,-10px)!important}
+@media (max-width:380px){
+html body #phone .topbar:not(.single) a.ic{width:22px!important;height:22px!important}
+html body #phone .topbar a.ic[href="settings.html"] img{width:15px!important;height:15px!important}
+html body #phone .topbar .pills .pill:nth-child(-n+2){padding-right:14px!important}
+}
+</style>
 </body>
 </html>
