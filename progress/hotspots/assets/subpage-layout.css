@@ -50,3 +50,5 @@ html body #phone.hk-subpage .hk-subframe .hk-side{
 }
 html body #phone.hk-subpage .hk-subframe .hk-side.l{left:11px!important}
 html body #phone.hk-subpage .hk-subframe .hk-side.r{right:11px!important}
+/* 搜尋掣上移（2026-12-16 Leung）：角色/板子搜尋圓掣由標題中心上移8px */
+html body #phone.hk-subpage .hksearch-btn{top:calc(50% - 8px)!important}
