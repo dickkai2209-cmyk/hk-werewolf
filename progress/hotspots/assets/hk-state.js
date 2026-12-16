@@ -385,6 +385,7 @@
     document.querySelectorAll(".topbar .lv i").forEach(function (el) { el.textContent = "Lv." + _lv; });
     document.querySelectorAll("[data-hk-rep]").forEach(function (el) { el.textContent = String(reputation()); });
     document.querySelectorAll(".topbar .who .nm, [data-hk-name]").forEach(function (el) { el.textContent = p.name; });
+    document.querySelectorAll(".topbar .who").forEach(function (el) { el.classList.toggle("hk-custom-name", p.name !== "阿傑"); });
     document.querySelectorAll("[data-hk-title]").forEach(function (el) {
       el.textContent = p.title ? "「" + p.title + "」" : "";
       el.style.display = p.title ? "" : "none";

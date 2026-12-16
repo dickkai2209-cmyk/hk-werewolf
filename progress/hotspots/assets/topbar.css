@@ -58,3 +58,8 @@ html body #phone#phone .topbar.hk-topbar.hk-topbar .msgbtn-hp{left:314px!importa
    共用層寫死reset,所有頁同首頁100%一致。 */
 html body #phone#phone .topbar.hk-topbar.hk-topbar .who{clip-path:none!important}
 html body #phone#phone .topbar.hk-topbar.hk-topbar .avatar .lv{left:auto!important;min-width:0!important;max-width:none!important;padding:0!important;clip-path:none!important}
+
+/* 頭像改名（2026-12-16 Leung）：名牌素材焗「阿傑」，改咗名就用深紫底蓋住焗字、
+   金字顯示新名；未改名維持素材原樣。撳頭像／名牌去 profile.html 改名。 */
+html body #phone#phone .topbar.hk-topbar.hk-topbar .who.hk-custom-name .nm{color:#ffe9a8!important;-webkit-text-fill-color:#ffe9a8!important;background:linear-gradient(180deg,#341e63,#221244 60%,#2c1854)!important;border-radius:3px!important;padding:1px 4px!important;margin-left:-6px!important;max-width:66px!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:12px!important;letter-spacing:0!important;text-shadow:0 1px 2px rgba(0,0,0,.8)!important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .who.hk-custom-name{padding:0 16px 0 8px!important}
