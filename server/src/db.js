@@ -36,6 +36,10 @@
  *   purchases(id, userId, txnId, productId, amount, currency, status,
  *             raw, createdAt)  -- reserved for Group C (IAP). txnId unique;
  *             recordPurchase is idempotent by txnId.
+ *   reports(id, ts, target_id, target_name, reason, detail, room_code,
+ *           reporter_id, reporter_name, status)  -- player reports
+ *           (POST /api/reports); status starts 'received'. Helpers expose
+ *           camelCase fields (targetId, roomCode, ...).
  * Timestamps are ISO strings. All helpers are synchronous (await-safe).
  */
 const fs = require("fs");
@@ -92,7 +96,12 @@ function openSqlite(file) {
     " id TEXT PRIMARY KEY, userId TEXT, txnId TEXT NOT NULL UNIQUE," +
     " productId TEXT, amount REAL, currency TEXT, status TEXT," +
     " raw TEXT, createdAt TEXT NOT NULL);" +
-    "CREATE INDEX IF NOT EXISTS purchases_user ON purchases(userId);"
+    "CREATE INDEX IF NOT EXISTS purchases_user ON purchases(userId);" +
+    "CREATE TABLE IF NOT EXISTS reports(" +
+    " id TEXT PRIMARY KEY, ts TEXT NOT NULL, target_id TEXT, target_name TEXT," +
+    " reason TEXT NOT NULL, detail TEXT, room_code TEXT, reporter_id TEXT," +
+    " reporter_name TEXT, status TEXT NOT NULL DEFAULT 'received');" +
+    "CREATE INDEX IF NOT EXISTS reports_ts ON reports(ts DESC);"
   );
   return db;
 }
@@ -237,6 +246,35 @@ function sqliteStore(db, file) {
           return out;
         });
     },
+    createReport(r) {
+      const rec = {
+        id: r.id || newId("r_"),
+        ts: r.ts || nowIso(),
+        targetId: r.targetId || null,
+        targetName: r.targetName || null,
+        reason: String(r.reason),
+        detail: r.detail || null,
+        roomCode: r.roomCode || null,
+        reporterId: r.reporterId || null,
+        reporterName: r.reporterName || null,
+        status: r.status || "received",
+      };
+      db.prepare("INSERT INTO reports(id,ts,target_id,target_name,reason,detail," +
+        "room_code,reporter_id,reporter_name,status) VALUES(?,?,?,?,?,?,?,?,?,?)")
+        .run(rec.id, rec.ts, rec.targetId, rec.targetName, rec.reason,
+             rec.detail, rec.roomCode, rec.reporterId, rec.reporterName,
+             rec.status);
+      return Object.assign({}, rec);
+    },
+    listReports(limit) {
+      const n = Math.max(1, Math.min(200, Number(limit) || 50));
+      return db.prepare(
+        "SELECT id, ts, target_id AS targetId, target_name AS targetName," +
+        " reason, detail, room_code AS roomCode, reporter_id AS reporterId," +
+        " reporter_name AS reporterName, status FROM reports" +
+        " ORDER BY ts DESC, rowid DESC LIMIT ?").all(n)
+        .map((r) => Object.assign({}, r));
+    },
     health() { return { ok: true, backend: this.backend }; },
     close() { try { db.close(); } catch (_) {} },
   };
@@ -244,7 +282,7 @@ function sqliteStore(db, file) {
 
 /* ---------------- JSON / memory backend ---------------- */
 function jsonStore(file) {
-  let state = { users: [], saves: {}, purchases: [] };
+  let state = { users: [], saves: {}, purchases: [], reports: [] };
   if (file && fs.existsSync(file)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -253,6 +291,7 @@ function jsonStore(file) {
           users: Array.isArray(parsed.users) ? parsed.users : [],
           saves: parsed.saves && typeof parsed.saves === "object" ? parsed.saves : {},
           purchases: Array.isArray(parsed.purchases) ? parsed.purchases : [],
+          reports: Array.isArray(parsed.reports) ? parsed.reports : [],
         };
       }
     } catch (err) {
@@ -370,6 +409,26 @@ function jsonStore(file) {
     },
     listPurchases(userId) {
       return clone(state.purchases.filter((x) => x.userId === String(userId)));
+    },
+    createReport(r) {
+      const rec = {
+        id: r.id || newId("r_"),
+        ts: r.ts || nowIso(),
+        targetId: r.targetId || null,
+        targetName: r.targetName || null,
+        reason: String(r.reason),
+        detail: r.detail || null,
+        roomCode: r.roomCode || null,
+        reporterId: r.reporterId || null,
+        reporterName: r.reporterName || null,
+        status: r.status || "received",
+      };
+      state.reports.push(rec); persist();
+      return clone(rec);
+    },
+    listReports(limit) {
+      const n = Math.max(1, Math.min(200, Number(limit) || 50));
+      return clone(state.reports.slice(-n).reverse());
     },
     health() { return { ok: true, backend: this.backend }; },
     close() {},

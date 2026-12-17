@@ -38,6 +38,19 @@
       : (d.getMonth() + 1) + "/" + d.getDate() + " " + hm;
   }
 
+  /* 靜音實際過濾（2026-12-17 第二批）：讀 hk-muted-players
+     [{id,name,ts}]（commercial.js HKCompliance.toggleMute／
+     player-profile 同一格式），id 或 name 匹配即摺疊訊息。 */
+  function mutedList() {
+    var list = load("hk-muted-players", []);
+    return Array.isArray(list) ? list : [];
+  }
+  function isMuted(id, name) {
+    return mutedList().some(function (m) {
+      return (id && m.id === id) || (name && (m.name === name || m.id === name));
+    });
+  }
+  var expandedMuted = {}; // message id -> true（用戶撳展開先睇）
   var css = document.createElement("style");
   css.textContent =
     "#chatMain{display:none;flex-direction:column;min-height:0}" +
@@ -87,7 +100,10 @@
     ".pc-compose button{flex:none;height:44px;padding:0 20px;border-radius:999px;cursor:pointer;" +
     "border:1px solid #7fc4e8;background:linear-gradient(180deg,#bfe6f7,#5aa7d6);color:#0b2a3d;" +
     "font-family:inherit;font-weight:900;font-size:15px}" +
-    ".pc-compose button:disabled{opacity:.5;cursor:default}";
+    ".pc-compose button:disabled{opacity:.5;cursor:default}" +
+    ".pc-muted{display:block;width:100%;text-align:left;cursor:pointer;border:1px dashed rgba(212,175,55,.6);" +
+    "background:rgba(20,12,38,.75);color:#a99bc4;border-radius:14px;padding:8px 12px;font:inherit;font-size:13px}" +
+    ".pc-muted-tag{flex:none;font-size:11px;font-weight:900;color:#ffb3b3}";
   document.head.appendChild(css);
 
   var players = [], conversations = [], peer = null, messages = [];
@@ -155,6 +171,8 @@
     if (convs.length) {
       html += '<div class="pc-sec">最近對話</div><div class="pc-list" id="pcList">' +
         convs.map(function (c) {
+          if (isMuted(c.peer.playerId, c.peer.name))
+            return rowHtml(c.peer, "已靜音 · 訊息已摺疊", 0);
           return rowHtml(c.peer, (c.lastFromMe ? "你：" : "") + c.lastText, c.unread);
         }).join("");
     } else {
@@ -213,12 +231,19 @@
     var html = '<div class="pc-head"><button type="button" class="pc-back" id="pcBack">‹ 返回</button>' +
       '<img src="' + avatarSrc(peer.avatar) + '" alt="">' +
       '<span class="pc-nm">' + esc(peer.name) + "</span>" +
+      (isMuted(peer.playerId, peer.name) ? '<span class="pc-muted-tag">已靜音</span>' : "") +
       '<span class="' + (on ? "pc-on" : "pc-off") + '">' + (on ? "在線" : "離線 · 會暫存") + "</span></div>";
     html += '<div class="pc-msgs" id="pcMsgs">';
     if (!messages.length)
       html += '<div class="pc-empty">未有對話，講句「你好」開頭啦。</div>';
     html += messages.map(function (m) {
       var mine = m.from === ME;
+      if (!mine && isMuted(m.from, peer.name) && !expandedMuted[m.id]) {
+        return '<div class="pc-msg them"><div style="max-width:78%">' +
+          '<button type="button" class="pc-muted" data-pc-expand="' + esc(m.id) + '">' +
+          "已靜音玩家訊息（撳展開）</button>" +
+          '<div class="pc-time">' + timeText(m.ts) + "</div></div></div>";
+      }
       return '<div class="pc-msg ' + (mine ? "me" : "them") + '"><div>' +
         '<div class="pc-bubble">' + esc(m.text) + "</div>" +
         '<div class="pc-time">' + timeText(m.ts) + "</div></div></div>";
@@ -229,6 +254,11 @@
     root.innerHTML = html;
     var box = document.getElementById("pcMsgs");
     if (box) box.scrollTop = box.scrollHeight;
+    root.querySelectorAll("[data-pc-expand]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        expandedMuted[b.getAttribute("data-pc-expand")] = true; renderThread();
+      });
+    });
     document.getElementById("pcBack").addEventListener("click", function () {
       peer = null; messages = []; refresh(); render();
     });
@@ -284,7 +314,8 @@
         render();
         if (m.from === peer.playerId) HKServer.chatHistory(peer.playerId);
       } else {
-        if (ev.type === "player_chat")
+        if (ev.type === "player_chat" &&
+            !isMuted(m.from, ev.peer && ev.peer.name))
           toast((ev.peer && ev.peer.name ? ev.peer.name : "玩家") + " 傳咗訊息俾你");
         refresh();
       }
@@ -300,8 +331,14 @@
     }
   });
 
+  window.addEventListener("hk-muted-changed", render);
+  window.addEventListener("storage", function (e) {
+    if (e.key === "hk-muted-players") render();
+  });
   setInterval(function () { if (root.classList.contains("on")) refresh(); }, 15000);
   window.HKPlayerChat = { open: function () { connect(); refresh(); render(); },
-    unread: unreadTotal };
+    unread: unreadTotal, isMuted: isMuted,
+    _test: { setThread: function (p, msgs) { peer = p; messages = msgs || []; render(); },
+      setList: function (ps, cs) { peer = null; players = ps || []; conversations = cs || []; render(); } } };
   render();
 })();

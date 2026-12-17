@@ -7,11 +7,15 @@
    開房設定（權限／密碼）存 sessionStorage，密碼唔入 URL。 */
 (function () {
   /* 真人房支援板子（單一真源，2026-12-17 查證）：
-     real-room.js 開房分流同 server unsupported_board 錯誤都以呢 8 板為準；
-     其餘 31 板只開本機 Bot 練習房，真人版即將開放，唔好扮真人房。
-     6 人新手局鎖定：2 狼、預言家+獵人、2 民，無女巫、無警長。 */
+     real-room.js 開房分流同 server unsupported_board 錯誤都以呢 12 板為準
+     （server game-engine DECKS 同步，engine-boards.test.js 有交叉核對）；
+     其餘 27 板只開本機 Bot 練習房，真人版即將開放，唔好扮真人房。
+     6 人新手局鎖定：2 狼、預言家+獵人、2 民，無女巫、無警長。
+     新增 4 板：石像鬼守墓人／惡靈騎士／烏鴉／狼王攝夢人（server 已真判定
+     查驗、反傷、誹謗+1票、夢遊連鎖、獵人狼王開槍、白癡翻牌）。 */
   var REAL_BOARDS = ["6-rookie", "8-standard", "8-wolfking-guard", "8-idiot-fun",
-    "10-standard", "10-wolfking-guard", "12-standard", "12-wolfking-guard"];
+    "10-standard", "10-wolfking-guard", "12-standard", "12-wolfking-guard",
+    "12-gargoyle", "12-nightmare-knight", "12-crow", "12-wolfking-dreamer"];
   function isRealBoard(board) { return REAL_BOARDS.indexOf(board) !== -1; }
   function boardModeLabel(board) {
     return isRealBoard(board) ? "真人可玩" : "Bot練習 · 真人即將開放";

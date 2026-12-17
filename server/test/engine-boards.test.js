@@ -1,0 +1,631 @@
+"use strict";
+/* HK狼人殺 server engine boards test.
+   Run: node --test test/engine-boards.test.js (from server/)
+   Covers: 12 supported boards (original 8 + 石像鬼守墓人/惡靈騎士/烏鴉/
+   狼王攝夢人）, full bot simulation per board, directed skill cases
+   (hunter/狼王 shot, 白癡 flip, gargoyle secrecy+check+knife unlock,
+   gravekeeper info, evil-knight reflect/immunity, crow +1, dreamer
+   chain), secrecy of private events, REAL_BOARDS <-> DECKS cross-check. */
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("fs");
+const path = require("path");
+const { Game, DECKS, wolfTeammatesFor } = require("../src/game-engine");
+const { RoomManager } = require("../src/rooms");
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const EXPECTED_DECKS = {
+  "6-rookie": ["狼人", "狼人", "預言家", "獵人", "平民", "平民"],
+  "8-standard": ["狼人", "狼人", "預言家", "女巫", "獵人", "平民", "平民", "平民"],
+  "8-wolfking-guard": ["狼人", "狼王", "預言家", "獵人", "守衛", "平民", "平民", "平民"],
+  "8-idiot-fun": ["狼人", "狼人", "預言家", "女巫", "白癡", "平民", "平民", "平民"],
+  "10-standard": ["狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "白癡", "平民", "平民", "平民"],
+  "10-wolfking-guard": ["狼人", "狼人", "狼王", "預言家", "女巫", "獵人", "守衛", "平民", "平民", "平民"],
+  "12-standard": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "白癡", "平民", "平民", "平民", "平民"],
+  "12-wolfking-guard": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "獵人", "守衛", "平民", "平民", "平民", "平民"],
+  "12-gargoyle": ["狼人", "狼人", "狼人", "石像鬼", "預言家", "女巫", "獵人", "守墓人", "平民", "平民", "平民", "平民"],
+  "12-nightmare-knight": ["狼人", "狼人", "狼人", "惡靈騎士", "預言家", "女巫", "獵人", "守衛", "平民", "平民", "平民", "平民"],
+  "12-crow": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "烏鴉", "平民", "平民", "平民", "平民"],
+  "12-wolfking-dreamer": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "獵人", "攝夢人", "平民", "平民", "平民", "平民"],
+};
+const NEW_BOARDS = ["12-gargoyle", "12-nightmare-knight", "12-crow", "12-wolfking-dreamer"];
+
+test("DECKS: 12 boards, exact compositions (39-board table verbatim)", () => {
+  assert.deepStrictEqual(Object.keys(DECKS).sort(), Object.keys(EXPECTED_DECKS).sort());
+  for (const [board, deck] of Object.entries(EXPECTED_DECKS)) {
+    assert.deepStrictEqual(DECKS[board].slice().sort(), deck.slice().sort(), board);
+  }
+  // Locked 6p rookie: 預獵+2民, no witch.
+  assert.ok(!DECKS["6-rookie"].includes("女巫"));
+});
+
+test("frontend REAL_BOARDS matches server DECKS exactly", () => {
+  const src = fs.readFileSync(path.join(__dirname,
+    "../../homepage-hotspots/assets/local-room.js"), "utf8");
+  const m = src.match(/var REAL_BOARDS = \[([^\]]+)\]/);
+  assert.ok(m, "REAL_BOARDS found");
+  const ids = [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
+  assert.deepStrictEqual(ids.slice().sort(), Object.keys(DECKS).slice().sort());
+  for (const b of NEW_BOARDS) assert.ok(ids.includes(b), b + " marked real");
+  // Knight/third-party boards stay Bot-practice (not over-marked).
+  for (const b of ["12-wolfbeauty", "12-white-wolf-king", "12-bride", "12-supertrader"]) {
+    assert.ok(!ids.includes(b), b + " not marked real");
+  }
+});
+
+test("rooms: new boards creatable, unsupported boards still rejected", () => {
+  const rm = new RoomManager({ phaseTimeoutMs: 0 });
+  for (const b of NEW_BOARDS) {
+    const r = rm.createRoom(b, "房主", null, false, null);
+    assert.ok(!r.error, b + " create_room");
+    assert.strictEqual(r.room.size, 12);
+  }
+  assert.strictEqual(rm.createRoom("12-wolfbeauty", "x", null, false, null).error,
+    "unsupported_board");
+  rm.dispose();
+});
+
+/* ---- full bot simulation: every board, 100 games, must terminate ---- */
+for (const board of Object.keys(EXPECTED_DECKS)) {
+  test("simulate 100 bot games to settlement: " + board, () => {
+    let wolf = 0, good = 0;
+    for (let i = 0; i < 100; i++) {
+      const n = DECKS[board].length;
+      const players = Array.from({ length: n }, (_, k) => ({
+        seat: k + 1, name: "B" + (k + 1), isBot: true, connected: true,
+        ready: true, botTakeover: false,
+      }));
+      const events = [];
+      const g = new Game(board, players, (ev, only) => events.push({ ev, only }),
+        { phaseTimeoutMs: 0, rnd: mulberry32(1000 + i * 7919) });
+      g.start();
+      assert.strictEqual(g.phase, "ended", board + " game " + i + " ended (day " + g.day + ")");
+      assert.ok(g.winner === "wolf" || g.winner === "good");
+      assert.ok(g.day <= 30, "day bound");
+      assert.deepStrictEqual(players.map((p) => p.role).sort(),
+        DECKS[board].slice().sort(), "dealt deck");
+      const over = events.filter((e) => e.ev.type === "game_over");
+      assert.strictEqual(over.length, 1, "one game_over");
+      assert.strictEqual(over[0].ev.winner, g.winner);
+      if (g.winner === "wolf") wolf++; else good++;
+    }
+    assert.strictEqual(wolf + good, 100);
+  });
+}
+
+/* ---- directed driver: all-human game, fixed seats ---- */
+function fixedGame(board, roles, seed) {
+  const players = roles.map((_, k) => ({
+    seat: k + 1, name: "P" + (k + 1), isBot: false, connected: true,
+    ready: true, botTakeover: false,
+  }));
+  const events = [];
+  const g = new Game(board, players, (ev, only) => events.push({ ev, only }),
+    { phaseTimeoutMs: 0, rnd: mulberry32(seed || 7) });
+  g.dealRoles = () => roles.slice();
+  g.start();
+  const seatOf = (role, nth) => {
+    const hits = players.filter((p) => p.role === role);
+    return hits[nth || 0].seat;
+  };
+  const otherAlive = (seat) => players.find((p) => p.alive && p.seat !== seat).seat;
+  /* choices: {step: action | (seat, game) => action}; defaults pass-ish. */
+  function night(choices) {
+    choices = choices || {};
+    let guard = 0;
+    while (g.phase === "night" && guard++ < 20) {
+      const step = g.nightStep;
+      for (const actor of g.actorsFor(step)) {
+        if (g.pending[actor.seat]) continue;
+        let action = choices[step];
+        if (typeof action === "function") action = action(actor.seat, g);
+        if (!action) {
+          if (step === "guard") action = { kind: "guard", target: null };
+          else if (step === "wolves") action = { kind: "wolf_kill", target: seatOf("平民") };
+          else if (step === "witch") action = { kind: "witch" };
+          else if (step === "seer") action = { kind: "seer_check", target: otherAlive(actor.seat) };
+          else if (step === "gargoyle") action = { kind: "gargoyle_check", target: otherAlive(actor.seat) };
+          else if (step === "dreamer") action = { kind: "dream", target: otherAlive(actor.seat) };
+          else if (step === "crow") action = { kind: "crow_slander", target: null };
+        }
+        const r = g.submitNightAction(actor.seat, action, false);
+        assert.ok(r.ok, step + " action by " + actor.seat + ": " + JSON.stringify(r));
+      }
+    }
+    assert.ok(guard < 20, "night terminates");
+  }
+  function speechAll() {
+    let guard = 0;
+    while (g.phase === "speech" && guard++ < 30) {
+      const cur = g.currentSpeaker();
+      assert.ok(cur !== null && g.bySeat(cur).alive, "dead never speak");
+      g.speechDone(cur, false);
+    }
+  }
+  function voteAll(map) {
+    map = map || {};
+    for (const p of g.eligibleVoters()) {
+      const r = g.submitVote(p.seat, map[p.seat] !== undefined ? map[p.seat] : 0, false);
+      assert.ok(r.ok, "vote by " + p.seat + ": " + JSON.stringify(r));
+    }
+  }
+  function voteOut(target) {
+    const map = {};
+    for (const p of g.eligibleVoters()) if (p.seat !== target) map[p.seat] = target;
+    voteAll(map);
+  }
+  const evs = (type) => events.filter((e) => e.ev.type === type);
+  return { g, players, events, seatOf, night, speechAll, voteAll, voteOut, evs };
+}
+
+const STD12 = EXPECTED_DECKS["12-standard"]; // 1-4狼 5預 6女 7獵 8白 9-12民
+
+test("hunter wolf-killed: pending shot, shoots a wolf, then speech", () => {
+  const d = fixedGame("12-standard", STD12);
+  d.night({ wolves: { kind: "wolf_kill", target: 7 } }); // kill hunter
+  assert.strictEqual(d.g.bySeat(7).alive, false);
+  assert.ok(d.g.pendingShot && d.g.pendingShot.seat === 7, "shot pending");
+  const prompt = d.evs("shot_prompt");
+  assert.strictEqual(prompt.length, 1);
+  assert.strictEqual(prompt[0].only, 7, "shot prompt private");
+  assert.strictEqual(d.evs("day_announce")[0].ev.deaths[0].seat, 7);
+  assert.ok(d.g.submitShot(7, 1, false).ok);
+  assert.strictEqual(d.g.bySeat(1).alive, false, "shot wolf dead");
+  assert.strictEqual(d.g.phase, "speech");
+  d.speechAll();
+  assert.strictEqual(d.g.phase, "vote");
+});
+
+test("hunter poisoned: no shot (locked rule)", () => {
+  const d = fixedGame("12-standard", STD12);
+  d.night({
+    wolves: { kind: "wolf_kill", target: 9 },
+    witch: { kind: "witch", poison: 7 },
+  });
+  assert.strictEqual(d.g.bySeat(7).alive, false);
+  assert.strictEqual(d.g.pendingShot, null);
+  assert.strictEqual(d.evs("shot_prompt").length, 0);
+  assert.strictEqual(d.g.phase, "speech");
+});
+
+test("hunter exiled: shot fires; shot target hunter-class gets no return shot", () => {
+  const d = fixedGame("12-wolfking-guard", EXPECTED_DECKS["12-wolfking-guard"]);
+  // seats: 1-3狼 4狼王 5預 6女 7獵 8守 9-12民
+  d.night({ wolves: { kind: "wolf_kill", target: 9 } });
+  d.speechAll();
+  d.voteOut(7); // exile hunter
+  assert.ok(d.g.pendingShot && d.g.pendingShot.seat === 7);
+  assert.ok(d.g.submitShot(7, 4, false).ok); // shoot wolfking
+  assert.strictEqual(d.g.bySeat(4).alive, false);
+  assert.strictEqual(d.g.pendingShot, null, "wolfking shot by hunter: no return shot");
+  assert.strictEqual(d.g.phase, "night");
+});
+
+test("wolfking exiled: shot fires; wolfking poisoned: no shot", () => {
+  let d = fixedGame("12-wolfking-guard", EXPECTED_DECKS["12-wolfking-guard"]);
+  d.night({ wolves: { kind: "wolf_kill", target: 9 } });
+  d.speechAll();
+  d.voteOut(4);
+  assert.ok(d.g.pendingShot && d.g.pendingShot.seat === 4);
+  assert.ok(d.g.submitShot(4, 5, false).ok); // shoot seer
+  assert.strictEqual(d.g.bySeat(5).alive, false);
+
+  d = fixedGame("12-wolfking-guard", EXPECTED_DECKS["12-wolfking-guard"]);
+  d.night({
+    wolves: { kind: "wolf_kill", target: 9 },
+    witch: { kind: "witch", poison: 4 },
+  });
+  assert.strictEqual(d.g.bySeat(4).alive, false);
+  assert.strictEqual(d.g.pendingShot, null);
+});
+
+test("shot pass （壓槍） and bad targets rejected", () => {
+  const d = fixedGame("12-standard", STD12);
+  d.night({ wolves: { kind: "wolf_kill", target: 7 } });
+  assert.strictEqual(d.g.submitShot(7, 7, false).error, "bad_target");
+  assert.strictEqual(d.g.submitShot(9, 1, false).error, "no_pending_shot");
+  assert.ok(d.g.submitShot(7, 0, false).ok);
+  assert.strictEqual(d.g.phase, "speech");
+  assert.ok(d.players.filter((p) => p.alive).length === 11);
+});
+
+test("idiot flip: survives exile, speaks, cannot vote, can die later", () => {
+  const d = fixedGame("12-standard", STD12);
+  d.night({ wolves: { kind: "wolf_kill", target: 9 } });
+  d.speechAll();
+  d.voteOut(8); // idiot
+  const vr = d.evs("vote_result")[0].ev;
+  assert.strictEqual(vr.exiled, null);
+  assert.strictEqual(vr.idiotFlipped, 8);
+  assert.ok(d.g.bySeat(8).alive && d.g.bySeat(8).idiotFlipped);
+  assert.strictEqual(d.g.phase, "night");
+  d.night({ wolves: { kind: "wolf_kill", target: 10 } });
+  // idiot still in speech order
+  const speakers = [];
+  while (d.g.phase === "speech") { speakers.push(d.g.currentSpeaker()); d.g.speechDone(d.g.currentSpeaker(), false); }
+  assert.ok(speakers.includes(8), "flipped idiot speaks");
+  assert.strictEqual(d.g.submitVote(8, 1, false).error, "idiot_no_vote");
+  d.voteOut(8); // second exile kills
+  assert.strictEqual(d.g.bySeat(8).alive, false);
+});
+
+test("gargoyle: secrecy, exact check private, no knife until sole wolf", () => {
+  const deck = EXPECTED_DECKS["12-gargoyle"]; // 1-3狼 4石像鬼 5預 6女 7獵 8守墓 9-12民
+  const d = fixedGame("12-gargoyle", deck);
+  const roles = d.evs("your_role");
+  const gargRole = roles.find((e) => e.ev.seat === 4);
+  assert.strictEqual(gargRole.ev.wolfTeammates, undefined, "gargoyle sees no pack");
+  for (const e of roles.filter((x) => [1, 2, 3].includes(x.ev.seat))) {
+    assert.deepStrictEqual(e.ev.wolfTeammates, [1, 2, 3], "pack excludes gargoyle");
+  }
+  assert.strictEqual(wolfTeammatesFor(d.g.bySeat(4), d.players), null);
+  d.night({
+    gargoyle: { kind: "gargoyle_check", target: 5 },
+    wolves: { kind: "wolf_kill", target: 9 },
+  });
+  const gr = d.evs("gargoyle_result");
+  assert.strictEqual(gr.length, 1);
+  assert.strictEqual(gr[0].only, 4, "check result private to gargoyle");
+  assert.strictEqual(gr[0].ev.role, "預言家", "exact role");
+  assert.strictEqual(d.g.bySeat(9).alive, false);
+  // gargoyle is not a wolves-step actor while pack lives
+  d.speechAll(); d.voteAll({});
+  assert.strictEqual(d.g.phase, "night");
+  // advance to wolves step
+  while (d.g.nightStep !== "wolves") {
+    for (const a of d.g.actorsFor(d.g.nightStep)) {
+      d.g.submitNightAction(a.seat, { kind: "gargoyle_check", target: 6 }, false);
+    }
+  }
+  assert.strictEqual(
+    d.g.submitNightAction(4, { kind: "wolf_kill", target: 10 }, false).error,
+    "not_your_step");
+});
+
+test("gargoyle sole wolf inherits knife after check", () => {
+  const deck = EXPECTED_DECKS["12-gargoyle"];
+  const d = fixedGame("12-gargoyle", deck);
+  // Kill pack over days: night kill villager, exile wolves 1,2,3.
+  for (const wolfSeat of [1, 2, 3]) {
+    d.night({ wolves: (seat) => ({ kind: "wolf_kill", target: 9 + (d.g.day - 1) }) });
+    if (d.g.pendingShot) d.g.submitShot(d.g.pendingShot.seat, 0, false);
+    d.speechAll();
+    d.voteOut(wolfSeat);
+    if (d.g.phase === "ended") break;
+  }
+  assert.ok(d.g.bySeat(4).alive, "gargoyle alive");
+  assert.strictEqual(d.g.phase, "night");
+  // Night: gargoyle checks first, then holds the knife alone.
+  assert.strictEqual(d.g.nightStep, "gargoyle");
+  assert.ok(d.g.submitNightAction(4, { kind: "gargoyle_check", target: 5 }, false).ok);
+  assert.strictEqual(d.g.nightStep, "wolves");
+  assert.deepStrictEqual(d.g.actorsFor("wolves").map((p) => p.seat), [4]);
+  const victim = d.players.find((p) => p.alive && p.role === "平民").seat;
+  assert.ok(d.g.submitNightAction(4, { kind: "wolf_kill", target: victim }, false).ok);
+  // finish night (witch/seer pass/check)
+  d.night({});
+  assert.strictEqual(d.g.bySeat(victim).alive, false, "gargoyle knife kills");
+});
+
+test("gravekeeper: no info night 1, exiled faction next night, private", () => {
+  const deck = EXPECTED_DECKS["12-gargoyle"]; // 8守墓
+  const d = fixedGame("12-gargoyle", deck);
+  assert.strictEqual(d.evs("gravekeeper_result").length, 0);
+  d.night({ wolves: { kind: "wolf_kill", target: 9 } });
+  assert.strictEqual(d.evs("gravekeeper_result").length, 0, "none on night 1");
+  d.speechAll();
+  d.voteOut(1); // exile a wolf
+  assert.strictEqual(d.g.phase, "night");
+  const gr = d.evs("gravekeeper_result");
+  assert.strictEqual(gr.length, 1);
+  assert.strictEqual(gr[0].only, 8, "private to gravekeeper");
+  assert.strictEqual(gr[0].ev.target, 1);
+  assert.strictEqual(gr[0].ev.faction, "wolf");
+});
+
+test("evil knight: knife immune, witch save wasted, cannot self-knife", () => {
+  const deck = EXPECTED_DECKS["12-nightmare-knight"]; // 1-3狼 4惡靈 5預 6女 7獵 8守 9-12民
+  const d = fixedGame("12-nightmare-knight", deck);
+  // advance: guard pass, then wolves step; evil knight self-knife rejected
+  assert.strictEqual(d.g.nightStep, "guard");
+  d.g.submitNightAction(8, { kind: "guard", target: null }, false);
+  assert.strictEqual(d.g.submitNightAction(4, { kind: "wolf_kill", target: 4 }, false).error,
+    "evil_knight_no_self_knife");
+  d.night({
+    // pack knives evil knight (evil knight itself votes elsewhere)
+    wolves: (seat) => ({ kind: "wolf_kill", target: seat === 4 ? 9 : 4 }),
+    witch: { kind: "witch", save: true },
+  });
+  assert.ok(d.g.bySeat(4).alive, "knife immune");
+  assert.strictEqual(d.g.witchSaveLeft, 0, "save consumed (Bot)");
+  assert.strictEqual(d.evs("day_announce")[0].ev.peaceful, true);
+});
+
+test("evil knight reflect: poison kills witch once; seer then safe same night", () => {
+  const deck = EXPECTED_DECKS["12-nightmare-knight"];
+  const d = fixedGame("12-nightmare-knight", deck);
+  d.night({
+    wolves: { kind: "wolf_kill", target: 9 },
+    witch: { kind: "witch", poison: 4 },
+    seer: { kind: "seer_check", target: 4 },
+  });
+  assert.ok(d.g.bySeat(4).alive, "evil knight never dies at night");
+  assert.strictEqual(d.g.bySeat(6).alive, false, "witch reflected");
+  assert.ok(d.g.bySeat(5).alive, "reflect already spent, seer safe");
+  assert.strictEqual(d.g.reflectUsed, true);
+  const deaths = d.evs("day_announce")[0].ev.deaths;
+  assert.ok(deaths.some((x) => x.seat === 6 && x.cause === "reflect"));
+});
+
+test("evil knight reflect: seer check kills seer; guard does not reflect", () => {
+  const deck = EXPECTED_DECKS["12-nightmare-knight"];
+  let d = fixedGame("12-nightmare-knight", deck);
+  d.night({
+    wolves: { kind: "wolf_kill", target: 9 },
+    seer: { kind: "seer_check", target: 4 },
+  });
+  assert.strictEqual(d.g.bySeat(5).alive, false, "seer reflected");
+  assert.ok(d.g.bySeat(4).alive);
+  const sr = d.evs("seer_result")[0];
+  assert.strictEqual(sr.only, 5);
+  assert.strictEqual(sr.ev.isWolf, true);
+
+  d = fixedGame("12-nightmare-knight", deck);
+  d.night({
+    guard: { kind: "guard", target: 4 },
+    wolves: { kind: "wolf_kill", target: 9 },
+    seer: { kind: "seer_check", target: 1 },
+  });
+  assert.ok(d.g.bySeat(8).alive, "guard on evil knight: no reflect");
+  assert.strictEqual(d.g.reflectUsed, false);
+});
+
+test("evil knight: hunter night shot immune, exile shot kills", () => {
+  const deck = EXPECTED_DECKS["12-nightmare-knight"]; // 7獵
+  let d = fixedGame("12-nightmare-knight", deck);
+  d.night({ wolves: { kind: "wolf_kill", target: 7 } });
+  assert.ok(d.g.pendingShot && d.g.pendingShot.seat === 7);
+  assert.ok(d.g.submitShot(7, 4, false).ok);
+  assert.ok(d.g.bySeat(4).alive, "night shot cannot take evil knight");
+  assert.strictEqual(d.evs("shot_result")[0].ev.died, null);
+
+  d = fixedGame("12-nightmare-knight", deck);
+  d.night({ wolves: { kind: "wolf_kill", target: 9 } });
+  d.speechAll();
+  d.voteOut(7); // exile hunter
+  assert.ok(d.g.submitShot(7, 4, false).ok);
+  assert.strictEqual(d.g.bySeat(4).alive, false, "day shot kills evil knight");
+});
+
+test("crow: slander +1 vote, no repeat, pass allowed", () => {
+  const deck = EXPECTED_DECKS["12-crow"]; // 1-4狼 5預 6女 7獵 8烏鴉 9-12民
+  const d = fixedGame("12-crow", deck);
+  d.night({
+    wolves: { kind: "wolf_kill", target: 9 },
+    crow: { kind: "crow_slander", target: 1 },
+  });
+  d.speechAll();
+  // 2 votes on 1, 3 votes on 10: crow +1 makes 3-3 tie, nobody exiled.
+  const map = {};
+  const voters = d.g.eligibleVoters().map((p) => p.seat);
+  map[voters[0]] = 1; map[voters[1]] = 1;
+  map[voters[2]] = 10; map[voters[3]] = 10; map[voters[4]] = 10;
+  d.voteAll(map);
+  const vr = d.evs("vote_result")[0].ev;
+  assert.strictEqual(vr.tally[1], 3, "crow +1 in tally");
+  assert.strictEqual(vr.tally[10], 3);
+  assert.strictEqual(vr.crowBonus, 1);
+  assert.strictEqual(vr.exiled, null, "tie");
+  // Next night: repeat slander rejected, pass ok.
+  assert.strictEqual(d.g.phase, "night");
+  let guard = 0;
+  while (d.g.nightStep !== "crow" && guard++ < 10) {
+    const step = d.g.nightStep;
+    for (const a of d.g.actorsFor(step)) {
+      const act = step === "wolves" ? { kind: "wolf_kill", target: 11 }
+        : step === "witch" ? { kind: "witch" }
+        : { kind: "seer_check", target: 2 };
+      d.g.submitNightAction(a.seat, act, false);
+    }
+  }
+  assert.strictEqual(d.g.submitNightAction(8, { kind: "crow_slander", target: 1 }, false).error,
+    "crow_repeat");
+  assert.ok(d.g.submitNightAction(8, { kind: "crow_slander", target: null }, false).ok);
+});
+
+test("dreamer: dream target knife-immune; poison still kills (Bot rule)", () => {
+  const deck = EXPECTED_DECKS["12-wolfking-dreamer"]; // 1-3狼 4狼王 5預 6女 7獵 8攝夢 9-12民
+  let d = fixedGame("12-wolfking-dreamer", deck);
+  d.night({
+    wolves: { kind: "wolf_kill", target: 9 },
+    dreamer: { kind: "dream", target: 9 },
+  });
+  assert.ok(d.g.bySeat(9).alive, "dream immune to knife");
+  assert.strictEqual(d.evs("day_announce")[0].ev.peaceful, true);
+
+  d = fixedGame("12-wolfking-dreamer", deck);
+  d.night({
+    wolves: { kind: "wolf_kill", target: 10 },
+    witch: { kind: "witch", poison: 9 },
+    dreamer: { kind: "dream", target: 9 },
+  });
+  assert.strictEqual(d.g.bySeat(9).alive, false, "poison ignores dream (Bot nightResolve)");
+});
+
+test("dreamer: consecutive dream kills without shot; dreamer death drags target", () => {
+  const deck = EXPECTED_DECKS["12-wolfking-dreamer"]; // 7獵 8攝夢
+  let d = fixedGame("12-wolfking-dreamer", deck);
+  d.night({ wolves: { kind: "wolf_kill", target: 9 }, dreamer: { kind: "dream", target: 7 } });
+  d.speechAll(); d.voteAll({});
+  d.night({ wolves: { kind: "wolf_kill", target: 10 }, dreamer: { kind: "dream", target: 7 } });
+  assert.strictEqual(d.g.bySeat(7).alive, false, "consecutive dream death");
+  assert.strictEqual(d.g.pendingShot, null, "dream death: hunter cannot shoot");
+  const deaths = d.evs("day_announce").pop().ev.deaths;
+  assert.ok(deaths.some((x) => x.seat === 7 && x.cause === "dream_death"));
+
+  d = fixedGame("12-wolfking-dreamer", deck);
+  d.night({ wolves: { kind: "wolf_kill", target: 8 }, dreamer: { kind: "dream", target: 9 } });
+  assert.strictEqual(d.g.bySeat(8).alive, false);
+  assert.strictEqual(d.g.bySeat(9).alive, false, "dream target dragged (dream_link)");
+  const dd = d.evs("day_announce")[0].ev.deaths;
+  assert.ok(dd.some((x) => x.seat === 9 && x.cause === "dream_link"));
+
+  // Exiled dreamer also drags last night's dream target (Bot resolveDeath).
+  d = fixedGame("12-wolfking-dreamer", deck);
+  d.night({ wolves: { kind: "wolf_kill", target: 10 }, dreamer: { kind: "dream", target: 9 } });
+  d.speechAll();
+  d.voteOut(8);
+  assert.strictEqual(d.g.bySeat(9).alive, false, "exiled dreamer drags dream target");
+});
+
+test("dreamer must choose, cannot dream self", () => {
+  const deck = EXPECTED_DECKS["12-wolfking-dreamer"];
+  const d = fixedGame("12-wolfking-dreamer", deck);
+  let guard = 0;
+  while (d.g.nightStep !== "dreamer" && guard++ < 10) {
+    const step = d.g.nightStep;
+    for (const a of d.g.actorsFor(step)) {
+      const act = step === "wolves" ? { kind: "wolf_kill", target: 9 }
+        : step === "witch" ? { kind: "witch" }
+        : { kind: "seer_check", target: 1 };
+      d.g.submitNightAction(a.seat, act, false);
+    }
+  }
+  assert.strictEqual(d.g.submitNightAction(8, { kind: "dream", target: null }, false).error, "bad_target");
+  assert.strictEqual(d.g.submitNightAction(8, { kind: "dream", target: 8 }, false).error, "bad_target");
+  assert.ok(d.g.submitNightAction(8, { kind: "dream", target: 10 }, false).ok);
+});
+
+test("regressions: milk-through, guard repeat, witch night-1 self-save kept", () => {
+  const deck = EXPECTED_DECKS["12-wolfking-guard"]; // 6女 8守
+  let d = fixedGame("12-wolfking-guard", deck);
+  d.night({
+    guard: { kind: "guard", target: 9 },
+    wolves: { kind: "wolf_kill", target: 9 },
+    witch: { kind: "witch", save: true },
+  });
+  assert.strictEqual(d.g.bySeat(9).alive, false, "同守同救奶穿");
+
+  d = fixedGame("12-wolfking-guard", deck);
+  d.night({ guard: { kind: "guard", target: 9 }, wolves: { kind: "wolf_kill", target: 10 } });
+  assert.ok(d.g.bySeat(9).alive);
+  d.speechAll(); d.voteAll({});
+  assert.strictEqual(d.g.nightStep, "guard");
+  assert.strictEqual(d.g.submitNightAction(8, { kind: "guard", target: 9 }, false).error,
+    "guard_repeat");
+
+  d = fixedGame("12-standard", STD12); // 6女
+  d.night({
+    wolves: { kind: "wolf_kill", target: 6 },
+    witch: { kind: "witch", save: true },
+  });
+  assert.strictEqual(d.g.bySeat(6).alive, false, "night-1 witch cannot self-save (Bot)");
+  assert.strictEqual(d.g.witchSaveLeft, 1, "potion kept");
+});
+
+test("win check 屠邊： last wolf shot -> good; all villagers dead -> wolf, no shot after decision", () => {
+  // Hunter exiled shoots last wolf.
+  const deck = ["狼人", "預言家", "女巫", "獵人", "平民", "平民", "平民", "平民"];
+  const d = fixedGame("8-standard", deck);
+  d.night({ wolves: { kind: "wolf_kill", target: 5 } });
+  d.speechAll();
+  d.voteOut(4); // hunter
+  assert.ok(d.g.pendingShot);
+  assert.ok(d.g.submitShot(4, 1, false).ok);
+  assert.strictEqual(d.g.phase, "ended");
+  assert.strictEqual(d.g.winner, "good");
+
+  // Wolfking is last god-side... wolves kill last villager: wolf wins.
+  const d2 = fixedGame("6-rookie", ["狼人", "狼人", "預言家", "獵人", "平民", "平民"]);
+  d2.night({ wolves: { kind: "wolf_kill", target: 5 } });
+  d2.speechAll(); d2.voteAll({});
+  d2.night({ wolves: { kind: "wolf_kill", target: 6 } });
+  assert.strictEqual(d2.g.phase, "ended");
+  assert.strictEqual(d2.g.winner, "wolf", "all villagers dead: 屠邊");
+});
+
+test("disconnect during pending shot: bot takeover fires; promptFor resyncs shot", () => {
+  const d = fixedGame("12-standard", STD12);
+  d.night({ wolves: { kind: "wolf_kill", target: 7 } });
+  assert.ok(d.g.pendingShot);
+  const prompt = d.g.promptFor(7);
+  assert.strictEqual(prompt.type, "shot_prompt");
+  assert.strictEqual(prompt.seat, 7);
+  d.g.onDisconnect(7);
+  assert.strictEqual(d.g.pendingShot, null, "bot takeover shot");
+  assert.strictEqual(d.g.phase, "speech");
+});
+
+test("private events never broadcast: seer/gargoyle/gravekeeper/shot/your_role", () => {
+  const deck = EXPECTED_DECKS["12-gargoyle"];
+  const d = fixedGame("12-gargoyle", deck);
+  d.night({
+    gargoyle: { kind: "gargoyle_check", target: 5 },
+    wolves: { kind: "wolf_kill", target: 7 }, // hunter -> shot prompt
+    seer: { kind: "seer_check", target: 1 },
+  });
+  if (d.g.pendingShot) d.g.submitShot(7, 0, false);
+  d.speechAll(); d.voteOut(1);
+  for (const { ev, only } of d.events) {
+    if (["your_role", "seer_result", "gargoyle_result", "gravekeeper_result",
+         "night_prompt", "shot_prompt", "wolf_vote"].includes(ev.type)) {
+      assert.ok(Number.isInteger(only), ev.type + " seat-private");
+    }
+    if (ev.type === "wolf_vote") assert.ok([1, 2, 3].includes(only), "wolf_vote only pack");
+  }
+});
+
+test("RoomManager integration: each new board plays to settlement with 1 human + bot fill", () => {
+  for (const board of NEW_BOARDS) {
+    const rm = new RoomManager({ phaseTimeoutMs: 0, rnd: mulberry32(4242) });
+    const { room, player: host } = rm.createRoom(board, "房主", null, false, null);
+    assert.ok(rm.startGame(room, host.seat).ok, board + " start");
+    const g = room.game;
+    let guard = 0;
+    while (g.phase !== "ended" && guard++ < 600) {
+      if (g.pendingShot && g.pendingShot.seat === host.seat) {
+        assert.ok(g.submitShot(host.seat, 0, false).ok, board + " host shot pass");
+      } else if (g.phase === "night" && g.nightStep &&
+                 g.actorsFor(g.nightStep).some((p) => p.seat === host.seat) &&
+                 !g.pending[host.seat]) {
+        const other = g.alive().find((p) => p.seat !== host.seat).seat;
+        const act = { guard: { kind: "guard", target: host.seat },
+          gargoyle: { kind: "gargoyle_check", target: other },
+          wolves: { kind: "wolf_kill", target: other },
+          witch: { kind: "witch" },
+          seer: { kind: "seer_check", target: other },
+          dreamer: { kind: "dream", target: other },
+          crow: { kind: "crow_slander", target: null } }[g.nightStep];
+        const r = g.submitNightAction(host.seat, act, false);
+        assert.ok(r.ok, board + " host night " + g.nightStep + " " + JSON.stringify(r));
+      } else if (g.phase === "speech" && g.currentSpeaker() === host.seat) {
+        g.speechDone(host.seat, false);
+      } else if (g.phase === "vote" && host.alive && !host.idiotFlipped &&
+                 g.votes[host.seat] === undefined) {
+        const other = g.alive().find((p) => p.seat !== host.seat);
+        g.submitVote(host.seat, other ? other.seat : 0, false);
+      } else if (g.phase === "night" || g.phase === "speech" || g.phase === "vote" || g.phase === "day") {
+        // Bots should have advanced everything else synchronously; if we
+        // land here with no host obligation, something is stuck.
+        assert.fail(board + " stuck: phase=" + g.phase + " step=" + g.nightStep +
+          " speaker=" + g.currentSpeaker() + " pendingShot=" + JSON.stringify(g.pendingShot));
+      }
+    }
+    assert.strictEqual(g.phase, "ended", board + " ended");
+    assert.ok(g.winner === "wolf" || g.winner === "good");
+    const st = rm.stateFor(room, host.seat);
+    assert.ok(st.players.every((p) => !("role" in p)), board + " public players no role");
+    assert.strictEqual(st.you.role, host.role);
+    assert.ok(Array.isArray(st.roles), board + " roles revealed after end");
+    rm.dispose();
+  }
+});

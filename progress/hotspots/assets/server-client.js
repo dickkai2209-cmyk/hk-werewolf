@@ -99,6 +99,7 @@
         var ev;
         try { ev = JSON.parse(m.data); } catch (e) { return; }
         if (ev.type === "welcome") { if (ev.iceServers) iceServers = ev.iceServers; if (ev.boards) boards = ev.boards; }
+        if ((ev.type === "room_joined" || ev.type === "ice_servers") && ev.iceServers) iceServers = ev.iceServers;
         if (ev.type === "room_joined") {
           room = { code: ev.code, seat: ev.seat, token: ev.token, host: ev.host, board: ev.board };
           try { localStorage.setItem("hk-server-room", JSON.stringify(room)); } catch (e) {}

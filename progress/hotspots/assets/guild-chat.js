@@ -49,6 +49,16 @@
     var custom = (st.custom || []).filter(function (x) { return x.id === st.joinedId; })[0];
     return { id: st.joinedId, name: custom ? custom.name : (PRESET[st.joinedId] || st.joinedId) };
   }
+  /* 靜音實際過濾（2026-12-17 第二批）：hk-muted-players [{id,name,ts}]，
+     id（playerId）或 name 匹配即摺疊，撳先展開；名單變更即時重畫。 */
+  function isMuted(id, name) {
+    var list = load("hk-muted-players", []);
+    if (!Array.isArray(list)) return false;
+    return list.some(function (m) {
+      return (id && m.id === id) || (name && (m.name === name || m.id === name));
+    });
+  }
+  var expandedMuted = {};
   function timeText(ts) {
     var d = new Date(ts);
     return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
@@ -97,7 +107,9 @@
     ".gc-entry button{flex:1;min-height:42px;border-radius:999px;cursor:pointer;font-family:'Noto Serif TC',serif;" +
     "font-size:14px;font-weight:900;border:1px solid rgba(212,175,55,.85);" +
     "background:rgba(24,10,40,.92);color:#e8d9ae}" +
-    ".gc-entry button.on{background:linear-gradient(180deg,#7ec8f7,#2b7fc4);color:#06283d;border-color:#bfe6ff}";
+    ".gc-entry button.on{background:linear-gradient(180deg,#7ec8f7,#2b7fc4);color:#06283d;border-color:#bfe6ff}" +
+    "#hkGuildChat .gc-muted{display:block;cursor:pointer;border:1px dashed rgba(212,175,55,.6);" +
+    "background:rgba(20,12,38,.75);color:#a99bc4;border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;text-align:left}";
   document.head.appendChild(css);
 
   function panel() {
@@ -150,11 +162,23 @@
     var me = playerId();
     list.innerHTML = msgs.map(function (m) {
       var mine = m.playerId === me;
+      if (!mine && isMuted(m.playerId, m.name) && !expandedMuted[m.id]) {
+        return '<div class="gc-row">' +
+          '<img src="' + avatarSrc(m.avatar) + '" alt="">' +
+          '<div><div class="gc-meta">' + esc(m.name) + " · " + timeText(m.ts) + " · 已靜音</div>" +
+          '<button type="button" class="gc-muted" data-gc-expand="' + esc(m.id) + '">' +
+          "已靜音玩家訊息（撳展開）</button></div></div>";
+      }
       return '<div class="gc-row' + (mine ? " me" : "") + '">' +
         '<img src="' + avatarSrc(m.avatar) + '" alt="">' +
         '<div><div class="gc-meta">' + esc(mine ? "我" : m.name) + " · " + timeText(m.ts) + "</div>" +
         '<div class="gc-bub">' + esc(m.text) + "</div></div></div>";
     }).join("");
+    list.querySelectorAll("[data-gc-expand]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        expandedMuted[b.getAttribute("data-gc-expand")] = true; renderList();
+      });
+    });
     list.scrollTop = list.scrollHeight;
   }
   function addMsg(m) {
@@ -264,5 +288,11 @@
     if (new URLSearchParams(location.search).get("guildchat") === "1")
       setTimeout(openPanel, 60);
   } catch (e) {}
-  window.HKGuildChat = { open: openPanel, close: closePanel };
+  window.addEventListener("hk-muted-changed", function () { if (open) renderList(); });
+  window.addEventListener("storage", function (e) {
+    if (e.key === "hk-muted-players" && open) renderList();
+  });
+  window.HKGuildChat = { open: openPanel, close: closePanel, isMuted: isMuted,
+    _test: { setMsgs: function (list) { msgs = list || []; seen = {};
+      msgs.forEach(function (m) { seen[m.id] = 1; }); open = true; panel().classList.add("on"); renderList(); } } };
 })();

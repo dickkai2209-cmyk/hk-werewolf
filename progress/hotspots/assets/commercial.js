@@ -152,12 +152,13 @@
      扭蛋機率公示保留喺 gacha.html 機率說明（SSR 3.0%／SR 15.0%／R 82.0%），
      呢度唔改機率。 */
   /* 舉報／封鎖／靜音／踢人最小集前端（2026-12-17 補）：
-     - 舉報：揀原因後存本機 hk-reports（sent:false）；未有伺服器舉報 API／
-       後台審核，唔扮已送出，緊急請電郵客服。
+     - 舉報：揀原因後存本機 hk-reports 再 POST server /api/reports；
+       成功標 sent:true+編號，失敗標未送出稍後重試（最多 5 次），
+       唔扮有審核結果，緊急請電郵客服。
      - 封鎖：寫好友黑名單 hk-friends(-tester)，同好友頁共用。
-     - 靜音：存本機 hk-muted-players 名單；對局語音／聊天實際過濾要
-       對局層讀呢個名單先生效，名單本身唔等於已靜音對方聲音。
-     - 踢人：要房主權限＋真人房伺服器支援，前端做唔到，入口只作
+     - 靜音：存本機 hk-muted-players 名單，toggle 後派 hk-muted-changed；
+       聊天（player-chat/guild-chat/real-room）同語音（voice.js）即時過濾。
+     - 踢人：真人房房主經 real-room 送 kick_player；非房主／Bot 局
        誠實說明，唔扮已踢走任何人。 */
   var REPORT_REASONS = ["辱罵騷擾", "作弊／外掛", "場外作弊", "冒充他人", "不當內容", "其他"];
   function mutedList() {
@@ -165,33 +166,131 @@
     try { list = JSON.parse(ls("hk-muted-players") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
     return list;
   }
+  function isMutedIdName(id, name) {
+    return mutedList().some(function (m) {
+      return (id && m.id === id) || (name && (m.name === name || m.id === name));
+    });
+  }
+  function emitMutedChanged() {
+    try { window.dispatchEvent(new CustomEvent("hk-muted-changed")); } catch (e) {}
+  }
+  /* 舉報真送出（2026-12-17 第二批）：先存本機 hk-reports，再 POST
+     server /api/reports。Server base 跟 real-room.js 同一來源：
+     ?server= > localStorage hk-server-url（http base 或 ws URL 都轉返
+     http origin）> 預設 Render。成功標 sent:true+serverId；失敗標
+     sent:false「未送出，稍後重試」，入頁／開舉報記錄時自動重試，
+     每宗最多試 5 次，唔無限重試。唔扮有審核結果。 */
+  function reportServerBase() {
+    var v = params.get("server");
+    if (!v) v = ls("hk-server-url");
+    if (v) {
+      var m = /^(?:https?|wss?):\/\/([^\/]+)/.exec(String(v).trim());
+      if (m) return (/^https:|^wss:/.test(v) ? "https://" : "http://") + m[1];
+    }
+    return "https://hk-werewolf-server.onrender.com";
+  }
+  function reportsList() {
+    var list = [];
+    try { list = JSON.parse(ls("hk-reports") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
+    return list;
+  }
+  function storeReports(list) { setLs("hk-reports", JSON.stringify(list.slice(0, 50))); }
+  function reportKey(r) { return [r.ts, r.targetId || r.id || "", r.name || r.targetName || "", r.reason || ""].join("|"); }
+  function patchReport(rec, patch) {
+    var list = reportsList(), key = reportKey(rec), hit = null;
+    list.forEach(function (r) { if (!hit && reportKey(r) === key) { hit = r; } });
+    if (hit) { for (var k in patch) hit[k] = patch[k]; storeReports(list); }
+    for (var k2 in patch) rec[k2] = patch[k2];
+    try {
+      window.dispatchEvent(new CustomEvent("hk-report-updated", { detail: rec }));
+    } catch (e) {}
+    return rec;
+  }
+  function reportPayload(rec) {
+    var roomCode = rec.roomCode || "";
+    if (!roomCode) {
+      try { roomCode = (JSON.parse(ls("hk-server-room") || "null") || {}).code || ""; } catch (e) {}
+    }
+    var myName = "";
+    try { myName = (JSON.parse(ls("hk-profile") || "{}") || {}).name || ls("hk-player-name") || ""; } catch (e) {}
+    return {
+      targetId: rec.targetId || rec.id || "",
+      targetName: rec.targetName || rec.name || "",
+      reason: rec.reason || "其他",
+      detail: rec.detail || rec.note || "",
+      roomCode: roomCode,
+      reporterId: rec.reporterId || ls("hk-player-id") || "",
+      reporterName: rec.reporterName || myName
+    };
+  }
+  var reportInFlight = {};
+  function submitReport(rec) {
+    if (!rec || rec.sent) return Promise.resolve(rec);
+    var key = reportKey(rec);
+    if (reportInFlight[key]) return reportInFlight[key];
+    if ((rec.attempts || 0) >= 5) {
+      patchReport(rec, { sent: false, status: "未送出（已重試多次），請電郵客服" });
+      return Promise.resolve(rec);
+    }
+    patchReport(rec, { attempts: (rec.attempts || 0) + 1, lastTry: Date.now(),
+      sent: false, status: "送出緊…" });
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+    var p = fetch(reportServerBase() + "/api/reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(reportPayload(rec)),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      if (timer) clearTimeout(timer);
+      if (!res.ok) throw new Error("http " + res.status);
+      return res.json();
+    }).then(function (data) {
+      if (!data || data.ok !== true) throw new Error("bad response");
+      return patchReport(rec, { sent: true, serverId: data.id || "",
+        serverStatus: data.status || "received",
+        status: "已送出伺服器" + (data.id ? "（編號 " + data.id + "）" : "") });
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      return patchReport(rec, { sent: false, status: "未送出，稍後重試" });
+    }).then(function (r) { delete reportInFlight[key]; return r; });
+    reportInFlight[key] = p;
+    return p;
+  }
+  /* 重試未送出：force=true（開舉報記錄／手動）即刻試；自動入頁重試
+     只試上次嘗試隔咗 60 秒以上嘅，連同其他頁（好友／結算）寫落嘅
+     舊格式記錄一齊補送。 */
+  function retryReports(force) {
+    var now = Date.now();
+    var pending = reportsList().filter(function (r) {
+      return r && !r.sent && (r.attempts || 0) < 5 &&
+        (force || !r.lastTry || now - r.lastTry > 60000);
+    });
+    return Promise.all(pending.map(function (r) { return submitReport(r); }));
+  }
   window.HKCompliance = {
     supportEmail: "Joybok@wolfkingculture.com",
     supportMailto: "mailto:Joybok@wolfkingculture.com?subject=" +
       encodeURIComponent("HK狼人殺客服支援"),
     ageNotice: "建議 12 歲或以上玩家 · 未成年請先徵得家長同意",
     reportReasons: REPORT_REASONS,
-    reports: function () {
-      var list = [];
-      try { list = JSON.parse(ls("hk-reports") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
-      return list;
-    },
+    reports: reportsList,
+    reportServerBase: reportServerBase,
+    submitReport: submitReport,
+    retryReports: retryReports,
     saveReport: function (rec) {
-      var list = window.HKCompliance.reports();
+      var list = reportsList();
       rec = rec || {};
-      if (REPORT_REASONS.indexOf(rec.reason) === -1) rec.reason = rec.reason || "其他";
+      if (REPORT_REASONS.indexOf(rec.reason) === -1) rec.reason = "其他";
       rec.ts = Date.now(); rec.local = true; rec.sent = false;
-      rec.status = "本機記錄，未送出伺服器";
+      rec.attempts = 0; rec.status = "未送出，稍後重試";
       list.unshift(rec);
-      setLs("hk-reports", JSON.stringify(list.slice(0, 50)));
+      storeReports(list);
+      rec.promise = submitReport(rec);
       return rec;
     },
     mutedPlayers: mutedList,
-    isMuted: function (id, name) {
-      return mutedList().some(function (m) {
-        return (id && m.id === id) || (name && m.name === name);
-      });
-    },
+    isMuted: isMutedIdName,
     toggleMute: function (p) {
       p = p || {};
       var id = p.id || p.name || "";
@@ -203,11 +302,16 @@
         list.unshift({ id: id, name: p.name || id, ts: Date.now() });
       }
       setLs("hk-muted-players", JSON.stringify(list.slice(0, 100)));
+      emitMutedChanged();
       return !has;
     },
-    kickNotice: "踢人要房主權限同真人房伺服器支援，而家未接通，未踢走任何人。" +
-      "你可以先靜音、封鎖或舉報呢位玩家；緊急請電郵 Joybok@wolfkingculture.com。"
+    kickNotice: "踢人只限真人房房主：喺真人房撳玩家座位開檔案，房主可以踢走真人玩家；" +
+      "Bot 局／非房主踢唔到人。你亦可以靜音、封鎖或舉報呢位玩家；" +
+      "緊急請電郵 Joybok@wolfkingculture.com。"
   };
+  /* 入頁自動補送未送出舉報（隔 60 秒節流、最多 5 次）＋返嚟 online 再試 */
+  setTimeout(function () { retryReports(false); }, 1200);
+  window.addEventListener("online", function () { retryReports(false); });
 
   /* 對局事件偵測（面板文字變化）+ 倒數最後 3 秒 */
   (function watchGame() {

@@ -175,21 +175,30 @@
     return "sent";
   }
 
-  /* 合規 2026-12-15＋2026-12-17 補：局內舉報／封鎖／靜音／踢人最小集
+  /* 合規 2026-12-15＋2026-12-17 第二批：局內舉報／封鎖／靜音／踢人
      （撳座位開檔案可達）。
-     舉報揀原因後存本機 hk-reports（未有伺服器舉報 API／後台，唔扮送出）；
+     舉報揀原因後存本機 hk-reports 再經 HKCompliance POST server
+     /api/reports，成功顯示編號、失敗標未送出稍後重試，唔扮有審核；
      封鎖寫入好友黑名單，同好友頁共用 hk-friends；
-     靜音存本機 hk-muted-players（對局語音／聊天過濾要對局層讀名單）；
-     踢人要房主權限＋真人房伺服器，前端做唔到，只作誠實說明。 */
+     靜音存 hk-muted-players 並派 hk-muted-changed，聊天／語音即時過濾；
+     踢人只限真人房房主（二次確認後送 kick_player），其餘誠實說明。 */
   var REPORT_REASONS = ["辱罵騷擾", "作弊／外掛", "場外作弊", "冒充他人", "不當內容", "其他"];
   function saveReport(p, reason) {
+    var rec = { source: "in-game", seat: p.seat,
+      targetId: p.id || "", name: p.name || "",
+      reason: REPORT_REASONS.indexOf(reason) >= 0 ? reason : "其他", note: "" };
+    var room = window.HKRealRoom && HKRealRoom.state && HKRealRoom.state();
+    if (room && room.code) rec.roomCode = room.code;
+    if (window.HKCompliance && HKCompliance.saveReport)
+      return HKCompliance.saveReport(rec); // 存本機＋POST server，rec.promise 跟結果
+    /* commercial.js 未載入：先存本機，之後入有 commercial 嘅頁會自動補送 */
     var list = loadJSON(localStorage, "hk-reports", []);
     if (!Array.isArray(list)) list = [];
-    list.unshift({ ts: Date.now(), source: "in-game", seat: p.seat,
-      targetId: p.id || "", name: p.name || "",
-      reason: REPORT_REASONS.indexOf(reason) >= 0 ? reason : "其他",
-      note: "", local: true, sent: false, status: "本機記錄，未送出伺服器" });
+    rec.ts = Date.now(); rec.local = true; rec.sent = false;
+    rec.status = "未送出，稍後重試";
+    list.unshift(rec);
     try { localStorage.setItem("hk-reports", JSON.stringify(list.slice(0, 50))); } catch (e) {}
+    return rec;
   }
   function mutedList() {
     var list = loadJSON(localStorage, "hk-muted-players", []);
@@ -206,6 +215,7 @@
     var list = mutedList().filter(function (m) { return m.id !== id && m.name !== p.name; });
     if (!has) list.unshift({ id: id, name: p.name, ts: Date.now() });
     try { localStorage.setItem("hk-muted-players", JSON.stringify(list.slice(0, 100))); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent("hk-muted-changed")); } catch (e) {}
     return !has;
   }
   function toggleBlock(p) {
@@ -233,6 +243,23 @@
     if (window.__paintNotes) window.__paintNotes();
   }
 
+  /* 踢人資格：真人房（HKRealRoom state）＋自己係房主＋對方係真人。
+     回傳 {ok, why}；唔合資格俾誠實說明，唔扮踢到。 */
+  function kickEligibility(p) {
+    var st = window.HKRealRoom && HKRealRoom.state && HKRealRoom.state();
+    if (!st || !st.you)
+      return { ok: false, why: "而家唔係真人房（Bot 局），踢唔到人。" +
+        "你可以靜音、封鎖或舉報「" + p.name + "」。" };
+    if (!st.you.host)
+      return { ok: false, why: "只有房主可以踢人，你唔係呢間房房主。" +
+        "你可以靜音、封鎖或舉報「" + p.name + "」；緊急請電郵 Joybok@wolfkingculture.com。" };
+    var target = (st.players || []).filter(function (x) { return x.seat === p.seat; })[0];
+    if (!target)
+      return { ok: false, why: "呢位玩家已經唔喺房入面，唔使踢。" };
+    if (target.isBot)
+      return { ok: false, why: p.seat + "號係 Bot 座位，唔使踢，開局會自動填補。" };
+    return { ok: true };
+  }
   function render(p) {
     current = p;
     ensureDom();
@@ -311,17 +338,28 @@
       reasonBox.style.display = open ? "none" : "flex";
       reportBtn.textContent = open ? "舉報" : "取消舉報";
       if (msg) msg.textContent = open ? "" :
-        "舉報「" + p.name + "」：揀一個原因即記錄（本機記錄，未送出伺服器）。";
+        "舉報「" + p.name + "」：揀一個原因即送出伺服器。";
     };
     reasonBox.querySelectorAll("[data-pp-reason]").forEach(function (b) {
       b.onclick = function () {
         var reason = b.getAttribute("data-pp-reason");
-        saveReport(p, reason);
+        var rec = saveReport(p, reason);
         reasonBox.style.display = "none";
         reportBtn.textContent = "舉報";
         var msg = document.getElementById("ppMsg");
-        if (msg) msg.textContent = "已記錄舉報「" + p.name + "」（" + reason +
-          "；本機記錄，未送出伺服器，未有後台審核）。緊急請電郵 Joybok@wolfkingculture.com。";
+        if (msg) msg.textContent = "舉報「" + p.name + "」（" + reason + "）送出緊…";
+        function showResult(r) {
+          var m2 = document.getElementById("ppMsg");
+          if (!m2) return;
+          m2.textContent = r && r.sent
+            ? "已送出伺服器（編號 " + (r.serverId || "—") + "）：舉報「" + p.name +
+              "」（" + reason + "）。未有即時審核結果，緊急請電郵 Joybok@wolfkingculture.com。"
+            : "舉報「" + p.name + "」（" + reason +
+              "）未送出，稍後重試（已存本機，入頁會自動補送）。" +
+              "緊急請電郵 Joybok@wolfkingculture.com。";
+        }
+        if (rec && rec.promise) rec.promise.then(showResult);
+        else showResult(rec);
       };
     });
     sheet.querySelector('[data-pp="mute"]').onclick = function () {
@@ -329,13 +367,34 @@
       render(p);
       var msg2 = document.getElementById("ppMsg");
       if (msg2) msg2.textContent = nowMuted
-        ? "已將「" + p.name + "」加入靜音名單（本機）。對局語音／聊天過濾要對局層讀名單先生效。"
-        : "已解除「" + p.name + "」靜音。";
+        ? "已靜音「" + p.name + "」：佢嘅聊天訊息會摺疊、語音即時靜音（只影響你部機）。"
+        : "已解除「" + p.name + "」靜音，聊天同語音即時恢復。";
     };
     sheet.querySelector('[data-pp="kick"]').onclick = function () {
       var msg = document.getElementById("ppMsg");
-      if (msg) msg.textContent = "踢人要房主權限同真人房伺服器支援，而家未接通，未踢走任何人。" +
-        "你可以先靜音、封鎖或舉報「" + p.name + "」；緊急請電郵 Joybok@wolfkingculture.com。";
+      var elig = kickEligibility(p);
+      if (!elig.ok) { if (msg) msg.textContent = elig.why; return; }
+      /* 二次確認（內嵌，唔用原生 confirm 阻對局） */
+      if (!msg) return;
+      msg.innerHTML = "確定踢走 " + esc(p.seat) + "號「" + esc(p.name) +
+        "」出房？踢走後佢要重新入房。<br>" +
+        '<button type="button" data-pp-kick-confirm="1" style="margin:7px 5px 0;min-height:38px;' +
+        'padding:6px 16px;border-radius:999px;border:1px solid #e74c3c;cursor:pointer;' +
+        'background:linear-gradient(180deg,#e74c3c,#a93226);color:#fff;font:inherit;font-weight:900">確定踢人</button>' +
+        '<button type="button" data-pp-kick-cancel="1" style="margin:7px 5px 0;min-height:38px;' +
+        'padding:6px 16px;border-radius:999px;border:1px solid #c9a227;cursor:pointer;' +
+        'background:rgba(20,12,40,.95);color:#ffe9a8;font:inherit;font-weight:900">取消</button>';
+      msg.querySelector("[data-pp-kick-cancel]").onclick = function () {
+        msg.textContent = "已取消，未踢走任何人。";
+      };
+      msg.querySelector("[data-pp-kick-confirm]").onclick = function () {
+        var sent = window.HKRealRoom && HKRealRoom.kickPlayer
+          ? HKRealRoom.kickPlayer(p.seat) : false;
+        msg.textContent = sent
+          ? "已送出踢人要求（" + p.seat + "號「" + p.name + "」），等伺服器處理，座位消失先算踢走。"
+          : "踢人要求送唔出（未連接伺服器或你已唔係房主），未踢走任何人，請再試。";
+        if (sent) setTimeout(close, 1600);
+      };
     };
     sheet.querySelector('[data-pp="block"]').onclick = function () {
       var nowBlocked = toggleBlock(p);
@@ -388,7 +447,9 @@
     render(p);
   }, true);
 
-  window.HKPlayerProfile = { openSeat: function (seatEl) {
+  window.HKPlayerProfile = { openPlayer: function (p) { if (p) render(p); return !!p; },
+    kickEligibility: kickEligibility,
+    openSeat: function (seatEl) {
     var p = playerFromSeat(seatEl);
     if (p) render(p);
     return !!p;

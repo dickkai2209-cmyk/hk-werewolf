@@ -13,6 +13,16 @@
         STUN_URL (stun:stun.l.google.com:19302)
         PHASE_TIMEOUT_MS (90000; 0 = wait forever, bot takeover on disconnect)
         STATIC_DIR (default ../../homepage-hotspots; "off" disables)
+        ADMIN_KEY (enables GET /api/admin/reports via x-admin-key header;
+          unset = endpoint returns 503 admin_disabled; never hardcode)
+        REPORT_RATE_LIMIT_PER_MIN (default 10, per client IP)
+        TRUST_PROXY=1 (behind Render/a proxy: rate limiting uses the first
+          x-forwarded-for entry instead of the proxy socket address)
+   Player reports: POST /api/reports (see REPORT_REASONS below).
+   Host kick + TURN narrowing live in the connection layer below
+   (wrapConnForRooms): rooms.js is not modified — welcome carries no
+   iceServers, room_joined does; {type:"kick_player",seat} is handled
+   here and never reaches RoomManager.dispatch.
    Optional sibling routers (other groups), mounted when present:
      require('./auth').createAuthRouter(ctx)
      require('./oauth').createOAuthRouter(ctx)
@@ -22,13 +32,21 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const { attachWebSocket } = require("./ws");
 const { RoomManager } = require("./rooms");
 const { DECKS } = require("./game-engine");
 const cfTurn = require("./cloudflare-turn");
 
+/* Verbatim copy of the frontend list (homepage-hotspots/assets/
+   commercial.js REPORT_REASONS, also player-profile.js). Keep in sync. */
+const REPORT_REASONS = ["辱罵騷擾", "作弊／外掛", "場外作弊", "冒充他人", "不當內容", "其他"];
+const REPORT_FIELD_LIMITS = { targetId: 64, targetName: 64, detail: 1000,
+  roomCode: 16, reporterId: 64, reporterName: 64 };
+
 function loadConfig(env) {
   env = env || process.env;
+  const reportLimit = Number(env.REPORT_RATE_LIMIT_PER_MIN);
   return {
     port: Number(env.PORT || 8787),
     host: env.HOST || "0.0.0.0",
@@ -42,6 +60,10 @@ function loadConfig(env) {
     phaseTimeoutMs: env.PHASE_TIMEOUT_MS === undefined ? undefined : Number(env.PHASE_TIMEOUT_MS), /* 預設網殺標準逐階段時間 */
     staticDir: env.STATIC_DIR === "off" ? null
       : (env.STATIC_DIR || path.join(__dirname, "..", "..", "homepage-hotspots")),
+    adminKey: env.ADMIN_KEY || "",
+    reportRateLimitPerMin: Number.isFinite(reportLimit) && reportLimit > 0
+      ? Math.floor(reportLimit) : 10,
+    trustProxy: env.TRUST_PROXY === "1",
   };
 }
 
@@ -67,7 +89,7 @@ function sendJson(res, status, obj) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Admin-Key",
     "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
   });
   res.end(body);
@@ -90,6 +112,187 @@ function readBody(req, limit) {
     });
     req.on("error", reject);
   });
+}
+
+/* ---- player reports (POST /api/reports, GET /api/admin/reports) ---- */
+function clientIp(config, req) {
+  if (config.trustProxy && req.headers && req.headers["x-forwarded-for"]) {
+    return String(req.headers["x-forwarded-for"]).split(",")[0].trim() || "unknown";
+  }
+  if (req.socket && req.socket.remoteAddress) return req.socket.remoteAddress;
+  return "unknown";
+}
+
+/* Sliding-window per-IP limiter (in-memory, single instance). Counts
+   every POST attempt, valid or not. Returns retry-after seconds, 0 = ok. */
+function makeReportLimiter(limitPerMin) {
+  const hits = new Map(); // ip -> [timestamps]
+  return function check(ip) {
+    const now = Date.now();
+    const cutoff = now - 60000;
+    let list = (hits.get(ip) || []).filter((t) => t > cutoff);
+    if (list.length >= limitPerMin) {
+      hits.set(ip, list);
+      return Math.max(1, Math.ceil((list[0] + 60000 - now) / 1000));
+    }
+    list.push(now);
+    hits.set(ip, list);
+    if (hits.size > 10000) { // bound memory under attack
+      for (const [k, v] of hits) {
+        const kept = v.filter((t) => t > cutoff);
+        if (kept.length) hits.set(k, kept); else hits.delete(k);
+      }
+    }
+    return 0;
+  };
+}
+
+/* Returns {report} or {error, field?}. Strings/numbers accepted for id
+   and name fields (trimmed); anything else is rejected. */
+function validateReport(body) {
+  if (!body || typeof body !== "object" || body._raw !== undefined) {
+    return { error: "bad_json" };
+  }
+  const out = {};
+  for (const field of Object.keys(REPORT_FIELD_LIMITS)) {
+    const v = body[field];
+    if (v === undefined || v === null || v === "") { out[field] = null; continue; }
+    if (typeof v !== "string" && typeof v !== "number") {
+      return { error: "bad_field", field };
+    }
+    const s = String(v).trim();
+    if (s.length > REPORT_FIELD_LIMITS[field]) return { error: "field_too_long", field };
+    out[field] = s || null;
+  }
+  if (!out.targetId && !out.targetName) return { error: "target_required" };
+  if (!REPORT_REASONS.includes(body.reason)) return { error: "invalid_reason", field: "reason" };
+  out.reason = body.reason;
+  out.status = "received";
+  return { report: out };
+}
+
+function adminKeyMatches(config, req) {
+  const given = req.headers && req.headers["x-admin-key"];
+  if (typeof given !== "string" || !given || !config.adminKey) return false;
+  // Hash both sides so timingSafeEqual never leaks length.
+  const a = crypto.createHash("sha256").update(given).digest();
+  const b = crypto.createHash("sha256").update(String(config.adminKey)).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+/* ---- host kick + TURN narrowing (connection layer; rooms.js untouched) ----
+   RoomManager.handleConnection(conn, iceServers) sends welcome (with
+   iceServers) immediately and room_joined on bind, and stores conn on
+   the player (p.conn) for broadcasts/heartbeat. Passing it a facade
+   instead of the raw socket lets this layer, without editing rooms.js:
+     - strip iceServers from welcome (anyone can connect; TURN
+       credentials must not be handed out before joining a room),
+     - inject iceServers into room_joined (create/join/quick_match/
+       reconnect/spectate all funnel through it),
+     - intercept inbound {type:"kick_player",seat} before dispatch.
+   The facade must delegate send/ping/close/terminate/isAlive/on and
+   keep a stable identity (RoomManager keys Maps by conn). */
+function handleKick(rooms, facade, msg) {
+  const err = (code, message) => facade.send(
+    message ? { type: "error", code, message } : { type: "error", code });
+  const room = rooms.connRoom.get(facade);
+  if (!room) return err("not_in_room");
+  if ((room.spectators || []).some((s) => s.conn === facade)) {
+    return err("spectator_only");
+  }
+  const me = room.players.find((p) => p.conn === facade);
+  if (!me) return err("not_in_room");
+  if (!me.host) return err("host_only");
+  const seat = Number(msg.seat);
+  if (!Number.isInteger(seat) || seat < 1 || seat > room.size) {
+    return err("bad_target");
+  }
+  if (seat === me.seat) return err("cannot_kick_self");
+  if (room.started) {
+    // Mid-game removal would corrupt the running game (roles, votes,
+    // night actions are seat-keyed); lobby only, by design.
+    return err("game_started", "開局後唔可以踢人，避免整爛對局");
+  }
+  const target = room.players.find((p) => p.seat === seat && !p.isBot);
+  if (!target) return err("bad_target");
+
+  const oldSeat = target.seat;
+  const targetName = target.name;
+  const targetConn = target.conn;
+  if (target._takeoverTimer) { clearTimeout(target._takeoverTimer); target._takeoverTimer = null; }
+  if (targetConn) {
+    targetConn.send({ type: "kicked", message: "你已被房主移出房間",
+      code: room.code, seat: oldSeat });
+  }
+  /* Detach before closing: the RoomManager close handler then sees
+     me.conn !== conn and returns early (after presence/connRoom
+     cleanup), instead of broadcasting a stale-seat presence event.
+     Removing the player also kills their reconnect token. */
+  target.conn = null;
+  target.connected = false;
+  room.players = room.players.filter((p) => p !== target);
+  /* Reseat contiguously: addHuman/startGame assume seat = length + 1,
+     so a gap would duplicate a seat on the next join/bot-fill. */
+  const seatChanges = [];
+  room.players.forEach((p, i) => {
+    if (p.seat !== i + 1) {
+      seatChanges.push({ player: p, oldSeat: p.seat, seat: i + 1 });
+      p.seat = i + 1;
+    }
+  });
+  room.touchedAt = Date.now();
+  rooms.broadcast(room, { type: "player_kicked", seat: oldSeat,
+    name: targetName, bySeat: me.seat });
+  for (const c of seatChanges) {
+    if (c.player.conn) c.player.conn.send({ type: "seat_changed",
+      code: room.code, seat: c.seat, oldSeat: c.oldSeat });
+  }
+  rooms.broadcastState(room);
+  if (targetConn) { try { targetConn.close(4003); } catch (e) {} }
+}
+
+function wrapConnForRooms(conn, iceServersList, rooms) {
+  const facade = {
+    send(obj) {
+      if (obj && typeof obj === "object") {
+        if (obj.type === "welcome" && "iceServers" in obj) {
+          const copy = Object.assign({}, obj);
+          delete copy.iceServers;
+          return conn.send(copy);
+        }
+        if (obj.type === "room_joined") {
+          return conn.send(Object.assign({}, obj, { iceServers: iceServersList }));
+        }
+      }
+      return conn.send(obj);
+    },
+    ping() { conn.ping(); },
+    close(code) { conn.close(code); },
+    terminate() { conn.terminate(); },
+    on(event, cb) {
+      if (event === "message") {
+        conn.on("message", (text) => {
+          let msg = null;
+          try { msg = JSON.parse(text); } catch (e) { /* rooms replies bad_json */ }
+          if (msg && msg.type === "kick_player") {
+            try { handleKick(rooms, facade, msg); }
+            catch (e) { facade.send({ type: "error", code: "server_error" }); }
+            return;
+          }
+          cb(text);
+        });
+      } else {
+        conn.on(event, cb);
+      }
+      return facade;
+    },
+  };
+  Object.defineProperty(facade, "isAlive", {
+    get() { return conn.isAlive; },
+    set(v) { conn.isAlive = v; },
+  });
+  Object.defineProperty(facade, "closed", { get() { return conn.closed; } });
+  return facade;
 }
 
 function optionalRouter(name, factory, ctx) {
@@ -134,8 +337,9 @@ function serveStatic(config, req, res, url) {
 function createServer(options) {
   options = options || {};
   const config = Object.assign(loadConfig(options.env), options.config || {});
-  let db = null;
-  try { db = require("./db").getDb(); } catch (e) { db = null; }
+  let db = options.db || null; // injectable for tests
+  if (!db) { try { db = require("./db").getDb(); } catch (e) { db = null; } }
+  const reportLimiter = makeReportLimiter(config.reportRateLimitPerMin);
   const ctx = { config, sendJson, readBody, db };
   const routers = {
     auth: optionalRouter("auth", "createAuthRouter", ctx),
@@ -161,15 +365,65 @@ function createServer(options) {
         voice: true,
         voiceMode: "webrtc-mesh",
         turnConfigured: turnConfigured(config),
-        /* iceServers (with TURN credential) only via WS welcome to joined
-           clients — never in this public config, or anyone could scrape
-           and abuse the relay quota. */
+        /* iceServers (with TURN credential) only via WS room_joined to
+           clients who actually joined a room — never in this public
+           config or the WS welcome, or anyone could scrape and abuse
+           the relay quota. */
         boards: Object.keys(DECKS),
         auth: !!routers.auth,
         oauth: !!routers.oauth,
         iap: !!routers.iap,
         sheriffEnabled: false,
       });
+      return;
+    }
+    if (url.pathname === "/api/reports") {
+      if (req.method !== "POST") { sendJson(res, 405, { error: "method_not_allowed" }); return; }
+      const retryAfterSec = reportLimiter(clientIp(config, req));
+      if (retryAfterSec) {
+        res.setHeader("Retry-After", String(retryAfterSec));
+        sendJson(res, 429, { error: "rate_limited", retryAfterSec });
+        return;
+      }
+      if (!db || typeof db.createReport !== "function") {
+        sendJson(res, 503, { error: "reports_unavailable" });
+        return;
+      }
+      let body;
+      try { body = await readBody(req, 16 * 1024); }
+      catch (e) { sendJson(res, 413, { error: "body_too_large" }); return; }
+      const v = validateReport(body);
+      if (v.error) {
+        sendJson(res, 400, v.field ? { error: v.error, field: v.field } : { error: v.error });
+        return;
+      }
+      try {
+        const rec = db.createReport(v.report);
+        sendJson(res, 201, { ok: true, id: rec.id, status: rec.status });
+      } catch (e) {
+        console.error("[server] createReport failed:", e.message);
+        sendJson(res, 500, { error: "server_error" });
+      }
+      return;
+    }
+    if (url.pathname === "/api/admin/reports") {
+      /* Minimal admin read endpoint only — not a full admin UI.
+         Disabled unless ADMIN_KEY is set in the host env. */
+      if (req.method !== "GET") { sendJson(res, 405, { error: "method_not_allowed" }); return; }
+      if (!config.adminKey) { sendJson(res, 503, { error: "admin_disabled" }); return; }
+      if (!adminKeyMatches(config, req)) { sendJson(res, 401, { error: "unauthorized" }); return; }
+      if (!db || typeof db.listReports !== "function") {
+        sendJson(res, 503, { error: "reports_unavailable" });
+        return;
+      }
+      const limit = Math.max(1, Math.min(200,
+        Math.floor(Number(url.searchParams.get("limit"))) || 50));
+      try {
+        sendJson(res, 200, { ok: true, reports: db.listReports(limit) });
+      } catch (e) {
+        console.error("[server] listReports failed:", e.message);
+        sendJson(res, 500, { error: "server_error" });
+      }
       return;
     }
     // oauth first: it owns /api/auth/providers
@@ -192,15 +446,20 @@ function createServer(options) {
   attachWebSocket(server, "/ws", (conn) => {
     allConns.add(conn);
     conn.on("close", () => allConns.delete(conn));
-    /* Prefer Cloudflare-minted ICE (cached 12h); legacy Metered ice is
-       the fallback and also wins if minting takes >3s, so join never
-       hangs on the relay provider. */
+    /* Prefer Cloudflare-minted ICE (2h TTL, cached; see
+       cloudflare-turn.js); legacy Metered ice is the fallback and also
+       wins if minting takes >3s, so join never hangs on the relay
+       provider. The facade withholds iceServers from welcome and
+       injects them into room_joined only (TURN narrowing), and
+       intercepts kick_player — rooms.js itself is unchanged. */
     const legacy = () => ({ iceServers: ice, turn: turnConfigured(config) });
     Promise.race([
       cfTurn.getIceServers(legacy),
       new Promise((r) => setTimeout(() => r(legacy()), 3000)),
-    ]).then((r) => rooms.handleConnection(conn, r.iceServers))
-      .catch(() => rooms.handleConnection(conn, ice));
+    ]).then((r) => rooms.handleConnection(
+        wrapConnForRooms(conn, r.iceServers, rooms), r.iceServers))
+      .catch(() => rooms.handleConnection(
+        wrapConnForRooms(conn, ice, rooms), ice));
   });
 
   // Heartbeat: drop dead sockets so bot takeover can kick in.
@@ -245,4 +504,5 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, loadConfig, iceServers, turnConfigured, sendJson, readBody };
+module.exports = { createServer, loadConfig, iceServers, turnConfigured,
+  sendJson, readBody, REPORT_REASONS, validateReport };

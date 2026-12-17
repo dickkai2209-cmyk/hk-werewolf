@@ -261,7 +261,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
   <div class="modal" id="safetyModal"><div class="sheet">
     <h2>安全中心</h2>
     <p id="safetySummary">讀取中…</p>
-    <p style="margin-top:8px">舉報後台未接通：舉報記錄只存喺呢部機，未送出伺服器，亦未有審核結果。緊急或嚴重騷擾請電郵 <a href="mailto:Joybok@wolfkingculture.com">Joybok@wolfkingculture.com</a>。踢人要房主權限同真人房伺服器支援，而家未接通。</p>
+    <p style="margin-top:8px">舉報會送去伺服器記錄，未送出嘅會自動重試；未有即時審核結果。緊急或嚴重騷擾請電郵 <a href="mailto:Joybok@wolfkingculture.com">Joybok@wolfkingculture.com</a>。房主可以喺真人房開局前踢走玩家。</p>
     <a class="mbtn ghost" style="display:block;text-decoration:none" href="friends.html?tab=black">去黑名單／靜音／舉報記錄 ›</a>
     <button class="mbtn ghost" id="safetyNo" type="button">關閉</button>
   </div></div>
@@ -598,7 +598,7 @@ document.getElementById("supportNo").addEventListener("click", function () {
     var unsent = reports.filter(function (r) { return !r.sent; }).length;
     document.getElementById("safetySummary").textContent =
       "已封鎖 " + blocked + " 人 · 已靜音 " + muted + " 人 · 舉報記錄 " +
-      reports.length + " 宗（其中 " + unsent + " 宗本機記錄，未送出伺服器）。";
+      reports.length + " 宗（其中 " + unsent + " 宗未送出，會自動重試）。";
     modal.classList.add("show");
   });
   document.getElementById("safetyNo").addEventListener("click", function () {

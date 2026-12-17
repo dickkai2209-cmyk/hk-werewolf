@@ -51,6 +51,35 @@
       clearTimeout(t._h); t._h = setTimeout(function () {
         t.classList.remove("show"); t.style.display = ""; }, 2600); }
   }
+  /* 靜音實際過濾（2026-12-17 第二批）：局內 chat/wolf_chat 來自
+     hk-muted-players [{id,name,ts}] 嘅玩家唔出 toast，狼隊頻道摺疊。 */
+  function isMutedPlayer(id, name) {
+    try {
+      var list = JSON.parse(localStorage.getItem("hk-muted-players") || "[]");
+      if (!Array.isArray(list)) return false;
+      return list.some(function (m) {
+        return (id && m.id === id) || (name && (m.name === name || m.id === name));
+      });
+    } catch (e) { return false; }
+  }
+  /* ICE 入房後接收：room_joined.iceServers 或 ice_servers 訊息，
+     轉交 voice.js（建立 PeerConnection 前用最新一份）。 */
+  var roomIceServers = null;
+  function acceptIce(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    roomIceServers = list;
+    if (window.HKVoice && HKVoice.setIceServers) HKVoice.setIceServers(list);
+  }
+  function isHost() { return !!(state && state.you && state.you.host); }
+  /* 踢人（房主）：送 {type:'kick_player',seat}，等 server 房間更新
+     先算踢走；送唔出即回 false，唔扮成功。 */
+  function kickPlayer(seat) {
+    seat = Number(seat);
+    if (!seat || !isHost()) return false;
+    if (window.HKServer && HKServer._send)
+      return HKServer._send({ type: "kick_player", seat: seat });
+    return false;
+  }
   function lobbyFor(board) {
     if (board.indexOf("6-") === 0) return "lobby-6.html";
     if (board.indexOf("8-") === 0 || board.indexOf("10-") === 0) return "lobby-fun.html";
@@ -229,10 +258,11 @@
     if (!state) return [];
     return state.players.filter(function (p) { return p.alive !== false; });
   }
-  function targetButtons(kind, label, allowSelf) {
+  function targetButtons(kind, label, allowSelf, excludeSeats) {
     var mySeat = state.you.seat;
     var btns = aliveOthers()
-      .filter(function (p) { return allowSelf || p.seat !== mySeat; })
+      .filter(function (p) { return (allowSelf || p.seat !== mySeat) &&
+        !(excludeSeats && excludeSeats.indexOf(p.seat) !== -1); })
       .map(function (p) {
         return '<button type="button" data-rr-act="' + kind + '" data-seat="' + p.seat + '">' +
           p.seat + "號 " + esc(p.name) + "</button>";
@@ -241,7 +271,8 @@
   }
   function showPrompt(ev) {
     prompt = ev; acted = false;
-    var stepName = { guard: "守衛守護", wolves: "狼人刀人", witch: "女巫行動", seer: "預言家查驗" }[ev.step] || ev.step;
+    var stepName = { guard: "守衛守護", wolves: "狼人刀人", witch: "女巫行動", seer: "預言家查驗",
+      gargoyle: "石像鬼查驗身份", dreamer: "攝夢人揀夢遊者", crow: "烏鴉誹謗" }[ev.step] || ev.step;
     var extra = "";
     if (ev.step === "witch") {
       extra = "<p>今晚被刀：" + (ev.wolfTarget ? ev.wolfTarget + "號" : "無") +
@@ -250,6 +281,12 @@
         (ev.wolfTarget && ev.saveLeft ? '<button type="button" class="rr-gold" data-rr-act="witch-save">救 ' + ev.wolfTarget + "號</button>" : "") +
         '<button type="button" data-rr-act="witch-pass">唔用藥</button></div><p>或毒一人：</p>';
     }
+    if (ev.step === "dreamer") extra = "<p>夢遊者今晚免疫狼刀；唔可以連續兩晚夢同一人" +
+      (ev.lastDreamTarget ? "（昨晚夢咗 " + ev.lastDreamTarget + "號，今晚唔可以再夢佢）" : "") + "。</p>";
+    if (ev.step === "crow") extra = "<p>被誹謗者今日放逐票 +1；唔可以連續兩晚誹謗同一人" +
+      (ev.lastCrowTarget ? "（昨晚誹謗咗 " + ev.lastCrowTarget + "號）" : "") +
+      '。</p><div class="rr-btns"><button type="button" data-rr-act="crow-pass">唔誹謗</button></div>';
+    if (ev.step === "gargoyle") extra = "<p>查驗一位玩家嘅具體身份，結果只會俾你知。</p>";
     var wolfBox = ev.step === "wolves"
       ? '<p style="text-align:left">🐺 狼隊頻道<span id="rrWolfLog"></span></p>' +
         '<div class="rr-btns"><input id="rrWolfText" maxlength="200" placeholder="同狼隊友講…" ' +
@@ -257,7 +294,10 @@
         '<button type="button" data-rr-wolfsend="1">傳送</button></div>' : "";
     panel("<h3>第" + ev.day + "夜 · " + stepName + "</h3>" +
       "<p>你係「" + esc(ev.role) + "」，揀目標（經伺服器結算）。</p>" + extra +
-      targetButtons(ev.step === "witch" ? "witch-poison" : ev.step, stepName, ev.step === "guard") + wolfBox);
+      targetButtons(ev.step === "witch" ? "witch-poison" : ev.step, stepName, ev.step === "guard",
+        ev.step === "gargoyle" ? (ev.checkedSeats || []) :
+        ev.step === "dreamer" ? (ev.lastDreamTarget ? [ev.lastDreamTarget] : []) :
+        ev.step === "crow" ? (ev.lastCrowTarget ? [ev.lastCrowTarget] : []) : null) + wolfBox);
     wirePanelButtons();
     var ws = $("rrPanel").querySelector("[data-rr-wolfsend]");
     if (ws) ws.addEventListener("click", function () {
@@ -279,6 +319,11 @@
           panel("<h3>已投票</h3><p>" + (seat ? "投咗 " + seat + "號" : "棄票") + "，等其他玩家投票…</p>");
           return;
         }
+        if (act === "shot") {
+          HKServer._send({ type: "shot_action", target: seat });
+          panel("<h3>已開槍</h3><p>" + (seat ? "帶走 " + seat + "號" : "壓槍，唔帶走任何人") + "。</p>");
+          return;
+        }
         if (act === "speech-done") { speechToken++; currentSpeechSeat = 0; if (window.__dayTopbar && page === "day.html") __dayTopbar(state && state.day, "發言"); if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true); HKServer.speechDone(); hidePanel(); return; }
         if (acted) return; acted = true;
         var action = null;
@@ -288,6 +333,10 @@
         else if (act === "witch-save") action = { kind: "witch", save: true };
         else if (act === "witch-poison") action = { kind: "witch", poison: seat };
         else if (act === "witch-pass") action = { kind: "witch" };
+        else if (act === "gargoyle") action = { kind: "gargoyle_check", target: seat };
+        else if (act === "dreamer") action = { kind: "dream", target: seat };
+        else if (act === "crow") action = { kind: "crow_slander", target: seat };
+        else if (act === "crow-pass") action = { kind: "crow_slander", target: null };
         if (action) HKServer.nightAction(action);
         panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
       });
@@ -483,7 +532,22 @@
           panel("<h3>真人局</h3><p>" + phaseText + "，等法官指示…" +
             (myRole ? "你係「" + esc(myRole) + "」。" : "") + "</p>");
       }
+    } else if (ev.type === "ice_servers") {
+      acceptIce(ev.iceServers);
+    } else if (ev.type === "kicked") {
+      /* 被房主踢出：停語音、清房間記錄、清楚提示後返首頁 */
+      if (window.HKVoice) HKVoice.stop();
+      try { localStorage.removeItem("hk-server-room"); } catch (e) {}
+      state = null;
+      panel("<h3>已被踢出房間</h3><p>" + esc(ev.message || "房主已將你踢出呢間真人房。") +
+        (ev.reason ? "<br>原因：" + esc(ev.reason) : "") +
+        "<br>3 秒後自動返首頁。</p>" +
+        '<div class="rr-btns"><button type="button" class="rr-gold" data-rr-home="1">即刻返首頁</button></div>');
+      var homeBtn = $("rrPanel") && $("rrPanel").querySelector("[data-rr-home]");
+      if (homeBtn) homeBtn.addEventListener("click", function () { location.href = "index.html"; });
+      setTimeout(function () { location.href = "index.html"; }, 3000);
     } else if (ev.type === "room_joined") {
+      acceptIce(ev.iceServers);
       if (window.HKDodge && ev.board) { var _dr = HKDodge.selectedRole(ev.board, ev.code) || ((HKDodge.selection() || {}).board === ev.board ? HKDodge.selection().role : ""); if (_dr) HKServer.dodgeRole(_dr); }
       if (ev.quickMatch) { markNewbie("quick"); toast(ev.matched
         ? "一鍵湊局成功：入咗真人房 " + ev.code + "（空位 Bot 補）。"
@@ -515,6 +579,29 @@
       showPrompt(ev);
     } else if (ev.type === "seer_result") {
       panel("<h3>查驗結果</h3><p>" + ev.target + "號係「" + (ev.isWolf ? "狼人" : "好人") + "」。</p>");
+    } else if (ev.type === "gargoyle_result") {
+      panel("<h3>石像鬼查驗</h3><p>" + ev.target + "號嘅身份係「" + esc(ev.role) + "」。</p>");
+    } else if (ev.type === "gravekeeper_result") {
+      panel("<h3>守墓人資訊</h3><p>昨日被放逐嘅 " + ev.target + "號係「" +
+        (ev.faction === "wolf" ? "狼人陣營" : "好人陣營") + "」。</p>");
+    } else if (ev.type === "shot_prompt") {
+      var cands = (ev.candidates || []).map(function (s) {
+        var pp = state && state.players.filter(function (p) { return p.seat === s; })[0];
+        return '<button type="button" data-rr-act="shot" data-seat="' + s + '">' +
+          s + "號" + (pp ? " " + esc(pp.name) : "") + "</button>"; }).join("");
+      panel("<h3>開槍</h3><p>你係「" + esc(ev.role || "") + "」，出局可以開槍帶走一位玩家，或者壓槍。</p>" +
+        '<div class="rr-btns">' + cands +
+        '<button type="button" data-rr-act="shot" data-seat="0">壓槍</button></div>');
+      wirePanelButtons();
+    } else if (ev.type === "shot_pending") {
+      panel("<h3>開槍中</h3><p>" + ev.seat + "號出局，決定緊開槍帶走邊個…</p>");
+    } else if (ev.type === "shot_result") {
+      toast(ev.shooter + "號開槍" + (ev.target ? "帶走 " + ev.target + "號" : "壓槍") + "。");
+    } else if (ev.type === "player_kicked") {
+      toast("房主踢走咗 " + ev.seat + "號" + (ev.name ? "「" + ev.name + "」" : "") + "。");
+    } else if (ev.type === "seat_changed") {
+      if (state && state.you) state.you.seat = ev.seat;
+      toast("座位重排，你而家係 " + ev.seat + "號。");
     } else if (ev.type === "wolf_vote") {
       toast("狼隊友 " + ev.fromSeat + "號想刀 " + ev.target + "號");
     } else if (ev.type === "day_announce") {
@@ -554,13 +641,18 @@
       if (meP && meP.alive === false) {
         panel("<h3>放逐投票</h3><p>你已出局，觀戰等結果…</p>"); return;
       }
+      if (meP && meP.idiotFlipped) {
+        panel("<h3>放逐投票</h3><p>你已翻牌，失去投票權，觀戰等結果…</p>"); return;
+      }
       voted = false;
       panel("<h3>放逐投票</h3><p>揀要投嘅玩家（經伺服器結算）。</p>" +
         targetButtons("vote", "投票", false) +
         '<div class="rr-btns" style="margin-top:6px"><button type="button" data-rr-act="vote" data-seat="0">棄票</button></div>');
       wirePanelButtons();
     } else if (ev.type === "vote_result") {
-      panel("<h3>投票結果</h3><p>" + (ev.exiled ? ev.exiled + "號被放逐" : "無人被放逐") + "。</p>");
+      panel("<h3>投票結果</h3><p>" + (ev.idiotFlipped ? ev.idiotFlipped + "號白癡翻牌，免死但失去投票權。"
+        : ev.exiled ? ev.exiled + "號被放逐" : "無人被放逐") +
+        (ev.crowBonus ? "<br>" + ev.crowBonus + "號被烏鴉誹謗，放逐票 +1。" : "") + "</p>");
     } else if (ev.type === "game_over") {
       var roles = (ev.roles || []).map(function (r) {
         return r.seat + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>");
@@ -571,11 +663,14 @@
       if (state) state.winner = ev.winner;
       endPanel(ev.winner, roles);
     } else if (ev.type === "chat") {
-      toast(ev.seat + "號 " + ev.name + "：" + ev.text);
+      if (!isMutedPlayer(ev.playerId || ev.id, ev.name))
+        toast(ev.seat + "號 " + ev.name + "：" + ev.text);
     } else if (ev.type === "wolf_chat") {
-      toast("🐺狼隊 " + ev.seat + "號：" + ev.text);
+      var wolfMuted = isMutedPlayer(ev.playerId || ev.id, ev.name);
+      if (!wolfMuted) toast("🐺狼隊 " + ev.seat + "號：" + ev.text);
       var wl = $("rrWolfLog");
-      if (wl) wl.innerHTML += "<br>" + ev.seat + "號：" + esc(ev.text);
+      if (wl) wl.innerHTML += "<br>" + ev.seat + "號：" +
+        (wolfMuted ? "已靜音玩家訊息" : esc(ev.text));
     } else if (ev.type === "presence") {
       toast(ev.seat + "號" + (ev.connected ? "已連接" : "斷線（Bot代打）"));
     } else if (ev.type === "error") {
@@ -588,8 +683,18 @@
         wrong_password: "房間密碼唔啱。",
         bad_password: "房間密碼要 4 位數字。",
         too_many_attempts: "密碼連錯太多次，請等 1 分鐘再試。",
-        not_speech: "而家唔係發言階段。" };
-      toast(msgs[ev.code] || ("伺服器錯誤：" + ev.code));
+        not_speech: "而家唔係發言階段。",
+        kick_not_host: "踢唔到：只有房主可以踢人。",
+        not_host: "只有房主可以咁做。",
+        kick_target_not_found: "踢唔到：呢位玩家已經唔喺房入面。",
+        cannot_kick_bot: "Bot 座位唔使踢，開局會自動填補。",
+        cannot_kick_self: "唔可以踢自己。",
+        bad_target: "踢唔到：呢個座位唔係可踢嘅真人玩家。",
+        not_in_room: "你唔喺房入面。",
+        spectator_only: "觀戰者唔可以咁做。",
+        crow_repeat: "唔可以連續兩晚誹謗同一人。",
+        idiot_no_vote: "白癡已翻牌，失去投票權。" };
+      toast(ev.message || msgs[ev.code] || ("伺服器錯誤：" + ev.code));
       /* 密碼私房：彈窗入密碼再重試入房／觀戰，密碼唔入 URL */
       if ((ev.code === "password_required" || ev.code === "wrong_password") &&
           (params.get("srv") === "join" || params.get("srv") === "spectate")) {
@@ -614,7 +719,7 @@
         setTimeout(function () { location.href = "join-room.html"; }, 1200);
         return;
       }
-      if (ev.code === "game_started" && params.get("room")) {
+      if (ev.code === "game_started" && !ev.message && params.get("room")) {
         panel("<h3>遊戲已開始</h3><p>入唔到做玩家，可以觀戰。</p>" +
           '<div class="rr-btns"><button type="button" class="rr-gold" data-rr-spec="1">👁 觀戰呢局</button></div>');
         $("rrPanel").querySelector("[data-rr-spec]").addEventListener("click", function () {
@@ -964,7 +1069,12 @@
   else if (page.indexOf("hall") === 0) wireHall();
 
   window.HKRealRoom = { state: function () { return state; },
+    isHost: isHost, kickPlayer: kickPlayer,
+    iceServers: function () { return roomIceServers; },
+    isMutedPlayer: isMutedPlayer,
     supported: SUPPORTED.slice(), inviteLink: inviteLink,
     showInvitePanel: showInvitePanel, showMicPanel: showMicPanel,
-    showReplay: showReplay, shareImage: shareImage, phrases: PHRASES.slice() };
+    showReplay: showReplay, shareImage: shareImage, phrases: PHRASES.slice(),
+    /* headless 測試注入（唔影響正常流程） */
+    _test: { setState: function (st) { state = st; }, onEvent: onEvent } };
 })();

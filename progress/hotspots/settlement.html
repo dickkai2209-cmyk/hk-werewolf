@@ -272,7 +272,7 @@ body[data-tab="reward"] #rewardPanel{margin-top:14px}
 <p class="sub">舉報會先記錄喺呢部裝置，唔會即時送出。緊急／嚴重騷擾請電郵 <a href="mailto:Joybok@wolfkingculture.com" style="color:#ffe9a8">Joybok@wolfkingculture.com</a>，附上房號同對象座位。</p>
 <label for="reportSeat">舉報對象</label><select id="reportSeat"></select>
 <label for="reportReason">原因</label>
-<select id="reportReason"><option>辱罵／騷擾</option><option>作弊／場外</option><option>消極遊戲</option><option>其他</option></select>
+<select id="reportReason"><option>辱罵騷擾</option><option>作弊／外掛</option><option>場外作弊</option><option>冒充他人</option><option>不當內容</option><option>其他</option></select>
 <label for="reportNote">補充（可選）</label><textarea id="reportNote" maxlength="200" placeholder="簡單講下發生咩事…"></textarea>
 <label style="display:flex;align-items:center;gap:8px;font-weight:700"><input type="checkbox" id="reportBlock" style="width:18px;height:18px">同時封鎖此玩家（加入黑名單）</label>
 <div class="rowbtns"><button type="button" id="reportCancel">取消</button><button type="button" id="reportSave">記錄舉報</button></div>
@@ -300,14 +300,16 @@ document.getElementById("reportSave").addEventListener("click", function(){
 var r = window.__setResult; if (!r) return;
 var seat = parseInt(document.getElementById("reportSeat").value, 10);
 var target = r.players.filter(function(pl){ return pl.seat === seat; })[0] || {};
-var rec = { ts: Date.now(), room: r.room || "", board: r.board || "", boardName: r.boardName || "",
-  seat: seat, name: target.name || "", role: target.role || "",
+var rec = { roomCode: r.room || "", room: r.room || "", board: r.board || "", boardName: r.boardName || "",
+  seat: seat, targetId: target.id || "", name: target.name || "", role: target.role || "",
   reason: document.getElementById("reportReason").value,
-  note: document.getElementById("reportNote").value.trim(), local: true, sent: false };
-var list = [];
-try { list = JSON.parse(localStorage.getItem("hk-reports") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
-list.unshift(rec);
-try { localStorage.setItem("hk-reports", JSON.stringify(list.slice(0, 50))); } catch (e) {}
+  note: document.getElementById("reportNote").value.trim() };
+if (window.HKCompliance && HKCompliance.saveReport) rec = HKCompliance.saveReport(rec);
+else { rec.ts = Date.now(); rec.local = true; rec.sent = false; rec.status = "未送出，稍後重試";
+  var list = [];
+  try { list = JSON.parse(localStorage.getItem("hk-reports") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
+  list.unshift(rec);
+  try { localStorage.setItem("hk-reports", JSON.stringify(list.slice(0, 50))); } catch (e) {} }
 var blocked = false;
 if (document.getElementById("reportBlock").checked) {
   /* 合規 2026-12-15：結算舉報可同時封鎖，寫入好友黑名單（hk-friends，tester 鍵跟 HKState.skey） */
@@ -328,7 +330,10 @@ if (document.getElementById("reportBlock").checked) {
 document.getElementById("reportBack").classList.remove("on");
 document.getElementById("reportNote").value = "";
 document.getElementById("reportBlock").checked = false;
-toast("已記錄舉報 " + seat + "號（未送出伺服器）" + (blocked ? "，並已封鎖此玩家。" : "。"));
+toast("舉報送出緊 " + seat + "號…" + (blocked ? "，並已封鎖此玩家。" : ""));
+if (rec.promise) rec.promise.then(function(){ toast(rec.sent
+  ? "舉報已送出伺服器（編號 " + (rec.serverId || "") + "），未有即時審核結果。"
+  : "舉報未送出，稍後會自動重試。"); });
 });
 document.getElementById("scoreBtn").addEventListener("click", function(){
 var r = window.__setResult;
@@ -1077,6 +1082,18 @@ chatTab.addEventListener("click", function(){ setChatTab(true); });
 <style>/* fix-pages settlement-bottom 2026-12-16 */
 /* 底部三掣左右16px、底距>=16px唔貼邊唔俾金線遮 */
 html body #phone .btnrow{padding:0 16px!important;margin:10px 0 16px!important;gap:8px!important;box-sizing:border-box!important}
+</style>
+<style>/* ninefix2-D 2026-12-17: 「上帝視角覆盤」標題俾遮修復。
+   根因：main overflow:hidden + #hkRecap flex:1 min-height:0，12人卡格食晒高度，
+   覆盤區俾壓到約26px，標題下半截俾覆盤框底邊切走（中央背景/寵物圖亦透出嚟遮字）。
+   最小改法：非聊天分頁主區改可捲、覆盤區唔再壓縮、標題加深底金邊 pill 蓋過背景；
+   卡格/MVP/收益/分享佈局唔郁，底掣喺 #phone 固定唔受影響。 */
+body:not([data-tab="chat"]) main{overflow-y:auto!important;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+body:not([data-tab="chat"]) main::-webkit-scrollbar{display:none;width:0;height:0}
+#hkRecap{flex:none!important;overflow:visible!important;min-height:0}
+#hkRecap h3{position:relative;z-index:2;margin:0 0 10px!important;padding:7px 14px;
+ background:rgba(23,13,51,.94);border:1.5px solid rgba(212,175,55,.85);border-radius:999px;
+ color:#ffe9a8!important;text-shadow:0 1px 6px rgba(0,0,0,.85)}
 </style>
 </body>
 </html>

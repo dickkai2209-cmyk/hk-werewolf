@@ -279,13 +279,19 @@ var IS_TESTER1 = false; try { IS_TESTER1 = new URLSearchParams(location.search).
 var previewNotJoined = false;
 try { previewNotJoined = new URLSearchParams(location.search).get("preview") === "not-joined"; } catch (e) {}
 function currentGuild(){ return previewNotJoined ? null : H.myGuild(); }
+/* ninefix2-D 2026-12-17: 正式模式（全開放熄）唔扮真公會數據；
+   server 無公會名單/成員/排行 endpoint（只有 presence/guild_chat），
+   演示公會嘅成員/專屬房/活躍只喺全開放模式出並標明本機演示。 */
+function formalGuildMode(){ return !(window.HKTester && HKTester.isOn()); }
 function paintHead(){
   var g = H.guildState(), mine = currentGuild();
   var nameEl = document.getElementById("headName"), subEl = document.getElementById("headSub"),
       crestEl = document.getElementById("headCrest"), btn = document.getElementById("checkin");
   if (mine) {
     nameEl.textContent = mine.name;
-    subEl.textContent = "LV." + mine.lv + " · 成員 " + mine.members + "/" + mine.cap + " · 活躍 " + H.fmt(mine.activity);
+    subEl.textContent = (formalGuildMode() && !mine.custom)
+      ? "公會資料未連伺服器同步"
+      : "LV." + mine.lv + " · 成員 " + mine.members + "/" + mine.cap + " · 活躍 " + H.fmt(mine.activity);
     crestEl.src = mine.crest; crestEl.alt = mine.name + "會徽";
     var done = g.checkin === H.today();
     btn.textContent = done ? "已簽到" : "簽到";
@@ -380,7 +386,7 @@ function render(){
     el.innerHTML =
       '<div class="card announce"><div class="ahead"><img decoding="async" src="assets/crops/guild197-ic-megaphone.png" alt="">' +
       '<span class="atitle">公會公告</span><a class="findlink" href="guild-search.html">尋找其他公會 →</a></div>' +
-      '<div class="atext">' + H.esc(mine.desc || mine.note || "") + '</div>' +
+      '<div class="atext">' + ((formalGuildMode() && !mine.custom) ? '公告未連伺服器同步，暫無真實公告。' : H.esc(mine.desc || mine.note || "")) + '</div>' +
       '<div class="atext" style="margin-top:6px">你嘅貢獻：<b style="color:#ffe9a8">' + H.fmt(g.contribution) + '</b> · 累計捐獻 ' + H.fmt(g.donated) + ' 幣 · 身份：' + H.esc(g.role || "會員") + '</div></div>' +
       '<div class="divider"><span class="divtext">☾ 公會捐獻 ☽</span></div>' +
       '<div class="card panelcard"><div class="pline">捐金幣換貢獻（10 幣 = 1 貢獻），貢獻會計入公會活躍。你而家有 ' + H.fmt(H.wallet().coins) + ' 幣。</div>' +
@@ -388,8 +394,10 @@ function render(){
       [100,500,1000].map(function(n){ return '<button class="goldbtn" type="button" data-donate="' + n + '">捐 ' + H.fmt(n) + ' 幣</button>'; }).join("") +
       '</div></div>' +
       '<div class="divider"><span class="divtext">☾ 公會任務（每日）☽</span></div>' + tasksHtml +
-      (mine.custom ? '' :
-      '<div class="divider"><span class="divtext">☾ 公會專屬房間' + (IS_TESTER1 ? '（本機演示）' : '') + ' ☽</span></div>' +
+      (mine.custom ? '' : formalGuildMode() ?
+      '<div class="divider"><span class="divtext">☾ 公會專屬房間 ☽</span></div>' +
+      '<div class="card panelcard"><div class="pline">專屬房間列表未連伺服器，暫無真實房間。你可以撳下面「建立公會房」自己開房。</div></div>' :
+      '<div class="divider"><span class="divtext">☾ 公會專屬房間（本機演示） ☽</span></div>' +
       '<div class="card roomrow"><span class="roomname">房號 #6618 · 狼王守衛</span>' +
       '<span class="roomcount"><img decoding="async" src="assets/crops/guild197-ic-people.png" alt="">9/12 人</span>' +
       '<a class="goldbtn" href="join-room.html?room=6618">加入</a></div>' +
@@ -429,13 +437,16 @@ function render(){
     if (!mine) { el.innerHTML = '<div class="card panelcard"><div class="pempty">未加入公會，未有成員列表。<br><a class="findlink" href="guild-search.html">尋找公會 →</a></div></div>'; return; }
     var p = H.profile();
     var rows = '<div class="pline">' + H.esc(p.name) + (p.title ? '「' + H.esc(p.title) + '」' : '') + ' LV.1 · ' + H.esc(g.role || "會員") + '（你）· 貢獻 ' + H.fmt(g.contribution) + '</div>';
-    if (!mine.custom) {
+    if (!mine.custom && formalGuildMode()) {
+      rows += '<div class="pline" style="color:#8f83ad">成員名單未連伺服器，暫只顯示你自己；登入同步後先會顯示真實成員。</div>';
+    } else if (!mine.custom) {
       rows += H.DEMO_PLAYERS.filter(function(x){ return x.guild === mine.name; }).map(function(x){
-        return '<div class="pline">' + H.esc(x.name) + ' LV.' + x.lv + ' · 會員' + (IS_TESTER1 ? '（本機演示成員）' : '') + '</div>';
+        return '<div class="pline">' + H.esc(x.name) + ' LV.' + x.lv + ' · 會員（本機演示成員）</div>';
       }).join("");
-      if (IS_TESTER1) rows += '<div class="pline" style="color:#8f83ad">其餘成員係本機演示資料，未逐一列出。</div>';
+      rows += '<div class="pline" style="color:#8f83ad">其餘成員係本機演示資料，未逐一列出。</div>';
     }
-    el.innerHTML = '<div class="card panelcard"><div class="ptitle">成員 ' + mine.members + '/' + mine.cap + '</div>' + rows + '</div>' +
+    el.innerHTML = '<div class="card panelcard"><div class="ptitle">' +
+      ((formalGuildMode() && !mine.custom) ? '成員名單' : '成員 ' + mine.members + '/' + mine.cap) + '</div>' + rows + '</div>' +
       '<div style="text-align:center;margin:14px 0 4px">' +
       (confirmLeave
         ? '<div style="color:#ffb9a6;font-size:13.5px;line-height:1.7;margin-bottom:8px">確認退出「' + H.esc(mine.name) + '」？<br>退出後你嘅公會貢獻會清零。</div>' +
@@ -455,8 +466,15 @@ function render(){
     var lc = document.getElementById("leaveCancel");
     if (lc) lc.addEventListener("click", function(){ confirmLeave = false; render(); });
   } else if (curT === "rank") {
+    if (formalGuildMode()) {
+      el.innerHTML = '<div class="card panelcard"><div class="ptitle">公會排行</div>' +
+        '<div class="pline">排行未連伺服器，暫無真實公會排行。</div>' +
+        (mine ? '<div class="pline">你嘅公會：' + H.esc(mine.name) + ' · 你嘅貢獻 ' + H.fmt(g.contribution) + '（本機真數據）</div>' : '') +
+        '</div>';
+      return;
+    }
     var list = H.allGuilds().slice().sort(function(a,b){ return b.activity - a.activity; });
-    el.innerHTML = '<div class="card panelcard"><div class="ptitle">公會排行' + (IS_TESTER1 ? '（本機演示）' : '') + '</div>' +
+    el.innerHTML = '<div class="card panelcard"><div class="ptitle">公會排行（本機演示）</div>' +
       list.map(function(x, i){
         var isMine = mine && x.id === mine.id;
         return '<div class="pline"' + (isMine ? ' style="color:#ffe9a8;font-weight:900"' : '') + '>第 ' + (i+1) + ' 名 · ' + H.esc(x.name) +

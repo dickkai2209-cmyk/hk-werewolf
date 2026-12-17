@@ -224,6 +224,23 @@ function paintMe(){
   var mn = document.getElementById("meRank"), ms = document.getElementById("meScore");
   var bar = document.getElementById("mebar");
   bar.classList.toggle("guildbar", curT === "guild");
+  if (!(window.HKTester && HKTester.isOn())) {
+    /* ninefix2-D 2026-12-17 正式模式：底欄唔可以用演示名單計假名次，
+       只顯示自己本機真分/勝率/公會名 + 未連伺服器（server 無排行 endpoint）。 */
+    var meF0 = selfRow();
+    if (curT === "guild") {
+      var mine0 = H.myGuild();
+      mn.textContent = mine0 ? mine0.name : "未加入公會";
+      ms.textContent = "排行未連伺服器";
+    } else if (curT === "win") {
+      mn.textContent = "未上榜";
+      ms.textContent = (meF0.winRate === null ? 0 : meF0.winRate) + "% · " + meF0.games + " 場";
+    } else {
+      mn.textContent = "未上榜";
+      ms.textContent = H.fmt(meF0.score) + " 分";
+    }
+    return;
+  }
   if (curT === "guild") {
     var mine = H.myGuild();
     if (mine) {

@@ -352,6 +352,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 <div class="toast" id="toast"></div>
 </div>
 <script src="assets/hk-state.js"></script>
+<script src="assets/commercial.js"></script>
 <script>
 var H = window.HKState;
 var IS_TESTER1 = false; try { IS_TESTER1 = new URLSearchParams(location.search).get("tester") === "1"; } catch (e) {}
@@ -372,16 +373,21 @@ function store(){
   return st;
 }
 function saveStore(st){ H.save(H.skey("hk-friends"), st); }
-/* 合規 2026-12-15：舉報記錄（本機 hk-reports，同結算頁共用格式）；
-   未有伺服器舉報 API，唔扮已送出；緊急／騷擾請電郵客服。 */
+/* ninefix2-D 2026-12-17: 正式模式唔扮真好友狀態。server 只有 presence
+   （真人好友在線狀態由下方 presence script 覆寫），無好友名單 endpoint；
+   演示好友嘅在線/房號只作示範，正式模式標明兼唔出跟房/邀局。 */
+function formalFriends(){ return !(window.HKTester && HKTester.isOn()); }
+/* 舉報（2026-12-17 第二批）：經 HKCompliance 存本機再 POST 伺服器，
+   成功顯示編號，失敗標未送出稍後重試；未有即時審核結果。 */
 var REPORT_REASONS = ["辱罵騷擾", "作弊／外掛", "場外作弊", "冒充他人", "不當內容", "其他"];
 function saveReport(target, source, reason){
-  var list = [];
-  try { list = JSON.parse(localStorage.getItem("hk-reports") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
-  list.unshift({ ts: Date.now(), source: source, targetId: target.id || "", name: target.name || "",
-    reason: REPORT_REASONS.indexOf(reason) >= 0 ? reason : "其他", note: "",
-    local: true, sent: false, status: "本機記錄，未送出伺服器" });
+  var rec = { source: source, targetId: target.id || "", name: target.name || "",
+    reason: REPORT_REASONS.indexOf(reason) >= 0 ? reason : "其他", note: "" };
+  if (window.HKCompliance && HKCompliance.saveReport) return HKCompliance.saveReport(rec);
+  rec.ts = Date.now(); rec.local = true; rec.sent = false; rec.status = "未送出，稍後重試";
+  var list = reportList(); list.unshift(rec);
   try { localStorage.setItem("hk-reports", JSON.stringify(list.slice(0, 50))); } catch (e) {}
+  return rec;
 }
 function reportList(){
   try { var l = JSON.parse(localStorage.getItem("hk-reports") || "[]"); return Array.isArray(l) ? l : []; }
@@ -403,7 +409,7 @@ function toggleMute(f){
 var reportPick = null; /* "f:<id>" / "r:<id>"：揀舉報原因中 */
 function reasonBar(kind, id, name){
   return '<div class="reasonbar"><span class="reasonlab">舉報「' + H.esc(name) +
-    '」：揀一個原因即記錄（本機記錄，未送出伺服器）。</span>' +
+    '」：揀一個原因即送出舉報（未有即時審核結果）。</span>' +
     REPORT_REASONS.map(function(r){
       return '<button type="button" data-reason="' + H.esc(r) + '" data-rkind="' + kind +
         '" data-rid="' + H.esc(id) + '">' + H.esc(r) + '</button>';
@@ -412,7 +418,7 @@ function reasonBar(kind, id, name){
 }
 var curT = "all", openAct = null, confirmAct = null;
 function paintTabs(st){
-  var online = st.friends.filter(function(f){ return f.status !== "off"; }).length;
+  var online = st.friends.filter(function(f){ return f.status !== "off" && !(formalFriends() && f.demo); }).length;
   var labels = { all:"全部 ("+st.friends.length+")", online:"在線 ("+online+")",
     req:"申請 ("+(st.incoming.length+st.outgoing.length)+")", black:"黑名單 ("+st.blacklist.length+")" };
   document.querySelectorAll("#ftabs button").forEach(function(b){ b.textContent = labels[b.getAttribute("data-t")]; });
@@ -421,6 +427,7 @@ function paintTabs(st){
    有房號顯示房間、準備中顯示組局中、在線顯示大廳閒置、離線保留上次在線時間。
    真人好友如有 server presence，下方 presence script 會用真狀態覆寫。 */
 function roomStatusText(f){
+  if (formalFriends() && f.demo) return "示範好友 · 狀態未即時更新";
   if (f.status === "gaming") return f.room ? "12人進階房 #" + f.room : "遊戲中";
   if (f.status === "ready") return f.room ? "12人房 #" + f.room + " · 組局中" : "組局中";
   if (f.status === "off") return f.statusText || "離線";
@@ -428,7 +435,8 @@ function roomStatusText(f){
 }
 function friendRow(f){
   var btn = "";
-  if (f.room && (f.status === "gaming" || f.status === "ready"))
+  if (formalFriends() && f.demo) btn = "";
+  else if (f.room && (f.status === "gaming" || f.status === "ready"))
     btn = '<a class="fbtn" href="join-room.html?room=' + H.esc(f.room) + '" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
   else if (f.status !== "off")
     btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '"><span class="fbtntxt" aria-hidden="true">邀局</span><img decoding="async" src="assets/crops/friends199-btn-invite.png" alt="" onerror="this.remove()"></button>';
@@ -460,7 +468,7 @@ function render(){
     html += st.incoming.map(function(r){
       return '<div class="frow-card reqcard"><div class="frow"><div class="fav"><img loading="lazy" decoding="async" src="'+H.esc(r.av||"assets/crops/avatar10-01.webp")+'" alt=""></div>' +
         '<div class="finfo"><div class="fname">' + H.esc(r.name) + '</div>' +
-        '<div class="fsub">LV.' + (r.lv||1) + ' · ID ' + H.esc(r.id) + (r.demo && IS_TESTER1 ? ' · 演示申請' : '') + '</div></div>' +
+        '<div class="fsub">LV.' + (r.lv||1) + ' · ID ' + H.esc(r.id) + (r.demo ? ' · 演示申請' : '') + '</div></div>' +
         '<button class="reqbtn" data-accept="' + H.esc(r.id) + '">接受</button>' +
         '<button class="reqbtn ghost" data-reject="' + H.esc(r.id) + '">拒絕</button></div></div>' +
         '<div class="actbar reqact"><button type="button" class="danger" data-reqreport="' + H.esc(r.id) + '">舉報</button>' +
@@ -495,19 +503,19 @@ function render(){
         var d = r.ts ? new Date(r.ts).toLocaleString("zh-HK", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
         return '<div class="reportrow"><b>' + H.esc(r.name || r.targetId || "未知玩家") + '</b> · ' +
           H.esc(r.reason || "其他") + (d ? ' · ' + H.esc(d) : '') +
-          '<br>狀態：' + H.esc(r.status || (r.sent ? "已送出" : "本機記錄，未送出伺服器")) + '</div>';
+          '<br>狀態：' + H.esc(r.status || (r.sent ? "已送出伺服器" : "未送出，稍後重試")) + '</div>';
       }).join("") +
-      '<div class="demonote">舉報後台未接通：記錄只存喺呢部機，未送出伺服器，亦未有審核結果。緊急或嚴重騷擾請電郵 Joybok@wolfkingculture.com。</div>'
+      '<div class="demonote">舉報會送去伺服器記錄，未有即時審核結果；未送出嘅會自動重試。緊急或嚴重騷擾請電郵 Joybok@wolfkingculture.com。</div>'
       : '<div class="empty"><b>暫時未有舉報記錄</b><span>舉報咗嘅玩家同原因會顯示喺呢度。緊急請電郵 Joybok@wolfkingculture.com。</span></div>');
   } else {
     var rows = st.friends.filter(function(f){
-      if (curT === "online" && f.status === "off") return false;
+      if (curT === "online" && (f.status === "off" || (formalFriends() && f.demo))) return false;
       if (q && f.name.indexOf(q) === -1 && String(f.id).indexOf(q) === -1) return false;
       return true;
     });
     list.innerHTML = (rows.map(friendRow).join("") ||
       '<div class="empty">' + (q ? "<b>搵唔到符合嘅好友</b><span>試吓改搜尋字，或者清除搜尋睇返全部好友。</span>" : "<b>暫時未有好友</b><span>撳「加好友」輸入玩家暱稱或 ID。</span>") + '</div>') +
-      '<div class="demonote">' + (IS_TESTER1 && st.friends.some(function(f){return f.demo;}) ? '演示好友嘅房間狀態只作示範，未即時連線更新。' : '撳「小窩」可以探訪好友嘅萌寵；房間狀態以大廳顯示為準。') + '</div>';
+      '<div class="demonote">' + (st.friends.some(function(f){return f.demo;}) ? '演示好友嘅房間狀態只作示範，未即時連線更新；真人好友狀態以伺服器 presence 為準。' : '撳「小窩」可以探訪好友嘅萌寵；房間狀態以大廳顯示為準。') + '</div>';
   }
   bindList();
 }
@@ -584,10 +592,13 @@ function bindList(){
       var reason = b.getAttribute("data-reason");
       var st2 = store();
       var target = (kind === "r" ? st2.incoming : st2.friends).filter(function(x){return x.id===id;})[0];
-      saveReport(target || { id: id, name: id }, kind === "r" ? "friend-request" : "friends", reason);
+      var _rec = saveReport(target || { id: id, name: id }, kind === "r" ? "friend-request" : "friends", reason);
       reportPick = null; openAct = null; confirmAct = null;
       render();
-      toast("已記錄舉報「"+(target?target.name:id)+"」（"+reason+"；本機記錄，未送出伺服器）。緊急請電郵 Joybok@wolfkingculture.com。");
+      toast("舉報送出緊「"+(target?target.name:id)+"」（"+reason+"）…");
+      if (_rec && _rec.promise) _rec.promise.then(function(){ render();
+        toast(_rec.sent ? "舉報已送出伺服器（編號 "+(_rec.serverId||"")+"），未有即時審核結果。"
+          : "舉報未送出，稍後會自動重試。緊急請電郵 Joybok@wolfkingculture.com。"); });
     });
   });
   list.querySelectorAll("[data-reasoncancel]").forEach(function(b){
@@ -651,7 +662,7 @@ document.getElementById("invSend").addEventListener("click", function(){
   invites.unshift({ to: invTarget.id, name: invTarget.name, room: code, ts: Date.now() });
   H.save(H.skey("hk-invites"), invites);
   document.getElementById("invBack").classList.remove("on");
-  toast("已邀請「" + invTarget.name + "」加入房間 #" + code + (IS_TESTER1 ? "（本機演示記錄）。" : "。"));
+  toast("已邀請「" + invTarget.name + "」加入房間 #" + code + (formalFriends() ? "（本機記錄，邀請未連伺服器通知對方）。" : "（本機演示記錄）。"));
 });
 document.getElementById("ftabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-t]"); if(!b) return;
@@ -682,16 +693,18 @@ document.getElementById("sendReq").addEventListener("click", function(){
   var demo = H.DEMO_PLAYERS.filter(function(p){ return p.id === v || p.name === v; })[0];
   document.getElementById("addName").value = "";
   document.getElementById("addForm").classList.remove("open");
-  if (demo) {
+  if (demo && !formalFriends()) {
     st.friends.push(Object.assign({demo:true}, demo));
     st.incoming = st.incoming.filter(function(x){ return x.id !== demo.id; });
     saveStore(st); render();
-    toast((IS_TESTER1 ? "本機演示玩家「" : "「") + demo.name + "」已接受申請，成為好友。");
+    toast("本機演示玩家「" + demo.name + "」已接受申請，成為好友。");
   } else {
     if (st.outgoing.some(function(x){ return x.id === v; })) { toast("已經送出過申請，等對方接受。"); return; }
     st.outgoing.push({ id: v, name: v, ts: Date.now() });
     saveStore(st); render();
-    toast("已送出好友申請畀「" + v + "」，待對方接受。");
+    toast(formalFriends()
+      ? "好友申請已記錄喺本機；好友系統未連伺服器，對方暫時未收到。"
+      : "已送出好友申請畀「" + v + "」，待對方接受。");
   }
 });
 render(); H.paint();

@@ -1,8 +1,9 @@
 /* HK狼人殺 — WebRTC mesh voice (Group A).
    window.HKVoice: start() / stop() / setMuted(bool) / toggleMute() /
    isMuted() / onSpeaking(fn). Signalling rides HKServer voice relay;
-   ICE servers come from the server welcome (STUN default, TURN when the
-   server has TURN_URL configured). Mesh = one peer connection per seat,
+   ICE servers 入房後先派（2026-12-17 第二批）：room_joined.iceServers
+   或 {type:'ice_servers'}，welcome 冇 ice 唔當 error（舊 server
+   welcome 帶 ice 仍兼容）。Mesh = one peer connection per seat,
    fine for 6–12 players on audio only. Lower seat number offers.
    Honest failure: no server / no mic permission -> start() resolves
    {ok:false, reason} and nothing pretends to be on mic. */
@@ -20,6 +21,70 @@
   var startPromise = null; // B6: start 並發鎖
   var pendingSignals = []; // B1: 未 start 前到嘅 offer/ready/ice 唔掉棄，start 後重播
   var pendingIce = {};
+  /* ICE（入房後接收）：iceServers=null 代表未收到 server 派嘅清單，
+     建立 PeerConnection 前用最新一份；一直未收到就用 STUN 後備，
+     唔扮 TURN 已接通。 */
+  var iceServers = null;
+  var iceWaiters = [];
+  function setIceServers(list) {
+    if (!Array.isArray(list) || !list.length) return false;
+    iceServers = list;
+    var w = iceWaiters; iceWaiters = [];
+    w.forEach(function (fn) { try { fn(list); } catch (e) {} });
+    return true;
+  }
+  function currentIceServers() {
+    if (iceServers) return iceServers;
+    if (window.HKServer && HKServer.iceServers) {
+      var fromClient = HKServer.iceServers();
+      if (Array.isArray(fromClient) && fromClient.length) return fromClient;
+    }
+    return [{ urls: "stun:stun.l.google.com:19302" }];
+  }
+  function waitIce(ms) {
+    if (iceServers) return Promise.resolve(true);
+    /* 舊 server welcome 帶 TURN 時 server-client 已存低，唔使再等 */
+    var fromClient = window.HKServer && HKServer.iceServers && HKServer.iceServers();
+    if (Array.isArray(fromClient) && fromClient.some(function (x) {
+      return String(x && x.urls || "").indexOf("turn") === 0;
+    })) { iceServers = fromClient; return Promise.resolve(true); }
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(false); } }, ms);
+      iceWaiters.push(function () {
+        if (!done) { done = true; clearTimeout(timer); resolve(true); }
+      });
+    });
+  }
+  /* 遠端靜音過濾：hk-muted-players [{id,name,ts}]，座位身份由
+     room_state players 對（name 必有，playerId/id 有就一齊對）。
+     被靜音座位 audio volume=0+muted，解除即恢復。 */
+  function mutedList() {
+    try {
+      var list = JSON.parse(localStorage.getItem("hk-muted-players") || "[]");
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  }
+  function seatPlayer(seat) {
+    var st = window.HKServer && HKServer.lastState && HKServer.lastState();
+    if (!st || !Array.isArray(st.players)) return null;
+    return st.players.filter(function (p) { return p.seat === Number(seat); })[0] || null;
+  }
+  function isSeatMuted(seat) {
+    var p = seatPlayer(seat);
+    if (!p) return false;
+    var id = p.playerId || p.id || "";
+    return mutedList().some(function (m) {
+      return (id && m.id === id) || (p.name && (m.name === p.name || m.id === p.name));
+    });
+  }
+  function applyRemoteMute() {
+    Object.keys(audios).forEach(function (seat) {
+      var a = audios[seat], m = isSeatMuted(seat);
+      a.muted = m;
+      a.volume = m ? 0 : 1;
+    });
+  }
 
   function mySeat() {
     var r = window.HKServer && HKServer.room();
@@ -42,7 +107,7 @@
   }
   function ensurePeer(seat) {
     if (peers[seat]) return peers[seat];
-    var pc = new RTCPeerConnection({ iceServers: HKServer.iceServers() });
+    var pc = new RTCPeerConnection({ iceServers: currentIceServers() });
     peers[seat] = pc;
     if (stream) stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); });
     pc.onicecandidate = function (e) {
@@ -59,6 +124,7 @@
         audios[seat] = a;
       }
       a.srcObject = e.streams[0];
+      applyRemoteMute();
       a.play && a.play().catch(function () {});
     };
     pc.onconnectionstatechange = function () {
@@ -86,6 +152,14 @@
     HKServer.onEvent(onSignal);
   }
   function onSignal(ev) {
+    if (!ev) return;
+    /* ICE 入房後接收：兩個新形狀都 handle，welcome 舊形狀兼容；
+       welcome 冇 iceServers 唔 error、唔清走已有清單。 */
+    if (ev.type === "room_joined" || ev.type === "ice_servers" || ev.type === "welcome") {
+      if (ev.iceServers) setIceServers(ev.iceServers);
+      return;
+    }
+    if (ev.type === "room_state") { applyRemoteMute(); return; }
     if (ev.type !== "voice") return;
     if (!started && ev.kind !== "mute" && ev.kind !== "speaking") {
       /* B1: 跳頁後語音未重連好，offer/ready/ice 先排隊唔掉棄 */
@@ -157,6 +231,12 @@
     } catch (e) {}
   }
 
+  ensureListening();
+  window.addEventListener("hk-muted-changed", applyRemoteMute);
+  window.addEventListener("storage", function (e) {
+    if (e.key === "hk-muted-players") applyRemoteMute();
+  });
+
   window.HKVoice = {
     start: function () {
       if (started) return Promise.resolve({ ok: true });
@@ -180,7 +260,10 @@
          之前 audio:true 完全冇讀設定，熄降噪無效（2026-12-15 語音測試） */
       var denoise = true;
       try { denoise = JSON.parse(localStorage.getItem("hk-settings") || "{}").denoise !== false; } catch (e) {}
-      return navigator.mediaDevices.getUserMedia({
+      /* 入咗房但 ICE 未到（新 protocol 入房後派）：等最多 1.5 秒，
+         等唔到先用 STUN 後備開咪，結果標 iceFallback 誠實講明。 */
+      return waitIce(1500).then(function (gotIce) {
+        return navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: denoise, autoGainControl: true },
         video: false })
         .then(function (s) {
@@ -203,7 +286,11 @@
         .catch(function (e) {
           return { ok: false, reason: "mic_denied",
             message: "語音未接通：麥克風權限被拒，未有開麥。" };
+        }).then(function (r) {
+          if (r && r.ok && !gotIce) r.iceFallback = true;
+          return r;
         });
+      });
     },
     stop: function () {
       /* B8: stop 前通知 speaking=false，唔留假發言燈 */
@@ -272,6 +359,16 @@
     onSpeaking: function (fn) { ensureListening(); speakingFns.push(fn); },
     onMute: function (fn) { ensureListening(); muteFns.push(fn); },
     peerSeats: function () { return Object.keys(peers).map(Number); },
+    /* ICE 入房後接收（real-room 亦可轉交）＋遠端靜音過濾 */
+    setIceServers: setIceServers,
+    iceServers: function () { return iceServers; },
+    currentIceServers: currentIceServers,
+    refreshRemoteMute: applyRemoteMute,
+    isSeatMuted: isSeatMuted,
+    remoteMutedSeats: function () {
+      return Object.keys(audios).filter(function (seat) { return audios[seat].muted; })
+        .map(Number);
+    },
     /* 入房預授權麥克風：大廳撳開始/開麥嗰下（用戶手勢）先攞權限，
        入局發言唔使先彈權限框卡住。真人房直接 start（靜音待命）；
        本機 Bot 房攞完權限即停 track，唔扮錄音/傳送。 */

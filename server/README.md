@@ -8,7 +8,7 @@ Node.js ≥22.5，**零依賴**（只用 built-ins），唔使 npm install，唔
 cd server
 JWT_SECRET=$(openssl rand -hex 32) node src/index.js
 # 開 http://localhost:8787/login.html （伺服器同時 serve homepage-hotspots/）
-npm test   # 21 tests
+npm test   # node --test "test/*.test.js"（test/ 目錄寫法喺 Node 24 會當 module path 失敗）
 ```
 
 ## 已實作
@@ -35,6 +35,14 @@ npm test   # 21 tests
 | `APPLE_CLIENT_ID/TEAM_ID/KEY_ID/PRIVATE_KEY/REDIRECT_URI/BUNDLE_ID` | Apple 登入 | Apple Developer：App ID 開 Sign in with Apple、Services ID（domain+return URL=`https://<api>/auth/apple/callback`）、.p8 key（只可下載一次，PRIVATE_KEY 用 `\n` 轉義單行） |
 | `APPLE_IAP_KEY_ID/ISSUER_ID/PRIVATE_KEY/BUNDLE_ID`（+`APPLE_IAP_SANDBOX=true` 只限測試） | App Store 內購驗證 | App Store Connect → In-App Purchase key；產品 ID 要同目錄一致（hk.crystals.* / hk.monthly.pass） |
 | `GOOGLE_PLAY_PACKAGE_NAME/SERVICE_ACCOUNT_JSON` | Google Play 內購驗證 | Play Console 產品 ID 一致；service account 開 Play Developer API + 訂單權限，JSON 原文或 base64 |
+| `ADMIN_KEY` | 開 `GET /api/admin/reports`（header `x-admin-key`）；未 set 回 503 `admin_disabled`，錯 key 回 401。只係最小查舉報 endpoint，唔係完整後台 UI | 自己生成隨機長字串，只入主機 env |
+| `REPORT_RATE_LIMIT_PER_MIN` | `POST /api/reports` 每 IP 每分鐘上限（預設 10） | 可選 |
+| `TRUST_PROXY=1` | 喺 Render／proxy 後面時，限流用 `x-forwarded-for` 第一個 IP（唔 set 就全部用戶共用 proxy IP 一個桶） | 部署喺 proxy 後面就 set |
+
+## 舉報／踢人／TURN 收窄（第二批）
+- **舉報**：`POST /api/reports` body `{targetId,targetName,reason,detail?,roomCode?,reporterId?,reporterName?}`；`reason` 必須係前端六個原因之一（辱罵騷擾／作弊／外掛／場外作弊／冒充他人／不當內容／其他），存 SQLite `reports` table（status=`received`），回 `201 {ok:true,id,status:"received"}`。管理員查：`GET /api/admin/reports?limit=50` + `x-admin-key` header（見上表 `ADMIN_KEY`）。
+- **房主踢人**（真人房、開局前）：WS `{type:"kick_player",seat}`；只房主、唔可踢自己、開局後回 `error game_started`。被踢者收 `{type:"kicked",message:"你已被房主移出房間",code,seat}` 後斷線（close 4003，重連 token 作廢）；其他人收 `{type:"player_kicked",seat,name,bySeat}`、座位重排者收 `{type:"seat_changed",code,seat,oldSeat}`，跟住 `room_state` 廣播。
+- **TURN 收窄**：WS `welcome` 唔再俾 `iceServers`；入房成功 `room_joined` 先附 `iceServers`（含觀戰／重連／一鍵湊局）。Cloudflare credential TTL 縮到 2 小時（7200s），cache 剩 30 分鐘先 renew；mint 失敗仍 fallback Metered legacy。`/api/config` 只回 `turnConfigured`，唔洩露 credential。
 
 ## 誠實限制
 - 未部署、未接 TURN、未有 Apple/Google/IAP 憑證——嗰啲功能而家係誠實停用狀態。

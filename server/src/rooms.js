@@ -29,6 +29,11 @@
      {type:"dodge_role", role}               lobby only; identity-avoidance card pick (null clears)
      {type:"start"}                           host only; bots fill empty seats
      {type:"night_action", action:{kind,target?,save?,poison?}}
+                          kinds: guard|gargoyle_check|wolf_kill|witch|
+                          seer_check|dream|crow_slander (target null =
+                          pass where the role allows it)
+     {type:"shot_action", target}            hunter/狼王 death shot,
+                                              target seat, 0 = pass
      {type:"speech_done"}
      {type:"vote", target}                    target seat, 0 = abstain
      {type:"chat", text}
@@ -37,12 +42,15 @@
      {type:"leave"}
      {type:"ping"}                            -> {type:"pong"}
    Server -> client: welcome, room_joined, room_state (personalized),
-     presence, game events from game-engine (your_role/seer_result/night_prompt
-     are seat-private), voice relay {type:"voice", fromSeat, kind, ...},
+     presence, game events from game-engine (your_role/seer_result/
+     gargoyle_result/gravekeeper_result/night_prompt/shot_prompt are
+     seat-private; shot_pending/shot_result/day_announce/vote_result are
+     public), voice relay {type:"voice", fromSeat, kind, ...},
      error {code}. Personalized state never contains another player's role
-     (except wolf teammates for a wolf, and all roles after game_over). */
+     (except knife-wolf teammates for a knife wolf — 石像鬼 neither sees
+     nor is seen by the pack — and all roles after game_over). */
 const crypto = require("crypto");
-const { DECKS, BOT_NAMES, isWolf, Game } = require("./game-engine");
+const { DECKS, BOT_NAMES, isKnifeWolfRole, wolfTeammatesFor, Game } = require("./game-engine");
 
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no I/L/O/0/1
 const ROOM_TTL_MS = 2 * 60 * 60 * 1000;
@@ -203,6 +211,7 @@ class RoomManager {
   publicPlayer(p, room) {
     return { seat: p.seat, name: p.name, avatar: p.avatar || null, isBot: p.isBot, connected: p.connected,
       ready: p.ready, host: p.host, alive: p.alive !== false,
+      idiotFlipped: !!p.idiotFlipped,
       muted: !!p.muted, speaking: !!p.speaking, botTakeover: !!p.botTakeover,
       hostMuted: !!p.hostMuted,
       micAllowed: room ? this.micAllowed(room, p) : !p.hostMuted };
@@ -226,6 +235,7 @@ class RoomManager {
       mvp: g ? g.mvp : null,
       spectators: (room.spectators || []).length,
       lastDeaths: g ? g.lastDeaths : [],
+      pendingShotSeat: g && g.pendingShot ? g.pendingShot.seat : null,
       sheriffEnabled: false,
       public: !!room.public,
       hasPassword: !!room.pwHash,
@@ -235,9 +245,8 @@ class RoomManager {
     };
     if (me && room.started && me.role) {
       state.you.role = me.role;
-      if (isWolf(me.role)) {
-        state.you.wolfTeammates = room.players.filter((q) => isWolf(q.role)).map((q) => q.seat);
-      }
+      const mates = wolfTeammatesFor(me, room.players);
+      if (mates) state.you.wolfTeammates = mates; // 石像鬼 excluded both ways
     }
     if (g && g.phase === "ended") {
       state.roles = room.players.map((p) => ({ seat: p.seat, name: p.name, role: p.role, alive: p.alive }));
@@ -284,7 +293,8 @@ class RoomManager {
       else this.broadcast(room, ev);
       // Keep clients' snapshots fresh after public transitions.
       if (["night_begin", "day_announce", "speech_turn", "vote_begin",
-           "vote_result", "game_over", "game_started"].includes(ev.type)) {
+           "vote_result", "game_over", "game_started",
+           "shot_pending", "shot_result"].includes(ev.type)) {
         this.broadcastState(room);
       }
     }, { phaseTimeoutMs: this.config.phaseTimeoutMs,
@@ -471,7 +481,8 @@ class RoomManager {
       // Re-send private role on reconnect (owner only).
       if (r.started && p.role) {
         const ev = { type: "your_role", seat: p.seat, role: p.role };
-        if (isWolf(p.role)) ev.wolfTeammates = r.players.filter((q) => isWolf(q.role)).map((q) => q.seat);
+        const mates = wolfTeammatesFor(p, r.players);
+        if (mates) ev.wolfTeammates = mates;
         conn.send(ev);
       }
       this.broadcast(r, { type: "presence", seat: p.seat, connected: true }, p.seat);
@@ -701,6 +712,13 @@ class RoomManager {
         conn.send({ type: "action_ok", kind: (msg.action || {}).kind || null });
         return;
       }
+      case "shot_action": {
+        if (!room.game) return err("not_started");
+        const r = room.game.submitShot(me.seat, msg.target, false);
+        if (r.error) return err(r.error);
+        conn.send({ type: "action_ok", kind: "shot" });
+        return;
+      }
       case "speech_done": {
         if (!room.game) return err("not_started");
         const r = room.game.speechDone(me.seat, false);
@@ -716,11 +734,11 @@ class RoomManager {
       }
       case "wolf_chat": {
         if (!room.game || room.game.phase !== "night") return err("not_night");
-        if (!isWolf(me.role) || me.alive === false) return err("not_wolf");
+        if (!isKnifeWolfRole(me.role) || me.alive === false) return err("not_wolf"); // 石像鬼唔入狼聊
         const text = String(msg.text || "").slice(0, 200);
         if (!text) return;
         for (const w of room.players) {
-          if (!w.isBot && w.conn && isWolf(w.role) && w.alive !== false) {
+          if (!w.isBot && w.conn && isKnifeWolfRole(w.role) && w.alive !== false) {
             w.conn.send({ type: "wolf_chat", seat: me.seat, name: me.name, text });
           }
         }

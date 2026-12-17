@@ -118,7 +118,7 @@ test("health + public config", async (t) => {
   assert.strictEqual(cfg.json.multiplayer, true);
   assert.strictEqual(cfg.json.voice, true);
   assert.ok(cfg.json.boards.includes("12-standard"));
-  assert.strictEqual(cfg.json.iceServers, undefined); // TURN credential never public; WS welcome only
+  assert.strictEqual(cfg.json.iceServers, undefined); // TURN credential never public; WS room_joined only
   assert.strictEqual(cfg.json.turnConfigured, false); // honest: no TURN env in test
 });
 
@@ -135,7 +135,7 @@ test("2 clients create/join/ready/start, secret roles, night, speech, vote, reco
   await a.connect(); await b.connect();
   t.after(() => { a.close(); b.close(); });
   const welcome = await a.waitFor((m) => m.type === "welcome", "welcome");
-  assert.ok(welcome.iceServers.length >= 1);
+  assert.strictEqual(welcome.iceServers, undefined);
 
   a.send({ type: "create_room", board: "6-rookie", name: "阿傑" });
   const joinedA = await a.waitFor((m) => m.type === "room_joined", "a joined");
