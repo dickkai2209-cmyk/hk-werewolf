@@ -7,21 +7,24 @@
    開房設定（權限／密碼）存 sessionStorage，密碼唔入 URL。 */
 (function () {
   /* 真人房支援板子（單一真源，2026-12-17 查證）：
-     real-room.js 開房分流同 server unsupported_board 錯誤都以呢 12 板為準
+     real-room.js 開房分流同 server unsupported_board 錯誤都以呢 21 板為準
      （server game-engine DECKS 同步，engine-boards.test.js 有交叉核對）；
-     其餘 27 板只開本機 Bot 練習房，真人版即將開放，唔好扮真人房。
+     其餘 18 板只開本機 Bot 練習房，真人版即將開放，唔好扮真人房。
      6 人新手局鎖定：2 狼、預言家+獵人、2 民，無女巫、無警長。
-     新增 4 板：石像鬼守墓人／惡靈騎士／烏鴉／狼王攝夢人（server 已真判定
-     查驗、反傷、誹謗+1票、夢遊連鎖、獵人狼王開槍、白癡翻牌）。 */
+     第四批新增 7 板：黑市商人／魔術師／騎士攝夢人／混子（8/10/12）／
+     熊（server 已真判定贈道具、交換轉嫁、認榜樣陣營、熊咆哮）。 */
   var REAL_BOARDS_BASE = ["6-rookie", "8-standard", "8-wolfking-guard", "8-idiot-fun",
     "10-standard", "10-wolfking-guard", "12-standard", "12-wolfking-guard",
     "12-gargoyle", "12-nightmare-knight", "12-crow", "12-wolfking-dreamer"];
-  /* ★ 第三批加板只改下面呢一行清單（協調者確認 server 已支援先填，
+  /* ★ 加板只改下面呢一行清單（協調者確認 server 已支援先填，
      填咗即全站生效，唔使改其他檔；real-room.js 後備清單要同步）。
-     DECKS 證據（assets/game.js）：12-wolfbeauty＝狼美人騎士
-     （狼美人+騎士）、12-white-wolf-king＝白狼王（白狼王+騎士）；
-     server A 未確認最終 id 前唔加入，免開到真人房俾 server 拒。 */
-  var REAL_BOARDS_EXTRA = ["12-wolfbeauty", "12-white-wolf-king"];
+     DECKS 證據（assets/game.js）：12-wolfbeauty＝狼美人騎士、
+     12-white-wolf-king＝白狼王騎士、12-black-market＝黑市商人、
+     12-magician＝魔術師、10-knight-dreamer＝騎士攝夢人、
+     8/10/12-fool＝混子、12-bearking＝百變狼王（熊）。 */
+  var REAL_BOARDS_EXTRA = ["12-wolfbeauty", "12-white-wolf-king",
+    "8-fool", "10-knight-dreamer", "10-fool", "12-fool", "12-bearking",
+    "12-black-market", "12-magician"];
   var REAL_BOARDS = REAL_BOARDS_BASE.concat(REAL_BOARDS_EXTRA.filter(function (b) {
     return REAL_BOARDS_BASE.indexOf(b) === -1; }));
   function isRealBoard(board) { return REAL_BOARDS.indexOf(board) !== -1; }

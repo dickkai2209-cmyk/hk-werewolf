@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
-<!-- 第三批 C：server 未有 friends/friend_requests 關係表，好友維持本機記錄+誠實標示，唔作假；加表時要完整申請/接受/刪除 API+測試先上。 -->
+<!-- 第四批 B：正式模式接 server friends 表真 API（social-api.js）；tester 先出本機演示好友並標示。 -->
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -325,6 +325,8 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 </div>
 <div class="addform" id="addForm">
   <input type="text" id="addName" placeholder="輸入玩家暱稱或 ID" aria-label="輸入玩家暱稱或 ID">
+  <div id="myIdNote" style="color:#b3a6cf;font-size:12px;line-height:1.6"></div>
+  <div id="addCandidates"></div>
   <div class="btns">
     <button class="gold" id="sendReq">送出申請</button>
     <button id="cancelAdd">取消</button>
@@ -338,7 +340,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
   <button data-t="black">黑名單</button>
 </div>
 <a class="visitbar" href="pet-nest.html?view=visit" aria-label="探訪好友萌寵小窩">探訪好友萌寵小窩 ›</a>
-<main id="flist"><div class="empty" role="status"><b>載入好友列表…</b><span>正在讀取本機好友記錄</span></div></main>
+<main id="flist"><div class="empty" role="status"><b>載入好友列表…</b><span>正在讀取伺服器好友記錄</span></div></main>
 </div>
 <nav class="bottomnav">
     <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
@@ -355,6 +357,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 </div>
 <script src="assets/hk-state.js"></script>
 <script src="assets/commercial.js"></script>
+<script src="assets/social-api.js"></script>
 <script>
 var H = window.HKState;
 var IS_TESTER1 = false; try { IS_TESTER1 = new URLSearchParams(location.search).get("tester") === "1"; } catch (e) {}
@@ -363,6 +366,7 @@ function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.s
 /* 好友存 hk-friends(-tester)：新號 0 好友；tester 種本機演示好友/申請。
    演示玩家（HKState.DEMO_PLAYERS）誠實標示，唔扮真人/伺服器。 */
 function store(){
+  if (formalFriends()) return serverStore();
   var st = H.load(H.skey("hk-friends"), null);
   if (!st) {
     st = { friends: [], incoming: [], outgoing: [], blacklist: [] };
@@ -375,6 +379,52 @@ function store(){
   return st;
 }
 function saveStore(st){ H.save(H.skey("hk-friends"), st); }
+/* 第四批 B：正式模式好友以伺服器為準（friends 表）；本機 hk-friends
+   只保留黑名單，舊本機/演示好友唔再扮真。tester 維持本機演示。 */
+var serverFriends = null; /* {me,friends,incoming,outgoing} */
+var serverFriendsState = "idle"; /* idle|loading|ok|login|error */
+function localBlacklist(){
+  var st = H.load(H.skey("hk-friends"), null);
+  return st && Array.isArray(st.blacklist) ? st.blacklist : [];
+}
+function refreshServerFriends(){
+  if (!formalFriends()) return Promise.resolve();
+  if (!window.HKSocial || !HKSocial.hasToken()) {
+    serverFriendsState = "login"; serverFriends = null; render();
+    return Promise.resolve();
+  }
+  serverFriendsState = "loading";
+  return HKSocial.friends().then(function(d){
+    serverFriends = {
+      me: d.me,
+      friends: (d.friends || []).map(function(f){
+        return { id:f.id, name:f.name, av:"assets/crops/avatar10-01.webp",
+          lv:1, status:"off", statusText:"已加好友（伺服器）", server:true };
+      }),
+      incoming: (d.incoming || []).map(function(r){
+        return { id:r.from.id, name:r.from.name, requestId:r.requestId,
+          av:"assets/crops/avatar10-01.webp", lv:1, server:true };
+      }),
+      outgoing: (d.outgoing || []).map(function(r){
+        return { id:r.to.id, name:r.to.name, requestId:r.requestId, server:true };
+      })
+    };
+    serverFriendsState = "ok";
+    var note = document.getElementById("myIdNote");
+    if (note && d.me) note.textContent = "我嘅玩家 ID：" + d.me.id + "（俾朋友用呢個 ID 加你）";
+    render();
+  }).catch(function(err){
+    serverFriends = null;
+    serverFriendsState = (err && (err.status === 401 || err.status === 403))
+      ? "login" : "error";
+    render();
+  });
+}
+function serverStore(){
+  var base = serverFriends || { friends:[], incoming:[], outgoing:[] };
+  return { friends:base.friends, incoming:base.incoming,
+    outgoing:base.outgoing, blacklist:localBlacklist() };
+}
 /* ninefix2-D 2026-12-17: 正式模式唔扮真好友狀態。server 只有 presence
    （真人好友在線狀態由下方 presence script 覆寫），無好友名單 endpoint；
    演示好友嘅在線/房號只作示範，正式模式標明兼唔出跟房/邀局。 */
@@ -429,6 +479,7 @@ function paintTabs(st){
    有房號顯示房間、準備中顯示組局中、在線顯示大廳閒置、離線保留上次在線時間。
    真人好友如有 server presence，下方 presence script 會用真狀態覆寫。 */
 function roomStatusText(f){
+  if (f.server) return f.statusText || "已加好友（伺服器）";
   if (formalFriends() && f.demo) return "示範好友 · 狀態未即時更新";
   if (f.status === "gaming") return f.room ? "12人進階房 #" + f.room : "遊戲中";
   if (f.status === "ready") return f.room ? "12人房 #" + f.room + " · 組局中" : "組局中";
@@ -437,7 +488,8 @@ function roomStatusText(f){
 }
 function friendRow(f){
   var btn = "";
-  if (formalFriends() && f.demo) btn = "";
+  if (f.server) btn = ""; /* presence/邀局仍用本機 playerId，未接帳號 ID，唔扮可邀 */
+  else if (formalFriends() && f.demo) btn = "";
   else if (f.room && (f.status === "gaming" || f.status === "ready"))
     btn = '<a class="fbtn" href="join-room.html?room=' + H.esc(f.room) + '" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
   else if (f.status !== "off")
@@ -447,11 +499,11 @@ function friendRow(f){
     '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div>' +
     '<div class="fsub">LV.' + (f.lv || 1) + ' · ID ' + H.esc(f.id) + (isMuted(f) ? ' · 已靜音' : '') + '</div>' +
     '<div class="dot ' + H.esc(f.status || "online") + '">● ' + H.esc(roomStatusText(f)) + '</div></div>' +
-    btn + '<a class="nestbtn" href="pet-nest.html?view=visit&friend=' + H.esc(f.id) + '" aria-label="探訪 ' + H.esc(f.name) + ' 嘅萌寵小窩">小窩</a>' +
+    btn + (f.server ? "" : '<a class="nestbtn" href="pet-nest.html?view=visit&friend=' + H.esc(f.id) + '" aria-label="探訪 ' + H.esc(f.name) + ' 嘅萌寵小窩">小窩</a>') +
     '<button class="morebtn" data-more="' + H.esc(f.id) + '" aria-label="' + H.esc(f.name) + ' 更多操作（聊天／靜音／封鎖／舉報）" aria-expanded="' + (openAct === f.id ? "true" : "false") + '">⋯</button></div></div>';
   if (openAct === f.id) {
     html += '<div class="actbar">' +
-      '<button type="button" data-act="invite" data-id="' + H.esc(f.id) + '">邀局</button>' +
+      (f.server ? "" : '<button type="button" data-act="invite" data-id="' + H.esc(f.id) + '">邀局</button>') +
       '<a href="mail.html?tab=chat" aria-label="同 ' + H.esc(f.name) + ' 聊天（去訊息頁）">聊天</a>' +
       '<button type="button" class="danger" data-act="report" data-id="' + H.esc(f.id) + '">舉報</button>' +
       '<button type="button" data-act="mute" data-id="' + H.esc(f.id) + '">' + (isMuted(f) ? "解除靜音" : "靜音") + '</button>' +
@@ -463,6 +515,23 @@ function friendRow(f){
 }
 function render(){
   var st = store(); paintTabs(st);
+  if (formalFriends() && curT !== "black" && serverFriendsState !== "ok") {
+    var list0 = document.getElementById("flist");
+    if (serverFriendsState === "login") {
+      list0.innerHTML = '<div class="empty"><b>要登入註冊帳號先用到好友</b>' +
+        '<span>好友申請同名單存喺伺服器，登入後先睇到同加到朋友。</span>' +
+        '<a class="reqbtn" href="login.html" style="text-decoration:none">去登入 ›</a></div>';
+    } else if (serverFriendsState === "error") {
+      list0.innerHTML = '<div class="empty"><b>未連到伺服器</b>' +
+        '<span>暫時讀唔到好友名單，唔會顯示假數據。</span>' +
+        '<button class="reqbtn" type="button" id="friendsRetry">重試</button></div>';
+      var rb = document.getElementById("friendsRetry");
+      if (rb) rb.addEventListener("click", refreshServerFriends);
+    } else {
+      list0.innerHTML = '<div class="empty" role="status"><b>載入好友列表…</b><span>正在讀取伺服器好友記錄</span></div>';
+    }
+    return;
+  }
   var q = (document.getElementById("fq").value || "").trim();
   var list = document.getElementById("flist");
   if (curT === "req") {
@@ -481,7 +550,7 @@ function render(){
     html += st.outgoing.map(function(r){
       return '<div class="frow-card reqcard"><div class="frow"><div class="fav">？</div>' +
         '<div class="finfo"><div class="fname">' + H.esc(r.name) + '</div>' +
-        '<div class="fsub">已送出申請 · 待對方接受（本機記錄）</div></div>' +
+        '<div class="fsub">已送出申請 · 待對方接受' + (r.server ? '（伺服器）' : '（本機記錄）') + '</div></div>' +
         '<button class="reqbtn ghost" data-cancel="' + H.esc(r.id) + '">取消申請</button></div></div>';
     }).join("");
     list.innerHTML = html || '<div class="empty"><b>暫時未有好友申請</b><span>有人加你做好友，申請會顯示喺呢度。</span></div>';
@@ -517,7 +586,7 @@ function render(){
     });
     list.innerHTML = (rows.map(friendRow).join("") ||
       '<div class="empty">' + (q ? "<b>搵唔到符合嘅好友</b><span>試吓改搜尋字，或者清除搜尋睇返全部好友。</span>" : "<b>暫時未有好友</b><span>撳「加好友」輸入玩家暱稱或 ID。</span>") + '</div>') +
-      '<div class="demonote">' + (st.friends.some(function(f){return f.demo;}) ? '演示好友嘅房間狀態只作示範，未即時連線更新；真人好友狀態以伺服器 presence 為準。' : '撳「小窩」可以探訪好友嘅萌寵；房間狀態以大廳顯示為準。') + '</div>';
+      '<div class="demonote">' + (formalFriends() ? '好友名單同申請存喺伺服器；邀局／在線狀態暫時未接帳號 ID。' : (st.friends.some(function(f){return f.demo;}) ? '演示好友嘅房間狀態只作示範，未即時連線更新；真人好友狀態以伺服器 presence 為準。' : '撳「小窩」可以探訪好友嘅萌寵；房間狀態以大廳顯示為準。')) + '</div>';
   }
   bindList();
 }
@@ -549,6 +618,21 @@ function bindList(){
       }
       if (confirmAct !== act+":"+id) { confirmAct = act+":"+id; render(); return; }
       confirmAct = null; openAct = null;
+      if (formalFriends() && f && f.server) {
+        HKSocial.removeFriend(id).then(function(){
+          if (act === "black") {
+            var local = H.load(H.skey("hk-friends"),
+              { friends:[], incoming:[], outgoing:[], blacklist:[] });
+            local.blacklist = local.blacklist || [];
+            if (!local.blacklist.some(function(x){return x.id===id;}))
+              local.blacklist.push({ id:id, name:f.name });
+            H.save(H.skey("hk-friends"), local);
+          }
+          toast(act === "black" ? "已封鎖「"+f.name+"」（已刪除好友並加入本機黑名單）。" : "已刪除好友「"+f.name+"」。");
+          refreshServerFriends();
+        }).catch(function(err){ toast(HKSocial.errorText(err)); });
+        return;
+      }
       st2.friends = st2.friends.filter(function(x){return x.id!==id;});
       if (act === "black" && f) st2.blacklist.push(f);
       saveStore(st2); render();
@@ -558,6 +642,14 @@ function bindList(){
   list.querySelectorAll("[data-accept]").forEach(function(b){
     b.addEventListener("click", function(){
       var id = b.getAttribute("data-accept"), st2 = store();
+      var reqA = st2.incoming.filter(function(x){return x.id===id;})[0];
+      if (formalFriends() && reqA && reqA.server) {
+        HKSocial.acceptFriendRequest(reqA.requestId).then(function(){
+          toast("已接受「"+reqA.name+"」嘅好友申請。");
+          refreshServerFriends();
+        }).catch(function(err){ toast(HKSocial.errorText(err)); refreshServerFriends(); });
+        return;
+      }
       var r = st2.incoming.filter(function(x){return x.id===id;})[0];
       st2.incoming = st2.incoming.filter(function(x){return x.id!==id;});
       if (r && !st2.friends.some(function(x){return x.id===id;})) st2.friends.push(r);
@@ -567,6 +659,14 @@ function bindList(){
   list.querySelectorAll("[data-reject]").forEach(function(b){
     b.addEventListener("click", function(){
       var id = b.getAttribute("data-reject"), st2 = store();
+      var reqR = st2.incoming.filter(function(x){return x.id===id;})[0];
+      if (formalFriends() && reqR && reqR.server) {
+        HKSocial.declineFriendRequest(reqR.requestId).then(function(){
+          toast("已拒絕「"+reqR.name+"」嘅好友申請。");
+          refreshServerFriends();
+        }).catch(function(err){ toast(HKSocial.errorText(err)); refreshServerFriends(); });
+        return;
+      }
       var r = st2.incoming.filter(function(x){return x.id===id;})[0];
       st2.incoming = st2.incoming.filter(function(x){return x.id!==id;});
       saveStore(st2); render(); toast("已拒絕「"+(r?r.name:id)+"」嘅好友申請。");
@@ -619,6 +719,19 @@ function bindList(){
       if (confirmAct !== "reqblack:"+id) { confirmAct = "reqblack:"+id; render(); return; }
       confirmAct = null;
       var st2 = store(), r = st2.incoming.filter(function(x){return x.id===id;})[0];
+      if (formalFriends() && r && r.server) {
+        HKSocial.declineFriendRequest(r.requestId).then(function(){
+          var local = H.load(H.skey("hk-friends"),
+            { friends:[], incoming:[], outgoing:[], blacklist:[] });
+          local.blacklist = local.blacklist || [];
+          if (!local.blacklist.some(function(x){return x.id===id;}))
+            local.blacklist.push({ id:id, name:r.name });
+          H.save(H.skey("hk-friends"), local);
+          toast("已封鎖「"+r.name+"」（已拒絕申請並加入本機黑名單）。");
+          refreshServerFriends();
+        }).catch(function(err){ toast(HKSocial.errorText(err)); });
+        return;
+      }
       st2.incoming = st2.incoming.filter(function(x){return x.id!==id;});
       if (r && !st2.blacklist.some(function(x){return x.id===id;})) st2.blacklist.push(r);
       saveStore(st2); render();
@@ -628,6 +741,14 @@ function bindList(){
   list.querySelectorAll("[data-cancel]").forEach(function(b){
     b.addEventListener("click", function(){
       var id = b.getAttribute("data-cancel"), st2 = store();
+      var reqC = st2.outgoing.filter(function(x){return x.id===id;})[0];
+      if (formalFriends() && reqC && reqC.server) {
+        HKSocial.cancelFriendRequest(reqC.requestId).then(function(){
+          toast("已取消好友申請。");
+          refreshServerFriends();
+        }).catch(function(err){ toast(HKSocial.errorText(err)); refreshServerFriends(); });
+        return;
+      }
       st2.outgoing = st2.outgoing.filter(function(x){return x.id!==id;});
       saveStore(st2); render(); toast("已取消好友申請。");
     });
@@ -636,6 +757,16 @@ function bindList(){
     b.addEventListener("click", function(){
       var id = b.getAttribute("data-unblack"), st2 = store();
       var f = st2.blacklist.filter(function(x){return x.id===id;})[0];
+      if (formalFriends()) {
+        var local = H.load(H.skey("hk-friends"),
+          { friends:[], incoming:[], outgoing:[], blacklist:[] });
+        local.blacklist = (local.blacklist || [])
+          .filter(function(x){return x.id!==id;});
+        H.save(H.skey("hk-friends"), local);
+        render();
+        toast("已解除拉黑「"+(f?f.name:id)+"」（唔會自動加返好友）。");
+        return;
+      }
       st2.blacklist = st2.blacklist.filter(function(x){return x.id!==id;});
       saveStore(st2); render(); toast("已解除拉黑「"+(f?f.name:id)+"」（唔會自動加返好友）。");
     });
@@ -688,6 +819,44 @@ document.getElementById("cancelAdd").addEventListener("click", function(){ docum
 document.getElementById("sendReq").addEventListener("click", function(){
   var v = (document.getElementById("addName").value || "").trim();
   if (!v) { toast("請輸入玩家暱稱或 ID"); return; }
+  if (formalFriends()) {
+    if (localBlacklist().some(function(f){ return f.id === v || f.name === v; })) {
+      toast("對方喺你黑名單入面，先解除拉黑。"); return;
+    }
+    HKSocial.sendFriendRequest(v).then(function(d){
+      document.getElementById("addName").value = "";
+      document.getElementById("addCandidates").innerHTML = "";
+      document.getElementById("addForm").classList.remove("open");
+      toast(d.status === "accepted"
+        ? "對方之前已申請加你，現已成為好友。"
+        : "已送出好友申請畀「" + (d.to ? d.to.name : v) + "」，待對方接受。");
+      curT = "req";
+      document.querySelectorAll("#ftabs button").forEach(function(x){
+        x.classList.toggle("on", x.getAttribute("data-t") === "req");
+      });
+      refreshServerFriends();
+    }).catch(function(err){
+      if (err && err.code === "ambiguous_name" && err.body &&
+          err.body.candidates) {
+        var box = document.getElementById("addCandidates");
+        box.innerHTML = '<div style="color:#ffb9a6;font-size:12.5px;line-height:1.6">有幾位玩家同名，揀啱玩家 ID：</div>' +
+          err.body.candidates.map(function(c){
+            return '<button type="button" class="reqbtn" data-cand="' +
+              H.esc(c.id) + '">' + H.esc(c.name) + ' · ' + H.esc(c.id) + '</button>';
+          }).join(" ");
+        box.querySelectorAll("[data-cand]").forEach(function(b){
+          b.addEventListener("click", function(){
+            document.getElementById("addName").value = b.getAttribute("data-cand");
+            document.getElementById("sendReq").click();
+          });
+        });
+        return;
+      }
+      toast(HKSocial.errorText(err));
+      if (err && (err.status === 401 || err.status === 403)) refreshServerFriends();
+    });
+    return;
+  }
   if (v === H.profile().id || v === H.profile().name) { toast("唔可以加自己做好友。"); return; }
   var st = store();
   if (st.blacklist.some(function(f){ return f.id === v || f.name === v; })) { toast("對方喺你黑名單入面，先解除拉黑。"); return; }
@@ -710,6 +879,7 @@ document.getElementById("sendReq").addEventListener("click", function(){
   }
 });
 render(); H.paint();
+if (formalFriends()) refreshServerFriends();
 </script>
 <script src="assets/server-client.js"></script>
 <script src="assets/invite-presence.js"></script>

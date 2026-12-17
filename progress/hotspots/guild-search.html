@@ -205,7 +205,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 </main>
 <div class="newform" id="newForm">
   <div class="ft">建立新公會</div>
-  <input type="text" id="ngName" placeholder="公會名稱" maxlength="20" aria-label="公會名稱">
+  <input type="text" id="ngName" placeholder="公會名稱（2–16 個字）" maxlength="16" aria-label="公會名稱">
   <input type="text" id="ngDesc" placeholder="公會簡介（選填）" maxlength="60" aria-label="公會簡介">
   <div class="frow">
     <button class="goldbtn" id="ngCreate" type="button">建立</button>
@@ -219,12 +219,76 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 <div class="toast" id="toast"></div>
 </div>
 <script src="assets/hk-state.js"></script>
+<script src="assets/social-api.js"></script>
 <script>
 var H = window.HKState;
 var IS_TESTER1 = false; try { IS_TESTER1 = new URLSearchParams(location.search).get("tester") === "1"; } catch (e) {}
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},3200);}
 var curT = "rec";
+/* 第四批 B：正式模式公會列表/搜尋/加入/建立全行伺服器 API；
+   tester 先出本機演示公會。伺服器公會自由加入、一人一會，
+   無活躍/申請制數據，唔捏造。 */
+function formalGuildSearch(){ return !(window.HKTester && HKTester.isOn()); }
+var serverGuilds = null, serverMine = null, serverGuildState = "idle";
+function refreshServerGuilds(){
+  if (!formalGuildSearch()) return Promise.resolve();
+  var q = (document.getElementById("gq").value || "").trim();
+  serverGuildState = "loading"; render();
+  return HKSocial.guilds(q).then(function(d){
+    serverGuilds = d.guilds || []; serverMine = d.mine || null;
+    serverGuildState = "ok"; render();
+  }).catch(function(){
+    serverGuildState = "error"; render();
+  });
+}
+function renderServerGuilds(){
+  var el = document.getElementById("glist");
+  var q = (document.getElementById("gq").value || "").trim();
+  if (serverGuildState === "error") {
+    el.innerHTML = '<div class="empty">未連到伺服器，暫時讀唔到公會列表，唔會顯示假數據。<br>' +
+      '<button class="goldbtn" type="button" id="guildRetry">重試</button></div>';
+    var rb = document.getElementById("guildRetry");
+    if (rb) rb.addEventListener("click", refreshServerGuilds);
+    return;
+  }
+  if (serverGuildState !== "ok") {
+    el.innerHTML = '<div class="empty">載入緊伺服器公會列表…</div>';
+    return;
+  }
+  var list = (serverGuilds || []).slice();
+  if (curT === "active") list.sort(function(a,b){ return b.memberCount - a.memberCount; });
+  el.innerHTML =
+    (serverMine ? '<div class="empty" style="min-height:0;padding:10px">你而家喺「' +
+      H.esc(serverMine.name) + '」（一人一會，要先退出先可以加入其他公會）。</div>' : '') +
+    '<div class="empty" style="min-height:0;padding:8px">伺服器公會 · 自由加入 · 一人一會</div>' +
+    (list.map(function(x){
+      var isMine = serverMine && serverMine.id === x.id;
+      var btn = isMine
+        ? '<a class="goldbtn" href="guild.html" style="text-decoration:none">已加入 ›</a>'
+        : (serverMine
+          ? '<button class="goldbtn" type="button" disabled>已有公會</button>'
+          : '<button class="goldbtn" type="button" data-sjoin="' + H.esc(x.id) + '">加入</button>');
+      return '<div class="gcard"><img decoding="async" class="gcrest" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
+        '<div class="ginfo"><div class="gname">' + H.esc(x.name) + '</div>' +
+        '<div class="gsub">成員 ' + x.memberCount + ' 人 · 會長 ' + H.esc(x.owner.name) + '</div></div>' + btn + '</div>';
+    }).join("") || '<div class="empty">' + (q
+      ? '搵唔到符合嘅公會。'
+      : '暫時未有公會。撳下面「建立新公會」建立第一個啦。') + '</div>');
+  el.querySelectorAll("[data-sjoin]").forEach(function(b){
+    b.addEventListener("click", function(){
+      HKSocial.joinGuild(b.getAttribute("data-sjoin")).then(function(d){
+        toast("已加入「" + d.guild.name + "」。");
+        refreshServerGuilds();
+      }).catch(function(err){
+        toast(HKSocial.errorText(err));
+        if (err && (err.status === 401 || err.status === 403))
+          setTimeout(function(){ location.href = "login.html"; }, 900);
+      });
+    });
+  });
+}
 function render(){
+  if (formalGuildSearch()) { renderServerGuilds(); return; }
   var q = (document.getElementById("gq").value || "").trim();
   var g = H.guildState();
   var list = H.allGuilds();
@@ -276,9 +340,22 @@ document.getElementById("gtabs").addEventListener("click", function(e){
   document.querySelectorAll("#gtabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
   render();
 });
-document.getElementById("gq").addEventListener("input", render);
+var gqTimer = null;
+document.getElementById("gq").addEventListener("input", function(){
+  if (!formalGuildSearch()) { render(); return; }
+  clearTimeout(gqTimer);
+  gqTimer = setTimeout(refreshServerGuilds, 350);
+});
 document.getElementById("gsearchBtn").addEventListener("click", function(){
   var q = (document.getElementById("gq").value || "").trim();
+  if (formalGuildSearch()) {
+    refreshServerGuilds().then(function(){
+      toast(serverGuilds && serverGuilds.length
+        ? "搵到 " + serverGuilds.length + " 個公會。"
+        : "搵唔到「" + q + "」。");
+    });
+    return;
+  }
   if (!q) { toast("請輸入公會名稱或ID再搜尋。"); document.getElementById("gq").focus(); return; }
   render();
   var n = H.allGuilds().filter(function(x){ return x.name.indexOf(q) !== -1; }).length;
@@ -293,6 +370,23 @@ document.getElementById("ngCancel").addEventListener("click", function(){
 });
 document.getElementById("ngCreate").addEventListener("click", function(){
   var name = (document.getElementById("ngName").value || "").trim();
+  if (formalGuildSearch()) {
+    if (name.length < 2 || name.length > 16) {
+      toast("公會名要 2–16 個字。"); return;
+    }
+    HKSocial.createGuild(name).then(function(d){
+      document.getElementById("ngName").value = "";
+      document.getElementById("ngDesc").value = "";
+      document.getElementById("newForm").classList.remove("open");
+      toast("已建立公會「" + d.guild.name + "」，你係會長。");
+      refreshServerGuilds();
+    }).catch(function(err){
+      toast(HKSocial.errorText(err));
+      if (err && (err.status === 401 || err.status === 403))
+        setTimeout(function(){ location.href = "login.html"; }, 900);
+    });
+    return;
+  }
   var desc = (document.getElementById("ngDesc").value || "").trim();
   if (!name) { toast("請輸入公會名稱"); return; }
   if (H.allGuilds().some(function(x){ return x.name === name; })) { toast("已有同名公會"); return; }
@@ -304,6 +398,11 @@ document.getElementById("ngCreate").addEventListener("click", function(){
   toast("已建立公會「" + guild.name + "」，你係會長（本機公會）。");
 });
 render(); H.paint();
+if (formalGuildSearch()) {
+  var descEl = document.getElementById("ngDesc");
+  if (descEl) descEl.style.display = "none"; /* 伺服器公會暫無簡介欄，唔收假資料 */
+  refreshServerGuilds();
+}
 try { if (new URLSearchParams(location.search).get("create") === "1") { document.getElementById("newForm").classList.add("open"); } } catch (e) {}
 </script>
 <script src="assets/avatar-apply.js"></script>

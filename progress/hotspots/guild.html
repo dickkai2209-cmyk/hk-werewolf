@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
-<!-- 第三批 C：server 未有 guilds/guild_members 關係表，公會維持本機記錄+誠實標示，唔作假；加表時要完整建立/加入/成員 API+測試先上。 -->
+<!-- 第四批 B：正式模式接 server guilds/guild_members 真 API（social-api.js）；tester 先出本機演示公會。 -->
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -273,6 +273,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 <div class="toast" id="toast"></div>
 </div>
 <script src="assets/hk-state.js"></script>
+<script src="assets/social-api.js"></script>
 <script>
 var H = window.HKState;
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},3200);}
@@ -285,7 +286,213 @@ function currentGuild(){ return previewNotJoined ? null : H.myGuild(); }
    server 無公會名單/成員/排行 endpoint（只有 presence/guild_chat），
    演示公會嘅成員/專屬房/活躍只喺全開放模式出並標明本機演示。 */
 function formalGuildMode(){ return !(window.HKTester && HKTester.isOn()); }
+/* 第四批 B：正式模式公會以伺服器為準。serverMine/serverMembers
+   由 /api/guilds + /api/guilds/:id 讀返；未登入/未加入/連唔到
+   都誠實顯示，唔出演示公會。 */
+var serverMine = null, serverMembers = [], serverMe = null;
+var serverGuildList = [], serverGuildState = "idle";
+var confirmDissolve = false;
+function refreshServerGuild(){
+  if (!formalGuildMode()) return Promise.resolve();
+  serverGuildState = "loading"; render();
+  return HKSocial.guilds("").then(function(d){
+    serverGuildList = d.guilds || [];
+    serverMine = d.mine || null;
+    serverMe = d.me || null;
+    if (!serverMine) {
+      serverMembers = []; serverGuildState = "ok"; render();
+      return null;
+    }
+    return HKSocial.guild(serverMine.id).then(function(detail){
+      serverMembers = detail.members || [];
+      serverMe = detail.me || serverMe;
+      if (detail.guild) serverMine = detail.guild;
+      serverGuildState = "ok"; render();
+    });
+  }).catch(function(){
+    serverGuildState = "error"; render();
+  });
+}
+function serverGuildManageHtml(){
+  if (!serverMine) return "";
+  var isOwner = serverMine.myRole === "owner";
+  var html = '<div class="divider"><span class="divtext">☾ 公會管理 ☽</span></div>' +
+    '<div class="card panelcard">';
+  if (isOwner && serverMembers.length > 1) {
+    html += '<div class="pline">轉讓會長俾成員：</div>' +
+      '<div class="donaterow"><select id="transferSel" aria-label="揀新會長" ' +
+      'style="flex:1;min-width:0;padding:9px;border-radius:8px;background:#241243;color:#ffe9a8;border:1px solid rgba(212,175,55,.7)">' +
+      serverMembers.filter(function(m){ return m.role !== "owner"; })
+        .map(function(m){
+          return '<option value="' + H.esc(m.id) + '">' + H.esc(m.name) + '</option>';
+        }).join("") + '</select>' +
+      '<button class="goldbtn" type="button" id="transferBtn">轉讓</button></div>';
+  }
+  html += '<div style="text-align:center;margin-top:12px">' +
+    (confirmLeave
+      ? '<div style="color:#ffb9a6;font-size:13.5px;line-height:1.7;margin-bottom:8px">確認退出「' + H.esc(serverMine.name) + '」？</div>' +
+        '<button class="ghostbtn" id="sLeaveBtn" type="button">確認退出公會</button> ' +
+        '<button class="ghostbtn" id="sLeaveCancel" type="button">取消</button>'
+      : '<button class="ghostbtn" id="sLeaveBtn" type="button">退出公會</button>') +
+    (isOwner
+      ? ' <button class="ghostbtn" id="sDissolveBtn" type="button">' +
+        (confirmDissolve ? "確認解散公會？" : "解散公會") + '</button>'
+      : '') +
+    '</div></div>';
+  return html;
+}
+function bindServerGuildManage(el){
+  var tb = el.querySelector("#transferBtn");
+  if (tb) tb.addEventListener("click", function(){
+    var sel = el.querySelector("#transferSel");
+    if (!sel || !sel.value) return;
+    HKSocial.transferGuild(serverMine.id, sel.value).then(function(){
+      confirmLeave = false; confirmDissolve = false;
+      toast("已轉讓會長。");
+      refreshServerGuild();
+    }).catch(function(err){ toast(HKSocial.errorText(err)); });
+  });
+  var lb = el.querySelector("#sLeaveBtn");
+  if (lb) lb.addEventListener("click", function(){
+    if (!confirmLeave) { confirmLeave = true; confirmDissolve = false; render(); return; }
+    HKSocial.leaveGuild(serverMine.id).then(function(d){
+      confirmLeave = false;
+      toast(d.dissolved ? "已退出，公會已解散。" : "已退出公會。");
+      refreshServerGuild();
+    }).catch(function(err){ toast(HKSocial.errorText(err)); });
+  });
+  var lc = el.querySelector("#sLeaveCancel");
+  if (lc) lc.addEventListener("click", function(){ confirmLeave = false; render(); });
+  var dbtn = el.querySelector("#sDissolveBtn");
+  if (dbtn) dbtn.addEventListener("click", function(){
+    if (!confirmDissolve) { confirmDissolve = true; confirmLeave = false; render(); return; }
+    HKSocial.dissolveGuild(serverMine.id).then(function(){
+      confirmDissolve = false;
+      toast("公會已解散。");
+      refreshServerGuild();
+    }).catch(function(err){ toast(HKSocial.errorText(err)); });
+  });
+}
+function renderServerGuild(el){
+  paintHead();
+  if (serverGuildState === "error") {
+    el.innerHTML = '<div class="card panelcard"><div class="pempty">' +
+      '未連到伺服器，暫時讀唔到公會資料，唔會顯示假數據。<br>' +
+      '<button class="goldbtn" type="button" id="guildRetry">重試</button></div></div>';
+    var rb = el.querySelector("#guildRetry");
+    if (rb) rb.addEventListener("click", refreshServerGuild);
+    return;
+  }
+  if (serverGuildState !== "ok") {
+    el.innerHTML = '<div class="card panelcard"><div class="pempty">載入緊伺服器公會資料…</div></div>';
+    return;
+  }
+  if (curT === "rank") {
+    el.innerHTML = '<div class="card panelcard"><div class="ptitle">公會排行（成員數 · 伺服器）</div>' +
+      (serverGuildList.length ? serverGuildList.map(function(x, i){
+        var isMine = serverMine && x.id === serverMine.id;
+        return '<div class="pline"' + (isMine ? ' style="color:#ffe9a8;font-weight:900"' : '') +
+          '>第 ' + (i+1) + ' 名 · ' + H.esc(x.name) + ' · 成員 ' + x.memberCount +
+          ' 人 · 會長 ' + H.esc(x.owner.name) + (isMine ? '（你嘅公會）' : '') + '</div>';
+      }).join("") : '<div class="pline">暫時未有公會。</div>') + '</div>';
+    return;
+  }
+  if (curT === "war") {
+    el.innerHTML = '<div class="card panelcard"><div class="ptitle">公會戰 · 賽季獎勵規則（預告）</div>' +
+      '<div class="pline">公會戰暫未開啟，開啟時間以正式公告為準，未公佈前唔作任何獎勵承諾。</div></div>';
+    return;
+  }
+  if (!serverMine) {
+    var loggedIn = window.HKSocial && HKSocial.hasToken() && serverMe;
+    el.innerHTML =
+      '<div class="card nj-hero">' +
+      '<img class="nj-crest" src="assets/crops/qaE-guild-crest-big.png" alt="公會會徽">' +
+      '<div class="nj-title">搵到你嘅狼群</div>' +
+      '<div class="nj-copy">' + (loggedIn
+        ? '你而家未加入任何公會。可以搜尋加入現有公會，或者建立自己嘅公會（一人一會）。'
+        : '要登入註冊帳號先用到公會。登入後可以加入或者建立公會。') + '</div>' +
+      '</div>' +
+      '<div class="divider"><span class="divtext">☾ 伺服器公會 ☽</span></div>' +
+      (serverGuildList.length ? serverGuildList.slice(0, 3).map(function(x){
+        return '<div class="card roomrow recrow">' +
+          '<img class="reccrest" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
+          '<div class="recinfo"><div class="recname">' + H.esc(x.name) + '</div>' +
+          '<div class="recsub">成員 ' + x.memberCount + ' 人 · 會長 ' + H.esc(x.owner.name) + '</div></div>' +
+          '<a class="goldbtn" href="guild-search.html" style="text-decoration:none">查看</a></div>';
+      }).join("") : '<div class="card panelcard"><div class="pline">暫時未有公會。你可以建立第一個公會。</div></div>') +
+      '<div class="nj-more"><a class="goldbtn" href="guild-search.html">查看全部公會 →</a></div>';
+    return;
+  }
+  if (curT === "members") {
+    el.innerHTML = '<div class="card panelcard"><div class="ptitle">成員 ' +
+      serverMembers.length + ' 人（伺服器）</div>' +
+      serverMembers.map(function(m){
+        var isMe = serverMe && m.id === serverMe.id;
+        return '<div class="pline">' + H.esc(m.name) + ' · ' +
+          (m.role === "owner" ? "會長" : "會員") + (isMe ? "（你）" : "") + '</div>';
+      }).join("") + '</div>' + serverGuildManageHtml();
+    bindServerGuildManage(el);
+    return;
+  }
+  /* hall */
+  el.innerHTML =
+    '<div class="card announce"><div class="ahead">' +
+    '<img decoding="async" src="assets/crops/guild197-ic-megaphone.png" alt="">' +
+    '<span class="atitle">公會公告</span>' +
+    '<a class="findlink" href="guild-search.html">尋找其他公會 →</a></div>' +
+    '<div class="atext">公會公告功能暫未開通。成員 ' + serverMine.memberCount +
+    ' 人 · 會長 ' + H.esc(serverMine.owner.name) + ' · 你係' +
+    (serverMine.myRole === "owner" ? "會長" : "會員") + '。</div>' +
+    '<div class="atext" style="margin-top:6px">簽到／捐獻／公會任務／公會商店暫時未接伺服器公會，唔會計入公會數據。</div></div>' +
+    '<div class="divider"><span class="divtext">☾ 成員 ☽</span></div>' +
+    '<div class="card panelcard">' +
+    serverMembers.slice(0, 5).map(function(m){
+      return '<div class="pline">' + H.esc(m.name) + ' · ' +
+        (m.role === "owner" ? "會長" : "會員") + '</div>';
+    }).join("") +
+    (serverMembers.length > 5
+      ? '<div class="pline" style="color:#8f83ad">其餘 ' + (serverMembers.length - 5) + ' 位成員喺「成員列表」睇。</div>' : '') +
+    '</div>' + serverGuildManageHtml();
+  bindServerGuildManage(el);
+}
 function paintHead(){
+  if (formalGuildMode()) {
+    var nameEl0 = document.getElementById("headName"),
+        subEl0 = document.getElementById("headSub"),
+        crestEl0 = document.getElementById("headCrest"),
+        btn0 = document.getElementById("checkin");
+    if (serverMine) {
+      nameEl0.textContent = serverMine.name;
+      subEl0.textContent = "成員 " + serverMine.memberCount + " 人 · 會長 " +
+        serverMine.owner.name + " · 你係" +
+        (serverMine.myRole === "owner" ? "會長" : "會員");
+      crestEl0.src = "assets/crops/qaE-guild-crest-big.png";
+      crestEl0.alt = serverMine.name + "會徽";
+      btn0.textContent = "成員列表";
+      btn0.classList.remove("done");
+    } else {
+      nameEl0.textContent = "未加入公會";
+      subEl0.textContent = serverGuildState === "ok"
+        ? "加入或建立你嘅公會" : "載入緊公會資料…";
+      crestEl0.src = "assets/crops/qaE-guild-crest-big.png";
+      crestEl0.alt = "未加入公會";
+      btn0.textContent = "尋找公會";
+      btn0.classList.remove("done");
+    }
+    document.body.classList.toggle("not-joined", !serverMine);
+    var footA0 = document.getElementById("guildFootA"),
+        footB0 = document.getElementById("guildFootB");
+    if (footA0 && footB0) {
+      if (serverMine) {
+        footA0.textContent = "建立公會房"; footA0.href = "create-room.html";
+        footB0.textContent = "尋找其他公會"; footB0.href = "guild-search.html";
+      } else {
+        footA0.textContent = "尋找公會"; footA0.href = "guild-search.html";
+        footB0.textContent = "建立新公會"; footB0.href = "guild-search.html?create=1";
+      }
+    }
+    return;
+  }
   var g = H.guildState(), mine = currentGuild();
   var nameEl = document.getElementById("headName"), subEl = document.getElementById("headSub"),
       crestEl = document.getElementById("headCrest"), btn = document.getElementById("checkin");
@@ -321,8 +528,9 @@ function guildTasks(g){
   ];
 }
 function render(){
-  paintHead();
   var el = document.getElementById("gbody");
+  if (formalGuildMode()) { renderServerGuild(el); return; }
+  paintHead();
   var g = H.guildState(), mine = currentGuild();
   if (curT === "hall") {
     if (!mine) {
@@ -492,11 +700,20 @@ function render(){
 }
 document.getElementById("gtabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-t]"); if(!b) return;
-  curT = b.getAttribute("data-t"); confirmLeave = false;
+  curT = b.getAttribute("data-t"); confirmLeave = false; confirmDissolve = false;
   document.querySelectorAll("#gtabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
   render();
 });
 document.getElementById("checkin").addEventListener("click", function(){
+  if (formalGuildMode()) {
+    if (!serverMine) { location.href = "guild-search.html"; return; }
+    curT = "members";
+    document.querySelectorAll("#gtabs button").forEach(function(x){
+      x.classList.toggle("on", x.getAttribute("data-t") === "members");
+    });
+    render();
+    return;
+  }
   var g = H.guildState(), mine = currentGuild();
   if (!mine) { location.href = "guild-search.html"; return; }
   if (g.checkin === H.today()) { toast("今日已簽到"); return; }
@@ -505,6 +722,7 @@ document.getElementById("checkin").addEventListener("click", function(){
   toast("公會簽到成功，去「公會任務」領獎勵。");
 });
 render(); H.paint();
+if (formalGuildMode()) refreshServerGuild();
 </script>
 <script src="assets/server-client.js"></script>
 <script src="assets/invite-presence.js"></script>

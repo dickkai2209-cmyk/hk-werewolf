@@ -186,6 +186,7 @@ main{scroll-snap-type:none !important}.hrow{scroll-snap-align:none !important}
 <div class="toast" id="toast"></div>
 </div>
 <script src="assets/hk-state.js"></script>
+<script src="assets/social-api.js"></script>
 <script>
 var H = window.HKState;
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},2200);}
@@ -217,7 +218,11 @@ function rowHTML(r, rank, scoreText){
     '<div class="rno">' + rank + '</div>' +
     '<img loading="lazy" decoding="async" class="rav" src="' + H.esc(av) + '" alt="' + H.esc(r.name) + '">' +
     '<div class="rinfo"><div class="rname">' + H.esc(r.name) + (r.me && r.title ? '「' + H.esc(r.title) + '」' : '') + (r.me ? '（你）' : '') + '</div>' +
-    (r.guild ? '<div class="rguild">' + H.esc(r.guild) + '</div>' : '') + '</div>' +
+    ((r.guild || r.source) ? '<div class="rguild">' +
+      [r.guild, r.source === "server" ? "伺服器記錄"
+        : r.source === "cloud-save-history" ? "舊歷史（雲存檔）" : ""]
+        .filter(Boolean).map(function(x){ return H.esc(x); }).join(" · ") +
+      '</div>' : '') + '</div>' +
     '<div class="rscore">' + scoreText + '</div></div>';
 }
 function paintMe(){
@@ -229,9 +234,9 @@ function paintMe(){
        只顯示自己本機真分/勝率/公會名 + 未連伺服器（server 無排行 endpoint）。 */
     var meF0 = selfRow();
     if (curT === "guild") {
-      var mine0 = H.myGuild();
+      var mine0 = serverGuildMine;
       mn.textContent = mine0 ? mine0.name : "未加入公會";
-      ms.textContent = "排行未連伺服器";
+      ms.textContent = mine0 ? "成員 " + mine0.memberCount + " 人" : "未加入公會";
     } else if (curT === "friend") {
       mn.textContent = "未上榜";
       ms.textContent = "好友排行未連伺服器";
@@ -286,23 +291,42 @@ function paintMe(){
   var img = document.querySelector(".mebar img");
   if (img) img.alt = me.name + " (LV.1)";
 }
-/* 第三批 C：正式模式接 GET /api/ranking 真數據（雲存檔最近20局戰績，
-   只出顯示名+場次/勝場/勝率/天梯分）。公會/好友 server 未有關係表
-   （缺 guilds/guild_members、friends/friend_requests），誠實標示未連，
-   唔作假。tester 演示榜維持不變。 */
-var serverRank = null, serverRankState = "idle";
+/* 第四批 B：正式模式接 GET /api/ranking 真數據，逐行 source 標明
+   伺服器記錄（真人房逐局結算）定舊歷史（雲存檔最近20局）。
+   公會榜接 /api/guilds 成員數；好友天梯榜未開通，誠實標示。
+   tester 演示榜維持不變。 */
+var serverRank = null, serverRankState = "idle", serverMe = null;
+var serverGuilds = null, serverGuildMine = null, serverGuildState = "idle";
 function rankingApiBase(){
+  if (window.HKSocial) return HKSocial.apiBase();
   try { var v = localStorage.getItem("hk-server-url"); if (v) return v.replace(/\/$/, ""); } catch(e){}
   return (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
+}
+function fetchGuildRanking(){
+  if (serverGuildState === "loading" || serverGuildState === "ok") return;
+  if (!window.HKSocial) { serverGuildState = "error"; return; }
+  serverGuildState = "loading";
+  HKSocial.guilds("").then(function(d){
+    serverGuilds = d.guilds || [];
+    serverGuildMine = d.mine || null;
+    serverGuildState = "ok"; render();
+  }).catch(function(){ serverGuildState = "error"; render(); });
 }
 function fetchRanking(){
   if (serverRankState === "loading" || serverRankState === "ok") return;
   serverRankState = "loading";
-  fetch(rankingApiBase() + "/api/ranking?limit=50").then(function(r){
+  var rankHeaders = {};
+  try {
+    var rankToken = localStorage.getItem("hk-auth-token");
+    if (rankToken) rankHeaders.Authorization = "Bearer " + rankToken;
+  } catch(e){}
+  fetch(rankingApiBase() + "/api/ranking?limit=50",
+    { headers: rankHeaders }).then(function(r){
     if (!r.ok) throw new Error("http " + r.status);
     return r.json();
   }).then(function(d){
     serverRank = (d && d.ranking) || [];
+    serverMe = (d && d.me) || null;
     serverRankState = "ok"; render();
   }).catch(function(){ serverRankState = "error"; render(); });
 }
@@ -316,6 +340,15 @@ function sortedServerRank(tab){
    唔靠同名亂認名次。 */
 function myServerRank(tab){
   if (serverRankState !== "ok" || !serverRank) return 0;
+  if (serverMe) {
+    if (tab !== "win") return serverMe.rank;
+    var wrows = sortedServerRank(tab);
+    var whits = wrows.filter(function(r){
+      return r.name === serverMe.name && r.games === serverMe.games &&
+        r.wins === serverMe.wins && r.score === serverMe.score &&
+        r.source === serverMe.source; });
+    return whits.length === 1 ? wrows.indexOf(whits[0]) + 1 : 0;
+  }
   var me = selfRow();
   if (!me.games) return 0;
   var rows = sortedServerRank(tab);
@@ -331,9 +364,32 @@ function render(){
     var me0 = selfRow();
     var localLine = '<div class="empty">你嘅本機天梯分：' + H.fmt(me0.score) + ' 分' +
       (me0.games ? ' · ' + me0.games + ' 場' : ' · 未上榜') + '</div>';
-    if (curT === "guild" || curT === "friend") {
-      el.innerHTML = '<p class="note">' + (curT === "guild" ? "公會" : "好友") +
-        '排行未連伺服器，暫無真實排行。</p>' + localLine;
+    if (curT === "friend") {
+      el.innerHTML = '<p class="note">好友排行暫未開通（好友名單已接伺服器，' +
+        '但未有好友天梯分排行）。</p>' + localLine;
+      paintMe(); return;
+    }
+    if (curT === "guild") {
+      if (serverGuildState === "idle" || serverGuildState === "loading") {
+        fetchGuildRanking();
+        el.innerHTML = '<p class="note">載入緊公會排行…</p>' + localLine;
+        paintMe(); return;
+      }
+      if (serverGuildState === "error") {
+        el.innerHTML = '<p class="note">未連到伺服器，暫時顯示唔到公會排行。</p>' + localLine;
+        paintMe(); return;
+      }
+      el.innerHTML = '<p class="note">公會排行 · 成員數（伺服器記錄）</p>' +
+        (serverGuilds.length ? serverGuilds.map(function(x, i){
+          var isMine = serverGuildMine && x.id === serverGuildMine.id;
+          return '<div class="hrow guildrow"' + (isMine ? ' style="outline:1px solid #ffe9a3;outline-offset:-1px"' : '') + '>' +
+            '<div class="rno">' + (i+1) + '</div>' +
+            '<img loading="lazy" decoding="async" class="rav" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
+            '<div class="rinfo"><div class="rname"><span class="gname">' + H.esc(x.name) + '</span>' +
+            (isMine ? '<span class="minecapsule">我嘅公會</span>' : '') + '</div>' +
+            '<div class="rguild">會長 ' + H.esc(x.owner.name) + ' · 伺服器記錄</div></div>' +
+            '<div class="rscore">成員 ' + x.memberCount + ' 人</div></div>';
+        }).join("") : '<div class="empty">暫時未有公會。</div>');
       paintMe(); return;
     }
     if (serverRankState === "idle" || serverRankState === "loading") {
@@ -348,14 +404,15 @@ function render(){
     var srows = sortedServerRank(curT);
     if (!srows.length) {
       el.innerHTML = '<p class="note">暫無真人上榜。</p>' + localLine +
-        '<div class="empty">登入打局並同步雲存檔後上榜</div>';
+        '<div class="empty">登入註冊帳號打真人房，伺服器結算後上榜</div>';
       paintMe(); return;
     }
     var myRank = myServerRank(curT);
-    el.innerHTML = '<p class="note">真人排行 · 最近20局雲存檔戰績</p>' +
+    el.innerHTML = '<p class="note">真人排行 · 伺服器記錄優先，舊歷史係雲存檔最近20局</p>' +
       srows.map(function(r, i){
         var row = { name: r.name, score: r.score, games: r.games,
-          winRate: r.winRate, guild: "", av: "assets/crops/ajie-avatar-256.webp",
+          winRate: r.winRate, guild: "", source: r.source,
+          av: "assets/crops/ajie-avatar-256.webp",
           me: myRank === i + 1 };
         return rowHTML(row, i + 1, curT === "win"
           ? r.winRate + "% · " + r.games + " 場"

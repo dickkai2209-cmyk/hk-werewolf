@@ -19,8 +19,12 @@
           Admin UI: /admin-reports.html, direct URL only, not linked
           from game navigation; key kept in sessionStorage only)
         GET /api/ranking is public: display name + games/wins/winRate/
-          score derived from cloud-save history (see db.js); no
-          email/id/provider fields. No friends/guilds tables exist yet.
+          score/source; server match_records first, cloud-save history
+          only as legacy fallback per user (see db.js); no
+          email/id/provider fields.
+        Friends/guilds: /api/friends + /api/guilds (social.js, auth
+          Bearer, registered accounts for writes).
+        SOCIAL_RATE_LIMIT_PER_MIN (default 30, per user writes)
         REPORT_RATE_LIMIT_PER_MIN (default 10, per client IP)
         TRUST_PROXY=1 (behind Render/a proxy: rate limiting uses the first
           x-forwarded-for entry instead of the proxy socket address)
@@ -41,7 +45,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { attachWebSocket } = require("./ws");
 const { RoomManager } = require("./rooms");
-const { DECKS } = require("./game-engine");
+const { DECKS, isWolf } = require("./game-engine");
 const cfTurn = require("./cloudflare-turn");
 
 /* Verbatim copy of the frontend list (homepage-hotspots/assets/
@@ -70,6 +74,8 @@ function loadConfig(env) {
     adminKey: env.ADMIN_KEY || "",
     reportRateLimitPerMin: Number.isFinite(reportLimit) && reportLimit > 0
       ? Math.floor(reportLimit) : 10,
+    socialRateLimitPerMin: Number(env.SOCIAL_RATE_LIMIT_PER_MIN) > 0
+      ? Math.floor(Number(env.SOCIAL_RATE_LIMIT_PER_MIN)) : 30,
     trustProxy: env.TRUST_PROXY === "1",
   };
 }
@@ -352,8 +358,56 @@ function createServer(options) {
     auth: optionalRouter("auth", "createAuthRouter", ctx),
     oauth: optionalRouter("oauth", "createOAuthRouter", ctx),
     iap: optionalRouter("iap", "createIapRouter", ctx),
+    social: optionalRouter("social", "createSocialRouter", ctx),
   };
-  const rooms = new RoomManager({ phaseTimeoutMs: config.phaseTimeoutMs, rnd: options.rnd });
+  /* Ranking anti-cheat: bind a room seat to a registered account only
+     via a valid auth JWT (guest/absent = unrecorded), and write one
+     server settlement record per registered player at game_over.
+     rooms.js guarantees the hook fires once per game; db.recordMatch
+     is idempotent by matchId as a second guard. */
+  const authMod = require("./auth");
+  const resolveUserId = (authToken) => {
+    if (!db) return null;
+    try {
+      const payload = authMod.verifyToken(authToken,
+        authMod.resolveSecret(config));
+      const user = db.getUserById(payload.sub);
+      return user && user.provider !== "guest" ? user.id : null;
+    } catch (e) { return null; }
+  };
+  const onGameOver = (room, ev) => {
+    if (!db || typeof db.recordMatch !== "function") return;
+    const mvpSeat = ev && ev.mvp ? ev.mvp.seat : null;
+    const players = (room.players || [])
+      .filter((pl) => !pl.isBot && pl.userId)
+      .map((pl) => {
+        const effWolf = room.game &&
+          typeof room.game.isEffectiveWolf === "function"
+            ? room.game.isEffectiveWolf(pl)
+            : isWolf(pl.role);
+        return {
+          userId: pl.userId, seat: pl.seat, role: pl.role || null,
+          won: (ev.winner === "wolf") === effWolf,
+          isMvp: mvpSeat !== null && pl.seat === mvpSeat,
+        };
+      });
+    if (players.length) {
+      db.recordMatch({ matchId: room.matchId, roomCode: room.code,
+        board: room.board, winner: ev.winner, players });
+    }
+  };
+  const resolveGuild = (authToken) => {
+    const uid = resolveUserId(authToken);
+    if (!uid || !db || typeof db.getGuildMembership !== "function") {
+      return null;
+    }
+    const m = db.getGuildMembership(uid);
+    if (!m) return null;
+    const g = db.getGuildById(m.guildId);
+    return g ? { id: g.id, name: g.name } : null;
+  };
+  const rooms = new RoomManager({ phaseTimeoutMs: config.phaseTimeoutMs,
+    rnd: options.rnd, resolveUserId, resolveGuild, onGameOver });
   const ice = iceServers(config);
 
   const server = http.createServer(async (req, res) => {
@@ -380,6 +434,7 @@ function createServer(options) {
         auth: !!routers.auth,
         oauth: !!routers.oauth,
         iap: !!routers.iap,
+        social: !!routers.social,
         sheriffEnabled: true,
       });
       return;
@@ -422,13 +477,29 @@ function createServer(options) {
       const limit = Math.max(1, Math.min(100,
         Math.floor(Number(url.searchParams.get("limit"))) || 50));
       try {
+        /* Optional auth: a logged-in registered player also gets
+           their own rank (me), so the client never has to guess
+           which same-name row is theirs. Public rows stay id-free. */
+        let me = null;
+        try {
+          const authUser = await require("./auth")
+            .authenticate(req, { db, config });
+          if (authUser && authUser.provider !== "guest" &&
+              typeof db.rankingForUser === "function") {
+            me = db.rankingForUser(authUser.id);
+          }
+        } catch (e) { me = null; }
         const rows = db.listRanking(limit).map((r, i) => ({
           rank: i + 1, name: r.name, games: r.games, wins: r.wins,
-          winRate: r.winRate, score: r.score,
+          winRate: r.winRate, score: r.score, source: r.source,
         }));
-        sendJson(res, 200, { ok: true, ranking: rows,
-          source: "cloud-save-history",
-          note: "最近20局雲存檔戰績（client上報，未經伺服器逐局驗證）" });
+        const sources = new Set(rows.map((r) => r.source));
+        sendJson(res, 200, { ok: true, ranking: rows, me,
+          source: sources.size > 1 ? "mixed"
+            : (rows.length ? rows[0].source : "server"),
+          note: "優先用伺服器逐局結算記錄（source=server）；" +
+            "未有伺服器記錄嘅玩家先用舊雲存檔歷史" +
+            "（source=cloud-save-history，最近20局，client上報）" });
       } catch (e) {
         console.error("[server] listRanking failed:", e.message);
         sendJson(res, 500, { error: "server_error" });
@@ -485,7 +556,7 @@ function createServer(options) {
       return;
     }
     // oauth first: it owns /api/auth/providers
-    for (const name of ["oauth", "auth", "iap"]) {
+    for (const name of ["oauth", "auth", "iap", "social"]) {
       const router = routers[name];
       if (!router) continue;
       try {

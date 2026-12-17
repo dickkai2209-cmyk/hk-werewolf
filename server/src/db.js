@@ -40,13 +40,27 @@
  *           reporter_id, reporter_name, status)  -- player reports
  *           (POST /api/reports); status starts 'received'. Helpers expose
  *           camelCase fields (targetId, roomCode, ...).
- * Ranking (GET /api/ranking) is derived, not a table: listRanking()
- * reads each registered (non-guest) user's cloud save
- * hk-game-result-history (settlement-written, client-reported, capped
- * at 20 games — same cap/formula as homepage hk-state.js stats()).
- * There is no server-verified wins/games column and no friends/guilds
- * relation table yet; do not fabricate either. Ranking rows expose
- * display name + games/wins/winRate/score only (never email/id).
+ *   friends(id, requester_id, addressee_id, status, created_at,
+ *           updated_at)  -- status pending|accepted; one row per pair
+ *           (either direction; unique index on the unordered pair).
+ *   guilds(id, name, name_key, owner_id, created_at)
+ *           name_key = lower(trimmed name), unique. One guild per user
+ *           is enforced by guild_members.user_id being unique.
+ *   guild_members(guild_id, user_id, role, joined_at)
+ *           role owner|member; user_id unique (一人一會).
+ *   match_records(id, match_id, room_code, board, winner, user_id,
+ *           seat, role, won, is_mvp, created_at)
+ *           One row per registered player per finished real-room game,
+ *           written by the server at game_over (rooms.js hook via
+ *           index.js); unique(match_id,user_id) makes the hook
+ *           idempotent. Guests/bots are never recorded.
+ * Ranking (GET /api/ranking): listRanking() prefers server-written
+ * match_records (source:"server") for games/wins/winRate/score; a
+ * registered user with no server records falls back to the cloud-save
+ * hk-game-result-history derivation (source:"cloud-save-history",
+ * client-reported, capped at 20 games — same cap/formula as homepage
+ * hk-state.js stats()). Ranking rows expose display name +
+ * games/wins/winRate/score/source only (never email/id).
  * Timestamps are ISO strings. All helpers are synchronous (await-safe).
  */
 const fs = require("fs");
@@ -90,10 +104,68 @@ function rankingRow(name, saveData) {
   const display = typeof name === "string" && name.trim()
     ? name.trim().slice(0, 24) : "玩家";
   return { name: display, games: hist.length, wins,
-    winRate: Math.round(wins / hist.length * 100), score };
+    winRate: Math.round(wins / hist.length * 100), score,
+    source: "cloud-save-history" };
+}
+/* Server match_records -> per-user ladder stats. rows chronological
+   [{userId, won, isMvp}]; same ladder formula as cloud history
+   (win +25, loss -10, MVP +10, floored at 0 after every game) but
+   over ALL recorded games, not a 20-game client cap. */
+function matchStatsByUser(rows) {
+  const byUser = new Map();
+  for (const r of rows || []) {
+    let s = byUser.get(r.userId);
+    if (!s) { s = { games: 0, wins: 0, score: 0 }; byUser.set(r.userId, s); }
+    s.games++;
+    if (r.won) s.wins++;
+    s.score = Math.max(0, s.score + (r.won ? 25 : -10) + (r.isMvp ? 10 : 0));
+  }
+  return byUser;
+}
+/* users: [{id, name, saveData}] registered only. Server records win
+   over cloud history per user; cloud is only a legacy fallback. */
+function mergeRanking(users, matchRows, limit, keepId) {
+  const stats = matchStatsByUser(matchRows);
+  return sortRanking(users.map((u) => {
+    const s = stats.get(u.id);
+    let row = null;
+    if (s && s.games > 0) {
+      row = { name: displayName(u.name), games: s.games, wins: s.wins,
+        winRate: Math.round(s.wins / s.games * 100), score: s.score,
+        source: "server" };
+    } else {
+      row = rankingRow(u.name, u.saveData);
+    }
+    if (row && keepId) row.id = u.id; /* internal only, stripped by API */
+    return row;
+  }), limit);
+}
+/* Full sorted rows with ids, for rankingForUser (own rank lookup). */
+function rankingRowForUser(users, matchRows, userId) {
+  const rows = mergeRanking(users, matchRows, null, true);
+  const idx = rows.findIndex((r) => r.id === String(userId));
+  if (idx === -1) return null;
+  const r = rows[idx];
+  return { rank: idx + 1, name: r.name, games: r.games, wins: r.wins,
+    winRate: r.winRate, score: r.score, source: r.source };
+}
+function displayName(name) {
+  return typeof name === "string" && name.trim()
+    ? name.trim().slice(0, 24) : "玩家";
+}
+function friendRow(r) {
+  return { id: r.id, requesterId: r.requester_id,
+    addresseeId: r.addressee_id, status: r.status,
+    createdAt: r.created_at, updatedAt: r.updated_at };
+}
+function guildRow(r) {
+  return { id: r.id, name: r.name, ownerId: r.owner_id,
+    ownerName: displayName(r.owner_name),
+    memberCount: Number(r.member_count) || 0, createdAt: r.created_at };
 }
 function sortRanking(rows, limit) {
-  const n = Math.max(1, Math.min(100, Number(limit) || 50));
+  const n = limit === null ? rows.length
+    : Math.max(1, Math.min(100, Number(limit) || 50));
   return rows.filter(Boolean)
     .sort((a, b) => b.score - a.score || b.wins - a.wins ||
       b.games - a.games || a.name.localeCompare(b.name))
@@ -142,7 +214,31 @@ function openSqlite(file) {
     " id TEXT PRIMARY KEY, ts TEXT NOT NULL, target_id TEXT, target_name TEXT," +
     " reason TEXT NOT NULL, detail TEXT, room_code TEXT, reporter_id TEXT," +
     " reporter_name TEXT, status TEXT NOT NULL DEFAULT 'received');" +
-    "CREATE INDEX IF NOT EXISTS reports_ts ON reports(ts DESC);"
+    "CREATE INDEX IF NOT EXISTS reports_ts ON reports(ts DESC);" +
+    "CREATE TABLE IF NOT EXISTS friends(" +
+    " id TEXT PRIMARY KEY, requester_id TEXT NOT NULL," +
+    " addressee_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending'," +
+    " created_at TEXT NOT NULL, updated_at TEXT NOT NULL);" +
+    "CREATE UNIQUE INDEX IF NOT EXISTS friends_pair ON friends(" +
+    " min(requester_id,addressee_id), max(requester_id,addressee_id));" +
+    "CREATE INDEX IF NOT EXISTS friends_requester ON friends(requester_id);" +
+    "CREATE INDEX IF NOT EXISTS friends_addressee ON friends(addressee_id);" +
+    "CREATE TABLE IF NOT EXISTS guilds(" +
+    " id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE," +
+    " owner_id TEXT NOT NULL, created_at TEXT NOT NULL);" +
+    "CREATE TABLE IF NOT EXISTS guild_members(" +
+    " guild_id TEXT NOT NULL, user_id TEXT NOT NULL UNIQUE," +
+    " role TEXT NOT NULL DEFAULT 'member', joined_at TEXT NOT NULL," +
+    " PRIMARY KEY(guild_id,user_id));" +
+    "CREATE INDEX IF NOT EXISTS guild_members_guild ON guild_members(guild_id);" +
+    "CREATE TABLE IF NOT EXISTS match_records(" +
+    " id TEXT PRIMARY KEY, match_id TEXT NOT NULL, room_code TEXT," +
+    " board TEXT, winner TEXT, user_id TEXT NOT NULL, seat INTEGER," +
+    " role TEXT, won INTEGER NOT NULL DEFAULT 0," +
+    " is_mvp INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL," +
+    " UNIQUE(match_id,user_id));" +
+    "CREATE INDEX IF NOT EXISTS match_records_user ON match_records(user_id);" +
+    "CREATE INDEX IF NOT EXISTS match_records_match ON match_records(match_id);"
   );
   return db;
 }
@@ -206,6 +302,25 @@ function sqliteStore(db, file) {
     deleteUser(id) {
       const uid = String(id);
       const existed = !!this.getUserById(uid);
+      /* Social cleanup: friendships + match records go with the
+         account; guild ownership passes to the earliest remaining
+         member, or the guild is dissolved if the owner was alone. */
+      const membership = this.getGuildMembership(uid);
+      if (membership) {
+        if (membership.role === "owner") {
+          const others = this.listGuildMembers(membership.guildId)
+            .filter((m) => m.userId !== uid);
+          if (others.length) {
+            this.transferGuild(membership.guildId, uid, others[0].userId);
+          } else {
+            this.deleteGuild(membership.guildId);
+          }
+        }
+        db.prepare("DELETE FROM guild_members WHERE user_id=?").run(uid);
+      }
+      db.prepare("DELETE FROM friends WHERE requester_id=? OR addressee_id=?")
+        .run(uid, uid);
+      db.prepare("DELETE FROM match_records WHERE user_id=?").run(uid);
       db.prepare("DELETE FROM saves WHERE userId=?").run(uid);
       db.prepare("DELETE FROM purchases WHERE userId=?").run(uid);
       db.prepare("DELETE FROM users WHERE id=?").run(uid);
@@ -327,17 +442,241 @@ function sqliteStore(db, file) {
         .get(String(id));
       return r ? Object.assign({}, r) : null;
     },
-    listRanking(limit) {
-      /* Small-scale scan (no ranking table); registered accounts only —
-         guests share default names and are not leaderboard identities. */
+    /* ---- social: friends / guilds / match records ---- */
+    findRegisteredUsersByName(name) {
+      const n = String(name || "").trim();
+      if (!n) return [];
+      return db.prepare(
+        "SELECT id, name FROM users WHERE provider <> 'guest' AND name=?" +
+        " ORDER BY createdAt LIMIT 10").all(n)
+        .map((r) => ({ id: r.id, name: displayName(r.name) }));
+    },
+    getFriendshipBetween(a, b) {
+      const r = db.prepare(
+        "SELECT * FROM friends WHERE (requester_id=? AND addressee_id=?)" +
+        " OR (requester_id=? AND addressee_id=?)")
+        .get(String(a), String(b), String(b), String(a));
+      return r ? friendRow(r) : null;
+    },
+    getFriendshipById(id) {
+      const r = db.prepare("SELECT * FROM friends WHERE id=?").get(String(id));
+      return r ? friendRow(r) : null;
+    },
+    createFriendship(requesterId, addresseeId) {
+      const rec = { id: newId("f_"), requesterId: String(requesterId),
+        addresseeId: String(addresseeId), status: "pending",
+        createdAt: nowIso(), updatedAt: nowIso() };
+      try {
+        db.prepare("INSERT INTO friends(id,requester_id,addressee_id,status," +
+          "created_at,updated_at) VALUES(?,?,?,?,?,?)")
+          .run(rec.id, rec.requesterId, rec.addresseeId, rec.status,
+               rec.createdAt, rec.updatedAt);
+      } catch (err) {
+        if (/UNIQUE/i.test(err.message)) {
+          throw dbError("FRIENDSHIP_EXISTS", "friendship already exists");
+        }
+        throw err;
+      }
+      return Object.assign({}, rec);
+    },
+    setFriendshipStatus(id, status) {
+      const info = db.prepare(
+        "UPDATE friends SET status=?, updated_at=? WHERE id=?")
+        .run(String(status), nowIso(), String(id));
+      return info.changes ? this.getFriendshipById(id) : null;
+    },
+    deleteFriendship(id) {
+      return !!db.prepare("DELETE FROM friends WHERE id=?")
+        .run(String(id)).changes;
+    },
+    listFriendships(userId) {
+      const uid = String(userId);
+      return db.prepare(
+        "SELECT f.*, u.name AS other_name FROM friends f JOIN users u" +
+        " ON u.id = CASE WHEN f.requester_id=? THEN f.addressee_id" +
+        " ELSE f.requester_id END" +
+        " WHERE f.requester_id=? OR f.addressee_id=?" +
+        " ORDER BY f.created_at, f.rowid").all(uid, uid, uid)
+        .map((r) => Object.assign(friendRow(r), {
+          other: { id: r.requester_id === uid ? r.addressee_id
+            : r.requester_id, name: displayName(r.other_name) },
+          direction: r.requester_id === uid ? "outgoing" : "incoming",
+        }));
+    },
+    getGuildById(id) {
+      const r = db.prepare(
+        "SELECT g.*, u.name AS owner_name," +
+        " (SELECT COUNT(*) FROM guild_members m WHERE m.guild_id=g.id)" +
+        " AS member_count FROM guilds g LEFT JOIN users u" +
+        " ON u.id=g.owner_id WHERE g.id=?").get(String(id));
+      return r ? guildRow(r) : null;
+    },
+    getGuildByNameKey(nameKey) {
+      const r = db.prepare("SELECT id FROM guilds WHERE name_key=?")
+        .get(String(nameKey));
+      return r ? this.getGuildById(r.id) : null;
+    },
+    createGuild(ownerId, name) {
+      const guild = { id: newId("g_"), name: String(name).trim(),
+        ownerId: String(ownerId), createdAt: nowIso() };
+      try {
+        db.prepare("INSERT INTO guilds(id,name,name_key,owner_id,created_at)" +
+          " VALUES(?,?,?,?,?)")
+          .run(guild.id, guild.name, guild.name.toLowerCase(),
+               guild.ownerId, guild.createdAt);
+      } catch (err) {
+        if (/UNIQUE/i.test(err.message)) {
+          throw dbError("GUILD_NAME_TAKEN", "guild name already taken");
+        }
+        throw err;
+      }
+      try {
+        this.addGuildMember(guild.id, guild.ownerId, "owner");
+      } catch (err) {
+        db.prepare("DELETE FROM guilds WHERE id=?").run(guild.id);
+        throw err;
+      }
+      return this.getGuildById(guild.id);
+    },
+    listGuilds(query, limit) {
+      const n = Math.max(1, Math.min(100, Number(limit) || 50));
+      const q = String(query || "").trim().toLowerCase();
       const rows = db.prepare(
-        "SELECT u.name AS name, s.data AS data FROM users u" +
-        " JOIN saves s ON s.userId = u.id WHERE u.provider <> 'guest'").all();
-      return sortRanking(rows.map((r) => {
-        let data = {};
-        try { data = JSON.parse(r.data); } catch (_) {}
-        return rankingRow(r.name, data);
-      }), limit);
+        "SELECT g.*, u.name AS owner_name," +
+        " (SELECT COUNT(*) FROM guild_members m WHERE m.guild_id=g.id)" +
+        " AS member_count FROM guilds g LEFT JOIN users u" +
+        " ON u.id=g.owner_id" +
+        (q ? " WHERE instr(g.name_key, ?) > 0 OR g.id=?" : "") +
+        " ORDER BY member_count DESC, g.created_at LIMIT ?")
+        .all(...(q ? [q, String(query).trim(), n] : [n]));
+      return rows.map(guildRow);
+    },
+    getGuildMembership(userId) {
+      const r = db.prepare(
+        "SELECT guild_id AS guildId, user_id AS userId, role," +
+        " joined_at AS joinedAt FROM guild_members WHERE user_id=?")
+        .get(String(userId));
+      return r ? Object.assign({}, r) : null;
+    },
+    addGuildMember(guildId, userId, role) {
+      const rec = { guildId: String(guildId), userId: String(userId),
+        role: role === "owner" ? "owner" : "member", joinedAt: nowIso() };
+      try {
+        db.prepare("INSERT INTO guild_members(guild_id,user_id,role,joined_at)" +
+          " VALUES(?,?,?,?)")
+          .run(rec.guildId, rec.userId, rec.role, rec.joinedAt);
+      } catch (err) {
+        if (/UNIQUE/i.test(err.message)) {
+          throw dbError("ALREADY_IN_GUILD", "user already in a guild");
+        }
+        throw err;
+      }
+      return Object.assign({}, rec);
+    },
+    removeGuildMember(guildId, userId) {
+      return !!db.prepare(
+        "DELETE FROM guild_members WHERE guild_id=? AND user_id=?")
+        .run(String(guildId), String(userId)).changes;
+    },
+    listGuildMembers(guildId) {
+      return db.prepare(
+        "SELECT m.user_id AS userId, m.role, m.joined_at AS joinedAt," +
+        " u.name AS name FROM guild_members m LEFT JOIN users u" +
+        " ON u.id=m.user_id WHERE m.guild_id=?" +
+        " ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END," +
+        " m.joined_at, m.rowid").all(String(guildId))
+        .map((r) => ({ userId: r.userId, name: displayName(r.name),
+          role: r.role, joinedAt: r.joinedAt }));
+    },
+    transferGuild(guildId, fromUserId, toUserId) {
+      const gid = String(guildId);
+      const info = db.prepare(
+        "UPDATE guilds SET owner_id=? WHERE id=? AND owner_id=?")
+        .run(String(toUserId), gid, String(fromUserId));
+      if (!info.changes) return null;
+      db.prepare("UPDATE guild_members SET role='member'" +
+        " WHERE guild_id=? AND user_id=?").run(gid, String(fromUserId));
+      db.prepare("UPDATE guild_members SET role='owner'" +
+        " WHERE guild_id=? AND user_id=?").run(gid, String(toUserId));
+      return this.getGuildById(gid);
+    },
+    deleteGuild(guildId) {
+      const gid = String(guildId);
+      db.prepare("DELETE FROM guild_members WHERE guild_id=?").run(gid);
+      return !!db.prepare("DELETE FROM guilds WHERE id=?").run(gid).changes;
+    },
+    recordMatch(match) {
+      const matchId = String(match.matchId || "");
+      if (!matchId) throw dbError("BAD_MATCH", "matchId required");
+      const existing = db.prepare(
+        "SELECT COUNT(*) AS n FROM match_records WHERE match_id=?")
+        .get(matchId);
+      if (existing && existing.n > 0) {
+        return { recorded: 0, duplicate: true };
+      }
+      const createdAt = match.createdAt || nowIso();
+      let recorded = 0;
+      const insert = db.prepare(
+        "INSERT OR IGNORE INTO match_records(id,match_id,room_code,board," +
+        "winner,user_id,seat,role,won,is_mvp,created_at)" +
+        " VALUES(?,?,?,?,?,?,?,?,?,?,?)");
+      for (const p of match.players || []) {
+        if (!p || !p.userId) continue;
+        const info = insert.run(newId("m_"), matchId,
+          match.roomCode || null, match.board || null,
+          match.winner || null, String(p.userId),
+          Number.isInteger(p.seat) ? p.seat : null,
+          p.role ? String(p.role).slice(0, 32) : null,
+          p.won ? 1 : 0, p.isMvp ? 1 : 0, createdAt);
+        recorded += info.changes;
+      }
+      return { recorded, duplicate: false };
+    },
+    listMatchRecords(userId) {
+      const sql = "SELECT id, match_id AS matchId, room_code AS roomCode," +
+        " board, winner, user_id AS userId, seat, role, won," +
+        " is_mvp AS isMvp, created_at AS createdAt FROM match_records" +
+        (userId ? " WHERE user_id=?" : "") +
+        " ORDER BY created_at, rowid";
+      const rows = userId ? db.prepare(sql).all(String(userId))
+        : db.prepare(sql).all();
+      return rows.map((r) => Object.assign({}, r,
+        { won: !!r.won, isMvp: !!r.isMvp }));
+    },
+    listRanking(limit) {
+      /* Registered accounts only — guests share default names and are
+         not leaderboard identities. Server match_records first,
+         cloud-save history only as legacy fallback (mergeRanking). */
+      const rows = db.prepare(
+        "SELECT u.id AS id, u.name AS name, s.data AS data FROM users u" +
+        " LEFT JOIN saves s ON s.userId = u.id" +
+        " WHERE u.provider <> 'guest'").all();
+      const users = rows.map((r) => {
+        let data = null;
+        if (r.data) { try { data = JSON.parse(r.data); } catch (_) {} }
+        return { id: r.id, name: r.name, saveData: data };
+      });
+      const matchRows = db.prepare(
+        "SELECT user_id AS userId, won, is_mvp AS isMvp" +
+        " FROM match_records ORDER BY created_at, rowid").all()
+        .map((r) => ({ userId: r.userId, won: !!r.won, isMvp: !!r.isMvp }));
+      return mergeRanking(users, matchRows, limit);
+    },
+    rankingForUser(userId) {
+      const rows = db.prepare(
+        "SELECT u.id AS id, u.name AS name, s.data AS data FROM users u" +
+        " LEFT JOIN saves s ON s.userId = u.id" +
+        " WHERE u.provider <> 'guest'").all();
+      const users = rows.map((r) => {
+        let data = null;
+        if (r.data) { try { data = JSON.parse(r.data); } catch (_) {} }
+        return { id: r.id, name: r.name, saveData: data };
+      });
+      const matchRows = db.prepare(
+        "SELECT user_id AS userId, won, is_mvp AS isMvp" +
+        " FROM match_records ORDER BY created_at, rowid").all()
+        .map((r) => ({ userId: r.userId, won: !!r.won, isMvp: !!r.isMvp }));
+      return rankingRowForUser(users, matchRows, userId);
     },
     health() { return { ok: true, backend: this.backend }; },
     close() { try { db.close(); } catch (_) {} },
@@ -346,7 +685,8 @@ function sqliteStore(db, file) {
 
 /* ---------------- JSON / memory backend ---------------- */
 function jsonStore(file) {
-  let state = { users: [], saves: {}, purchases: [], reports: [] };
+  let state = { users: [], saves: {}, purchases: [], reports: [],
+    friends: [], guilds: [], guildMembers: [], matchRecords: [] };
   if (file && fs.existsSync(file)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -356,6 +696,12 @@ function jsonStore(file) {
           saves: parsed.saves && typeof parsed.saves === "object" ? parsed.saves : {},
           purchases: Array.isArray(parsed.purchases) ? parsed.purchases : [],
           reports: Array.isArray(parsed.reports) ? parsed.reports : [],
+          friends: Array.isArray(parsed.friends) ? parsed.friends : [],
+          guilds: Array.isArray(parsed.guilds) ? parsed.guilds : [],
+          guildMembers: Array.isArray(parsed.guildMembers)
+            ? parsed.guildMembers : [],
+          matchRecords: Array.isArray(parsed.matchRecords)
+            ? parsed.matchRecords : [],
         };
       }
     } catch (err) {
@@ -420,6 +766,24 @@ function jsonStore(file) {
     deleteUser(id) {
       const uid = String(id);
       const before = state.users.length;
+      const membership = this.getGuildMembership(uid);
+      if (membership) {
+        if (membership.role === "owner") {
+          const others = this.listGuildMembers(membership.guildId)
+            .filter((m) => m.userId !== uid);
+          if (others.length) {
+            this.transferGuild(membership.guildId, uid, others[0].userId);
+          } else {
+            this.deleteGuild(membership.guildId);
+          }
+        }
+        state.guildMembers = state.guildMembers
+          .filter((m) => m.userId !== uid);
+      }
+      state.friends = state.friends.filter(
+        (f) => f.requesterId !== uid && f.addresseeId !== uid);
+      state.matchRecords = state.matchRecords
+        .filter((m) => m.userId !== uid);
       state.users = state.users.filter((x) => x.id !== uid);
       delete state.saves[uid];
       state.purchases = state.purchases.filter((x) => x.userId !== uid);
@@ -500,11 +864,201 @@ function jsonStore(file) {
       rec.status = String(status); persist();
       return clone(rec);
     },
+    /* ---- social: friends / guilds / match records ---- */
+    findRegisteredUsersByName(name) {
+      const n = String(name || "").trim();
+      if (!n) return [];
+      return state.users
+        .filter((u) => u.provider !== "guest" && u.name === n)
+        .slice(0, 10)
+        .map((u) => ({ id: u.id, name: displayName(u.name) }));
+    },
+    getFriendshipBetween(a, b) {
+      const x = String(a), y = String(b);
+      const r = state.friends.find((f) =>
+        (f.requesterId === x && f.addresseeId === y) ||
+        (f.requesterId === y && f.addresseeId === x));
+      return r ? clone(r) : null;
+    },
+    getFriendshipById(id) {
+      const r = state.friends.find((f) => f.id === String(id));
+      return r ? clone(r) : null;
+    },
+    createFriendship(requesterId, addresseeId) {
+      if (this.getFriendshipBetween(requesterId, addresseeId)) {
+        throw dbError("FRIENDSHIP_EXISTS", "friendship already exists");
+      }
+      const rec = { id: newId("f_"), requesterId: String(requesterId),
+        addresseeId: String(addresseeId), status: "pending",
+        createdAt: nowIso(), updatedAt: nowIso() };
+      state.friends.push(rec); persist();
+      return clone(rec);
+    },
+    setFriendshipStatus(id, status) {
+      const r = state.friends.find((f) => f.id === String(id));
+      if (!r) return null;
+      r.status = String(status); r.updatedAt = nowIso(); persist();
+      return clone(r);
+    },
+    deleteFriendship(id) {
+      const before = state.friends.length;
+      state.friends = state.friends.filter((f) => f.id !== String(id));
+      if (state.friends.length !== before) persist();
+      return state.friends.length !== before;
+    },
+    listFriendships(userId) {
+      const uid = String(userId);
+      return state.friends
+        .filter((f) => f.requesterId === uid || f.addresseeId === uid)
+        .map((f) => {
+          const otherId = f.requesterId === uid
+            ? f.addresseeId : f.requesterId;
+          const other = state.users.find((u) => u.id === otherId);
+          return Object.assign(clone(f), {
+            other: { id: otherId,
+              name: displayName(other && other.name) },
+            direction: f.requesterId === uid ? "outgoing" : "incoming",
+          });
+        });
+    },
+    getGuildById(id) {
+      const g = state.guilds.find((x) => x.id === String(id));
+      if (!g) return null;
+      const owner = state.users.find((u) => u.id === g.ownerId);
+      return { id: g.id, name: g.name, ownerId: g.ownerId,
+        ownerName: displayName(owner && owner.name),
+        memberCount: state.guildMembers
+          .filter((m) => m.guildId === g.id).length,
+        createdAt: g.createdAt };
+    },
+    getGuildByNameKey(nameKey) {
+      const g = state.guilds.find(
+        (x) => x.name.toLowerCase() === String(nameKey));
+      return g ? this.getGuildById(g.id) : null;
+    },
+    createGuild(ownerId, name) {
+      const clean = String(name).trim();
+      if (this.getGuildByNameKey(clean.toLowerCase())) {
+        throw dbError("GUILD_NAME_TAKEN", "guild name already taken");
+      }
+      const guild = { id: newId("g_"), name: clean,
+        ownerId: String(ownerId), createdAt: nowIso() };
+      state.guilds.push(guild);
+      try {
+        this.addGuildMember(guild.id, guild.ownerId, "owner");
+      } catch (err) {
+        state.guilds = state.guilds.filter((g) => g.id !== guild.id);
+        persist();
+        throw err;
+      }
+      persist();
+      return this.getGuildById(guild.id);
+    },
+    listGuilds(query, limit) {
+      const n = Math.max(1, Math.min(100, Number(limit) || 50));
+      const q = String(query || "").trim().toLowerCase();
+      return state.guilds
+        .filter((g) => !q || g.name.toLowerCase().includes(q) ||
+          g.id === String(query).trim())
+        .map((g) => this.getGuildById(g.id))
+        .sort((a, b) => b.memberCount - a.memberCount ||
+          String(a.createdAt).localeCompare(String(b.createdAt)))
+        .slice(0, n);
+    },
+    getGuildMembership(userId) {
+      const r = state.guildMembers
+        .find((m) => m.userId === String(userId));
+      return r ? clone(r) : null;
+    },
+    addGuildMember(guildId, userId, role) {
+      if (this.getGuildMembership(userId)) {
+        throw dbError("ALREADY_IN_GUILD", "user already in a guild");
+      }
+      const rec = { guildId: String(guildId), userId: String(userId),
+        role: role === "owner" ? "owner" : "member", joinedAt: nowIso() };
+      state.guildMembers.push(rec); persist();
+      return clone(rec);
+    },
+    removeGuildMember(guildId, userId) {
+      const before = state.guildMembers.length;
+      state.guildMembers = state.guildMembers.filter((m) =>
+        !(m.guildId === String(guildId) && m.userId === String(userId)));
+      if (state.guildMembers.length !== before) persist();
+      return state.guildMembers.length !== before;
+    },
+    listGuildMembers(guildId) {
+      return state.guildMembers
+        .filter((m) => m.guildId === String(guildId))
+        .map((m) => {
+          const u = state.users.find((x) => x.id === m.userId);
+          return { userId: m.userId, name: displayName(u && u.name),
+            role: m.role, joinedAt: m.joinedAt };
+        })
+        .sort((a, b) =>
+          (a.role === "owner" ? 0 : 1) - (b.role === "owner" ? 0 : 1) ||
+          String(a.joinedAt).localeCompare(String(b.joinedAt)));
+    },
+    transferGuild(guildId, fromUserId, toUserId) {
+      const g = state.guilds.find((x) => x.id === String(guildId));
+      if (!g || g.ownerId !== String(fromUserId)) return null;
+      g.ownerId = String(toUserId);
+      for (const m of state.guildMembers) {
+        if (m.guildId !== g.id) continue;
+        if (m.userId === String(fromUserId)) m.role = "member";
+        if (m.userId === String(toUserId)) m.role = "owner";
+      }
+      persist();
+      return this.getGuildById(g.id);
+    },
+    deleteGuild(guildId) {
+      const gid = String(guildId);
+      const before = state.guilds.length;
+      state.guildMembers = state.guildMembers
+        .filter((m) => m.guildId !== gid);
+      state.guilds = state.guilds.filter((g) => g.id !== gid);
+      if (state.guilds.length !== before) persist();
+      return state.guilds.length !== before;
+    },
+    recordMatch(match) {
+      const matchId = String(match.matchId || "");
+      if (!matchId) throw dbError("BAD_MATCH", "matchId required");
+      if (state.matchRecords.some((m) => m.matchId === matchId)) {
+        return { recorded: 0, duplicate: true };
+      }
+      const createdAt = match.createdAt || nowIso();
+      let recorded = 0;
+      for (const p of match.players || []) {
+        if (!p || !p.userId) continue;
+        if (state.matchRecords.some((m) => m.matchId === matchId &&
+            m.userId === String(p.userId))) continue;
+        state.matchRecords.push({ id: newId("m_"), matchId,
+          roomCode: match.roomCode || null, board: match.board || null,
+          winner: match.winner || null, userId: String(p.userId),
+          seat: Number.isInteger(p.seat) ? p.seat : null,
+          role: p.role ? String(p.role).slice(0, 32) : null,
+          won: !!p.won, isMvp: !!p.isMvp, createdAt });
+        recorded++;
+      }
+      if (recorded) persist();
+      return { recorded, duplicate: false };
+    },
+    listMatchRecords(userId) {
+      return clone(state.matchRecords.filter(
+        (m) => !userId || m.userId === String(userId)));
+    },
     listRanking(limit) {
-      return sortRanking(state.users
+      const users = state.users
         .filter((u) => u.provider !== "guest")
-        .map((u) => rankingRow(u.name,
-          state.saves[u.id] ? state.saves[u.id].data : null)), limit);
+        .map((u) => ({ id: u.id, name: u.name,
+          saveData: state.saves[u.id] ? state.saves[u.id].data : null }));
+      return mergeRanking(users, state.matchRecords, limit);
+    },
+    rankingForUser(userId) {
+      const users = state.users
+        .filter((u) => u.provider !== "guest")
+        .map((u) => ({ id: u.id, name: u.name,
+          saveData: state.saves[u.id] ? state.saves[u.id].data : null }));
+      return rankingRowForUser(users, state.matchRecords, userId);
     },
     health() { return { ok: true, backend: this.backend }; },
     close() {},

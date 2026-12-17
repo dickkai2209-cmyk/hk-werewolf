@@ -45,6 +45,13 @@
     listeners.slice().forEach(function (fn) { try { fn(ev); } catch (e) {} });
     try { window.dispatchEvent(new CustomEvent("hk-server", { detail: ev })); } catch (e) {}
   }
+  /* Registered-account token (cloud-save login) binds the room seat
+     to the account for server match_records/ranking. Guest/absent
+     token = unrecorded; the token is only sent to the game server. */
+  function authToken() {
+    try { return localStorage.getItem("hk-auth-token") || null; }
+    catch (e) { return null; }
+  }
   function send(obj) {
     if (!ws || ws.readyState !== 1) return false;
     ws.send(JSON.stringify(obj));
@@ -138,24 +145,25 @@
       opts = opts || {};
       return send({ type: "create_room", board: board, name: name, avatar: avatar || null,
         public: !opts.password && opts.public === true,
-        password: opts.password || null });
+        password: opts.password || null, authToken: authToken() });
     },
     joinRoom: function (code, name, avatar, password) {
       return send({ type: "join_room", code: code, name: name, avatar: avatar || null,
-        password: password || null });
+        password: password || null, authToken: authToken() });
     },
     reconnect: function (code, token) {
       var s = savedRoom();
-      return send({ type: "reconnect", code: code || (s && s.code), token: token || (s && s.token) });
+      return send({ type: "reconnect", code: code || (s && s.code), token: token || (s && s.token),
+        authToken: authToken() });
     },
-    quickMatch: function (board, name, avatar) { return send({ type: "quick_match", board: board, name: name, avatar: avatar || null }); },
+    quickMatch: function (board, name, avatar) { return send({ type: "quick_match", board: board, name: name, avatar: avatar || null, authToken: authToken() }); },
     hostMute: function (seat, muted) { return send({ type: "host_mute", seat: seat, muted: muted !== false }); },
     hostSpeechNext: function () { return send({ type: "host_speech_next" }); },
     spectate: function (code, name, password) {
       return send({ type: "spectate_room", code: code, name: name, password: password || null });
     },
     wolfChat: function (text) { return send({ type: "wolf_chat", text: text }); },
-    presenceHello: function (info) { return send(Object.assign({ type: "presence_hello" }, info || {})); },
+    presenceHello: function (info) { return send(Object.assign({}, info || {}, { type: "presence_hello", authToken: authToken() })); },
     inviteDirectory: function (friendIds, guildId) {
       return send({ type: "invite_directory", friendIds: friendIds || [], guildId: guildId || null }); },
     roomInvite: function (toPlayerId) { return send({ type: "room_invite", toPlayerId: toPlayerId }); },

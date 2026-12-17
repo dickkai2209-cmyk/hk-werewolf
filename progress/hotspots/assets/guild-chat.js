@@ -38,7 +38,25 @@
     if (av && /^a(0[1-9]|10)$/.test(av)) return "assets/crops/avatar10-" + av.slice(1) + ".webp";
     return "assets/crops/avatar10-01.webp";
   }
+  /* 第四批 B：正式模式公會以伺服器為準（/api/guilds mine），
+     server 亦會用 authToken 驗證成員身份，client 自稱 guildId 無效。
+     tester 先用本機演示公會。 */
+  var serverGuild = null, serverGuildFetched = false;
+  function ensureServerGuild() {
+    if (tester() || serverGuildFetched || !window.HKSocial) {
+      return Promise.resolve(serverGuild);
+    }
+    return HKSocial.guilds("").then(function (d) {
+      serverGuild = d.mine ? { id: d.mine.id, name: d.mine.name } : null;
+      serverGuildFetched = true;
+      return serverGuild;
+    }).catch(function () {
+      serverGuildFetched = true;
+      return null;
+    });
+  }
   function myGuild() {
+    if (!tester()) return serverGuild;
     if (window.HKState && HKState.myGuild) {
       var g = HKState.myGuild();
       if (g) return { id: g.id, name: g.name };
@@ -150,7 +168,9 @@
     var list = $("gcList"); if (!list) return;
     var g = myGuild();
     if (!g) {
-      list.innerHTML = '<div class="gc-empty">你未加入公會，入咗公會先有頻道聊天。<br>' +
+      list.innerHTML = '<div class="gc-empty">' + (tester()
+        ? '你未加入公會，入咗公會先有頻道聊天。'
+        : '未加入公會（要登入註冊帳號並加入公會，先有頻道聊天）。') + '<br>' +
         '<a href="guild-search.html">去搵公會 →</a></div>';
       return;
     }
@@ -221,10 +241,19 @@
     var el = panel(), g = myGuild();
     open = true; el.classList.add("on");
     $("gcName").textContent = g ? g.name + " · 公會頻道" : "公會頻道";
+    if (!tester() && !serverGuildFetched) {
+      setStatus("讀取緊公會資料…");
+      ensureServerGuild().then(function () {
+        if (!open) return;
+        var g2 = myGuild();
+        $("gcName").textContent = g2 ? g2.name + " · 公會頻道" : "公會頻道";
+        renderList(); connect();
+      });
+    }
     var pinTx = $("gcPinTx");
     if (pinTx) {
       var desc = "";
-      try { var mg = window.HKState && HKState.myGuild(); desc = mg && (mg.desc || mg.note) || ""; } catch (e) {}
+      try { var mg = tester() && window.HKState && HKState.myGuild(); desc = mg && (mg.desc || mg.note) || ""; } catch (e) {}
       pinTx.textContent = desc || "歡迎嚟到公會頻道，文明交流，組隊開局記得講明板子同時間。";
     }
     renderList(); connect();

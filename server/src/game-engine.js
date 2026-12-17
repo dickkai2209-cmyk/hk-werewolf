@@ -1,21 +1,40 @@
 "use strict";
 /* HK狼人殺 — server-authoritative game engine (Group A, multiplayer).
    Deck definitions copied verbatim from homepage-hotspots/assets/game.js
-   DECKS (39 boards there; 14 supported here). Unsupported boards are
+   DECKS (39 boards there; 21 supported here). Unsupported boards are
    rejected honestly instead of being dealt as broken games.
    Supported: original 8 + 12-gargoyle （石像鬼守墓人）,
    12-nightmare-knight （惡靈騎士）, 12-crow （烏鴉）,
    12-wolfking-dreamer （狼王攝夢人）, 12-wolfbeauty （狼美人騎士）,
-   12-white-wolf-king （白狼王騎士）. Role rules follow the Bot engine
+   12-white-wolf-king （白狼王騎士）, 12-black-market （黑市商人）,
+   12-magician （魔術師）, 10-knight-dreamer （騎士攝夢人）,
+   8/10/12-fool （混子）, 12-bearking （熊； roar rule from
+   assets/skills33.js bearCheck). Role rules follow the Bot engine
    (assets/game.js nightResolve/resolveDeath/exileTally/sheriffElection/
    wolfBoom/knightDuel/whiteWolfBoom) + role-card text + Leung rulings.
-   Night order: guard -> gargoyle check -> wolves (kill vote) ->
-   wolf-beauty charm -> witch (save/poison) -> seer (check) -> dreamer
-   -> crow -> resolve. Day 1 with sheriff: signup -> sheriff speech
+   Night order (Bot NIGHT_ORDER): hybrid model (night 1) -> magician
+   swap -> guard -> gargoyle check -> wolves (kill vote) -> wolf-beauty
+   charm -> witch (save/poison) -> seer (check) -> dreamer -> crow ->
+   black-market gift / gift use -> resolve. Magician swap redirects
+   every later night target that night (Bot redir); each seat may be
+   swapped at most once per game. Hybrid follows its model's faction
+   (unrecognised = villager side, Bot effectiveFaction/winCheck).
+   Black-market: gift 查驗/毒藥/免放逐 once; gifting a wolf-role seat
+   kills the merchant （黑市反噬）; holder uses 查驗/毒藥 from the next
+   night, 免放逐 auto-saves at the exile tally (Bot nightResolve/
+   exileTally, idiot flip takes precedence and keeps the gift).
+   Bear: at dawn, before sheriff signup / death announcement, public
+   bear_roar iff the bear is alive and an immediate neighbour seat is
+   an alive effective wolf (skills33 bearCheck verbatim). Day 1 with sheriff: signup -> sheriff speech
    (withdraw/boom) -> sheriff vote -> PK speech/vote -> announce night
    deaths -> deferred hunter/狼王 shot -> first-night last words ->
-   badge transfer (if elected sheriff died) -> speech (sheriff last,
-   歸票位） -> exile vote (sheriff 1.5). First-night dead may signup /
+   badge transfer (if elected sheriff died) -> speech-direction choice
+   (living sheriff, 15s, forward = from sheriff+1, reverse = from
+   sheriff-1, sheriff speaks last 歸票； timeout = forward; no Bot
+   direction rule exists, standard protocol per task) -> speech ->
+   exile vote (sheriff 1.5) -> exile last words (Bot game-timing
+   lastWords: 12p 120s, 6/8/10p 60s; skippable; flipped idiot gets
+   none) -> badge transfer -> night. First-night dead may signup /
    speak / vote before the announcement (Bot allowDead); their deaths
    stay masked in personalized state until day_announce.
    Wolf boom: plain/狼王 boom gets 30s last words then night; 白狼王
@@ -56,15 +75,25 @@ const DECKS = {
   "12-wolfking-dreamer": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "獵人", "攝夢人", "平民", "平民", "平民", "平民"],
   "12-wolfbeauty": ["狼人", "狼人", "狼人", "狼美人", "預言家", "女巫", "騎士", "守衛", "平民", "平民", "平民", "平民"],
   "12-white-wolf-king": ["狼人", "狼人", "狼人", "白狼王", "預言家", "女巫", "獵人", "騎士", "平民", "平民", "平民", "平民"],
+  "8-fool": ["狼人", "狼人", "預言家", "女巫", "獵人", "平民", "平民", "混子"],
+  "10-knight-dreamer": ["狼人", "狼人", "狼王", "預言家", "女巫", "騎士", "攝夢人", "平民", "平民", "平民"],
+  "10-fool": ["狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "平民", "平民", "平民", "混子"],
+  "12-fool": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "白癡", "平民", "平民", "平民", "混子"],
+  "12-bearking": ["狼人", "狼人", "狼王", "預言家", "女巫", "獵人", "攝夢人", "熊", "平民", "平民", "平民", "平民"],
+  "12-black-market": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "黑市商人", "平民", "平民", "平民", "平民"],
+  "12-magician": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "魔術師", "守衛", "平民", "平民", "平民", "平民"],
 };
+const GIFT_ITEMS = ["查驗", "毒藥", "免放逐"];
 const WOLF_ROLES = ["狼人", "狼王", "石像鬼", "惡靈騎士", "狼美人", "白狼王"];
-const GOD_ROLES = ["預言家", "女巫", "獵人", "守衛", "白癡", "守墓人", "烏鴉", "攝夢人", "騎士"];
+const GOD_ROLES = ["預言家", "女巫", "獵人", "守衛", "白癡", "守墓人", "烏鴉", "攝夢人", "騎士",
+  "魔術師", "黑市商人", "熊"]; // Bot GOD_ROLES subset in supported decks
 /* Bot NO_SHERIFF_BOOM subset present in supported decks: never boom. */
 const NO_BOOM_ROLES = ["石像鬼", "狼美人", "惡靈騎士"];
 const TURN_PHASES = ["speech", "sheriff_speech", "sheriff_pk_speech",
   "last_words", "boom_last_words"];
 const BOOM_PHASES = ["sheriff_signup", "sheriff_speech", "sheriff_vote",
-  "sheriff_pk_speech", "sheriff_pk_vote", "speech", "vote"];
+  "sheriff_pk_speech", "sheriff_pk_vote", "speech", "vote",
+  "speech_direction"];
 /* Sheriff on/off resolution (see header). boardId or size accepted. */
 function sheriffEnabledFor(boardIdOrSize, sheriffOpt) {
   const size = typeof boardIdOrSize === "number" ? boardIdOrSize
@@ -114,7 +143,7 @@ class Game {
     this.sheriffEnabled = sheriffEnabledFor(boardId, opts.sheriff);
     this.phase = "lobby"; // lobby|night|day|speech|vote|ended|sheriff_*|last_words|badge_transfer|boom_last_words
     this.day = 0;
-    this.nightStep = null; // guard|gargoyle|wolves|wolf_beauty|witch|seer|dreamer|crow
+    this.nightStep = null; // hybrid|magician|guard|gargoyle|wolves|wolf_beauty|witch|seer|dreamer|crow|black_market|gift_use
     this.pending = {}; // seat -> action for current step
     this.night = null;
     this.witchSaveLeft = 1;
@@ -160,6 +189,13 @@ class Game {
     this.lastCrowTarget = null;
     this.gargoyleChecked = [];
     this.pendingGraveInfo = null;
+    /* --- batch-4 roles / flow state --- */
+    this.hybridModel = null;     // 混子榜樣 seat (secret; own state only)
+    this.magicianSwapped = [];   // seats ever swapped (secret; magician only)
+    this.blackMarketGift = null; // {seat,item,used,day} (merchant+holder only)
+    this.bearRoar = null;        // {day, roar} public, latest dawn
+    this.speechDirection = null; // "forward"|"reverse", latest choice
+    this._lastWordsKind = null;  // first_night|boom|exile
     this.stats = {};
     this.log = [];
     this.mvp = null;
@@ -169,7 +205,20 @@ class Game {
   addScore(seat, n) { this.stats[seat] = (this.stats[seat] || 0) + n; }
   logEv(text) { this.log.push({ day: this.day, phase: this.phase, text }); }
   alive() { return this.players.filter((p) => p.alive); }
-  aliveWolves() { return this.alive().filter((p) => isWolf(p.role)); }
+  /* Bot effectiveFaction: 混子 follows its model's faction once it has
+     recognised one; unrecognised hybrid counts good/villager side.
+     Knife/teammates/boom stay role-based (hybrid never knives, does
+     not know the pack, and cannot boom in a real-player room). */
+  effectiveFaction(p) {
+    if (!p) return "good";
+    if (p.role === "混子" && this.hybridModel) {
+      const m = this.bySeat(this.hybridModel);
+      if (m) return isWolf(m.role) ? "wolf" : "good";
+    }
+    return isWolf(p.role) ? "wolf" : "good";
+  }
+  isEffectiveWolf(p) { return this.effectiveFaction(p) === "wolf"; }
+  aliveWolves() { return this.alive().filter((p) => this.isEffectiveWolf(p)); }
 
   /* 發牌尊重身份迴避卡：每位真人可預先揀一個唔想抽中嘅身份（p.dodgeRole），
      回溯配牌保證唔派中；無解（例如全員迴避同一身份且牌堆只剩嗰張）就退回隨機。 */
@@ -220,7 +269,8 @@ class Game {
     this.phase = "night";
     this.night = { guardTarget: null, wolfVotes: {}, wolfTarget: null, witchSave: false,
       witchPoison: null, seerTarget: null, gargoyleTarget: null, dreamTarget: null,
-      crowTarget: null, charmTarget: null };
+      crowTarget: null, charmTarget: null, hybridModel: null, magicianSwap: null,
+      giftTarget: null, giftItem: null, giftUseTarget: null };
     this.emit({ type: "night_begin", day: this.day });
     /* 守墓人： second night on, learns previous day's exiled faction
        (role card). Private to the gravekeeper seat only. */
@@ -236,6 +286,10 @@ class Game {
   nightSteps() {
     const steps = [];
     const has = (r) => this.alive().some((p) => p.role === r);
+    // Bot NIGHT_ORDER: hybrid (night 1) -> magician -> guard -> wolves
+    // (+gargoyle/beauty) -> witch -> seer -> dreamer -> crow -> merchant.
+    if (this.day === 1 && has("混子") && !this.hybridModel) steps.push("hybrid");
+    if (has("魔術師")) steps.push("magician");
     if (has("守衛")) steps.push("guard");
     if (has("石像鬼")) steps.push("gargoyle");
     steps.push("wolves");
@@ -244,6 +298,12 @@ class Game {
     if (has("預言家")) steps.push("seer");
     if (has("攝夢人")) steps.push("dreamer");
     if (has("烏鴉")) steps.push("crow");
+    if (has("黑市商人") && !this.blackMarketGift) steps.push("black_market");
+    const gift = this.blackMarketGift;
+    if (gift && !gift.used && gift.day < this.day && gift.item !== "免放逐") {
+      const holder = this.bySeat(gift.seat);
+      if (holder && holder.alive) steps.push("gift_use");
+    }
     return steps;
   }
   /* Knife holders: wolves except 石像鬼； a sole surviving gargoyle
@@ -253,6 +313,13 @@ class Game {
     return kw.length ? kw : this.alive().filter((p) => p.role === "石像鬼");
   }
   actorsFor(step) {
+    if (step === "hybrid") return this.alive().filter((p) => p.role === "混子");
+    if (step === "magician") return this.alive().filter((p) => p.role === "魔術師");
+    if (step === "black_market") return this.alive().filter((p) => p.role === "黑市商人");
+    if (step === "gift_use") {
+      const holder = this.blackMarketGift ? this.bySeat(this.blackMarketGift.seat) : null;
+      return holder && holder.alive ? [holder] : [];
+    }
     if (step === "guard") return this.alive().filter((p) => p.role === "守衛");
     if (step === "gargoyle") return this.alive().filter((p) => p.role === "石像鬼");
     if (step === "wolves") return this.knifeWolves();
@@ -275,6 +342,12 @@ class Game {
     if (this.nightStep === "gargoyle") ev.checkedSeats = this.gargoyleChecked.slice();
     if (this.nightStep === "dreamer") ev.lastDreamTarget = this.lastDreamTarget;
     if (this.nightStep === "crow") ev.lastCrowTarget = this.lastCrowTarget;
+    if (this.nightStep === "magician") ev.swappedSeats = this.magicianSwapped.slice();
+    if (this.nightStep === "black_market") ev.giftItems = GIFT_ITEMS.slice();
+    if (this.nightStep === "gift_use" && this.blackMarketGift) {
+      ev.item = this.blackMarketGift.item;
+      ev.giftDay = this.blackMarketGift.day;
+    }
     return ev;
   }
   nextNightStep() {
@@ -299,18 +372,44 @@ class Game {
   }
   botNightAction(p) {
     const others = this.alive().filter((q) => q.seat !== p.seat);
-    const nonWolf = others.filter((q) => !isWolf(q.role));
+    const nonWolf = others.filter((q) => !this.isEffectiveWolf(q));
     const pickFrom = (list) => list.length ? list[Math.floor(this.rnd() * list.length)].seat : null;
+    if (this.nightStep === "hybrid") {
+      // Bot hybrid picks a random other seat as its model on night 1.
+      return { kind: "hybrid_model", target: pickFrom(others) };
+    }
+    if (this.nightStep === "magician") {
+      // Bot magician swaps two never-swapped alive seats (may include self).
+      const pool = this.alive().filter((q) => !this.magicianSwapped.includes(q.seat));
+      if (pool.length < 2) return { kind: "magician_swap", targets: null };
+      const a = pickFrom(pool);
+      const b = pickFrom(pool.filter((q) => q.seat !== a));
+      return { kind: "magician_swap", targets: [a, b] };
+    }
+    if (this.nightStep === "black_market") {
+      // Bot merchant gifts a trusted good seat; server bots gift a
+      // non-wolf-role seat a random item (gifting a wolf is a human risk).
+      const pool = others.filter((q) => !isWolf(q.role));
+      return { kind: "black_market_gift", target: pickFrom(pool.length ? pool : others),
+        item: GIFT_ITEMS[Math.floor(this.rnd() * GIFT_ITEMS.length)] };
+    }
+    if (this.nightStep === "gift_use") {
+      const item = this.blackMarketGift ? this.blackMarketGift.item : null;
+      // Bot holder: 查驗 always; 毒藥 only on a strong read (here 50%).
+      if (item === "毒藥" && this.rnd() >= 0.5) return { kind: "gift_use", target: null };
+      return { kind: "gift_use", target: pickFrom(others) };
+    }
     if (this.nightStep === "guard") {
-      const c = this.alive().filter((q) => q.seat !== this.lastGuardTarget);
+      const c = this.alive().filter((q) =>
+        this.redirNight(q.seat) !== this.lastGuardTarget);
       return { kind: "guard", target: pickFrom(c) };
     }
     if (this.nightStep === "wolves") return { kind: "wolf_kill", target: pickFrom(nonWolf) };
     if (this.nightStep === "wolf_beauty") {
       // Bot charm: non-wolf, not last charm, not tonight's knife target.
-      const c = nonWolf.filter((q) => q.seat !== this.lastCharmTarget &&
+      const c = nonWolf.filter((q) => this.redirNight(q.seat) !== this.lastCharmTarget &&
         q.seat !== this.night.wolfTarget);
-      return { kind: "wolf_beauty_charm", target: pickFrom(c.length ? c : nonWolf.filter((q) => q.seat !== this.lastCharmTarget)) };
+      return { kind: "wolf_beauty_charm", target: pickFrom(c.length ? c : nonWolf.filter((q) => this.redirNight(q.seat) !== this.lastCharmTarget)) };
     }
     if (this.nightStep === "witch") {
       const save = this.night.wolfTarget && this.witchSaveLeft > 0 &&
@@ -328,12 +427,21 @@ class Game {
       return { kind: "dream", target: pickFrom(c.length ? c : others) };
     }
     if (this.nightStep === "crow") {
-      const c = others.filter((q) => q.seat !== this.lastCrowTarget);
+      const c = others.filter((q) => this.redirNight(q.seat) !== this.lastCrowTarget);
       return { kind: "crow_slander", target: pickFrom(c) };
     }
     return { kind: "pass" };
   }
-  /* Returns {ok} or {error}. action: {kind, target?, save?, poison?} */
+  /* Magician swap redirection (Bot redir): tonight's swap pair, if any. */
+  redirNight(seat) {
+    const swap = this.night && this.night.magicianSwap;
+    if (!seat || !swap) return seat || null;
+    if (seat === swap[0]) return swap[1];
+    if (seat === swap[1]) return swap[0];
+    return seat;
+  }
+  /* Returns {ok} or {error}. action: {kind, target?, targets?, item?,
+     save?, poison?} */
   submitNightAction(seat, action, isBot) {
     if (this.phase !== "night" || !this.nightStep) return { error: "not_night" };
     const p = this.bySeat(seat);
@@ -343,9 +451,57 @@ class Game {
     action = action || {};
     const targetOk = (t) => t === null || t === undefined ||
       (Number.isInteger(t) && this.bySeat(t) && this.bySeat(t).alive);
-    if (this.nightStep === "guard") {
+    if (this.nightStep === "hybrid") {
+      // 首夜認榜樣： may pass (unrecognised = villager side, Bot).
       if (!targetOk(action.target)) return { error: "bad_target" };
-      if (action.target && action.target === this.lastGuardTarget) return { error: "guard_repeat" };
+      if (action.target && action.target === seat) return { error: "bad_target" };
+      this.night.hybridModel = action.target || null;
+      if (action.target) this.hybridModel = action.target;
+      if (!p.isBot) {
+        this.emit({ type: "hybrid_result", day: this.day,
+          modelSeat: action.target || null }, seat);
+      }
+    } else if (this.nightStep === "magician") {
+      // 交換兩人 (may pass; may include self); each seat swapped at
+      // most once per game (Bot magicianSwapped).
+      const targets = action.targets ||
+        (action.target && action.target2 ? [action.target, action.target2] : null);
+      if (!targets) {
+        this.night.magicianSwap = null;
+      } else {
+        if (!Array.isArray(targets) || targets.length !== 2 ||
+            targets[0] === targets[1] ||
+            !targetOk(targets[0]) || !targets[0] ||
+            !targetOk(targets[1]) || !targets[1]) {
+          return { error: "bad_target" };
+        }
+        if (this.magicianSwapped.includes(targets[0]) ||
+            this.magicianSwapped.includes(targets[1])) {
+          return { error: "magician_swap_repeat" };
+        }
+        this.night.magicianSwap = [targets[0], targets[1]];
+        if (!p.isBot) {
+          this.emit({ type: "magician_result", day: this.day,
+            targets: this.night.magicianSwap.slice() }, seat);
+        }
+      }
+    } else if (this.nightStep === "black_market") {
+      // 贈道具： may pass and retry a later night; item is merchant's pick.
+      if (!targetOk(action.target)) return { error: "bad_target" };
+      if (action.target && action.target === seat) return { error: "bad_target" };
+      if (action.target && !GIFT_ITEMS.includes(action.item)) {
+        return { error: "bad_gift_item" };
+      }
+      this.night.giftTarget = action.target || null;
+      this.night.giftItem = action.target ? action.item : null;
+    } else if (this.nightStep === "gift_use") {
+      // 幸運兒用道具 （查驗/毒藥）: may pass and keep the item.
+      if (!targetOk(action.target)) return { error: "bad_target" };
+      if (action.target && action.target === seat) return { error: "bad_target" };
+      this.night.giftUseTarget = action.target || null;
+    } else if (this.nightStep === "guard") {
+      if (!targetOk(action.target)) return { error: "bad_target" };
+      if (action.target && this.redirNight(action.target) === this.lastGuardTarget) return { error: "guard_repeat" };
       this.night.guardTarget = action.target || null;
     } else if (this.nightStep === "wolves") {
       if (!targetOk(action.target) || !action.target) return { error: "bad_target" };
@@ -364,7 +520,7 @@ class Game {
       // restricts itself to non-wolves; human choice is not narrowed).
       if (!targetOk(action.target)) return { error: "bad_target" };
       if (action.target && action.target === seat) return { error: "bad_target" };
-      if (action.target && action.target === this.lastCharmTarget) return { error: "charm_repeat" };
+      if (action.target && this.redirNight(action.target) === this.lastCharmTarget) return { error: "charm_repeat" };
       this.night.charmTarget = action.target || null;
     } else if (this.nightStep === "witch") {
       if (action.save && this.witchSaveLeft <= 0) return { error: "no_save_left" };
@@ -374,29 +530,38 @@ class Game {
       this.night.witchSave = !!action.save;
       /* Bot rule: witch cannot self-save on night 1 — save is cancelled
          and the potion is kept (nightResolve witchSave check). */
-      if (this.night.witchSave && this.day === 1 && this.night.wolfTarget === seat) {
+      if (this.night.witchSave && this.day === 1 &&
+          this.redirNight(this.night.wolfTarget) === seat) {
         this.night.witchSave = false;
       }
       this.night.witchPoison = action.poison || null;
     } else if (this.nightStep === "seer") {
       if (!targetOk(action.target) || !action.target || action.target === seat) return { error: "bad_target" };
       this.night.seerTarget = action.target;
-      const t = this.bySeat(action.target);
-      if (isWolf(t.role)) this.addScore(seat, 2);
-      if (!p.isBot) {
-        this.emit({ type: "seer_result", day: this.day, target: action.target,
-          isWolf: isWolf(t.role) }, seat);
+      /* Swap-redirected check: result is for the actual (redirected)
+         seat and is deferred to resolveNight (Bot seerKnown[redir]);
+         unredirected checks keep the immediate result. Faction is
+         effective (hybrid follows its model, Bot). */
+      if (this.redirNight(action.target) === action.target) {
+        const t = this.bySeat(action.target);
+        if (this.isEffectiveWolf(t)) this.addScore(seat, 2);
+        if (!p.isBot) {
+          this.emit({ type: "seer_result", day: this.day, target: action.target,
+            isWolf: this.isEffectiveWolf(t) }, seat);
+        }
       }
     } else if (this.nightStep === "gargoyle") {
       if (!targetOk(action.target) || !action.target || action.target === seat) return { error: "bad_target" };
       this.night.gargoyleTarget = action.target;
-      if (!this.gargoyleChecked.includes(action.target)) this.gargoyleChecked.push(action.target);
-      const t = this.bySeat(action.target);
-      if (isGod(t.role)) this.addScore(seat, 2);
-      // Exact role, private to the gargoyle only (never shared with wolves).
-      if (!p.isBot) {
-        this.emit({ type: "gargoyle_result", day: this.day, target: action.target,
-          role: t.role }, seat);
+      if (this.redirNight(action.target) === action.target) {
+        if (!this.gargoyleChecked.includes(action.target)) this.gargoyleChecked.push(action.target);
+        const t = this.bySeat(action.target);
+        if (isGod(t.role)) this.addScore(seat, 2);
+        // Exact role, private to the gargoyle only (never shared with wolves).
+        if (!p.isBot) {
+          this.emit({ type: "gargoyle_result", day: this.day, target: action.target,
+            role: t.role }, seat);
+        }
       }
     } else if (this.nightStep === "dreamer") {
       // 攝夢人 must choose every night; cannot dream self (Bot pool).
@@ -406,7 +571,7 @@ class Game {
       // 烏鴉 may pass; cannot slander self or the same seat two nights running.
       if (!targetOk(action.target)) return { error: "bad_target" };
       if (action.target && action.target === seat) return { error: "bad_target" };
-      if (action.target && action.target === this.lastCrowTarget) return { error: "crow_repeat" };
+      if (action.target && this.redirNight(action.target) === this.lastCrowTarget) return { error: "crow_repeat" };
       this.night.crowTarget = action.target || null;
     }
     this.pending[seat] = true;
@@ -437,11 +602,15 @@ class Game {
     }
     this.maybeAdvanceStep();
   }
-  /* Night resolution, Bot nightResolve order:
-     wolf knife (惡靈騎士/夢遊 immune, guard, milk-through) ->
-     witch poison (ignores guard/dream; 惡靈騎士 reflect once) ->
-     consecutive dream death -> seer-check reflect (惡靈騎士, once,
-     witch before seer per role-card order). Deaths then run the chain. */
+  /* Night resolution, Bot nightResolve order: magician swap redirects
+     every target first; then wolf knife （惡靈騎士/夢遊 immune, guard,
+     milk-through) -> witch poison (ignores guard/dream; 惡靈騎士
+     reflect once) -> black-market gift (gifting a wolf-role seat kills
+     the merchant) -> gift use （查驗/毒藥） -> consecutive dream death
+     -> seer-check reflect （惡靈騎士， once). Deaths then run the chain.
+     Deferred seer/gargoyle results (swap-redirected) emit here with
+     the actual seat. Bear roar broadcasts at dawn after the chain,
+     before sheriff signup / death announcement (skills33 bearCheck). */
   resolveNight() {
     const initial = [];
     const dead = new Set();
@@ -450,10 +619,27 @@ class Game {
         dead.add(seat); initial.push({ seat, cause });
       }
     };
-    const wt = this.night.wolfTarget;
-    const dreamT = this.night.dreamTarget || null;
+    const redir = (seat) => this.redirNight(seat);
+    if (this.night.magicianSwap) {
+      for (const seat of this.night.magicianSwap) {
+        if (!this.magicianSwapped.includes(seat)) this.magicianSwapped.push(seat);
+      }
+    }
+    let guardT = redir(this.night.guardTarget);
+    if (guardT && guardT === this.lastGuardTarget && this.day > 1) guardT = null;
+    const wt = redir(this.night.wolfTarget);
+    const poisonT = redir(this.night.witchPoison);
+    const seerT = redir(this.night.seerTarget);
+    const gargoyleT = redir(this.night.gargoyleTarget);
+    const dreamT = redir(this.night.dreamTarget);
+    let charmT = redir(this.night.charmTarget);
+    if (charmT && charmT === this.lastCharmTarget) charmT = null;
+    let crowT = redir(this.night.crowTarget);
+    if (crowT && crowT === this.lastCrowTarget) crowT = null;
+    const giftT = redir(this.night.giftTarget);
+    const giftUseT = redir(this.night.giftUseTarget);
     if (wt) {
-      const guarded = this.night.guardTarget === wt;
+      const guarded = guardT === wt;
       const saved = this.night.witchSave;
       if (saved) this.witchSaveLeft -= 1; // consumed even if immune/milk (Bot)
       const victim = this.bySeat(wt);
@@ -465,8 +651,8 @@ class Game {
     } else if (this.night.witchSave) {
       this.witchSaveLeft -= 1;
     }
-    if (this.night.witchPoison) {
-      const pt = this.bySeat(this.night.witchPoison);
+    if (poisonT) {
+      const pt = this.bySeat(poisonT);
       // Poison is only consumed if the target is still alive at this
       // point (Bot: poisoned && player.alive); knife-dead target keeps it.
       if (pt && pt.alive && !dead.has(pt.seat)) {
@@ -480,37 +666,127 @@ class Game {
         }
       }
     }
+    // 黑市商人贈道具 (Bot): merchant must still be alive and the
+    // (redirected) target alive; gifting a wolf-role seat kills the
+    // merchant instead and no gift is created. A dead target means no
+    // gift tonight and the merchant may retry a later night.
+    const merchant = this.players.find((q) => q.role === "黑市商人");
+    if (merchant && giftT && !this.blackMarketGift) {
+      if (!merchant.alive || dead.has(merchant.seat)) {
+        if (!merchant.isBot) {
+          this.emit({ type: "black_market_result", day: this.day,
+            success: false, reason: "merchant_dead" }, merchant.seat);
+        }
+      } else if (!this.bySeat(giftT).alive || dead.has(giftT)) {
+        if (!merchant.isBot) {
+          this.emit({ type: "black_market_result", day: this.day,
+            success: false, reason: "target_dead", target: giftT }, merchant.seat);
+        }
+      } else if (isWolf(this.bySeat(giftT).role)) {
+        addDeath(merchant.seat, "black_market_backlash");
+        if (!merchant.isBot) {
+          this.emit({ type: "black_market_result", day: this.day,
+            success: false, reason: "gifted_wolf", target: giftT }, merchant.seat);
+        }
+      } else {
+        this.blackMarketGift = { seat: giftT, item: this.night.giftItem || "查驗",
+          used: false, day: this.day };
+        const holder = this.bySeat(giftT);
+        if (!holder.isBot) {
+          this.emit({ type: "gift_received", day: this.day,
+            item: this.blackMarketGift.item }, giftT);
+        }
+        if (!merchant.isBot) {
+          this.emit({ type: "black_market_result", day: this.day,
+            success: true, target: giftT, item: this.blackMarketGift.item },
+            merchant.seat);
+        }
+      }
+    }
+    // 幸運兒用道具 (Bot: from the night after the gift; holder must be
+    // alive at resolve; 免放逐 is spent at the exile tally instead).
+    const gift = this.blackMarketGift;
+    if (gift && !gift.used && gift.day < this.day && giftUseT &&
+        gift.item !== "免放逐") {
+      const holder = this.bySeat(gift.seat);
+      if (holder && holder.alive && !dead.has(holder.seat)) {
+        const t = this.bySeat(giftUseT);
+        if (gift.item === "查驗") {
+          gift.used = true;
+          if (this.isEffectiveWolf(t)) this.addScore(holder.seat, 2);
+          if (!holder.isBot) {
+            this.emit({ type: "gift_result", day: this.day, item: gift.item,
+              target: giftUseT, isWolf: this.isEffectiveWolf(t) }, holder.seat);
+          }
+        } else if (gift.item === "毒藥" && t.alive && !dead.has(t.seat)) {
+          // Mirror witch poison: not consumed on an already-dead target.
+          gift.used = true;
+          this.addScore(holder.seat, this.isEffectiveWolf(t) ? 3 : -2);
+          addDeath(t.seat, "poison");
+          if (!holder.isBot) {
+            this.emit({ type: "gift_result", day: this.day, item: gift.item,
+              target: giftUseT }, holder.seat);
+          }
+        }
+      }
+    }
     // Consecutive dream: dream death, no skill can fire (Bot 夢死).
     if (dreamT && dreamT === this.lastDreamTarget) addDeath(dreamT, "dream_death");
+    // Deferred swap-redirected check results (actual seat).
+    if (seerT && seerT !== this.night.seerTarget) {
+      const seer = this.players.find((q) => q.role === "預言家");
+      const t = this.bySeat(seerT);
+      if (seer && t) {
+        if (this.isEffectiveWolf(t)) this.addScore(seer.seat, 2);
+        if (!seer.isBot) {
+          this.emit({ type: "seer_result", day: this.day, target: seerT,
+            isWolf: this.isEffectiveWolf(t) }, seer.seat);
+        }
+      }
+    }
+    if (gargoyleT && gargoyleT !== this.night.gargoyleTarget) {
+      const gargoyle = this.players.find((q) => q.role === "石像鬼");
+      const t = this.bySeat(gargoyleT);
+      if (gargoyle && t) {
+        if (!this.gargoyleChecked.includes(gargoyleT)) {
+          this.gargoyleChecked.push(gargoyleT);
+        }
+        if (isGod(t.role)) this.addScore(gargoyle.seat, 2);
+        if (!gargoyle.isBot) {
+          this.emit({ type: "gargoyle_result", day: this.day, target: gargoyleT,
+            role: t.role }, gargoyle.seat);
+        }
+      }
+    }
     // Seer checked 惡靈騎士： reflect once (after witch in night order).
-    if (this.night.seerTarget && !this.reflectUsed) {
-      const st = this.bySeat(this.night.seerTarget);
+    if (seerT && !this.reflectUsed) {
+      const st = this.bySeat(seerT);
       const seer = this.players.find((q) => q.role === "預言家");
       if (st && st.role === "惡靈騎士" && seer && seer.alive && !dead.has(seer.seat)) {
         this.reflectUsed = true;
         addDeath(seer.seat, "reflect");
       }
     }
-    this.lastGuardTarget = this.night.guardTarget;
+    this.lastGuardTarget = guardT;
     // 狼美人魅惑 resets every night (Bot nightResolve): tonight's charm
     // is the one that drags if she is exiled/poisoned/shot afterwards.
-    this.charmTarget = this.night.charmTarget || null;
+    this.charmTarget = charmT;
     if (this.charmTarget) this.lastCharmTarget = this.charmTarget;
     this.dreamTarget = dreamT;
     if (dreamT) this.lastDreamTarget = dreamT;
-    this.crowTarget = this.night.crowTarget || null;
+    this.crowTarget = crowT;
     if (this.crowTarget) this.lastCrowTarget = this.crowTarget;
     // MVP scoring: witch/guard/wolves
     if (this.night.witchSave && wt) {
       const w = this.players.find((q) => q.role === "女巫");
       if (w) this.addScore(w.seat, 2);
     }
-    if (this.night.witchPoison && dead.has(this.night.witchPoison)) {
+    if (poisonT && dead.has(poisonT)) {
       const w = this.players.find((q) => q.role === "女巫");
-      const t = this.bySeat(this.night.witchPoison);
+      const t = this.bySeat(poisonT);
       if (w && t) this.addScore(w.seat, isWolf(t.role) ? 3 : -2);
     }
-    if (wt && this.night.guardTarget === wt && !this.night.witchSave) {
+    if (wt && guardT === wt && !this.night.witchSave) {
       const gd = this.players.find((q) => q.role === "守衛");
       if (gd) this.addScore(gd.seat, 2);
     }
@@ -524,6 +800,7 @@ class Game {
     this.startDeathChain(initial, (deaths) => {
       this.pendingNightDeaths = deaths;
       this.unannouncedDeathSeats = deaths.map((d) => d.seat);
+      this.bearCheck();
       if (this.winnerNow()) { this.announceNightDeaths(); this.checkWin(); return; }
       if (this.sheriffEnabled && !this.electionDone && this.electionPending) {
         this.beginSheriffContinuation(); return;
@@ -534,6 +811,25 @@ class Game {
       this.announceAndContinueDay();
     }, { deferShot: true, deferBadge: true });
   }
+  /* 熊咆哮 (skills33 bearCheck verbatim): once per dawn, before sheriff
+     signup / death announcement; roar iff the bear is alive and an
+     immediate neighbour seat (wrapping) is an alive effective wolf.
+     A dead bear broadcasts "no roar". No bear in deck: no event. */
+  bearCheck() {
+    const bear = this.players.find((q) => q.role === "熊");
+    if (!bear) return null;
+    if (this.bearRoar && this.bearRoar.day === this.day) return this.bearRoar;
+    const n = this.size;
+    const left = this.bySeat(((bear.seat - 2 + n) % n) + 1);
+    const right = this.bySeat((bear.seat % n) + 1);
+    const roar = !!(bear.alive && [left, right].some((q) =>
+      q && q.alive && this.isEffectiveWolf(q)));
+    this.bearRoar = { day: this.day, roar };
+    this.logEv(roar ? "熊咆哮了！" : "熊沒有咆哮。");
+    this.emit({ type: "bear_roar", day: this.day, roar,
+      text: roar ? "熊咆哮了！" : "熊沒有咆哮。" });
+    return this.bearRoar;
+  }
   announceNightDeaths() {
     const deaths = this.pendingNightDeaths || [];
     this.pendingNightDeaths = null;
@@ -543,7 +839,9 @@ class Game {
     this.lastDeaths = deaths;
     this.phase = "day";
     this.emit({ type: "day_announce", day: this.day, deaths,
-      peaceful: deaths.length === 0 });
+      peaceful: deaths.length === 0,
+      bearRoar: this.bearRoar && this.bearRoar.day === this.day
+        ? this.bearRoar.roar : null });
     return deaths;
   }
   /* Announce -> deferred shots -> (day1 last words -> badge | badge)
@@ -561,14 +859,27 @@ class Game {
       }
     });
   }
+  /* Bot game-timing lastWords: 12p 120s, 6/8/10p 60s. */
+  lastWordsSeconds() { return this.size >= 12 ? 120 : 60; }
   runFirstNightLastWords(deaths, next) {
     this.firstNightLastWordsDone = true;
     const seats = (deaths || []).map((d) => d.seat);
     if (!seats.length) { next(); return; }
-    const seconds = this.size >= 12 ? 120 : 60;
+    const seconds = this.lastWordsSeconds();
+    this._lastWordsKind = "first_night";
     this.beginTurnPhase("last_words", seats, seconds, next,
       (seat) => this.emit({ type: "last_words_begin", day: this.day, seat,
         seconds, kind: "first_night" }));
+  }
+  /* 放逐遺言： exiled seat only, before badge transfer / night,
+     skippable via speech_done; flipped idiot and gift-saved seats
+     never reach here. Seconds follow Bot lastWords (see above). */
+  runExileLastWords(seat, next) {
+    const seconds = this.lastWordsSeconds();
+    this._lastWordsKind = "exile";
+    this.beginTurnPhase("last_words", [seat], seconds, next,
+      (s) => this.emit({ type: "last_words_begin", day: this.day, seat: s,
+        seconds, kind: "exile" }));
   }
 
   /* ---- death chain: dream-link + charm-link + hunter/狼王 shot ----
@@ -664,7 +975,7 @@ class Game {
   }
   botShotTarget(p) {
     const others = this.alive().filter((q) => q.seat !== p.seat);
-    const pool = p.role === "狼王" ? others.filter((q) => !isWolf(q.role)) : others;
+    const pool = p.role === "狼王" ? others.filter((q) => !this.isEffectiveWolf(q)) : others;
     const list = pool.length ? pool : others;
     return list.length ? list[Math.floor(this.rnd() * list.length)].seat : 0;
   }
@@ -737,7 +1048,8 @@ class Game {
   botBadgeTarget(holder) {
     const others = this.alive().filter((q) => q.seat !== holder.seat);
     if (!others.length) return 0;
-    const mates = isWolf(holder.role) ? others.filter((q) => isWolf(q.role)) : [];
+    const mates = this.isEffectiveWolf(holder)
+      ? others.filter((q) => this.isEffectiveWolf(q)) : [];
     const pool = mates.length ? mates : others;
     return pool[Math.floor(this.rnd() * pool.length)].seat;
   }
@@ -993,8 +1305,8 @@ class Game {
   }
   botSheriffVote(p, candidates) {
     if (!candidates.length) return 0;
-    if (isWolf(p.role)) {
-      const mates = candidates.filter((s) => isWolf(this.bySeat(s).role));
+    if (this.isEffectiveWolf(p)) {
+      const mates = candidates.filter((s) => this.isEffectiveWolf(this.bySeat(s)));
       if (mates.length) return mates[Math.floor(this.rnd() * mates.length)];
     }
     return candidates[Math.floor(this.rnd() * candidates.length)];
@@ -1151,6 +1463,7 @@ class Game {
       this.badgeCheckThen(() => {
         if (!isWhite) {
           // Plain/狼王 boom: 30s last words, skippable. 白狼王: none.
+          this._lastWordsKind = "boom";
           this.beginTurnPhase("boom_last_words", [seat], 30,
             () => this.afterBoom(),
             (s) => this.emit({ type: "last_words_begin", day: this.day, seat: s,
@@ -1237,18 +1550,72 @@ class Game {
   }
 
   /* ---- day speech + exile vote ---- */
-  beginSpeech() {
+  speechSeats() {
     // Speakers: alive + flipped idiot (out but speaks, Leung ruling).
-    // Sheriff speaks last （歸票位）; order wraps from sheriff+1.
-    let order = this.players
+    return this.players
       .filter((p) => p.alive || p.idiotFlipped)
       .map((p) => p.seat).sort((a, b) => a - b);
-    if (this.sheriffSeat && order.includes(this.sheriffSeat)) {
-      const i = order.indexOf(this.sheriffSeat);
-      order = order.slice(i + 1).concat(order.slice(0, i + 1));
+  }
+  /* Direction order: forward starts at sheriff+1 ascending, reverse
+     starts at sheriff-1 descending (wrapping the seat circle, skipping
+     non-speakers); the sheriff always speaks last （歸票位）. */
+  speechOrderFor(direction) {
+    const speakers = this.speechSeats();
+    const sheriff = this.sheriffSeat;
+    if (!sheriff || !speakers.includes(sheriff)) return speakers;
+    const rest = speakers.filter((seat) => seat !== sheriff);
+    let ordered;
+    if (direction === "reverse") {
+      ordered = rest.filter((seat) => seat < sheriff).sort((a, b) => b - a)
+        .concat(rest.filter((seat) => seat > sheriff).sort((a, b) => b - a));
+    } else {
+      ordered = rest.filter((seat) => seat > sheriff)
+        .concat(rest.filter((seat) => seat < sheriff));
     }
+    return ordered.concat([sheriff]);
+  }
+  beginSpeech() {
+    const speakers = this.speechSeats();
+    const sheriff = this.sheriffSeat ? this.bySeat(this.sheriffSeat) : null;
+    // Living sheriff picks the speech direction first (15s; timeout
+    // defaults to forward). No sheriff: plain seat order, no choice.
+    if (sheriff && sheriff.alive && speakers.includes(sheriff.seat) &&
+        speakers.length > 1) {
+      this.phase = "speech_direction";
+      this.speechDirection = null;
+      this.emit({ type: "speech_direction_begin", day: this.day,
+        sheriffSeat: sheriff.seat, seconds: 15 });
+      this.armTimer(() => {
+        if (this.phase === "speech_direction") {
+          this.submitSpeechDirection(sheriff.seat, "forward", true);
+        }
+      }, 15);
+      if (sheriff.isBot || sheriff.botTakeover) {
+        this.submitSpeechDirection(sheriff.seat,
+          this.rnd() < 0.5 ? "forward" : "reverse", true);
+      }
+      return;
+    }
+    this.beginTurnPhase("speech", this.speechOrderFor("forward"),
+      this.size >= 12 ? 120 : 60, () => this.beginVote());
+  }
+  submitSpeechDirection(seat, direction, isBot) {
+    if (this.phase !== "speech_direction") return { error: "not_speech_direction" };
+    if (seat !== this.sheriffSeat) return { error: "not_sheriff" };
+    const dir = direction === "reverse" || direction === "逆序" || direction === "逆"
+      ? "reverse"
+      : direction === "forward" || direction === "順序" || direction === "順"
+        ? "forward" : null;
+    if (!dir) return { error: "bad_direction" };
+    this.clearTimer();
+    this.speechDirection = dir;
+    const order = this.speechOrderFor(dir);
+    this.logEv(seat + "號警長揀" + (dir === "reverse" ? "逆序" : "順序") + "發言");
+    this.emit({ type: "speech_direction", day: this.day, sheriffSeat: seat,
+      direction: dir, order: order.slice() });
     this.beginTurnPhase("speech", order, this.size >= 12 ? 120 : 60,
       () => this.beginVote());
+    return { ok: true };
   }
   eligibleVoters() { return this.alive().filter((p) => !p.idiotFlipped); }
   beginVote() {
@@ -1265,7 +1632,8 @@ class Game {
   }
   botVote(p) {
     const others = this.alive().filter((q) => q.seat !== p.seat);
-    const pool = isWolf(p.role) ? others.filter((q) => !isWolf(q.role)) : others;
+    const pool = this.isEffectiveWolf(p)
+      ? others.filter((q) => !this.isEffectiveWolf(q)) : others;
     const list = pool.length ? pool : others;
     return list.length ? list[Math.floor(this.rnd() * list.length)].seat : 0;
   }
@@ -1301,28 +1669,39 @@ class Game {
       if (tally[t] > bestN) { bestN = tally[t]; best = t; tie = false; }
       else if (tally[t] === bestN) tie = true;
     });
-    const exiled = tie ? null : best;
+    let exiled = tie ? null : best;
     let idiotFlipped = null;
+    let giftSaved = null;
     if (exiled) {
       const ex = this.bySeat(exiled);
-      Object.entries(this.votes).forEach(([seat, t]) => {
-        if (t === exiled) this.addScore(Number(seat), isWolf(ex.role) ? 2 : -1);
-      });
-      if (this.players.some((q) => q.role === "守墓人")) {
-        this.pendingGraveInfo = { day: this.day, target: exiled,
-          faction: isWolf(ex.role) ? "wolf" : "good" };
-      }
+      const gift = this.blackMarketGift;
       if (ex.role === "白癡" && !ex.idiotFlipped) {
+        // Bot exileTally: idiot flip first, 免放逐 gift is NOT spent.
         idiotFlipped = exiled;
+      } else if (gift && !gift.used && gift.item === "免放逐" &&
+          gift.seat === exiled) {
+        gift.used = true;
+        giftSaved = exiled;
+        exiled = null;
+      }
+      if (exiled) {
+        Object.entries(this.votes).forEach(([seat, t]) => {
+          if (t === exiled) this.addScore(Number(seat), isWolf(ex.role) ? 2 : -1);
+        });
+        if (this.players.some((q) => q.role === "守墓人")) {
+          this.pendingGraveInfo = { day: this.day, target: exiled,
+            faction: isWolf(ex.role) ? "wolf" : "good" };
+        }
         this.logEv("第" + this.day + "日投票：" + exiled +
-          "號白癡翻牌出局（無票，仍可發言）");
+          (idiotFlipped ? "號白癡翻牌出局（無票，仍可發言）" : "號被放逐"));
       } else {
-        this.logEv("第" + this.day + "日投票：" + exiled + "號被放逐");
+        this.logEv("第" + this.day + "日投票：" + giftSaved +
+          "號用免放逐道具，無人被放逐");
       }
     } else this.logEv("第" + this.day + "日投票：無人被放逐");
     this.crowTarget = null;
     this.emit({ type: "vote_result", day: this.day, votes: this.votes,
-      tally, exiled, tie, idiotFlipped, crowBonus,
+      tally, exiled, tie, idiotFlipped, crowBonus, giftSaved,
       sheriffSeat: this.sheriffSeat });
     if (!exiled) {
       if (this.checkWin()) return;
@@ -1344,8 +1723,13 @@ class Game {
     }
     this.phase = "day";
     this.startDeathChain([{ seat: exiled, cause: "exile" }], () => {
-      this.badgeCheckThen(() => {
-        if (!this.checkWin()) this.beginNight();
+      // Exile last words before badge transfer / night (mirrors the
+      // first-night order); a decided game ends without them.
+      if (this.checkWin()) return;
+      this.runExileLastWords(exiled, () => {
+        this.badgeCheckThen(() => {
+          if (!this.checkWin()) this.beginNight();
+        });
       });
     }, { deferShot: false });
   }
@@ -1375,6 +1759,8 @@ class Game {
         this.pendingBadgeTransfer.fromSeat === seat),
       canWolfBoom: this.boomEligible(p),
       canKnightDuel: this.knightDuelEligible(p),
+      canChooseSpeechDirection: this.phase === "speech_direction" &&
+        this.sheriffSeat === seat,
       knightUsed: this.knightUsed,
       whiteWolfUsed: this.whiteWolfUsed,
     };
@@ -1404,6 +1790,8 @@ class Game {
       this.submitSheriffVote(seat,
         this.botSheriffVote(p, pk ? this.sheriffPkCandidates : this.sheriffCandidates), true);
       this.maybeResolveSheriffVote();
+    } else if (this.phase === "speech_direction" && this.sheriffSeat === seat) {
+      this.submitSpeechDirection(seat, this.rnd() < 0.5 ? "forward" : "reverse", true);
     } else if (TURN_PHASES.includes(this.phase) && this.currentSpeaker() === seat) {
       this.speechDone(seat, true);
     } else if (this.phase === "vote" && p.alive && !p.idiotFlipped && this.votes[seat] === undefined) {
@@ -1427,6 +1815,10 @@ class Game {
       return { type: "sheriff_vote_begin", day: this.day, seconds: 15, pk,
         candidates: (pk ? this.sheriffPkCandidates : this.sheriffCandidates).slice() };
     }
+    if (this.phase === "speech_direction") {
+      return { type: "speech_direction_begin", day: this.day,
+        sheriffSeat: this.sheriffSeat, seconds: 15 };
+    }
     if (TURN_PHASES.includes(this.phase)) {
       const cur = this.currentSpeaker();
       if (this.phase === "sheriff_speech" || this.phase === "sheriff_pk_speech") {
@@ -1437,7 +1829,8 @@ class Game {
         if (cur !== seat) return null;
         return { type: "last_words_begin", day: this.day, seat: cur,
           seconds: this._turnSeconds,
-          kind: this.phase === "boom_last_words" ? "boom" : "first_night" };
+          kind: this.phase === "boom_last_words" ? "boom"
+            : (this._lastWordsKind || "first_night") };
       }
       return { type: "speech_turn", day: this.day, seat: cur, seconds: this._turnSeconds };
     }
@@ -1457,9 +1850,13 @@ class Game {
   }
 
   winnerNow() {
+    // Bot winCheck: effective wolves (incl. wolf-model hybrid); god /
+    // villager sides count effective-good only, hybrid on villager side.
     const wolves = this.aliveWolves().length;
-    const gods = this.alive().filter((p) => isGod(p.role)).length;
-    const villagers = this.alive().filter((p) => isVillager(p.role)).length;
+    const gods = this.alive().filter((p) =>
+      !this.isEffectiveWolf(p) && isGod(p.role)).length;
+    const villagers = this.alive().filter((p) =>
+      !this.isEffectiveWolf(p) && !isGod(p.role)).length;
     if (wolves === 0) return "good";
     if (gods === 0 || villagers === 0) return "wolf"; // 屠邊
     return null;
@@ -1472,7 +1869,7 @@ class Game {
     this.clearTimer();
     this.players.forEach((p) => {
       if (p.alive) this.addScore(p.seat, 1);
-      if ((winner === "wolf") === isWolf(p.role)) this.addScore(p.seat, 2);
+      if ((winner === "wolf") === this.isEffectiveWolf(p)) this.addScore(p.seat, 2);
     });
     const ranked = this.players.map((p) => ({ seat: p.seat, name: p.name,
       role: p.role, score: this.stats[p.seat] || 0 }))
@@ -1500,5 +1897,5 @@ class Game {
 }
 
 module.exports = { DECKS, WOLF_ROLES, GOD_ROLES, BOT_NAMES, NO_BOOM_ROLES,
-  TURN_PHASES, BOOM_PHASES, sheriffEnabledFor, isWolf, isGod,
+  GIFT_ITEMS, TURN_PHASES, BOOM_PHASES, sheriffEnabledFor, isWolf, isGod,
   isVillager, isKnifeWolfRole, wolfTeammatesFor, Game };

@@ -1,8 +1,9 @@
 "use strict";
 /* HK狼人殺 server engine boards test.
    Run: node --test test/engine-boards.test.js (from server/)
-   Covers: 14 supported boards (original 8 + 石像鬼守墓人/惡靈騎士/烏鴉/
-   狼王攝夢人/狼美人騎士/白狼王騎士）, full bot simulation 100 games per
+   Covers: 21 supported boards (original 8 + 石像鬼守墓人/惡靈騎士/烏鴉/
+   狼王攝夢人/狼美人騎士/白狼王騎士 + 黑市商人/魔術師/騎士攝夢人/
+   混子x3/熊）, full bot simulation 100 games per
    board (sheriff on by default for 10/12p), directed skill cases
    (hunter/狼王 shot, 白癡 flip-out, gargoyle secrecy+check+knife unlock,
    gravekeeper info, evil-knight reflect/immunity, crow +1, dreamer
@@ -40,15 +41,22 @@ const EXPECTED_DECKS = {
   "12-wolfking-dreamer": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "獵人", "攝夢人", "平民", "平民", "平民", "平民"],
   "12-wolfbeauty": ["狼人", "狼人", "狼人", "狼美人", "預言家", "女巫", "騎士", "守衛", "平民", "平民", "平民", "平民"],
   "12-white-wolf-king": ["狼人", "狼人", "狼人", "白狼王", "預言家", "女巫", "獵人", "騎士", "平民", "平民", "平民", "平民"],
+  "8-fool": ["狼人", "狼人", "預言家", "女巫", "獵人", "平民", "平民", "混子"],
+  "10-knight-dreamer": ["狼人", "狼人", "狼王", "預言家", "女巫", "騎士", "攝夢人", "平民", "平民", "平民"],
+  "10-fool": ["狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "平民", "平民", "平民", "混子"],
+  "12-fool": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "白癡", "平民", "平民", "平民", "混子"],
+  "12-bearking": ["狼人", "狼人", "狼王", "預言家", "女巫", "獵人", "攝夢人", "熊", "平民", "平民", "平民", "平民"],
+  "12-black-market": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "黑市商人", "平民", "平民", "平民", "平民"],
+  "12-magician": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "魔術師", "守衛", "平民", "平民", "平民", "平民"],
 };
 const NEW_BOARDS = ["12-gargoyle", "12-nightmare-knight", "12-crow",
-  "12-wolfking-dreamer", "12-wolfbeauty", "12-white-wolf-king"];
-/* Server-first boards: coordinator fills frontend REAL_BOARDS_EXTRA
-   with these after integration; until then REAL_BOARDS may lag by
-   exactly this set (never more, never a board server lacks). */
-const SERVER_AHEAD_BOARDS = ["12-wolfbeauty", "12-white-wolf-king"];
+  "12-wolfking-dreamer", "12-wolfbeauty", "12-white-wolf-king",
+  "8-fool", "10-knight-dreamer", "10-fool", "12-fool", "12-bearking",
+  "12-black-market", "12-magician"];
+/* REAL_BOARDS is filled in the same batch; server must not be ahead. */
+const SERVER_AHEAD_BOARDS = [];
 
-test("DECKS: 14 boards, exact compositions (39-board table verbatim)", () => {
+test("DECKS: 21 boards, exact compositions (39-board table verbatim)", () => {
   assert.deepStrictEqual(Object.keys(DECKS).sort(), Object.keys(EXPECTED_DECKS).sort());
   for (const [board, deck] of Object.entries(EXPECTED_DECKS)) {
     assert.deepStrictEqual(DECKS[board].slice().sort(), deck.slice().sort(), board);
@@ -87,7 +95,7 @@ test("frontend REAL_BOARDS (BASE+EXTRA) matches server DECKS", () => {
     assert.ok(ids.includes(b), b + " marked real");
   }
   // Unsupported boards stay Bot-practice (not over-marked).
-  for (const b of ["12-bride", "12-supertrader", "12-magician", "12-black-market"]) {
+  for (const b of ["12-bride", "12-supertrader", "10-cupids", "12-shadow"]) {
     assert.ok(!ids.includes(b), b + " not marked real");
   }
 });
@@ -97,7 +105,7 @@ test("rooms: new boards creatable, unsupported boards still rejected", () => {
   for (const b of NEW_BOARDS) {
     const r = rm.createRoom(b, "房主", null, false, null);
     assert.ok(!r.error, b + " create_room");
-    assert.strictEqual(r.room.size, 12);
+    assert.strictEqual(r.room.size, DECKS[b].length);
   }
   assert.strictEqual(rm.createRoom("12-bride", "x", null, false, null).error,
     "unsupported_board");
@@ -172,6 +180,10 @@ function fixedGame(board, roles, seed, opts) {
           else if (step === "dreamer") action = { kind: "dream", target: otherAlive(actor.seat) };
           else if (step === "crow") action = { kind: "crow_slander", target: null };
           else if (step === "wolf_beauty") action = { kind: "wolf_beauty_charm", target: null };
+          else if (step === "hybrid") action = { kind: "hybrid_model", target: otherAlive(actor.seat) };
+          else if (step === "magician") action = { kind: "magician_swap", targets: null };
+          else if (step === "black_market") action = { kind: "black_market_gift", target: null };
+          else if (step === "gift_use") action = { kind: "gift_use", target: null };
         }
         const r = g.submitNightAction(actor.seat, action, false);
         assert.ok(r.ok, step + " action by " + actor.seat + ": " + JSON.stringify(r));
@@ -179,14 +191,21 @@ function fixedGame(board, roles, seed, opts) {
     }
     assert.ok(guard < 20, "night terminates");
   }
-  function speechAll() {
+  function drainLastWords() {
     let guard = 0;
-    // Day prelude: first-night last words / badge transfer come first.
     while ((g.phase === "last_words" || g.phase === "boom_last_words") && guard++ < 30) {
       g.speechDone(g.currentSpeaker(), false);
     }
+  }
+  function speechAll() {
+    let guard = 0;
+    // Day prelude: first-night last words / badge transfer / direction.
+    drainLastWords();
     if (g.phase === "badge_transfer" && g.pendingBadgeTransfer) {
       g.submitBadgeTransfer(g.pendingBadgeTransfer.fromSeat, 0, false);
+    }
+    if (g.phase === "speech_direction") {
+      g.submitSpeechDirection(g.sheriffSeat, "forward", false);
     }
     while (g.phase === "speech" && guard++ < 60) {
       const cur = g.currentSpeaker();
@@ -207,9 +226,11 @@ function fixedGame(board, roles, seed, opts) {
     const map = {};
     for (const p of g.eligibleVoters()) if (p.seat !== target) map[p.seat] = target;
     voteAll(map);
+    drainLastWords(); // exile last words (batch-4) before night
   }
   const evs = (type) => events.filter((e) => e.ev.type === type);
-  return { g, players, events, seatOf, night, speechAll, voteAll, voteOut, evs };
+  return { g, players, events, seatOf, night, speechAll, voteAll, voteOut, evs,
+    drainLastWords };
 }
 
 const STD12 = EXPECTED_DECKS["12-standard"]; // 1-4狼 5預 6女 7獵 8白 9-12民
@@ -258,6 +279,8 @@ test("hunter exiled: shot fires; shot target hunter-class gets no return shot", 
   assert.ok(d.g.submitShot(7, 4, false).ok); // shoot wolfking
   assert.strictEqual(d.g.bySeat(4).alive, false);
   assert.strictEqual(d.g.pendingShot, null, "wolfking shot by hunter: no return shot");
+  assert.strictEqual(d.g.phase, "last_words", "exile last words after shot");
+  d.drainLastWords();
   assert.strictEqual(d.g.phase, "night");
 });
 
@@ -687,6 +710,9 @@ test("RoomManager integration: each new board plays to settlement with 1 human +
         assert.ok(g.submitSheriffVote(host.seat, cands[0] || 0, false).ok, board + " host sheriff vote");
       } else if (g.pendingBadgeTransfer && g.pendingBadgeTransfer.fromSeat === host.seat) {
         assert.ok(g.submitBadgeTransfer(host.seat, 0, false).ok, board + " host badge tear");
+      } else if (g.phase === "speech_direction" && g.sheriffSeat === host.seat) {
+        assert.ok(g.submitSpeechDirection(host.seat, "forward", false).ok,
+          board + " host direction");
       } else if (g.pendingShot && g.pendingShot.seat === host.seat) {
         assert.ok(g.submitShot(host.seat, 0, false).ok, board + " host shot pass");
       } else if (g.phase === "night" && g.nightStep &&
@@ -700,7 +726,11 @@ test("RoomManager integration: each new board plays to settlement with 1 human +
           seer: { kind: "seer_check", target: other },
           dreamer: { kind: "dream", target: other },
           crow: { kind: "crow_slander", target: null },
-          wolf_beauty: { kind: "wolf_beauty_charm", target: other } }[g.nightStep];
+          wolf_beauty: { kind: "wolf_beauty_charm", target: other },
+          hybrid: { kind: "hybrid_model", target: other },
+          magician: { kind: "magician_swap", targets: null },
+          black_market: { kind: "black_market_gift", target: null },
+          gift_use: { kind: "gift_use", target: null } }[g.nightStep];
         const r = g.submitNightAction(host.seat, act, false);
         assert.ok(r.ok, board + " host night " + g.nightStep + " " + JSON.stringify(r));
       } else if (["speech", "sheriff_speech", "sheriff_pk_speech",

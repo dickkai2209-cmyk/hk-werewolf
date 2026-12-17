@@ -5,6 +5,8 @@ const net = require("net");
 const crypto = require("crypto");
 const http = require("http");
 const { createServer } = require("../src/index");
+const { getDb, resetDb } = require("../src/db");
+const { signToken } = require("../src/auth");
 
 /* Raw RFC6455 client: manual handshake + masked frames (no deps). */
 class RawWs {
@@ -248,19 +250,35 @@ test("2 clients create/join/ready/start, secret roles, night, speech, vote, reco
 });
 
 test("presence directory + room invite push + decline", async (t) => {
-  const app = createServer({ config: { port: 0, host: "127.0.0.1", staticDir: null, phaseTimeoutMs: 0 } });
+  /* Guild presence is server-verified (batch 4B): host+mate are real
+     members of a real guild, bound by auth token; a claimed guildId
+     alone no longer puts anyone in the guild directory/channel. */
+  resetDb();
+  const db = getDb({ backend: "memory" });
+  t.after(() => resetDb());
+  const secret = "test-rooms-secret";
+  const hostUser = db.createUser({ email: "host@example.com",
+    provider: "email", name: "房主" });
+  const mateUser = db.createUser({ email: "mate@example.com",
+    provider: "email", name: "公會乙" });
+  const guild = db.createGuild(hostUser.id, "維港狼影會");
+  db.addGuildMember(guild.id, mateUser.id, "member");
+  const app = createServer({ db, config: { port: 0, host: "127.0.0.1",
+    staticDir: null, phaseTimeoutMs: 0, jwtSecret: secret } });
   const addr = await app.listen(0, "127.0.0.1");
   t.after(() => app.close());
   const host = new RawWs(addr.port), guest = new RawWs(addr.port), mate = new RawWs(addr.port);
   await Promise.all([host.connect(), guest.connect(), mate.connect()]);
   t.after(() => { host.close(); guest.close(); mate.close(); });
-  host.send({ type: "presence_hello", playerId: "host0001", name: "房主", avatar: "ajie", guildId: "g-victoria", guildName: "維港狼影會" });
+  host.send({ type: "presence_hello", playerId: "host0001", name: "房主", avatar: "ajie", guildId: guild.id, guildName: "維港狼影會",
+    authToken: signToken({ sub: hostUser.id }, secret) });
   guest.send({ type: "presence_hello", playerId: "guest001", name: "好友甲", avatar: "a02", guildId: null, guildName: null });
-  mate.send({ type: "presence_hello", playerId: "mate0001", name: "公會乙", avatar: "a03", guildId: "g-victoria", guildName: "維港狼影會" });
+  mate.send({ type: "presence_hello", playerId: "mate0001", name: "公會乙", avatar: "a03", guildId: guild.id, guildName: "維港狼影會",
+    authToken: signToken({ sub: mateUser.id }, secret) });
   await host.waitFor((m) => m.type === "presence_ok", "host presence");
   host.send({ type: "create_room", board: "6-rookie", name: "房主", avatar: "ajie" });
   const joined = await host.waitFor((m) => m.type === "room_joined", "host joined");
-  host.send({ type: "invite_directory", friendIds: ["guest001", "offline1"], guildId: "g-victoria" });
+  host.send({ type: "invite_directory", friendIds: ["guest001", "offline1"], guildId: guild.id });
   const dir = await host.waitFor((m) => m.type === "invite_directory", "directory");
   assert.deepStrictEqual(dir.friends.map((f) => f.playerId), ["guest001"]);
   assert.deepStrictEqual(dir.guild.map((f) => f.playerId), ["mate0001"]);

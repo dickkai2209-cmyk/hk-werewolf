@@ -58,6 +58,10 @@ function fixedGame(board, roles, opts) {
           else if (step === "gargoyle") action = { kind: "gargoyle_check", target: otherAlive(actor.seat) };
           else if (step === "dreamer") action = { kind: "dream", target: otherAlive(actor.seat) };
           else if (step === "crow") action = { kind: "crow_slander", target: null };
+          else if (step === "hybrid") action = { kind: "hybrid_model", target: otherAlive(actor.seat) };
+          else if (step === "magician") action = { kind: "magician_swap", targets: null };
+          else if (step === "black_market") action = { kind: "black_market_gift", target: null };
+          else if (step === "gift_use") action = { kind: "gift_use", target: null };
         }
         const r = g.submitNightAction(actor.seat, action, false);
         assert.ok(r.ok, step + " by " + actor.seat + ": " + JSON.stringify(r));
@@ -106,9 +110,15 @@ function fixedGame(board, roles, opts) {
     assert.ok(g.submitBadgeTransfer(from, target, false).ok);
     return from;
   }
+  function direction(dir) {
+    if (g.phase === "speech_direction") {
+      assert.ok(g.submitSpeechDirection(g.sheriffSeat, dir || "forward", false).ok);
+    }
+  }
   function speechAll() {
     lastWordsAll();
     if (g.phase === "badge_transfer") badge(0);
+    direction();
     let guard = 0;
     while (g.phase === "speech" && guard++ < 40) {
       assert.ok(g.speechDone(g.currentSpeaker(), false).ok);
@@ -126,6 +136,7 @@ function fixedGame(board, roles, opts) {
     const map = {};
     for (const p of g.eligibleVoters()) if (p.seat !== target) map[p.seat] = target;
     voteAll(map);
+    lastWordsAll(); // exile last words (batch-4) before badge/night
   }
   /* Night kill -> sole-candidate sheriff elected -> speech phase. */
   function electSoleSheriff(sheriffSeat, nightChoices) {
@@ -135,11 +146,12 @@ function fixedGame(board, roles, opts) {
     lastWordsAll();
     if (g.phase === "badge_transfer") badge(0);
     assert.strictEqual(g.sheriffSeat, sheriffSeat);
+    direction();
     assert.strictEqual(g.phase, "speech");
   }
   return { g, players, events, evs, night, signup, sheriffSpeech,
     sheriffVote, lastWordsAll, badge, speechAll, voteAll, voteOut,
-    electSoleSheriff };
+    electSoleSheriff, direction };
 }
 
 test("sheriff defaults: 6 never, 8 off, 10 on/optional, 12 on; explicit overrides", () => {
@@ -199,7 +211,7 @@ test("day1 flow: signup, withdraw, sheriff vote, announce after, last words, she
   assert.strictEqual(lw.seconds, 120);
   assert.strictEqual(lw.kind, "first_night");
   d.lastWordsAll();
-  assert.strictEqual(d.g.phase, "speech");
+  d.direction(); assert.strictEqual(d.g.phase, "speech");
   assert.strictEqual(d.g.speechOrder[d.g.speechOrder.length - 1], 5,
     "sheriff speaks last （歸票）");
   assert.ok(!d.g.speechOrder.includes(9), "announced dead does not speak");
@@ -223,7 +235,7 @@ test("PK tie: pk speech + revote elects; pk tie again = no sheriff", () => {
   d.sheriffVote(pkMap);
   assert.strictEqual(d.g.sheriffSeat, 10);
   d.lastWordsAll();
-  assert.strictEqual(d.g.phase, "speech");
+  d.direction(); assert.strictEqual(d.g.phase, "speech");
 
   d = fixedGame("12-standard", STD12);
   d.night({ wolves: { kind: "wolf_kill", target: 9 } });
@@ -241,7 +253,7 @@ test("PK tie: pk speech + revote elects; pk tie again = no sheriff", () => {
   assert.strictEqual(d.g.sheriffSeat, 0);
   assert.strictEqual(d.evs("sheriff_none")[0].ev.reason, "pk_tie");
   d.lastWordsAll();
-  assert.strictEqual(d.g.phase, "speech");
+  d.direction(); assert.strictEqual(d.g.phase, "speech");
 });
 
 test("no candidates / sole candidate withdraws: sheriff_none, day continues", () => {
@@ -250,7 +262,7 @@ test("no candidates / sole candidate withdraws: sheriff_none, day continues", ()
   d.signup([]);
   assert.strictEqual(d.evs("sheriff_none")[0].ev.reason, "no_candidates");
   d.lastWordsAll();
-  assert.strictEqual(d.g.phase, "speech");
+  d.direction(); assert.strictEqual(d.g.phase, "speech");
 
   d = fixedGame("12-standard", STD12);
   d.night({ wolves: { kind: "wolf_kill", target: 9 } });
@@ -258,7 +270,7 @@ test("no candidates / sole candidate withdraws: sheriff_none, day continues", ()
   d.sheriffSpeech({ 5: "withdraw" });
   assert.strictEqual(d.evs("sheriff_none")[0].ev.reason, "all_withdrawn");
   d.lastWordsAll();
-  assert.strictEqual(d.g.phase, "speech");
+  d.direction(); assert.strictEqual(d.g.phase, "speech");
 });
 
 test("sheriff vote weight 1.5 in exile tally", () => {
@@ -310,7 +322,7 @@ test("badge: sheriff night-killed transfers before speech; elected-dead sheriff 
   assert.strictEqual(d.g.phase, "badge_transfer");
   d.badge(6);
   assert.strictEqual(d.g.sheriffSeat, 6);
-  assert.strictEqual(d.g.phase, "speech");
+  d.direction(); assert.strictEqual(d.g.phase, "speech");
 
   d = fixedGame("12-standard", STD12);
   d.night({ wolves: { kind: "wolf_kill", target: 5 } }); // seer dies night 1
@@ -322,7 +334,7 @@ test("badge: sheriff night-killed transfers before speech; elected-dead sheriff 
   assert.strictEqual(d.g.phase, "badge_transfer");
   d.badge(6);
   assert.strictEqual(d.g.sheriffSeat, 6);
-  assert.strictEqual(d.g.phase, "speech");
+  d.direction(); assert.strictEqual(d.g.phase, "speech");
 });
 
 test("single election boom: no swallow, election resumes next day and elects", () => {
@@ -352,7 +364,7 @@ test("single election boom: no swallow, election resumes next day and elects", (
   assert.strictEqual(d.g.sheriffSeat, 5);
   assert.strictEqual(d.g.badgeSwallowed, false);
   assert.deepStrictEqual(d.evs("day_announce")[1].ev.deaths.map((x) => x.seat), [11]);
-  assert.strictEqual(d.g.phase, "speech");
+  d.direction(); assert.strictEqual(d.g.phase, "speech");
 });
 
 test("double boom swallows badge: second boom in resumed election, no sheriff", () => {
@@ -373,7 +385,7 @@ test("double boom swallows badge: second boom in resumed election, no sheriff", 
   d.lastWordsAll();
   assert.strictEqual(d.g.phase, "night");
   d.night({ wolves: { kind: "wolf_kill", target: 12 } });
-  assert.strictEqual(d.g.phase, "speech", "no further election after swallow");
+  d.direction(); assert.strictEqual(d.g.phase, "speech", "no further election after swallow");
   assert.strictEqual(d.g.sheriffSeat, 0);
 });
 
@@ -416,7 +428,7 @@ test("no-boom roles: 狼美人/石像鬼/惡靈騎士 cannot boom", () => {
     const dd = fixedGame(board, DECKS[board], { sheriff: false });
     dd.night({ wolves: { kind: "wolf_kill", target: 9 } });
     dd.lastWordsAll();
-    assert.strictEqual(dd.g.phase, "speech");
+    dd.direction(); assert.strictEqual(dd.g.phase, "speech");
     assert.strictEqual(dd.g.submitWolfBoom(seat, 0, false).error, "cannot_boom", board);
   }
 });
@@ -440,7 +452,7 @@ test("knight duel: wolf dies + night; good target knight dies + speech continues
   assert.strictEqual(d.evs("knight_duel")[0].ev.success, false);
   assert.strictEqual(d.g.bySeat(7).alive, false, "knight dies");
   assert.ok(d.g.bySeat(10).alive);
-  assert.strictEqual(d.g.phase, "speech", "speech continues");
+  d.direction(); assert.strictEqual(d.g.phase, "speech", "speech continues");
   assert.notStrictEqual(d.g.currentSpeaker(), null);
   assert.strictEqual(d.g.submitKnightDuel(7, 1, false).error, "knight_used");
   d.speechAll();
@@ -454,7 +466,7 @@ test("knight duel gating: needs living sheriff, speech phase only", () => {
   d.night({ wolves: { kind: "wolf_kill", target: 9 },
     wolf_beauty: { kind: "wolf_beauty_charm", target: 10 } });
   d.lastWordsAll();
-  assert.strictEqual(d.g.phase, "speech");
+  d.direction(); assert.strictEqual(d.g.phase, "speech");
   assert.strictEqual(d.g.submitKnightDuel(7, 1, false).error, "duel_needs_sheriff");
   assert.strictEqual(d.g.actionFlagsFor(7).canKnightDuel, false);
 
@@ -475,7 +487,7 @@ test("knight duel gating: needs living sheriff, speech phase only", () => {
   d.badge(0);
   d.night({ wolves: { kind: "wolf_kill", target: 11 },
     wolf_beauty: { kind: "wolf_beauty_charm", target: 12 } });
-  assert.strictEqual(d.g.phase, "speech");
+  d.direction(); assert.strictEqual(d.g.phase, "speech");
   assert.strictEqual(d.g.submitKnightDuel(7, 1, false).error, "duel_needs_sheriff");
 });
 
@@ -581,7 +593,7 @@ test("idiot sheriff flips out: badge transfers, idiot speaks next day, no vote",
   assert.strictEqual(d.g.sheriffSeat, 5);
   assert.strictEqual(d.g.phase, "night");
   d.night({ wolves: { kind: "wolf_kill", target: 10 } });
-  assert.strictEqual(d.g.phase, "speech");
+  d.direction(); assert.strictEqual(d.g.phase, "speech");
   assert.ok(d.g.speechOrder.includes(8), "flipped idiot in speech order");
   d.speechAll();
   assert.strictEqual(d.g.submitVote(8, 1, false).error, "idiot_no_vote");
@@ -722,7 +734,7 @@ test("edge: withdrawn candidate skipped; duel by non-speaker resumes same speake
   const cur = d.g.currentSpeaker();
   assert.notStrictEqual(cur, 7, "knight is not current speaker in this setup");
   assert.ok(d.g.submitKnightDuel(7, 10, false).ok); // knight dies
-  assert.strictEqual(d.g.phase, "speech");
+  d.direction(); assert.strictEqual(d.g.phase, "speech");
   assert.strictEqual(d.g.currentSpeaker(), cur, "same speaker resumes");
 });
 
@@ -797,11 +809,16 @@ test("timers: phaseTimeoutMs>0 overrides all phases (badge timeout tears)", asyn
   g.speechDone(5, false);
   assert.strictEqual(g.phase, "last_words");
   g.speechDone(g.currentSpeaker(), false);
+  assert.strictEqual(g.phase, "speech_direction");
+  assert.ok(g.submitSpeechDirection(5, "forward", false).ok);
   assert.strictEqual(g.phase, "speech");
   assert.strictEqual(g.sheriffSeat, 5);
-  // Exile sheriff synchronously, then let badge timer expire -> tear.
+  // Exile sheriff synchronously: exile last words, then badge timer.
   while (g.phase === "speech") g.speechDone(g.currentSpeaker(), false);
   for (const p of g.eligibleVoters()) g.submitVote(p.seat, p.seat === 5 ? 0 : 5, false);
+  assert.strictEqual(g.phase, "last_words");
+  assert.strictEqual(g._lastWordsKind, "exile");
+  g.speechDone(g.currentSpeaker(), false);
   assert.strictEqual(g.phase, "badge_transfer");
   await new Promise((r) => setTimeout(r, 40));
   assert.strictEqual(g.sheriffSeat, 0, "badge timeout tears");

@@ -12,15 +12,16 @@
   if (!window.HKServer) return;
   var params = new URLSearchParams(location.search);
   var page = (location.pathname.split("/").pop() || "").toLowerCase();
-  /* 真人支援 8 板：以 local-room.js 單一真源為準；night/day 未載
+  /* 真人支援 21 板：以 local-room.js 單一真源為準；night/day 未載
      local-room 時用同一份後備清單（改板要兩邊一齊改）。 */
   var SUPPORTED = (window.HKLocalRoom && HKLocalRoom.REAL_BOARDS)
     ? HKLocalRoom.REAL_BOARDS.slice()
     : ["6-rookie","8-standard","8-wolfking-guard","8-idiot-fun",
       "10-standard","10-wolfking-guard","12-standard","12-wolfking-guard",
       "12-gargoyle","12-nightmare-knight","12-crow","12-wolfking-dreamer",
-      "12-wolfbeauty","12-white-wolf-king"];
-  /* 後備清單同 local-room.js REAL_BOARDS（12 板）同步；加板改嗰邊
+      "12-wolfbeauty","12-white-wolf-king","8-fool","10-knight-dreamer",
+      "10-fool","12-fool","12-bearking","12-black-market","12-magician"];
+  /* 後備清單同 local-room.js REAL_BOARDS（21 板）同步；加板改嗰邊
      REAL_BOARDS_EXTRA 一行，呢度後備清單跟住補同一 id。 */
   var AVS = ["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp",
     "assets/crops/avatar10-03.webp","assets/crops/avatar10-04.webp",
@@ -34,6 +35,7 @@
   /* 警長狀態（第三批協議）：server room_state 帶就以佢為準，事件即時更新 */
   var sheriffSeat = 0, badgeSwallowed = false, sheriffCandidates = [];
   var mySignup = null, sheriffVoted = false, lastPhase = "";
+  var magicianFirst = 0, giftItemSel = "查驗"; /* 第四批夜晚面板暫存 */
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -292,9 +294,11 @@
     return '<div class="rr-btns">' + btns + "</div>";
   }
   function showPrompt(ev) {
-    prompt = ev; acted = false;
+    prompt = ev; acted = false; magicianFirst = 0;
     var stepName = { guard: "守衛守護", wolves: "狼人刀人", witch: "女巫行動", seer: "預言家查驗",
-      gargoyle: "石像鬼查驗身份", dreamer: "攝夢人揀夢遊者", crow: "烏鴉誹謗", wolf_beauty: "狼美人魅惑" }[ev.step] || ev.step;
+      gargoyle: "石像鬼查驗身份", dreamer: "攝夢人揀夢遊者", crow: "烏鴉誹謗", wolf_beauty: "狼美人魅惑",
+      hybrid: "混子認榜樣", magician: "魔術師交換", black_market: "黑市商人贈道具",
+      gift_use: "幸運兒用道具" }[ev.step] || ev.step;
     var extra = "";
     if (ev.step === "witch") {
       extra = "<p>今晚被刀：" + (ev.wolfTarget ? ev.wolfTarget + "號" : "無") +
@@ -312,6 +316,27 @@
       (ev.lastCharmTarget ? "（昨晚魅咗 " + ev.lastCharmTarget + "號）" : "") +
       '。</p><div class="rr-btns"><button type="button" data-rr-act="wolf-beauty-pass">唔魅惑</button></div>';
     if (ev.step === "gargoyle") extra = "<p>查驗一位玩家嘅具體身份，結果只會俾你知。</p>";
+    if (ev.step === "hybrid") extra = "<p>首夜認一位榜樣：你之後跟榜樣陣營（唔知榜樣係邊邊）。" +
+      '唔認就計平民邊。</p><div class="rr-btns">' +
+      '<button type="button" data-rr-act="hybrid-pass">唔認榜樣</button></div>';
+    if (ev.step === "magician") extra = "<p>揀兩位玩家交換：今晚所有夜行動目標會喺佢哋之間轉嫁。" +
+      "每人每局最多被換一次" +
+      ((ev.swappedSeats && ev.swappedSeats.length)
+        ? "（已換過：" + ev.swappedSeats.join("、") + "號，唔可以再換）" : "") +
+      '。</p><p id="rrMagFirst">先揀第一位…</p><div class="rr-btns">' +
+      '<button type="button" data-rr-act="magician-pass">唔交換</button></div>';
+    if (ev.step === "black_market") extra = "<p>贈一件道具俾一位玩家（成局一次）：贈中狼人你會出局。" +
+      "先揀道具，再揀人。</p>" + '<div class="rr-btns">' +
+      ["查驗", "毒藥", "免放逐"].map(function (item) {
+        return '<button type="button" data-rr-act="gift-item" data-item="' + item + '"' +
+          (giftItemSel === item ? ' class="rr-gold"' : "") + ">" + item + "</button>";
+      }).join("") +
+      '<button type="button" data-rr-act="black-market-pass">今晚唔贈</button></div>';
+    if (ev.step === "gift_use") extra = "<p>你持有黑市道具「" + esc(ev.item || "") + "」：" +
+      (ev.item === "毒藥" ? "揀一位玩家毒殺，或者留返之後用。" :
+       "揀一位玩家查驗陣營，或者留返之後用。") +
+      '</p><div class="rr-btns">' +
+      '<button type="button" data-rr-act="gift-use-pass">唔用，留返</button></div>';
     var wolfBox = ev.step === "wolves"
       ? '<p style="text-align:left">🐺 狼隊頻道<span id="rrWolfLog"></span></p>' +
         '<div class="rr-btns"><input id="rrWolfText" maxlength="200" placeholder="同狼隊友講…" ' +
@@ -319,10 +344,12 @@
         '<button type="button" data-rr-wolfsend="1">傳送</button></div>' : "";
     panel("<h3>第" + ev.day + "夜 · " + stepName + "</h3>" +
       "<p>你係「" + esc(ev.role) + "」，揀目標（經伺服器結算）。</p>" + extra +
-      targetButtons(ev.step === "witch" ? "witch-poison" : ev.step, stepName, ev.step === "guard",
+      targetButtons(ev.step === "witch" ? "witch-poison" : ev.step, stepName,
+        ev.step === "guard" || ev.step === "magician",
         ev.step === "gargoyle" ? (ev.checkedSeats || []) :
         ev.step === "dreamer" ? (ev.lastDreamTarget ? [ev.lastDreamTarget] : []) :
         ev.step === "crow" ? (ev.lastCrowTarget ? [ev.lastCrowTarget] : []) :
+        ev.step === "magician" ? (ev.swappedSeats || []) :
         ev.step === "wolf_beauty" ? (ev.lastCharmTarget ? [ev.lastCharmTarget] : []) : null) + wolfBox);
     wirePanelButtons();
     var ws = $("rrPanel").querySelector("[data-rr-wolfsend]");
@@ -411,6 +438,32 @@
           return;
         }
         if (act === "speech-done") { speechToken++; currentSpeechSeat = 0; if (window.__dayTopbar && page === "day.html") __dayTopbar(state && state.day, "發言"); if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true); HKServer.speechDone(); hidePanel(); return; }
+        if (act === "speech-direction") {
+          var dir = b.getAttribute("data-dir");
+          if (rrSend({ type: "speech_direction", direction: dir }))
+            panel("<h3>發言方向</h3><p>你揀咗" + (dir === "reverse" ? "逆序" : "順序") +
+              "發言，你最後歸票。</p>");
+          return;
+        }
+        if (act === "gift-item") {
+          giftItemSel = b.getAttribute("data-item") || "查驗";
+          if (prompt) showPrompt(prompt);
+          return;
+        }
+        if (act === "magician" && !acted) {
+          if (!magicianFirst) {
+            magicianFirst = seat;
+            var mf = $("rrMagFirst");
+            if (mf) mf.textContent = "第一位：" + seat + "號，再揀第二位（唔可以同一人）…";
+            return;
+          }
+          if (seat === magicianFirst) { toast("唔可以交換同一人，揀另一位。"); return; }
+          acted = true;
+          HKServer.nightAction({ kind: "magician_swap", targets: [magicianFirst, seat] });
+          panel("<h3>已提交</h3><p>交換 " + magicianFirst + "號 ↔ " + seat +
+            "號，等其他玩家夜晚行動…</p>");
+          return;
+        }
         if (acted) return; acted = true;
         var action = null;
         if (act === "guard") action = { kind: "guard", target: seat };
@@ -425,6 +478,13 @@
         else if (act === "crow-pass") action = { kind: "crow_slander", target: null };
         else if (act === "wolf_beauty") action = { kind: "wolf_beauty_charm", target: seat };
         else if (act === "wolf-beauty-pass") action = { kind: "wolf_beauty_charm", target: null };
+        else if (act === "hybrid") action = { kind: "hybrid_model", target: seat };
+        else if (act === "hybrid-pass") action = { kind: "hybrid_model", target: null };
+        else if (act === "magician-pass") action = { kind: "magician_swap", targets: null };
+        else if (act === "black_market") action = { kind: "black_market_gift", target: seat, item: giftItemSel };
+        else if (act === "black-market-pass") action = { kind: "black_market_gift", target: null };
+        else if (act === "gift_use") action = { kind: "gift_use", target: seat };
+        else if (act === "gift-use-pass") action = { kind: "gift_use", target: null };
         if (action) HKServer.nightAction(action);
         panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
       });
@@ -627,7 +687,7 @@
     if (page !== "day.html" && page !== "night.html") return false;
     if (!amAlive() || !amWolf()) return false;
     return ["speech", "vote", "sheriff_speech", "sheriff_pk_speech",
-      "sheriff_vote", "sheriff_pk_vote"].indexOf(state.phase) !== -1;
+      "sheriff_vote", "sheriff_pk_vote", "speech_direction"].indexOf(state.phase) !== -1;
   }
   function updateBoomBtn() {
     var phone = $("phone") || document.body;
@@ -769,10 +829,27 @@
       '<button type="button" class="rr-danger" data-rr-act="badge-tear">撕毀警徽</button></div>');
     wirePanelButtons();
   }
+  function showSpeechDirection(sheriff, seconds) {
+    var mine = state && state.you && sheriff === state.you.seat;
+    if (window.__dayTopbar && page === "day.html")
+      __dayTopbar(state && state.day, sheriff + "號警長揀發言方向");
+    if (mine) {
+      panel("<h3>警長揀發言方向" + secsText(seconds) + "</h3>" +
+        "<p>順序：由你下家開始順住講；逆序：由你上家開始逆住講。你最後歸票。" +
+        "唔揀就預設順序。</p>" + '<div class="rr-btns">' +
+        '<button type="button" class="rr-gold" data-rr-act="speech-direction" data-dir="forward">順序發言</button>' +
+        '<button type="button" data-rr-act="speech-direction" data-dir="reverse">逆序發言</button></div>');
+      wirePanelButtons();
+    } else {
+      panel("<h3>" + seatName(sheriff) + " 警長揀緊發言方向" + secsText(seconds) +
+        "</h3><p>等警長揀順序／逆序，警長最後歸票…</p>");
+    }
+    renderSeats();
+  }
   function showLastWords(seat, seconds, kind) {
     currentSpeechSeat = seat;
     var mine = state && state.you && seat === state.you.seat;
-    var title = kind === "boom" ? "自爆遺言" : "遺言";
+    var title = kind === "boom" ? "自爆遺言" : kind === "exile" ? "放逐遺言" : "遺言";
     if (window.__dayTopbar && page === "day.html")
       __dayTopbar(state && state.day, seat + "號" + title + "中");
     if (mine) {
@@ -806,9 +883,12 @@
         ph === "sheriff_pk_vote");
     else if (ph === "badge_transfer")
       showBadgeTransfer(ev.badgeFromSeat || sheriffSeat, ev.seconds);
+    else if (ph === "speech_direction")
+      showSpeechDirection(ev.sheriffSeat || sheriffSeat, ev.seconds || 15);
     else if (ph === "last_words" || ph === "boom_last_words") {
       var ls2 = ev.currentSpeaker || currentSpeechSeat;
-      if (ls2) showLastWords(ls2, ev.seconds, ph === "boom_last_words" ? "boom" : "");
+      if (ls2) showLastWords(ls2, ev.seconds,
+        ph === "boom_last_words" ? "boom" : (ev.lastWordsKind || ""));
     }
   }
 
@@ -831,7 +911,9 @@
           sheriff_vote: "第" + ev.day + "日 · 警下投票",
           sheriff_pk_speech: "第" + ev.day + "日 · 警長PK發言",
           sheriff_pk_vote: "第" + ev.day + "日 · 警長PK投票",
-          last_words: "第" + ev.day + "日 · 遺言",
+          last_words: "第" + ev.day + "日 · " +
+            (ev.lastWordsKind === "exile" ? "放逐遺言" : "遺言"),
+          speech_direction: "第" + ev.day + "日 · 警長揀發言方向",
           badge_transfer: "第" + ev.day + "日 · 警徽移交",
           boom_last_words: "第" + ev.day + "日 · 自爆遺言",
           ended: "遊戲結束", lobby: "等待開局" }[ev.phase] || ev.phase;
@@ -907,6 +989,32 @@
     } else if (ev.type === "gravekeeper_result") {
       panel("<h3>守墓人資訊</h3><p>昨日被放逐嘅 " + ev.target + "號係「" +
         (ev.faction === "wolf" ? "狼人陣營" : "好人陣營") + "」。</p>");
+    } else if (ev.type === "hybrid_result") {
+      panel("<h3>混子認榜樣</h3><p>" + (ev.modelSeat
+        ? "你認咗 " + ev.modelSeat + "號做榜樣，之後跟佢陣營（唔知係邊邊）。"
+        : "你無認榜樣，計平民邊。") + "</p>");
+    } else if (ev.type === "magician_result") {
+      panel("<h3>魔術師交換</h3><p>今晚交換 " +
+        (ev.targets || []).join("號 ↔ ") + "號，夜行動目標會轉嫁。</p>");
+    } else if (ev.type === "black_market_result") {
+      panel("<h3>黑市商人贈道具</h3><p>" + (ev.success
+        ? "已贈「" + esc(ev.item || "") + "」俾 " + ev.target + "號。"
+        : ev.reason === "gifted_wolf" ? "贈中狼人，交易失敗，你出局。"
+        : ev.reason === "target_dead" ? "目標今晚已出局，道具未贈出，之後可以再贈。"
+        : "贈道具未成功。") + "</p>");
+    } else if (ev.type === "gift_received") {
+      panel("<h3>收到黑市道具</h3><p>你係幸運兒，收到「" + esc(ev.item || "") + "」：" +
+        (ev.item === "免放逐" ? "被放逐時自動免放逐一次。"
+          : "聽晚起可以喺夜晚使用。") + "</p>");
+      toast("收到黑市道具「" + (ev.item || "") + "」。");
+    } else if (ev.type === "gift_result") {
+      panel("<h3>道具結果</h3><p>" + (ev.item === "查驗"
+        ? ev.target + "號係「" + (ev.isWolf ? "狼人" : "好人") + "」。"
+        : "已用毒藥毒 " + ev.target + "號。") + "</p>");
+    } else if (ev.type === "bear_roar") {
+      toast(ev.text || (ev.roar ? "熊咆哮了！" : "熊沒有咆哮。"));
+      panel("<h3>熊咆哮</h3><p>" + esc(ev.text || (ev.roar ? "熊咆哮了！" : "熊沒有咆哮。")) +
+        "</p><p>熊左右鄰座有存活狼人先會咆哮。</p>");
     } else if (ev.type === "shot_prompt") {
       var cands = (ev.candidates || []).map(function (s) {
         var pp = state && state.players.filter(function (p) { return p.seat === s; })[0];
@@ -928,7 +1036,8 @@
     } else if (ev.type === "wolf_vote") {
       toast("狼隊友 " + ev.fromSeat + "號想刀 " + ev.target + "號");
     } else if (ev.type === "day_announce") {
-      var deaths = ev.deaths && ev.deaths.length ? ev.deaths.map(function (d) { return d.seat || d; }).join("、") + "號出局" : "平安夜，無人出局";
+      var deaths = (ev.deaths && ev.deaths.length ? ev.deaths.map(function (d) { return d.seat || d; }).join("、") + "號出局" : "平安夜，無人出局") +
+        (ev.bearRoar === true ? "。熊咆哮了！" : ev.bearRoar === false ? "。熊沒有咆哮。" : "");
       if (page === "night.html") {
         try { sessionStorage.setItem("hk-server-day", JSON.stringify(ev)); } catch (e) {}
         location.href = "day.html?srv=1&room=" + encodeURIComponent(state ? state.code : "");
@@ -968,13 +1077,18 @@
         panel("<h3>放逐投票</h3><p>你已出局，觀戰等結果…</p>"); return;
       }
       voted = false;
-      panel("<h3>放逐投票</h3><p>揀要投嘅玩家（經伺服器結算）。</p>" +
+      var giftNote = (state.you && state.you.blackMarketGift &&
+        state.you.blackMarketGift.item === "免放逐" &&
+        !state.you.blackMarketGift.used)
+        ? "<p>你持有「免放逐」道具：今輪被放逐會自動免放逐一次。</p>" : "";
+      panel("<h3>放逐投票</h3><p>揀要投嘅玩家（經伺服器結算）。</p>" + giftNote +
         targetButtons("vote", "投票", false) +
         '<div class="rr-btns" style="margin-top:6px"><button type="button" data-rr-act="vote" data-seat="0">棄票</button></div>');
       wirePanelButtons();
     } else if (ev.type === "vote_result") {
       panel("<h3>投票結果</h3><p>" + (ev.idiotFlipped ? ev.idiotFlipped + "號白癡翻牌出局，失去投票權，之後每輪仍可發言。"
-        : ev.exiled ? ev.exiled + "號被放逐" : "無人被放逐") +
+        : ev.giftSaved ? ev.giftSaved + "號用免放逐道具，無人被放逐"
+        : ev.exiled ? ev.exiled + "號被放逐，進入放逐遺言" : "無人被放逐") +
         (ev.crowBonus ? "<br>" + ev.crowBonus + "號被烏鴉誹謗，放逐票 +1。" : "") + "</p>");
     } else if (ev.type === "game_over") {
       var roles = (ev.roles || []).map(function (r) {
@@ -1035,6 +1149,16 @@
       panel("<h3>騎士決鬥</h3><p>" + seatName(ev.seat) + " 向 " + seatName(ev.target) + " 發動決鬥：" +
         (ev.success ? "對方係狼人，已出局，即將入夜。" : "對方係好人，騎士出局，發言繼續。") + "</p>");
       renderSeats(); updateBoomBtn(); updateDuelBtn();
+    } else if (ev.type === "speech_direction_begin") {
+      showSpeechDirection(ev.sheriffSeat, ev.seconds);
+    } else if (ev.type === "speech_direction") {
+      toast(ev.sheriffSeat + "號警長揀咗" +
+        (ev.direction === "reverse" ? "逆序" : "順序") + "發言，警長最後歸票。");
+      panel("<h3>發言方向</h3><p>" + seatName(ev.sheriffSeat) + " 警長揀咗" +
+        (ev.direction === "reverse" ? "逆序" : "順序") + "發言" +
+        (ev.order && ev.order.length
+          ? "，順序：" + ev.order.map(function (x) { return x + "號"; }).join(" → ") : "") +
+        "。</p>");
     } else if (ev.type === "last_words_begin") {
       showLastWords(ev.seat, ev.seconds, ev.kind || "");
     } else if (ev.type === "chat") {
@@ -1068,6 +1192,10 @@
         not_in_room: "你唔喺房入面。",
         spectator_only: "觀戰者唔可以咁做。",
         crow_repeat: "唔可以連續兩晚誹謗同一人。",
+        magician_swap_repeat: "呢位玩家今局已被交換過，唔可以再換。",
+        bad_gift_item: "揀啱道具先（查驗／毒藥／免放逐）。",
+        not_speech_direction: "而家唔係揀發言方向階段。",
+        bad_direction: "方向要揀順序或者逆序。",
         idiot_no_vote: "白癡已翻牌出局，失去投票權（仍可發言）。",
         not_sheriff_phase: "而家唔係警長競選階段。",
         not_candidate: "你唔喺警上，唔可以退水。",

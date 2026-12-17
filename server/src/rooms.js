@@ -2,7 +2,9 @@
 /* HK狼人殺 — room registry + WS message protocol (Group A).
    Protocol (JSON text frames):
    Client -> server:
-     {type:"create_room", board, name, public?, password?}
+     {type:"create_room", board, name, public?, password?, authToken?}
+       authToken (optional account JWT) binds the seat to a registered
+       user for server match_records/ranking; absent/guest = unranked.
                                               -> room_joined {code, seat, token, host:true}
                                                  有 password（4 位數字）必定係密碼私房，
                                                  唔會入一鍵湊局，入房要啱密碼。
@@ -28,10 +30,13 @@
      {type:"ready", ready:true}
      {type:"dodge_role", role}               lobby only; identity-avoidance card pick (null clears)
      {type:"start"}                           host only; bots fill empty seats
-     {type:"night_action", action:{kind,target?,save?,poison?}}
-                          kinds: guard|gargoyle_check|wolf_kill|witch|
-                          seer_check|dream|crow_slander|wolf_beauty_charm (target null =
-                          pass where the role allows it)
+     {type:"night_action", action:{kind,target?,targets?,item?,save?,poison?}}
+                          kinds: hybrid_model|magician_swap (targets:[a,b]
+                          or null pass)|guard|gargoyle_check|wolf_kill|
+                          witch|seer_check|dream|crow_slander|
+                          wolf_beauty_charm|black_market_gift
+                          (target+item 查驗/毒藥/免放逐）|gift_use
+                          (target null = pass where the role allows it)
      {type:"shot_action", target}            hunter/狼王 death shot,
                                               target seat, 0 = pass
      {type:"speech_done"}                     end current turn (alias end_speech)
@@ -44,6 +49,11 @@
      {type:"wolf_boom", target?}              wolf boom; 白狼王 target = take
                                               (no take during sheriff election)
      {type:"knight_duel", target}             knight, speech phase, sheriff alive
+     {type:"speech_direction", direction}    living sheriff before speech,
+                                              15s: "forward" （順序， from
+                                              sheriff+1) | "reverse" （逆序，
+                                              from sheriff-1); sheriff last;
+                                              timeout = forward
      {type:"end_speech"}                      alias of speech_done (all turn phases)
      create_room/quick_match accept sheriff: true|false|"on"|"off"|
        "optional"|"none" (defaults: 6 never, 8 off, 10/12 on)
@@ -54,9 +64,12 @@
      {type:"ping"}                            -> {type:"pong"}
    Server -> client: welcome, room_joined, room_state (personalized),
      presence, game events from game-engine (your_role/seer_result/
-     gargoyle_result/gravekeeper_result/night_prompt/shot_prompt are
-     seat-private; shot_pending/shot_result/day_announce/vote_result are
-     public), voice relay {type:"voice", fromSeat, kind, ...},
+     gargoyle_result/gravekeeper_result/night_prompt/shot_prompt/
+     hybrid_result/magician_result/black_market_result/gift_received/
+     gift_result are seat-private; shot_pending/shot_result/
+     day_announce/vote_result/bear_roar/speech_direction_begin/
+     speech_direction/last_words_begin (kind first_night|boom|exile)
+     are public), voice relay {type:"voice", fromSeat, kind, ...},
      error {code}. Personalized state never contains another player's role
      (except knife-wolf teammates for a knife wolf — 石像鬼 neither sees
      nor is seen by the pack — and all roles after game_over). */
@@ -117,7 +130,7 @@ class RoomManager {
     const a = Buffer.from(hash), b = Buffer.from(room.pwHash);
     return a.length === b.length && crypto.timingSafeEqual(a, b) ? null : "wrong_password";
   }
-  createRoom(board, hostName, avatar, isPublic, password, sheriffOpt) {
+  createRoom(board, hostName, avatar, isPublic, password, sheriffOpt, userId) {
     if (!DECKS[board]) return { error: "unsupported_board" };
     if (password != null && password !== "" && !/^\d{4}$/.test(String(password)))
       return { error: "bad_password" };
@@ -138,10 +151,10 @@ class RoomManager {
       touchedAt: Date.now(),
     };
     this.rooms.set(room.code, room);
-    const host = this.addHuman(room, hostName, true, avatar);
+    const host = this.addHuman(room, hostName, true, avatar, userId);
     return { room, player: host };
   }
-  addHuman(room, name, isHost, avatar) {
+  addHuman(room, name, isHost, avatar, userId) {
     const seat = room.players.length + 1;
     const player = {
       seat,
@@ -158,23 +171,24 @@ class RoomManager {
       botTakeover: false,
       hostMuted: false,
       alive: true,
+      userId: userId || null, // registered account id (ranking), never broadcast
     };
     room.players.push(player);
     room.touchedAt = Date.now();
     return player;
   }
-  joinRoom(code, name, avatar, password) {
+  joinRoom(code, name, avatar, password, userId) {
     const room = this.rooms.get(String(code || "").toUpperCase());
     if (!room) return { error: "room_not_found" };
     const pwErr = this.checkRoomPassword(room, password);
     if (pwErr) return { error: pwErr };
     if (room.started) return { error: "game_started" };
     if (room.players.length >= room.size) return { error: "room_full" };
-    return { room, player: this.addHuman(room, name, false, avatar) };
+    return { room, player: this.addHuman(room, name, false, avatar, userId) };
   }
   /* 一鍵湊局: join the fullest open public room for the board,
      otherwise create a new public room. Empty seats Bot-fill on start. */
-  quickMatch(board, name, avatar, sheriffOpt) {
+  quickMatch(board, name, avatar, sheriffOpt, userId) {
     if (!DECKS[board]) return { error: "unsupported_board" };
     let best = null;
     for (const room of this.rooms.values()) {
@@ -186,8 +200,8 @@ class RoomManager {
       if (!humans.some((q) => q.connected)) continue;
       if (!best || humans.length > best.players.filter((q) => !q.isBot).length) best = room;
     }
-    if (best) return { room: best, player: this.addHuman(best, name, false, avatar), matched: true };
-    const r = this.createRoom(board, name, avatar, true, null, sheriffOpt);
+    if (best) return { room: best, player: this.addHuman(best, name, false, avatar, userId), matched: true };
+    const r = this.createRoom(board, name, avatar, true, null, sheriffOpt, userId);
     if (r.error) return r;
     r.matched = false;
     return r;
@@ -202,6 +216,8 @@ class RoomManager {
     if (TURN_PHASES.includes(g.phase)) return g.currentSpeaker() === p.seat;
     if (g.phase === "badge_transfer" && g.pendingBadgeTransfer)
       return g.pendingBadgeTransfer.fromSeat === p.seat;
+    if (g.phase === "speech_direction")
+      return g.sheriffSeat === p.seat;
     return false;
   }
   reconnect(code, token) {
@@ -272,6 +288,9 @@ class RoomManager {
         ? g.pendingBadgeTransfer.fromSeat : null,
       knightUsed: g ? g.knightUsed : false,
       whiteWolfUsed: g ? g.whiteWolfUsed : false,
+      speechDirection: g ? g.speechDirection : null,
+      bearRoar: g ? g.bearRoar : null,
+      lastWordsKind: g ? g._lastWordsKind : null,
       public: !!room.public,
       hasPassword: !!room.pwHash,
       players: room.players.map((p) => this.publicPlayer(p, room)),
@@ -284,6 +303,15 @@ class RoomManager {
       if (mates) state.you.wolfTeammates = mates; // 石像鬼 excluded both ways
       if (g) Object.assign(state.you, g.actionFlagsFor(me.seat));
       if (g && me.role === "狼美人") state.you.charmTarget = g.charmTarget;
+      // Batch-4 private state (owner only, for reconnect resync):
+      if (g && me.role === "混子") state.you.hybridModel = g.hybridModel;
+      if (g && me.role === "魔術師") {
+        state.you.magicianSwapped = g.magicianSwapped.slice();
+      }
+      if (g && g.blackMarketGift &&
+          (me.role === "黑市商人" || g.blackMarketGift.seat === me.seat)) {
+        state.you.blackMarketGift = Object.assign({}, g.blackMarketGift);
+      }
     }
     if (g && g.phase === "ended") {
       state.roles = room.players.map((p) => ({ seat: p.seat, name: p.name, role: p.role, alive: p.alive }));
@@ -297,6 +325,16 @@ class RoomManager {
     for (const s of room.spectators || []) {
       if (s.conn) { const st = this.stateFor(room, 0); st.spectator = true; s.conn.send(st); }
     }
+  }
+
+  /* Optional account binding: config.resolveUserId(authToken) -> userId
+     for a registered account, else null. Never throws into dispatch. */
+  resolveUserId(authToken) {
+    if (!authToken || typeof authToken !== "string" ||
+        authToken.length > 4096 ||
+        typeof this.config.resolveUserId !== "function") return null;
+    try { return this.config.resolveUserId(authToken) || null; }
+    catch (e) { return null; }
   }
 
   startGame(room, bySeat) {
@@ -324,8 +362,20 @@ class RoomManager {
       });
     }
     room.started = true;
+    room.matchId = "match_" + crypto.randomBytes(12).toString("hex");
+    room._matchRecorded = false;
     room.touchedAt = Date.now();
     room.game = new Game(room.board, room.players, (ev, onlySeat) => {
+      /* Server settlement record (ranking anti-cheat): exactly once
+         per started game; db.recordMatch is also idempotent by
+         matchId, so a repeated game_over cannot double-count. */
+      if (ev.type === "game_over" && !room._matchRecorded) {
+        room._matchRecorded = true;
+        if (typeof this.config.onGameOver === "function") {
+          try { this.config.onGameOver(room, ev); }
+          catch (e) { console.error("[rooms] onGameOver failed:", e.message); }
+        }
+      }
       if (onlySeat) this.sendTo(room, onlySeat, ev);
       else this.broadcast(room, ev);
       // Keep clients' snapshots fresh after public transitions.
@@ -336,7 +386,8 @@ class RoomManager {
            "sheriff_withdraw", "sheriff_vote_begin", "sheriff_pk_begin",
            "sheriff_elected", "sheriff_none", "badge_transfer_begin",
            "badge_transferred", "wolf_boom", "last_words_begin",
-           "knight_duel"].includes(ev.type)) {
+           "knight_duel", "speech_direction_begin", "speech_direction",
+           "bear_roar"].includes(ev.type)) {
         this.broadcastState(room);
       }
     }, { phaseTimeoutMs: this.config.phaseTimeoutMs,
@@ -613,14 +664,15 @@ class RoomManager {
         if (ctx.me) return err("already_in_room");
         const r = this.createRoom(msg.board, msg.name, msg.avatar,
           msg.public === true && !msg.password, msg.password || null,
-          msg.sheriff);
+          msg.sheriff, this.resolveUserId(msg.authToken));
         if (r.error) return err(r.error);
         ctx.bind(r.room, r.player);
         return;
       }
       case "quick_match": {
         if (ctx.me) return err("already_in_room");
-        const r = this.quickMatch(msg.board, msg.name, msg.avatar, msg.sheriff);
+        const r = this.quickMatch(msg.board, msg.name, msg.avatar, msg.sheriff,
+          this.resolveUserId(msg.authToken));
         if (r.error) return err(r.error);
         ctx.bind(r.room, r.player, { matched: !!r.matched, quickMatch: true });
         return;
@@ -641,7 +693,8 @@ class RoomManager {
           const pwErr = this.gatedPassword(conn, room, msg.password);
           if (pwErr) return err(pwErr);
         }
-        const r = this.joinRoom(msg.code, msg.name, msg.avatar, msg.password);
+        const r = this.joinRoom(msg.code, msg.name, msg.avatar, msg.password,
+          this.resolveUserId(msg.authToken));
         if (r.error) return err(r.error);
         ctx.bind(r.room, r.player);
         return;
@@ -650,6 +703,12 @@ class RoomManager {
         if (ctx.me) return err("already_in_room");
         const r = this.reconnect(msg.code, msg.token);
         if (r.error) return err(r.error);
+        /* Seat-token holder may bind their registered account late
+           (e.g. logged in after joining); never rebind to another. */
+        if (!r.player.userId) {
+          const uid = this.resolveUserId(msg.authToken);
+          if (uid) r.player.userId = uid;
+        }
         ctx.bind(r.room, r.player);
         return;
       }
@@ -657,12 +716,26 @@ class RoomManager {
     if (msg.type === "presence_hello") {
       const pid = String(msg.playerId || "");
       if (!/^[A-Za-z0-9_-]{6,64}$/.test(pid)) return err("bad_player_id");
+      /* Guild channel membership is server-verified when the host
+         provides resolveGuild(authToken): a client-claimed guildId
+         is ignored, so nobody can read/post in a guild they are not
+         a member of. Without the resolver (unit tests) the claimed
+         guild is kept for legacy local/demo channels. */
+      let guildId = String(msg.guildId || "").slice(0, 64) || null;
+      let guildName = String(msg.guildName || "").slice(0, 40) || null;
+      if (typeof this.config.resolveGuild === "function") {
+        let verified = null;
+        try { verified = this.config.resolveGuild(msg.authToken); }
+        catch (e) { verified = null; }
+        guildId = verified ? String(verified.id).slice(0, 64) : null;
+        guildName = verified ? String(verified.name).slice(0, 40) : null;
+      }
       this.presence.set(conn, {
         playerId: pid,
         name: String(msg.name || "玩家").slice(0, 24),
         avatar: /^(ajie|a0[1-9]|a10)$/.test(String(msg.avatar || "")) ? String(msg.avatar) : null,
-        guildId: String(msg.guildId || "").slice(0, 64) || null,
-        guildName: String(msg.guildName || "").slice(0, 40) || null,
+        guildId,
+        guildName,
         invites: (this.presence.get(conn) || {}).invites || [],
       });
       this.chatProfiles.set(pid, { name: this.presence.get(conn).name,
@@ -782,7 +855,7 @@ class RoomManager {
         const action = String(msg.action || "");
         const known = ["sheriff_signup", "sheriff_withdraw", "sheriff_vote",
           "badge_transfer", "wolf_boom", "knight_duel", "end_speech",
-          "speech_done", "vote"];
+          "speech_done", "vote", "speech_direction"];
         if (!known.includes(action)) return err("unknown_action");
         return this.dispatch(Object.assign({}, msg, { type: action }), ctx);
       }
@@ -833,6 +906,13 @@ class RoomManager {
         if (!room.game) return err("not_started");
         const r = room.game.speechDone(me.seat, false);
         if (r.error) return err(r.error);
+        return;
+      }
+      case "speech_direction": {
+        if (!room.game) return err("not_started");
+        const r = room.game.submitSpeechDirection(me.seat, msg.direction, false);
+        if (r.error) return err(r.error);
+        conn.send({ type: "action_ok", kind: "speech_direction" });
         return;
       }
       case "wolf_chat": {
