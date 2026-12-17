@@ -13,8 +13,14 @@
         STUN_URL (stun:stun.l.google.com:19302)
         PHASE_TIMEOUT_MS (90000; 0 = wait forever, bot takeover on disconnect)
         STATIC_DIR (default ../../homepage-hotspots; "off" disables)
-        ADMIN_KEY (enables GET /api/admin/reports via x-admin-key header;
-          unset = endpoint returns 503 admin_disabled; never hardcode)
+        ADMIN_KEY (enables GET /api/admin/reports and
+          PATCH /api/admin/reports/:id via x-admin-key header;
+          unset = endpoints return 503 admin_disabled; never hardcode.
+          Admin UI: /admin-reports.html, direct URL only, not linked
+          from game navigation; key kept in sessionStorage only)
+        GET /api/ranking is public: display name + games/wins/winRate/
+          score derived from cloud-save history (see db.js); no
+          email/id/provider fields. No friends/guilds tables exist yet.
         REPORT_RATE_LIMIT_PER_MIN (default 10, per client IP)
         TRUST_PROXY=1 (behind Render/a proxy: rate limiting uses the first
           x-forwarded-for entry instead of the proxy socket address)
@@ -43,6 +49,7 @@ const cfTurn = require("./cloudflare-turn");
 const REPORT_REASONS = ["辱罵騷擾", "作弊／外掛", "場外作弊", "冒充他人", "不當內容", "其他"];
 const REPORT_FIELD_LIMITS = { targetId: 64, targetName: 64, detail: 1000,
   roomCode: 16, reporterId: 64, reporterName: 64 };
+const REPORT_STATUSES = ["received", "reviewing", "resolved", "dismissed"];
 
 function loadConfig(env) {
   env = env || process.env;
@@ -90,7 +97,7 @@ function sendJson(res, status, obj) {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Admin-Key",
-    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
   });
   res.end(body);
 }
@@ -373,7 +380,7 @@ function createServer(options) {
         auth: !!routers.auth,
         oauth: !!routers.oauth,
         iap: !!routers.iap,
-        sheriffEnabled: false,
+        sheriffEnabled: true,
       });
       return;
     }
@@ -406,9 +413,60 @@ function createServer(options) {
       }
       return;
     }
+    if (url.pathname === "/api/ranking") {
+      if (req.method !== "GET") { sendJson(res, 405, { error: "method_not_allowed" }); return; }
+      if (!db || typeof db.listRanking !== "function") {
+        sendJson(res, 503, { error: "ranking_unavailable" });
+        return;
+      }
+      const limit = Math.max(1, Math.min(100,
+        Math.floor(Number(url.searchParams.get("limit"))) || 50));
+      try {
+        const rows = db.listRanking(limit).map((r, i) => ({
+          rank: i + 1, name: r.name, games: r.games, wins: r.wins,
+          winRate: r.winRate, score: r.score,
+        }));
+        sendJson(res, 200, { ok: true, ranking: rows,
+          source: "cloud-save-history",
+          note: "最近20局雲存檔戰績（client上報，未經伺服器逐局驗證）" });
+      } catch (e) {
+        console.error("[server] listRanking failed:", e.message);
+        sendJson(res, 500, { error: "server_error" });
+      }
+      return;
+    }
+    const adminReportMatch = /^\/api\/admin\/reports\/([^/]+)$/.exec(url.pathname);
+    if (adminReportMatch) {
+      if (req.method !== "PATCH") { sendJson(res, 405, { error: "method_not_allowed" }); return; }
+      if (!config.adminKey) { sendJson(res, 503, { error: "admin_disabled" }); return; }
+      if (!adminKeyMatches(config, req)) { sendJson(res, 401, { error: "unauthorized" }); return; }
+      if (!db || typeof db.updateReportStatus !== "function") {
+        sendJson(res, 503, { error: "reports_unavailable" });
+        return;
+      }
+      let body;
+      try { body = await readBody(req, 4 * 1024); }
+      catch (e) { sendJson(res, 413, { error: "body_too_large" }); return; }
+      if (!body || !REPORT_STATUSES.includes(body.status)) {
+        sendJson(res, 400, { error: "invalid_status", field: "status" });
+        return;
+      }
+      let id;
+      try { id = decodeURIComponent(adminReportMatch[1]); }
+      catch (e) { sendJson(res, 400, { error: "bad_id" }); return; }
+      try {
+        const rec = db.updateReportStatus(id, body.status);
+        if (!rec) { sendJson(res, 404, { error: "not_found" }); return; }
+        sendJson(res, 200, { ok: true, report: rec });
+      } catch (e) {
+        console.error("[server] updateReportStatus failed:", e.message);
+        sendJson(res, 500, { error: "server_error" });
+      }
+      return;
+    }
     if (url.pathname === "/api/admin/reports") {
-      /* Minimal admin read endpoint only — not a full admin UI.
-         Disabled unless ADMIN_KEY is set in the host env. */
+      /* Minimal admin endpoint. Disabled unless ADMIN_KEY is set in
+         the host env (Leung sets it in Render; never via chat/code). */
       if (req.method !== "GET") { sendJson(res, 405, { error: "method_not_allowed" }); return; }
       if (!config.adminKey) { sendJson(res, 503, { error: "admin_disabled" }); return; }
       if (!adminKeyMatches(config, req)) { sendJson(res, 401, { error: "unauthorized" }); return; }
@@ -505,4 +563,4 @@ if (require.main === module) {
 }
 
 module.exports = { createServer, loadConfig, iceServers, turnConfigured,
-  sendJson, readBody, REPORT_REASONS, validateReport };
+  sendJson, readBody, REPORT_REASONS, REPORT_STATUSES, validateReport };

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>舉報後台（管理員）</title>
+<!-- 舉報後台最小 UI（第三批 C）：直接 URL 入，唔喺遊戲導航公開連結。
+     Admin key 只存 sessionStorage（關分頁即消失），唔入 localStorage/URL，
+     唔寫死喺頁面；未喺 Render set ADMIN_KEY 時 server 回 503，本頁誠實顯示未啟用。 -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;background:#14101f;color:#f2ead8}
+main{max-width:640px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:20px;margin:4px 0 6px}
+.sub{color:#b9aed6;font-size:13px;line-height:1.6;margin:0 0 16px}
+.card{background:#211a33;border:1px solid #4a3d6e;border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:#cfc3ea;margin-bottom:6px}
+input,select{width:100%;padding:11px;border-radius:8px;border:1px solid #5a4a86;background:#171226;color:#fff;font-size:15px}
+.row{display:flex;gap:8px;margin-top:10px}
+.row>*{flex:1}
+button{padding:11px 14px;border-radius:8px;border:1px solid #c9a44a;background:#3a2c12;color:#ffe9a8;font-size:15px;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:#cfc3ea;border-color:#5a4a86}
+button:disabled{opacity:.5;cursor:default}
+#status{font-size:14px;line-height:1.6;margin:12px 2px;white-space:pre-wrap}
+#status.err{color:#ff9d9d}
+#status.ok{color:#a8e6b0}
+.report h2{font-size:15px;margin:0 0 8px}
+.meta{font-size:13px;color:#cfc3ea;line-height:1.7;word-break:break-word}
+.meta b{color:#f2ead8}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid #c9a44a;color:#ffe9a8;font-size:12px;margin-left:6px;vertical-align:2px}
+.empty{color:#b9aed6;text-align:center;padding:22px 10px;line-height:1.7}
+</style>
+</head>
+<body>
+<main>
+<h1>舉報後台</h1>
+<p class="sub">管理員專用，唔公開連結。Admin key 只會存喺呢個分頁嘅 sessionStorage，關分頁即消失；唔會存入 localStorage，亦唔會出現喺網址。</p>
+
+<section class="card" aria-label="管理員登入">
+<label for="key">Admin key（Render 環境變數 ADMIN_KEY）</label>
+<input id="key" type="password" autocomplete="off" placeholder="貼上 admin key">
+<div class="row">
+<button id="load" type="button">載入舉報</button>
+<button id="clear" type="button" class="ghost">清除 key</button>
+</div>
+</section>
+
+<section class="card" aria-label="篩選">
+<label for="filter">按狀態篩選（本機篩選）</label>
+<select id="filter">
+<option value="">全部狀態</option>
+<option value="received">received（已收到）</option>
+<option value="reviewing">reviewing（處理中）</option>
+<option value="resolved">resolved（已處理）</option>
+<option value="dismissed">dismissed（不成立／略過）</option>
+</select>
+</section>
+
+<p id="status" role="status">未載入。輸入 admin key 後撳「載入舉報」。</p>
+<div id="list"></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var KEY_NAME = "hk-admin-key";
+  var STATUSES = ["received", "reviewing", "resolved", "dismissed"];
+  var reports = [];
+  var keyInput = document.getElementById("key");
+  var statusEl = document.getElementById("status");
+  var listEl = document.getElementById("list");
+  var filterEl = document.getElementById("filter");
+
+  function apiBase() {
+    if (location.protocol === "http:" || location.protocol === "https:") return location.origin;
+    try { return (localStorage.getItem("hk-server-url") || "").replace(/\/$/, ""); }
+    catch (e) { return ""; }
+  }
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function setStatus(text, kind) {
+    statusEl.textContent = text;
+    statusEl.className = kind || "";
+  }
+  function currentKey() { return keyInput.value.trim(); }
+
+  function render() {
+    var f = filterEl.value;
+    var rows = reports.filter(function (r) { return !f || r.status === f; });
+    if (!rows.length) {
+      listEl.innerHTML = '<div class="card empty">' +
+        (reports.length ? "呢個狀態暫時無舉報。" : "暫時無舉報記錄。") + "</div>";
+      return;
+    }
+    listEl.innerHTML = rows.map(function (r) {
+      var opts = STATUSES.map(function (s) {
+        return '<option value="' + s + '"' + (s === r.status ? " selected" : "") + ">" + s + "</option>";
+      }).join("");
+      return '<article class="card report" data-id="' + esc(r.id) + '">' +
+        "<h2>" + esc(r.reason || "舉報") + '<span class="pill">' + esc(r.status) + "</span></h2>" +
+        '<div class="meta">' +
+        "<b>時間：</b>" + esc(r.ts || "—") + "<br>" +
+        "<b>被舉報：</b>" + esc(r.targetName || "—") +
+          (r.targetId ? "（ID " + esc(r.targetId) + "）" : "") + "<br>" +
+        "<b>舉報者：</b>" + esc(r.reporterName || "—") +
+          (r.reporterId ? "（ID " + esc(r.reporterId) + "）" : "") + "<br>" +
+        "<b>房間：</b>" + esc(r.roomCode || "—") + "<br>" +
+        "<b>詳情：</b>" + esc(r.detail || "—") + "<br>" +
+        "<b>編號：</b>" + esc(r.id) +
+        "</div>" +
+        '<div class="row"><select aria-label="新狀態">' + opts + "</select>" +
+        '<button type="button" data-save>更新狀態</button></div>' +
+        "</article>";
+    }).join("");
+  }
+
+  function handleError(res, data) {
+    if (res.status === 503 && data && data.error === "admin_disabled") {
+      setStatus("後台未啟用：伺服器未設定 ADMIN_KEY。\n請管理員喺 Render 環境變數設定 ADMIN_KEY 後再試（唔好經聊天傳送 key）。", "err");
+    } else if (res.status === 401) {
+      setStatus("Admin key 唔正確（401）。請檢查後再試。", "err");
+    } else {
+      setStatus("請求失敗（" + res.status + "）：" + ((data && data.error) || "未知錯誤"), "err");
+    }
+  }
+
+  function load() {
+    var key = currentKey();
+    if (!key) { setStatus("請先輸入 admin key。", "err"); return; }
+    try { sessionStorage.setItem(KEY_NAME, key); } catch (e) {}
+    setStatus("載入中…");
+    fetch(apiBase() + "/api/admin/reports?limit=100", {
+      headers: { "x-admin-key": key }
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (data) {
+        if (!res.ok) { handleError(res, data); return; }
+        reports = (data && data.reports) || [];
+        setStatus("已載入 " + reports.length + " 宗舉報。", "ok");
+        render();
+      });
+    }).catch(function () {
+      setStatus("連唔到伺服器，請檢查網絡後再試。", "err");
+    });
+  }
+
+  listEl.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-save]");
+    if (!btn) return;
+    var card = btn.closest(".report");
+    var id = card.getAttribute("data-id");
+    var next = card.querySelector("select").value;
+    btn.disabled = true;
+    fetch(apiBase() + "/api/admin/reports/" + encodeURIComponent(id), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "x-admin-key": currentKey() },
+      body: JSON.stringify({ status: next })
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (data) {
+        btn.disabled = false;
+        if (!res.ok) { handleError(res, data); return; }
+        reports = reports.map(function (r) {
+          return r.id === id ? Object.assign({}, r, { status: data.report.status }) : r;
+        });
+        setStatus("已更新編號 " + id + " 狀態為 " + data.report.status + "。", "ok");
+        render();
+      });
+    }).catch(function () {
+      btn.disabled = false;
+      setStatus("連唔到伺服器，狀態未更新。", "err");
+    });
+  });
+
+  document.getElementById("load").addEventListener("click", load);
+  document.getElementById("clear").addEventListener("click", function () {
+    keyInput.value = "";
+    try { sessionStorage.removeItem(KEY_NAME); } catch (e) {}
+    reports = [];
+    listEl.innerHTML = "";
+    setStatus("已清除呢個分頁保存嘅 admin key。");
+  });
+  filterEl.addEventListener("change", render);
+  keyInput.addEventListener("keydown", function (e) { if (e.key === "Enter") load(); });
+
+  try {
+    var saved = sessionStorage.getItem(KEY_NAME);
+    if (saved) { keyInput.value = saved; load(); }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

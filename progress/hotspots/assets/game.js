@@ -298,6 +298,12 @@
     }
     /* 舊局全身圖頭像即時換返1:1大頭像，唔再圓框黑洞 */
     if (g.players) g.players.forEach(function (p) { if (p.avatar === "assets/crops/char10-01-512.webp") p.avatar = "assets/crops/avatar10-01.webp"; else if (p.avatar === "assets/crops/char10-06-512.webp") p.avatar = "assets/crops/avatar10-06.webp"; });
+    /* 白癡定案（Leung 2026-12-17）：翻牌即出局（當死亡計，屠邊唔再計
+       存活神職），失去投票權，但之後每輪發言階段仍可發言。舊存檔
+       翻牌仲 alive 嘅即時遷移做已出局，唔再免死。 */
+    if (g.players) g.players.forEach(function (p) {
+      if (p.idiotFlipped && p.alive) { p.alive = false;
+        if (!p.deathReason) p.deathReason = "放逐（白癡翻牌）"; } });
     if (!g.sheriffBoom) {
       var _legacySwallowed = !!(g.election && g.election.swallowed);
       g.sheriffBoom = { count: _legacySwallowed ? 2 : 0,
@@ -355,6 +361,12 @@
   }
   function alivePlayers(g) { return g.players.filter(function (p) { return p.alive; }); }
   function aliveSeats(g) { return alivePlayers(g).map(function (p) { return p.seat; }); }
+  /* 可發言：存活玩家 + 已翻牌出局嘅白癡（每輪發言階段照發言；
+     投票/夜晚目標/勝負一律用 alive，翻牌白癡唔包）。 */
+  function canSpeak(g, seat) { var p = player(g, seat);
+    return !!(p && (p.alive || p.idiotFlipped)); }
+  function speechSeats(g) { return g.players.filter(function (p) {
+    return p.alive || p.idiotFlipped; }).map(function (p) { return p.seat; }); }
   function player(g, seat) {
     var p = g.players[seat - 1];
     if (p && p.seat === seat) return p;
@@ -388,7 +400,7 @@
     var godsAlive = 0, villsAlive = 0, godsTotal = 0, villsTotal = 0;
     g.players.forEach(function (p) {
       if (effectiveFaction(g, p) !== "good") return;
-      if (isGod(p.role)) { godsTotal++; if (p.alive) godsAlive++; }
+      if (isGod(p.role)) { godsTotal++; if (p.alive) godsAlive++; } /* 翻牌白癡 alive=false，唔計存活神職 */
       else if (!isThird(p.role)) { villsTotal++; if (p.alive) villsAlive++; }
     });
     if ((godsTotal && godsAlive === 0) || (villsTotal && villsAlive === 0)) return "wolf";
@@ -1269,7 +1281,7 @@
   function botVoteTarget(g, voterSeat, rnd) {
     ensureState(g);
     var voter = player(g, voterSeat);
-    if (voter.idiotFlipped) return 0; // 白癡翻牌後無投票權
+    if (!voter.alive || voter.idiotFlipped) return 0; // 已出局／白癡翻牌無投票權
     var alive = aliveSeats(g).filter(function (s) { return s !== voterSeat; });
     if (!alive.length) return 0;
     if (effectiveFaction(g, voter) === "wolf") {
@@ -1345,18 +1357,23 @@
       var _ex = root.HK33.exileResult(g, { tally: tally, voters: voters, ranked: ranked, exiled: exiled, votes: votes }, Math.random);
       if (_ex !== undefined && _ex !== null) exiled = _ex;
     }
-    var idiotSaved = false, giftSaved = false;
+    var idiotSaved = false, giftSaved = false, idiotFlippedSeat = 0;
     if (exiled && player(g, exiled)) {
       var p = player(g, exiled);
-      if (p.role === "白癡" && !p.idiotFlipped) { p.idiotFlipped = true; idiotSaved = true; exiled = 0; addTrust(g, p.seat, 60); }
+      /* 白癡定案：翻牌唔免死——照樣放逐出局（applyExile 殺），
+         只係之後每輪可發言、無投票權。idiotSaved 保留 false 相容舊讀者。 */
+      if (p.role === "白癡" && !p.idiotFlipped) { p.idiotFlipped = true;
+        idiotFlippedSeat = p.seat; addTrust(g, p.seat, 60); }
       else if (g.blackMarketGift && !g.blackMarketGift.used &&
                g.blackMarketGift.item === "免放逐" && g.blackMarketGift.seat === exiled) {
         g.blackMarketGift.used = true; giftSaved = true; exiled = 0;
       }
     }
-    g.timeline.push({ kind: "exile", day: g.day, tally: tally, voters: voters, exiled: exiled, idiotSaved: idiotSaved });
+    g.timeline.push({ kind: "exile", day: g.day, tally: tally, voters: voters, exiled: exiled,
+      idiotSaved: idiotSaved, idiotFlipped: idiotFlippedSeat });
     g.lastTally = { tally: tally, voters: voters, ranked: ranked, exiled: exiled,
-      idiotSaved: idiotSaved, giftSaved: giftSaved, abstain: voters[0] || [] };
+      idiotSaved: idiotSaved, idiotFlipped: idiotFlippedSeat,
+      giftSaved: giftSaved, abstain: voters[0] || [] };
     g._tallyDay = g.day;
     return g.lastTally;
   }
@@ -1720,7 +1737,7 @@
     NO_BOOM: NO_SHERIFF_BOOM, playerCount: playerCount, seatPos: seatPos,
     skillLabel: skillLabel, SKILL_LABELS: SKILL_LABELS,
     roleArt: roleArt, createGame: createGame, ensureState: ensureState,
-    alivePlayers: alivePlayers, aliveSeats: aliveSeats, player: player, byRole: byRole,
+    alivePlayers: alivePlayers, aliveSeats: aliveSeats, canSpeak: canSpeak, speechSeats: speechSeats, player: player, byRole: byRole,
     effectiveFaction: effectiveFaction, wolfCount: wolfCount, goodCount: goodCount, winCheck: winCheck,
     kill: kill, resolveDeath: resolveDeath, applyPendingShot: applyPendingShot, afterDeath: afterDeath,
     addSuspicion: addSuspicion, addTrust: addTrust, highestSuspicion: highestSuspicion,

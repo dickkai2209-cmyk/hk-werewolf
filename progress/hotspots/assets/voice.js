@@ -57,7 +57,7 @@
     });
   }
   /* 遠端靜音過濾：hk-muted-players [{id,name,ts}]，座位身份由
-     room_state players 對（name 必有，playerId/id 有就一齊對）。
+     room_state players 對（playerId/id/userId 穩定 ID 優先，名做後備）。
      被靜音座位 audio volume=0+muted，解除即恢復。 */
   function mutedList() {
     try {
@@ -70,13 +70,19 @@
     if (!st || !Array.isArray(st.players)) return null;
     return st.players.filter(function (p) { return p.seat === Number(seat); })[0] || null;
   }
+  /* 穩定 ID 優先（第三批）：room_state players 帶 playerId/id 就用佢對
+     hk-muted-players 條目 id，同名唔同 id 唔誤傷；server 未派 id 或
+     舊條目 id=name，先退回用名對（限制：無 id 時同名仍會一齊靜音）。 */
+  function muteEntryMatches(m, id, name) {
+    if (id && m.id === id) return true;
+    if (id && m.id && m.id !== m.name) return false;
+    return !!(name && (m.name === name || m.id === name));
+  }
   function isSeatMuted(seat) {
     var p = seatPlayer(seat);
     if (!p) return false;
-    var id = p.playerId || p.id || "";
-    return mutedList().some(function (m) {
-      return (id && m.id === id) || (p.name && (m.name === p.name || m.id === p.name));
-    });
+    var id = p.playerId || p.id || p.userId || "";
+    return mutedList().some(function (m) { return muteEntryMatches(m, id, p.name); });
   }
   function applyRemoteMute() {
     Object.keys(audios).forEach(function (seat) {

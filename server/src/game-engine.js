@@ -1,27 +1,45 @@
 "use strict";
 /* HK狼人殺 — server-authoritative game engine (Group A, multiplayer).
    Deck definitions copied verbatim from homepage-hotspots/assets/game.js
-   DECKS (39 boards there; 12 supported here). Unsupported boards are
+   DECKS (39 boards there; 14 supported here). Unsupported boards are
    rejected honestly instead of being dealt as broken games.
    Supported: original 8 + 12-gargoyle （石像鬼守墓人）,
    12-nightmare-knight （惡靈騎士）, 12-crow （烏鴉）,
-   12-wolfking-dreamer （狼王攝夢人）. Role rules follow the Bot engine
-   (assets/game.js nightResolve/resolveDeath/exileTally) + role-card text.
-   Night order: guard -> gargoyle check -> wolves (kill vote) -> witch
-   (save/poison) -> seer (check) -> dreamer -> crow -> resolve ->
-   day announce -> speech turns -> exile vote.
-   (Bot NIGHT_ORDER lists gargoyle after wolves; here check runs first so
-   a knife-unlocked sole gargoyle can check then knife, per role card.
-   The check result is private to the gargoyle either way.)
-   Death chain: hunter/狼王 shot on wolf-kill/exile only (poison, dream
-   death, dream-link, shot, reflect: no shot); 攝夢人 death drags that
-   night's dream target; 白癡 flips once on exile (alive, speaks, no vote).
+   12-wolfking-dreamer （狼王攝夢人）, 12-wolfbeauty （狼美人騎士）,
+   12-white-wolf-king （白狼王騎士）. Role rules follow the Bot engine
+   (assets/game.js nightResolve/resolveDeath/exileTally/sheriffElection/
+   wolfBoom/knightDuel/whiteWolfBoom) + role-card text + Leung rulings.
+   Night order: guard -> gargoyle check -> wolves (kill vote) ->
+   wolf-beauty charm -> witch (save/poison) -> seer (check) -> dreamer
+   -> crow -> resolve. Day 1 with sheriff: signup -> sheriff speech
+   (withdraw/boom) -> sheriff vote -> PK speech/vote -> announce night
+   deaths -> deferred hunter/狼王 shot -> first-night last words ->
+   badge transfer (if elected sheriff died) -> speech (sheriff last,
+   歸票位） -> exile vote (sheriff 1.5). First-night dead may signup /
+   speak / vote before the announcement (Bot allowDead); their deaths
+   stay masked in personalized state until day_announce.
+   Wolf boom: plain/狼王 boom gets 30s last words then night; 白狼王
+   boom may take one player (not during sheriff election) and gets no
+   last words (role card). Election boom #1 does not swallow the badge:
+   election resumes next day (withdraw speech -> vote); boom #2 during
+   the resumed election swallows it (Bot/rules.html 雙爆吞警徽）.
+   石像鬼/狼美人/惡靈騎士 can never boom (Bot NO_SHERIFF_BOOM).
+   Knight duel: once, day speech phase only, only while a living
+   sheriff holds the badge; wolf target dies + night, good target ->
+   knight dies + speech continues (Bot knightDuel).
+   Death chain: hunter/狼王 shot on wolf-kill/exile only; 攝夢人 death
+   drags dream target; 狼美人 death by exile/poison/hunter-shot drags
+   charm target (Bot resolveDeath reasons verbatim).
+   白癡 (Leung 2026-12-17): flip on exile = OUT (alive=false, counts
+   dead for 屠邊， no vote, not a night/day target) but still speaks
+   in every later speech round.
    Win check: 屠邊 (wolves win when all gods OR all villagers are dead;
    good wins when all wolves are dead).
-   Sheriff election / wolf boom / knight duel: NOT in this engine for any
-   board (sheriffEnabled=false). Knight boards （狼美人騎士/白狼王騎士）
-   are therefore skipped: knight timing is defined relative to the
-   sheriff election (rules.html), which does not exist here yet. */
+   Sheriff defaults (Bot sheriffEnabled + boards.html): 6p never;
+   8p off (explicit on allowed); 10p on (boards "optional", Bot
+   no-param >=10 on; explicit off allowed); 12p on (explicit off
+   allowed, Bot "none/off" semantics). opts.sheriff: true/false/
+   "on"/"off"/"optional"/"none"/undefined. */
 
 const DECKS = {
   "6-rookie": ["狼人", "狼人", "預言家", "獵人", "平民", "平民"],
@@ -36,9 +54,26 @@ const DECKS = {
   "12-nightmare-knight": ["狼人", "狼人", "狼人", "惡靈騎士", "預言家", "女巫", "獵人", "守衛", "平民", "平民", "平民", "平民"],
   "12-crow": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "烏鴉", "平民", "平民", "平民", "平民"],
   "12-wolfking-dreamer": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "獵人", "攝夢人", "平民", "平民", "平民", "平民"],
+  "12-wolfbeauty": ["狼人", "狼人", "狼人", "狼美人", "預言家", "女巫", "騎士", "守衛", "平民", "平民", "平民", "平民"],
+  "12-white-wolf-king": ["狼人", "狼人", "狼人", "白狼王", "預言家", "女巫", "獵人", "騎士", "平民", "平民", "平民", "平民"],
 };
-const WOLF_ROLES = ["狼人", "狼王", "石像鬼", "惡靈騎士"];
-const GOD_ROLES = ["預言家", "女巫", "獵人", "守衛", "白癡", "守墓人", "烏鴉", "攝夢人"];
+const WOLF_ROLES = ["狼人", "狼王", "石像鬼", "惡靈騎士", "狼美人", "白狼王"];
+const GOD_ROLES = ["預言家", "女巫", "獵人", "守衛", "白癡", "守墓人", "烏鴉", "攝夢人", "騎士"];
+/* Bot NO_SHERIFF_BOOM subset present in supported decks: never boom. */
+const NO_BOOM_ROLES = ["石像鬼", "狼美人", "惡靈騎士"];
+const TURN_PHASES = ["speech", "sheriff_speech", "sheriff_pk_speech",
+  "last_words", "boom_last_words"];
+const BOOM_PHASES = ["sheriff_signup", "sheriff_speech", "sheriff_vote",
+  "sheriff_pk_speech", "sheriff_pk_vote", "speech", "vote"];
+/* Sheriff on/off resolution (see header). boardId or size accepted. */
+function sheriffEnabledFor(boardIdOrSize, sheriffOpt) {
+  const size = typeof boardIdOrSize === "number" ? boardIdOrSize
+    : (DECKS[boardIdOrSize] ? DECKS[boardIdOrSize].length : 0);
+  if (size <= 6) return false; // 6人無警長 (absolute)
+  if (sheriffOpt === false || sheriffOpt === "off" || sheriffOpt === "none") return false;
+  if (sheriffOpt === true || sheriffOpt === "on" || sheriffOpt === "optional") return true;
+  return size >= 10; // 8 default off; 10/12 default on
+}
 const BOT_NAMES = ["小琳", "阿軒", "Kiki", "大雄", "Shadow", "小夜", "夜神K", "小希", "阿明", "悠悠", "阿誠", "阿海", "小風", "菜菜", "月影", "阿飛"];
 
 const isWolf = (r) => WOLF_ROLES.includes(r);
@@ -75,32 +110,58 @@ class Game {
     this.rnd = opts.rnd || Math.random;
     /* 網殺標準時間：undefined=逐階段標準秒數；0=停用（測試）；>0=統一覆寫 */
     this.phaseTimeoutMs = opts.phaseTimeoutMs;
-    this.phase = "lobby"; // lobby|night|day|speech|vote|ended
+    this.sheriffOpt = opts.sheriff;
+    this.sheriffEnabled = sheriffEnabledFor(boardId, opts.sheriff);
+    this.phase = "lobby"; // lobby|night|day|speech|vote|ended|sheriff_*|last_words|badge_transfer|boom_last_words
     this.day = 0;
-    this.nightStep = null; // guard|wolves|witch|seer
+    this.nightStep = null; // guard|gargoyle|wolves|wolf_beauty|witch|seer|dreamer|crow
     this.pending = {}; // seat -> action for current step
-    this.night = null; // {guardTarget, wolfVotes, wolfTarget, witchSave, witchPoison, seerTarget}
+    this.night = null;
     this.witchSaveLeft = 1;
     this.witchPoisonLeft = 1;
     this.lastGuardTarget = null;
     this.speechOrder = [];
     this.speechIdx = 0;
+    this._turnDone = null; // continuation after current turn phase
+    this._turnSeconds = 120;
     this.votes = {}; // seat -> targetSeat (0 = abstain)
     this.winner = null; // wolf|good
     this.lastDeaths = [];
     this.timer = null;
-    this.sheriffEnabled = false; // no sheriff election in this engine (any board)
+    /* --- sheriff / boom / knight / beauty state (public unless noted) --- */
+    this.sheriffSeat = 0;        // 0 = no sheriff
+    this.badgeSwallowed = false;
+    this.sheriffCandidates = []; // active candidates (signup minus withdrawn)
+    this.sheriffWithdrawn = [];
+    this.sheriffSignup = {};     // seat -> bool (current signup round)
+    this.sheriffVotes = {};      // seat -> candidate seat (0 abstain)
+    this.sheriffPkCandidates = [];
+    this.electionDone = !this.sheriffEnabled;
+    this.electionPending = false; // boom #1: resume next day
+    this._electionPendingMode = null; // "signup" | "speech"
+    this._electionEligible = []; // seats allowed in election (incl. unannounced dead)
+    this.sheriffBoomCount = 0;   // booms during this election (2 = swallow)
+    this.boomCountToday = 0;
+    this.pendingBadgeTransfer = null; // {fromSeat, cause, next}
+    this.knightUsed = false;
+    this.whiteWolfUsed = false;
+    this.charmTarget = null;     // 狼美人 latest charm (secret; own state only)
+    this.lastCharmTarget = null;
     this.pendingShot = null; // {seat, role, cause} hunter/狼王 awaiting target
-    this._deathCtx = null;   // {queue, deaths, onDone, beforePause}
+    this.deferredShots = []; // night shots held until after announce
+    this._deathCtx = null;
+    this.pendingNightDeaths = null; // deaths awaiting day_announce
+    this.unannouncedDeathSeats = []; // masked as alive in public state
+    this.firstNightLastWordsDone = false;
     this.reflectUsed = false; // 惡靈騎士 one-time reflect
-    this.dreamTarget = null;  // 攝夢人 latest dream target (persists into day)
+    this.dreamTarget = null;
     this.lastDreamTarget = null;
-    this.crowTarget = null;   // 烏鴉 slander target for today's vote
+    this.crowTarget = null;
     this.lastCrowTarget = null;
-    this.gargoyleChecked = []; // seats the gargoyle has checked
-    this.pendingGraveInfo = null; // {day, target, faction} for 守墓人 next night
-    this.stats = {}; // seat -> score (MVP)
-    this.log = [];   // public replay timeline （覆盤）
+    this.gargoyleChecked = [];
+    this.pendingGraveInfo = null;
+    this.stats = {};
+    this.log = [];
     this.mvp = null;
   }
 
@@ -155,9 +216,11 @@ class Game {
   /* ---- night ---- */
   beginNight() {
     this.day += 1;
+    this.boomCountToday = 0;
     this.phase = "night";
     this.night = { guardTarget: null, wolfVotes: {}, wolfTarget: null, witchSave: false,
-      witchPoison: null, seerTarget: null, gargoyleTarget: null, dreamTarget: null, crowTarget: null };
+      witchPoison: null, seerTarget: null, gargoyleTarget: null, dreamTarget: null,
+      crowTarget: null, charmTarget: null };
     this.emit({ type: "night_begin", day: this.day });
     /* 守墓人： second night on, learns previous day's exiled faction
        (role card). Private to the gravekeeper seat only. */
@@ -176,6 +239,7 @@ class Game {
     if (has("守衛")) steps.push("guard");
     if (has("石像鬼")) steps.push("gargoyle");
     steps.push("wolves");
+    if (has("狼美人")) steps.push("wolf_beauty");
     if (has("女巫")) steps.push("witch");
     if (has("預言家")) steps.push("seer");
     if (has("攝夢人")) steps.push("dreamer");
@@ -192,6 +256,7 @@ class Game {
     if (step === "guard") return this.alive().filter((p) => p.role === "守衛");
     if (step === "gargoyle") return this.alive().filter((p) => p.role === "石像鬼");
     if (step === "wolves") return this.knifeWolves();
+    if (step === "wolf_beauty") return this.alive().filter((p) => p.role === "狼美人");
     if (step === "witch") return this.alive().filter((p) => p.role === "女巫");
     if (step === "seer") return this.alive().filter((p) => p.role === "預言家");
     if (step === "dreamer") return this.alive().filter((p) => p.role === "攝夢人");
@@ -206,6 +271,7 @@ class Game {
       ev.poisonLeft = this.witchPoisonLeft;
     }
     if (this.nightStep === "guard") ev.lastGuardTarget = this.lastGuardTarget;
+    if (this.nightStep === "wolf_beauty") ev.lastCharmTarget = this.lastCharmTarget;
     if (this.nightStep === "gargoyle") ev.checkedSeats = this.gargoyleChecked.slice();
     if (this.nightStep === "dreamer") ev.lastDreamTarget = this.lastDreamTarget;
     if (this.nightStep === "crow") ev.lastCrowTarget = this.lastCrowTarget;
@@ -240,6 +306,12 @@ class Game {
       return { kind: "guard", target: pickFrom(c) };
     }
     if (this.nightStep === "wolves") return { kind: "wolf_kill", target: pickFrom(nonWolf) };
+    if (this.nightStep === "wolf_beauty") {
+      // Bot charm: non-wolf, not last charm, not tonight's knife target.
+      const c = nonWolf.filter((q) => q.seat !== this.lastCharmTarget &&
+        q.seat !== this.night.wolfTarget);
+      return { kind: "wolf_beauty_charm", target: pickFrom(c.length ? c : nonWolf.filter((q) => q.seat !== this.lastCharmTarget)) };
+    }
     if (this.nightStep === "witch") {
       const save = this.night.wolfTarget && this.witchSaveLeft > 0 &&
         (this.day === 1 ? this.rnd() < 0.9 : this.rnd() < 0.5);
@@ -277,14 +349,23 @@ class Game {
       this.night.guardTarget = action.target || null;
     } else if (this.nightStep === "wolves") {
       if (!targetOk(action.target) || !action.target) return { error: "bad_target" };
-      // 惡靈騎士 cannot self-knife (role card); other wolves may self-knife.
+      // 惡靈騎士/狼美人 cannot self-knife (role cards); other wolves may.
       if (p.role === "惡靈騎士" && action.target === seat) return { error: "evil_knight_no_self_knife" };
+      if (p.role === "狼美人" && action.target === seat) return { error: "wolf_beauty_no_self_knife" };
       this.night.wolfVotes[seat] = action.target;
       // Knife wolves see each other's kill votes (secret channel;
       // 石像鬼 is not in it — it does not know the pack).
       for (const w of this.knifeWolves()) {
         if (!w.isBot) this.emit({ type: "wolf_vote", fromSeat: seat, target: action.target }, w.seat);
       }
+    } else if (this.nightStep === "wolf_beauty") {
+      // 魅惑： may pass; cannot charm self or same seat two nights running
+      // (role card). Target may be any other alive player (Bot bot-choice
+      // restricts itself to non-wolves; human choice is not narrowed).
+      if (!targetOk(action.target)) return { error: "bad_target" };
+      if (action.target && action.target === seat) return { error: "bad_target" };
+      if (action.target && action.target === this.lastCharmTarget) return { error: "charm_repeat" };
+      this.night.charmTarget = action.target || null;
     } else if (this.nightStep === "witch") {
       if (action.save && this.witchSaveLeft <= 0) return { error: "no_save_left" };
       if (action.poison && this.witchPoisonLeft <= 0) return { error: "no_poison_left" };
@@ -411,6 +492,10 @@ class Game {
       }
     }
     this.lastGuardTarget = this.night.guardTarget;
+    // 狼美人魅惑 resets every night (Bot nightResolve): tonight's charm
+    // is the one that drags if she is exiled/poisoned/shot afterwards.
+    this.charmTarget = this.night.charmTarget || null;
+    if (this.charmTarget) this.lastCharmTarget = this.charmTarget;
     this.dreamTarget = dreamT;
     if (dreamT) this.lastDreamTarget = dreamT;
     this.crowTarget = this.night.crowTarget || null;
@@ -432,33 +517,72 @@ class Game {
     if (initial.some((d) => d.cause === "wolf_kill")) {
       this.aliveWolves().forEach((w) => this.addScore(w.seat, 1));
     }
-    let announced = false;
-    const announce = (deaths) => {
-      if (announced) return;
-      announced = true;
-      this.logEv("第" + this.day + "夜：" + (deaths.length
-        ? deaths.map((d) => d.seat + "號出局").join("、") : "平安夜"));
-      this.lastDeaths = deaths;
-      this.phase = "day";
-      this.emit({ type: "day_announce", day: this.day, deaths,
-        peaceful: deaths.length === 0 });
-    };
+    /* Deaths apply internally now, but stay unannounced (masked in
+       public state) until day_announce: sheriff election runs first
+       on day 1 / resumed election day, first-night dead included.
+       Hunter/狼王 shots are deferred until after the announcement. */
     this.startDeathChain(initial, (deaths) => {
-      announce(deaths);
-      this.lastDeaths = deaths;
+      this.pendingNightDeaths = deaths;
+      this.unannouncedDeathSeats = deaths.map((d) => d.seat);
+      if (this.winnerNow()) { this.announceNightDeaths(); this.checkWin(); return; }
+      if (this.sheriffEnabled && !this.electionDone && this.electionPending) {
+        this.beginSheriffContinuation(); return;
+      }
+      if (this.sheriffEnabled && !this.electionDone && this.day === 1) {
+        this.beginSheriffSignup(); return;
+      }
+      this.announceAndContinueDay();
+    }, { deferShot: true, deferBadge: true });
+  }
+  announceNightDeaths() {
+    const deaths = this.pendingNightDeaths || [];
+    this.pendingNightDeaths = null;
+    this.unannouncedDeathSeats = [];
+    this.logEv("第" + this.day + "夜：" + (deaths.length
+      ? deaths.map((d) => d.seat + "號出局").join("、") : "平安夜"));
+    this.lastDeaths = deaths;
+    this.phase = "day";
+    this.emit({ type: "day_announce", day: this.day, deaths,
+      peaceful: deaths.length === 0 });
+    return deaths;
+  }
+  /* Announce -> deferred shots -> (day1 last words -> badge | badge)
+     -> speech. Win checked after shots/badge steps that can end it. */
+  announceAndContinueDay() {
+    const deaths = this.announceNightDeaths();
+    this.resumeDeferredShots(() => {
       if (this.checkWin()) return;
-      this.beginSpeech();
-    }, announce);
+      const toSpeech = () => { if (!this.checkWin()) this.beginSpeech(); };
+      if (this.day === 1 && !this.firstNightLastWordsDone) {
+        this.runFirstNightLastWords(deaths, () =>
+          this.badgeCheckThen(toSpeech));
+      } else {
+        this.badgeCheckThen(toSpeech);
+      }
+    });
+  }
+  runFirstNightLastWords(deaths, next) {
+    this.firstNightLastWordsDone = true;
+    const seats = (deaths || []).map((d) => d.seat);
+    if (!seats.length) { next(); return; }
+    const seconds = this.size >= 12 ? 120 : 60;
+    this.beginTurnPhase("last_words", seats, seconds, next,
+      (seat) => this.emit({ type: "last_words_begin", day: this.day, seat,
+        seconds, kind: "first_night" }));
   }
 
-  /* ---- death chain: dream-link + hunter/狼王 pending shot ----
+  /* ---- death chain: dream-link + charm-link + hunter/狼王 shot ----
      Causes: wolf_kill|poison|reflect|dream_death|dream_link|exile|
-     hunter_shot|wolfking_shot. Shot fires only on wolf_kill/exile
-     (Bot resolveDeath), and not if the game is already decided.
-     A human shooter pauses the chain (shot_prompt, private) until
-     submitShot / timeout / disconnect bot takeover. */
-  startDeathChain(initial, onDone, beforePause) {
-    this._deathCtx = { queue: initial.slice(), deaths: [], onDone, beforePause };
+     hunter_shot|wolfking_shot|boom|white_boom_take|duel|charm_link.
+     Shot fires only on wolf_kill/exile (Bot resolveDeath), and not if
+     the game is already decided. opts.deferShot holds night shots
+     until after day_announce; badge handling is always deferred to
+     badgeCheckThen() by the caller (announce/last-words ordering).
+     A human shooter pauses the chain (shot_prompt, private). */
+  startDeathChain(initial, onDone, opts) {
+    opts = opts || {};
+    this._deathCtx = { queue: initial.slice(), deaths: [], onDone,
+      deferShot: !!opts.deferShot, sheriffDied: null };
     this.continueDeathChain();
   }
   continueDeathChain() {
@@ -470,23 +594,31 @@ class Game {
       if (!p || !p.alive) continue;
       p.alive = false;
       ctx.deaths.push(cur);
-      // 攝夢人 death drags the current dream target (Bot resolveDeath,
-      // any death cause; dreamTarget persists from last night into day).
+      if (this.sheriffSeat === cur.seat) {
+        ctx.sheriffDied = { seat: cur.seat, cause: cur.cause };
+      }
+      // 攝夢人 death drags the current dream target (any cause).
       if (p.role === "攝夢人" && this.dreamTarget) {
         const dt = this.bySeat(this.dreamTarget);
         if (dt && dt.alive) ctx.queue.push({ seat: dt.seat, cause: "dream_link" });
+      }
+      // 狼美人殉情： exile/poison/hunter-shot only (Bot reasons verbatim;
+      // knife, wolfking-shot, duel, boom do NOT drag the charm target).
+      if (p.role === "狼美人" && this.charmTarget &&
+          ["exile", "poison", "hunter_shot"].includes(cur.cause)) {
+        const ct = this.bySeat(this.charmTarget);
+        if (ct && ct.alive) ctx.queue.push({ seat: ct.seat, cause: "charm_link" });
       }
       const canShoot = (p.role === "獵人" || p.role === "狼王") &&
         (cur.cause === "wolf_kill" || cur.cause === "exile") &&
         !this.winnerNow() && this.alive().length > 0;
       if (canShoot) {
-        if (p.isBot || p.botTakeover) {
+        if (ctx.deferShot) {
+          this.deferredShots.push({ seat: p.seat, role: p.role, cause: cur.cause });
+        } else if (p.isBot || p.botTakeover) {
           this.applyShot(p, cur.cause, this.botShotTarget(p), ctx);
         } else {
           this.pendingShot = { seat: p.seat, role: p.role, cause: cur.cause };
-          if (ctx.beforePause) ctx.beforePause(ctx.deaths.slice());
-          // Public: a death skill is pending (seat already public dead);
-          // the role/target choice stays private to the shooter.
           this.emit({ type: "shot_pending", day: this.day, seat: p.seat });
           this.emit(this.shotPromptFor(p), p.seat);
           this.armTimer(() => {
@@ -501,6 +633,30 @@ class Game {
     this._deathCtx = null;
     ctx.onDone(ctx.deaths);
   }
+  /* Fire shots deferred from the night, one shooter at a time. */
+  resumeDeferredShots(next) {
+    const shot = this.deferredShots.shift();
+    if (!shot) { next(); return; }
+    if (this.winnerNow() || !this.alive().length) {
+      this.deferredShots = []; next(); return;
+    }
+    const shooter = this.bySeat(shot.seat);
+    this._deathCtx = { queue: [], deaths: [], deferShot: false,
+      sheriffDied: null, onDone: () => this.resumeDeferredShots(next) };
+    if (shooter.isBot || shooter.botTakeover) {
+      this.applyShot(shooter, shot.cause, this.botShotTarget(shooter), this._deathCtx);
+      this.continueDeathChain();
+    } else {
+      this.pendingShot = shot;
+      this.emit({ type: "shot_pending", day: this.day, seat: shot.seat });
+      this.emit(this.shotPromptFor(shooter), shot.seat);
+      this.armTimer(() => {
+        if (this.pendingShot && this.pendingShot.seat === shot.seat) {
+          this.submitShot(shot.seat, this.botShotTarget(shooter), true);
+        }
+      }, 25);
+    }
+  }
   shotPromptFor(p) {
     return { type: "shot_prompt", day: this.day, seat: p.seat, role: p.role,
       cause: this.pendingShot ? this.pendingShot.cause : null,
@@ -512,9 +668,6 @@ class Game {
     const list = pool.length ? pool : others;
     return list.length ? list[Math.floor(this.rnd() * list.length)].seat : 0;
   }
-  /* Apply one shot inside a death chain. target 0/null = pass （壓槍）.
-     惡靈騎士 never dies at night: a night-cause shot （獵人/狼王 killed
-     by wolves) cannot take it; a day-cause shot (exile) can. */
   applyShot(shooter, cause, target, ctx) {
     let died = null;
     if (target) {
@@ -534,7 +687,6 @@ class Game {
       target: target || 0, died });
     return died;
   }
-  /* Client: {type:"shot_action", target} target seat, 0 = pass. */
   submitShot(seat, target, isBot) {
     if (!this.pendingShot || this.pendingShot.seat !== seat) return { error: "no_pending_shot" };
     const ctx = this._deathCtx;
@@ -553,44 +705,559 @@ class Game {
     return { ok: true };
   }
 
-  /* ---- day: speech then vote ---- */
-  beginSpeech() {
-    this.phase = "speech";
-    this.speechOrder = this.alive().map((p) => p.seat).sort((a, b) => a - b);
+  /* ---- badge transfer / tear ----
+     Sheriff out (any cause except own boom): transfer to a living
+     player or tear (0), 15s. Own boom: badge torn, no choice (Bot).
+     Bot sheriff always transfers (wolf -> wolf teammate if any).
+     Human timeout: torn. Disconnect: bot takeover transfers. */
+  badgeCheckThen(next, causeHint) {
+    const seat = this.sheriffSeat;
+    if (!seat || this.badgeSwallowed || this.winnerNow()) { next(); return; }
+    const holder = this.bySeat(seat);
+    if (holder && holder.alive) { next(); return; }
+    const cause = causeHint || "death";
+    if (cause === "boom") {
+      this.sheriffSeat = 0;
+      this.logEv(seat + "號警長自爆，警徽撕毀");
+      this.emit({ type: "badge_transferred", day: this.day, fromSeat: seat, toSeat: 0 });
+      next(); return;
+    }
+    this.phase = "badge_transfer";
+    this.pendingBadgeTransfer = { fromSeat: seat, cause, next };
+    this.emit({ type: "badge_transfer_begin", day: this.day, fromSeat: seat, seconds: 15 });
+    this.armTimer(() => {
+      if (this.pendingBadgeTransfer && this.pendingBadgeTransfer.fromSeat === seat) {
+        this.submitBadgeTransfer(seat, 0, true);
+      }
+    }, 15);
+    if (holder && (holder.isBot || holder.botTakeover)) {
+      this.submitBadgeTransfer(seat, this.botBadgeTarget(holder), true);
+    }
+  }
+  botBadgeTarget(holder) {
+    const others = this.alive().filter((q) => q.seat !== holder.seat);
+    if (!others.length) return 0;
+    const mates = isWolf(holder.role) ? others.filter((q) => isWolf(q.role)) : [];
+    const pool = mates.length ? mates : others;
+    return pool[Math.floor(this.rnd() * pool.length)].seat;
+  }
+  submitBadgeTransfer(seat, target, isBot) {
+    const pend = this.pendingBadgeTransfer;
+    if (!pend || pend.fromSeat !== seat) return { error: "no_badge_transfer" };
+    if (target !== 0 && target !== null && target !== undefined &&
+        (!Number.isInteger(target) || target === seat || !this.bySeat(target) ||
+         !this.bySeat(target).alive)) {
+      return { error: "bad_target" };
+    }
+    const toSeat = target || 0;
+    this.pendingBadgeTransfer = null;
+    this.clearTimer();
+    this.sheriffSeat = toSeat;
+    this.logEv(seat + "號警徽" + (toSeat ? "移交" + toSeat + "號" : "撕毀"));
+    this.emit({ type: "badge_transferred", day: this.day, fromSeat: seat, toSeat });
+    const next = pend.next;
+    if (next) next();
+    return { ok: true };
+  }
+
+  /* ---- turn phases: speech / sheriff speech / PK / last words ---- */
+  beginTurnPhase(phase, order, seconds, onDone, onTurn) {
+    this.phase = phase;
+    this.speechOrder = order.slice();
     this.speechIdx = 0;
+    this._turnSeconds = seconds;
+    this._turnDone = onDone;
+    this._onTurn = onTurn || null;
     this.announceSpeaker();
   }
   currentSpeaker() {
-    return this.phase === "speech" ? (this.speechOrder[this.speechIdx] ?? null) : null;
+    return TURN_PHASES.includes(this.phase)
+      ? (this.speechOrder[this.speechIdx] ?? null) : null;
+  }
+  /* A seat may take its turn if alive, flipped idiot (speech only),
+     unannounced night-dead (election/last words), or last-words dead. */
+  turnSeatOk(seat) {
+    const p = this.bySeat(seat);
+    if (!p) return false;
+    if (this.phase === "sheriff_speech") return this.sheriffCandidates.includes(seat);
+    if (this.phase === "sheriff_pk_speech") return this.sheriffPkCandidates.includes(seat);
+    if (p.alive) return true;
+    if (this.phase === "speech" && p.idiotFlipped) return true;
+    if (this.phase === "last_words" || this.phase === "boom_last_words") return true;
+    return false;
   }
   announceSpeaker() {
-    const seat = this.currentSpeaker();
-    if (seat === null) { this.beginVote(); return; }
+    let seat = this.currentSpeaker();
+    while (seat !== null && !this.turnSeatOk(seat)) {
+      this.speechIdx += 1;
+      seat = this.currentSpeaker();
+    }
+    if (seat === null) {
+      const done = this._turnDone;
+      this._turnDone = null; this._onTurn = null;
+      if (done) done();
+      return;
+    }
     const p = this.bySeat(seat);
-    this.emit({ type: "speech_turn", day: this.day, seat });
-    this.armTimer(() => this.speechDone(seat, true), this.size >= 12 ? 120 : 60); /* 發言12人120秒／6,8,10人60秒（v1無警長） */
-    if (p.isBot || p.botTakeover || !p.alive) this.speechDone(seat, true);
+    if (this.phase === "sheriff_speech") {
+      this.emit({ type: "sheriff_speech_begin", day: this.day, seat, seconds: this._turnSeconds });
+    } else if (this.phase === "sheriff_pk_speech") {
+      this.emit({ type: "sheriff_speech_begin", day: this.day, seat,
+        seconds: this._turnSeconds, pk: true });
+    } else if (this.phase === "speech") {
+      this.emit({ type: "speech_turn", day: this.day, seat, seconds: this._turnSeconds });
+    }
+    if (this._onTurn) this._onTurn(seat);
+    const phaseAtArm = this.phase;
+    this.armTimer(() => {
+      if (this.phase === phaseAtArm && this.currentSpeaker() === seat) {
+        this.speechDone(seat, true);
+      }
+    }, this._turnSeconds);
+    if (p.isBot || p.botTakeover) this.botTurn(seat);
+  }
+  /* Bot turn: sheriff speech may boom/withdraw; day speech may boom
+     (wolf) or duel (knight); last words just end. */
+  botTurn(seat) {
+    const p = this.bySeat(seat);
+    if (!p) return;
+    if (this.phase === "sheriff_speech" || this.phase === "sheriff_pk_speech") {
+      if (this.botBoomCheck(p)) return;
+      if (this.phase === "sheriff_speech" && this.botWithdrawCheck(p)) return;
+      this.speechDone(seat, true);
+      return;
+    }
+    if (this.phase === "speech") {
+      if (this.botBoomCheck(p)) return;
+      if (this.phase !== "speech") return;
+      if (this.botDuelCheck(p)) return;
+      if (this.phase !== "speech" || this.currentSpeaker() !== seat) return;
+      this.speechDone(seat, true);
+      return;
+    }
+    this.speechDone(seat, true); // last words: bot ends at once
   }
   speechDone(seat, forced) {
-    if (this.phase !== "speech") return { error: "not_speech" };
+    if (!TURN_PHASES.includes(this.phase)) return { error: "not_speech" };
     if (this.currentSpeaker() !== seat && !forced) return { error: "not_your_turn" };
+    if (this.currentSpeaker() === null) return { error: "not_speech" };
     this.clearTimer();
     this.speechIdx += 1;
-    // Skip seats that died mid-speech (none in v1, but stay safe).
-    while (this.speechIdx < this.speechOrder.length &&
-           !this.bySeat(this.speechOrder[this.speechIdx]).alive) this.speechIdx += 1;
     this.announceSpeaker();
     return { ok: true };
   }
-  /* Eligible voters: alive and not a flipped idiot （白癡翻牌後無投票權）.
-     Dead players never speak or vote. */
+
+  /* ---- sheriff election ---- */
+  electionEligibleSeats() {
+    // Everyone not publicly dead before the election: day-1 all seats;
+    // resumed election excludes earlier public deaths + boom seats,
+    // includes tonight's unannounced dead (Bot allowDead).
+    return this.players
+      .filter((p) => p.alive || this.unannouncedDeathSeats.includes(p.seat))
+      .map((p) => p.seat).sort((a, b) => a - b);
+  }
+  beginSheriffSignup() {
+    this.phase = "sheriff_signup";
+    this._electionEligible = this.electionEligibleSeats();
+    this.sheriffSignup = {};
+    this.sheriffCandidates = [];
+    this.sheriffWithdrawn = [];
+    this.emit({ type: "sheriff_signup_begin", day: this.day, seconds: 15 });
+    this.armTimer(() => this.forceSheriffSignup(), 15);
+    for (const seat of this._electionEligible) {
+      const p = this.bySeat(seat);
+      if (p.isBot || p.botTakeover) {
+        this.submitSheriffSignup(seat, this.botRaise(p), true);
+      }
+    }
+    this.maybeFinishSignup();
+  }
+  botRaise(p) {
+    if (p.role === "預言家") return this.rnd() < 0.9;
+    if (isWolf(p.role)) return this.rnd() < 0.35;
+    if (isGod(p.role)) return this.rnd() < 0.3;
+    return this.rnd() < 0.15;
+  }
+  submitSheriffSignup(seat, run, isBot) {
+    if (this.phase !== "sheriff_signup") return { error: "not_sheriff_signup" };
+    if (!this._electionEligible.includes(seat)) return { error: "not_eligible" };
+    if (this.sheriffSignup[seat] !== undefined) return { error: "already_signed" };
+    this.sheriffSignup[seat] = !!run;
+    if (!isBot) this.maybeFinishSignup();
+    return { ok: true };
+  }
+  forceSheriffSignup() {
+    if (this.phase !== "sheriff_signup") return;
+    for (const seat of this._electionEligible) {
+      if (this.sheriffSignup[seat] === undefined) {
+        const p = this.bySeat(seat);
+        this.submitSheriffSignup(seat, this.botRaise(p), true);
+      }
+    }
+    this.maybeFinishSignup();
+  }
+  maybeFinishSignup() {
+    if (this.phase !== "sheriff_signup") return;
+    if (!this._electionEligible.every((s) => this.sheriffSignup[s] !== undefined)) return;
+    this.clearTimer();
+    this.sheriffCandidates = this._electionEligible
+      .filter((s) => this.sheriffSignup[s]);
+    this.emit({ type: "sheriff_candidates", day: this.day,
+      seats: this.sheriffCandidates.slice() });
+    if (!this.sheriffCandidates.length) {
+      this.finishElection(0, {}, {}, "no_candidates");
+      return;
+    }
+    this.beginSheriffSpeech();
+  }
+  beginSheriffSpeech() {
+    const order = this.sheriffCandidates.slice().sort((a, b) => a - b);
+    this.beginTurnPhase("sheriff_speech", order, 120, () => {
+      if (!this.sheriffCandidates.length) {
+        this.finishElection(0, {}, {}, "all_withdrawn");
+      } else if (this.sheriffCandidates.length === 1) {
+        this.finishElection(this.sheriffCandidates[0], {}, {});
+      } else {
+        this.beginSheriffVote(false);
+      }
+    });
+  }
+  beginSheriffContinuation() {
+    // Boom #1 yesterday: resume today before tonight's announcement.
+    this._electionEligible = this.electionEligibleSeats();
+    if (this._electionPendingMode === "signup") {
+      this.beginSheriffSignup();
+      return;
+    }
+    this.sheriffCandidates = this.sheriffCandidates
+      .filter((s) => this._electionEligible.includes(s) &&
+        !this.sheriffWithdrawn.includes(s));
+    this.emit({ type: "sheriff_candidates", day: this.day,
+      seats: this.sheriffCandidates.slice(), resumed: true });
+    if (!this.sheriffCandidates.length) {
+      this.finishElection(0, {}, {}, "no_candidates");
+      return;
+    }
+    this.beginSheriffSpeech();
+  }
+  botWithdrawCheck(p) {
+    let prob;
+    if (p.role === "預言家") prob = 0.04;
+    else if (isWolf(p.role)) prob = 0.45;
+    else if (isGod(p.role)) prob = 0.5;
+    else prob = 0.65;
+    if (this.sheriffCandidates.length <= 2) prob *= 0.5;
+    if (this.rnd() >= prob) return false;
+    const r = this.submitSheriffWithdraw(p.seat, true);
+    return !!r.ok;
+  }
+  submitSheriffWithdraw(seat, isBot) {
+    if (this.phase !== "sheriff_speech") return { error: "not_sheriff_speech" };
+    if (!this.sheriffCandidates.includes(seat)) return { error: "not_candidate" };
+    this.sheriffCandidates = this.sheriffCandidates.filter((s) => s !== seat);
+    if (!this.sheriffWithdrawn.includes(seat)) this.sheriffWithdrawn.push(seat);
+    this.emit({ type: "sheriff_withdraw", day: this.day, seat });
+    if (!this.sheriffCandidates.length) {
+      this.clearTimer();
+      this._turnDone = null;
+      this.finishElection(0, {}, {}, "all_withdrawn");
+      return { ok: true };
+    }
+    if (this.sheriffCandidates.length === 1) {
+      this.clearTimer();
+      this._turnDone = null;
+      this.finishElection(this.sheriffCandidates[0], {}, {});
+      return { ok: true };
+    }
+    if (this.currentSpeaker() === seat) this.speechDone(seat, true);
+    return { ok: true };
+  }
+  sheriffVoters(pk) {
+    const excluded = pk ? this.sheriffPkCandidates : this.sheriffCandidates;
+    return this._electionEligible.filter((s) => !excluded.includes(s));
+  }
+  beginSheriffVote(pk) {
+    this.phase = pk ? "sheriff_pk_vote" : "sheriff_vote";
+    this.sheriffVotes = {};
+    const candidates = pk ? this.sheriffPkCandidates : this.sheriffCandidates;
+    this.emit({ type: "sheriff_vote_begin", day: this.day,
+      candidates: candidates.slice(), seconds: 15, pk: !!pk });
+    this.armTimer(() => this.forceSheriffVote(), 15);
+    for (const seat of this.sheriffVoters(pk)) {
+      const p = this.bySeat(seat);
+      if (p.isBot || p.botTakeover) {
+        this.submitSheriffVote(seat, this.botSheriffVote(p, candidates), true);
+      }
+    }
+    this.maybeResolveSheriffVote();
+  }
+  botSheriffVote(p, candidates) {
+    if (!candidates.length) return 0;
+    if (isWolf(p.role)) {
+      const mates = candidates.filter((s) => isWolf(this.bySeat(s).role));
+      if (mates.length) return mates[Math.floor(this.rnd() * mates.length)];
+    }
+    return candidates[Math.floor(this.rnd() * candidates.length)];
+  }
+  submitSheriffVote(seat, target, isBot) {
+    const pk = this.phase === "sheriff_pk_vote";
+    if (this.phase !== "sheriff_vote" && !pk) return { error: "not_sheriff_vote" };
+    if (!this.sheriffVoters(pk).includes(seat)) return { error: "not_sheriff_voter" };
+    if (this.sheriffVotes[seat] !== undefined) return { error: "already_voted" };
+    const candidates = pk ? this.sheriffPkCandidates : this.sheriffCandidates;
+    if (target !== 0 && !candidates.includes(target)) return { error: "bad_target" };
+    this.sheriffVotes[seat] = target;
+    this.emit({ type: "sheriff_vote_cast", day: this.day, seat,
+      votedCount: Object.keys(this.sheriffVotes).length, pk });
+    if (!isBot) this.maybeResolveSheriffVote();
+    return { ok: true };
+  }
+  forceSheriffVote() {
+    const pk = this.phase === "sheriff_pk_vote";
+    if (this.phase !== "sheriff_vote" && !pk) return;
+    const candidates = pk ? this.sheriffPkCandidates : this.sheriffCandidates;
+    for (const seat of this.sheriffVoters(pk)) {
+      if (this.sheriffVotes[seat] === undefined) {
+        this.submitSheriffVote(seat, this.botSheriffVote(this.bySeat(seat), candidates), true);
+      }
+    }
+    this.maybeResolveSheriffVote();
+  }
+  maybeResolveSheriffVote() {
+    const pk = this.phase === "sheriff_pk_vote";
+    if (this.phase !== "sheriff_vote" && !pk) return;
+    if (!this.sheriffVoters(pk).every((s) => this.sheriffVotes[s] !== undefined)) return;
+    this.clearTimer();
+    const candidates = pk ? this.sheriffPkCandidates : this.sheriffCandidates;
+    const tally = {};
+    candidates.forEach((s) => { tally[s] = 0; });
+    Object.values(this.sheriffVotes).forEach((t) => { if (t) tally[t] += 1; });
+    const ranked = candidates.slice().sort((a, b) => tally[b] - tally[a] || a - b);
+    const tied = ranked.filter((s) => tally[s] === tally[ranked[0]]);
+    const votes = Object.assign({}, this.sheriffVotes);
+    if (tied.length === 1) {
+      this.finishElection(tied[0], votes, tally);
+      return;
+    }
+    if (!pk) {
+      // 平票 PK: tied candidates speak again, everyone else revotes.
+      this.sheriffPkCandidates = tied.slice();
+      this.emit({ type: "sheriff_pk_begin", day: this.day,
+        candidates: tied.slice(), votes, tally });
+      this.beginTurnPhase("sheriff_pk_speech", tied.slice().sort((a, b) => a - b),
+        120, () => this.beginSheriffVote(true));
+      return;
+    }
+    this.finishElection(0, votes, tally, "pk_tie");
+  }
+  finishElection(winnerSeat, votes, tally, noneReason) {
+    this.electionDone = true;
+    this.electionPending = false;
+    this._electionPendingMode = null;
+    this.sheriffSeat = winnerSeat || 0;
+    if (winnerSeat) {
+      this.logEv(winnerSeat + "號當選警長");
+      this.emit({ type: "sheriff_elected", day: this.day, seat: winnerSeat,
+        votes: votes || {}, tally: tally || {} });
+    } else {
+      this.logEv("無警長（" + (noneReason || "none") + "）");
+      this.emit({ type: "sheriff_none", day: this.day,
+        reason: noneReason || "none", votes: votes || {}, tally: tally || {} });
+    }
+    this.announceAndContinueDay();
+  }
+
+  /* ---- wolf boom / white-wolf boom ---- */
+  boomEligible(p) {
+    if (!p || !isWolf(p.role) || NO_BOOM_ROLES.includes(p.role)) return false;
+    if (!BOOM_PHASES.includes(this.phase)) return false;
+    if (p.alive) return true;
+    // Unannounced night-dead wolf may still boom during the election.
+    return this.phase.startsWith("sheriff_") &&
+      this.unannouncedDeathSeats.includes(p.seat);
+  }
+  botBoomCheck(p) {
+    if (!this.boomEligible(p)) return false;
+    let prob = 0;
+    if (this.phase.startsWith("sheriff_")) {
+      prob = this.sheriffBoomCount === 1 ? 0.35 : 0.02; // Bot botWolfBoomSheriff
+    } else if (p.role === "白狼王") {
+      prob = this.day >= 2 ? 0.12 : 0.04;
+    } else {
+      prob = 0.01;
+    }
+    if (this.rnd() >= prob) return false;
+    let target = 0;
+    if (p.role === "白狼王" && !this.phase.startsWith("sheriff_")) {
+      const goods = this.alive().filter((q) => q.seat !== p.seat && !isWolf(q.role));
+      if (goods.length) target = goods[Math.floor(this.rnd() * goods.length)].seat;
+    }
+    const r = this.submitWolfBoom(p.seat, target, true);
+    return !!r.ok;
+  }
+  submitWolfBoom(seat, target, isBot) {
+    const p = this.bySeat(seat);
+    if (!p || !isWolf(p.role)) return { error: "not_wolf" };
+    if (NO_BOOM_ROLES.includes(p.role)) return { error: "cannot_boom" };
+    if (!BOOM_PHASES.includes(this.phase)) return { error: "cannot_boom_now" };
+    if (!this.boomEligible(p)) return { error: "not_alive" };
+    const inElection = this.phase.startsWith("sheriff_");
+    const isWhite = p.role === "白狼王";
+    let takeSeat = 0;
+    if (isWhite && target) {
+      // 白狼王警上自爆唔帶人 (Bot wolfBoom); take only after election.
+      if (inElection) return { error: "white_boom_no_take_in_election" };
+      const t = this.bySeat(target);
+      if (!Number.isInteger(target) || target === seat || !t || !t.alive) {
+        return { error: "bad_target" };
+      }
+      takeSeat = target;
+    }
+    this.clearTimer();
+    this._turnDone = null; this._onTurn = null;
+    this.boomCountToday += 1;
+    if (isWhite) this.whiteWolfUsed = true;
+    let swallowedBadge = false;
+    if (inElection && this.sheriffEnabled && !this.electionDone && !this.badgeSwallowed) {
+      this.sheriffBoomCount += 1;
+      if (this.sheriffBoomCount >= 2) {
+        swallowedBadge = true;
+        this.badgeSwallowed = true;
+        this.sheriffSeat = 0;
+        this.electionDone = true;
+        this.electionPending = false;
+        this._electionPendingMode = null;
+      } else {
+        this.electionPending = true;
+        this._electionPendingMode = this.phase === "sheriff_signup" ? "signup" : "speech";
+        // Boomer leaves the candidate list for the resumed election.
+        this.sheriffCandidates = this.sheriffCandidates.filter((s) => s !== seat);
+      }
+    }
+    this.logEv(seat + "號狼人自爆" + (takeSeat ? "帶走" + takeSeat + "號" : "") +
+      (swallowedBadge ? "，雙爆吞警徽" : ""));
+    this.emit({ type: "wolf_boom", day: this.day, seat, swallowedBadge,
+      target: takeSeat, boomCountToday: this.boomCountToday,
+      sheriffBoomCount: this.sheriffBoomCount });
+    if (swallowedBadge) {
+      this.emit({ type: "sheriff_none", day: this.day, reason: "badge_swallowed" });
+    }
+    const initial = [{ seat, cause: "boom" }];
+    if (takeSeat) initial.push({ seat: takeSeat, cause: "white_boom_take" });
+    this.phase = "day";
+    this.startDeathChain(initial, () => {
+      // Sheriff boomer tears badge; white-take sheriff transfers.
+      const cause = this.sheriffSeat === seat ? "boom" : "death";
+      this.badgeCheckThen(() => {
+        if (!isWhite) {
+          // Plain/狼王 boom: 30s last words, skippable. 白狼王: none.
+          this.beginTurnPhase("boom_last_words", [seat], 30,
+            () => this.afterBoom(),
+            (s) => this.emit({ type: "last_words_begin", day: this.day, seat: s,
+              seconds: 30, kind: "boom" }));
+        } else {
+          this.afterBoom();
+        }
+      }, cause);
+    }, { deferShot: false });
+    return { ok: true };
+  }
+  afterBoom() {
+    if (this.pendingNightDeaths) {
+      // Election boom: announce tonight's deaths, fire deferred shots,
+      // first-night last words, then night (election resumes tomorrow
+      // unless swallowed).
+      const deaths = this.announceNightDeaths();
+      this.resumeDeferredShots(() => {
+        if (this.checkWin()) return;
+        const toNight = () => { if (!this.checkWin()) this.beginNight(); };
+        if (this.day === 1 && !this.firstNightLastWordsDone) {
+          this.runFirstNightLastWords(deaths, () => this.badgeCheckThen(toNight));
+        } else {
+          this.badgeCheckThen(toNight);
+        }
+      });
+      return;
+    }
+    if (this.checkWin()) return;
+    this.beginNight();
+  }
+
+  /* ---- knight duel ---- */
+  knightDuelEligible(p) {
+    return !!(p && p.role === "騎士" && p.alive && !this.knightUsed &&
+      this.phase === "speech" && this.sheriffSeat &&
+      this.bySeat(this.sheriffSeat) && this.bySeat(this.sheriffSeat).alive);
+  }
+  botDuelCheck(p) {
+    if (!this.knightDuelEligible(p) || this.day < 2) return false;
+    if (this.rnd() >= 0.12) return false;
+    const others = this.alive().filter((q) => q.seat !== p.seat);
+    if (!others.length) return false;
+    const target = others[Math.floor(this.rnd() * others.length)].seat;
+    const r = this.submitKnightDuel(p.seat, target, true);
+    return !!r.ok;
+  }
+  submitKnightDuel(seat, target, isBot) {
+    const p = this.bySeat(seat);
+    if (!p || p.role !== "騎士") return { error: "not_knight" };
+    if (this.knightUsed) return { error: "knight_used" };
+    if (this.phase !== "speech") return { error: "duel_speech_only" };
+    if (!this.sheriffSeat || !this.bySeat(this.sheriffSeat) ||
+        !this.bySeat(this.sheriffSeat).alive) {
+      return { error: "duel_needs_sheriff" };
+    }
+    if (!p.alive) return { error: "not_alive" };
+    const t = this.bySeat(target);
+    if (!Number.isInteger(target) || target === seat || !t || !t.alive) {
+      return { error: "bad_target" };
+    }
+    this.knightUsed = true;
+    this.clearTimer();
+    const speakerAtDuel = this.currentSpeaker();
+    const success = isWolf(t.role);
+    const deadSeat = success ? target : seat;
+    this.logEv(seat + "號騎士決鬥" + target + "號：" +
+      (success ? target + "號係狼，出局，入夜" : target + "號係好人，騎士出局"));
+    this.phase = "day";
+    this.startDeathChain([{ seat: deadSeat, cause: "duel" }], (deaths) => {
+      this.emit({ type: "knight_duel", day: this.day, seat, target,
+        success, deaths });
+      this.badgeCheckThen(() => {
+        if (this.checkWin()) return;
+        if (success) { this.beginNight(); return; }
+        // Knight died: speech continues. Advance only if the knight
+        // was the current speaker; otherwise resume the same speaker.
+        this.phase = "speech";
+        if (speakerAtDuel === seat) this.speechIdx += 1;
+        this.announceSpeaker();
+      });
+    }, { deferShot: false });
+    return { ok: true };
+  }
+
+  /* ---- day speech + exile vote ---- */
+  beginSpeech() {
+    // Speakers: alive + flipped idiot (out but speaks, Leung ruling).
+    // Sheriff speaks last （歸票位）; order wraps from sheriff+1.
+    let order = this.players
+      .filter((p) => p.alive || p.idiotFlipped)
+      .map((p) => p.seat).sort((a, b) => a - b);
+    if (this.sheriffSeat && order.includes(this.sheriffSeat)) {
+      const i = order.indexOf(this.sheriffSeat);
+      order = order.slice(i + 1).concat(order.slice(0, i + 1));
+    }
+    this.beginTurnPhase("speech", order, this.size >= 12 ? 120 : 60,
+      () => this.beginVote());
+  }
   eligibleVoters() { return this.alive().filter((p) => !p.idiotFlipped); }
   beginVote() {
     this.phase = "vote";
     this.votes = {};
-    this.emit({ type: "vote_begin", day: this.day,
-      candidates: this.alive().map((p) => p.seat) });
-    this.armTimer(() => this.forceVote(), 15); /* 投票15秒，全員投晒即結算 */
+    this.emit({ type: "vote_begin", day: this.day, seconds: 15,
+      candidates: this.alive().map((p) => p.seat),
+      sheriffSeat: this.sheriffSeat });
+    this.armTimer(() => this.forceVote(), 15);
     for (const p of this.eligibleVoters()) {
       if (p.isBot || p.botTakeover) this.submitVote(p.seat, this.botVote(p), true);
     }
@@ -605,8 +1272,8 @@ class Game {
   submitVote(seat, target, isBot) {
     if (this.phase !== "vote") return { error: "not_vote" };
     const p = this.bySeat(seat);
+    if (p && p.idiotFlipped) return { error: "idiot_no_vote" };
     if (!p || !p.alive) return { error: "not_alive" };
-    if (p.idiotFlipped) return { error: "idiot_no_vote" };
     if (this.votes[seat] !== undefined) return { error: "already_voted" };
     if (target !== 0 && (!Number.isInteger(target) || !this.bySeat(target) || !this.bySeat(target).alive)) {
       return { error: "bad_target" };
@@ -621,8 +1288,9 @@ class Game {
     if (!this.eligibleVoters().every((p) => this.votes[p.seat] !== undefined)) return;
     this.clearTimer();
     const tally = {};
-    Object.values(this.votes).forEach((t) => { if (t) tally[t] = (tally[t] || 0) + 1; });
-    // 烏鴉誹謗： slandered seat gets +1 vote today if still alive (Bot).
+    Object.entries(this.votes).forEach(([seat, t]) => {
+      if (t) tally[t] = (tally[t] || 0) + (Number(seat) === this.sheriffSeat ? 1.5 : 1);
+    });
     let crowBonus = null;
     if (this.crowTarget && this.bySeat(this.crowTarget) && this.bySeat(this.crowTarget).alive) {
       crowBonus = this.crowTarget;
@@ -633,42 +1301,53 @@ class Game {
       if (tally[t] > bestN) { bestN = tally[t]; best = t; tie = false; }
       else if (tally[t] === bestN) tie = true;
     });
-    let exiled = tie ? null : best;
+    const exiled = tie ? null : best;
     let idiotFlipped = null;
     if (exiled) {
       const ex = this.bySeat(exiled);
       Object.entries(this.votes).forEach(([seat, t]) => {
         if (t === exiled) this.addScore(Number(seat), isWolf(ex.role) ? 2 : -1);
       });
+      if (this.players.some((q) => q.role === "守墓人")) {
+        this.pendingGraveInfo = { day: this.day, target: exiled,
+          faction: isWolf(ex.role) ? "wolf" : "good" };
+      }
       if (ex.role === "白癡" && !ex.idiotFlipped) {
-        // 白癡翻牌： survives exile, keeps speaking, loses the vote.
-        ex.idiotFlipped = true;
         idiotFlipped = exiled;
-        exiled = null;
-        this.logEv("第" + this.day + "日投票：" + idiotFlipped + "號白癡翻牌，免被放逐");
+        this.logEv("第" + this.day + "日投票：" + exiled +
+          "號白癡翻牌出局（無票，仍可發言）");
       } else {
         this.logEv("第" + this.day + "日投票：" + exiled + "號被放逐");
-        // 守墓人 learns this exile's faction next night (private).
-        if (this.players.some((q) => q.role === "守墓人")) {
-          this.pendingGraveInfo = { day: this.day, target: exiled,
-            faction: isWolf(ex.role) ? "wolf" : "good" };
-        }
       }
     } else this.logEv("第" + this.day + "日投票：無人被放逐");
-    this.crowTarget = null; // slander lasts one day vote
+    this.crowTarget = null;
     this.emit({ type: "vote_result", day: this.day, votes: this.votes,
-      tally, exiled, tie, idiotFlipped, crowBonus });
+      tally, exiled, tie, idiotFlipped, crowBonus,
+      sheriffSeat: this.sheriffSeat });
     if (!exiled) {
       if (this.checkWin()) return;
       this.beginNight();
       return;
     }
-    // Exile death chain (hunter/狼王 shot, dream-link) before night.
+    if (idiotFlipped) {
+      // Leung 2026-12-17: flipped idiot is OUT (dead for 屠邊, no vote,
+      // not a target) but speaks in later speech rounds.
+      const ex = this.bySeat(exiled);
+      ex.idiotFlipped = true;
+      ex.alive = false;
+      this.phase = "day";
+      if (this.checkWin()) return;
+      this.badgeCheckThen(() => {
+        if (!this.checkWin()) this.beginNight();
+      }, "idiot_flip");
+      return;
+    }
     this.phase = "day";
     this.startDeathChain([{ seat: exiled, cause: "exile" }], () => {
-      if (this.checkWin()) return;
-      this.beginNight();
-    });
+      this.badgeCheckThen(() => {
+        if (!this.checkWin()) this.beginNight();
+      });
+    }, { deferShot: false });
   }
   forceVote() {
     if (this.phase !== "vote") return;
@@ -676,6 +1355,29 @@ class Game {
       if (this.votes[p.seat] === undefined) this.submitVote(p.seat, this.botVote(p), true);
     }
     this.maybeResolveVote();
+  }
+  /* Action flags for personalized state (button enablement, no secrets
+     beyond the player's own role abilities). */
+  actionFlagsFor(seat) {
+    const p = this.bySeat(seat);
+    if (!p) return {};
+    return {
+      isSheriff: this.sheriffSeat === seat,
+      idiotFlipped: !!p.idiotFlipped,
+      canSheriffSignup: this.phase === "sheriff_signup" &&
+        this._electionEligible.includes(seat) && this.sheriffSignup[seat] === undefined,
+      canSheriffWithdraw: this.phase === "sheriff_speech" &&
+        this.sheriffCandidates.includes(seat),
+      canSheriffVote: (this.phase === "sheriff_vote" || this.phase === "sheriff_pk_vote") &&
+        this.sheriffVoters(this.phase === "sheriff_pk_vote").includes(seat) &&
+        this.sheriffVotes[seat] === undefined,
+      canBadgeTransfer: !!(this.pendingBadgeTransfer &&
+        this.pendingBadgeTransfer.fromSeat === seat),
+      canWolfBoom: this.boomEligible(p),
+      canKnightDuel: this.knightDuelEligible(p),
+      knightUsed: this.knightUsed,
+      whiteWolfUsed: this.whiteWolfUsed,
+    };
   }
 
   /* Disconnect mid-game: bot takes over pending obligations immediately. */
@@ -685,11 +1387,24 @@ class Game {
     p.botTakeover = true;
     if (this.pendingShot && this.pendingShot.seat === seat) {
       this.submitShot(seat, this.botShotTarget(p), true);
+    } else if (this.pendingBadgeTransfer && this.pendingBadgeTransfer.fromSeat === seat) {
+      this.submitBadgeTransfer(seat, this.botBadgeTarget(p), true);
     } else if (this.phase === "night" && this.nightStep &&
         this.actorsFor(this.nightStep).some((q) => q.seat === seat) && !this.pending[seat]) {
       this.submitNightAction(seat, this.botNightAction(p), true);
       this.maybeAdvanceStep();
-    } else if (this.phase === "speech" && this.currentSpeaker() === seat) {
+    } else if (this.phase === "sheriff_signup" &&
+        this._electionEligible.includes(seat) && this.sheriffSignup[seat] === undefined) {
+      this.submitSheriffSignup(seat, this.botRaise(p), true);
+      this.maybeFinishSignup();
+    } else if ((this.phase === "sheriff_vote" || this.phase === "sheriff_pk_vote") &&
+        this.sheriffVoters(this.phase === "sheriff_pk_vote").includes(seat) &&
+        this.sheriffVotes[seat] === undefined) {
+      const pk = this.phase === "sheriff_pk_vote";
+      this.submitSheriffVote(seat,
+        this.botSheriffVote(p, pk ? this.sheriffPkCandidates : this.sheriffCandidates), true);
+      this.maybeResolveSheriffVote();
+    } else if (TURN_PHASES.includes(this.phase) && this.currentSpeaker() === seat) {
       this.speechDone(seat, true);
     } else if (this.phase === "vote" && p.alive && !p.idiotFlipped && this.votes[seat] === undefined) {
       this.submitVote(seat, this.botVote(p), true);
@@ -701,16 +1416,39 @@ class Game {
     const p = this.bySeat(seat);
     if (!p) return null;
     if (this.pendingShot && this.pendingShot.seat === seat) return this.shotPromptFor(p);
+    if (this.pendingBadgeTransfer && this.pendingBadgeTransfer.fromSeat === seat) {
+      return { type: "badge_transfer_begin", day: this.day, fromSeat: seat, seconds: 15 };
+    }
+    if (this.phase === "sheriff_signup") {
+      return { type: "sheriff_signup_begin", day: this.day, seconds: 15 };
+    }
+    if (this.phase === "sheriff_vote" || this.phase === "sheriff_pk_vote") {
+      const pk = this.phase === "sheriff_pk_vote";
+      return { type: "sheriff_vote_begin", day: this.day, seconds: 15, pk,
+        candidates: (pk ? this.sheriffPkCandidates : this.sheriffCandidates).slice() };
+    }
+    if (TURN_PHASES.includes(this.phase)) {
+      const cur = this.currentSpeaker();
+      if (this.phase === "sheriff_speech" || this.phase === "sheriff_pk_speech") {
+        return { type: "sheriff_speech_begin", day: this.day, seat: cur,
+          seconds: this._turnSeconds, pk: this.phase === "sheriff_pk_speech" };
+      }
+      if (this.phase === "last_words" || this.phase === "boom_last_words") {
+        if (cur !== seat) return null;
+        return { type: "last_words_begin", day: this.day, seat: cur,
+          seconds: this._turnSeconds,
+          kind: this.phase === "boom_last_words" ? "boom" : "first_night" };
+      }
+      return { type: "speech_turn", day: this.day, seat: cur, seconds: this._turnSeconds };
+    }
     if (!p.alive) return null;
     if (this.phase === "night" && this.nightStep && !this.pending[seat] &&
         this.actorsFor(this.nightStep).some((q) => q.seat === seat)) {
       return this.nightPromptFor(p);
     }
-    if (this.phase === "speech")
-      return { type: "speech_turn", day: this.day, seat: this.currentSpeaker() };
     if (this.phase === "vote" && !p.idiotFlipped && this.votes[seat] === undefined)
-      return { type: "vote_begin", day: this.day,
-        candidates: this.alive().map((q) => q.seat) };
+      return { type: "vote_begin", day: this.day, seconds: 15,
+        candidates: this.alive().map((q) => q.seat), sheriffSeat: this.sheriffSeat };
     return null;
   }
   onReconnect(seat) {
@@ -761,5 +1499,6 @@ class Game {
   dispose() { this.clearTimer(); }
 }
 
-module.exports = { DECKS, WOLF_ROLES, GOD_ROLES, BOT_NAMES, isWolf, isGod,
+module.exports = { DECKS, WOLF_ROLES, GOD_ROLES, BOT_NAMES, NO_BOOM_ROLES,
+  TURN_PHASES, BOOM_PHASES, sheriffEnabledFor, isWolf, isGod,
   isVillager, isKnifeWolfRole, wolfTeammatesFor, Game };

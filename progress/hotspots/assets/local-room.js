@@ -13,9 +13,17 @@
      6 人新手局鎖定：2 狼、預言家+獵人、2 民，無女巫、無警長。
      新增 4 板：石像鬼守墓人／惡靈騎士／烏鴉／狼王攝夢人（server 已真判定
      查驗、反傷、誹謗+1票、夢遊連鎖、獵人狼王開槍、白癡翻牌）。 */
-  var REAL_BOARDS = ["6-rookie", "8-standard", "8-wolfking-guard", "8-idiot-fun",
+  var REAL_BOARDS_BASE = ["6-rookie", "8-standard", "8-wolfking-guard", "8-idiot-fun",
     "10-standard", "10-wolfking-guard", "12-standard", "12-wolfking-guard",
     "12-gargoyle", "12-nightmare-knight", "12-crow", "12-wolfking-dreamer"];
+  /* ★ 第三批加板只改下面呢一行清單（協調者確認 server 已支援先填，
+     填咗即全站生效，唔使改其他檔；real-room.js 後備清單要同步）。
+     DECKS 證據（assets/game.js）：12-wolfbeauty＝狼美人騎士
+     （狼美人+騎士）、12-white-wolf-king＝白狼王（白狼王+騎士）；
+     server A 未確認最終 id 前唔加入，免開到真人房俾 server 拒。 */
+  var REAL_BOARDS_EXTRA = ["12-wolfbeauty", "12-white-wolf-king"];
+  var REAL_BOARDS = REAL_BOARDS_BASE.concat(REAL_BOARDS_EXTRA.filter(function (b) {
+    return REAL_BOARDS_BASE.indexOf(b) === -1; }));
   function isRealBoard(board) { return REAL_BOARDS.indexOf(board) !== -1; }
   function boardModeLabel(board) {
     return isRealBoard(board) ? "真人可玩" : "Bot練習 · 真人即將開放";
@@ -78,7 +86,7 @@
   function clearCreate() { try { sessionStorage.removeItem(CREATE_KEY); } catch (e) {} }
   /* 單一對局狀態 key：roomId 唯一（day/night 以同一格式讀寫） */
   function stateKey(roomId) { return "hk-game-v1:" + String(roomId || ""); }
-  window.HKLocalRoom = { REAL_BOARDS: REAL_BOARDS.slice(), isRealBoard: isRealBoard,
+  window.HKLocalRoom = { REAL_BOARDS: REAL_BOARDS.slice(), REAL_BOARDS_EXTRA: REAL_BOARDS_EXTRA.slice(), isRealBoard: isRealBoard,
     boardModeLabel: boardModeLabel,
     register: register, load: load, newCode: newCode, lobbyFor: lobbyFor, url: url,
     stateKey: stateKey,

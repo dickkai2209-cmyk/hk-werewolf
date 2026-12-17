@@ -45,9 +45,13 @@
     var list = load("hk-muted-players", []);
     return Array.isArray(list) ? list : [];
   }
+  /* 穩定 ID 優先：條目有穩定 id 而查詢帶 id 時只認 id，同名唔誤傷；
+     無 id 先用名對（同 commercial/voice 一致）。 */
   function isMuted(id, name) {
     return mutedList().some(function (m) {
-      return (id && m.id === id) || (name && (m.name === name || m.id === name));
+      if (id && m.id === id) return true;
+      if (id && m.id && m.id !== m.name) return false;
+      return !!(name && (m.name === name || m.id === name));
     });
   }
   var expandedMuted = {}; // message id -> true（用戶撳展開先睇）

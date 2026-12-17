@@ -983,7 +983,7 @@ if (r && recap) {
       }).join("；");
       lines.push(["第 " + ev.day + " 日 · 放逐投票",
         (tally || "無票") + (ev.exiled ? " → 放逐 " + seatName(ev.exiled) : " → 無人放逐") +
-        (ev.idiotSaved ? "（白癡翻牌免放逐）" : "")]);
+        (ev.idiotFlipped ? "（白癡翻牌已出局·可發言·無投票權）" : "")]);
     } else if (ev.text) {
       lines.push(["第 " + (ev.day || "-") + " 日", String(ev.text)]);
     }

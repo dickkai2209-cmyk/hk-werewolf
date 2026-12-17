@@ -25,7 +25,7 @@ poison: { icon: "poison", sfx: "sfx_witch_poison.wav", skill: "劇毒侵蝕"},
 shield: { icon: "shield", sfx: "sfx_guard_shield.wav", skill: "聖盾守護"},
 gun: { icon: "gun", sfx: "sfx_gun_shot.wav", skill: "開槍帶走"},
 duel: { icon: "duel", sfx: "sfx_knight_duel.wav", skill: "榮耀決鬥"},
-flip: { icon: "flip", sfx: "sfx_idiot_flip.wav", skill: "翻牌免死", flip: true},
+flip: { icon: "flip", sfx: "sfx_idiot_flip.wav", skill: "翻牌出局·可發言", flip: true},
 market: { icon: "market", sfx: "sfx_black_market.wav", skill: "神秘交易"},
 cupid: { icon: "heart", sfx: "sfx_cupid_arrow.wav", skill: "情侶連線"},
 sheriff:{ icon: "sheriff", sfx: "sfx_magic_cast.wav", skill: "警長當選"},
@@ -94,7 +94,7 @@ var ROLE_SKILL = {
 "狼美人": "魅惑之吻", "狼妃": "魅惑封印",
 "血月使徒": "血月詛咒", "夢魘": "夢魘詛咒", "夜魘": "夜魘詛咒", "假面": "假面詛咒",
 "獵人": "開槍帶走", "超級獵人": "開槍帶走", "騎士": "榮耀決鬥",
-"白癡": "翻牌免死", "白痴": "翻牌免死",
+"白癡": "翻牌出局·可發言", "白痴": "翻牌出局·可發言",
 "獵魔人": "獵魔審判",
 "機械狼": "機械學習", "大機": "機械學習", "小機": "機械學習", "覺醒機械狼": "覺醒學習",
 "王子": "王子祝福", "聖僧": "聖光祝福", "聖徒": "聖徒祝福", "神父": "神父祝福",
@@ -400,7 +400,7 @@ tone(c, "triangle", 880, 220, t, 0.22, 0.13); noise(c, t + 0.05, 0.3, 0.09, "ban
 "sfx_phantom_guard.wav": function (c, t) { // 幻影：失諧雙音滑動 + 回聲
 tone(c, "sine", 740, 1108, t, 0.7, 0.07); tone(c, "sine", 745, 1115, t, 0.7, 0.05);
 tone(c, "sine", 1108, 740, t + 0.45, 0.6, 0.045); tone(c, "sine", 554, 831, t + 0.7, 0.5, 0.03);},
-"sfx_white_card.wav": function (c, t) { // 白牌：紙牌翻面 + 乾淨雙鈴（同翻牌免死分開）
+"sfx_white_card.wav": function (c, t) { // 白牌：紙牌翻面 + 乾淨雙鈴（同翻牌出局·可發言分開）
 noise(c, t, 0.12, 0.13, "bandpass", 3000); noise(c, t + 0.16, 0.1, 0.09, "bandpass", 2200);
 tone(c, "sine", 1046, 1046, t + 0.3, 0.6, 0.09); tone(c, "sine", 1568, 1568, t + 0.42, 0.55, 0.06);},
 "sfx_magic_cast.wav": function (c, t) { // 通用哥德魔法詠唱

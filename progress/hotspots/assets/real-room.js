@@ -17,7 +17,11 @@
   var SUPPORTED = (window.HKLocalRoom && HKLocalRoom.REAL_BOARDS)
     ? HKLocalRoom.REAL_BOARDS.slice()
     : ["6-rookie","8-standard","8-wolfking-guard","8-idiot-fun",
-      "10-standard","10-wolfking-guard","12-standard","12-wolfking-guard"];
+      "10-standard","10-wolfking-guard","12-standard","12-wolfking-guard",
+      "12-gargoyle","12-nightmare-knight","12-crow","12-wolfking-dreamer",
+      "12-wolfbeauty","12-white-wolf-king"];
+  /* 後備清單同 local-room.js REAL_BOARDS（12 板）同步；加板改嗰邊
+     REAL_BOARDS_EXTRA 一行，呢度後備清單跟住補同一 id。 */
   var AVS = ["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp",
     "assets/crops/avatar10-03.webp","assets/crops/avatar10-04.webp",
     "assets/crops/avatar10-05.webp","assets/crops/avatar10-06.webp",
@@ -27,6 +31,9 @@
   var pendingJoinCode = ""; /* 等密碼重試嘅真人房號 */
   var speaking = {}, mutedMap = {};
   var currentSpeechSeat = 0, speechToken = 0, voiceEnsured = false;
+  /* 警長狀態（第三批協議）：server room_state 帶就以佢為準，事件即時更新 */
+  var sheriffSeat = 0, badgeSwallowed = false, sheriffCandidates = [];
+  var mySignup = null, sheriffVoted = false, lastPhase = "";
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -58,7 +65,9 @@
       var list = JSON.parse(localStorage.getItem("hk-muted-players") || "[]");
       if (!Array.isArray(list)) return false;
       return list.some(function (m) {
-        return (id && m.id === id) || (name && (m.name === name || m.id === name));
+        if (id && m.id === id) return true;
+        if (id && m.id && m.id !== m.name) return false; /* 穩定ID優先，同名唔誤傷 */
+        return !!(name && (m.name === name || m.id === name));
       });
     } catch (e) { return false; }
   }
@@ -125,7 +134,11 @@
     "#rrPanel .rr-choice{display:block;width:100%;margin:7px 0;text-align:left;line-height:1.45;border-radius:12px}" +
     "#rrPanel .rr-choice small{display:block;font-size:12px;font-weight:700;opacity:.85;margin-top:2px}" +
     "#rrPanel textarea{width:100%;box-sizing:border-box;min-height:74px;border-radius:10px;padding:9px 11px;border:1px solid rgba(212,175,55,.8);background:rgba(0,0,0,.45);color:#f3e9c8;font-family:inherit;font-size:13px;line-height:1.6}" +
-    "#rrMicBtn{position:absolute;right:10px;top:108px;z-index:61;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(212,175,55,.85);background:rgba(24,10,40,.92);color:#f5d76e;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:13px;font-weight:700}";
+    "#rrMicBtn{position:absolute;right:10px;top:108px;z-index:61;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(212,175,55,.85);background:rgba(24,10,40,.92);color:#f5d76e;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:13px;font-weight:700}" +
+    ".seat .rr-badge{position:absolute;top:-2px;right:2px;z-index:6;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#c9a227 72%);border:1.5px solid #8a6d1f;color:#241a05;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-sizing:border-box}" +
+    "#rrBoomBtn{position:absolute;right:10px;top:156px;z-index:61;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(255,150,150,.9);background:linear-gradient(180deg,rgba(120,20,20,.95),rgba(60,8,8,.95));color:#ffe1e1;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:13px;font-weight:900}" +
+    "#rrPanel button.rr-danger{background:linear-gradient(180deg,#e5484d,#8f1d22);color:#fff;border-color:#ffb3b3}" +
+    "#rrPanel button[disabled]{opacity:.45;cursor:default}";
   document.head.appendChild(css);
 
   /* ---------- 座位渲染（lobby / night / day 共用 stage） ---------- */
@@ -162,7 +175,13 @@
         if (p.isBot) tags += '<span class="rr-tag">Bot</span> ';
         if (p.botTakeover) tags += '<span class="rr-tag">Bot代打</span> ';
         if (!p.connected && !p.isBot) tags += '<span class="rr-tag">斷線</span> ';
-        if (p.alive === false) tags += '<span class="rr-tag">出局</span> ';
+        if (p.idiotFlipped) tags += '<span class="rr-tag">翻牌出局·可發言</span> ';
+        else if (p.alive === false) tags += '<span class="rr-tag">出局</span> ';
+        if (hasSheriff() && sheriffSeat === s && !badgeSwallowed)
+          tags += '<span class="rr-tag">警長</span> ';
+        else if (hasSheriff() && sheriffCandidates.indexOf(s) !== -1 &&
+          String(state.phase || "").indexOf("sheriff_") === 0)
+          tags += '<span class="rr-tag">警上</span> ';
         if (p.hostMuted) tags += '<span class="rr-tag">房主靜音</span> ';
         else if (state.started && state.phase === "speech" && state.currentSpeaker === s)
           tags += '<span class="rr-tag">發言中</span> ';
@@ -170,11 +189,13 @@
           (mutedMap[s] !== undefined ? mutedMap[s] : p.muted)))
           ? '<span class="rr-mute" aria-label="靜音">靜</span>' : "";
         d.innerHTML =
-          (p.alive === false
+          ((p.alive === false && !p.idiotFlipped)
             ? '<div class="av"><span class="rr-skull" role="img" aria-label="已出局">☠️</span></div>'
             : '<div class="av"><img src="' + avatarSrc(p) + '" alt="' + esc(p.name) + '" class="botimg"></div>') +
           '<img class="ring" src="assets/crops/lobby139-ring-' + (p.ready || state.started ? "gold" : "silver") + '.png" alt="">' +
-          '<span class="no">' + s + '</span>' + mute + under +
+          '<span class="no">' + s + '</span>' +
+          (hasSheriff() && sheriffSeat === s && !badgeSwallowed
+            ? '<span class="rr-badge" aria-label="警長">警</span>' : "") + mute + under +
           '<span class="rr-nm">' + esc(p.name) + (isMe ? "（我）" : "") + '</span>' +
           (tags ? '<span>' + tags + '</span>' : "");
       }
@@ -185,6 +206,7 @@
     if (occ) occ.textContent = (state.started ? "遊戲中 " : "等待開局 ") +
       state.players.length + "/" + state.size;
     var rn = $("roomNo"); if (rn) rn.textContent = state.code;
+    updateBoomBtn(); updateDuelBtn();
   }
 
   /* ---------- 語音前台 ---------- */
@@ -272,7 +294,7 @@
   function showPrompt(ev) {
     prompt = ev; acted = false;
     var stepName = { guard: "守衛守護", wolves: "狼人刀人", witch: "女巫行動", seer: "預言家查驗",
-      gargoyle: "石像鬼查驗身份", dreamer: "攝夢人揀夢遊者", crow: "烏鴉誹謗" }[ev.step] || ev.step;
+      gargoyle: "石像鬼查驗身份", dreamer: "攝夢人揀夢遊者", crow: "烏鴉誹謗", wolf_beauty: "狼美人魅惑" }[ev.step] || ev.step;
     var extra = "";
     if (ev.step === "witch") {
       extra = "<p>今晚被刀：" + (ev.wolfTarget ? ev.wolfTarget + "號" : "無") +
@@ -286,6 +308,9 @@
     if (ev.step === "crow") extra = "<p>被誹謗者今日放逐票 +1；唔可以連續兩晚誹謗同一人" +
       (ev.lastCrowTarget ? "（昨晚誹謗咗 " + ev.lastCrowTarget + "號）" : "") +
       '。</p><div class="rr-btns"><button type="button" data-rr-act="crow-pass">唔誹謗</button></div>';
+    if (ev.step === "wolf_beauty") extra = "<p>魅惑一人：你被放逐／毒殺／槍殺時，魅惑目標殉情；唔可自魅、唔可連續兩晚魅同一人" +
+      (ev.lastCharmTarget ? "（昨晚魅咗 " + ev.lastCharmTarget + "號）" : "") +
+      '。</p><div class="rr-btns"><button type="button" data-rr-act="wolf-beauty-pass">唔魅惑</button></div>';
     if (ev.step === "gargoyle") extra = "<p>查驗一位玩家嘅具體身份，結果只會俾你知。</p>";
     var wolfBox = ev.step === "wolves"
       ? '<p style="text-align:left">🐺 狼隊頻道<span id="rrWolfLog"></span></p>' +
@@ -297,7 +322,8 @@
       targetButtons(ev.step === "witch" ? "witch-poison" : ev.step, stepName, ev.step === "guard",
         ev.step === "gargoyle" ? (ev.checkedSeats || []) :
         ev.step === "dreamer" ? (ev.lastDreamTarget ? [ev.lastDreamTarget] : []) :
-        ev.step === "crow" ? (ev.lastCrowTarget ? [ev.lastCrowTarget] : []) : null) + wolfBox);
+        ev.step === "crow" ? (ev.lastCrowTarget ? [ev.lastCrowTarget] : []) :
+        ev.step === "wolf_beauty" ? (ev.lastCharmTarget ? [ev.lastCharmTarget] : []) : null) + wolfBox);
     wirePanelButtons();
     var ws = $("rrPanel").querySelector("[data-rr-wolfsend]");
     if (ws) ws.addEventListener("click", function () {
@@ -324,6 +350,66 @@
           panel("<h3>已開槍</h3><p>" + (seat ? "帶走 " + seat + "號" : "壓槍，唔帶走任何人") + "。</p>");
           return;
         }
+        if (act === "sheriff-signup") {
+          var run = b.getAttribute("data-run") === "1";
+          if (rrSend({ type: "sheriff_signup", run: run })) {
+            mySignup = run;
+            panel("<h3>警長競選 · 上警</h3><p>" + (run
+              ? "你已舉手上警，等警上發言…（可改）" : "你已選擇唔上警，留警下投票。（可改）") +
+              '</p><div class="rr-btns">' +
+              '<button type="button" class="rr-gold" data-rr-act="sheriff-signup" data-run="1">舉手上警</button>' +
+              '<button type="button" data-rr-act="sheriff-signup" data-run="0">唔上警</button></div>');
+            wirePanelButtons();
+          }
+          return;
+        }
+        if (act === "sheriff-withdraw") {
+          if (rrSend({ type: "sheriff_withdraw" })) {
+            if (state && state.you) sheriffCandidates =
+              sheriffCandidates.filter(function (x) { return x !== state.you.seat; });
+            panel("<h3>已退水</h3><p>你已退出警長競選，成為警下投票者。</p>");
+            renderSeats();
+          }
+          return;
+        }
+        if (act === "sheriff-vote") {
+          if (sheriffVoted) return; sheriffVoted = true;
+          if (rrSend({ type: "sheriff_vote", target: seat }))
+            panel("<h3>已投票</h3><p>" + (seat ? "投咗 " + seat + "號做警長" : "棄票") +
+              "，等其他警下玩家投票…</p>");
+          else sheriffVoted = false;
+          return;
+        }
+        if (act === "badge-transfer") {
+          if (rrSend({ type: "badge_transfer", target: seat }))
+            panel("<h3>警徽移交</h3><p>警徽俾咗 " + seat + "號。</p>");
+          return;
+        }
+        if (act === "badge-tear") {
+          panel("<h3>確認撕毀警徽？</h3><p>撕毀後今局無警長，唔可以反悔。</p>" +
+            '<div class="rr-btns"><button type="button" class="rr-danger" data-rr-act="badge-tear-confirm">確認撕毀</button>' +
+            '<button type="button" data-rr-act="badge-tear-cancel">取消</button></div>');
+          wirePanelButtons(); return;
+        }
+        if (act === "badge-tear-confirm") {
+          if (rrSend({ type: "badge_transfer", target: 0 })) {
+            sheriffSeat = 0;
+            panel("<h3>警徽已撕毀</h3><p>今局無警長。</p>"); renderSeats();
+          }
+          return;
+        }
+        if (act === "badge-tear-cancel") { showBadgeTransfer(state.you.seat, 0); return; }
+        if (act === "wolf-boom-confirm") {
+          if (rrSend({ type: "wolf_boom" }))
+            panel("<h3>狼人自爆</h3><p>你已自爆出局，進入自爆遺言…</p>");
+          return;
+        }
+        if (act === "wolf-boom-cancel") { hidePanel(); return; }
+        if (act === "knight-duel") {
+          if (rrSend({ type: "knight_duel", target: seat }))
+            panel("<h3>騎士決鬥</h3><p>你向 " + seat + "號發動決鬥，等伺服器結算…</p>");
+          return;
+        }
         if (act === "speech-done") { speechToken++; currentSpeechSeat = 0; if (window.__dayTopbar && page === "day.html") __dayTopbar(state && state.day, "發言"); if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true); HKServer.speechDone(); hidePanel(); return; }
         if (acted) return; acted = true;
         var action = null;
@@ -337,6 +423,8 @@
         else if (act === "dreamer") action = { kind: "dream", target: seat };
         else if (act === "crow") action = { kind: "crow_slander", target: seat };
         else if (act === "crow-pass") action = { kind: "crow_slander", target: null };
+        else if (act === "wolf_beauty") action = { kind: "wolf_beauty_charm", target: seat };
+        else if (act === "wolf-beauty-pass") action = { kind: "wolf_beauty_charm", target: null };
         if (action) HKServer.nightAction(action);
         panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
       });
@@ -502,10 +590,233 @@
     el.querySelector("[data-rr-shareimg]").addEventListener("click", shareImage);
   }
 
+
+  /* ---------- 警長 UI（第三批協議，server A 同步開發） ----------
+     phase: sheriff_signup|sheriff_speech|sheriff_vote|sheriff_pk_speech|
+       sheriff_pk_vote|last_words|badge_transfer|boom_last_words
+     未知事件/欄位容錯：唔識就忽略，唔 crash。6 人局無警長，全部唔顯示。 */
+  function hasSheriff() {
+    if (!state) return false;
+    if (state.size === 6) return false;
+    if (state.board && String(state.board).indexOf("6-") === 0) return false;
+    return true;
+  }
+  function myPlayer() {
+    if (!state || !state.you) return null;
+    return state.players.filter(function (p) { return p.seat === state.you.seat; })[0] || null;
+  }
+  function amAlive() { var me = myPlayer(); return !!(me && me.alive !== false); }
+  var WOLF_ROLES = ["狼人", "狼王", "白狼王", "惡靈騎士", "石像鬼", "狼美人",
+    "血月使徒", "夢魘", "機械狼", "狼妃", "狼父", "狼女"];
+  function amWolf() {
+    if (state && state.you && (state.you.faction === "wolf" || state.you.isWolf)) return true;
+    return WOLF_ROLES.indexOf(myRole) !== -1;
+  }
+  function rrSend(obj) {
+    var ok = !!(window.HKServer && HKServer._send && HKServer._send(obj));
+    if (!ok) toast("未連接伺服器，操作未傳出，請再試。");
+    return ok;
+  }
+  function seatName(seat) {
+    var p = state && state.players.filter(function (x) { return x.seat === seat; })[0];
+    return seat + "號" + (p ? " " + esc(p.name) : "");
+  }
+  function secsText(sec) { return sec ? "（" + sec + "秒）" : ""; }
+  function boomEligible() {
+    if (!hasSheriff() || !state || !state.started) return false;
+    if (page !== "day.html" && page !== "night.html") return false;
+    if (!amAlive() || !amWolf()) return false;
+    return ["speech", "vote", "sheriff_speech", "sheriff_pk_speech",
+      "sheriff_vote", "sheriff_pk_vote"].indexOf(state.phase) !== -1;
+  }
+  function updateBoomBtn() {
+    var phone = $("phone") || document.body;
+    var b = $("rrBoomBtn");
+    if (!boomEligible()) { if (b) b.style.display = "none"; return; }
+    if (!b) {
+      b = document.createElement("button");
+      b.id = "rrBoomBtn"; b.type = "button"; b.textContent = "💥 狼人自爆";
+      b.addEventListener("click", function () {
+        panel("<h3>確認自爆？</h3><p>自爆即出局，跳過今輪發言／投票直接入夜，唔可以反悔。</p>" +
+          '<div class="rr-btns"><button type="button" class="rr-danger" data-rr-act="wolf-boom-confirm">確認自爆</button>' +
+          '<button type="button" data-rr-act="wolf-boom-cancel">取消</button></div>');
+        wirePanelButtons();
+      });
+      phone.appendChild(b);
+    }
+    b.style.display = "block";
+  }
+  function updateDuelBtn() {
+    var phone = $("phone") || document.body;
+    var b = $("rrDuelBtn");
+    var show = state && state.you && state.you.canKnightDuel && state.phase === "speech" &&
+      (page === "day.html" || page === "night.html");
+    if (!show) { if (b) b.style.display = "none"; return; }
+    if (!b) {
+      b = document.createElement("button");
+      b.id = "rrDuelBtn"; b.type = "button"; b.textContent = "⚔ 騎士決鬥";
+      b.addEventListener("click", function () {
+        panel("<h3>騎士決鬥（每局一次）</h3><p>有存活警長先可發動。決鬥狼人：狼死即入夜；決鬥好人：你出局，發言繼續。揀目標：</p>" +
+          targetButtons("knight-duel", "決鬥", false, null));
+        wirePanelButtons();
+      });
+      phone.appendChild(b);
+    }
+    b.style.display = "block";
+  }
+  function openMySpeechMic() {
+    var myToken = speechToken;
+    function setSt(t) { var el = $("rrMicStatus"); if (el) el.textContent = t; }
+    if (!window.HKVoice) { setSt("🎙 語音模組未載入，請重新整理再試。"); return; }
+    HKVoice.start().then(function (r) {
+      var stillMine = myToken === speechToken && state && state.you &&
+        currentSpeechSeat === state.you.seat;
+      if (!stillMine) { if (HKVoice.isStarted()) HKVoice.setMuted(true); return; }
+      if (r && r.ok) { HKVoice.setMuted(false); setSt("🎙 咪已開，講嘢啦（講完撳過咪）。"); }
+      else setSt("🎙 " + ((r && r.message) || "開唔到咪，請檢查麥克風權限。"));
+    });
+  }
+  function showSheriffSignup(ev) {
+    if (!hasSheriff()) return;
+    var canRun = amAlive();
+    panel("<h3>警長競選 · 上警" + secsText(ev && ev.seconds) + "</h3>" +
+      "<p>" + (canRun ? "想爭警徽就上警，唔上就留警下投票。" +
+        (mySignup === true ? "<br>你已選擇上警（可改）。" :
+         mySignup === false ? "<br>你已選擇唔上警（可改）。" : "")
+        : "你已出局，觀戰警長競選…") + "</p>" +
+      (canRun ? '<div class="rr-btns">' +
+        '<button type="button" class="rr-gold" data-rr-act="sheriff-signup" data-run="1">舉手上警</button>' +
+        '<button type="button" data-rr-act="sheriff-signup" data-run="0">唔上警</button></div>' : ""));
+    wirePanelButtons();
+  }
+  function showSheriffSpeech(seat, seconds, pk) {
+    if (!hasSheriff()) return;
+    currentSpeechSeat = seat;
+    var mine = state && state.you && seat === state.you.seat;
+    var iAmCandidate = state && state.you &&
+      sheriffCandidates.indexOf(state.you.seat) !== -1;
+    if (window.__dayTopbar && page === "day.html")
+      __dayTopbar(state && state.day, seat + "號" + (pk ? "PK發言中" : "警上發言中"));
+    if (mine) {
+      panel("<h3>到你" + (pk ? "PK" : "警上") + "發言" + secsText(seconds) + "</h3>" +
+        '<p id="rrMicStatus">🎙 開咪中…</p><div class="rr-btns">' +
+        '<button type="button" class="rr-gold" data-rr-act="speech-done">講完過咪</button>' +
+        '<button type="button" data-rr-act="sheriff-withdraw">退水</button></div>');
+      wirePanelButtons(); ensureVoice(); openMySpeechMic();
+    } else {
+      if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true);
+      panel("<h3>" + seatName(seat) + (pk ? " PK發言中" : " 警上發言中") +
+        secsText(seconds) + "</h3><p>聽緊…" +
+        (sheriffCandidates.length ? "<br>警上：" +
+          sheriffCandidates.map(function (x) { return x + "號"; }).join("、") : "") + "</p>" +
+        (iAmCandidate ? '<div class="rr-btns"><button type="button" data-rr-act="sheriff-withdraw">退水</button></div>' : ""));
+      wirePanelButtons();
+    }
+    renderSeats();
+  }
+  function showSheriffVote(candidates, seconds, pk) {
+    if (!hasSheriff()) return;
+    sheriffCandidates = (candidates || sheriffCandidates || []).slice();
+    sheriffVoted = false;
+    var me = myPlayer();
+    var iAmCandidate = state && state.you &&
+      sheriffCandidates.indexOf(state.you.seat) !== -1;
+    if (!me || me.alive === false) {
+      panel("<h3>警長投票" + (pk ? "（PK）" : "") + "</h3><p>" +
+        (me && me.idiotFlipped ? "你已翻牌出局，失去投票權，觀戰等結果…"
+          : "你已出局，觀戰等結果…") + "</p>");
+      return;
+    }
+    if (iAmCandidate) {
+      panel("<h3>警長投票" + (pk ? "（PK）" : "") + secsText(seconds) + "</h3>" +
+        "<p>你喺警上，唔可以投票，等警下投票結果…</p>");
+      return;
+    }
+    var btns = sheriffCandidates.map(function (seat) {
+      return '<button type="button" data-rr-act="sheriff-vote" data-seat="' + seat + '">' +
+        seatName(seat) + "</button>";
+    }).join("");
+    panel("<h3>警下投票選警長" + (pk ? "（PK）" : "") + secsText(seconds) + "</h3>" +
+      "<p>揀一位警上候選人（經伺服器結算）。</p>" +
+      '<div class="rr-btns">' + btns +
+      '<button type="button" data-rr-act="sheriff-vote" data-seat="0">棄票</button></div>');
+    wirePanelButtons();
+  }
+  function votesText(votes) {
+    if (!votes) return "";
+    if (Array.isArray(votes)) return votes.map(function (v) {
+      return (v.seat || v.target) + "號 " + (v.count != null ? v.count : v.votes) + "票";
+    }).join("；");
+    return Object.keys(votes).map(function (k) { return k + "號 " + votes[k] + "票"; }).join("；");
+  }
+  function showBadgeTransfer(fromSeat, seconds) {
+    if (!hasSheriff()) return;
+    var mine = state && state.you && fromSeat === state.you.seat;
+    if (!mine) {
+      panel("<h3>警徽移交" + secsText(seconds) + "</h3><p>" + seatName(fromSeat) +
+        " 警長出局，決定緊移交警徽俾邊個…</p>");
+      return;
+    }
+    var btns = aliveOthers()
+      .filter(function (p) { return p.seat !== fromSeat; })
+      .map(function (p) {
+        return '<button type="button" data-rr-act="badge-transfer" data-seat="' + p.seat + '">' +
+          "俾 " + p.seat + "號 " + esc(p.name) + "</button>";
+      }).join("");
+    panel("<h3>移交警徽" + secsText(seconds) + "</h3>" +
+      "<p>你係警長，揀一位存活玩家繼承警徽，或者撕毀警徽。</p>" +
+      '<div class="rr-btns">' + btns +
+      '<button type="button" class="rr-danger" data-rr-act="badge-tear">撕毀警徽</button></div>');
+    wirePanelButtons();
+  }
+  function showLastWords(seat, seconds, kind) {
+    currentSpeechSeat = seat;
+    var mine = state && state.you && seat === state.you.seat;
+    var title = kind === "boom" ? "自爆遺言" : "遺言";
+    if (window.__dayTopbar && page === "day.html")
+      __dayTopbar(state && state.day, seat + "號" + title + "中");
+    if (mine) {
+      panel("<h3>到你" + title + secsText(seconds) + "</h3>" +
+        '<p id="rrMicStatus">🎙 開咪中…</p><div class="rr-btns">' +
+        '<button type="button" class="rr-gold" data-rr-act="speech-done">講完過咪</button></div>');
+      wirePanelButtons(); ensureVoice(); openMySpeechMic();
+    } else {
+      if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true);
+      panel("<h3>" + seatName(seat) + " " + title + "中" + secsText(seconds) +
+        "</h3><p>聽緊…" + (badgeSwallowed ? "<br>雙爆吞警徽，警徽流失，今局無警長。" : "") + "</p>");
+    }
+    renderSeats();
+  }
+  /* room_state phase 變化（重連/跳頁）補返對應面板 */
+  function syncSheriffFromState(ev) {
+    if (typeof ev.sheriffSeat === "number") sheriffSeat = ev.sheriffSeat;
+    if (typeof ev.badgeSwallowed === "boolean") badgeSwallowed = ev.badgeSwallowed;
+    if (Array.isArray(ev.sheriffCandidates)) sheriffCandidates = ev.sheriffCandidates.slice();
+    if (badgeSwallowed) sheriffSeat = 0;
+  }
+  function sheriffPhasePanel(ev) {
+    if (!hasSheriff() || page !== "day.html") return;
+    var ph = ev.phase;
+    if (ph === "sheriff_signup") showSheriffSignup(ev);
+    else if (ph === "sheriff_speech" || ph === "sheriff_pk_speech") {
+      var seat = ev.currentSpeaker || currentSpeechSeat;
+      if (seat) showSheriffSpeech(seat, ev.seconds, ph === "sheriff_pk_speech");
+    } else if (ph === "sheriff_vote" || ph === "sheriff_pk_vote")
+      showSheriffVote(ev.sheriffCandidates || sheriffCandidates, ev.seconds,
+        ph === "sheriff_pk_vote");
+    else if (ph === "badge_transfer")
+      showBadgeTransfer(ev.badgeFromSeat || sheriffSeat, ev.seconds);
+    else if (ph === "last_words" || ph === "boom_last_words") {
+      var ls2 = ev.currentSpeaker || currentSpeechSeat;
+      if (ls2) showLastWords(ls2, ev.seconds, ph === "boom_last_words" ? "boom" : "");
+    }
+  }
+
   /* ---------- server 事件 ---------- */
   function onEvent(ev) {
     if (ev.type === "room_state") {
       state = ev;
+      syncSheriffFromState(ev);
       var qqWait = $("rrPanel");
       if (qqWait && qqWait.querySelector("[data-qq-waiting]")) hidePanel();
       if (ev.you && ev.you.role) myRole = ev.you.role;
@@ -515,6 +826,14 @@
         var ph = $("phaseName");
         var phaseText = { night: "第" + ev.day + "夜", day: "第" + ev.day + "日",
           speech: "第" + ev.day + "日 · 發言", vote: "第" + ev.day + "日 · 放逐投票",
+          sheriff_signup: "第" + ev.day + "日 · 警長上警",
+          sheriff_speech: "第" + ev.day + "日 · 警上發言",
+          sheriff_vote: "第" + ev.day + "日 · 警下投票",
+          sheriff_pk_speech: "第" + ev.day + "日 · 警長PK發言",
+          sheriff_pk_vote: "第" + ev.day + "日 · 警長PK投票",
+          last_words: "第" + ev.day + "日 · 遺言",
+          badge_transfer: "第" + ev.day + "日 · 警徽移交",
+          boom_last_words: "第" + ev.day + "日 · 自爆遺言",
           ended: "遊戲結束", lobby: "等待開局" }[ev.phase] || ev.phase;
         if (ph) ph.textContent = phaseText;
         if (window.__dayTopbar && page === "day.html") __dayTopbar(ev.day,
@@ -531,7 +850,11 @@
         } else if (el && el.innerText.indexOf("連接伺服器中") !== -1)
           panel("<h3>真人局</h3><p>" + phaseText + "，等法官指示…" +
             (myRole ? "你係「" + esc(myRole) + "」。" : "") + "</p>");
+        /* 警長 phase 變化先補面板（重連/跳頁），同 phase 唔重畫免洗走選擇 */
+        if (ev.phase !== lastPhase) sheriffPhasePanel(ev);
       }
+      lastPhase = ev.phase;
+      updateBoomBtn(); updateDuelBtn();
     } else if (ev.type === "ice_servers") {
       acceptIce(ev.iceServers);
     } else if (ev.type === "kicked") {
@@ -638,11 +961,11 @@
     } else if (ev.type === "vote_begin") {
       var meP = state && state.players.filter(function (p) {
         return state.you && p.seat === state.you.seat; })[0];
+      if (meP && meP.idiotFlipped) {
+        panel("<h3>放逐投票</h3><p>你已翻牌出局，失去投票權（發言階段仍可發言），觀戰等結果…</p>"); return;
+      }
       if (meP && meP.alive === false) {
         panel("<h3>放逐投票</h3><p>你已出局，觀戰等結果…</p>"); return;
-      }
-      if (meP && meP.idiotFlipped) {
-        panel("<h3>放逐投票</h3><p>你已翻牌，失去投票權，觀戰等結果…</p>"); return;
       }
       voted = false;
       panel("<h3>放逐投票</h3><p>揀要投嘅玩家（經伺服器結算）。</p>" +
@@ -650,7 +973,7 @@
         '<div class="rr-btns" style="margin-top:6px"><button type="button" data-rr-act="vote" data-seat="0">棄票</button></div>');
       wirePanelButtons();
     } else if (ev.type === "vote_result") {
-      panel("<h3>投票結果</h3><p>" + (ev.idiotFlipped ? ev.idiotFlipped + "號白癡翻牌，免死但失去投票權。"
+      panel("<h3>投票結果</h3><p>" + (ev.idiotFlipped ? ev.idiotFlipped + "號白癡翻牌出局，失去投票權，之後每輪仍可發言。"
         : ev.exiled ? ev.exiled + "號被放逐" : "無人被放逐") +
         (ev.crowBonus ? "<br>" + ev.crowBonus + "號被烏鴉誹謗，放逐票 +1。" : "") + "</p>");
     } else if (ev.type === "game_over") {
@@ -662,6 +985,58 @@
       if (ev.roles && state) state.roles = ev.roles;
       if (state) state.winner = ev.winner;
       endPanel(ev.winner, roles);
+    } else if (ev.type === "sheriff_signup_begin") {
+      mySignup = null; showSheriffSignup(ev);
+    } else if (ev.type === "sheriff_candidates") {
+      sheriffCandidates = (ev.seats || ev.candidates || []).slice();
+      renderSeats();
+      panel("<h3>警上名單</h3><p>" + (sheriffCandidates.length
+        ? sheriffCandidates.map(function (x) { return seatName(x); }).join("、")
+        : "無人上警") + "</p><p>等警上發言…</p>");
+    } else if (ev.type === "sheriff_speech_begin") {
+      showSheriffSpeech(ev.seat, ev.seconds,
+        !!(ev.pk || (state && state.phase === "sheriff_pk_speech")));
+    } else if (ev.type === "sheriff_withdraw") {
+      sheriffCandidates = sheriffCandidates.filter(function (x) { return x !== ev.seat; });
+      toast(ev.seat + "號退水，成為警下投票者。");
+      renderSeats();
+    } else if (ev.type === "sheriff_vote_begin") {
+      showSheriffVote(ev.candidates || ev.seats, ev.seconds,
+        !!(ev.pk || (state && state.phase === "sheriff_pk_vote")));
+    } else if (ev.type === "sheriff_elected") {
+      sheriffSeat = ev.seat; badgeSwallowed = false; sheriffCandidates = [];
+      var vt = votesText(ev.votes);
+      panel("<h3>警長當選</h3><p>" + seatName(ev.seat) + " 當選警長，警徽喺佢手（放逐投票 1.5 票）。" +
+        (vt ? "<br>" + esc(vt) : "") + "</p>");
+      toast(ev.seat + "號當選警長。"); renderSeats();
+    } else if (ev.type === "sheriff_none") {
+      sheriffSeat = 0; sheriffCandidates = [];
+      var swallowed = badgeSwallowed || /swallow|boom|雙爆/.test(String(ev.reason || ""));
+      if (swallowed) badgeSwallowed = true;
+      panel("<h3>" + (swallowed ? "雙爆吞警徽" : "無警長") + "</h3><p>" +
+        (swallowed ? "雙爆吞警徽，警徽流失，今局無警長。"
+          : "今局無警長" + (ev.reason ? "（" + esc(ev.reason) + "）" : "") + "。") + "</p>");
+      renderSeats();
+    } else if (ev.type === "badge_transfer_begin") {
+      showBadgeTransfer(ev.fromSeat, ev.seconds);
+    } else if (ev.type === "badge_transferred") {
+      sheriffSeat = ev.toSeat || 0;
+      panel("<h3>警徽移交</h3><p>" + (ev.toSeat
+        ? seatName(ev.fromSeat) + " 將警徽俾咗 " + seatName(ev.toSeat) + "，新警長誕生。"
+        : seatName(ev.fromSeat) + " 撕毀警徽，今局無警長。") + "</p>");
+      renderSeats();
+    } else if (ev.type === "wolf_boom") {
+      if (ev.swallowedBadge) { badgeSwallowed = true; sheriffSeat = 0; sheriffCandidates = []; }
+      panel("<h3>狼人自爆</h3><p>" + seatName(ev.seat) + " 自爆出局。" +
+        (ev.swallowedBadge ? "<br>雙爆吞警徽，警徽流失，今局無警長。" : "") + "</p>");
+      toast(ev.seat + "號狼人自爆" + (ev.swallowedBadge ? "，雙爆吞警徽" : "") + "。");
+      renderSeats(); updateBoomBtn(); updateDuelBtn();
+    } else if (ev.type === "knight_duel") {
+      panel("<h3>騎士決鬥</h3><p>" + seatName(ev.seat) + " 向 " + seatName(ev.target) + " 發動決鬥：" +
+        (ev.success ? "對方係狼人，已出局，即將入夜。" : "對方係好人，騎士出局，發言繼續。") + "</p>");
+      renderSeats(); updateBoomBtn(); updateDuelBtn();
+    } else if (ev.type === "last_words_begin") {
+      showLastWords(ev.seat, ev.seconds, ev.kind || "");
     } else if (ev.type === "chat") {
       if (!isMutedPlayer(ev.playerId || ev.id, ev.name))
         toast(ev.seat + "號 " + ev.name + "：" + ev.text);
@@ -683,7 +1058,7 @@
         wrong_password: "房間密碼唔啱。",
         bad_password: "房間密碼要 4 位數字。",
         too_many_attempts: "密碼連錯太多次，請等 1 分鐘再試。",
-        not_speech: "而家唔係發言階段。",
+        not_speech: "而家唔係發言階段。", duel_needs_sheriff: "無存活警長，騎士唔可以決鬥。", duel_speech_only: "騎士只可以喺白天發言階段決鬥。",
         kick_not_host: "踢唔到：只有房主可以踢人。",
         not_host: "只有房主可以咁做。",
         kick_target_not_found: "踢唔到：呢位玩家已經唔喺房入面。",
@@ -693,7 +1068,13 @@
         not_in_room: "你唔喺房入面。",
         spectator_only: "觀戰者唔可以咁做。",
         crow_repeat: "唔可以連續兩晚誹謗同一人。",
-        idiot_no_vote: "白癡已翻牌，失去投票權。" };
+        idiot_no_vote: "白癡已翻牌出局，失去投票權（仍可發言）。",
+        not_sheriff_phase: "而家唔係警長競選階段。",
+        not_candidate: "你唔喺警上，唔可以退水。",
+        candidate_no_vote: "警上候選人唔可以投票。",
+        not_sheriff: "只有警長可以移交警徽。",
+        boom_not_allowed: "而家唔可以自爆。",
+        not_wolf: "只有狼人可以自爆。" };
       toast(ev.message || msgs[ev.code] || ("伺服器錯誤：" + ev.code));
       /* 密碼私房：彈窗入密碼再重試入房／觀戰，密碼唔入 URL */
       if ((ev.code === "password_required" || ev.code === "wrong_password") &&
@@ -732,7 +1113,9 @@
       }
     }
   }
-  HKServer.onEvent(onEvent);
+  HKServer.onEvent(function (ev) {
+    try { if (ev && ev.type) onEvent(ev); } catch (e) { /* 未知事件/欄位唔 crash */ }
+  });
 
   /* ---------- lobby 接線 ---------- */
   function updateLobbyChrome() {
@@ -1076,5 +1459,9 @@
     showInvitePanel: showInvitePanel, showMicPanel: showMicPanel,
     showReplay: showReplay, shareImage: shareImage, phrases: PHRASES.slice(),
     /* headless 測試注入（唔影響正常流程） */
-    _test: { setState: function (st) { state = st; }, onEvent: onEvent } };
+    _test: { setState: function (st) { state = st; syncSheriffFromState(st || {}); },
+      onEvent: onEvent, renderSeats: renderSeats, updateBoomBtn: updateBoomBtn,
+      setRole: function (r) { myRole = r; },
+      sheriff: function () { return { sheriffSeat: sheriffSeat,
+        badgeSwallowed: badgeSwallowed, sheriffCandidates: sheriffCandidates.slice() }; } } };
 })();

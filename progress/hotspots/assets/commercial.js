@@ -166,10 +166,16 @@
     try { list = JSON.parse(ls("hk-muted-players") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
     return list;
   }
+  /* 穩定 ID 優先（第三批）：條目有穩定 id（id≠name）而查詢帶 id 時，
+     只認 id，唔用名匹配——同名唔同人唔誤傷。查詢冇 id（Bot 局只有名）
+     或舊條目 id=name，先用名匹配。 */
+  function muteEntryMatches(m, id, name) {
+    if (id && m.id === id) return true;
+    if (id && m.id && m.id !== m.name) return false;
+    return !!(name && (m.name === name || m.id === name));
+  }
   function isMutedIdName(id, name) {
-    return mutedList().some(function (m) {
-      return (id && m.id === id) || (name && (m.name === name || m.id === name));
-    });
+    return mutedList().some(function (m) { return muteEntryMatches(m, id, name); });
   }
   function emitMutedChanged() {
     try { window.dispatchEvent(new CustomEvent("hk-muted-changed")); } catch (e) {}
@@ -295,9 +301,9 @@
       p = p || {};
       var id = p.id || p.name || "";
       var list = mutedList();
-      var has = list.some(function (m) { return m.id === id || (p.name && m.name === p.name); });
+      var has = list.some(function (m) { return muteEntryMatches(m, p.id || "", p.name || ""); });
       if (has) {
-        list = list.filter(function (m) { return m.id !== id && m.name !== p.name; });
+        list = list.filter(function (m) { return !muteEntryMatches(m, p.id || "", p.name || ""); });
       } else {
         list.unshift({ id: id, name: p.name || id, ts: Date.now() });
       }
@@ -573,4 +579,145 @@
       }, "image/png");
     });
   }
+
+  /* ---------- 首頁任務紅徽包七日新手鏈（第三批） ----------
+     查證：hk-state taskClaimable() 只計 newbie 頭 4 項（index 0-3），
+     七日新手鏈係 tasks.html newbie index 4-10（chain 0-6，順序解鎖），
+     之前首頁紅徽漏計；而且 index.html 冇載 hk-state，紅徽根本冇人畫。
+     呢度：有 HKState 就用佢做底數再加鏈可領數（唔重複計頭 4 項）；
+     冇 HKState（首頁）就用同一批 localStorage 訊號複算底數+鏈。
+     鏈可領＝達標 + 未領（hk-tasks-claimed newbie-(4+i)≠once）
+     + 上一步已領（chainLocked 同 tasks.html 一致）。只計數唔派獎。 */
+  function taskTester() {
+    if (window.HKState && HKState.tester) return HKState.tester();
+    if (typeof window.HK_OPEN_ALL === "boolean") return window.HK_OPEN_ALL;
+    if (typeof window.HK_TESTER === "boolean") return window.HK_TESTER;
+    try {
+      var q = new URLSearchParams(location.search).get("tester");
+      if (q === "1") return true;
+      if (q === "0") return false;
+      return localStorage.getItem("hk-tester-optout") !== "1";
+    } catch (e) { return true; }
+  }
+  function taskSkey(base) { return taskTester() ? base + "-tester" : base; }
+  function taskLoad(k, d) {
+    try { var v = JSON.parse(ls(k)); return v == null ? d : v; } catch (e) { return d; }
+  }
+  function taskToday() { var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+      String(d.getDate()).padStart(2, "0"); }
+  function taskWeekKey() { var d = new Date(); var day = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - day);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+      String(d.getDate()).padStart(2, "0"); }
+  function chainClaimable() {
+    try {
+      var claimed = taskLoad(taskSkey("hk-tasks-claimed"), {}) || {};
+      var signin = taskLoad(taskSkey("hk-signin"), null) || { claimed: [], last: "" };
+      var friends = taskLoad(taskSkey("hk-friends"), null);
+      var friendN = friends && friends.friends ? friends.friends.length
+        : (!friends && taskTester() ? 6 : 0);
+      var guild = taskLoad(taskSkey("hk-guild"), null);
+      var guildJoined = !!((guild && guild.joinedId) || taskTester());
+      var mails = taskLoad(taskSkey("hk-mail"), []) || [];
+      var hist = taskLoad("hk-game-result-history", []) || [];
+      var prog = [
+        ((signin.claimed && signin.claimed.length) || signin.last) ? 1 : 0,
+        ls("hk-tutorial-done") ? 1 : 0,
+        (ls("hk-equipped-pet") || taskTester()) ? 1 : 0,
+        friendN >= 1 ? 1 : 0,
+        guildJoined ? 1 : 0,
+        (Array.isArray(mails) && mails.some(function (m) { return m.claimed; })) ? 1 : 0,
+        ((Array.isArray(hist) && hist.length >= 1) || taskTester()) ? 1 : 0
+      ];
+      var n = 0;
+      prog.forEach(function (v, i) {
+        var idx = 4 + i; /* tasks.html newbie index */
+        if (v < 1) return;
+        if (claimed["newbie-" + idx] === "once") return; /* 已領唔重計 */
+        if (i > 0 && claimed["newbie-" + (idx - 1)] !== "once") return; /* 未解鎖 */
+        n++;
+      });
+      return n;
+    } catch (e) { return 0; }
+  }
+  /* 冇 HKState 時複算 hk-state taskClaimable 底數（訊號/期數同源） */
+  function baseClaimableNoState() {
+    try {
+      var claimed = taskLoad(taskSkey("hk-tasks-claimed"), {}) || {};
+      var st = taskLoad("hk-stats", {}) || {};
+      var daily = (st.daily && st.daily.date === taskToday()) ? st.daily : {};
+      var weekly = (st.weekly && st.weekly.week === taskWeekKey()) ? st.weekly : {};
+      var signin = taskLoad(taskSkey("hk-signin"), null) || { claimed: [], last: "" };
+      var friends = taskLoad(taskSkey("hk-friends"), null);
+      var friendN = friends && friends.friends ? friends.friends.length : 0;
+      var guild = taskLoad(taskSkey("hk-guild"), null);
+      var joined = !!((guild && guild.joinedId) || taskTester());
+      var petN = taskTester() ? 18 : Math.min(18, (ls("hk-equipped-pet") ? 1 : 0) +
+        (Array.isArray(taskLoad("hk-gachastar-owned", [])) ? taskLoad("hk-gachastar-owned", []).length : 0));
+      var mails = taskLoad(taskSkey("hk-mail"), []) || [];
+      var prof = taskLoad("hk-profile", {}) || {};
+      var guide = 0;
+      if (ls("hk-tutorial-done")) guide++;
+      if (signin.claimed && signin.claimed.length) guide++;
+      if (ls("hk-equipped-pet") || taskTester()) guide++;
+      if (joined) guide++;
+      if (friendN >= 1) guide++;
+      if (Array.isArray(mails) && mails.some(function (m) { return m.claimed; })) guide++;
+      if ((prof.name && prof.name !== "阿傑") || prof.title) guide++;
+      if ((taskLoad("hk-owned-extra", []) || []).length || taskTester()) guide++;
+      var hist = taskLoad("hk-game-result-history", []) || [];
+      var advWins = 0;
+      if (Array.isArray(hist)) hist.forEach(function (r) {
+        var me = (r.players || []).filter(function (x) { return x.isMe; })[0] || {};
+        if (r.myWin && (r.players || []).length === 12) advWins++; /* 同 hk-state stats 一致 */
+      });
+      var defs = [
+        ["daily", taskToday(), [null, [daily.games12 || 0, 1], [daily.voteWolf || 0, 3], [daily.mvp || 0, 3]]],
+        ["weekly", taskWeekKey(), [[weekly.games12 || 0, 10], [weekly.mvp || 0, 5],
+          [weekly.guildGames || 0, 5], [weekly.dispatch || 0, 3]]],
+        ["newbie", "once", [[ls("hk-tutorial-done") ? 1 : 0, 1],
+          [(ls("hk-equipped-pet") || taskTester()) ? 1 : 0, 1],
+          [joined ? Math.min(3, friendN) : Math.min(2, friendN), 3], [guide, 8]]],
+        ["achieve", "once", [[st.seerWolf || 0, 20], [st.witchSavePoison || 0, 1],
+          [advWins, 50], [petN, 18]]]
+      ];
+      var n = 0;
+      defs.forEach(function (d) {
+        d[2].forEach(function (t, i) {
+          if (t && t[0] >= t[1] && claimed[d[0] + "-" + i] !== d[1]) n++;
+        });
+      });
+      if (signin.last !== taskToday()) n++;
+      return n;
+    } catch (e) { return 0; }
+  }
+  function taskClaimableTotal() {
+    var base = (window.HKState && HKState.taskClaimable)
+      ? HKState.taskClaimable() : baseClaimableNoState();
+    return base + chainClaimable();
+  }
+  function paintTaskBadge() {
+    var els = document.querySelectorAll(".taskbtn-hp .bdg, .taskbtn .bdg");
+    if (!els.length) return 0;
+    var n = taskClaimableTotal();
+    els.forEach(function (el) {
+      el.textContent = n > 9 ? "9+" : String(n);
+      el.style.display = n > 0 ? "" : "none";
+    });
+    return n;
+  }
+  window.HKCommercial.taskClaimable = taskClaimableTotal;
+  window.HKCommercial.chainClaimable = chainClaimable;
+  window.HKCommercial.paintTaskBadge = paintTaskBadge;
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", paintTaskBadge);
+  else paintTaskBadge();
+  /* hk-state paint 可能喺我哋之後畫返舊數（漏鏈）：延遲再畫一次校正，
+     同埋返頁/跨頁領取後（storage/pageshow）即時更新。 */
+  setTimeout(paintTaskBadge, 350);
+  window.addEventListener("pageshow", paintTaskBadge);
+  window.addEventListener("storage", function (e) {
+    if (e.key && e.key.indexOf("hk-") === 0) paintTaskBadge();
+  });
 })();

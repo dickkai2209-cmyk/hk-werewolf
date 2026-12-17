@@ -40,6 +40,13 @@
  *           reporter_id, reporter_name, status)  -- player reports
  *           (POST /api/reports); status starts 'received'. Helpers expose
  *           camelCase fields (targetId, roomCode, ...).
+ * Ranking (GET /api/ranking) is derived, not a table: listRanking()
+ * reads each registered (non-guest) user's cloud save
+ * hk-game-result-history (settlement-written, client-reported, capped
+ * at 20 games — same cap/formula as homepage hk-state.js stats()).
+ * There is no server-verified wins/games column and no friends/guilds
+ * relation table yet; do not fabricate either. Ranking rows expose
+ * display name + games/wins/winRate/score only (never email/id).
  * Timestamps are ISO strings. All helpers are synchronous (await-safe).
  */
 const fs = require("fs");
@@ -57,6 +64,40 @@ function dbError(code, message, extra) {
   const e = new Error(message); e.code = code;
   if (extra) Object.assign(e, extra);
   return e;
+}
+
+
+/* ---- ranking derivation (shared by both backends) ---- */
+function parseHistory(raw) {
+  let v = raw;
+  if (typeof v === "string") { try { v = JSON.parse(v); } catch (_) { return []; } }
+  if (!Array.isArray(v)) return [];
+  /* Same validity rule + 20-game cap as the client history writer. */
+  return v.filter((r) => r && Array.isArray(r.players) && r.players.length)
+    .slice(0, 20);
+}
+function rankingRow(name, saveData) {
+  const hist = parseHistory(saveData && saveData["hk-game-result-history"]);
+  if (!hist.length) return null;
+  let wins = 0, score = 0;
+  /* Chronological ladder, identical to hk-state.js: win +25, loss -10,
+     MVP +10, floored at 0 after every game. */
+  hist.slice().reverse().forEach((r) => {
+    if (r.myWin) wins++;
+    score = Math.max(0, score + (r.myWin ? 25 : -10) +
+      (r.mvpSeat !== undefined && r.mvpSeat === r.mySeat ? 10 : 0));
+  });
+  const display = typeof name === "string" && name.trim()
+    ? name.trim().slice(0, 24) : "玩家";
+  return { name: display, games: hist.length, wins,
+    winRate: Math.round(wins / hist.length * 100), score };
+}
+function sortRanking(rows, limit) {
+  const n = Math.max(1, Math.min(100, Number(limit) || 50));
+  return rows.filter(Boolean)
+    .sort((a, b) => b.score - a.score || b.wins - a.wins ||
+      b.games - a.games || a.name.localeCompare(b.name))
+    .slice(0, n);
 }
 
 /* ---------------- Postgres stub ---------------- */
@@ -275,6 +316,29 @@ function sqliteStore(db, file) {
         " ORDER BY ts DESC, rowid DESC LIMIT ?").all(n)
         .map((r) => Object.assign({}, r));
     },
+    updateReportStatus(id, status) {
+      const info = db.prepare("UPDATE reports SET status=? WHERE id=?")
+        .run(String(status), String(id));
+      if (!info.changes) return null;
+      const r = db.prepare(
+        "SELECT id, ts, target_id AS targetId, target_name AS targetName," +
+        " reason, detail, room_code AS roomCode, reporter_id AS reporterId," +
+        " reporter_name AS reporterName, status FROM reports WHERE id=?")
+        .get(String(id));
+      return r ? Object.assign({}, r) : null;
+    },
+    listRanking(limit) {
+      /* Small-scale scan (no ranking table); registered accounts only —
+         guests share default names and are not leaderboard identities. */
+      const rows = db.prepare(
+        "SELECT u.name AS name, s.data AS data FROM users u" +
+        " JOIN saves s ON s.userId = u.id WHERE u.provider <> 'guest'").all();
+      return sortRanking(rows.map((r) => {
+        let data = {};
+        try { data = JSON.parse(r.data); } catch (_) {}
+        return rankingRow(r.name, data);
+      }), limit);
+    },
     health() { return { ok: true, backend: this.backend }; },
     close() { try { db.close(); } catch (_) {} },
   };
@@ -429,6 +493,18 @@ function jsonStore(file) {
     listReports(limit) {
       const n = Math.max(1, Math.min(200, Number(limit) || 50));
       return clone(state.reports.slice(-n).reverse());
+    },
+    updateReportStatus(id, status) {
+      const rec = state.reports.find((x) => x.id === String(id));
+      if (!rec) return null;
+      rec.status = String(status); persist();
+      return clone(rec);
+    },
+    listRanking(limit) {
+      return sortRanking(state.users
+        .filter((u) => u.provider !== "guest")
+        .map((u) => rankingRow(u.name,
+          state.saves[u.id] ? state.saves[u.id].data : null)), limit);
     },
     health() { return { ok: true, backend: this.backend }; },
     close() {},

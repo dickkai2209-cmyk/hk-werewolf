@@ -415,7 +415,43 @@ visibility: "public", banner: "【熊】發動技能：巨熊咆哮"});
 }
 function toast(msg) { var t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, 2200); }
 /* Bot 開咪同步字幕+廣東話 TTS（voice-extras HKBotVoice；未載入就靠面板字幕） */
+/* Bot 局聊天靜音（第三批）：hk-muted-players 名單喺 Bot 局發言顯示層
+   生效——被靜音 Bot 嘅發言摺疊做「已靜音玩家訊息（撳展開）」，
+   Bot 語音都唔播；解除靜音（hk-muted-changed/storage）即恢復顯示。
+   Bot 無穩定 id，用名對（同真人房穩定 ID 優先唔衝突）。 */
+var __mutedExpanded = {};
+function isMutedBot(seat) {
+  try {
+    var p = G.player(g, seat); if (!p || p.isMe) return false;
+    var list = JSON.parse(localStorage.getItem("hk-muted-players") || "[]");
+    return Array.isArray(list) && list.some(function (m) {
+      return m.name === p.name || m.id === p.name; });
+  } catch (e) { return false; }
+}
+function botSpeechHtml(seat, line) {
+  if (isMutedBot(seat) && !__mutedExpanded[seat + "|" + line]) {
+    return '<p><button type="button" class="hk-muted-fold" data-muted-seat="' + seat +
+      '" style="display:block;width:100%;text-align:left;cursor:pointer;' +
+      'border:1px dashed rgba(212,175,55,.6);background:rgba(20,12,38,.75);' +
+      'color:#a99bc4;border-radius:10px;padding:7px 10px;font:inherit;font-size:12px">' +
+      '已靜音玩家訊息（撳展開）</button></p>' +
+      '<p class="hk-muted-body" hidden>「' + escHtml(line) + '」</p>';
+  }
+  return '<p>「' + escHtml(line) + '」</p>';
+}
+document.addEventListener("click", function (e) {
+  var b = e.target && e.target.closest && e.target.closest(".hk-muted-fold");
+  if (!b) return;
+  var body = b.parentNode && b.parentNode.nextElementSibling;
+  if (body) { body.hidden = false; }
+  b.remove();
+});
+window.addEventListener("hk-muted-changed", function () {
+  __mutedExpanded = {};
+  try { renderSeats({}); } catch (e) {}
+});
 function botCaption(seat, line) {
+  if (isMutedBot(seat)) return; /* 被靜音 Bot 唔播語音 */
   try { if (window.HKBotVoice) HKBotVoice.speakLine(seat, G.player(g, seat).name, line); } catch (e) {}
 }
 function botCaptionStop() { try { if (window.HKBotVoice) HKBotVoice.stop(); } catch (e) {} }
@@ -599,11 +635,11 @@ refreshSkillBtn();
 skillBtn.addEventListener("click", function () {
   var msg;
   var hidePhase = ["sheriff-raise", "sheriff-speak", "sheriff-vote", "sheriff-pk", "sheriff-pk-vote"].indexOf(g.dayPhase) !== -1;
-  if (!meAlive() && !hidePhase) msg = "「" + me.role + "」已出局，觀戰中。";
+  if (!meAlive() && !me.idiotFlipped && !hidePhase) msg = "「" + me.role + "」已出局，觀戰中。";
   else if (me.role === "騎士") msg = g.knightUsed ? "騎士決鬥已用過（每局一次）。" : "騎士決鬥：發言階段投票前，喺你發言嗰陣撳「⚔ 決鬥」。每局一次。";
   else if (me.role === "白狼王") msg = g.whiteWolfUsed ? "白狼王自爆已用過。" : "白狼王自爆：發言階段喺你發言嗰陣撳「💥 自爆帶人」，帶走一人立即入夜。";
   else if (me.role === "獵人" || me.role === "狼王") msg = me.role + "開槍已鎖定：未出局唔可以開槍；夜殺或放逐出局時先彈窗揀目標（毒殺／夢死／恐懼唔可以）。";
-  else if (me.role === "白癡") msg = me.idiotFlipped ? "白癡已翻牌免死一次，失去投票權。" : "白癡翻牌：被放逐時翻牌免死一次，之後失去投票權。";
+  else if (me.role === "白癡") msg = me.idiotFlipped ? "白癡已翻牌出局，失去投票權，但每輪發言階段仍可發言。" : "白癡翻牌：被放逐時翻牌，照樣出局（當死亡計），失去投票權，但之後每輪仍可發言。";
   else if (me.role === "預言家") msg = "預言家查驗紀錄：" + (g.seerChecks.length ? g.seerChecks.map(function (c) { return "第" + c.day + "夜 " + c.seat + "號(" + c.result + ")"; }).join("、") : "暫無") + "。";
   else if (me.role === "女巫") msg = "女巫藥水：解藥" + (g.witchSaveUsed ? "已用" : "未用") + "、毒藥" + (g.witchPoisonUsed ? "已用" : "未用") + "，夜晚使用。";
   else if (me.role === "守衛") msg = "守衛守護：夜晚守護一位玩家（唔可以連續兩晚守同一人）。";
@@ -663,7 +699,9 @@ function renderSeats(opts) {
     if (d.style.top !== y + "%") d.style.top = y + "%";
     d.dataset.seat = p.seat;
     var ribHtml = "";
-    if (!p.alive && !hideDeath) {
+    if (!p.alive && !hideDeath && p.idiotFlipped) {
+      ribHtml = '<span class="ribwrap red">翻牌·可發言</span>';
+    } else if (!p.alive && !hideDeath) {
       ribHtml = '<span class="ribwrap red">已出局</span>'; /* fix1: 紅牌補「已出局」字，唔再係空紅牌 */
     } else if (isSheriff) {
       ribHtml = '<img loading="lazy" decoding="async" class="ribimg badge" src="assets/crops/nav-shield.png" alt="警長">';
@@ -832,8 +870,7 @@ function panelRecordHtml() {
     });
     if (t.abstain && t.abstain.length) lines.push("棄票 " + t.abstain.length + "票（" + t.abstain.join("、") + "）");
     if (lines.length) rows.push(["放逐票形", lines.join("；")]);
-    rows.push(["放逐", t.exiled ? t.exiled + "號被放逐"
-      : t.idiotSaved ? "白癡翻牌，無人出局"
+    rows.push(["放逐", t.exiled ? t.exiled + "號被放逐" + (t.idiotFlipped ? "（白癡翻牌出局，仍可發言）" : "")
       : t.giftSaved ? "免放逐道具生效，無人出局" : "平票，無人出局"]);
   }
   if (g.sheriffPass && (g.sheriffPass.announced || announced)) {
@@ -1252,8 +1289,8 @@ save();
 var pend = flow.pending;
 if (pend.boom) { boom(); return;}
 setPanel(seat + "號 " + (pk? "PK發言": "警上發言"),
-"<p>[系統] " + seat + "號 " + p.name + " 發言中（開咪講嘢）。</p><p>「" +
-escHtml(pend.withdraw ? "我退水，警下投票。" : pend.line) + "」</p>",
+"<p>[系統] " + seat + "號 " + p.name + " 發言中（開咪講嘢）。</p>" +
+botSpeechHtml(seat, pend.withdraw ? "我退水，警下投票。" : pend.line),
 [], "", ICON_MIC);
 botCaption(seat, pend.withdraw ? "我退水，警下投票。" : pend.line);
 currentPassAction = null;
@@ -1333,8 +1370,8 @@ var pend = flow.pending;
 if (pend.boom) { boom(); return;}
 setPanel(seat + "號 退水環節",
 "<p>[MC系統] 第一爆後續選警長，只進行退水環節。候選人：" +
-active.map(function (s) { return s + "號";}).join("、") + "。</p><p>「" +
-escHtml(pend.line) + "」</p>",
+active.map(function (s) { return s + "號";}).join("、") + "。</p>" +
+botSpeechHtml(seat, pend.line),
 [], "", ICON_STAR);
 botCaption(seat, pend.line);
 currentPassAction = null;
@@ -1725,7 +1762,7 @@ function phaseDeath(opts) {
       legacyStep();
     }
     setPanel(seat + "號 · 遺言",
-      "<p>[MC系統] " + seat + "號首夜倒牌，遺言 " + secs + "秒。</p><p>「" + escHtml(line) + "」</p>",
+      "<p>[MC系統] " + seat + "號首夜倒牌，遺言 " + secs + "秒。</p>" + botSpeechHtml(seat, line),
       [{ label: seat === g.mySeat ? "過麥" : "繼續", onClick: advance }], "", ICON_SPK);
     currentPassAction = advance;
     if (seat === g.mySeat) showSpeakBar({ hold: pttHold, send: function (v) { toast("你：" + v); } });
@@ -1849,7 +1886,8 @@ function phaseDeath(opts) {
 
 // ---------- 發言（圖 09） ----------
 function buildSpeakOrder() {
-  var alive = G.aliveSeats(g).sort(function (a, b) { return a - b; });
+  /* 發言名單包已翻牌出局白癡（仍可發言）；警長本身要存活先排最後歸票 */
+  var alive = (G.speechSeats ? G.speechSeats(g) : G.aliveSeats(g)).sort(function (a, b) { return a - b; });
   if (g.sheriffSeat && G.player(g, g.sheriffSeat).alive) {
     var sh = g.sheriffSeat;
     if (g.speakDirection === "right") {
@@ -1870,7 +1908,7 @@ function phaseSpeak() {
   if (g.speakOrder && g.speakOrder.length && g.speakDay === g.day && g.speakIdx > 0) {
     /* 續發言：剩餘隊列即時剔除死者，唔排死人發言 */
     g.speakOrder = g.speakOrder.slice(g.speakIdx).filter(function (x) {
-      return G.player(g, x) && G.player(g, x).alive; });
+      return G.canSpeak ? G.canSpeak(g, x) : (G.player(g, x) && G.player(g, x).alive); });
     g.speakIdx = 0; save();
     nextSpeaker(); return;
   }
@@ -1924,7 +1962,7 @@ function finishSpeaking() {
   if (g.dayPhase === "vote" || g.dayPhase === "tally") return;
   /* 未輪晒存活玩家唔准入投票（tester 加速只縮短停留，唔跳過發言） */
   var _remain = (g.speakOrder || []).slice(g.speakIdx || 0).filter(function (x) {
-    return G.player(g, x) && G.player(g, x).alive; });
+    return G.canSpeak ? G.canSpeak(g, x) : (G.player(g, x) && G.player(g, x).alive); });
   if (_remain.length) { nextSpeaker(); return; }
   var sSeat = g.sheriffSeat, tSeat = g.sheriffTarget;
   if (sheriffTargetShown || !sSeat || !tSeat ||
@@ -1950,15 +1988,15 @@ function nextSpeaker() {
   if (g.speakIdx >= g.speakOrder.length) { finishSpeaking(); return; }
   var seat = g.speakOrder[g.speakIdx];
   var p = G.player(g, seat);
-  if (!p.alive) { g.speakIdx++; save(); nextSpeaker(); return; }
+  if (!p.alive && !p.idiotFlipped) { g.speakIdx++; save(); nextSpeaker(); return; }
   speakingSeat = seat;
   /* 正式放逐發言已完結警長競選：唔再標上警／警下 */
   renderSeats({});
   setPhase(seat + "號發言");
   setStandee(seat + "號 · " + p.name, "assets/crops/" + (PET_BY_SEAT[seat - 1] || "pet-owl") + ".png", seat);
   var isMe = seat === g.mySeat;
-  setMidGold(isMe && meAlive());
-  if (isMe && meAlive()) {
+  setMidGold(isMe && (meAlive() || me.idiotFlipped));
+  if (isMe && (meAlive() || me.idiotFlipped)) {
     /* Leung: 輪到我發言開咪講嘢,唔係選擇句式,冇得打字,唔留發言記錄 */
     setPanel(seat + "號（你）正在發言", "<p>[系統] 輪到你發言，開咪講嘢。</p><p id=\"micStatus\">🎙 開咪中…</p>",
       [], "", ICON_MIC);
@@ -2007,7 +2045,7 @@ function nextSpeaker() {
       (myClaim.check ? "，報 " + myClaim.check + "號查殺，今日出佢！" : myClaim.gold ? "，報 " + myClaim.gold + "號金水。" : "。"))
       : G.botSpeakLine(g, Math.random, seat);
     setPanel(seat + "號 正在發言", "<p>[系統] " + seat + "號 " + p.name +
-      " 發言中（開咪講嘢）。</p><p>「" + escHtml(line) + "」</p>",
+      " 發言中（開咪講嘢）。</p>" + botSpeechHtml(seat, line),
       [], "", ICON_MIC);
     botCaption(seat, line);
     /* Bot 同真人同一標準發言窗（12人120秒／警長150秒等）；
@@ -2123,8 +2161,8 @@ function phaseVote() {
   selSeat = 0;
   var voted = 0;
   if (!meAlive() || me.idiotFlipped) {
-    // 阿傑已出局／白癡翻牌無投票權：觀戰，bot 自動投完
-    setPanel("放逐投票", "<p>[MC系統] " + (me.idiotFlipped && meAlive() ? "你已翻牌，失去投票權，觀戰中。" : "你已經出局，觀戰中。") + "其他玩家正在投票……</p>",
+    // 阿傑已出局／白癡翻牌出局無投票權：觀戰，bot 自動投完
+    setPanel("放逐投票", "<p>[MC系統] " + (me.idiotFlipped ? "你已翻牌出局，失去投票權（發言階段仍可發言），觀戰中。" : "你已經出局，觀戰中。") + "其他玩家正在投票……</p>",
       [{ label: "查看票型", onClick: function () { finishVote(0); } }], "⌄ 下拉查看本輪發言重點");
     /* 標準 15 秒投票窗；Bot 投晒即開票 */
     startTimer(HKTime.vote, function () { if (g.dayPhase === "vote") finishVote(0); });
@@ -2191,10 +2229,12 @@ function phaseTally() {
   });
   if (t.abstain.length) lines += "<div class=\"tallyline\"><b>棄票（" + t.abstain.length + "票）</b>：" + t.abstain.join("、") + "</div>";
   var resultHtml;
-  if (t.idiotSaved) {
-    var idiotSeat=(g.players.find(function(p){return p.role==="白癡"&&p.idiotFlipped;})||{}).seat;
-    skillFx({role:"白癡",module:"flip",skill:"翻牌免死",targetSeat:idiotSeat,visibility:"public",actorSeat:idiotSeat});
-    resultHtml = "<p>[MC系統] 最高票係白癡，翻牌免死一次，平安日，無人出局。</p>";
+  if (t.idiotFlipped) {
+    skillFx({role:"白癡",module:"flip",skill:"翻牌出局",targetSeat:t.idiotFlipped,visibility:"public",actorSeat:t.idiotFlipped});
+    resultHtml = "<p>[MC系統] <span class=\"gold\">" + exiled + "號 " + G.player(g, exiled).name +
+      " 係白癡，翻牌出局</span>（當死亡計，失去投票權），發表遺言（" + HKTime.lastWords(g.playerCount) +
+      "秒）；之後每輪發言階段仍可發言。</p>";
+    setStandee(exiled + "號 · 遺言中", "assets/crops/pet-crow.png", exiled);
   } else if (t.giftSaved) {
     resultHtml = "<p>[MC系統] 最高票玩家用咗黑市商人嘅免放逐道具，平安日，無人出局。</p>";
   } else if (exiled) {
@@ -2204,7 +2244,7 @@ function phaseTally() {
     resultHtml = "<p>[MC系統] 平票，平安日，無人出局。</p>";
   }
   setPanel("實時放逐票型", resultHtml + '<div class="divi"></div>' + lines,
-    [{ label: exiled || t.idiotSaved || t.giftSaved ? "繼續" : "進入黑夜", cls: "goldbtn slim", onClick: function () { afterTally(); } },
+    [{ label: exiled || t.giftSaved ? "繼續" : "進入黑夜", cls: "goldbtn slim", onClick: function () { afterTally(); } },
      { label: "查看戰況", cls: "ghostbtn slim", keepEnabled: true, onClick: function () { toast("存活 " + G.aliveSeats(g).length + " 人，狼 " + G.wolfCount(g) + " 隻，好人 " + G.goodCount(g) + " 人。"); } }],
     "⌄ 下拉查看歷輪票型");
   if (exiled) fxDeathOnce(exiled); // 放逐結果已公佈先播（王子/聖徒/聖僧 bless 等）

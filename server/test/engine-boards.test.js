@@ -1,11 +1,13 @@
 "use strict";
 /* HK狼人殺 server engine boards test.
    Run: node --test test/engine-boards.test.js (from server/)
-   Covers: 12 supported boards (original 8 + 石像鬼守墓人/惡靈騎士/烏鴉/
-   狼王攝夢人）, full bot simulation per board, directed skill cases
-   (hunter/狼王 shot, 白癡 flip, gargoyle secrecy+check+knife unlock,
+   Covers: 14 supported boards (original 8 + 石像鬼守墓人/惡靈騎士/烏鴉/
+   狼王攝夢人/狼美人騎士/白狼王騎士）, full bot simulation 100 games per
+   board (sheriff on by default for 10/12p), directed skill cases
+   (hunter/狼王 shot, 白癡 flip-out, gargoyle secrecy+check+knife unlock,
    gravekeeper info, evil-knight reflect/immunity, crow +1, dreamer
-   chain), secrecy of private events, REAL_BOARDS <-> DECKS cross-check. */
+   chain), secrecy of private events, REAL_BOARDS <-> DECKS cross-check.
+   Sheriff/boom/duel directed cases: test/sheriff-boards.test.js. */
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
@@ -36,10 +38,17 @@ const EXPECTED_DECKS = {
   "12-nightmare-knight": ["狼人", "狼人", "狼人", "惡靈騎士", "預言家", "女巫", "獵人", "守衛", "平民", "平民", "平民", "平民"],
   "12-crow": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "烏鴉", "平民", "平民", "平民", "平民"],
   "12-wolfking-dreamer": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "獵人", "攝夢人", "平民", "平民", "平民", "平民"],
+  "12-wolfbeauty": ["狼人", "狼人", "狼人", "狼美人", "預言家", "女巫", "騎士", "守衛", "平民", "平民", "平民", "平民"],
+  "12-white-wolf-king": ["狼人", "狼人", "狼人", "白狼王", "預言家", "女巫", "獵人", "騎士", "平民", "平民", "平民", "平民"],
 };
-const NEW_BOARDS = ["12-gargoyle", "12-nightmare-knight", "12-crow", "12-wolfking-dreamer"];
+const NEW_BOARDS = ["12-gargoyle", "12-nightmare-knight", "12-crow",
+  "12-wolfking-dreamer", "12-wolfbeauty", "12-white-wolf-king"];
+/* Server-first boards: coordinator fills frontend REAL_BOARDS_EXTRA
+   with these after integration; until then REAL_BOARDS may lag by
+   exactly this set (never more, never a board server lacks). */
+const SERVER_AHEAD_BOARDS = ["12-wolfbeauty", "12-white-wolf-king"];
 
-test("DECKS: 12 boards, exact compositions (39-board table verbatim)", () => {
+test("DECKS: 14 boards, exact compositions (39-board table verbatim)", () => {
   assert.deepStrictEqual(Object.keys(DECKS).sort(), Object.keys(EXPECTED_DECKS).sort());
   for (const [board, deck] of Object.entries(EXPECTED_DECKS)) {
     assert.deepStrictEqual(DECKS[board].slice().sort(), deck.slice().sort(), board);
@@ -48,16 +57,37 @@ test("DECKS: 12 boards, exact compositions (39-board table verbatim)", () => {
   assert.ok(!DECKS["6-rookie"].includes("女巫"));
 });
 
-test("frontend REAL_BOARDS matches server DECKS exactly", () => {
+test("frontend REAL_BOARDS (BASE+EXTRA) matches server DECKS", () => {
   const src = fs.readFileSync(path.join(__dirname,
     "../../homepage-hotspots/assets/local-room.js"), "utf8");
-  const m = src.match(/var REAL_BOARDS = \[([^\]]+)\]/);
-  assert.ok(m, "REAL_BOARDS found");
-  const ids = [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
-  assert.deepStrictEqual(ids.slice().sort(), Object.keys(DECKS).slice().sort());
-  for (const b of NEW_BOARDS) assert.ok(ids.includes(b), b + " marked real");
-  // Knight/third-party boards stay Bot-practice (not over-marked).
-  for (const b of ["12-wolfbeauty", "12-white-wolf-king", "12-bride", "12-supertrader"]) {
+  const parseList = (name) => {
+    const m = src.match(new RegExp("var " + name + " = \\[([^\\]]*)\\]"));
+    assert.ok(m, name + " found in local-room.js");
+    return [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
+  };
+  let ids;
+  if (src.includes("REAL_BOARDS_BASE")) {
+    const base = parseList("REAL_BOARDS_BASE");
+    const extra = parseList("REAL_BOARDS_EXTRA");
+    assert.ok(/REAL_BOARDS = REAL_BOARDS_BASE\.concat\(REAL_BOARDS_EXTRA/.test(src),
+      "REAL_BOARDS = BASE.concat(EXTRA...)");
+    ids = base.concat(extra.filter((b) => !base.includes(b)));
+  } else {
+    ids = parseList("REAL_BOARDS");
+  }
+  assert.strictEqual(new Set(ids).size, ids.length, "no duplicate REAL_BOARDS");
+  // Every frontend-real board must be server-supported.
+  for (const b of ids) assert.ok(DECKS[b], b + " in server DECKS");
+  // Server may be ahead only by the sheriff-batch boards awaiting the
+  // coordinator's REAL_BOARDS_EXTRA fill; after that fill this is exact.
+  const lag = Object.keys(DECKS).filter((b) => !ids.includes(b)).sort();
+  assert.ok(lag.every((b) => SERVER_AHEAD_BOARDS.includes(b)),
+    "REAL_BOARDS lag only sheriff-batch boards, got " + lag.join(","));
+  for (const b of NEW_BOARDS.filter((x) => !SERVER_AHEAD_BOARDS.includes(x))) {
+    assert.ok(ids.includes(b), b + " marked real");
+  }
+  // Unsupported boards stay Bot-practice (not over-marked).
+  for (const b of ["12-bride", "12-supertrader", "12-magician", "12-black-market"]) {
     assert.ok(!ids.includes(b), b + " not marked real");
   }
 });
@@ -69,7 +99,7 @@ test("rooms: new boards creatable, unsupported boards still rejected", () => {
     assert.ok(!r.error, b + " create_room");
     assert.strictEqual(r.room.size, 12);
   }
-  assert.strictEqual(rm.createRoom("12-wolfbeauty", "x", null, false, null).error,
+  assert.strictEqual(rm.createRoom("12-bride", "x", null, false, null).error,
     "unsupported_board");
   rm.dispose();
 });
@@ -103,14 +133,19 @@ for (const board of Object.keys(EXPECTED_DECKS)) {
 }
 
 /* ---- directed driver: all-human game, fixed seats ---- */
-function fixedGame(board, roles, seed) {
+function fixedGame(board, roles, seed, opts) {
+  opts = opts || {};
   const players = roles.map((_, k) => ({
     seat: k + 1, name: "P" + (k + 1), isBot: false, connected: true,
     ready: true, botTakeover: false,
   }));
   const events = [];
   const g = new Game(board, players, (ev, only) => events.push({ ev, only }),
-    { phaseTimeoutMs: 0, rnd: mulberry32(seed || 7) });
+    { phaseTimeoutMs: 0, rnd: mulberry32(seed || 7),
+      // Directed legacy cases run sheriff-off unless opts.sheriff set;
+      // sheriff flow itself is covered in sheriff-boards.test.js and
+      // by the 100-game bot simulations above (default on for 10/12p).
+      sheriff: opts.sheriff !== undefined ? opts.sheriff : false });
   g.dealRoles = () => roles.slice();
   g.start();
   const seatOf = (role, nth) => {
@@ -136,6 +171,7 @@ function fixedGame(board, roles, seed) {
           else if (step === "gargoyle") action = { kind: "gargoyle_check", target: otherAlive(actor.seat) };
           else if (step === "dreamer") action = { kind: "dream", target: otherAlive(actor.seat) };
           else if (step === "crow") action = { kind: "crow_slander", target: null };
+          else if (step === "wolf_beauty") action = { kind: "wolf_beauty_charm", target: null };
         }
         const r = g.submitNightAction(actor.seat, action, false);
         assert.ok(r.ok, step + " action by " + actor.seat + ": " + JSON.stringify(r));
@@ -145,9 +181,18 @@ function fixedGame(board, roles, seed) {
   }
   function speechAll() {
     let guard = 0;
-    while (g.phase === "speech" && guard++ < 30) {
+    // Day prelude: first-night last words / badge transfer come first.
+    while ((g.phase === "last_words" || g.phase === "boom_last_words") && guard++ < 30) {
+      g.speechDone(g.currentSpeaker(), false);
+    }
+    if (g.phase === "badge_transfer" && g.pendingBadgeTransfer) {
+      g.submitBadgeTransfer(g.pendingBadgeTransfer.fromSeat, 0, false);
+    }
+    while (g.phase === "speech" && guard++ < 60) {
       const cur = g.currentSpeaker();
-      assert.ok(cur !== null && g.bySeat(cur).alive, "dead never speak");
+      const p = g.bySeat(cur);
+      assert.ok(cur !== null && (p.alive || p.idiotFlipped),
+        "only alive or flipped-idiot speak, got seat " + cur);
       g.speechDone(cur, false);
     }
   }
@@ -180,6 +225,10 @@ test("hunter wolf-killed: pending shot, shoots a wolf, then speech", () => {
   assert.strictEqual(d.evs("day_announce")[0].ev.deaths[0].seat, 7);
   assert.ok(d.g.submitShot(7, 1, false).ok);
   assert.strictEqual(d.g.bySeat(1).alive, false, "shot wolf dead");
+  // First-night last words (hunter) before day speech.
+  assert.strictEqual(d.g.phase, "last_words");
+  assert.strictEqual(d.g.currentSpeaker(), 7);
+  d.g.speechDone(7, false);
   assert.strictEqual(d.g.phase, "speech");
   d.speechAll();
   assert.strictEqual(d.g.phase, "vote");
@@ -194,7 +243,9 @@ test("hunter poisoned: no shot (locked rule)", () => {
   assert.strictEqual(d.g.bySeat(7).alive, false);
   assert.strictEqual(d.g.pendingShot, null);
   assert.strictEqual(d.evs("shot_prompt").length, 0);
-  assert.strictEqual(d.g.phase, "speech");
+  assert.strictEqual(d.g.phase, "last_words"); // first-night dead speak first
+  d.speechAll();
+  assert.strictEqual(d.g.phase, "vote");
 });
 
 test("hunter exiled: shot fires; shot target hunter-class gets no return shot", () => {
@@ -234,28 +285,62 @@ test("shot pass （壓槍） and bad targets rejected", () => {
   assert.strictEqual(d.g.submitShot(7, 7, false).error, "bad_target");
   assert.strictEqual(d.g.submitShot(9, 1, false).error, "no_pending_shot");
   assert.ok(d.g.submitShot(7, 0, false).ok);
+  assert.strictEqual(d.g.phase, "last_words");
+  d.g.speechDone(7, false);
   assert.strictEqual(d.g.phase, "speech");
   assert.ok(d.players.filter((p) => p.alive).length === 11);
 });
 
-test("idiot flip: survives exile, speaks, cannot vote, can die later", () => {
+test("idiot flip (Leung 2026-12-17): OUT, no vote/target, still speaks, counts dead for 屠邊", () => {
   const d = fixedGame("12-standard", STD12);
   d.night({ wolves: { kind: "wolf_kill", target: 9 } });
   d.speechAll();
   d.voteOut(8); // idiot
   const vr = d.evs("vote_result")[0].ev;
-  assert.strictEqual(vr.exiled, null);
+  assert.strictEqual(vr.exiled, 8, "flipped idiot is exiled/out");
   assert.strictEqual(vr.idiotFlipped, 8);
-  assert.ok(d.g.bySeat(8).alive && d.g.bySeat(8).idiotFlipped);
+  assert.strictEqual(d.g.bySeat(8).alive, false, "out = dead for win counting");
+  assert.ok(d.g.bySeat(8).idiotFlipped);
   assert.strictEqual(d.g.phase, "night");
+  // Night: idiot is not a valid target for any night skill.
+  let guard = 0;
+  while (d.g.nightStep !== "wolves" && guard++ < 10) {
+    for (const a of d.g.actorsFor(d.g.nightStep)) {
+      d.g.submitNightAction(a.seat, { kind: "guard", target: null }, false);
+    }
+  }
+  assert.strictEqual(
+    d.g.submitNightAction(1, { kind: "wolf_kill", target: 8 }, false).error,
+    "bad_target", "wolves cannot knife flipped idiot");
   d.night({ wolves: { kind: "wolf_kill", target: 10 } });
-  // idiot still in speech order
+  // Idiot still speaks every speech round, but cannot vote or be voted.
   const speakers = [];
-  while (d.g.phase === "speech") { speakers.push(d.g.currentSpeaker()); d.g.speechDone(d.g.currentSpeaker(), false); }
+  while (d.g.phase === "speech") {
+    speakers.push(d.g.currentSpeaker());
+    d.g.speechDone(d.g.currentSpeaker(), false);
+  }
   assert.ok(speakers.includes(8), "flipped idiot speaks");
   assert.strictEqual(d.g.submitVote(8, 1, false).error, "idiot_no_vote");
-  d.voteOut(8); // second exile kills
-  assert.strictEqual(d.g.bySeat(8).alive, false);
+  assert.strictEqual(d.g.submitVote(1, 8, false).error, "bad_target",
+    "flipped idiot cannot be exile target");
+  d.voteAll({});
+  assert.strictEqual(d.g.phase, "night");
+});
+
+test("idiot flip as last god: wolves win immediately （屠邊 counts idiot dead)", () => {
+  // 8-idiot-fun seats: 1-2狼 3預 4女 5白 6-8民 (sheriff off by default)
+  const deck = EXPECTED_DECKS["8-idiot-fun"];
+  const d = fixedGame("8-idiot-fun", deck);
+  d.night({ wolves: { kind: "wolf_kill", target: 6 },
+            witch: { kind: "witch", poison: 3 } }); // seer poisoned
+  d.speechAll();
+  d.voteOut(4); // witch exiled; only idiot god remains
+  assert.strictEqual(d.g.phase, "night");
+  d.night({ wolves: { kind: "wolf_kill", target: 7 } });
+  d.speechAll();
+  d.voteOut(5); // idiot flips = last god out
+  assert.strictEqual(d.g.phase, "ended");
+  assert.strictEqual(d.g.winner, "wolf");
 });
 
 test("gargoyle: secrecy, exact check private, no knife until sole wolf", () => {
@@ -591,8 +676,18 @@ test("RoomManager integration: each new board plays to settlement with 1 human +
     assert.ok(rm.startGame(room, host.seat).ok, board + " start");
     const g = room.game;
     let guard = 0;
-    while (g.phase !== "ended" && guard++ < 600) {
-      if (g.pendingShot && g.pendingShot.seat === host.seat) {
+    while (g.phase !== "ended" && guard++ < 900) {
+      if (g.phase === "sheriff_signup" && g.sheriffSignup[host.seat] === undefined &&
+          g._electionEligible.includes(host.seat)) {
+        assert.ok(g.submitSheriffSignup(host.seat, false, false).ok, board + " host signup");
+      } else if ((g.phase === "sheriff_vote" || g.phase === "sheriff_pk_vote") &&
+                 g.sheriffVoters(g.phase === "sheriff_pk_vote").includes(host.seat) &&
+                 g.sheriffVotes[host.seat] === undefined) {
+        const cands = g.phase === "sheriff_pk_vote" ? g.sheriffPkCandidates : g.sheriffCandidates;
+        assert.ok(g.submitSheriffVote(host.seat, cands[0] || 0, false).ok, board + " host sheriff vote");
+      } else if (g.pendingBadgeTransfer && g.pendingBadgeTransfer.fromSeat === host.seat) {
+        assert.ok(g.submitBadgeTransfer(host.seat, 0, false).ok, board + " host badge tear");
+      } else if (g.pendingShot && g.pendingShot.seat === host.seat) {
         assert.ok(g.submitShot(host.seat, 0, false).ok, board + " host shot pass");
       } else if (g.phase === "night" && g.nightStep &&
                  g.actorsFor(g.nightStep).some((p) => p.seat === host.seat) &&
@@ -604,16 +699,19 @@ test("RoomManager integration: each new board plays to settlement with 1 human +
           witch: { kind: "witch" },
           seer: { kind: "seer_check", target: other },
           dreamer: { kind: "dream", target: other },
-          crow: { kind: "crow_slander", target: null } }[g.nightStep];
+          crow: { kind: "crow_slander", target: null },
+          wolf_beauty: { kind: "wolf_beauty_charm", target: other } }[g.nightStep];
         const r = g.submitNightAction(host.seat, act, false);
         assert.ok(r.ok, board + " host night " + g.nightStep + " " + JSON.stringify(r));
-      } else if (g.phase === "speech" && g.currentSpeaker() === host.seat) {
+      } else if (["speech", "sheriff_speech", "sheriff_pk_speech",
+                   "last_words", "boom_last_words"].includes(g.phase) &&
+                 g.currentSpeaker() === host.seat) {
         g.speechDone(host.seat, false);
       } else if (g.phase === "vote" && host.alive && !host.idiotFlipped &&
                  g.votes[host.seat] === undefined) {
         const other = g.alive().find((p) => p.seat !== host.seat);
         g.submitVote(host.seat, other ? other.seat : 0, false);
-      } else if (g.phase === "night" || g.phase === "speech" || g.phase === "vote" || g.phase === "day") {
+      } else if (g.phase !== "ended") {
         // Bots should have advanced everything else synchronously; if we
         // land here with no host obligation, something is stuck.
         assert.fail(board + " stuck: phase=" + g.phase + " step=" + g.nightStep +

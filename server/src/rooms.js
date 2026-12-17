@@ -30,12 +30,23 @@
      {type:"start"}                           host only; bots fill empty seats
      {type:"night_action", action:{kind,target?,save?,poison?}}
                           kinds: guard|gargoyle_check|wolf_kill|witch|
-                          seer_check|dream|crow_slander (target null =
+                          seer_check|dream|crow_slander|wolf_beauty_charm (target null =
                           pass where the role allows it)
      {type:"shot_action", target}            hunter/狼王 death shot,
                                               target seat, 0 = pass
-     {type:"speech_done"}
+     {type:"speech_done"}                     end current turn (alias end_speech)
      {type:"vote", target}                    target seat, 0 = abstain
+     Sheriff/boom/duel actions (direct type OR {type:"action",action:...}):
+     {type:"sheriff_signup", run:true|false}  day-1 signup (15s)
+     {type:"sheriff_withdraw"}                candidate withdraws （退水）
+     {type:"sheriff_vote", target}            candidate seat, 0 = abstain
+     {type:"badge_transfer", target}          dead sheriff: seat or 0 = tear
+     {type:"wolf_boom", target?}              wolf boom; 白狼王 target = take
+                                              (no take during sheriff election)
+     {type:"knight_duel", target}             knight, speech phase, sheriff alive
+     {type:"end_speech"}                      alias of speech_done (all turn phases)
+     create_room/quick_match accept sheriff: true|false|"on"|"off"|
+       "optional"|"none" (defaults: 6 never, 8 off, 10/12 on)
      {type:"chat", text}
      {type:"voice", kind:"offer|answer|ice|mute|speaking|ready|leave",
       toSeat?, data?, muted?, speaking?}      WebRTC mesh signalling relay
@@ -50,7 +61,8 @@
      (except knife-wolf teammates for a knife wolf — 石像鬼 neither sees
      nor is seen by the pack — and all roles after game_over). */
 const crypto = require("crypto");
-const { DECKS, BOT_NAMES, isKnifeWolfRole, wolfTeammatesFor, Game } = require("./game-engine");
+const { DECKS, BOT_NAMES, isKnifeWolfRole, wolfTeammatesFor, Game,
+  sheriffEnabledFor, TURN_PHASES } = require("./game-engine");
 
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no I/L/O/0/1
 const ROOM_TTL_MS = 2 * 60 * 60 * 1000;
@@ -105,7 +117,7 @@ class RoomManager {
     const a = Buffer.from(hash), b = Buffer.from(room.pwHash);
     return a.length === b.length && crypto.timingSafeEqual(a, b) ? null : "wrong_password";
   }
-  createRoom(board, hostName, avatar, isPublic, password) {
+  createRoom(board, hostName, avatar, isPublic, password, sheriffOpt) {
     if (!DECKS[board]) return { error: "unsupported_board" };
     if (password != null && password !== "" && !/^\d{4}$/.test(String(password)))
       return { error: "bad_password" };
@@ -122,6 +134,7 @@ class RoomManager {
       pwSalt: pw ? pw.salt : null,
       pwHash: pw ? pw.hash : null,
       spectators: [],
+      sheriffOpt: sheriffOpt === undefined ? null : sheriffOpt,
       touchedAt: Date.now(),
     };
     this.rooms.set(room.code, room);
@@ -161,18 +174,20 @@ class RoomManager {
   }
   /* 一鍵湊局: join the fullest open public room for the board,
      otherwise create a new public room. Empty seats Bot-fill on start. */
-  quickMatch(board, name, avatar) {
+  quickMatch(board, name, avatar, sheriffOpt) {
     if (!DECKS[board]) return { error: "unsupported_board" };
     let best = null;
     for (const room of this.rooms.values()) {
       if (!room.public || room.pwHash || room.started || room.board !== board) continue;
+      if (sheriffEnabledFor(board, room.sheriffOpt) !==
+          sheriffEnabledFor(board, sheriffOpt)) continue;
       const humans = room.players.filter((q) => !q.isBot);
       if (humans.length >= room.size) continue;
       if (!humans.some((q) => q.connected)) continue;
       if (!best || humans.length > best.players.filter((q) => !q.isBot).length) best = room;
     }
     if (best) return { room: best, player: this.addHuman(best, name, false, avatar), matched: true };
-    const r = this.createRoom(board, name, avatar, true);
+    const r = this.createRoom(board, name, avatar, true, null, sheriffOpt);
     if (r.error) return r;
     r.matched = false;
     return r;
@@ -184,7 +199,9 @@ class RoomManager {
     if (!room.started || !room.game) return true;
     const g = room.game;
     if (g.phase === "ended") return true;
-    if (g.phase === "speech") return p.alive !== false && g.currentSpeaker() === p.seat;
+    if (TURN_PHASES.includes(g.phase)) return g.currentSpeaker() === p.seat;
+    if (g.phase === "badge_transfer" && g.pendingBadgeTransfer)
+      return g.pendingBadgeTransfer.fromSeat === p.seat;
     return false;
   }
   reconnect(code, token) {
@@ -210,8 +227,11 @@ class RoomManager {
   }
   publicPlayer(p, room) {
     return { seat: p.seat, name: p.name, avatar: p.avatar || null, isBot: p.isBot, connected: p.connected,
-      ready: p.ready, host: p.host, alive: p.alive !== false,
+      ready: p.ready, host: p.host,
+      alive: p.alive !== false || !!(room && room.game &&
+        room.game.unannouncedDeathSeats.includes(p.seat)),
       idiotFlipped: !!p.idiotFlipped,
+      sheriff: !!(room && room.game && room.game.sheriffSeat === p.seat),
       muted: !!p.muted, speaking: !!p.speaking, botTakeover: !!p.botTakeover,
       hostMuted: !!p.hostMuted,
       micAllowed: room ? this.micAllowed(room, p) : !p.hostMuted };
@@ -236,7 +256,22 @@ class RoomManager {
       spectators: (room.spectators || []).length,
       lastDeaths: g ? g.lastDeaths : [],
       pendingShotSeat: g && g.pendingShot ? g.pendingShot.seat : null,
-      sheriffEnabled: false,
+      sheriffEnabled: g ? g.sheriffEnabled
+        : sheriffEnabledFor(room.board, room.sheriffOpt),
+      sheriffSeat: g ? g.sheriffSeat : 0,
+      badgeSwallowed: g ? g.badgeSwallowed : false,
+      sheriffCandidates: g ? g.sheriffCandidates.slice() : [],
+      sheriffWithdrawn: g ? g.sheriffWithdrawn.slice() : [],
+      sheriffPkCandidates: g ? g.sheriffPkCandidates.slice() : [],
+      electionDone: g ? g.electionDone : false,
+      electionPending: g ? g.electionPending : false,
+      boomCountToday: g ? g.boomCountToday : 0,
+      sheriffBoomCount: g ? g.sheriffBoomCount : 0,
+      speechOrder: g ? g.speechOrder.slice() : [],
+      pendingBadgeTransferSeat: g && g.pendingBadgeTransfer
+        ? g.pendingBadgeTransfer.fromSeat : null,
+      knightUsed: g ? g.knightUsed : false,
+      whiteWolfUsed: g ? g.whiteWolfUsed : false,
       public: !!room.public,
       hasPassword: !!room.pwHash,
       players: room.players.map((p) => this.publicPlayer(p, room)),
@@ -247,6 +282,8 @@ class RoomManager {
       state.you.role = me.role;
       const mates = wolfTeammatesFor(me, room.players);
       if (mates) state.you.wolfTeammates = mates; // 石像鬼 excluded both ways
+      if (g) Object.assign(state.you, g.actionFlagsFor(me.seat));
+      if (g && me.role === "狼美人") state.you.charmTarget = g.charmTarget;
     }
     if (g && g.phase === "ended") {
       state.roles = room.players.map((p) => ({ seat: p.seat, name: p.name, role: p.role, alive: p.alive }));
@@ -294,11 +331,16 @@ class RoomManager {
       // Keep clients' snapshots fresh after public transitions.
       if (["night_begin", "day_announce", "speech_turn", "vote_begin",
            "vote_result", "game_over", "game_started",
-           "shot_pending", "shot_result"].includes(ev.type)) {
+           "shot_pending", "shot_result",
+           "sheriff_signup_begin", "sheriff_candidates", "sheriff_speech_begin",
+           "sheriff_withdraw", "sheriff_vote_begin", "sheriff_pk_begin",
+           "sheriff_elected", "sheriff_none", "badge_transfer_begin",
+           "badge_transferred", "wolf_boom", "last_words_begin",
+           "knight_duel"].includes(ev.type)) {
         this.broadcastState(room);
       }
     }, { phaseTimeoutMs: this.config.phaseTimeoutMs,
-         rnd: this.config.rnd });
+         rnd: this.config.rnd, sheriff: room.sheriffOpt });
     this.broadcastState(room);
     room.game.start();
     return { ok: true };
@@ -459,8 +501,10 @@ class RoomManager {
     let room = null;
     let me = null;
     const err = (code) => conn.send({ type: "error", code });
+    const sheriffDefaults = {};
+    for (const b of Object.keys(DECKS)) sheriffDefaults[b] = sheriffEnabledFor(b);
     conn.send({ type: "welcome", boards: Object.keys(DECKS), iceServers,
-      voice: "webrtc-mesh", sheriffEnabled: false });
+      voice: "webrtc-mesh", sheriffEnabled: true, sheriffDefaults });
 
     const bind = (r, p, extra) => {
       // A reconnect replaces any stale socket for the same seat.
@@ -568,14 +612,15 @@ class RoomManager {
       case "create_room": {
         if (ctx.me) return err("already_in_room");
         const r = this.createRoom(msg.board, msg.name, msg.avatar,
-          msg.public === true && !msg.password, msg.password || null);
+          msg.public === true && !msg.password, msg.password || null,
+          msg.sheriff);
         if (r.error) return err(r.error);
         ctx.bind(r.room, r.player);
         return;
       }
       case "quick_match": {
         if (ctx.me) return err("already_in_room");
-        const r = this.quickMatch(msg.board, msg.name, msg.avatar);
+        const r = this.quickMatch(msg.board, msg.name, msg.avatar, msg.sheriff);
         if (r.error) return err(r.error);
         ctx.bind(r.room, r.player, { matched: !!r.matched, quickMatch: true });
         return;
@@ -698,7 +743,7 @@ class RoomManager {
       }
       case "host_speech_next": {
         if (!me.host) return err("host_only");
-        if (!room.game || room.game.phase !== "speech") return err("not_speech");
+        if (!room.game || !TURN_PHASES.includes(room.game.phase)) return err("not_speech");
         const cur = room.game.currentSpeaker();
         if (cur === null) return err("not_speech");
         room.game.speechDone(cur, true);
@@ -730,6 +775,64 @@ class RoomManager {
         const r = room.game.submitVote(me.seat, msg.target, false);
         if (r.error) return err(r.error);
         conn.send({ type: "vote_ok", target: msg.target });
+        return;
+      }
+      case "action": {
+        // Generic action channel: {type:"action", action:"sheriff_signup", ...}
+        const action = String(msg.action || "");
+        const known = ["sheriff_signup", "sheriff_withdraw", "sheriff_vote",
+          "badge_transfer", "wolf_boom", "knight_duel", "end_speech",
+          "speech_done", "vote"];
+        if (!known.includes(action)) return err("unknown_action");
+        return this.dispatch(Object.assign({}, msg, { type: action }), ctx);
+      }
+      case "sheriff_signup": {
+        if (!room.game) return err("not_started");
+        const r = room.game.submitSheriffSignup(me.seat, msg.run === true, false);
+        if (r.error) return err(r.error);
+        conn.send({ type: "action_ok", kind: "sheriff_signup" });
+        this.broadcastState(room);
+        return;
+      }
+      case "sheriff_withdraw": {
+        if (!room.game) return err("not_started");
+        const r = room.game.submitSheriffWithdraw(me.seat, false);
+        if (r.error) return err(r.error);
+        conn.send({ type: "action_ok", kind: "sheriff_withdraw" });
+        return;
+      }
+      case "sheriff_vote": {
+        if (!room.game) return err("not_started");
+        const r = room.game.submitSheriffVote(me.seat, msg.target, false);
+        if (r.error) return err(r.error);
+        conn.send({ type: "action_ok", kind: "sheriff_vote" });
+        return;
+      }
+      case "badge_transfer": {
+        if (!room.game) return err("not_started");
+        const r = room.game.submitBadgeTransfer(me.seat, msg.target, false);
+        if (r.error) return err(r.error);
+        conn.send({ type: "action_ok", kind: "badge_transfer" });
+        return;
+      }
+      case "wolf_boom": {
+        if (!room.game) return err("not_started");
+        const r = room.game.submitWolfBoom(me.seat, msg.target || 0, false);
+        if (r.error) return err(r.error);
+        conn.send({ type: "action_ok", kind: "wolf_boom" });
+        return;
+      }
+      case "knight_duel": {
+        if (!room.game) return err("not_started");
+        const r = room.game.submitKnightDuel(me.seat, msg.target, false);
+        if (r.error) return err(r.error);
+        conn.send({ type: "action_ok", kind: "knight_duel" });
+        return;
+      }
+      case "end_speech": {
+        if (!room.game) return err("not_started");
+        const r = room.game.speechDone(me.seat, false);
+        if (r.error) return err(r.error);
         return;
       }
       case "wolf_chat": {
