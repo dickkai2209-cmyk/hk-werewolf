@@ -378,7 +378,8 @@ function setBalance(v) {
   renderBalance();
 }
 function renderBalance() {
-  document.getElementById("crystals").textContent = getBalance().toLocaleString("en-US");
+  var el = document.getElementById("crystals");
+  if (el) el.textContent = getBalance().toLocaleString("en-US");
 }
 /* tester.js DOMContentLoaded 會將頂欄寫死 99,999；我哋 listener 後註冊，覆寫返真餘額 */
 document.addEventListener("DOMContentLoaded", renderBalance);

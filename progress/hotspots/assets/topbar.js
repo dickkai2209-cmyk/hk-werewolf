@@ -36,7 +36,7 @@
       '<span class="lv"><i>Lv.' + lv + '</i></span></a>' +
     '<a class="who" href="profile.html" aria-label="阿傑，前往改名"><span class="nm">阿傑</span></a>' +
     '<div class="pills">' +
-      '<a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>' + fmt(vals[0]) + '</b></a>' +
+      '<a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b id="crystals">' + fmt(vals[0]) + '</b></a>' +
       '<a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/tasks144-ic-coin.png" alt=""> 幣 <b>' + fmt(vals[1]) + '</b></a>' +
       '<a class="pill" href="shop-items.html" aria-label="迴避卡"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""><span class="pill-sr">迴避卡</span><b>' + fmt(vals[2]) + '</b></a>' +
     '</div>' +
