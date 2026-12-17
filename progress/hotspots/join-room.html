@@ -156,6 +156,18 @@ html body #phone main::-webkit-scrollbar{width:5px;height:5px}
 html body #phone main::-webkit-scrollbar-track{background:#160a2e}
 html body #phone main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#f5d76e,#8a6d1f);border-radius:3px}
 </style>
+<style id="ninefix-b-join-20261217">
+/* 真人板收口 2026-12-17：跟房卡內講明 6 位真人房只限真人可玩 8 板，
+   4 位係本機 Bot 練習房；文字入框置中。 */
+#phone .modeline{display:flex;align-items:center;justify-content:center;gap:6px;
+  flex-wrap:wrap;margin-top:9px;font-size:12px;line-height:1.55;color:#e8d9ae;text-align:center}
+#phone .modepill{display:inline-block;padding:1px 8px;border-radius:999px;flex:none;
+  font-size:11px;font-weight:900;line-height:1.55;letter-spacing:.5px;white-space:nowrap}
+#phone .modepill.real{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);
+  border:1px solid #8a6d1f;color:#2a1c04}
+#phone .modepill.bot{background:linear-gradient(180deg,rgba(61,35,102,.96),rgba(23,11,48,.96));
+  border:1px solid rgba(212,175,55,.65);color:#d8c690}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -174,8 +186,9 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
     <div class="lab">房號</div>
     <input type="tel" id="jr" maxlength="6" placeholder="輸入 6 位真人房號（或 4 位本機房號）" autocapitalize="characters" autocomplete="off">
     <button class="bigbtn" id="jgo">加入房間</button>
+    <div class="modeline"><span class="modepill real">真人可玩</span><span>6 位房號 · 共 8 板</span><span class="modepill bot">Bot練習</span><span>4 位本機房號</span></div>
   </div>
-  <div style="text-align:center;color:#b9a86a;font-size:13px;margin:12px 0 8px" id="hkQuickLabel">— 快速加入 —</div><script>/* fix-pages 正式模式誠實標示 */if(!window.HK_TESTER){var _q=document.getElementById("hkQuickLabel");if(_q)_q.textContent="— 本機 Bot 房（唔係真人房） —";}</script>
+  <div style="text-align:center;color:#b9a86a;font-size:13px;margin:12px 0 8px" id="hkQuickLabel">— 本機 Bot 練習房（唔係真人房） —</div><script>/* fix-pages 正式模式誠實標示 */if(!window.HK_TESTER){var _q=document.getElementById("hkQuickLabel");if(_q)_q.textContent="— 本機 Bot 練習房（唔係真人房） —";}</script>
   <div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #2408 · 12人狼王守衛</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img loading="lazy" decoding="async" src="assets/crops/nav-people.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 本機 Bot 房</div></div><a class="goldbtn" href="lobby-12.html?room=2408&board=12-wolfking-guard&view=player&local=1">加入</a></div></div><div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #6618 · 狼王守衛</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img loading="lazy" decoding="async" src="assets/crops/nav-people.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 本機 Bot 房</div></div><a class="goldbtn" href="lobby-12.html?room=6618&board=12-wolfking-guard&view=player&local=1">加入</a></div></div><div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #6625 · 石像鬼守墓人</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img loading="lazy" decoding="async" src="assets/crops/nav-people.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 本機 Bot 房</div></div><a class="goldbtn" href="lobby-12.html?room=6625&board=12-gargoyle&view=player&local=1">加入</a></div></div><div class="card"><div class="qrow"><div class="qi"><div style="font-weight:700">房號 #8520 · 狼王守衛</div><div style="font-size:12px;color:#cfc4a0;margin-top:2px"><img loading="lazy" decoding="async" src="assets/crops/nav-people.png" alt="" style="height:14px;width:auto;vertical-align:-2px"> 遊戲中</div></div><span class="goldbtn" aria-disabled="true" style="opacity:.55;filter:grayscale(.4)">遊戲中</span></div></div>
   <p class="note">連接伺服器中… 6 位房號係真人房（亂入搵唔到會講明，唔會入 Bot 房扮）；4 位房號係本機 Bot 房標籤。想自己開房？去 <a href="create-room.html" style="color:#f5d76e">開房 / 跟房</a>。</p>
 </main>

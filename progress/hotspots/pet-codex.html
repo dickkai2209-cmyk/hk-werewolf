@@ -113,6 +113,8 @@ header .backchev{z-index:2}
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
+<link rel="stylesheet" href="assets/topbar.css">
+<script defer src="assets/topbar.js"></script>
 <link rel="stylesheet" href="assets/title-standard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
@@ -159,6 +161,15 @@ header .collectbox .ct{transform:none}
   header .collectbox{right:6px;width:56px}
 }
 </style>
+<style id="petcodex-topbar-20261217">
+/* ninefix 2026-12-17：頂欄同全站統一（共用 assets/topbar.css+js，同其他29頁
+   同一接入法；任務/觀戰/訊息只喺首頁，呢度唔加）。頂欄下方接返原本
+   返回／寵物圖鑑標題／已收集，標題列收窄少少補返頂欄高度，唔遮篩選列。 */
+header{height:78px}
+header .std-title{top:8px}
+header .backchev{top:24px}
+header .collectbox{top:17px}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -166,6 +177,13 @@ header .collectbox .ct{transform:none}
   <img loading="lazy" decoding="async" class="frame frame-r" src="assets/crops/petcodex152-frame-r.png" alt="" aria-hidden="true">
   <img loading="lazy" decoding="async" class="frame frame-t" src="assets/crops/petcodex152-frame-t.png" alt="" aria-hidden="true">
   <img loading="lazy" decoding="async" class="frame frame-b" src="assets/crops/petcodex152-frame-b.png" alt="" aria-hidden="true">
+  <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+  <script>/* ninefix 2026-12-17：同步讀狀態先渲染頂欄，入頁唔閃0（同 pet-detail 同法） */
+  (function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
+  var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
+  document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
+  var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';av.fetchPriority='high';}
+  }catch(e){}})();</script>
   <header>
     <a class="backchev" href="pet-nest.html" aria-label="返回">‹ 返回</a>
     <h1 class="std-title"><span>寵物圖鑑</span></h1>

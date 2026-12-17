@@ -530,10 +530,19 @@ function interruptBoom() {
 }
 setInterval(updateBoomFloat, 600);
 /* 按住發言通用開咪：真人房經 HKVoice unmute；Bot 房本機 track 開關。
-   放手即靜音；過麥/階段完結由 hideSpeakBar+pttRelease 收尾。 */
+   放手即靜音；過麥/階段完結由 hideSpeakBar+pttRelease 收尾。
+   開咪即通知 BGM duck 到近靜音（hk-mic-open，唔依賴 STT／語音偵測），
+   關咪先恢復；source 分開計（mic-ptt／mic-local／真人房 mic），
+   任一仲開住都維持 duck。直接 call HKBgm 兼發事件，防載入次序漏接。 */
+function micDuck(source, on) {
+  try { window.dispatchEvent(new CustomEvent("hk-mic-open",
+    { detail: { open: !!on, source: source } })); } catch (e) {}
+  try { if (window.HKBgm && HKBgm.duck) HKBgm.duck(source, !!on); } catch (e) {}
+}
 var pttWant = false;
 function pttHold(on) {
   pttWant = !!on;
+  micDuck("mic-ptt", !!on); /* 按住即 duck，唔等 getUserMedia／講嘢先壓 */
   if (window.HKVoice && HKVoice.isStarted && HKVoice.isStarted()) {
     HKVoice.setMuted(!on);
     try { if (window.HKStt) { if (on) HKStt.start(); else HKStt.stop(); } } catch (e) {}
@@ -549,11 +558,13 @@ function pttHold(on) {
       HKServer.room && HKServer.room()) {
     HKVoice.start().then(function (r) {
       if (r && r.ok) HKVoice.setMuted(!pttWant);
-      else toast("🎙 " + ((r && r.message) || "開唔到咪，請檢查麥克風權限。"));
+      else { micDuck("mic-ptt", false); /* 開唔到咪即恢復 BGM */
+        toast("🎙 " + ((r && r.message) || "開唔到咪，請檢查麥克風權限。")); }
     });
     return;
   }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    micDuck("mic-ptt", false);
     toast("🎙 此瀏覽器開唔到咪，可以用文字輸入發言。"); return;
   }
   var denoise = true;
@@ -563,10 +574,12 @@ function pttHold(on) {
     myMicStream = stream;
     stream.getAudioTracks().forEach(function (tr) { tr.enabled = pttWant; });
     if (pttWant) { try { if (window.HKStt) HKStt.start(); } catch (e) {} }
-  }).catch(function () { toast("🎙 麥克風權限被拒，可以用文字輸入發言。"); });
+  }).catch(function () { micDuck("mic-ptt", false); /* 權限被拒即恢復 BGM */
+    toast("🎙 麥克風權限被拒，可以用文字輸入發言。"); });
 }
 function pttRelease() {
   pttWant = false;
+  micDuck("mic-ptt", false); micDuck("mic-local", false); /* 本機咪全關，BGM 恢復 */
   try { if (window.HKStt) HKStt.stop(); } catch (e) {}
   if (myMicStream) { myMicStream.getTracks().forEach(function (tr) { tr.stop(); }); myMicStream = null; }
   if (window.HKVoice && HKVoice.isStarted && HKVoice.isStarted()) HKVoice.setMuted(true);
@@ -2012,15 +2025,17 @@ function nextSpeaker() {
     var token = ++micToken, mySeatNow = seat;
     function stillMine() { return token === micToken && speakingSeat === mySeatNow &&
       mySeatNow === g.mySeat && g.dayPhase === "speak" && !said; }
+    micDuck("mic-local", true); /* 輪到自己開咪即 duck 成個發言窗，唔等授權／講嘢 */
     if (window.HKVoice && window.HKServer && HKServer.isOnline && HKServer.isOnline() && HKServer.room && HKServer.room()) {
       HKVoice.start().then(function (r) {
         if (!stillMine()) { if (window.HKVoice && HKVoice.isStarted()) HKVoice.setMuted(true); return; }
         if (r && r.ok) { HKVoice.setMuted(false); setSt("🎙 咪已開，講嘢啦（講完撳過咪）。"); }
-        else setSt("🎙 " + ((r && r.message) || "開唔到咪，請檢查麥克風權限。"));
+        else { micDuck("mic-local", false); /* 開唔到咪即恢復 BGM */
+          setSt("🎙 " + ((r && r.message) || "開唔到咪，請檢查麥克風權限。")); }
       });
       return;
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setSt("🎙 此瀏覽器開唔到咪，請用支援麥克風嘅瀏覽器。"); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { micDuck("mic-local", false); setSt("🎙 此瀏覽器開唔到咪，請用支援麥克風嘅瀏覽器。"); return; }
     /* Bot 房開咪跟真人房一致：回音消除＋降噪跟開關＋自動增益 */
     var denoise = true;
     try { denoise = JSON.parse(localStorage.getItem("hk-settings") || "{}").denoise !== false; } catch (e) {}
@@ -2028,10 +2043,13 @@ function nextSpeaker() {
       if (!stillMine()) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
       myMicStream = stream; setSt("🎙 咪已開，講嘢啦（講完撳過咪）。");
       try { if (window.HKStt) HKStt.start(); } catch (e) {}
-    }).catch(function () { if (stillMine()) setSt("🎙 麥克風權限被拒，未有開咪，請去設定開返麥克風。"); });
+    }).catch(function () { if (stillMine()) { micDuck("mic-local", false); /* 權限被拒即恢復 BGM */
+      setSt("🎙 麥克風權限被拒，未有開咪，請去設定開返麥克風。"); } });
   }
   function closeMyMic() {
     micToken++; /* 過咪即令未 resolve 嘅開咪失效 */
+    pttWant = false;
+    micDuck("mic-local", false); micDuck("mic-ptt", false); /* 關咪先恢復 BGM */
     try { if (window.HKStt) HKStt.stop(); } catch (e) {}
     if (myMicStream) { myMicStream.getTracks().forEach(function (t) { t.stop(); }); myMicStream = null; }
     if (window.HKVoice && HKVoice.isStarted && HKVoice.isStarted()) HKVoice.setMuted(true);

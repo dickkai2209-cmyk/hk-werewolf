@@ -12,8 +12,12 @@
   if (!window.HKServer) return;
   var params = new URLSearchParams(location.search);
   var page = (location.pathname.split("/").pop() || "").toLowerCase();
-  var SUPPORTED = ["6-rookie","8-standard","8-wolfking-guard","8-idiot-fun",
-    "10-standard","10-wolfking-guard","12-standard","12-wolfking-guard"];
+  /* 真人支援 8 板：以 local-room.js 單一真源為準；night/day 未載
+     local-room 時用同一份後備清單（改板要兩邊一齊改）。 */
+  var SUPPORTED = (window.HKLocalRoom && HKLocalRoom.REAL_BOARDS)
+    ? HKLocalRoom.REAL_BOARDS.slice()
+    : ["6-rookie","8-standard","8-wolfking-guard","8-idiot-fun",
+      "10-standard","10-wolfking-guard","12-standard","12-wolfking-guard"];
   var AVS = ["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp",
     "assets/crops/avatar10-03.webp","assets/crops/avatar10-04.webp",
     "assets/crops/avatar10-05.webp","assets/crops/avatar10-06.webp",
@@ -89,6 +93,9 @@
     "#rrPanel button.rr-wa{background:linear-gradient(180deg,#2ee06f,#128c4a);color:#fff;border-color:#7be495}" +
     "#rrPanel .rr-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px solid rgba(212,175,55,.25);font-size:13px;text-align:left}" +
     "#rrPanel .rr-row button{min-height:34px;font-size:12px;padding:4px 10px}" +
+    "#rrPanel .rr-choice{display:block;width:100%;margin:7px 0;text-align:left;line-height:1.45;border-radius:12px}" +
+    "#rrPanel .rr-choice small{display:block;font-size:12px;font-weight:700;opacity:.85;margin-top:2px}" +
+    "#rrPanel textarea{width:100%;box-sizing:border-box;min-height:74px;border-radius:10px;padding:9px 11px;border:1px solid rgba(212,175,55,.8);background:rgba(0,0,0,.45);color:#f3e9c8;font-family:inherit;font-size:13px;line-height:1.6}" +
     "#rrMicBtn{position:absolute;right:10px;top:108px;z-index:61;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(212,175,55,.85);background:rgba(24,10,40,.92);color:#f5d76e;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:13px;font-weight:700}";
   document.head.appendChild(css);
 
@@ -450,6 +457,8 @@
   function onEvent(ev) {
     if (ev.type === "room_state") {
       state = ev;
+      var qqWait = $("rrPanel");
+      if (qqWait && qqWait.querySelector("[data-qq-waiting]")) hidePanel();
       if (ev.you && ev.you.role) myRole = ev.you.role;
       renderSeats(); updateLobbyChrome(); applyMicPolicy();
       if (page === "night.html" || page === "day.html") ensureVoice();
@@ -706,9 +715,12 @@
     var code = (params.get("room") || "").toUpperCase();
     var board = params.get("board") || "12-wolfking-guard";
     var st = $("statusText"); if (st) st.textContent = mode === "quick" ? "一鍵湊局配對中…" : "連接真人伺服器中…";
+    if (mode === "quick") showQuickWaiting(board);
     HKServer.connect(wsUrl(), 8000).then(function (ok) {
       if (!ok) { toast("連唔到真人伺服器，請檢查網絡再試。");
-        if (st) st.textContent = "連唔到伺服器（真人房未接通）"; return; }
+        if (st) st.textContent = "連唔到伺服器（真人房未接通）";
+        if (mode === "quick") showQuickFailed(board);
+        return; }
       if (mode === "quick") HKServer.quickMatch(board, myName(), myAvatarKey());
       else if (mode === "create") {
         /* 開房設定（權限／密碼）由 create-room 經 session 交接，密碼唔入 URL；
@@ -803,7 +815,7 @@
         pw: set.perm === "private" ? set.pw : "", speak: set.speak,
         sheriff: params.get("sheriff") || "" });
       if (SUPPORTED.indexOf(board) === -1) {
-        toast("呢個板子未支援真人房，開本機 Bot 房（唔係真人房）。"); return; // 原流程（本機）
+        toast("呢個板真人版即將開放，開本機 Bot 練習房（唔係真人房）。"); return; // 原流程（本機）
       }
       e.preventDefault(); e.stopImmediatePropagation();
       goCreate(board, set.perm, set.speak, params.get("sheriff") || "");
@@ -840,21 +852,107 @@
       }
     }, true);
   }
+  /* 一鍵湊局（最小版 2026-12-17）：先俾清楚選擇，唔作假房間／假人數。
+     - Bot 補位即開：入真人房配對，空位開局時 Bot 填補（server 現有行為）。
+     - 約朋友等齊真人：系統未有預約排隊，唔扮有；只複製／分享邀請文字
+       約定時間，唔入配對、唔開房。
+     - 取消：未入房之前隨時取消，唔會開房。 */
+  var QUICK_INFO = {
+    "hall-6.html": { board: "6-rookie", label: "6人新手局", size: 6 },
+    "hall-fun.html": { board: "8-standard", label: "8人預女獵（標準）", size: 8 },
+    "hall-12.html": { board: "12-wolfking-guard", label: "12人狼王守衛", size: 12 }
+  };
+  var BOARD_LABEL = { "6-rookie": "6人新手局", "8-standard": "8人預女獵（標準）",
+    "12-wolfking-guard": "12人狼王守衛" };
+  function hallFor(board) {
+    if (board.indexOf("6-") === 0) return "hall-6.html";
+    if (board.indexOf("8-") === 0 || board.indexOf("10-") === 0) return "hall-fun.html";
+    return "hall-12.html";
+  }
+  function showQuickWaiting(board) {
+    var label = BOARD_LABEL[board] || board;
+    var size = parseInt(board, 10) || "";
+    panel("<h3 data-qq-waiting=\"1\">一鍵湊局配對中…</h3>" +
+      "<p>目標 <b>" + esc(label) + "</b>" + (size ? "（" + size + "人局）" : "") +
+      "<br>等待伺服器安排真人房；真人人數入房後喺大廳顯示。<br>唔夠人會 Bot 補位。</p>" +
+      '<div class="rr-btns"><button type="button" data-qq-back="1">取消配對，返大廳</button></div>');
+    $("rrPanel").querySelector("[data-qq-back]").addEventListener("click", function () {
+      if (window.HKVoice) HKVoice.stop();
+      HKServer.leave();
+      try { localStorage.removeItem("hk-server-room"); } catch (err) {}
+      location.href = hallFor(board);
+    });
+  }
+  function showQuickFailed(board) {
+    panel("<h3>連唔到伺服器</h3><p>一鍵湊局未接通，未入到真人房（唔會入 Bot 房扮）。請檢查網絡再試。</p>" +
+      '<div class="rr-btns"><button type="button" class="rr-gold" data-qq-back="1">返大廳</button></div>');
+    $("rrPanel").querySelector("[data-qq-back]").addEventListener("click", function () {
+      location.href = hallFor(board);
+    });
+  }
+  function showQuickPanel(info) {
+    panel("<h3>一鍵湊局</h3>" +
+      "<p><b>" + esc(info.label) + "</b> · 真人可玩<br>" +
+      "先搵現有公開真人房；冇就開新真人房等朋友入。<br>" +
+      "真人人數入房後喺大廳顯示，唔會作假人數。</p>" +
+      '<button type="button" class="rr-choice rr-gold" data-qq="bot">唔夠人 Bot 補位即開' +
+      "<small>入真人房配對，空位開局時 Bot 填補</small></button>" +
+      '<button type="button" class="rr-choice" data-qq="reserve">約朋友等齊真人' +
+      "<small>複製邀請文字約定時間，唔入配對；系統未有預約排隊</small></button>" +
+      '<div class="rr-btns"><button type="button" data-qq="cancel">取消</button></div>');
+    var el = $("rrPanel"); el.style.bottom = "92px";
+    el.querySelector('[data-qq="cancel"]').addEventListener("click", function () {
+      hidePanel(); toast("已取消一鍵湊局，未入房。");
+    });
+    el.querySelector('[data-qq="reserve"]').addEventListener("click", function () {
+      var link = location.origin + location.pathname.replace(/[^/]*$/, "") +
+        "create-room.html?board=" + encodeURIComponent(info.board);
+      var text = "約定一齊玩 HK狼人殺【" + info.label + "】真人房！" +
+        "到時我開房俾 6 位房號你入，或者去開房頁揀呢個板：" + link;
+      function manual() {
+        panel("<h3>約朋友等齊真人</h3><p>複製以下文字 send 俾朋友約時間（未入配對、未開房）：</p>" +
+          '<textarea readonly id="rrReserveText"></textarea>' +
+          '<div class="rr-btns" style="margin-top:8px"><button type="button" data-qq-close="1">關閉</button></div>');
+        var ta = $("rrReserveText"); ta.value = text; ta.focus(); ta.select();
+        $("rrPanel").querySelector("[data-qq-close]").addEventListener("click", hidePanel);
+      }
+      if (navigator.share) {
+        navigator.share({ title: "HK狼人殺", text: text })
+          .then(function () { hidePanel(); toast("邀請已分享，未入配對。"); })
+          .catch(function () { manual(); });
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          hidePanel(); toast("邀請文字已複製，send 俾朋友約時間啦（未入配對）。");
+        }).catch(manual);
+      } else manual();
+    });
+    el.querySelector('[data-qq="bot"]').addEventListener("click", function () {
+      panel("<h3 data-qq-waiting=\"1\">一鍵湊局配對中…</h3>" +
+        "<p>目標 <b>" + esc(info.label) + "</b>（" + info.size + "人局）<br>" +
+        "等待伺服器安排真人房；真人人數入房後顯示。<br>唔夠人會 Bot 補位。</p>" +
+        '<div class="rr-btns"><button type="button" data-qq="cancel-wait">取消配對</button></div>');
+      var timer = setTimeout(function () {
+        location.href = lobbyFor(info.board) + "?srv=quick&board=" +
+          encodeURIComponent(info.board) + "&view=player";
+      }, 900);
+      $("rrPanel").querySelector('[data-qq="cancel-wait"]').addEventListener("click", function () {
+        clearTimeout(timer); hidePanel();
+        toast("已取消一鍵湊局，未入房。");
+      });
+    });
+  }
   function wireHall() {
     var online = document.querySelector(".online");
     HKServer.connect(wsUrl(), 8000).then(function (ok) {
       if (online) online.textContent = ok
-        ? "伺服器已連接（真人多人房可用） · 一鍵湊局入真人房，唔夠人 Bot 補位"
+        ? "伺服器已連接 · 一鍵湊局入真人房，唔夠人 Bot 補位"
         : "連唔到伺服器 · 本機 Bot 房（唔係真人房）";
     });
     var q = $("quickMatch");
     if (q) q.textContent = "一鍵湊局";
     if (q) q.addEventListener("click", function (e) {
-      var board = page === "hall-6.html" ? "6-rookie"
-        : page === "hall-fun.html" ? "8-standard" : "12-wolfking-guard";
       e.preventDefault(); e.stopImmediatePropagation();
-      location.href = lobbyFor(board) + "?srv=quick&board=" +
-        encodeURIComponent(board) + "&view=player";
+      showQuickPanel(QUICK_INFO[page] || QUICK_INFO["hall-12.html"]);
     }, true);
   }
 

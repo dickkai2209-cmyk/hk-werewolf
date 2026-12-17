@@ -54,8 +54,8 @@ body{background:#000;overflow:hidden;font-family:"Noto Serif TC","Noto Sans TC",
 .drawcard{display:block;width:86px;margin:2px auto 4px;padding:0;border:0;background:none;cursor:pointer;position:relative}
 .drawcard img{width:86px;height:auto;display:block;border-radius:8px;border:2px solid #d4af37}
 .drawcard .tap{display:block;position:absolute;left:50%;top:-22px;transform:translateX(-50%);background:linear-gradient(180deg,#ffeeb0,#e9cb5e 45%,#c9a227);color:#241a05;border:1.5px solid #7a5510;border-radius:999px;font-size:11px;font-weight:900;font-family:var(--hk-font-title);padding:2px 10px;white-space:nowrap;animation:tutbob 1s ease-in-out infinite}
-.reward{display:flex;gap:8px;justify-content:center;margin-top:10px}
-.reward span{background:rgba(38,24,72,.96);border:1.5px solid #d4af37;border-radius:8px;color:#ffe9a8;font-weight:900;font-family:var(--hk-font-title);font-size:13.5px;padding:6px 12px;white-space:nowrap}
+.reward{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.reward span{background:rgba(38,24,72,.96);border:1.5px solid #d4af37;border-radius:8px;color:#ffe9a8;font-weight:900;font-family:var(--hk-font-title);font-size:12.5px;padding:5px 9px;white-space:nowrap;max-width:100%}
 /* 底部行動掣 */
 .actions{position:relative;z-index:6;flex:none;display:flex;gap:10px;justify-content:center;padding:8px 16px calc(14px + env(safe-area-inset-bottom))}
 .goldbtn{flex:1;max-width:230px;padding:12px 8px;border:2px solid #7a5510;outline:1px solid #fff0b8;outline-offset:-6px;border-radius:10px;background:linear-gradient(180deg,#ffeeb0,#e9cb5e 42%,#c9a227 78%,#a87b1e);color:#241a05;font-family:var(--hk-font-title);font-weight:900;font-size:16px;letter-spacing:1px;cursor:pointer;text-decoration:none;text-align:center;white-space:nowrap}
@@ -105,10 +105,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-vis
 </div>
 
 <script>
-/* 新手教學局（規格書三）：6人預女獵，玩家坐3號預言家，劇本固定。
-   座位：1狼 / 2平民（首夜被刀、女巫救起）/ 3預言家（你）/ 4獵人 / 5狼 / 6女巫。
-   完成獎勵金幣+200、迴避卡×1，只派一次（hk-tutorial-done 旗標；
-   餘額寫 hk-coins / hk-dodge-cards，新 key，頂欄暫未讀呢兩個 key）。 */
+/* 新手教學局：6 人新手板鎖定＝預言家＋獵人＋2 平民＋2 狼人，
+   無女巫、無警長（唔教上警／警徽／解藥）。玩家坐 3 號預言家，劇本固定。
+   座位：1狼 / 2平民（首夜被刀倒牌）/ 3預言家（你）/ 4獵人 / 5狼 / 6平民。
+   完成獎勵金幣+200、迴避卡×1，只派一次；測試全開放寫 -tester key，
+   正式模式（?tester=0／上架零狀態）先寫正式 key，唔污染正式存檔。 */
 /* 6人座位（2026-12-13 Leung）：六角形上三下三，中心(50,48)，左右座 x13/87、正上正下 y19.5/76.5，
    角度 -30/30/90/150/-150/-90 順時針等距，間距一致圍住中央泡泡；
    3號（你）正下、6號正上，左右座 x13/87 避開泡泡。 */
@@ -118,7 +119,7 @@ var SEATS = [
   { seat: 3, name: "阿傑（你）", role: "預言家", wolf: false, av: "assets/crops/ajie-avatar-256.webp", x: 50, y: 76.5, me: true },
   { seat: 4, name: "4號玩家", role: "獵人",   wolf: false, av: "assets/crops/avatar10-04.webp", x: 13, y: 62.25 },
   { seat: 5, name: "5號玩家", role: "狼人",   wolf: true,  av: "assets/crops/avatar10-05.webp", x: 13, y: 33.75 },
-  { seat: 6, name: "6號玩家", role: "女巫",   wolf: false, av: "assets/crops/avatar10-06.webp", x: 50, y: 19.5 }
+  { seat: 6, name: "6號玩家", role: "平民",   wolf: false, av: "assets/crops/avatar10-06.webp", x: 50, y: 19.5 }
 ];
 var stage = document.getElementById("stage");
 var bubble = document.getElementById("bubble");
@@ -196,12 +197,12 @@ function stepDraw() {
   HKJudge.say("deal_cards", { voice: false }); /* 未有用戶手勢，字幕先行，唔自動出聲 */
   setBubble("<h2>抽取底牌</h2>" +
     '<button type="button" class="drawcard" id="drawCard" aria-label="翻開底牌"><span class="tap">撳呢度</span><img loading="lazy" decoding="async" src="assets/crops/cardback-original.webp" alt="身份底牌"></button>' +
-    "<p>你坐 <b>3 號位</b>。撳底牌翻開你嘅身份，千祈唔好俾人偷睇。</p>");
-  setActions([]);
+    "<p>6 人新手板：<b>預言家＋獵人＋2 平民</b>對 <b>2 狼人</b>，無女巫、無警長。<br>你坐 <b>3 號位</b>，撳底牌翻開身份，唔好俾人偷睇。</p>");
+  setActions([{ label: "跳過教學", id: "btnSkip", ghost: true, href: "hall-6.html" }]);
   document.getElementById("drawCard").addEventListener("click", function () {
     phase = "drawn";
     setBubble("<h2>你係預言家</h2>" +
-      '<div class="drawcard"><img loading="lazy" decoding="async" src="https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/003_%E9%A0%90%E8%A8%80%E5%AE%B6.webp" alt="預言家"></div>' +
+      '<div class="drawcard"><img loading="lazy" decoding="async" src="assets/roles/003.webp" alt="預言家"></div>' +
       "<p>你係<b>預言家（神職陣營）</b>，每晚可以查驗一位玩家係好人定狼人。</p>");
     setActions([{ label: "進入第 1 夜 ›", id: "btnNight1", onClick: stepNight1 }]);
   });
@@ -211,40 +212,37 @@ function stepNight1() {
   phase = "night1-check"; setStep(2); phone.classList.remove("day");
   HKJudge.say("night_falls");
   setTimeout(function () { if (phase === "night1-check") HKJudge.say("seer_open"); }, 1600);
-  setBubble("<h2>第 1 夜 · 查驗</h2><p>天黑啦，狼人同女巫已經行動完。而家輪到你：<b>撳 5 號玩家</b>查驗佢嘅身份。</p>");
+  setBubble("<h2>第 1 夜 · 查驗</h2><p>天黑啦，狼人已經落刀（呢個板無女巫）。而家輪到你：<b>撳 5 號玩家</b>查驗佢嘅身份。</p>");
   setActions([]);
   guide(5);
 }
-/* 第3步：天光平安夜 + 警長競選 */
+/* 第3步：天光（2號被刀倒牌）+ 發言報查殺。6 人板無女巫救人、無警長。 */
 function stepDawn() {
   phase = "dawn"; setStep(3); phone.classList.add("day"); guide(0);
   HKJudge.say("dawn");
-  setTimeout(function () { if (phase === "dawn") HKJudge.say("peace_night"); }, 1800);
-  setBubble("<h2>天光啦 · 平安夜</h2><p>昨晚狼人刀咗 <b>2 號</b>，女巫用解藥救起佢，所以係<b>平安夜</b>，無人倒牌。<br>而家競選警長：警長有 1.5 票，仲可以決定發言順序。</p>");
-  setActions([{ label: "上警發言", id: "btnSheriff", onClick: stepSheriff }]);
+  killSeat(2);
+  setBubble("<h2>天光啦 · 2 號倒牌</h2><p>昨晚狼人刀咗 <b>2 號</b>。6 人新手板<b>無女巫</b>，無解藥救人，2 號倒牌出局（平民）。<br>而家輪流發言，呢個板亦<b>無警長</b>，唔使上警。</p>");
+  setActions([{ label: "發言報查殺", id: "btnSpeech", onClick: stepSpeech }]);
 }
-function stepSheriff() {
-  phase = "sheriff"; setStep(3);
-  HKJudge.say("sheriff_run");
-  setBubble("<h2>警長競選 · 發言</h2><p>揀一句快捷發言報查殺：</p>" +
+function stepSpeech() {
+  phase = "speech"; setStep(3);
+  setBubble("<h2>發言 · 報查驗</h2><p>揀一句快捷發言報查殺：</p>" +
     '<button type="button" class="speech" id="speechA"><b>①</b>「我係預言家，昨晚驗咗 5 號係查殺，今日全票出 5 號！」</button>' +
-    '<button type="button" class="speech" id="speechB"><b>②</b>「我跳預言家，5 號係我查殺，警徽俾我，今日歸票 5 號。」</button>');
+    '<button type="button" class="speech" id="speechB"><b>②</b>「我跳預言家，5 號係我查殺。好人跟我投票，今日歸票 5 號。」</button>');
   setActions([]);
-  document.getElementById("speechA").addEventListener("click", sheriffElected);
-  document.getElementById("speechB").addEventListener("click", sheriffElected);
+  document.getElementById("speechA").addEventListener("click", speechDone);
+  document.getElementById("speechB").addEventListener("click", speechDone);
 }
-function sheriffElected() {
-  phase = "sheriff-done";
-  HKJudge.say("sheriff_elected");
-  seatEls[3].querySelector(".nm").textContent = "阿傑（你）· 警長";
-  setBubble("<h2>當選警長！</h2><p>全場信你，你攞到警徽。記住：<b>報查殺要果斷</b>，好人先會跟你歸票。<br>而家開始放逐投票。</p>");
+function speechDone() {
+  phase = "speech-done";
+  setBubble("<h2>發言完畢</h2><p>全場聽到你嘅查驗。記住：<b>報查殺要果斷清楚</b>，好人先會跟你歸票。<br>而家開始放逐投票，人人一票。</p>");
   setActions([{ label: "開始投票 ›", id: "btnVote", onClick: stepVote }]);
 }
 /* 第4步：放逐投票 */
 function stepVote() {
   phase = "vote"; setStep(4);
   HKJudge.say("vote_start");
-  setBubble("<h2>放逐投票</h2><p>你係警長，歸票目標係查殺 <b>5 號</b>。<br>撳 5 號玩家投佢出局。</p>");
+  setBubble("<h2>放逐投票</h2><p>歸票目標係查殺 <b>5 號</b>（無警長，人人一票）。<br>撳 5 號玩家投佢出局。</p>");
   setActions([]);
   guide(5);
 }
@@ -263,27 +261,30 @@ function stepNight2() {
 }
 /* 第6步：勝利 + 獎勵（只派一次） */
 var petGiftMsg = "";
+/* 測試全開放同正式零狀態分開存檔：全開放寫 -tester key，
+   唔可以令正式模式（?tester=0）一入嚟就有教學獎勵。 */
+function tkey(base) { return window.HK_TESTER ? base + "-tester" : base; }
 function grantPet() {
   try {
-    if (localStorage.getItem("hk-tutorial-pet-gift") === "1") { petGiftMsg = "R寵物・招財柴犬（已領取）"; return; }
-    var owned = {}; try { owned = JSON.parse(localStorage.getItem("hk-owned-pets") || "{}"); } catch (e) {}
+    if (localStorage.getItem(tkey("hk-tutorial-pet-gift")) === "1") { petGiftMsg = "R寵物・招財柴犬（已領取）"; return; }
+    var owned = {}; try { owned = JSON.parse(localStorage.getItem(tkey("hk-owned-pets")) || "{}"); } catch (e) {}
     if (!owned["招財柴犬"]) owned["招財柴犬"] = 1;
-    localStorage.setItem("hk-owned-pets", JSON.stringify(owned));
-    localStorage.setItem("hk-starter-pet-gift", "1");
-    if (!localStorage.getItem("hk-equipped-pet")) { localStorage.setItem("hk-equipped-pet", "招財柴犬"); petGiftMsg = "R寵物・招財柴犬（已設為出戰）"; }
+    localStorage.setItem(tkey("hk-owned-pets"), JSON.stringify(owned));
+    localStorage.setItem(tkey("hk-starter-pet-gift"), "1");
+    if (!window.HK_TESTER && !localStorage.getItem("hk-equipped-pet")) { localStorage.setItem("hk-equipped-pet", "招財柴犬"); petGiftMsg = "R寵物・招財柴犬（已設為出戰）"; }
     else petGiftMsg = "R寵物・招財柴犬（已入小窩）";
-    localStorage.setItem("hk-tutorial-pet-gift", "1");
+    localStorage.setItem(tkey("hk-tutorial-pet-gift"), "1");
   } catch (e) { petGiftMsg = "R寵物・招財柴犬"; }
 }
 function grantReward() {
   grantPet();
   try {
-    if (localStorage.getItem("hk-tutorial-done") === "1") return false;
-    var coins = parseInt(localStorage.getItem("hk-coins") || "0", 10) || 0;
-    var dodge = parseInt(localStorage.getItem("hk-dodge-cards") || "0", 10) || 0;
-    localStorage.setItem("hk-coins", String(coins + 200));
-    localStorage.setItem("hk-dodge-cards", String(dodge + 1));
-    localStorage.setItem("hk-tutorial-done", "1");
+    if (localStorage.getItem(tkey("hk-tutorial-done")) === "1") return false;
+    var coins = parseInt(localStorage.getItem(tkey("hk-coins")) || "0", 10) || 0;
+    var dodge = parseInt(localStorage.getItem(tkey("hk-dodge-cards")) || "0", 10) || 0;
+    localStorage.setItem(tkey("hk-coins"), String(coins + 200));
+    localStorage.setItem(tkey("hk-dodge-cards"), String(dodge + 1));
+    localStorage.setItem(tkey("hk-tutorial-done"), "1");
     return true;
   } catch (e) { return false; }
 }
@@ -296,7 +297,7 @@ function stepWin() {
   setBubble("<h2>好人陣營勝利！</h2><p>1 號翻牌係<span class=\"bad\">狼人</span>，所有狼人出局，你帶隊贏咗第一局！</p>" +
     '<div class="reward"><span>金幣 +200</span><span>迴避卡 ×1</span><span>' + petGiftMsg + '</span></div>' +
     "<p style=\"margin-top:9px\">" + (fresh ? "獎勵已入帳。" : "教學獎勵之前已經領取過，唔會重複派。") +
-    "<br><b>自由匹配已解鎖</b>，可以去新手場正式開局啦。</p>");
+    "<br><b>可以去新手場正式開局啦。</b>第一局記住：夜晚跟法官指示行動、天光發言報資訊、投票投最可疑嗰個。遇到騷擾，撳玩家座位開檔案，入面有舉報、封鎖同靜音。</p>");
   setActions([
     { label: "去新手場", id: "btnHall", href: "hall-6.html" },
     { label: "再玩一次", id: "btnReplay", ghost: true, href: "tutorial.html" }

@@ -219,7 +219,10 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
         <label class="switch"><input type="checkbox" data-set="notify" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
       <div class="row"><span>清除快取</span><button class="val" id="cacheBtn" type="button">計算中…</button></div>
-      <div class="row"><span>服務條款與私隱政策</span><a class="val" href="terms.html">查看 ›</a></div>
+      <div class="row"><span>新手教學（第一局引導）</span><a class="val" href="tutorial.html">開始 ›</a></div>
+      <div class="row"><span>黑名單／靜音／舉報記錄</span><button class="val" id="safetyBtn" type="button">查看 ›</button></div>
+      <div class="row"><span>服務條款</span><a class="val" href="terms.html">查看 ›</a></div>
+      <div class="row"><span>私隱政策</span><a class="val" href="terms.html?tab=privacy">查看 ›</a></div>
       <div class="row"><span>客服支援</span><a class="val" href="mailto:Joybok@wolfkingculture.com?subject=HK%E7%8B%BC%E4%BA%BA%E6%AE%BA%E5%AE%A2%E6%9C%8D%E6%94%AF%E6%8F%B4">Joybok@wolfkingculture.com</a></div>
       <div class="row"><span>刪除帳號</span><button class="val" id="deleteAcctBtn" type="button" style="color:#ff9a8a">刪除帳號 ›</button></div>
     </section>
@@ -254,6 +257,13 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
     <p>有帳號、儲值、舉報或私隱問題，請電郵客服：<br><a href="mailto:Joybok@wolfkingculture.com?subject=HK%E7%8B%BC%E4%BA%BA%E6%AE%BA%E5%AE%A2%E6%9C%8D%E6%94%AF%E6%8F%B4">Joybok@wolfkingculture.com</a><br>請附上帳號名稱／ID 同問題詳情，唔好傳送密碼。</p>
     <a class="mbtn ghost" style="display:block;text-decoration:none" href="mailto:Joybok@wolfkingculture.com?subject=HK%E7%8B%BC%E4%BA%BA%E6%AE%BA%E5%AE%A2%E6%9C%8D%E6%94%AF%E6%8F%B4">寫電郵畀客服</a>
     <button class="mbtn ghost" id="supportNo" type="button">關閉</button>
+  </div></div>
+  <div class="modal" id="safetyModal"><div class="sheet">
+    <h2>安全中心</h2>
+    <p id="safetySummary">讀取中…</p>
+    <p style="margin-top:8px">舉報後台未接通：舉報記錄只存喺呢部機，未送出伺服器，亦未有審核結果。緊急或嚴重騷擾請電郵 <a href="mailto:Joybok@wolfkingculture.com">Joybok@wolfkingculture.com</a>。踢人要房主權限同真人房伺服器支援，而家未接通。</p>
+    <a class="mbtn ghost" style="display:block;text-decoration:none" href="friends.html?tab=black">去黑名單／靜音／舉報記錄 ›</a>
+    <button class="mbtn ghost" id="safetyNo" type="button">關閉</button>
   </div></div>
   <div class="modal" id="deleteModal"><div class="sheet">
     <h2>刪除帳號？</h2>
@@ -566,6 +576,38 @@ document.getElementById("supportBtn").addEventListener("click", function () {
 document.getElementById("supportNo").addEventListener("click", function () {
   document.getElementById("supportModal").classList.remove("show");
 });
+/* 安全中心（2026-12-17）：黑名單／靜音／舉報記錄數量同狀態，
+   同好友頁共用 hk-friends(-tester)／hk-muted-players／hk-reports。 */
+(function () {
+  var btn = document.getElementById("safetyBtn");
+  var modal = document.getElementById("safetyModal");
+  if (!btn || !modal) return;
+  function loadArr(k) {
+    try { var v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  btn.addEventListener("click", function () {
+    var st = {};
+    try {
+      var key = window.HKState && HKState.skey ? HKState.skey("hk-friends") : "hk-friends";
+      st = JSON.parse(localStorage.getItem(key) || "{}") || {};
+    } catch (e) {}
+    var blocked = Array.isArray(st.blacklist) ? st.blacklist.length : 0;
+    var muted = loadArr("hk-muted-players").length;
+    var reports = loadArr("hk-reports");
+    var unsent = reports.filter(function (r) { return !r.sent; }).length;
+    document.getElementById("safetySummary").textContent =
+      "已封鎖 " + blocked + " 人 · 已靜音 " + muted + " 人 · 舉報記錄 " +
+      reports.length + " 宗（其中 " + unsent + " 宗本機記錄，未送出伺服器）。";
+    modal.classList.add("show");
+  });
+  document.getElementById("safetyNo").addEventListener("click", function () {
+    modal.classList.remove("show");
+  });
+  modal.addEventListener("click", function (e) {
+    if (e.target === modal) modal.classList.remove("show");
+  });
+})();
 /* 合規 2026-12-15：App 內刪除帳號（二次確認：輸入「刪除」）。
    有伺服器 token 就先經 HKCloud.deleteAccount()（DELETE /api/auth/account，
    cloud-save.js 合約）或直接 HKNet DELETE；伺服器刪除失敗就停手唔清本機，

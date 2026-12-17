@@ -132,6 +132,9 @@ main{padding:2px 28px 4px}
 .pricebtn{bottom:7px;width:82px;height:26px}
 .pricebtn img{width:82px;height:26px}
 footer{padding:7px 16px 5px;font-size:11.5px;line-height:1.55}
+/* 正式模式即將開放掣：停用但保持金膠囊可讀，唔好灰到睇唔到 */
+#phone .pricebtn:disabled,#phone .passbtn:disabled{opacity:1;cursor:not-allowed}
+#phone .pricebtn:disabled .sr,#phone .passbtn:disabled .sr{background:linear-gradient(180deg,#8a7a4a,#6b5c33);color:#fff3c4;border-color:#d4af37}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
 </head>
@@ -346,6 +349,56 @@ btn.disabled=false;btn.textContent='再試一次';
 toast('連唔到伺服器（'+(HKNet.base()||'未設定伺服器位址')+'），今日月卡水晶未領取、未派水晶。',4600);
 });
 }
+/* 正式模式（2026-12-17）：?tester=0／上架零狀態唔係測試全開放。
+   IAP 未接通前，正式模式唔顯示未核實價格、購買停用、標示「即將開放」，
+   唔扣款、唔派水晶、唔引導外部付款。等伺服器產品＋App 內購橋真係
+   齊全先還原購買掣（價格以商店／伺服器產品為準，唔喺前端作價）。
+   上架前二選一未決（要 Leung 拍板）：(A) 接通真 IAP＋產品審核先上架儲值；
+   (B) 上架版隱藏／移除儲值入口，唔好帶住「即將開放」上架。 */
+var formalTopup = !window.HK_TESTER;
+function applyFormalTopup(){
+if(!formalTopup)return;
+var canBuy = iapState.reachable && iapState.configIap !== false && !!nativeIAP() &&
+  (Object.keys(iapState.products).length > 0 || !!iapState.passProduct);
+var main = document.querySelector('main');
+var notice = document.getElementById('formalTopupNotice');
+if(canBuy){
+  if(notice)notice.remove();
+  document.querySelectorAll('.pricebtn,#passBtn').forEach(function(b){
+    if(b.dataset.origLabel){var sr=b.querySelector('.sr');if(sr)sr.textContent=b.dataset.origLabel;}
+    if(b.dataset.origAria)b.setAttribute('aria-label',b.dataset.origAria);
+    b.disabled=false;b.removeAttribute('aria-disabled');
+  });
+  return;
+}
+if(main && !notice){
+  notice = document.createElement('div');
+  notice.id = 'formalTopupNotice';
+  notice.setAttribute('role','status');
+  notice.style.cssText = 'margin:8px 14px 2px;padding:10px 12px;border:1.5px solid #c9a227;border-radius:10px;background:rgba(20,12,40,.94);color:#ffe9a8;font-size:13px;line-height:1.65;text-align:center';
+  notice.innerHTML = '<b>儲值即將開放</b><br>App Store／Google Play 內購未接通，購買功能停用：而家唔會扣款、唔會派水晶，亦唔會引導去外部付款。';
+  main.insertBefore(notice, main.firstChild);
+}
+document.querySelectorAll('.pricebtn').forEach(function(b){
+  var sr = b.querySelector('.sr');
+  if(sr && !b.dataset.origLabel)b.dataset.origLabel = sr.textContent;
+  if(!b.dataset.origAria)b.dataset.origAria = b.getAttribute('aria-label') || '';
+  if(sr)sr.textContent = '即將開放';
+  b.setAttribute('aria-label', (b.getAttribute('data-pack') || '') + ' 水晶：儲值即將開放，購買停用');
+  b.disabled = true; b.setAttribute('aria-disabled','true');
+});
+var passBtn = document.getElementById('passBtn');
+if(passBtn && !monthlyPass()){
+  var psr = passBtn.querySelector('.sr');
+  if(psr && !passBtn.dataset.origLabel)passBtn.dataset.origLabel = psr.textContent;
+  if(!passBtn.dataset.origAria)passBtn.dataset.origAria = passBtn.getAttribute('aria-label') || '';
+  if(psr)psr.textContent = '即將開放';
+  passBtn.setAttribute('aria-label', '月夜通行證（月卡）：儲值即將開放，購買停用');
+  passBtn.disabled = true; passBtn.setAttribute('aria-disabled','true');
+}
+}
+applyFormalTopup();
+loadProducts().then(applyFormalTopup);
 document.getElementById('passBtn').addEventListener('click', function () {
 var pass=monthlyPass();
 var rows=[['月夜通行證（月卡）','HK$38'],['開通即得','300 水晶'],['每日領取','30 水晶'],['目前狀態',pass?'已開通':'未開通'],['目前水晶',fmt(balOf('hk-crystals',99999))]];

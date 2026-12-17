@@ -137,6 +137,25 @@ h1,h2,h3,h4{font-weight:900 !important}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
 <script src="assets/scene-fx.js"></script><script src="assets/scene-apply.js"></script><!-- 裝備場景套用主頁/大廳/遊戲中 -->
+<style id="ninefix-b-hall-20261217">
+/* 真人板收口 2026-12-17：大廳介紹卡加模式行（金牌真人可玩），
+   限寬唔遮右邊角色圖；列表講明係本機 Bot 練習房。 */
+#phone .introcard .modeline{position:relative;z-index:1;display:flex;align-items:center;
+  gap:6px;flex-wrap:wrap;max-width:218px;margin-top:7px;font-size:12px;
+  line-height:1.5;color:#e8d9ae}
+#phone .modepill{display:inline-block;padding:1px 8px;border-radius:999px;flex:none;
+  font-size:11px;font-weight:900;line-height:1.55;letter-spacing:.5px;white-space:nowrap}
+#phone .modepill.real{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);
+  border:1px solid #8a6d1f;color:#2a1c04}
+/* 介紹卡跟內容長高，文字唔出框；列表標籤用真文字＋金線，
+   唔再用焗住「推薦房間」嘅分隔圖扮真人房列表。 */
+#phone .introcard{height:auto !important;min-height:118px !important}
+#phone .seclabel{background:none !important;display:flex !important;align-items:center !important;gap:8px !important}
+#phone .seclabel::before,#phone .seclabel::after{display:block !important;content:"" !important;flex:1 !important;height:1px !important}
+#phone .seclabel::before{background:linear-gradient(90deg,transparent,rgba(212,175,55,.75)) !important}
+#phone .seclabel::after{background:linear-gradient(90deg,rgba(212,175,55,.75),transparent) !important}
+#phone .seclabel span{font-size:14px !important;color:#f5d76e !important;font-weight:900 !important;white-space:nowrap !important}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -153,14 +172,15 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
     <h2>娛樂場</h2>
     <div class="sub">8-10人娛樂局·預女獵／狼王／攝夢人</div>
     <div class="online">連接伺服器中…</div>
+    <div class="modeline"><span class="modepill real">真人可玩</span><span>共 5 板 · 其餘 Bot練習</span></div>
     <span class="introart"><img loading="lazy" decoding="async" src="assets/crops/fav-witch.png" alt="魔藥女巫"></span>
   </div>
-  <div class="seclabel"><span id="hkRoomSecLabel">推薦房間</span></div><script>/* fix-pages 正式模式誠實標示：未連伺服器唔扮真人房 */if(!window.HK_TESTER){var _l=document.getElementById("hkRoomSecLabel");if(_l)_l.textContent="本機 Bot 房（唔係真人房）";}</script>
+  <div class="seclabel"><span id="hkRoomSecLabel">本機 Bot 練習房（唔係真人房）</span></div><script>/* fix-pages 正式模式誠實標示：未連伺服器唔扮真人房 */if(!window.HK_TESTER){var _l=document.getElementById("hkRoomSecLabel");if(_l)_l.textContent="本機 Bot 練習房（唔係真人房）";}</script>
   <div class="roomrow"><div class="rinfo">#3312 · <b>預女獵標準</b> · 本機 Bot 房</div><a class="join" href="lobby-fun.html?room=3312&amp;board=8-standard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
   <div class="roomrow"><div class="rinfo">#5520 · <b>騎士攝夢人</b> · 本機 Bot 房</div><a class="join" href="lobby-fun.html?room=5520&amp;board=10-knight-dreamer&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
   <div class="roomrow"><div class="rinfo">#7781 · <b>狼王守衛</b> · 本機 Bot 房</div><a class="join" href="lobby-fun.html?room=7781&amp;board=8-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
   <div style="flex:1;min-height:8px"></div>
-  <div class="duobtn"><button class="goldbig" id="quickMatch" type="button" aria-label="快速配對">快速配對</button><a class="darkbig" href="create-room.html?board=8-standard" aria-label="建立房間">建立房間</a></div>
+  <div class="duobtn"><button class="goldbig" id="quickMatch" type="button" aria-label="一鍵湊局">一鍵湊局</button><a class="darkbig" href="create-room.html?board=8-standard" aria-label="建立房間">建立房間</a></div>
 </main>
 <nav class="bottomnav">
     <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
@@ -211,7 +231,7 @@ document.getElementById("quickMatch").addEventListener("click", function(){
   var base=el.textContent.replace(/^連接伺服器中…\s*/,"");
   el.textContent="連接伺服器中…";
   HKServer.connect(window.HKWsUrl?HKWsUrl():null).then(function(ok){
-    el.textContent=ok?"伺服器已連接（真人多人房可用） · "+(base.replace(/^(本機 Bot 大堂 · 未接伺服器|6 位房號.*|4 位房號.*)$/,"")||"一鍵湊局入真人房，唔夠人 Bot 補位")
+    el.textContent=ok?"伺服器已連接 · 一鍵湊局入真人房，唔夠人 Bot 補位"
       :"連唔到伺服器 · 本機 Bot 房（唔係真人房）";
   });})();
 </script>

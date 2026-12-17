@@ -175,16 +175,38 @@
     return "sent";
   }
 
-  /* 合規 2026-12-15：局內舉報＋封鎖（撳座位開檔案可達）。
-     舉報存本機 hk-reports（未有伺服器舉報 API，唔扮送出）；
-     封鎖寫入好友黑名單，同好友頁共用 hk-friends。 */
-  function saveReport(p) {
+  /* 合規 2026-12-15＋2026-12-17 補：局內舉報／封鎖／靜音／踢人最小集
+     （撳座位開檔案可達）。
+     舉報揀原因後存本機 hk-reports（未有伺服器舉報 API／後台，唔扮送出）；
+     封鎖寫入好友黑名單，同好友頁共用 hk-friends；
+     靜音存本機 hk-muted-players（對局語音／聊天過濾要對局層讀名單）；
+     踢人要房主權限＋真人房伺服器，前端做唔到，只作誠實說明。 */
+  var REPORT_REASONS = ["辱罵騷擾", "作弊／外掛", "場外作弊", "冒充他人", "不當內容", "其他"];
+  function saveReport(p, reason) {
     var list = loadJSON(localStorage, "hk-reports", []);
     if (!Array.isArray(list)) list = [];
     list.unshift({ ts: Date.now(), source: "in-game", seat: p.seat,
-      targetId: p.id || "", name: p.name || "", reason: "局內舉報（未分類）",
-      note: "", local: true, sent: false });
+      targetId: p.id || "", name: p.name || "",
+      reason: REPORT_REASONS.indexOf(reason) >= 0 ? reason : "其他",
+      note: "", local: true, sent: false, status: "本機記錄，未送出伺服器" });
     try { localStorage.setItem("hk-reports", JSON.stringify(list.slice(0, 50))); } catch (e) {}
+  }
+  function mutedList() {
+    var list = loadJSON(localStorage, "hk-muted-players", []);
+    return Array.isArray(list) ? list : [];
+  }
+  function isMuted(p) {
+    return mutedList().some(function (m) {
+      return (p.id && m.id === p.id) || m.name === p.name;
+    });
+  }
+  function toggleMute(p) {
+    var id = p.id || p.name;
+    var has = isMuted(p);
+    var list = mutedList().filter(function (m) { return m.id !== id && m.name !== p.name; });
+    if (!has) list.unshift({ id: id, name: p.name, ts: Date.now() });
+    try { localStorage.setItem("hk-muted-players", JSON.stringify(list.slice(0, 100))); } catch (e) {}
+    return !has;
   }
   function toggleBlock(p) {
     var st = friendStore();
@@ -251,7 +273,13 @@
       '<button type="button" data-pp="goto" data-target="ppRecord">戰績</button>' +
       '<button type="button" data-pp="goto" data-target="ppRank">排行榜</button>' +
       '<button type="button" data-pp="report">舉報</button>' +
-      '<button type="button" data-pp="block">' + (fs === "blacklist" ? "解除封鎖" : "封鎖") + '</button></div>' +
+      '<button type="button" data-pp="block">' + (fs === "blacklist" ? "解除封鎖" : "封鎖") + '</button>' +
+      '<button type="button" data-pp="mute">' + (isMuted(p) ? "解除靜音" : "靜音") + '</button>' +
+      '<button type="button" data-pp="kick">踢人（房主）</button></div>' +
+      '<div class="pp-tags" id="ppReportReasons" style="display:none" aria-label="揀舉報原因">' +
+      REPORT_REASONS.map(function (r) {
+        return '<button type="button" data-pp-reason="' + esc(r) + '">' + esc(r) + '</button>';
+      }).join("") + '</div>' +
       '<div class="pp-msg" id="ppMsg" role="status"></div>' +
       '<section id="ppRecord"><h3>戰績記錄</h3>' + statsHtml + '</section>' +
       '<section id="ppGuild"><h3>所屬公會</h3>' + guildHtml + '</section>' +
@@ -276,18 +304,38 @@
       if (msg2) msg2.textContent = msg ? msg.textContent : "";
     };
     var reportBtn = sheet.querySelector('[data-pp="report"]');
+    var reasonBox = sheet.querySelector("#ppReportReasons");
     reportBtn.onclick = function () {
       var msg = document.getElementById("ppMsg");
-      if (reportBtn.dataset.confirm !== "1") {
-        reportBtn.dataset.confirm = "1";
-        reportBtn.textContent = "確認舉報？";
-        if (msg) msg.textContent = "再撳一次確認舉報「" + p.name + "」。";
-        return;
-      }
-      saveReport(p);
-      reportBtn.dataset.confirm = "";
-      reportBtn.textContent = "舉報";
-      if (msg) msg.textContent = "已記錄舉報「" + p.name + "」（本機記錄，未送出伺服器）。緊急請電郵 Joybok@wolfkingculture.com。";
+      var open = reasonBox.style.display !== "none";
+      reasonBox.style.display = open ? "none" : "flex";
+      reportBtn.textContent = open ? "舉報" : "取消舉報";
+      if (msg) msg.textContent = open ? "" :
+        "舉報「" + p.name + "」：揀一個原因即記錄（本機記錄，未送出伺服器）。";
+    };
+    reasonBox.querySelectorAll("[data-pp-reason]").forEach(function (b) {
+      b.onclick = function () {
+        var reason = b.getAttribute("data-pp-reason");
+        saveReport(p, reason);
+        reasonBox.style.display = "none";
+        reportBtn.textContent = "舉報";
+        var msg = document.getElementById("ppMsg");
+        if (msg) msg.textContent = "已記錄舉報「" + p.name + "」（" + reason +
+          "；本機記錄，未送出伺服器，未有後台審核）。緊急請電郵 Joybok@wolfkingculture.com。";
+      };
+    });
+    sheet.querySelector('[data-pp="mute"]').onclick = function () {
+      var nowMuted = toggleMute(p);
+      render(p);
+      var msg2 = document.getElementById("ppMsg");
+      if (msg2) msg2.textContent = nowMuted
+        ? "已將「" + p.name + "」加入靜音名單（本機）。對局語音／聊天過濾要對局層讀名單先生效。"
+        : "已解除「" + p.name + "」靜音。";
+    };
+    sheet.querySelector('[data-pp="kick"]').onclick = function () {
+      var msg = document.getElementById("ppMsg");
+      if (msg) msg.textContent = "踢人要房主權限同真人房伺服器支援，而家未接通，未踢走任何人。" +
+        "你可以先靜音、封鎖或舉報「" + p.name + "」；緊急請電郵 Joybok@wolfkingculture.com。";
     };
     sheet.querySelector('[data-pp="block"]').onclick = function () {
       var nowBlocked = toggleBlock(p);
@@ -344,5 +392,8 @@
     var p = playerFromSeat(seatEl);
     if (p) render(p);
     return !!p;
-  }, close: close };
+  }, close: close,
+    /* 對局語音／聊天層讀靜音名單用（名單存 hk-muted-players） */
+    isMuted: function (id, name) { return isMuted({ id: id || "", name: name || "" }); },
+    mutedPlayers: mutedList };
 })();

@@ -25,6 +25,14 @@
     var r = window.HKServer && HKServer.room();
     return r ? r.seat : null;
   }
+  /* 有效開咪（已 start＋用戶 unmute＋控麥容許）即通知 BGM duck 到近靜音，
+     關咪／控麥禁咪／stop 先恢復；唔依賴 RMS 語音偵測或 STT。 */
+  function emitMicOpen() {
+    try {
+      window.dispatchEvent(new CustomEvent("hk-mic-open",
+        { detail: { open: !!(started && !muted && micAllowed), source: "mic" } }));
+    } catch (e) {}
+  }
   function notifySpeaking(seat, speaking) {
     speakingFns.slice().forEach(function (fn) { try { fn(seat, speaking); } catch (e) {} });
     try {
@@ -189,6 +197,7 @@
           /* B1: 重播跳頁期間排隊嘅 offer/ready/ice，聽者都接得返 */
           var queued = pendingSignals; pendingSignals = [];
           queued.forEach(function (ev) { try { onSignal(ev); } catch (e) {} });
+          emitMicOpen(); /* start 後預設靜音：確保 BGM 唔留舊 duck */
           return { ok: true };
         })
         .catch(function (e) {
@@ -217,6 +226,7 @@
       muted = true; micAllowed = true; // B7 reset stale 狀態
       try { if (window.HKStt) HKStt.stop(); } catch (e) {}
       if (rafId) clearTimeout(rafId);
+      emitMicOpen(); /* stop＝關咪，BGM 恢復 */
     },
     setMuted: function (m) {
       muted = !!m;
@@ -233,13 +243,14 @@
       }
       /* 語音轉文字跟開咪：開咪發言即時辨識（只顯示俾自己），靜音即停 */
       try { if (window.HKStt) { if (!eff && started) HKStt.start(); else HKStt.stop(); } } catch (e) {}
+      emitMicOpen(); /* unmute 即 duck，唔等講嘢／STT */
       return eff;
     },
     /* 控麥: allowed=false forces mic off even if user unmuted;
        restoring allowed re-enables only if user had unmuted. */
     setMicAllowed: function (allowed) {
       var next = !!allowed;
-      if (next === micAllowed) return micAllowed;
+      if (next === micAllowed) { emitMicOpen(); return micAllowed; }
       micAllowed = next;
       var eff = muted || !micAllowed;
       if (stream) stream.getAudioTracks().forEach(function (t) { t.enabled = !eff; });
@@ -249,12 +260,14 @@
       }
       muteFns.slice().forEach(function (fn) {
         try { fn(mySeat(), eff); } catch (e) {} });
+      emitMicOpen(); /* 控麥禁咪即恢復 BGM；解禁且用戶已 unmute 即再 duck */
       return micAllowed;
     },
     micAllowed: function () { return micAllowed; },
     userMuted: function () { return muted; },
     toggleMute: function () { return window.HKVoice.setMuted(!muted); },
     isMuted: function () { return muted || !micAllowed; },
+    isMicOpen: function () { return !!(started && !muted && micAllowed); },
     isStarted: function () { return started; },
     onSpeaking: function (fn) { ensureListening(); speakingFns.push(fn); },
     onMute: function (fn) { ensureListening(); muteFns.push(fn); },

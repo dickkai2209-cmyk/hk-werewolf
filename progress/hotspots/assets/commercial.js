@@ -151,20 +151,62 @@
      同一 hk-reports 本機記錄；未有伺服器舉報 API 前唔扮已送出）。
      扭蛋機率公示保留喺 gacha.html 機率說明（SSR 3.0%／SR 15.0%／R 82.0%），
      呢度唔改機率。 */
+  /* 舉報／封鎖／靜音／踢人最小集前端（2026-12-17 補）：
+     - 舉報：揀原因後存本機 hk-reports（sent:false）；未有伺服器舉報 API／
+       後台審核，唔扮已送出，緊急請電郵客服。
+     - 封鎖：寫好友黑名單 hk-friends(-tester)，同好友頁共用。
+     - 靜音：存本機 hk-muted-players 名單；對局語音／聊天實際過濾要
+       對局層讀呢個名單先生效，名單本身唔等於已靜音對方聲音。
+     - 踢人：要房主權限＋真人房伺服器支援，前端做唔到，入口只作
+       誠實說明，唔扮已踢走任何人。 */
+  var REPORT_REASONS = ["辱罵騷擾", "作弊／外掛", "場外作弊", "冒充他人", "不當內容", "其他"];
+  function mutedList() {
+    var list = [];
+    try { list = JSON.parse(ls("hk-muted-players") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
+    return list;
+  }
   window.HKCompliance = {
     supportEmail: "Joybok@wolfkingculture.com",
     supportMailto: "mailto:Joybok@wolfkingculture.com?subject=" +
       encodeURIComponent("HK狼人殺客服支援"),
     ageNotice: "建議 12 歲或以上玩家 · 未成年請先徵得家長同意",
-    saveReport: function (rec) {
+    reportReasons: REPORT_REASONS,
+    reports: function () {
       var list = [];
       try { list = JSON.parse(ls("hk-reports") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
+      return list;
+    },
+    saveReport: function (rec) {
+      var list = window.HKCompliance.reports();
       rec = rec || {};
+      if (REPORT_REASONS.indexOf(rec.reason) === -1) rec.reason = rec.reason || "其他";
       rec.ts = Date.now(); rec.local = true; rec.sent = false;
+      rec.status = "本機記錄，未送出伺服器";
       list.unshift(rec);
       setLs("hk-reports", JSON.stringify(list.slice(0, 50)));
       return rec;
-    }
+    },
+    mutedPlayers: mutedList,
+    isMuted: function (id, name) {
+      return mutedList().some(function (m) {
+        return (id && m.id === id) || (name && m.name === name);
+      });
+    },
+    toggleMute: function (p) {
+      p = p || {};
+      var id = p.id || p.name || "";
+      var list = mutedList();
+      var has = list.some(function (m) { return m.id === id || (p.name && m.name === p.name); });
+      if (has) {
+        list = list.filter(function (m) { return m.id !== id && m.name !== p.name; });
+      } else {
+        list.unshift({ id: id, name: p.name || id, ts: Date.now() });
+      }
+      setLs("hk-muted-players", JSON.stringify(list.slice(0, 100)));
+      return !has;
+    },
+    kickNotice: "踢人要房主權限同真人房伺服器支援，而家未接通，未踢走任何人。" +
+      "你可以先靜音、封鎖或舉報呢位玩家；緊急請電郵 Joybok@wolfkingculture.com。"
   };
 
   /* 對局事件偵測（面板文字變化）+ 倒數最後 3 秒 */
@@ -263,10 +305,12 @@
   (function rookieGuide() {
     if (page !== "hall-6.html" && page !== "lobby-6.html") return;
     if (ls("hk-rookie-guide") === "1") return;
+    /* 6 人新手板鎖定：預言家＋獵人＋2 平民＋2 狼人，無女巫、無警長，
+       引導唔可以教上警／警徽嗰套。 */
     var steps = [
-      ["第 1 步 · 偷窺底牌", "開局後長按左下角身份卡，就可以偷睇自己嘅身份，記住唔好畀人睇到。"],
-      ["第 2 步 · 舉手上警", "天亮後如果想帶隊，撳「舉手上警」競選警長；警長投票有 1.5 票，仲可以歸票。"],
-      ["第 3 步 · 座位筆記", "撳任何玩家座位可以寫筆記，記錄邊個跳預言家、邊個可疑，幫你投票判斷。"]
+      ["第 1 步 · 偷窺底牌", "開局後長按左下角身份卡，就可以偷睇自己嘅身份，記住唔好畀人睇到。6 人新手板係預言家＋獵人＋2 平民對 2 狼人，無女巫、無警長。"],
+      ["第 2 步 · 發言同投票", "天亮後輪流發言：預言家報查驗結果、其他人表水，之後全場投票放逐最可疑嗰個。呢個板無警長，唔使上警，票數人人平等。"],
+      ["第 3 步 · 座位筆記同安全", "撳任何玩家座位可以寫筆記，記錄邊個跳預言家、邊個可疑。遇到騷擾，撳座位開玩家檔案，入面有舉報、封鎖同靜音。"]
     ];
     var i = 0, wrap = document.createElement("div");
     wrap.style.cssText = "position:fixed;inset:0;z-index:9997;background:rgba(8,3,20,.72);display:flex;align-items:flex-end;justify-content:center;padding:18px";

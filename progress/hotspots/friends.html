@@ -262,7 +262,13 @@ html body #phone .topbar .pills{margin-left:auto!important}
 /* 操作列：邀局/聊天/舉報 + 刪除/封鎖，邊完整、高對比、44px 觸控 */
 #phone .actbar{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:-4px 2px 10px}
 #phone .actbar button,#phone .actbar a{grid-column:span 2;height:40px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#33205c,#1c1038);border:1px solid #c9a227;border-radius:3px;color:#ffe9a8;font-size:13px;font-weight:900;letter-spacing:1px;text-decoration:none;cursor:pointer;padding:0 4px;white-space:nowrap}
-#phone .actbar button:nth-child(4),#phone .actbar button:nth-child(5){grid-column:span 3}
+#phone .actbar button:nth-child(4),#phone .actbar button:nth-child(5){grid-column:span 2}
+#phone .actbar.reqact{grid-template-columns:1fr 1fr 1fr}
+#phone .reasonbar{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 2px 10px}
+#phone .reasonbar button{flex:1 1 30%;height:38px;background:linear-gradient(180deg,#33205c,#1c1038);border:1px solid #c05a44;border-radius:3px;color:#ffb0a0;font-size:12.5px;font-weight:900;cursor:pointer;padding:0 4px;white-space:nowrap}
+#phone .reasonbar .reasonlab{flex:1 1 100%;font-size:12px;color:#d8c690;line-height:1.5}
+#phone .sechead2{margin:14px 2px 8px;font-size:14px;font-weight:900;color:#ffe9a8;letter-spacing:1px}
+#phone .reportrow{margin:0 2px 8px;padding:9px 12px;border:1px solid rgba(201,162,39,.5);border-radius:4px;background:rgba(20,12,40,.85);font-size:12.5px;line-height:1.65;color:#e8dcc0}
 #phone .actbar.reqact{grid-template-columns:1fr 1fr}
 #phone .actbar.reqact button{grid-column:auto}
 #phone .actbar .danger{color:#ffb0a0;border-color:#c05a44}
@@ -368,12 +374,41 @@ function store(){
 function saveStore(st){ H.save(H.skey("hk-friends"), st); }
 /* 合規 2026-12-15：舉報記錄（本機 hk-reports，同結算頁共用格式）；
    未有伺服器舉報 API，唔扮已送出；緊急／騷擾請電郵客服。 */
-function saveReport(target, source){
+var REPORT_REASONS = ["辱罵騷擾", "作弊／外掛", "場外作弊", "冒充他人", "不當內容", "其他"];
+function saveReport(target, source, reason){
   var list = [];
   try { list = JSON.parse(localStorage.getItem("hk-reports") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
   list.unshift({ ts: Date.now(), source: source, targetId: target.id || "", name: target.name || "",
-    reason: "好友頁舉報（未分類）", note: "", local: true, sent: false });
+    reason: REPORT_REASONS.indexOf(reason) >= 0 ? reason : "其他", note: "",
+    local: true, sent: false, status: "本機記錄，未送出伺服器" });
   try { localStorage.setItem("hk-reports", JSON.stringify(list.slice(0, 50))); } catch (e) {}
+}
+function reportList(){
+  try { var l = JSON.parse(localStorage.getItem("hk-reports") || "[]"); return Array.isArray(l) ? l : []; }
+  catch (e) { return []; }
+}
+/* 靜音名單 hk-muted-players（同局內玩家檔案共用；對局語音／聊天過濾要對局層讀名單） */
+function mutedList(){
+  try { var l = JSON.parse(localStorage.getItem("hk-muted-players") || "[]"); return Array.isArray(l) ? l : []; }
+  catch (e) { return []; }
+}
+function isMuted(f){ return mutedList().some(function(m){ return m.id === f.id || m.name === f.name; }); }
+function toggleMute(f){
+  var has = isMuted(f);
+  var list = mutedList().filter(function(m){ return m.id !== f.id && m.name !== f.name; });
+  if (!has) list.unshift({ id: f.id || f.name, name: f.name, ts: Date.now() });
+  try { localStorage.setItem("hk-muted-players", JSON.stringify(list.slice(0, 100))); } catch (e) {}
+  return !has;
+}
+var reportPick = null; /* "f:<id>" / "r:<id>"：揀舉報原因中 */
+function reasonBar(kind, id, name){
+  return '<div class="reasonbar"><span class="reasonlab">舉報「' + H.esc(name) +
+    '」：揀一個原因即記錄（本機記錄，未送出伺服器）。</span>' +
+    REPORT_REASONS.map(function(r){
+      return '<button type="button" data-reason="' + H.esc(r) + '" data-rkind="' + kind +
+        '" data-rid="' + H.esc(id) + '">' + H.esc(r) + '</button>';
+    }).join("") +
+    '<button type="button" data-reasoncancel="1">取消</button></div>';
 }
 var curT = "all", openAct = null, confirmAct = null;
 function paintTabs(st){
@@ -400,17 +435,19 @@ function friendRow(f){
   var html = '<div class="frow-card"><div class="frow">' +
     '<div class="fav"><img loading="lazy" decoding="async" src="' + H.esc(f.av || "assets/crops/avatar10-01.webp") + '" alt="' + H.esc(f.name) + '" onerror="this.onerror=null;this.src=\'assets/crops/avatar10-01.webp\'"></div>' +
     '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div>' +
-    '<div class="fsub">LV.' + (f.lv || 1) + ' · ID ' + H.esc(f.id) + '</div>' +
+    '<div class="fsub">LV.' + (f.lv || 1) + ' · ID ' + H.esc(f.id) + (isMuted(f) ? ' · 已靜音' : '') + '</div>' +
     '<div class="dot ' + H.esc(f.status || "online") + '">● ' + H.esc(roomStatusText(f)) + '</div></div>' +
     btn + '<a class="nestbtn" href="pet-nest.html?view=visit&friend=' + H.esc(f.id) + '" aria-label="探訪 ' + H.esc(f.name) + ' 嘅萌寵小窩">小窩</a>' +
-    '<button class="morebtn" data-more="' + H.esc(f.id) + '" aria-label="' + H.esc(f.name) + ' 更多操作（聊天／封鎖／舉報）" aria-expanded="' + (openAct === f.id ? "true" : "false") + '">⋯</button></div></div>';
+    '<button class="morebtn" data-more="' + H.esc(f.id) + '" aria-label="' + H.esc(f.name) + ' 更多操作（聊天／靜音／封鎖／舉報）" aria-expanded="' + (openAct === f.id ? "true" : "false") + '">⋯</button></div></div>';
   if (openAct === f.id) {
     html += '<div class="actbar">' +
       '<button type="button" data-act="invite" data-id="' + H.esc(f.id) + '">邀局</button>' +
       '<a href="mail.html?tab=chat" aria-label="同 ' + H.esc(f.name) + ' 聊天（去訊息頁）">聊天</a>' +
-      '<button type="button" class="danger' + (confirmAct === "report:"+f.id ? " confirm" : "") + '" data-act="report" data-id="' + H.esc(f.id) + '">' + (confirmAct === "report:"+f.id ? "確認舉報？" : "舉報") + '</button>' +
+      '<button type="button" class="danger" data-act="report" data-id="' + H.esc(f.id) + '">舉報</button>' +
+      '<button type="button" data-act="mute" data-id="' + H.esc(f.id) + '">' + (isMuted(f) ? "解除靜音" : "靜音") + '</button>' +
       '<button type="button" class="danger' + (confirmAct === "del:"+f.id ? " confirm" : "") + '" data-act="del" data-id="' + H.esc(f.id) + '">' + (confirmAct === "del:"+f.id ? "確認刪除？" : "刪除好友") + '</button>' +
-      '<button type="button" class="danger' + (confirmAct === "black:"+f.id ? " confirm" : "") + '" data-act="black" data-id="' + H.esc(f.id) + '">' + (confirmAct === "black:"+f.id ? "確認封鎖？" : "封鎖") + '</button></div>';
+      '<button type="button" class="danger' + (confirmAct === "black:"+f.id ? " confirm" : "") + '" data-act="black" data-id="' + H.esc(f.id) + '">' + (confirmAct === "black:"+f.id ? "確認封鎖？" : "封鎖") + '</button></div>' +
+      (reportPick === "f:" + f.id ? reasonBar("f", f.id, f.name) : "");
   }
   return html;
 }
@@ -426,8 +463,10 @@ function render(){
         '<div class="fsub">LV.' + (r.lv||1) + ' · ID ' + H.esc(r.id) + (r.demo && IS_TESTER1 ? ' · 演示申請' : '') + '</div></div>' +
         '<button class="reqbtn" data-accept="' + H.esc(r.id) + '">接受</button>' +
         '<button class="reqbtn ghost" data-reject="' + H.esc(r.id) + '">拒絕</button></div></div>' +
-        '<div class="actbar reqact"><button type="button" class="danger' + (confirmAct === "reqreport:"+r.id ? " confirm" : "") + '" data-reqreport="' + H.esc(r.id) + '">' + (confirmAct === "reqreport:"+r.id ? "確認舉報？" : "舉報") + '</button>' +
-        '<button type="button" class="danger' + (confirmAct === "reqblack:"+r.id ? " confirm" : "") + '" data-reqblack="' + H.esc(r.id) + '">' + (confirmAct === "reqblack:"+r.id ? "確認封鎖？" : "封鎖") + '</button></div>';
+        '<div class="actbar reqact"><button type="button" class="danger" data-reqreport="' + H.esc(r.id) + '">舉報</button>' +
+        '<button type="button" data-reqmute="' + H.esc(r.id) + '">' + (isMuted(r) ? "解除靜音" : "靜音") + '</button>' +
+        '<button type="button" class="danger' + (confirmAct === "reqblack:"+r.id ? " confirm" : "") + '" data-reqblack="' + H.esc(r.id) + '">' + (confirmAct === "reqblack:"+r.id ? "確認封鎖？" : "封鎖") + '</button></div>' +
+        (reportPick === "r:" + r.id ? reasonBar("r", r.id, r.name) : "");
     }).join("");
     html += st.outgoing.map(function(r){
       return '<div class="frow-card reqcard"><div class="frow"><div class="fav">？</div>' +
@@ -437,11 +476,29 @@ function render(){
     }).join("");
     list.innerHTML = html || '<div class="empty"><b>暫時未有好友申請</b><span>有人加你做好友，申請會顯示喺呢度。</span></div>';
   } else if (curT === "black") {
-    list.innerHTML = st.blacklist.length ? st.blacklist.map(function(f){
-      return '<div class="frow-card"><div class="frow"><div class="fav"><img loading="lazy" decoding="async" src="'+H.esc(f.av||"assets/crops/avatar10-01.webp")+'" alt=""></div>' +
-        '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div><div class="fsub">ID ' + H.esc(f.id) + ' · 已封鎖（黑名單）</div></div>' +
-        '<button class="reqbtn" data-unblack="' + H.esc(f.id) + '">解除拉黑</button></div></div>';
-    }).join("") : '<div class="empty"><b>黑名單暫時係空</b><span>封鎖咗嘅玩家會顯示喺呢度，可以隨時解除拉黑。</span></div>';
+    var muted = mutedList(), reports = reportList();
+    list.innerHTML =
+      '<div class="sechead2">黑名單（已封鎖）</div>' +
+      (st.blacklist.length ? st.blacklist.map(function(f){
+        return '<div class="frow-card"><div class="frow"><div class="fav"><img loading="lazy" decoding="async" src="'+H.esc(f.av||"assets/crops/avatar10-01.webp")+'" alt=""></div>' +
+          '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div><div class="fsub">ID ' + H.esc(f.id) + ' · 已封鎖（黑名單）</div></div>' +
+          '<button class="reqbtn" data-unblack="' + H.esc(f.id) + '">解除拉黑</button></div></div>';
+      }).join("") : '<div class="empty"><b>黑名單暫時係空</b><span>封鎖咗嘅玩家會顯示喺呢度，可以隨時解除拉黑。</span></div>') +
+      '<div class="sechead2">靜音名單</div>' +
+      (muted.length ? muted.map(function(m){
+        return '<div class="frow-card"><div class="frow">' +
+          '<div class="finfo"><div class="fname">' + H.esc(m.name) + '</div><div class="fsub">ID ' + H.esc(m.id) + ' · 已靜音（本機名單）</div></div>' +
+          '<button class="reqbtn" data-unmute="' + H.esc(m.id) + '" data-unmutename="' + H.esc(m.name) + '">解除靜音</button></div></div>';
+      }).join("") : '<div class="empty"><b>靜音名單暫時係空</b><span>喺好友「⋯」或者對局內玩家檔案撳「靜音」，玩家會顯示喺呢度。</span></div>') +
+      '<div class="sechead2">舉報記錄</div>' +
+      (reports.length ? reports.slice(0, 10).map(function(r){
+        var d = r.ts ? new Date(r.ts).toLocaleString("zh-HK", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+        return '<div class="reportrow"><b>' + H.esc(r.name || r.targetId || "未知玩家") + '</b> · ' +
+          H.esc(r.reason || "其他") + (d ? ' · ' + H.esc(d) : '') +
+          '<br>狀態：' + H.esc(r.status || (r.sent ? "已送出" : "本機記錄，未送出伺服器")) + '</div>';
+      }).join("") +
+      '<div class="demonote">舉報後台未接通：記錄只存喺呢部機，未送出伺服器，亦未有審核結果。緊急或嚴重騷擾請電郵 Joybok@wolfkingculture.com。</div>'
+      : '<div class="empty"><b>暫時未有舉報記錄</b><span>舉報咗嘅玩家同原因會顯示喺呢度。緊急請電郵 Joybok@wolfkingculture.com。</span></div>');
   } else {
     var rows = st.friends.filter(function(f){
       if (curT === "online" && f.status === "off") return false;
@@ -470,14 +527,17 @@ function bindList(){
       var act = b.getAttribute("data-act"), id = b.getAttribute("data-id");
       var st2 = store(), f = st2.friends.filter(function(x){return x.id===id;})[0];
       if (act === "invite") { openInvite(id); return; }
-      if (confirmAct !== act+":"+id) { confirmAct = act+":"+id; render(); return; }
       if (act === "report") {
-        confirmAct = null; openAct = null;
-        saveReport(f || { id: id, name: id }, "friends");
+        reportPick = reportPick === "f:" + id ? null : "f:" + id;
+        confirmAct = null; render(); return;
+      }
+      if (act === "mute") {
+        var nowMuted = toggleMute(f || { id: id, name: id });
         render();
-        toast("已記錄舉報「"+(f?f.name:id)+"」（本機記錄，未送出伺服器）。緊急請電郵 Joybok@wolfkingculture.com。");
+        toast(nowMuted ? "已將「"+(f?f.name:id)+"」加入靜音名單（本機）。" : "已解除「"+(f?f.name:id)+"」靜音。");
         return;
       }
+      if (confirmAct !== act+":"+id) { confirmAct = act+":"+id; render(); return; }
       confirmAct = null; openAct = null;
       st2.friends = st2.friends.filter(function(x){return x.id!==id;});
       if (act === "black" && f) st2.blacklist.push(f);
@@ -505,12 +565,39 @@ function bindList(){
   list.querySelectorAll("[data-reqreport]").forEach(function(b){
     b.addEventListener("click", function(){
       var id = b.getAttribute("data-reqreport");
-      if (confirmAct !== "reqreport:"+id) { confirmAct = "reqreport:"+id; render(); return; }
-      confirmAct = null;
+      reportPick = reportPick === "r:" + id ? null : "r:" + id;
+      confirmAct = null; render();
+    });
+  });
+  list.querySelectorAll("[data-reqmute]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id = b.getAttribute("data-reqmute");
       var st2 = store(), r = st2.incoming.filter(function(x){return x.id===id;})[0];
-      saveReport(r || { id: id, name: id }, "friend-request");
+      var nowMuted = toggleMute(r || { id: id, name: id });
       render();
-      toast("已記錄舉報「"+(r?r.name:id)+"」（本機記錄，未送出伺服器）。緊急請電郵 Joybok@wolfkingculture.com。");
+      toast(nowMuted ? "已將「"+(r?r.name:id)+"」加入靜音名單（本機）。" : "已解除「"+(r?r.name:id)+"」靜音。");
+    });
+  });
+  list.querySelectorAll("[data-reason]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var kind = b.getAttribute("data-rkind"), id = b.getAttribute("data-rid");
+      var reason = b.getAttribute("data-reason");
+      var st2 = store();
+      var target = (kind === "r" ? st2.incoming : st2.friends).filter(function(x){return x.id===id;})[0];
+      saveReport(target || { id: id, name: id }, kind === "r" ? "friend-request" : "friends", reason);
+      reportPick = null; openAct = null; confirmAct = null;
+      render();
+      toast("已記錄舉報「"+(target?target.name:id)+"」（"+reason+"；本機記錄，未送出伺服器）。緊急請電郵 Joybok@wolfkingculture.com。");
+    });
+  });
+  list.querySelectorAll("[data-reasoncancel]").forEach(function(b){
+    b.addEventListener("click", function(){ reportPick = null; render(); });
+  });
+  list.querySelectorAll("[data-unmute]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var name = b.getAttribute("data-unmutename");
+      toggleMute({ id: b.getAttribute("data-unmute"), name: name });
+      render(); toast("已解除「"+name+"」靜音。");
     });
   });
   list.querySelectorAll("[data-reqblack]").forEach(function(b){
@@ -568,11 +655,21 @@ document.getElementById("invSend").addEventListener("click", function(){
 });
 document.getElementById("ftabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-t]"); if(!b) return;
-  curT = b.getAttribute("data-t"); openAct = null; confirmAct = null;
+  curT = b.getAttribute("data-t"); openAct = null; confirmAct = null; reportPick = null;
   document.querySelectorAll("#ftabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
   render();
 });
 document.getElementById("fq").addEventListener("input", render);
+/* 支援 friends.html?tab=black（設定頁「黑名單／靜音／舉報記錄」入口） */
+(function(){
+  var t = null; try { t = new URLSearchParams(location.search).get("tab"); } catch (e) {}
+  if (t && ["all","online","req","black"].indexOf(t) >= 0) {
+    curT = t;
+    document.querySelectorAll("#ftabs button").forEach(function(x){
+      x.classList.toggle("on", x.getAttribute("data-t") === t);
+    });
+  }
+})();
 document.getElementById("addBtn").addEventListener("click", function(){ document.getElementById("addForm").classList.toggle("open"); });
 document.getElementById("cancelAdd").addEventListener("click", function(){ document.getElementById("addForm").classList.remove("open"); });
 document.getElementById("sendReq").addEventListener("click", function(){

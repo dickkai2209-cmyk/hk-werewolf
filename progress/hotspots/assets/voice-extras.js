@@ -1,8 +1,10 @@
 /* HK狼人殺 — 語音附加系統 voice-extras.js (2026-12-15)
    1) 背景音樂：Web Audio 合成輕柔循環（哥德／維港夜氛圍），零素材檔。
       跟 hk-settings music 開關＋musicVol 音量；首次用戶互動後先啟動
-      （autoplay 政策）；法官講嘢／自己發言（真人語音或 STT）自動 ducking
-      壓低，唔搶人聲。只控制自己合成嘅 gain，永不 mute 真人語音
+      （autoplay 政策）；自己開咪期間（hk-mic-open：真人房 unmute／
+      Bot 房本機咪／按住發言，唔依賴 STT 或語音偵測）即 duck 到近靜音，
+      關咪先恢復，避免 BGM 低音俾咪收返造成蓬蓬聲；法官講嘢／他人語音
+      維持 duck 到 22%，唔搶人聲。只控制自己合成嘅 gain，永不 mute 真人語音
       <audio data-hk-voice-seat> 或法官錄音。
    2) 語音轉文字 STT：Web Speech API 真接。開咗 hk-settings stt 之後，
       自己發言／按住發言期間即時辨識，語言跟 hk-judge-lang；結果只喺
@@ -44,12 +46,22 @@
     [[0, 493.88], [2, 659.25]], [[1, 622.25], [3, 493.88]]
   ];
 
+  /* duck 分級：自己開咪（mic*）或 STT 收音中壓到近靜音（正常音量 3%），
+     關咪／停 STT 先恢復；法官／他人語音維持 22%。多來源取最低。 */
+  var DUCK_MIC = 0.03, DUCK_OTHER = 0.22;
+  function duckFactor() {
+    var f = 1;
+    Object.keys(bgm.duckSources).forEach(function (src) {
+      var level = (src.indexOf("mic") === 0 || src === "stt") ? DUCK_MIC : DUCK_OTHER;
+      if (level < f) f = level;
+    });
+    return f;
+  }
   function bgmTargetGain() {
     var s = readSettings();
     if (s.music === false) return 0;
     var vol = (typeof s.musicVol === "number" ? s.musicVol : 70) / 100;
-    var ducked = Object.keys(bgm.duckSources).length > 0;
-    return 0.16 * Math.min(1, Math.max(0, vol)) * (ducked ? 0.22 : 1);
+    return 0.16 * Math.min(1, Math.max(0, vol)) * duckFactor();
   }
   function applyGain(fast) {
     if (!bgm.ctx || !bgm.master) return;
@@ -85,7 +97,7 @@
   }
   function scheduleBar(idx, t0) {
     var ch = CHORDS[idx % CHORDS.length];
-    padNote(ch.bass * 2, t0, BAR + 0.6, 0.20, "sine");
+    padNote(ch.bass * 2, t0, BAR + 0.6, 0.08, "sine"); /* 低音層 0.20→0.08，減蓬蓬聲；旋律／和弦唔改 */
     ch.notes.forEach(function (n) { padNote(n, t0, BAR + 0.6, 0.055, "triangle"); });
     (MELODY[idx % MELODY.length] || []).forEach(function (m) {
       pluck(m[1], t0 + m[0] * (BAR / 4));
@@ -141,7 +153,18 @@
     else delete bgm.duckSources[source];
     applyGain(true);
   }
-  /* ducking 來源：法官出聲、真人語音有人講、自己 STT 發言 */
+  /* ducking 來源：自己開咪（主，開咪即壓、關咪先恢復，唔等 RMS／STT）、
+     法官出聲、他人語音有人講、STT 收音。source 分開計，任一開咪來源
+     仲開住就維持近靜音，唔會俾另一來源關閉誤恢復。 */
+  window.addEventListener("hk-mic-open", function (e) {
+    var d = e.detail || {};
+    setDuck(d.source || "mic", !!d.open);
+  });
+  /* 載入時真人房已開咪（事件早過本檔載入）即同步，唔漏 duck */
+  try {
+    if (window.HKVoice && HKVoice.isStarted && HKVoice.isStarted() &&
+        HKVoice.isMuted && !HKVoice.isMuted()) setDuck("mic", true);
+  } catch (e) {}
   window.addEventListener("hk-judge-speaking", function (e) {
     setDuck("judge", !!(e.detail && e.detail.speaking));
   });
@@ -164,7 +187,12 @@
   ["pointerdown", "keydown", "touchend", "click"].forEach(function (ev) {
     window.addEventListener(ev, firstInteract, { passive: true });
   });
-  window.addEventListener("pagehide", bgmStop);
+  window.addEventListener("pagehide", function () {
+    /* 離頁咪必關：清走 duck，bfcache 恢復唔會留住近靜音 */
+    bgm.duckSources = {};
+    clearTimeout(bgm.duckTimer);
+    bgmStop();
+  });
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) { if (bgm.ctx) { try { bgm.ctx.suspend(); } catch (e) {} } }
     else if (bgm.playing && bgm.ctx) { try { bgm.ctx.resume(); } catch (e) {} }
@@ -185,6 +213,8 @@
     sync: bgmSync,
     isPlaying: function () { return bgm.playing; },
     duck: setDuck,
+    duckFactor: duckFactor,
+    isDucked: function () { return duckFactor() < 1; },
     gainValue: function () { return bgm.master ? bgm.master.gain.value : 0; },
     targetGain: bgmTargetGain
   };

@@ -240,6 +240,26 @@ h1,h2,h3,h4{font-weight:900 !important}
   background:linear-gradient(90deg,rgba(34,14,66,.96) 0%,rgba(34,14,66,.90) 34%,rgba(38,16,72,.58) 48%,rgba(38,16,72,.20) 57%,rgba(38,16,72,0) 66%)}
 #phone .card[data-cat="12-special"] .rowtext{width:56%;max-width:56%}
 </style><link rel="stylesheet" href="assets/subpage-layout.css">
+<style id="ninefix-b-boards-20261217">
+/* 真人板收口 2026-12-17：每板模式牌入框（行高 63→74 容納第三行，
+   唔遮右邊角色圖／選擇／詳情掣）；金牌=真人可玩，紫牌=Bot練習。 */
+#phone .rowmain{height:74px}
+#phone .rowtext .modeline{margin:4px 0 0 14px;line-height:1}
+#phone .modepill{display:inline-block;padding:1px 9px;border-radius:999px;
+  font-size:11px;font-weight:900;line-height:1.55;letter-spacing:.5px;white-space:nowrap}
+#phone .modepill.real{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);
+  border:1px solid #8a6d1f;color:#2a1c04}
+#phone .modepill.bot{background:linear-gradient(180deg,rgba(61,35,102,.96),rgba(23,11,48,.96));
+  border:1px solid rgba(212,175,55,.65);color:#d8c690}
+#phone #modelLegend{position:relative;z-index:2;flex:none;display:flex;align-items:center;
+  justify-content:center;gap:6px;padding:7px 26px 0;font-size:11.5px;color:#e8d9ae;
+  text-align:center;white-space:nowrap}
+#phone #modelLegend .modepill{font-size:10.5px;padding:0 7px}
+#phone .modeinfo{font-size:12.5px;line-height:1.65;color:#ffe9a8;text-align:center;
+  padding:6px 8px;margin-bottom:8px;border:1px solid rgba(212,175,55,.55);
+  border-radius:4px;background:rgba(0,0,0,.35)}
+#phone .modeinfo.bot{color:#d8c690}
+</style>
 </head>
 <body>
 <div id="phone" class="hk-subpage">
@@ -274,6 +294,7 @@ b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
     <button data-sub="12-special">特別板子</button>
     <button data-sub="12-third">第三方板子</button>
   </nav>
+  <div id="modelLegend"><span class="modepill real">真人可玩</span><span>共 8 板</span><span class="modepill bot">Bot練習</span><span>真人即將開放</span></div>
   <main id="list"></main>
 </div>
 <img loading="lazy" decoding="async" class="diamond" src="assets/crops/boards200-diamond.png" alt="" aria-hidden="true">
@@ -283,6 +304,7 @@ b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
   </nav>
 </div>
 
+<script src="assets/local-room.js"></script>
 <script>
 /* ==================================================================
    板子數據 — 全部照 Leung 2026-12-11 提供嘅清單，冇捏造角色。
@@ -551,6 +573,20 @@ function lobbyFor(b) {
   if (b.cat === "8" || b.cat === "10") return "lobby-fun.html";
   return "lobby-12.html";
 }
+/* 真人支援 8 板以 local-room.js 單一真源為準（同 real-room.js 分流一致） */
+function isRealBoard(b) {
+  return !!(window.HKLocalRoom && HKLocalRoom.isRealBoard(b.id));
+}
+function modePillHTML(b) {
+  return isRealBoard(b)
+    ? "<span class=\"modepill real\">真人可玩</span>"
+    : "<span class=\"modepill bot\">Bot練習 · 真人即將開放</span>";
+}
+function modeInfoHTML(b) {
+  return isRealBoard(b)
+    ? "<div class=\"modeinfo\">真人可玩：開真人房俾 6 位房號朋友入，唔夠人 Bot 補位。</div>"
+    : "<div class=\"modeinfo bot\">Bot練習：真人版即將開放，而家開本機 Bot 房練習（唔係真人房）。</div>";
+}
 /* 由大堂更換板子返嚟：揀板後返去同一個房間（保留房號／視角／權限／發言／密碼） */
 function lobbyReturnUrl(b) {
   var q = new URLSearchParams(location.search);
@@ -685,12 +721,14 @@ function render() {
       "<div class=\"rowmain\">" +
         "<div class=\"rowtext\"><h2>" + (i + 1) + ". " + b.name + "</h2>" +
         "<div class=\"short" + ((b.short || "").length >= 17 ? " short-xlong" : (b.short || "").length >= 15 ? " short-long" : "") + "\">" + (b.short || "") + "</div>" +
+        "<div class=\"modeline\">" + modePillHTML(b) + "</div>" +
         "<div class=\"counts\">" + counts + "</div></div>" +
         "<div class=\"rowillu" + (illuRoles.length === 1 ? " single" : "") + "\">" + illu + "</div>" +
         "<button class=\"choose\" type=\"button\" aria-label=\"選擇 " + b.name + "\"><img loading=\"lazy\" decoding=\"async\" src=\"assets/crops/boards200-choose.png\" alt=\"\"><span class=\"sr\">選擇</span></button>" +
         "<button class=\"detailbtn\" type=\"button\" aria-expanded=\"false\" aria-label=\"睇 " + b.name + " 詳情\">詳情</button>" +
       "</div>" +
       "<div class=\"detail\">" +
+        modeInfoHTML(b) +
         boardSummaryHTML(b) +
         (b.desc ? "<div class=\"boarddesc\">" + b.desc + "</div>" : "") +
         roleListHTML("總狼數（含特殊狼）", b.wolves, "wolf") +
@@ -705,7 +743,8 @@ function render() {
           : "") +
         (b.tbd
           ? "<button class=\"play\" disabled>配置待確認 — 等 Leung 補返配置，暫時未可以開房</button>"
-          : "<button class=\"play\" data-play=\"" + b.id + "\">用呢個板子開房 → " + expected + " 人局</button>") +
+          : "<button class=\"play\" data-play=\"" + b.id + "\">" +
+            (isRealBoard(b) ? "開真人房 → " : "Bot練習開房 → ") + expected + " 人局</button>") +
       "</div>" +
     "</article>";
   }).join("");
@@ -739,6 +778,11 @@ function render() {
       const b = BOARDS.find(function (x) { return x.id === btn.getAttribute("data-play"); });
       if (fromCreate) { location.href = "create-room.html?board=" + encodeURIComponent(b.id) + (b.sheriff ? "&sheriff=" + b.sheriff : ""); return; }
       if (fromLobby) { location.href = lobbyReturnUrl(b); return; }
+      if (isRealBoard(b)) {
+        location.href = "create-room.html?board=" + encodeURIComponent(b.id) +
+          (b.sheriff ? "&sheriff=" + b.sheriff : "");
+        return;
+      }
       var rec = window.HKLocalRoom ? HKLocalRoom.register(b.id, "host", "boards") : null;
       location.href = rec ? HKLocalRoom.url(rec, b.sheriff ? "&sheriff=" + b.sheriff : "")
         : lobbyFor(b) + "?board=" + encodeURIComponent(b.id) + (b.sheriff ? "&sheriff=" + b.sheriff : "");
@@ -784,7 +828,6 @@ document.getElementById("subtabs12").addEventListener("click", function (e) {
 })();
 render();
 </script>
-<script src="assets/local-room.js"></script>
 <script src="assets/avatar-apply.js"></script>
 <style>/* mustfix 2026-12-15: 板子列表底卡俾底欄硬切半截,捲動底淡出 */
 #phone #list{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%)}

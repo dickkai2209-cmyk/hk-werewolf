@@ -692,5 +692,18 @@ html body #phone .topbar .ic img{width:17px!important;height:17px!important}
  html body #phone .tabs{padding-left:16px!important;padding-right:16px!important;gap:3px!important;box-sizing:border-box!important}
 }
 </style>
+<style>/* ninefix 2026-12-17 商城道具購買掣折行/貼邊修復（page-local）：
+   舊掣128px、左padding42右8，文字俾推到貼右尖，字體闊少少就折行。
+   改132px、左38右16、flex置中+nowrap，文字四邊留位唔貼框；
+   道具列圖示54->48、gap10->8，補返掣加闊食咗嘅說明文字闊度，
+   375說明唔再孤字折行（份/幣），名稱唔再貼框。 */
+html body #phone #pane-items .pricebtn{width:132px!important;height:30px!important;box-sizing:border-box!important;padding:0 16px 0 38px!important;font-size:11px!important;line-height:1!important;letter-spacing:0!important;white-space:nowrap!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important}
+html body #phone #pane-items .item.row{gap:8px!important}
+html body #phone #pane-items .item.row .icon{width:48px!important;height:48px!important}
+@media (max-width:380px){
+ html body #phone #pane-items .item.row{padding:12px 10px!important}
+ html body #phone #pane-items .item.row .desc{font-size:10.5px!important;letter-spacing:0!important}
+}
+</style>
 </body>
 </html>

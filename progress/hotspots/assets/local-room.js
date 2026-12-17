@@ -6,6 +6,16 @@
    一路帶去抽牌→夜晚→白天，唔再大廳一個樣、入局又洗牌換人。
    開房設定（權限／密碼）存 sessionStorage，密碼唔入 URL。 */
 (function () {
+  /* 真人房支援板子（單一真源，2026-12-17 查證）：
+     real-room.js 開房分流同 server unsupported_board 錯誤都以呢 8 板為準；
+     其餘 31 板只開本機 Bot 練習房，真人版即將開放，唔好扮真人房。
+     6 人新手局鎖定：2 狼、預言家+獵人、2 民，無女巫、無警長。 */
+  var REAL_BOARDS = ["6-rookie", "8-standard", "8-wolfking-guard", "8-idiot-fun",
+    "10-standard", "10-wolfking-guard", "12-standard", "12-wolfking-guard"];
+  function isRealBoard(board) { return REAL_BOARDS.indexOf(board) !== -1; }
+  function boardModeLabel(board) {
+    return isRealBoard(board) ? "真人可玩" : "Bot練習 · 真人即將開放";
+  }
   var KEY = "hk-local-room";
   function save(rec) { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) {} return rec; }
   function load() {
@@ -64,7 +74,9 @@
   function clearCreate() { try { sessionStorage.removeItem(CREATE_KEY); } catch (e) {} }
   /* 單一對局狀態 key：roomId 唯一（day/night 以同一格式讀寫） */
   function stateKey(roomId) { return "hk-game-v1:" + String(roomId || ""); }
-  window.HKLocalRoom = { register: register, load: load, newCode: newCode, lobbyFor: lobbyFor, url: url,
+  window.HKLocalRoom = { REAL_BOARDS: REAL_BOARDS.slice(), isRealBoard: isRealBoard,
+    boardModeLabel: boardModeLabel,
+    register: register, load: load, newCode: newCode, lobbyFor: lobbyFor, url: url,
     stateKey: stateKey,
     saveRoster: saveRoster, loadRoster: loadRoster, clearRoster: clearRoster,
     saveCreate: saveCreate, loadCreate: loadCreate, clearCreate: clearCreate };

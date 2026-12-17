@@ -514,6 +514,10 @@ function talkLevel(stream){
     })();
   } catch(e){}
 }
+function micDuck(source, on) {
+  try { window.dispatchEvent(new CustomEvent("hk-mic-open", { detail: { open: !!on, source: source } })); } catch (e) {}
+  try { if (window.HKBgm && HKBgm.duck) HKBgm.duck(source, !!on); } catch (e) {}
+}
 function talkStart(e){
   if (e) e.preventDefault();
   if (talkState.holding) return;
@@ -522,6 +526,7 @@ function talkStart(e){
     toast("呢部裝置唔支援開咪錄音，講唔到。"); return;
   }
   talkState.holding = true;
+  micDuck("mic-settlement", true); /* 開咪即 duck BGM 近靜音，唔依賴 STT */
   var token = ++talkState.token;
   talk.classList.add("holding");
   talkLabel.textContent = "開咪中…";
@@ -534,7 +539,7 @@ function talkStart(e){
     talkState.stream = stream; talkState.chunks = []; talkState.startedAt = Date.now();
     var rec;
     try { rec = new MediaRecorder(stream); } catch(err) { rec = null; }
-    if (!rec) { talkState.holding = false; talkCleanupStream(); talkResetLabel(); toast("呢部裝置唔支援錄音格式，講唔到。"); return; }
+    if (!rec) { talkState.holding = false; micDuck("mic-settlement", false); talkCleanupStream(); talkResetLabel(); toast("呢部裝置唔支援錄音格式，講唔到。"); return; }
     talkState.rec = rec;
     rec.ondataavailable = function(ev){ if (ev.data && ev.data.size) talkState.chunks.push(ev.data); };
     rec.onstop = function(){
@@ -557,13 +562,13 @@ function talkStart(e){
   })
   .catch(function(){
     if (token !== talkState.token) return;
-    talkState.holding = false; talkResetLabel();
+    talkState.holding = false; micDuck("mic-settlement", false); talkResetLabel();
     toast("麥克風權限被拒：去瀏覽器／系統設定開返麥克風，先可以自己講。");
   });
 }
 function talkEnd(){
   if (!talkState.holding) return;
-  talkState.holding = false; talkState.token++;
+  talkState.holding = false; talkState.token++; micDuck("mic-settlement", false);
   try { if (window.HKStt) HKStt.stop(); } catch(err) {}
   if (talkState.rec && talkState.rec.state !== "inactive") { try { talkState.rec.stop(); } catch(e){ talkCleanupStream(); talkResetLabel(); } }
   else { talkCleanupStream(); talkResetLabel(); }

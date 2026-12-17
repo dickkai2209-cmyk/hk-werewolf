@@ -158,6 +158,21 @@ html body #phone .tabs.join-on{
 html body #phone .tabs button{color:#f0dc9f !important;text-shadow:0 1px 3px rgba(0,0,0,.85)}
 html body #phone .tabs button.on{color:#241a05 !important;text-shadow:none}
 </style>
+<style id="ninefix-b-create-20261217">
+/* 真人板收口 2026-12-17：板子行下加模式行（金牌真人可玩／紫牌Bot練習），
+   文字入框、唔遮更換掣；警長行順移落一行。 */
+#phone #crowBoard{grid-template-rows:auto auto auto auto !important}
+#phone #crowBoard #modeLine{grid-column:1/-1 !important;grid-row:3 !important;
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:5px;
+  font-size:12.5px;line-height:1.5;color:#e8d9ae}
+#phone #crowBoard #sheriffLine{grid-row:4 !important}
+#phone .modepill{display:inline-block;padding:1px 9px;border-radius:999px;flex:none;
+  font-size:11px;font-weight:900;line-height:1.55;letter-spacing:.5px;white-space:nowrap}
+#phone .modepill.real{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);
+  border:1px solid #8a6d1f;color:#2a1c04}
+#phone .modepill.bot{background:linear-gradient(180deg,rgba(61,35,102,.96),rgba(23,11,48,.96));
+  border:1px solid rgba(212,175,55,.65);color:#d8c690}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -198,6 +213,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
   </nav>
 <div class="toast" id="toast"></div>
 </div>
+<script src="assets/local-room.js"></script>
 <script>
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},2200);}
 /* 返回：有上一頁就返上一頁，冇就去首頁 */
@@ -213,6 +229,16 @@ var boardId = params.get("board") || "12-wolfking-guard";
 var board = BOARDS[boardId] || BOARDS["12-wolfking-guard"];
 var players = board.cat === "6" ? "6人" : (board.cat === "8" ? "8人" : (board.cat === "10" ? "10人" : "12人"));
 document.getElementById("boardLine").innerHTML = players + "　<span class=\"bshield\"></span>" + board.name;
+/* 真人支援 8 板以 local-room.js 單一真源為準（同 real-room.js 開房分流一致） */
+(function () {
+  var real = !!(window.HKLocalRoom && HKLocalRoom.isRealBoard(boardId));
+  var ml = document.createElement("div");
+  ml.id = "modeLine";
+  ml.innerHTML = real
+    ? "<span class=\"modepill real\">真人可玩</span><span>建立後俾 6 位房號朋友入，唔夠人 Bot 補位。</span>"
+    : "<span class=\"modepill bot\">Bot練習</span><span>真人即將開放 · 本機房唔係真人房</span>";
+  document.getElementById("boardLine").after(ml);
+})();
 var sheriff = params.get("sheriff");
 var SHERIFF_TEXT = { none: "警長規則：預設不設警長，屠邊勝利。", optional: "警長規則：可選開警長，警長 1.5 票。" };
 if (sheriff && SHERIFF_TEXT[sheriff]) {
@@ -287,7 +313,6 @@ document.getElementById("ctabs").addEventListener("click", function(e){
   document.getElementById("createBtn").style.display = (t === "create") ? "block" : "none";
 });
 </script>
-<script src="assets/local-room.js"></script>
 <script src="assets/server-client.js"></script>
 <script src="assets/voice.js"></script>
 <script src="assets/real-room.js"></script>
