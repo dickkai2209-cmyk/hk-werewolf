@@ -12,7 +12,7 @@
   if (!window.HKServer) return;
   var params = new URLSearchParams(location.search);
   var page = (location.pathname.split("/").pop() || "").toLowerCase();
-  /* 真人支援 21 板：以 local-room.js 單一真源為準；night/day 未載
+  /* 真人支援 27 板：以 local-room.js 單一真源為準；night/day 未載
      local-room 時用同一份後備清單（改板要兩邊一齊改）。 */
   var SUPPORTED = (window.HKLocalRoom && HKLocalRoom.REAL_BOARDS)
     ? HKLocalRoom.REAL_BOARDS.slice()
@@ -20,8 +20,10 @@
       "10-standard","10-wolfking-guard","12-standard","12-wolfking-guard",
       "12-gargoyle","12-nightmare-knight","12-crow","12-wolfking-dreamer",
       "12-wolfbeauty","12-white-wolf-king","8-fool","10-knight-dreamer",
-      "10-fool","12-fool","12-bearking","12-black-market","12-magician"];
-  /* 後備清單同 local-room.js REAL_BOARDS（21 板）同步；加板改嗰邊
+      "10-fool","12-fool","12-bearking","12-black-market","12-magician",
+      "12-nightmare","12-bloodmoon","12-wolflady","12-mechwolf",
+      "12-masquerade","12-trickster"];
+  /* 後備清單同 local-room.js REAL_BOARDS（27 板）同步；加板改嗰邊
      REAL_BOARDS_EXTRA 一行，呢度後備清單跟住補同一 id。 */
   var AVS = ["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp",
     "assets/crops/avatar10-03.webp","assets/crops/avatar10-04.webp",
@@ -36,6 +38,7 @@
   var sheriffSeat = 0, badgeSwallowed = false, sheriffCandidates = [];
   var mySignup = null, sheriffVoted = false, lastPhase = "";
   var magicianFirst = 0, giftItemSel = "查驗"; /* 第四批夜晚面板暫存 */
+  var multiPicks = [], maskCheckSel = 0; /* 第五批：舞池/詭術多揀、假面兩段 */
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -295,10 +298,17 @@
   }
   function showPrompt(ev) {
     prompt = ev; acted = false; magicianFirst = 0;
+    multiPicks = []; maskCheckSel = 0;
     var stepName = { guard: "守衛守護", wolves: "狼人刀人", witch: "女巫行動", seer: "預言家查驗",
       gargoyle: "石像鬼查驗身份", dreamer: "攝夢人揀夢遊者", crow: "烏鴉誹謗", wolf_beauty: "狼美人魅惑",
       hybrid: "混子認榜樣", magician: "魔術師交換", black_market: "黑市商人贈道具",
-      gift_use: "幸運兒用道具" }[ev.step] || ev.step;
+      gift_use: "幸運兒用道具", nightmare: "夢魘恐懼", wolf_lady: "狼妃封鎖",
+      hunter_demon: "獵魔人狩獵", psychic: "通靈師查驗身份",
+      mech_learn: "機械狼模仿", mech_skill: "機械狼技能",
+      dancer: "舞者舞池", mask: "假面查探/俾假面", trickster: "詭術師交換",
+      bloodmoon_return: "血月迴刀" }[ev.step] || ev.step;
+    if (ev.step === "mech_skill" && ev.learnedRole)
+      stepName = "機械狼 · 模仿" + ev.learnedRole;
     var extra = "";
     if (ev.step === "witch") {
       extra = "<p>今晚被刀：" + (ev.wolfTarget ? ev.wolfTarget + "號" : "無") +
@@ -337,6 +347,41 @@
        "揀一位玩家查驗陣營，或者留返之後用。") +
       '</p><div class="rr-btns">' +
       '<button type="button" data-rr-act="gift-use-pass">唔用，留返</button></div>';
+    if (ev.sealed) extra += "<p>血月封印：今晚神職技能失效（女巫解藥除外）。</p>";
+    if (ev.step === "nightmare") extra = "<p>先獨自恐懼一位玩家，佢今晚技能失效；" +
+      "唔可以連續兩晚恐懼同一人" +
+      (ev.lastFearTarget ? "（昨晚恐懼咗 " + ev.lastFearTarget + "號）" : "") +
+      "。之後同狼隊一齊刀人。</p>";
+    if (ev.step === "wolf_lady") extra = "<p>最先封鎖一位玩家：神職查驗／毒／守護落佢身上會反彈施放者。" +
+      "成功反彈一次後技能消耗。</p>";
+    if (ev.step === "hunter_demon") extra = "<p>狩獵一位玩家：中狼目標出局，中好人你出局；" +
+      "你被動免疫女巫毒。</p><div class=\"rr-btns\">" +
+      '<button type="button" data-rr-act="hunter-demon-pass">唔狩獵</button></div>';
+    if (ev.step === "psychic") extra = "<p>查驗一位玩家嘅真實身份，結果只會俾你知" +
+      "（驗機械狼顯示佢模仿嘅身份）。</p>";
+    if (ev.step === "mech_learn") extra = "<p>首夜模仿一位玩家，獲得佢嘅技能（第二晚起可用）；" +
+      "你唔同狼隊見面、全程唔可以自爆，其餘狼出局後先帶刀。</p>";
+    if (ev.step === "mech_skill") extra = "<p>" +
+      (ev.skillKind === "check" ? "查驗一位玩家嘅真實身份，結果只會俾你知。" :
+       ev.skillKind === "poison" ? "你有一瓶毒藥（全場一次），揀一位玩家毒殺，或者留返。" :
+       "守護一位玩家（可守自己，唔可連守同一人）：擋狼刀，兼可抵擋女巫毒一次。") +
+      '</p><div class="rr-btns">' +
+      '<button type="button" data-rr-act="mech-skill-pass">唔用技能</button></div>';
+    if (ev.step === "dancer") extra = "<p>揀 3 個未入過舞池嘅玩家入舞池（可揀自己：" +
+      "你入池全池今晚免狼刀）；池入面少數陣營出局，平手無人死。</p>" +
+      '<p id="rrMultiPick">已揀 0/3…</p>';
+    if (ev.step === "mask") extra = "<p>先揀 1 人查探佢今晚係咪喺舞池，再揀 1 人俾假面" +
+      "翻轉佢今晚舞池陣營（兩樣都唔可以連續兩晚同一人）。你免疫女巫毒。</p>" +
+      '<p id="rrMaskStage">第一步：揀查探目標…</p><div class="rr-btns">' +
+      '<button type="button" data-rr-act="mask-skip-check">唔查探</button>' +
+      '<button type="button" data-rr-act="mask-skip-give" style="display:none">唔俾假面</button></div>';
+    if (ev.step === "trickster") extra = "<p>揀 2 個未換過嘅玩家交換放逐死亡座位" +
+      "（今日被放逐嘅一位會換另一位出局），或空換（唔可以連續兩晚空換）。" +
+      "之後加入狼隊落刀。</p><p id=\"rrMultiPick\">已揀 0/2…</p>" +
+      '<div class="rr-btns"><button type="button" data-rr-act="trickster-empty"' +
+      (ev.emptyLast ? " disabled" : "") + ">空換</button></div>";
+    if (ev.step === "bloodmoon_return") extra = "<p>你係最後一狼被放逐，迴刀一位玩家：" +
+      "刀中最後一民或最後一神狼隊勝，否則好人勝。</p>";
     var wolfBox = ev.step === "wolves"
       ? '<p style="text-align:left">🐺 狼隊頻道<span id="rrWolfLog"></span></p>' +
         '<div class="rr-btns"><input id="rrWolfText" maxlength="200" placeholder="同狼隊友講…" ' +
@@ -345,12 +390,23 @@
     panel("<h3>第" + ev.day + "夜 · " + stepName + "</h3>" +
       "<p>你係「" + esc(ev.role) + "」，揀目標（經伺服器結算）。</p>" + extra +
       targetButtons(ev.step === "witch" ? "witch-poison" : ev.step, stepName,
-        ev.step === "guard" || ev.step === "magician",
+        ev.step === "guard" || ev.step === "magician" ||
+        ev.step === "dancer" || ev.step === "mask" ||
+        ev.step === "trickster" ||
+        (ev.step === "mech_skill" && ev.skillKind === "guard"),
         ev.step === "gargoyle" ? (ev.checkedSeats || []) :
         ev.step === "dreamer" ? (ev.lastDreamTarget ? [ev.lastDreamTarget] : []) :
         ev.step === "crow" ? (ev.lastCrowTarget ? [ev.lastCrowTarget] : []) :
         ev.step === "magician" ? (ev.swappedSeats || []) :
-        ev.step === "wolf_beauty" ? (ev.lastCharmTarget ? [ev.lastCharmTarget] : []) : null) + wolfBox);
+        ev.step === "wolf_beauty" ? (ev.lastCharmTarget ? [ev.lastCharmTarget] : []) :
+        ev.step === "nightmare" ? (ev.lastFearTarget ? [ev.lastFearTarget] : []) :
+        ev.step === "dancer" || ev.step === "trickster" ?
+          (aliveOthers().filter(function (p) {
+            return (ev.usedSeats || []).indexOf(p.seat) === -1;
+          }).length >= (ev.step === "dancer" ? 3 : 2) ? (ev.usedSeats || []) : []) :
+        ev.step === "mask" ? (ev.lastMaskCheck ? [ev.lastMaskCheck] : []) :
+        ev.step === "mech_skill" && ev.skillKind === "guard" ?
+          (ev.lastMechGuardTarget ? [ev.lastMechGuardTarget] : []) : null) + wolfBox);
     wirePanelButtons();
     var ws = $("rrPanel").querySelector("[data-rr-wolfsend]");
     if (ws) ws.addEventListener("click", function () {
@@ -464,6 +520,61 @@
             "號，等其他玩家夜晚行動…</p>");
           return;
         }
+        if ((act === "dancer" || act === "trickster") && !acted) {
+          var need = act === "dancer" ? 3 : 2;
+          if (multiPicks.indexOf(seat) !== -1) { toast("已經揀咗呢位，揀另一位。"); return; }
+          multiPicks.push(seat);
+          var mp = $("rrMultiPick");
+          if (mp) mp.textContent = "已揀 " + multiPicks.length + "/" + need +
+            "：" + multiPicks.join("、") + "號" +
+            (multiPicks.length < need ? "，再揀…" : "");
+          if (multiPicks.length < need) return;
+          acted = true;
+          HKServer.nightAction(act === "dancer"
+            ? { kind: "dancer_pool", targets: multiPicks.slice() }
+            : { kind: "trickster_swap", targets: multiPicks.slice() });
+          panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
+          return;
+        }
+        if (act === "trickster-empty" && !acted) {
+          acted = true;
+          HKServer.nightAction({ kind: "trickster_swap", targets: [] });
+          panel("<h3>已提交</h3><p>今晚空換，等其他玩家夜晚行動…</p>");
+          return;
+        }
+        if (act === "mask" && !acted) {
+          if (!maskCheckSel && maskCheckSel !== -1) {
+            maskCheckSel = seat;
+            var ms = $("rrMaskStage");
+            if (ms) ms.textContent = "查探 " + seat + "號；第二步：揀俾假面嘅目標…";
+            var sk = document.querySelector('[data-rr-act="mask-skip-check"]');
+            if (sk) sk.style.display = "none";
+            var sg = document.querySelector('[data-rr-act="mask-skip-give"]');
+            if (sg) sg.style.display = "";
+            return;
+          }
+          acted = true;
+          HKServer.nightAction({ kind: "mask_action",
+            check: maskCheckSel > 0 ? maskCheckSel : null, target: seat });
+          panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
+          return;
+        }
+        if (act === "mask-skip-check" && !acted) {
+          maskCheckSel = -1;
+          var ms2 = $("rrMaskStage");
+          if (ms2) ms2.textContent = "唔查探；揀俾假面嘅目標…";
+          b.style.display = "none";
+          var sg2 = document.querySelector('[data-rr-act="mask-skip-give"]');
+          if (sg2) sg2.style.display = "";
+          return;
+        }
+        if (act === "mask-skip-give" && !acted) {
+          acted = true;
+          HKServer.nightAction({ kind: "mask_action",
+            check: maskCheckSel > 0 ? maskCheckSel : null, target: null });
+          panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
+          return;
+        }
         if (acted) return; acted = true;
         var action = null;
         if (act === "guard") action = { kind: "guard", target: seat };
@@ -485,6 +596,15 @@
         else if (act === "black-market-pass") action = { kind: "black_market_gift", target: null };
         else if (act === "gift_use") action = { kind: "gift_use", target: seat };
         else if (act === "gift-use-pass") action = { kind: "gift_use", target: null };
+        else if (act === "nightmare") action = { kind: "nightmare_fear", target: seat };
+        else if (act === "wolf_lady") action = { kind: "wolf_lady_seal", target: seat };
+        else if (act === "hunter_demon") action = { kind: "hunter_demon_hunt", target: seat };
+        else if (act === "hunter-demon-pass") action = { kind: "hunter_demon_hunt", target: null };
+        else if (act === "psychic") action = { kind: "psychic_check", target: seat };
+        else if (act === "mech_learn") action = { kind: "mech_learn", target: seat };
+        else if (act === "mech_skill") action = { kind: "mech_skill", target: seat };
+        else if (act === "mech-skill-pass") action = { kind: "mech_skill", target: null };
+        else if (act === "bloodmoon_return") action = { kind: "bloodmoon_return", target: seat };
         if (action) HKServer.nightAction(action);
         panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
       });
@@ -667,7 +787,7 @@
   }
   function amAlive() { var me = myPlayer(); return !!(me && me.alive !== false); }
   var WOLF_ROLES = ["狼人", "狼王", "白狼王", "惡靈騎士", "石像鬼", "狼美人",
-    "血月使徒", "夢魘", "機械狼", "狼妃", "狼父", "狼女"];
+    "血月使徒", "夢魘", "機械狼", "狼妃", "假面", "詭術師", "狼父", "狼女"];
   function amWolf() {
     if (state && state.you && (state.you.faction === "wolf" || state.you.isWolf)) return true;
     return WOLF_ROLES.indexOf(myRole) !== -1;
@@ -685,6 +805,9 @@
   function boomEligible() {
     if (!hasSheriff() || !state || !state.started) return false;
     if (page !== "day.html" && page !== "night.html") return false;
+    // Server action flag is authoritative （機械狼/假面/石像鬼 etc. never boom).
+    if (state.you && state.you.canWolfBoom !== undefined)
+      return !!state.you.canWolfBoom;
     if (!amAlive() || !amWolf()) return false;
     return ["speech", "vote", "sheriff_speech", "sheriff_pk_speech",
       "sheriff_vote", "sheriff_pk_vote", "speech_direction"].indexOf(state.phase) !== -1;
@@ -986,6 +1109,19 @@
       panel("<h3>查驗結果</h3><p>" + ev.target + "號係「" + (ev.isWolf ? "狼人" : "好人") + "」。</p>");
     } else if (ev.type === "gargoyle_result") {
       panel("<h3>石像鬼查驗</h3><p>" + ev.target + "號嘅身份係「" + esc(ev.role) + "」。</p>");
+    } else if (ev.type === "psychic_result") {
+      panel("<h3>通靈師查驗</h3><p>" + ev.target + "號嘅身份係「" + esc(ev.role) + "」。</p>");
+    } else if (ev.type === "mech_result") {
+      panel("<h3>機械狼模仿</h3><p>你模仿咗 " + ev.target + "號「" + esc(ev.role) +
+        "」，第二晚起可用佢嘅技能。</p>");
+    } else if (ev.type === "mech_check_result") {
+      panel("<h3>機械狼查驗</h3><p>" + ev.target + "號嘅身份係「" + esc(ev.role) + "」。</p>");
+    } else if (ev.type === "mask_result") {
+      toast("查探：" + ev.target + "號" + (ev.inPool ? "喺今晚舞池" : "唔喺今晚舞池") + "。");
+    } else if (ev.type === "bloodmoon_return_pending") {
+      panel("<h3>血月迴刀夜</h3><p>血月使徒係最後一狼被放逐，遊戲未結束：" +
+        "今晚佢會迴刀一位玩家，刀中最後一民或最後一神狼隊勝。</p>");
+      toast("血月迴刀夜，遊戲未結束。");
     } else if (ev.type === "gravekeeper_result") {
       panel("<h3>守墓人資訊</h3><p>昨日被放逐嘅 " + ev.target + "號係「" +
         (ev.faction === "wolf" ? "狼人陣營" : "好人陣營") + "」。</p>");
@@ -1086,9 +1222,13 @@
         '<div class="rr-btns" style="margin-top:6px"><button type="button" data-rr-act="vote" data-seat="0">棄票</button></div>');
       wirePanelButtons();
     } else if (ev.type === "vote_result") {
-      panel("<h3>投票結果</h3><p>" + (ev.idiotFlipped ? ev.idiotFlipped + "號白癡翻牌出局，失去投票權，之後每輪仍可發言。"
+      panel("<h3>投票結果</h3><p>" + (ev.princeReversed ? ev.princeReversed + "號王子逆轉時空，免疫今次放逐，重新投票。"
+        : ev.princeImmune ? ev.princeImmune + "號王子今日免疫放逐，無人被放逐。"
+        : ev.idiotFlipped ? ev.idiotFlipped + "號白癡翻牌出局，失去投票權，之後每輪仍可發言。"
         : ev.giftSaved ? ev.giftSaved + "號用免放逐道具，無人被放逐"
         : ev.exiled ? ev.exiled + "號被放逐，進入放逐遺言" : "無人被放逐") +
+        (ev.trickSwappedFrom ? "<br>詭術師交換放逐死亡：" + ev.trickSwappedFrom +
+          "號換成 " + ev.exiled + "號出局。" : "") +
         (ev.crowBonus ? "<br>" + ev.crowBonus + "號被烏鴉誹謗，放逐票 +1。" : "") + "</p>");
     } else if (ev.type === "game_over") {
       var roles = (ev.roles || []).map(function (r) {
@@ -1142,6 +1282,7 @@
     } else if (ev.type === "wolf_boom") {
       if (ev.swallowedBadge) { badgeSwallowed = true; sheriffSeat = 0; sheriffCandidates = []; }
       panel("<h3>狼人自爆</h3><p>" + seatName(ev.seat) + " 自爆出局。" +
+        (ev.bloodmoonSeal ? "<br>血月使徒自爆，今晚神職技能被封印。" : "") +
         (ev.swallowedBadge ? "<br>雙爆吞警徽，警徽流失，今局無警長。" : "") + "</p>");
       toast(ev.seat + "號狼人自爆" + (ev.swallowedBadge ? "，雙爆吞警徽" : "") + "。");
       renderSeats(); updateBoomBtn(); updateDuelBtn();

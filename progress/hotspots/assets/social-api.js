@@ -70,6 +70,23 @@
     member_not_found: "對方唔係呢個公會嘅成員。",
     rate_limited: "操作太頻密，稍等一陣再試。",
     social_unavailable: "伺服器社交功能暫時未開通。",
+    not_friends: "要先成為好友先邀請到入房。",
+    bad_room_code: "房號要係 6 位真人房號。",
+    room_not_found: "搵唔到呢間房，可能已經散咗。",
+    game_started: "呢局已經開咗，入唔到。",
+    room_full: "呢間房已經滿人。",
+    not_in_room: "要先開房／入房，先邀請到好友。",
+    already_in_room: "對方已經喺呢間房入面。",
+    invite_not_found: "呢個邀請已經唔存在，請重新整理。",
+    invite_expired: "邀請已經過期，請朋友再邀請一次。",
+    room_gone: "呢間房已經散咗。",
+    rooms_unavailable: "伺服器房間功能暫時未開通。",
+    invalid_guild_profile: "簡介／公告太長，縮短再試。",
+    nothing_to_update: "未有改動。",
+    application_pending: "已經申請咗，等會長審核。",
+    application_not_found: "呢個申請已經處理咗，請重新整理。",
+    applicant_only: "只有申請者先取消到呢個申請。",
+    invalid_application_message: "申請留言太長，縮短再試。",
   };
   function errorText(err) {
     if (err && err.code && ERROR_TEXT[err.code]) return ERROR_TEXT[err.code];
@@ -101,6 +118,31 @@
     removeFriend: function (userId) {
       return request("DELETE", "/api/friends/" + encodeURIComponent(userId));
     },
+    /* Batch 5C room invites: inviter must hold a seat in the room;
+       invite expires server-side (default 5 min). */
+    inviteFriendToRoom: function (userId, code) {
+      return request("POST",
+        "/api/friends/" + encodeURIComponent(userId) + "/room-invite",
+        { code: code });
+    },
+    roomInvites: function () {
+      return request("GET", "/api/friends/room-invites");
+    },
+    acceptRoomInvite: function (id) {
+      return request("POST",
+        "/api/friends/room-invites/" + encodeURIComponent(id) + "/accept",
+        {});
+    },
+    declineRoomInvite: function (id) {
+      return request("POST",
+        "/api/friends/room-invites/" + encodeURIComponent(id) + "/decline",
+        {});
+    },
+    /* Real per-board queue counts (quick-match queue joins over WS
+       queue_join; see friends.html panel / rooms.js protocol). */
+    matchmakingQueues: function () {
+      return request("GET", "/api/matchmaking/queues");
+    },
     guilds: function (q) {
       return request("GET", "/api/guilds?limit=50" +
         (q ? "&q=" + encodeURIComponent(q) : ""));
@@ -108,12 +150,34 @@
     guild: function (id) {
       return request("GET", "/api/guilds/" + encodeURIComponent(id));
     },
-    createGuild: function (name) {
-      return request("POST", "/api/guilds", { name: name });
+    createGuild: function (name, opts) {
+      return request("POST", "/api/guilds",
+        Object.assign({ name: name }, opts || {}));
     },
-    joinGuild: function (id) {
+    updateGuild: function (id, patch) {
+      return request("PATCH",
+        "/api/guilds/" + encodeURIComponent(id), patch || {});
+    },
+    joinGuild: function (id, message) {
       return request("POST",
-        "/api/guilds/" + encodeURIComponent(id) + "/join", {});
+        "/api/guilds/" + encodeURIComponent(id) + "/join",
+        message ? { message: message } : {});
+    },
+    guildApplications: function (id) {
+      return request("GET",
+        "/api/guilds/" + encodeURIComponent(id) + "/applications");
+    },
+    approveGuildApplication: function (id, appId) {
+      return request("POST", "/api/guilds/" + encodeURIComponent(id) +
+        "/applications/" + encodeURIComponent(appId) + "/approve", {});
+    },
+    rejectGuildApplication: function (id, appId) {
+      return request("POST", "/api/guilds/" + encodeURIComponent(id) +
+        "/applications/" + encodeURIComponent(appId) + "/reject", {});
+    },
+    cancelGuildApplication: function (id, appId) {
+      return request("DELETE", "/api/guilds/" + encodeURIComponent(id) +
+        "/applications/" + encodeURIComponent(appId));
     },
     leaveGuild: function (id) {
       return request("POST",

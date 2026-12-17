@@ -43,11 +43,19 @@
  *   friends(id, requester_id, addressee_id, status, created_at,
  *           updated_at)  -- status pending|accepted; one row per pair
  *           (either direction; unique index on the unordered pair).
- *   guilds(id, name, name_key, owner_id, created_at)
+ *   guilds(id, name, name_key, owner_id, created_at, description,
+ *           announcement, join_approval)
  *           name_key = lower(trimmed name), unique. One guild per user
  *           is enforced by guild_members.user_id being unique.
+ *           description is public; announcement is member-only at the
+ *           API layer; join_approval=1 means join creates an
+ *           application the owner must approve (batch 5C).
  *   guild_members(guild_id, user_id, role, joined_at)
  *           role owner|member; user_id unique (一人一會).
+ *   guild_applications(id, guild_id, user_id, status, message,
+ *           created_at, decided_at, decided_by)
+ *           status pending|approved|rejected|cancelled; at most one
+ *           pending row per (guild,user).
  *   match_records(id, match_id, room_code, board, winner, user_id,
  *           seat, role, won, is_mvp, created_at)
  *           One row per registered player per finished real-room game,
@@ -161,7 +169,16 @@ function friendRow(r) {
 function guildRow(r) {
   return { id: r.id, name: r.name, ownerId: r.owner_id,
     ownerName: displayName(r.owner_name),
-    memberCount: Number(r.member_count) || 0, createdAt: r.created_at };
+    memberCount: Number(r.member_count) || 0, createdAt: r.created_at,
+    description: r.description || "", announcement: r.announcement || "",
+    joinApproval: !!(r.join_approval === 1 || r.join_approval === true) };
+}
+function guildApplicationRow(r) {
+  return { id: r.id, guildId: r.guild_id, userId: r.user_id,
+    userName: displayName(r.user_name), guildName: r.guild_name || null,
+    status: r.status, message: r.message || "",
+    createdAt: r.created_at, decidedAt: r.decided_at || null,
+    decidedBy: r.decided_by || null };
 }
 function sortRanking(rows, limit) {
   const n = limit === null ? rows.length
@@ -225,12 +242,25 @@ function openSqlite(file) {
     "CREATE INDEX IF NOT EXISTS friends_addressee ON friends(addressee_id);" +
     "CREATE TABLE IF NOT EXISTS guilds(" +
     " id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE," +
-    " owner_id TEXT NOT NULL, created_at TEXT NOT NULL);" +
+    " owner_id TEXT NOT NULL, created_at TEXT NOT NULL," +
+    " description TEXT NOT NULL DEFAULT ''," +
+    " announcement TEXT NOT NULL DEFAULT ''," +
+    " join_approval INTEGER NOT NULL DEFAULT 0);" +
     "CREATE TABLE IF NOT EXISTS guild_members(" +
     " guild_id TEXT NOT NULL, user_id TEXT NOT NULL UNIQUE," +
     " role TEXT NOT NULL DEFAULT 'member', joined_at TEXT NOT NULL," +
     " PRIMARY KEY(guild_id,user_id));" +
     "CREATE INDEX IF NOT EXISTS guild_members_guild ON guild_members(guild_id);" +
+    "CREATE TABLE IF NOT EXISTS guild_applications(" +
+    " id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, user_id TEXT NOT NULL," +
+    " status TEXT NOT NULL DEFAULT 'pending', message TEXT," +
+    " created_at TEXT NOT NULL, decided_at TEXT, decided_by TEXT);" +
+    "CREATE UNIQUE INDEX IF NOT EXISTS guild_applications_pending" +
+    " ON guild_applications(guild_id,user_id) WHERE status='pending';" +
+    "CREATE INDEX IF NOT EXISTS guild_applications_guild" +
+    " ON guild_applications(guild_id,status);" +
+    "CREATE INDEX IF NOT EXISTS guild_applications_user" +
+    " ON guild_applications(user_id,status);" +
     "CREATE TABLE IF NOT EXISTS match_records(" +
     " id TEXT PRIMARY KEY, match_id TEXT NOT NULL, room_code TEXT," +
     " board TEXT, winner TEXT, user_id TEXT NOT NULL, seat INTEGER," +
@@ -240,6 +270,18 @@ function openSqlite(file) {
     "CREATE INDEX IF NOT EXISTS match_records_user ON match_records(user_id);" +
     "CREATE INDEX IF NOT EXISTS match_records_match ON match_records(match_id);"
   );
+  /* Batch 5C migration: guilds tables created before description /
+     announcement / join_approval existed gain the columns in place
+     (existing rows default to '' / '' / 0 = free join, as before). */
+  const guildCols = db.prepare("PRAGMA table_info(guilds)").all()
+    .map((c) => c.name);
+  for (const [col, ddl] of [
+    ["description", "ALTER TABLE guilds ADD COLUMN description TEXT NOT NULL DEFAULT ''"],
+    ["announcement", "ALTER TABLE guilds ADD COLUMN announcement TEXT NOT NULL DEFAULT ''"],
+    ["join_approval", "ALTER TABLE guilds ADD COLUMN join_approval INTEGER NOT NULL DEFAULT 0"],
+  ]) {
+    if (!guildCols.includes(col)) db.exec(ddl);
+  }
   return db;
 }
 
@@ -320,6 +362,7 @@ function sqliteStore(db, file) {
       }
       db.prepare("DELETE FROM friends WHERE requester_id=? OR addressee_id=?")
         .run(uid, uid);
+      db.prepare("DELETE FROM guild_applications WHERE user_id=?").run(uid);
       db.prepare("DELETE FROM match_records WHERE user_id=?").run(uid);
       db.prepare("DELETE FROM saves WHERE userId=?").run(uid);
       db.prepare("DELETE FROM purchases WHERE userId=?").run(uid);
@@ -516,14 +559,17 @@ function sqliteStore(db, file) {
         .get(String(nameKey));
       return r ? this.getGuildById(r.id) : null;
     },
-    createGuild(ownerId, name) {
+    createGuild(ownerId, name, opts) {
+      const o = opts || {};
       const guild = { id: newId("g_"), name: String(name).trim(),
         ownerId: String(ownerId), createdAt: nowIso() };
       try {
-        db.prepare("INSERT INTO guilds(id,name,name_key,owner_id,created_at)" +
-          " VALUES(?,?,?,?,?)")
+        db.prepare("INSERT INTO guilds(id,name,name_key,owner_id,created_at," +
+          "description,announcement,join_approval) VALUES(?,?,?,?,?,?,?,?)")
           .run(guild.id, guild.name, guild.name.toLowerCase(),
-               guild.ownerId, guild.createdAt);
+               guild.ownerId, guild.createdAt,
+               String(o.description || ""), String(o.announcement || ""),
+               o.joinApproval ? 1 : 0);
       } catch (err) {
         if (/UNIQUE/i.test(err.message)) {
           throw dbError("GUILD_NAME_TAKEN", "guild name already taken");
@@ -603,7 +649,82 @@ function sqliteStore(db, file) {
     deleteGuild(guildId) {
       const gid = String(guildId);
       db.prepare("DELETE FROM guild_members WHERE guild_id=?").run(gid);
+      db.prepare("DELETE FROM guild_applications WHERE guild_id=?").run(gid);
       return !!db.prepare("DELETE FROM guilds WHERE id=?").run(gid).changes;
+    },
+    updateGuild(guildId, patch) {
+      const cur = this.getGuildById(guildId);
+      if (!cur) return null;
+      const p = patch || {};
+      const next = {
+        description: p.description !== undefined
+          ? String(p.description) : cur.description,
+        announcement: p.announcement !== undefined
+          ? String(p.announcement) : cur.announcement,
+        joinApproval: p.joinApproval !== undefined
+          ? !!p.joinApproval : cur.joinApproval,
+      };
+      db.prepare("UPDATE guilds SET description=?, announcement=?," +
+        " join_approval=? WHERE id=?")
+        .run(next.description, next.announcement,
+             next.joinApproval ? 1 : 0, String(guildId));
+      return this.getGuildById(guildId);
+    },
+    createGuildApplication(guildId, userId, message) {
+      const rec = { id: newId("ga_"), guildId: String(guildId),
+        userId: String(userId), status: "pending",
+        message: String(message || ""), createdAt: nowIso() };
+      try {
+        db.prepare("INSERT INTO guild_applications(id,guild_id,user_id," +
+          "status,message,created_at) VALUES(?,?,?,?,?,?)")
+          .run(rec.id, rec.guildId, rec.userId, rec.status,
+               rec.message, rec.createdAt);
+      } catch (err) {
+        if (/UNIQUE/i.test(err.message)) {
+          throw dbError("APPLICATION_PENDING",
+            "guild application already pending");
+        }
+        throw err;
+      }
+      return this.getGuildApplication(rec.id);
+    },
+    getGuildApplication(id) {
+      const r = db.prepare(
+        "SELECT a.*, u.name AS user_name, g.name AS guild_name" +
+        " FROM guild_applications a LEFT JOIN users u ON u.id=a.user_id" +
+        " LEFT JOIN guilds g ON g.id=a.guild_id WHERE a.id=?")
+        .get(String(id));
+      return r ? guildApplicationRow(r) : null;
+    },
+    listGuildApplications(guildId, status) {
+      const rows = db.prepare(
+        "SELECT a.*, u.name AS user_name, g.name AS guild_name" +
+        " FROM guild_applications a LEFT JOIN users u ON u.id=a.user_id" +
+        " LEFT JOIN guilds g ON g.id=a.guild_id WHERE a.guild_id=?" +
+        (status ? " AND a.status=?" : "") +
+        " ORDER BY a.created_at, a.rowid")
+        .all(...(status ? [String(guildId), String(status)]
+          : [String(guildId)]));
+      return rows.map(guildApplicationRow);
+    },
+    listGuildApplicationsForUser(userId, status) {
+      const rows = db.prepare(
+        "SELECT a.*, u.name AS user_name, g.name AS guild_name" +
+        " FROM guild_applications a LEFT JOIN users u ON u.id=a.user_id" +
+        " LEFT JOIN guilds g ON g.id=a.guild_id WHERE a.user_id=?" +
+        (status ? " AND a.status=?" : "") +
+        " ORDER BY a.created_at, a.rowid")
+        .all(...(status ? [String(userId), String(status)]
+          : [String(userId)]));
+      return rows.map(guildApplicationRow);
+    },
+    setGuildApplicationStatus(id, status, decidedBy) {
+      const info = db.prepare(
+        "UPDATE guild_applications SET status=?, decided_at=?," +
+        " decided_by=? WHERE id=?")
+        .run(String(status), nowIso(),
+             decidedBy ? String(decidedBy) : null, String(id));
+      return info.changes ? this.getGuildApplication(id) : null;
     },
     recordMatch(match) {
       const matchId = String(match.matchId || "");
@@ -686,7 +807,8 @@ function sqliteStore(db, file) {
 /* ---------------- JSON / memory backend ---------------- */
 function jsonStore(file) {
   let state = { users: [], saves: {}, purchases: [], reports: [],
-    friends: [], guilds: [], guildMembers: [], matchRecords: [] };
+    friends: [], guilds: [], guildMembers: [], guildApplications: [],
+    matchRecords: [] };
   if (file && fs.existsSync(file)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -700,6 +822,8 @@ function jsonStore(file) {
           guilds: Array.isArray(parsed.guilds) ? parsed.guilds : [],
           guildMembers: Array.isArray(parsed.guildMembers)
             ? parsed.guildMembers : [],
+          guildApplications: Array.isArray(parsed.guildApplications)
+            ? parsed.guildApplications : [],
           matchRecords: Array.isArray(parsed.matchRecords)
             ? parsed.matchRecords : [],
         };
@@ -782,6 +906,8 @@ function jsonStore(file) {
       }
       state.friends = state.friends.filter(
         (f) => f.requesterId !== uid && f.addresseeId !== uid);
+      state.guildApplications = state.guildApplications
+        .filter((a) => a.userId !== uid);
       state.matchRecords = state.matchRecords
         .filter((m) => m.userId !== uid);
       state.users = state.users.filter((x) => x.id !== uid);
@@ -929,20 +1055,27 @@ function jsonStore(file) {
         ownerName: displayName(owner && owner.name),
         memberCount: state.guildMembers
           .filter((m) => m.guildId === g.id).length,
-        createdAt: g.createdAt };
+        createdAt: g.createdAt,
+        description: g.description || "",
+        announcement: g.announcement || "",
+        joinApproval: !!g.joinApproval };
     },
     getGuildByNameKey(nameKey) {
       const g = state.guilds.find(
         (x) => x.name.toLowerCase() === String(nameKey));
       return g ? this.getGuildById(g.id) : null;
     },
-    createGuild(ownerId, name) {
+    createGuild(ownerId, name, opts) {
       const clean = String(name).trim();
+      const o = opts || {};
       if (this.getGuildByNameKey(clean.toLowerCase())) {
         throw dbError("GUILD_NAME_TAKEN", "guild name already taken");
       }
       const guild = { id: newId("g_"), name: clean,
-        ownerId: String(ownerId), createdAt: nowIso() };
+        ownerId: String(ownerId), createdAt: nowIso(),
+        description: String(o.description || ""),
+        announcement: String(o.announcement || ""),
+        joinApproval: !!o.joinApproval };
       state.guilds.push(guild);
       try {
         this.addGuildMember(guild.id, guild.ownerId, "owner");
@@ -1015,9 +1148,70 @@ function jsonStore(file) {
       const before = state.guilds.length;
       state.guildMembers = state.guildMembers
         .filter((m) => m.guildId !== gid);
+      state.guildApplications = state.guildApplications
+        .filter((a) => a.guildId !== gid);
       state.guilds = state.guilds.filter((g) => g.id !== gid);
       if (state.guilds.length !== before) persist();
       return state.guilds.length !== before;
+    },
+    updateGuild(guildId, patch) {
+      const g = state.guilds.find((x) => x.id === String(guildId));
+      if (!g) return null;
+      const p = patch || {};
+      if (p.description !== undefined) g.description = String(p.description);
+      if (p.announcement !== undefined) {
+        g.announcement = String(p.announcement);
+      }
+      if (p.joinApproval !== undefined) g.joinApproval = !!p.joinApproval;
+      persist();
+      return this.getGuildById(g.id);
+    },
+    _guildApplicationView(a) {
+      const u = state.users.find((x) => x.id === a.userId);
+      const g = state.guilds.find((x) => x.id === a.guildId);
+      return { id: a.id, guildId: a.guildId, userId: a.userId,
+        userName: displayName(u && u.name),
+        guildName: g ? g.name : null, status: a.status,
+        message: a.message || "", createdAt: a.createdAt,
+        decidedAt: a.decidedAt || null, decidedBy: a.decidedBy || null };
+    },
+    createGuildApplication(guildId, userId, message) {
+      if (state.guildApplications.some((a) =>
+          a.guildId === String(guildId) && a.userId === String(userId) &&
+          a.status === "pending")) {
+        throw dbError("APPLICATION_PENDING",
+          "guild application already pending");
+      }
+      const rec = { id: newId("ga_"), guildId: String(guildId),
+        userId: String(userId), status: "pending",
+        message: String(message || ""), createdAt: nowIso(),
+        decidedAt: null, decidedBy: null };
+      state.guildApplications.push(rec); persist();
+      return this._guildApplicationView(rec);
+    },
+    getGuildApplication(id) {
+      const a = state.guildApplications.find((x) => x.id === String(id));
+      return a ? this._guildApplicationView(a) : null;
+    },
+    listGuildApplications(guildId, status) {
+      return state.guildApplications
+        .filter((a) => a.guildId === String(guildId) &&
+          (!status || a.status === String(status)))
+        .map((a) => this._guildApplicationView(a));
+    },
+    listGuildApplicationsForUser(userId, status) {
+      return state.guildApplications
+        .filter((a) => a.userId === String(userId) &&
+          (!status || a.status === String(status)))
+        .map((a) => this._guildApplicationView(a));
+    },
+    setGuildApplicationStatus(id, status, decidedBy) {
+      const a = state.guildApplications.find((x) => x.id === String(id));
+      if (!a) return null;
+      a.status = String(status); a.decidedAt = nowIso();
+      a.decidedBy = decidedBy ? String(decidedBy) : null;
+      persist();
+      return this._guildApplicationView(a);
     },
     recordMatch(match) {
       const matchId = String(match.matchId || "");

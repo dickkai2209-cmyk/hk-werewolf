@@ -290,6 +290,7 @@ function formalGuildMode(){ return !(window.HKTester && HKTester.isOn()); }
    由 /api/guilds + /api/guilds/:id 讀返；未登入/未加入/連唔到
    都誠實顯示，唔出演示公會。 */
 var serverMine = null, serverMembers = [], serverMe = null;
+var serverApplications = []; /* 第五批 C：會長審核申請列表 */
 var serverGuildList = [], serverGuildState = "idle";
 var confirmDissolve = false;
 function refreshServerGuild(){
@@ -308,6 +309,13 @@ function refreshServerGuild(){
       serverMe = detail.me || serverMe;
       if (detail.guild) serverMine = detail.guild;
       serverGuildState = "ok"; render();
+      if (serverMine && serverMine.myRole === "owner") {
+        return HKSocial.guildApplications(serverMine.id).then(function(d){
+          serverApplications = d.applications || []; render();
+        }).catch(function(){ serverApplications = []; });
+      }
+      serverApplications = [];
+      return null;
     });
   }).catch(function(){
     serverGuildState = "error"; render();
@@ -318,6 +326,27 @@ function serverGuildManageHtml(){
   var isOwner = serverMine.myRole === "owner";
   var html = '<div class="divider"><span class="divtext">☾ 公會管理 ☽</span></div>' +
     '<div class="card panelcard">';
+  if (isOwner) {
+    var inputStyle = 'style="width:100%;box-sizing:border-box;padding:9px;border-radius:8px;background:#241243;color:#ffe9a8;border:1px solid rgba(212,175,55,.7);margin:4px 0 8px"';
+    html += '<div class="pline">公會簡介（公開，最多 120 字）：</div>' +
+      '<textarea id="guildDescInput" maxlength="120" rows="2" ' + inputStyle +
+      ' aria-label="公會簡介">' + H.esc(serverMine.description || "") + '</textarea>' +
+      '<div class="pline">公會公告（成員先睇到，最多 300 字）：</div>' +
+      '<textarea id="guildAnnounceInput" maxlength="300" rows="3" ' + inputStyle +
+      ' aria-label="公會公告">' + H.esc(serverMine.announcement || "") + '</textarea>' +
+      '<label class="pline" style="display:flex;gap:8px;align-items:center">' +
+      '<input type="checkbox" id="guildApprovalInput"' +
+      (serverMine.joinApproval ? " checked" : "") +
+      '> 加入要會長審核</label>' +
+      '<div style="text-align:center;margin:8px 0"><button class="goldbtn" type="button" id="guildProfileSave">儲存簡介／公告</button></div>' +
+      '<div class="pline"><b>加入申請（' + serverApplications.length + '）</b></div>' +
+      (serverApplications.length ? serverApplications.map(function(a){
+        return '<div class="pline">' + H.esc(a.user.name) +
+          (a.message ? "：「" + H.esc(a.message) + "」" : "") +
+          ' <button class="goldbtn" type="button" data-app-approve="' + H.esc(a.id) + '">批准</button>' +
+          ' <button class="ghostbtn" type="button" data-app-reject="' + H.esc(a.id) + '">拒絕</button></div>';
+      }).join("") : '<div class="pline">暫時未有待審核申請。</div>');
+  }
   if (isOwner && serverMembers.length > 1) {
     html += '<div class="pline">轉讓會長俾成員：</div>' +
       '<div class="donaterow"><select id="transferSel" aria-label="揀新會長" ' +
@@ -342,6 +371,33 @@ function serverGuildManageHtml(){
   return html;
 }
 function bindServerGuildManage(el){
+  var saveBtn = el.querySelector("#guildProfileSave");
+  if (saveBtn) saveBtn.addEventListener("click", function(){
+    HKSocial.updateGuild(serverMine.id, {
+      description: el.querySelector("#guildDescInput").value,
+      announcement: el.querySelector("#guildAnnounceInput").value,
+      joinApproval: el.querySelector("#guildApprovalInput").checked,
+    }).then(function(){
+      toast("公會簡介／公告已儲存。");
+      refreshServerGuild();
+    }).catch(function(err){ toast(HKSocial.errorText(err)); });
+  });
+  el.querySelectorAll("[data-app-approve]").forEach(function(b){
+    b.addEventListener("click", function(){
+      HKSocial.approveGuildApplication(serverMine.id,
+        b.getAttribute("data-app-approve")).then(function(){
+        toast("已批准申請。"); refreshServerGuild();
+      }).catch(function(err){ toast(HKSocial.errorText(err)); refreshServerGuild(); });
+    });
+  });
+  el.querySelectorAll("[data-app-reject]").forEach(function(b){
+    b.addEventListener("click", function(){
+      HKSocial.rejectGuildApplication(serverMine.id,
+        b.getAttribute("data-app-reject")).then(function(){
+        toast("已拒絕申請。"); refreshServerGuild();
+      }).catch(function(err){ toast(HKSocial.errorText(err)); refreshServerGuild(); });
+    });
+  });
   var tb = el.querySelector("#transferBtn");
   if (tb) tb.addEventListener("click", function(){
     var sel = el.querySelector("#transferSel");
@@ -417,7 +473,9 @@ function renderServerGuild(el){
         return '<div class="card roomrow recrow">' +
           '<img class="reccrest" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
           '<div class="recinfo"><div class="recname">' + H.esc(x.name) + '</div>' +
-          '<div class="recsub">成員 ' + x.memberCount + ' 人 · 會長 ' + H.esc(x.owner.name) + '</div></div>' +
+          '<div class="recsub">成員 ' + x.memberCount + ' 人 · 會長 ' + H.esc(x.owner.name) +
+          (x.joinApproval ? ' · 要審核' : ' · 自由加入') +
+          (x.description ? '<br>' + H.esc(x.description) : '') + '</div></div>' +
           '<a class="goldbtn" href="guild-search.html" style="text-decoration:none">查看</a></div>';
       }).join("") : '<div class="card panelcard"><div class="pline">暫時未有公會。你可以建立第一個公會。</div></div>') +
       '<div class="nj-more"><a class="goldbtn" href="guild-search.html">查看全部公會 →</a></div>';
@@ -440,9 +498,16 @@ function renderServerGuild(el){
     '<img decoding="async" src="assets/crops/guild197-ic-megaphone.png" alt="">' +
     '<span class="atitle">公會公告</span>' +
     '<a class="findlink" href="guild-search.html">尋找其他公會 →</a></div>' +
-    '<div class="atext">公會公告功能暫未開通。成員 ' + serverMine.memberCount +
+    '<div class="atext">' + (serverMine.announcement
+      ? H.esc(serverMine.announcement)
+      : "會長未出公告。") + '</div>' +
+    (serverMine.description
+      ? '<div class="atext" style="margin-top:6px">簡介：' +
+        H.esc(serverMine.description) + '</div>' : '') +
+    '<div class="atext" style="margin-top:6px">成員 ' + serverMine.memberCount +
     ' 人 · 會長 ' + H.esc(serverMine.owner.name) + ' · 你係' +
-    (serverMine.myRole === "owner" ? "會長" : "會員") + '。</div>' +
+    (serverMine.myRole === "owner" ? "會長" : "會員") +
+    (serverMine.joinApproval ? " · 加入要審核" : " · 自由加入") + '。</div>' +
     '<div class="atext" style="margin-top:6px">簽到／捐獻／公會任務／公會商店暫時未接伺服器公會，唔會計入公會數據。</div></div>' +
     '<div class="divider"><span class="divtext">☾ 成員 ☽</span></div>' +
     '<div class="card panelcard">' +

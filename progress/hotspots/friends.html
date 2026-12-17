@@ -348,8 +348,8 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
   </nav>
 <div class="invback" id="invBack"><div class="invbox" role="dialog" aria-label="邀請好友入房">
 <h2 id="invTitle">邀請好友</h2>
-<p>房號可以自己改，或者用隨機房號。<br><span id="invNote">送出邀請後，對方上線會收到通知。</span></p>
-<input id="invCode" inputmode="numeric" maxlength="6" aria-label="房號">
+<p><span id="invNote">填你而家所在真人房嘅 6 位房號，邀請會經伺服器送俾好友（5 分鐘內有效）。未開房就先去開房。</span></p>
+<input id="invCode" maxlength="6" autocapitalize="characters" aria-label="真人房號（6 位）" placeholder="6 位真人房號">
 <div class="row"><button id="invSend" type="button">送出邀請</button><a id="invGo" href="create-room.html">去開房 ›</a></div>
 <div class="row"><button id="invCancel" class="ghost" type="button">取消</button></div>
 </div></div>
@@ -397,9 +397,19 @@ function refreshServerFriends(){
   return HKSocial.friends().then(function(d){
     serverFriends = {
       me: d.me,
+      roomInvites: d.roomInvites || { incoming:[], outgoing:[] },
       friends: (d.friends || []).map(function(f){
+        /* 第五批 C：伺服器驗證 presence（帳號綁定 WS），唔扮在線 */
+        var map = { online:["online","大廳閒置"],
+          in_room:["ready","組局中" + (f.roomCode ? " · 房 " + f.roomCode : "") +
+            (f.board ? " · " + f.board : "")],
+          gaming:["gaming","遊戲中" + (f.board ? " · " + f.board : "")],
+          queued:["ready","快速配對排隊中" + (f.board ? " · " + f.board : "")],
+          offline:["off","離線"], unknown:["off","狀態未確認"] };
+        var m = map[f.status] || map.unknown;
         return { id:f.id, name:f.name, av:"assets/crops/avatar10-01.webp",
-          lv:1, status:"off", statusText:"已加好友（伺服器）", server:true };
+          lv:1, status:m[0], statusText:m[1], server:true,
+          presence:f.status, roomCode:f.roomCode || null, board:f.board || null };
       }),
       incoming: (d.incoming || []).map(function(r){
         return { id:r.from.id, name:r.from.name, requestId:r.requestId,
@@ -423,8 +433,97 @@ function refreshServerFriends(){
 function serverStore(){
   var base = serverFriends || { friends:[], incoming:[], outgoing:[] };
   return { friends:base.friends, incoming:base.incoming,
-    outgoing:base.outgoing, blacklist:localBlacklist() };
+    outgoing:base.outgoing, blacklist:localBlacklist(),
+    roomInvites:base.roomInvites || { incoming:[], outgoing:[] } };
 }
+/* 第五批 C：快速配對真隊列（WS queue_join，湊齊板子人數先開房）。
+   入口暫放好友頁；大廳頁入口待接（唔喺本批許可清單）。 */
+var QUEUE_BOARDS = ["6-rookie","8-standard","8-wolfking-guard","8-idiot-fun",
+  "8-fool","10-standard","10-wolfking-guard","10-knight-dreamer","10-fool",
+  "12-standard","12-wolfking-guard","12-gargoyle","12-nightmare-knight",
+  "12-crow","12-wolfking-dreamer","12-wolfbeauty","12-white-wolf-king",
+  "12-fool","12-bearking","12-black-market","12-magician"];
+var queueBoard = "12-wolfking-guard", queueState = null, queueCounts = null;
+function queuePanelHtml(){
+  if (!formalFriends()) return "";
+  var counts = {};
+  (queueCounts || []).forEach(function(q){ counts[q.board] = q; });
+  var cur = counts[queueBoard];
+  var boardList = queueCounts && queueCounts.length
+    ? queueCounts.map(function(q){ return q.board; }) : QUEUE_BOARDS;
+  var opts = boardList.map(function(b){
+    var q = counts[b];
+    return '<option value="' + b + '"' + (b === queueBoard ? " selected" : "") +
+      '>' + b + (q ? "（排隊 " + q.queued + "/" + q.size + "）" : "") + '</option>';
+  }).join("");
+  var status = queueState
+    ? "排隊中：" + queueState.board + " · 第 " + queueState.position +
+      " 位 · 已有 " + queueState.queued + "/" + queueState.size +
+      " 人，仲差 " + queueState.needed + " 人（真人湊齊先開房，唔用 Bot 湊數；離開呢頁會取消排隊）"
+    : "揀板子排隊，湊齊真人先自動開房入房；排隊人數係伺服器真數" +
+      (cur ? "，而家 " + cur.queued + "/" + cur.size + " 人" : "") + "。";
+  return '<div class="demonote" id="queuePanel"><b>快速配對隊列</b><br>' +
+    '<select id="queueBoardSel" aria-label="揀排隊板子" style="max-width:100%;padding:8px;border-radius:8px;background:#241243;color:#ffe9a8;border:1px solid rgba(212,175,55,.7)">' +
+    opts + '</select><br><span id="queueStatus">' + H.esc(status) + '</span><br>' +
+    (queueState
+      ? '<button class="reqbtn" type="button" id="queueLeaveBtn">取消排隊</button>'
+      : '<button class="reqbtn" type="button" id="queueJoinBtn">開始排隊</button>') +
+    ' <button class="reqbtn ghost" type="button" id="queueRefreshBtn">更新人數</button></div>';
+}
+function refreshQueueCounts(){
+  if (!window.HKSocial || !formalFriends()) return Promise.resolve();
+  return HKSocial.matchmakingQueues().then(function(d){
+    queueCounts = d.queues || []; render();
+  }).catch(function(){});
+}
+function bindQueuePanel(list){
+  var sel = list.querySelector("#queueBoardSel");
+  if (sel) sel.addEventListener("change", function(){
+    queueBoard = sel.value; render();
+  });
+  var rb = list.querySelector("#queueRefreshBtn");
+  if (rb) rb.addEventListener("click", refreshQueueCounts);
+  var jb = list.querySelector("#queueJoinBtn");
+  if (jb) jb.addEventListener("click", function(){
+    if (!window.HKServer) { toast("伺服器連接未載入，稍後再試。"); return; }
+    var profile = H.profile ? H.profile() : {};
+    HKServer.connect(null, 8000).then(function(ok){
+      if (!ok) { toast("連唔到伺服器，排隊未開始。"); return; }
+      var token = null;
+      try { token = localStorage.getItem("hk-auth-token"); } catch (e) {}
+      HKServer._send({ type:"queue_join", board:queueBoard,
+        name:profile.name || "玩家", authToken:token });
+    });
+  });
+  var lb = list.querySelector("#queueLeaveBtn");
+  if (lb) lb.addEventListener("click", function(){
+    if (window.HKServer) HKServer._send({ type:"queue_leave" });
+  });
+}
+window.__hkQueueEvent = function(ev){
+  if (ev.type === "queue_state") { queueState = ev; queueBoard = ev.board; render(); }
+  else if (ev.type === "queue_left") { queueState = null; toast("已取消排隊。"); refreshQueueCounts(); }
+  else if (ev.type === "queue_timeout") { queueState = null; toast("排隊逾時，已取消。可以再排過。"); refreshQueueCounts(); }
+  else if (ev.type === "queue_cancelled") { queueState = null; toast("排隊已取消（另一裝置排咗）。"); render(); }
+  else if (ev.type === "queue_matched") {
+    queueState = null; window.__hkQueueMatched = ev;
+    toast("湊齊人，入房中（房 " + ev.code + "）…");
+  } else if (ev.type === "room_joined" && window.__hkQueueMatched &&
+      ev.code === window.__hkQueueMatched.code) {
+    var size = window.__hkQueueMatched.size;
+    window.__hkQueueMatched = null;
+    var lobby = size <= 6 ? "lobby-6.html" : (size <= 10 ? "lobby-fun.html" : "lobby-12.html");
+    location.href = lobby + "?srv=rejoin&room=" + encodeURIComponent(ev.code) + "&view=player";
+  } else if (ev.type === "room_invite" || ev.type === "invite_accepted" ||
+      ev.type === "invite_declined") {
+    var myId = serverFriends && serverFriends.me ? serverFriends.me.id : null;
+    if (ev.type === "invite_accepted" && ev.toPlayerId !== myId)
+      toast((ev.fromName || "好友") + " 接受咗邀請，入房中。");
+    if (ev.type === "invite_declined" && ev.toPlayerId !== myId)
+      toast((ev.fromName || "好友") + " 婉拒咗邀請。");
+    refreshServerFriends();
+  }
+};
 /* ninefix2-D 2026-12-17: 正式模式唔扮真好友狀態。server 只有 presence
    （真人好友在線狀態由下方 presence script 覆寫），無好友名單 endpoint；
    演示好友嘅在線/房號只作示範，正式模式標明兼唔出跟房/邀局。 */
@@ -488,7 +587,10 @@ function roomStatusText(f){
 }
 function friendRow(f){
   var btn = "";
-  if (f.server) btn = ""; /* presence/邀局仍用本機 playerId，未接帳號 ID，唔扮可邀 */
+  if (f.server && f.presence === "in_room" && f.roomCode)
+    btn = '<a class="fbtn" href="lobby-12.html?srv=join&room=' + H.esc(f.roomCode) + '&view=player" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
+  else if (f.server && f.presence === "online")
+    btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '"><span class="fbtntxt" aria-hidden="true">邀局</span><img decoding="async" src="assets/crops/friends199-btn-invite.png" alt="" onerror="this.remove()"></button>';
   else if (formalFriends() && f.demo) btn = "";
   else if (f.room && (f.status === "gaming" || f.status === "ready"))
     btn = '<a class="fbtn" href="join-room.html?room=' + H.esc(f.room) + '" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
@@ -503,7 +605,7 @@ function friendRow(f){
     '<button class="morebtn" data-more="' + H.esc(f.id) + '" aria-label="' + H.esc(f.name) + ' 更多操作（聊天／靜音／封鎖／舉報）" aria-expanded="' + (openAct === f.id ? "true" : "false") + '">⋯</button></div></div>';
   if (openAct === f.id) {
     html += '<div class="actbar">' +
-      (f.server ? "" : '<button type="button" data-act="invite" data-id="' + H.esc(f.id) + '">邀局</button>') +
+      '<button type="button" data-act="invite" data-id="' + H.esc(f.id) + '">邀局</button>' +
       '<a href="mail.html?tab=chat" aria-label="同 ' + H.esc(f.name) + ' 聊天（去訊息頁）">聊天</a>' +
       '<button type="button" class="danger" data-act="report" data-id="' + H.esc(f.id) + '">舉報</button>' +
       '<button type="button" data-act="mute" data-id="' + H.esc(f.id) + '">' + (isMuted(f) ? "解除靜音" : "靜音") + '</button>' +
@@ -584,14 +686,49 @@ function render(){
       if (q && f.name.indexOf(q) === -1 && String(f.id).indexOf(q) === -1) return false;
       return true;
     });
-    list.innerHTML = (rows.map(friendRow).join("") ||
+    var inviteCards = "";
+    if (formalFriends() && st.roomInvites) {
+      inviteCards = (st.roomInvites.incoming || []).map(function(inv){
+        var mins = Math.max(0, Math.ceil((inv.expiresAt - Date.now()) / 60000));
+        return '<div class="frow-card reqcard"><div class="frow">' +
+          '<div class="finfo"><div class="fname">' + H.esc(inv.fromName) + ' 邀請你入房</div>' +
+          '<div class="fsub">房 ' + H.esc(inv.code) + ' · ' + H.esc(inv.board || "") +
+          ' · ' + inv.humans + '/' + inv.size + ' 人 · 約 ' + mins + ' 分鐘內有效</div></div>' +
+          '<button class="reqbtn" data-rinv-accept="' + H.esc(inv.inviteId) + '">入房</button>' +
+          '<button class="reqbtn ghost" data-rinv-decline="' + H.esc(inv.inviteId) + '">拒絕</button></div></div>';
+      }).join("");
+      var outNote = (st.roomInvites.outgoing || []).filter(function(i){
+        return i.status !== "pending";
+      }).slice(-3).map(function(i){
+        return "你邀請好友入房 " + i.code + "：" +
+          ({accepted:"已接受",declined:"已拒絕",expired:"已過期"}[i.status] || i.status);
+      }).join("；");
+      if (outNote) inviteCards += '<div class="demonote">' + H.esc(outNote) + '</div>';
+    }
+    list.innerHTML = inviteCards + (rows.map(friendRow).join("") ||
       '<div class="empty">' + (q ? "<b>搵唔到符合嘅好友</b><span>試吓改搜尋字，或者清除搜尋睇返全部好友。</span>" : "<b>暫時未有好友</b><span>撳「加好友」輸入玩家暱稱或 ID。</span>") + '</div>') +
-      '<div class="demonote">' + (formalFriends() ? '好友名單同申請存喺伺服器；邀局／在線狀態暫時未接帳號 ID。' : (st.friends.some(function(f){return f.demo;}) ? '演示好友嘅房間狀態只作示範，未即時連線更新；真人好友狀態以伺服器 presence 為準。' : '撳「小窩」可以探訪好友嘅萌寵；房間狀態以大廳顯示為準。')) + '</div>';
+      queuePanelHtml() +
+      '<div class="demonote">' + (formalFriends() ? '好友名單、申請、在線狀態同邀局都經伺服器；邀請 5 分鐘過期。' : (st.friends.some(function(f){return f.demo;}) ? '演示好友嘅房間狀態只作示範，未即時連線更新；真人好友狀態以伺服器 presence 為準。' : '撳「小窩」可以探訪好友嘅萌寵；房間狀態以大廳顯示為準。')) + '</div>';
   }
   bindList();
 }
 function bindList(){
   var list = document.getElementById("flist");
+  bindQueuePanel(list);
+  list.querySelectorAll("[data-rinv-accept]").forEach(function(b){
+    b.addEventListener("click", function(){
+      HKSocial.acceptRoomInvite(b.getAttribute("data-rinv-accept"))
+        .then(function(d){ location.href = d.joinPath; })
+        .catch(function(err){ toast(HKSocial.errorText(err)); refreshServerFriends(); });
+    });
+  });
+  list.querySelectorAll("[data-rinv-decline]").forEach(function(b){
+    b.addEventListener("click", function(){
+      HKSocial.declineRoomInvite(b.getAttribute("data-rinv-decline"))
+        .then(function(){ toast("已拒絕邀請。"); refreshServerFriends(); })
+        .catch(function(err){ toast(HKSocial.errorText(err)); refreshServerFriends(); });
+    });
+  });
   list.querySelectorAll("[data-invite]").forEach(function(b){
     b.addEventListener("click", function(){ openInvite(b.getAttribute("data-invite")); });
   });
@@ -778,18 +915,38 @@ function openInvite(id){
   var st = store(), f = st.friends.filter(function(x){return x.id===id;})[0];
   invTarget = f || { id:id, name:id };
   document.getElementById("invTitle").textContent = "邀請「" + invTarget.name + "」入房";
-  document.getElementById("invCode").value = String(1000 + Math.floor(Math.random()*9000));
+  if (formalFriends() && invTarget.server) {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem("hk-server-room") || "null"); } catch (e) {}
+    document.getElementById("invCode").value = saved && saved.code ? saved.code : "";
+    document.getElementById("invNote").textContent = saved && saved.code
+      ? "用你而家間真人房（" + saved.code + "）邀請，經伺服器送出，5 分鐘內有效。"
+      : "未有真人房記錄：先去開房，入房後再邀請好友。";
+  } else {
+    document.getElementById("invCode").value = String(1000 + Math.floor(Math.random()*9000));
+    document.getElementById("invNote").textContent = "本機演示邀請記錄。";
+  }
   syncInvGo();
   document.getElementById("invBack").classList.add("on");
 }
 function syncInvGo(){
-  var code = (document.getElementById("invCode").value || "").trim();
-  document.getElementById("invGo").href = "create-room.html" + (code ? "?room=" + encodeURIComponent(code) : "");
+  document.getElementById("invGo").href = "create-room.html";
 }
 document.getElementById("invCode").addEventListener("input", syncInvGo);
 document.getElementById("invCancel").addEventListener("click", function(){ document.getElementById("invBack").classList.remove("on"); });
 document.getElementById("invSend").addEventListener("click", function(){
-  var code = (document.getElementById("invCode").value || "").trim();
+  var code = (document.getElementById("invCode").value || "").trim().toUpperCase();
+  if (formalFriends() && invTarget && invTarget.server) {
+    if (!/^[A-Z2-9]{6}$/.test(code)) { toast("要填 6 位真人房號；未開房就先去開房。"); return; }
+    HKSocial.inviteFriendToRoom(invTarget.id, code).then(function(d){
+      document.getElementById("invBack").classList.remove("on");
+      toast(d.delivered
+        ? "邀請已送俾「" + invTarget.name + "」（房 " + code + "，5 分鐘內有效）。"
+        : "好友未在線，邀請已存伺服器，5 分鐘內上線會收到。");
+      refreshServerFriends();
+    }).catch(function(err){ toast(HKSocial.errorText(err)); });
+    return;
+  }
   if (!/^\d{4,6}$/.test(code)) { toast("房號要 4–6 位數字。"); return; }
   var invites = H.load(H.skey("hk-invites"), []);
   invites.unshift({ to: invTarget.id, name: invTarget.name, room: code, ts: Date.now() });
@@ -884,30 +1041,31 @@ if (formalFriends()) refreshServerFriends();
 <script src="assets/server-client.js"></script>
 <script src="assets/invite-presence.js"></script>
 <script>
-/* Leung 2026-12-14: 真人好友有 server presence 就用真狀態覆寫狀態欄
-   （online=大廳閒置 / in_room=組局中 / gaming=遊戲中；server 無房號資料唔捏造）。
-   演示好友 ID 唔會喺 presence directory 出現，維持上面房間狀態格式。 */
+/* 第五批 C：好友在線狀態以伺服器驗證 presence 為準（GET /api/friends
+   定期刷新）；WS presence_hello 帶帳號 token 登記在線，先收到邀局推送
+   同快速配對隊列事件。 */
 (function(){
-  if (!window.HKInvite || !HKInvite.refreshDirectory) return;
-  var MAP = { online:["online","大廳閒置"], in_room:["ready","組局中"], gaming:["gaming","遊戲中"] };
-  var lastDir = null;
-  function apply(dir){
-    if (!dir || !dir.friends) return;
-    lastDir = dir;
-    dir.friends.forEach(function(p){
-      var m = MAP[p.status]; if (!m) return;
-      var btn = document.querySelector('[data-more="' + String(p.playerId).replace(/"/g,"") + '"]');
-      var dot = btn && btn.closest(".frow-card") && btn.closest(".frow-card").querySelector(".dot");
-      if (dot && dot.textContent !== "● " + m[1]) { dot.className = "dot " + m[0]; dot.textContent = "● " + m[1]; }
-    });
+  if (!window.HKServer) return;
+  HKServer.onEvent(function(ev){
+    if (window.__hkQueueEvent) window.__hkQueueEvent(ev);
+  });
+  function hello(){
+    var me = (typeof serverFriends !== "undefined" && serverFriends)
+      ? serverFriends.me : null;
+    HKServer.connect(null, 8000).then(function(ok){
+      if (!ok) return;
+      HKServer.presenceHello({
+        playerId: me ? me.id : (window.HKInvite ? HKInvite.playerId() : "hk-local-01"),
+        name: me ? me.name : "玩家" });
+    }).catch(function(){});
   }
-  /* 切 tab／搜尋重 render 後重新套用真狀態 */
-  var list = document.getElementById("flist");
-  if (list && window.MutationObserver) new MutationObserver(function(){ if (lastDir) apply(lastDir); })
-    .observe(list, { childList: true });
-  function refresh(){ try { HKInvite.refreshDirectory().then(apply).catch(function(){}); } catch(e){} }
-  refresh();
-  setInterval(refresh, 30000);
+  hello();
+  if (typeof refreshQueueCounts === "function") refreshQueueCounts();
+  setInterval(function(){
+    hello();
+    if (typeof formalFriends === "function" && formalFriends() &&
+        typeof refreshServerFriends === "function") refreshServerFriends();
+  }, 30000);
 })();
 </script>
 <script src="assets/avatar-apply.js"></script>

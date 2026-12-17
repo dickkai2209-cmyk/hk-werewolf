@@ -105,11 +105,23 @@ function selftest() {
   g = mkGame({ ...STD, 12: "狼王" });
   G.nightResolve(g, { wolfVictim: 8, witchPoison: 12 }, rnd);
   chk("狼王被毒唔開槍", !G.player(g, 12).alive && g.lastNight.deaths.length === 2);
-  // 白癡翻牌免死+無投票權
+  // 白癡翻牌定案（Leung 2026-12-17）：翻牌即出局、無投票權、
+  // 之後每輪可發言、屠邊唔計存活神職（唔再免死）
   g = mkGame(STD);
   let t = G.exileTally(g, { 4: 7, 5: 7, 6: 7, 8: 7, 9: 7 });
-  chk("白癡被投翻牌免死", t.idiotSaved && G.player(g, 7).alive && G.player(g, 7).idiotFlipped);
+  chk("白癡被投翻牌（唔免死）", !t.idiotSaved && t.idiotFlipped === 7 &&
+    G.player(g, 7).idiotFlipped && t.exiled === 7);
+  G.applyExile(g, rnd);
+  chk("白癡翻牌後已出局", !G.player(g, 7).alive &&
+    /翻牌/.test(G.player(g, 7).deathReason));
   chk("白癡翻牌後無投票權", G.botVoteTarget(g, 7, rnd) === 0);
+  chk("白癡翻牌後仍可發言", G.canSpeak(g, 7) && G.speechSeats(g).includes(7) &&
+    !G.aliveSeats(g).includes(7));
+  g = mkGame(STD);
+  [4, 5, 6].forEach(s => { G.player(g, s).alive = false; }); // 其餘神職全滅
+  G.exileTally(g, { 8: 7, 9: 7, 10: 7, 11: 7 });
+  G.applyExile(g, rnd);
+  chk("白癡翻牌屠邊唔計存活神職（神邊全滅狼贏）", G.winCheck(g) === "wolf");
   // 騎士決鬥
   g = mkGame({ ...STD, 7: "騎士" });
   let d = G.knightDuel(g, 7, 1, rnd);

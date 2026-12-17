@@ -13,6 +13,16 @@
                                                  wrong_password（連錯 5 次鎖 60 秒）
      {type:"reconnect", code, token}          -> room_joined + state (secrets re-sent to owner only)
      {type:"quick_match", board, name}       -> join open public room or create one (Bot fill)
+     {type:"queue_join", board, name, avatar?, sheriff?, authToken?}
+                                              -> 真預約隊列 (batch 5C): queue_state
+                                                 {board,position,queued,needed,size,
+                                                  expiresAt}; 湊齊板子人數先自動開房，
+                                                 queue_matched + room_joined 入房。
+                                                 逾時 queue_timeout，唔扮假人/Bot 湊數。
+     {type:"queue_leave"}                    -> queue_left（取消排隊）
+     {type:"queue_status"}                   -> queue_state 或 queue_counts
+     {type:"room_invite_accept", inviteId}   -> invite_accepted {code,board,joinPath}
+     {type:"room_invite_decline", inviteId}  -> invite_declined 通知邀請者
      {type:"host_mute", seat, muted}          host only: mute/unmute a player
      {type:"host_speech_next"}               host only: skip current speaker
      {type:"spectate_room", code, name, password?} watch started game (no role secrets);
@@ -90,11 +100,25 @@ class RoomManager {
     this.chatProfiles = new Map(); // playerId -> {name,avatar,lastSeen}
     this.connRoom = new Map(); // conn -> room
     this.joinFails = new Map(); // conn -> {count, until} 私房密碼連錯鎖定
+    /* Batch 5C: room invites (in-memory, expiring) + quick-match queue.
+       Invites keyed by invite id; toId/fromId are verified account ids
+       when presence carried a valid authToken, else legacy local
+       playerIds. Queue entries hold the conn's bind closure so a
+       matched group can be seated without real-room changes. */
+    this.roomInvites = new Map(); // inviteId -> invite
+    this.matchQueue = []; // [{conn,bind,board,key,name,avatar,userId,sheriffOpt,enqueuedAt,expiresAt,timer}]
+    this.queueTimeoutMs = Number(this.config.queueTimeoutMs) > 0
+      ? Number(this.config.queueTimeoutMs) : 5 * 60 * 1000;
+    this.roomInviteTtlMs = Number(this.config.roomInviteTtlMs) > 0
+      ? Number(this.config.roomInviteTtlMs) : 5 * 60 * 1000;
     this.sweep = setInterval(() => this.sweepRooms(), 60000);
     if (this.sweep.unref) this.sweep.unref();
   }
   dispose() {
     clearInterval(this.sweep);
+    for (const e of this.matchQueue) if (e.timer) clearTimeout(e.timer);
+    this.matchQueue = [];
+    this.roomInvites.clear();
     for (const room of this.rooms.values()) if (room.game) room.game.dispose();
     this.rooms.clear();
   }
@@ -404,7 +428,8 @@ class RoomManager {
     return room.started ? "gaming" : "in_room";
   }
   publicPresence(conn, pr) {
-    return { playerId: pr.playerId, name: pr.name, avatar: pr.avatar,
+    return { playerId: pr.playerId, userId: pr.userId || null,
+      verified: !!pr.userId, name: pr.name, avatar: pr.avatar,
       guildId: pr.guildId, guildName: pr.guildName, status: this.presenceStatus(conn) };
   }
   directoryFor(conn, friendIds, guildId) {
@@ -413,11 +438,16 @@ class RoomManager {
     const friends = [], guild = [], seen = new Set();
     for (const [c, pr] of this.presence) {
       if (me && pr.playerId === me.playerId) continue;
-      if (seen.has(pr.playerId)) continue;
-      const isFriend = want.has(pr.playerId);
+      const seenKey = pr.userId || pr.playerId;
+      if (seen.has(seenKey)) continue;
+      /* friendIds may be legacy local playerIds or verified account
+         ids (batch 5C friends list) — match either, never trust a
+         claimed account id without authToken (userId is server-set). */
+      const isFriend = want.has(pr.playerId) ||
+        !!(pr.userId && want.has(pr.userId));
       const isGuild = guildId && pr.guildId === guildId;
       if (!isFriend && !isGuild) continue;
-      seen.add(pr.playerId);
+      seen.add(seenKey);
       if (isFriend) friends.push(this.publicPresence(c, pr));
       if (isGuild) guild.push(this.publicPresence(c, pr));
     }
@@ -426,8 +456,265 @@ class RoomManager {
   }
   connsForPlayer(playerId) {
     const out = [];
-    for (const [c, pr] of this.presence) if (pr.playerId === playerId) out.push(c);
+    for (const [c, pr] of this.presence) {
+      if (pr.playerId === playerId || (pr.userId && pr.userId === playerId)) {
+        out.push(c);
+      }
+    }
     return out;
+  }
+  /* Verified-account presence snapshot for HTTP friends list (batch
+     5C). Only seats/presence bound to a registered account via a
+     valid auth JWT count — a claimed local playerId never marks an
+     account online. Room code is exposed only for a not-yet-started
+     lobby (跟房/邀局用); a started game exposes board only. */
+  presenceByUserId() {
+    const rank = { online: 1, queued: 2, in_room: 3, gaming: 4 };
+    const out = new Map();
+    const put = (userId, info) => {
+      if (!userId) return;
+      const cur = out.get(userId);
+      if (!cur || rank[info.status] > rank[cur.status]) out.set(userId, info);
+    };
+    for (const room of this.rooms.values()) {
+      for (const p of room.players) {
+        if (p.isBot || !p.connected || !p.userId) continue;
+        put(p.userId, room.started
+          ? { status: "gaming", board: room.board, size: room.size }
+          : { status: "in_room", board: room.board, size: room.size,
+              roomCode: room.code,
+              humans: room.players.filter((q) => !q.isBot).length });
+      }
+    }
+    for (const e of this.matchQueue) {
+      if (e.userId) put(e.userId, { status: "queued", board: e.board,
+        size: DECKS[e.board].length });
+    }
+    for (const [conn, pr] of this.presence) {
+      if (!pr.userId) continue;
+      const status = this.presenceStatus(conn);
+      const room = this.connRoom.get(conn);
+      put(pr.userId, status === "online" || !room
+        ? { status: "online" }
+        : room.started
+          ? { status: "gaming", board: room.board, size: room.size }
+          : { status: "in_room", board: room.board, size: room.size,
+              roomCode: room.code,
+              humans: room.players.filter((q) => !q.isBot).length });
+    }
+    return out;
+  }
+  notifyUser(userId, ev) {
+    let sent = 0;
+    for (const c of this.connsForPlayer(String(userId))) {
+      try { c.send(ev); sent++; } catch (e) {}
+    }
+    return sent;
+  }
+
+  /* ---- room invites (batch 5C, expiring, in-memory) ---- */
+  pruneRoomInvites(now) {
+    now = now || Date.now();
+    const keepMs = Math.max(this.roomInviteTtlMs * 3, 15 * 60 * 1000);
+    for (const [id, inv] of this.roomInvites) {
+      if (inv.status === "pending" && now > inv.expiresAt) {
+        inv.status = "expired";
+      }
+      if (now - inv.createdAt > keepMs) this.roomInvites.delete(id);
+    }
+  }
+  roomInviteView(inv) {
+    return { inviteId: inv.id, id: inv.id,
+      from: { id: inv.fromId, name: inv.fromName },
+      fromPlayerId: inv.fromId, fromName: inv.fromName,
+      toPlayerId: inv.toId, code: inv.code, board: inv.board,
+      size: inv.size, humans: inv.humans, status: inv.status,
+      createdAt: inv.createdAt, expiresAt: inv.expiresAt,
+      joinPath: "lobby-12.html?srv=join&room=" +
+        encodeURIComponent(inv.code) + "&view=player" };
+  }
+  createRoomInvite(opts) {
+    this.pruneRoomInvites();
+    for (const inv of this.roomInvites.values()) {
+      if (inv.status === "pending" && inv.fromId === opts.fromId &&
+          inv.toId === opts.toId && inv.code === opts.code) {
+        return inv; // duplicate invite to same room: reuse, no spam rows
+      }
+    }
+    const now = Date.now();
+    const inv = { id: "inv_" + crypto.randomBytes(9).toString("hex"),
+      fromId: String(opts.fromId), fromName: String(opts.fromName || "玩家").slice(0, 24),
+      toId: String(opts.toId), toName: opts.toName || null,
+      code: String(opts.code), board: opts.board || null,
+      size: opts.size || null, humans: opts.humans || null,
+      status: "pending", createdAt: now,
+      expiresAt: now + this.roomInviteTtlMs };
+    this.roomInvites.set(inv.id, inv);
+    this.notifyUser(inv.toId, Object.assign(
+      { type: "room_invite" }, this.roomInviteView(inv)));
+    return inv;
+  }
+  listRoomInvitesFor(userId) {
+    this.pruneRoomInvites();
+    return [...this.roomInvites.values()]
+      .filter((i) => i.toId === String(userId) && i.status === "pending")
+      .map((i) => this.roomInviteView(i));
+  }
+  roomInvitesFrom(userId) {
+    this.pruneRoomInvites();
+    return [...this.roomInvites.values()]
+      .filter((i) => i.fromId === String(userId))
+      .map((i) => this.roomInviteView(i));
+  }
+  respondRoomInvite(inviteId, userId, accept, responderName) {
+    this.pruneRoomInvites();
+    const inv = this.roomInvites.get(String(inviteId));
+    if (!inv || inv.toId !== String(userId)) {
+      return { error: "invite_not_found" };
+    }
+    if (inv.status === "expired") return { error: "invite_expired", invite: inv };
+    if (inv.status !== "pending") return { error: "invite_not_pending", invite: inv };
+    inv.status = accept ? "accepted" : "declined";
+    inv.respondedAt = Date.now();
+    this.notifyUser(inv.fromId, {
+      type: accept ? "invite_accepted" : "invite_declined",
+      inviteId: inv.id, code: inv.code, board: inv.board,
+      fromPlayerId: inv.toId,
+      fromName: responderName || inv.toName || "玩家" });
+    return { invite: inv };
+  }
+
+  /* ---- quick-match queue (batch 5C): 真人湊齊先開房 ---- */
+  queueKey(board, sheriffOpt) {
+    return board + "|" + (sheriffEnabledFor(board, sheriffOpt) ? "sheriff" : "nosheriff");
+  }
+  queueCounts() {
+    this.pruneQueue();
+    return Object.keys(DECKS).map((board) => ({
+      board, size: DECKS[board].length,
+      queued: this.matchQueue.filter((e) => e.board === board).length,
+    }));
+  }
+  pruneQueue() {
+    const now = Date.now();
+    const dead = this.matchQueue.filter((e) =>
+      now > e.expiresAt || (e.conn && e.conn.closed));
+    for (const e of dead) this.removeQueueEntry(e, "expired");
+    return dead.length;
+  }
+  queueGroup(key) {
+    return this.matchQueue.filter((e) => e.key === key);
+  }
+  queueStateFor(entry) {
+    const group = this.queueGroup(entry.key);
+    return { type: "queue_state", board: entry.board,
+      size: DECKS[entry.board].length,
+      queued: group.length,
+      needed: Math.max(0, DECKS[entry.board].length - group.length),
+      position: group.indexOf(entry) + 1,
+      enqueuedAt: entry.enqueuedAt, expiresAt: entry.expiresAt,
+      timeoutMs: this.queueTimeoutMs };
+  }
+  broadcastQueueStates(key) {
+    for (const e of this.queueGroup(key)) {
+      try { e.conn.send(this.queueStateFor(e)); } catch (err) {}
+    }
+  }
+  removeQueueEntry(entry, reason) {
+    const idx = this.matchQueue.indexOf(entry);
+    if (idx === -1) return false;
+    this.matchQueue.splice(idx, 1);
+    if (entry.timer) { clearTimeout(entry.timer); entry.timer = null; }
+    if (reason === "expired") {
+      try { entry.conn.send({ type: "queue_timeout", board: entry.board,
+        queued: this.queueGroup(entry.key).length,
+        size: DECKS[entry.board].length }); } catch (e) {}
+    } else if (reason === "replaced") {
+      try { entry.conn.send({ type: "queue_cancelled", board: entry.board,
+        reason: "replaced" }); } catch (e) {}
+    }
+    this.broadcastQueueStates(entry.key);
+    return true;
+  }
+  removeQueueForConn(conn, reason) {
+    const entry = this.matchQueue.find((e) => e.conn === conn);
+    return entry ? this.removeQueueEntry(entry, reason || "disconnect") : false;
+  }
+  joinQueue(conn, bind, msg) {
+    const board = msg.board;
+    if (!DECKS[board]) return { error: "unsupported_board" };
+    this.pruneQueue();
+    const existing = this.matchQueue.find((e) => e.conn === conn);
+    if (existing) {
+      if (existing.board === board) {
+        conn.send(this.queueStateFor(existing));
+        return { entry: existing, duplicate: true };
+      }
+      this.removeQueueEntry(existing, "switch");
+    }
+    const userId = this.resolveUserId(msg.authToken);
+    if (userId) {
+      for (const room of this.rooms.values()) {
+        if (room.players.some((pl) => !pl.isBot && pl.connected &&
+            pl.userId === userId)) {
+          return { error: "already_in_room" };
+        }
+      }
+      const stale = this.matchQueue.find((e) => e.userId === userId);
+      if (stale) this.removeQueueEntry(stale, "replaced");
+    }
+    const now = Date.now();
+    const entry = { conn, bind, board,
+      key: this.queueKey(board, msg.sheriff),
+      name: String(msg.name || "玩家").slice(0, 24),
+      avatar: msg.avatar || null, userId,
+      sheriffOpt: msg.sheriff === undefined ? null : msg.sheriff,
+      enqueuedAt: now, expiresAt: now + this.queueTimeoutMs, timer: null };
+    entry.timer = setTimeout(() => this.removeQueueEntry(entry, "expired"),
+      this.queueTimeoutMs);
+    if (entry.timer.unref) entry.timer.unref();
+    this.matchQueue.push(entry);
+    const size = DECKS[board].length;
+    const group = this.queueGroup(entry.key);
+    if (group.length < size) {
+      this.broadcastQueueStates(entry.key);
+      return { entry };
+    }
+    /* 湊齊：頭 size 個真人開一間公開房，全部入座（ready，房主可開局）。
+       唔夠人永遠唔會用 Bot 湊數扮配對成功。 */
+    const matched = group.slice(0, size);
+    for (const e of matched) {
+      const i = this.matchQueue.indexOf(e);
+      if (i !== -1) this.matchQueue.splice(i, 1);
+      if (e.timer) { clearTimeout(e.timer); e.timer = null; }
+    }
+    const first = matched[0];
+    const created = this.createRoom(board, first.name, first.avatar,
+      true, null, first.sheriffOpt, first.userId);
+    if (created.error) {
+      for (const e of matched) {
+        try { e.conn.send({ type: "error", code: created.error }); }
+        catch (err) {}
+      }
+      this.broadcastQueueStates(entry.key);
+      return { error: created.error };
+    }
+    const room = created.room;
+    const seats = [created.player];
+    for (const e of matched.slice(1)) {
+      seats.push(this.addHuman(room, e.name, false, e.avatar, e.userId));
+    }
+    seats.forEach((p) => { p.ready = true; });
+    matched.forEach((e, i) => {
+      try {
+        e.conn.send({ type: "queue_matched", code: room.code,
+          board, size, seat: seats[i].seat });
+        e.bind(room, seats[i],
+          { matched: true, quickMatch: true, queued: true });
+      } catch (err) { /* conn died mid-match: seat stays, reconnectable */ }
+    });
+    this.broadcastQueueStates(entry.key);
+    return { matched: true, room };
   }
 
   /* ---- guild channel chat ---- */
@@ -555,7 +842,9 @@ class RoomManager {
     const sheriffDefaults = {};
     for (const b of Object.keys(DECKS)) sheriffDefaults[b] = sheriffEnabledFor(b);
     conn.send({ type: "welcome", boards: Object.keys(DECKS), iceServers,
-      voice: "webrtc-mesh", sheriffEnabled: true, sheriffDefaults });
+      voice: "webrtc-mesh", sheriffEnabled: true, sheriffDefaults,
+      matchmaking: { queue: true, queueTimeoutMs: this.queueTimeoutMs,
+        counts: this.queueCounts() } });
 
     const bind = (r, p, extra) => {
       // A reconnect replaces any stale socket for the same seat.
@@ -606,6 +895,7 @@ class RoomManager {
 
     conn.on("close", () => {
       this.presence.delete(conn); this.connRoom.delete(conn); this.joinFails.delete(conn);
+      this.removeQueueForConn(conn, "disconnect");
       if (!room || !me) return;
       if (me.spectator) {
         room.spectators = (room.spectators || []).filter((s) => s !== me);
@@ -666,6 +956,7 @@ class RoomManager {
           msg.public === true && !msg.password, msg.password || null,
           msg.sheriff, this.resolveUserId(msg.authToken));
         if (r.error) return err(r.error);
+        this.removeQueueForConn(conn, "entered_room");
         ctx.bind(r.room, r.player);
         return;
       }
@@ -674,6 +965,7 @@ class RoomManager {
         const r = this.quickMatch(msg.board, msg.name, msg.avatar, msg.sheriff,
           this.resolveUserId(msg.authToken));
         if (r.error) return err(r.error);
+        this.removeQueueForConn(conn, "entered_room");
         ctx.bind(r.room, r.player, { matched: !!r.matched, quickMatch: true });
         return;
       }
@@ -730,8 +1022,14 @@ class RoomManager {
         guildId = verified ? String(verified.id).slice(0, 64) : null;
         guildName = verified ? String(verified.name).slice(0, 40) : null;
       }
+      /* Batch 5C: bind presence to the verified account when a valid
+         authToken is presented. The claimed playerId stays for legacy
+         local-id invites/directory, but friends online status and
+         account invites key off userId only (server-verified). */
+      const userId = this.resolveUserId(msg.authToken);
       this.presence.set(conn, {
         playerId: pid,
+        userId,
         name: String(msg.name || "玩家").slice(0, 24),
         avatar: /^(ajie|a0[1-9]|a10)$/.test(String(msg.avatar || "")) ? String(msg.avatar) : null,
         guildId,
@@ -740,7 +1038,8 @@ class RoomManager {
       });
       this.chatProfiles.set(pid, { name: this.presence.get(conn).name,
         avatar: this.presence.get(conn).avatar, lastSeen: Date.now() });
-      conn.send({ type: "presence_ok", playerId: pid });
+      conn.send({ type: "presence_ok", playerId: pid,
+        userId, verified: !!userId });
       return;
     }
     if (msg.type === "invite_directory") {
@@ -770,8 +1069,59 @@ class RoomManager {
       if (r.error) return err(r.error);
       return;
     }
+    if (msg.type === "queue_join") {
+      if (ctx.me) return err("already_in_room");
+      const r = this.joinQueue(conn, ctx.bind, msg);
+      if (r.error) return err(r.error);
+      return;
+    }
+    if (msg.type === "queue_leave") {
+      const entry = this.matchQueue.find((e) => e.conn === conn);
+      if (!entry) return err("not_queued");
+      const board = entry.board;
+      this.removeQueueEntry(entry, "cancel");
+      conn.send({ type: "queue_left", board,
+        queued: this.queueGroup(entry.key).length });
+      return;
+    }
+    if (msg.type === "queue_status") {
+      const entry = this.matchQueue.find((e) => e.conn === conn);
+      if (entry) conn.send(this.queueStateFor(entry));
+      else conn.send({ type: "queue_counts", counts: this.queueCounts() });
+      return;
+    }
+    if (msg.type === "room_invite_accept" ||
+        msg.type === "room_invite_decline") {
+      const mePr = this.presence.get(conn);
+      const myId = mePr ? (mePr.userId || mePr.playerId)
+        : this.resolveUserId(msg.authToken);
+      if (!myId) return err("no_presence");
+      const accept = msg.type === "room_invite_accept";
+      const r = this.respondRoomInvite(msg.inviteId, myId, accept,
+        mePr ? mePr.name : null);
+      if (r.error) return err(r.error);
+      conn.send(Object.assign(
+        { type: accept ? "invite_accepted" : "invite_declined" },
+        this.roomInviteView(r.invite)));
+      return;
+    }
     if (msg.type === "invite_decline") {
       const mePr = this.presence.get(conn);
+      /* Legacy decline (no inviteId): also close any matching pending
+         stored invite so the inviter's outgoing list is truthful. */
+      if (mePr) {
+        const myIds = [mePr.userId, mePr.playerId].filter(Boolean);
+        for (const inv of this.roomInvites.values()) {
+          if (inv.status === "pending" && myIds.includes(inv.toId) &&
+              (inv.fromId === String(msg.toPlayerId || "") ||
+               this.connsForPlayer(inv.fromId)
+                 .some((c) => this.presence.get(c) &&
+                   this.presence.get(c).playerId ===
+                     String(msg.toPlayerId || "")))) {
+            inv.status = "declined"; inv.respondedAt = Date.now();
+          }
+        }
+      }
       for (const c of this.connsForPlayer(String(msg.toPlayerId || "")))
         c.send({ type: "invite_declined", fromName: mePr ? mePr.name : "玩家",
           fromPlayerId: mePr ? mePr.playerId : null });
@@ -976,11 +1326,18 @@ class RoomManager {
         mePr.invites = (mePr.invites || []).filter((t) => now - t < 60000);
         if (mePr.invites.length >= 10) return err("invite_rate_limited");
         mePr.invites.push(now);
-        for (const c of targets) c.send({ type: "room_invite",
-          fromName: me.name, fromPlayerId: mePr.playerId, code: room.code,
-          board: room.board, size: room.size,
+        /* Stored expiring invite (batch 5C): target may accept/decline
+           by inviteId over WS or HTTP; push carries board + expiry. */
+        const targetPr = targets.map((c) => this.presence.get(c))
+          .filter(Boolean)[0];
+        const inv = this.createRoomInvite({
+          fromId: mePr.userId || mePr.playerId, fromName: me.name,
+          toId: (targetPr && targetPr.userId) || toId,
+          toName: targetPr ? targetPr.name : null,
+          code: room.code, board: room.board, size: room.size,
           humans: room.players.filter((q) => !q.isBot).length });
-        conn.send({ type: "invite_sent", toPlayerId: toId });
+        conn.send({ type: "invite_sent", toPlayerId: toId,
+          inviteId: inv.id, expiresAt: inv.expiresAt });
         return;
       }
       case "leave": {

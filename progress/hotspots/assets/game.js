@@ -475,7 +475,9 @@
      高信任警長）。雙跳時兩位跳身者唔入池（要PK），佢哋嘅金水只降權。 */
   function trustedSeats(g) {
     var trusted = {}, claimants = claimedSeers(g);
-    if (claimants.length === 1) {
+    if (claimants.length === 1 && !(g._boomExposed && g._boomExposed[claimants[0]])) {
+      /* 白狼王爆走真預言家＝狼隊公開認證邊位係真，另一位跳身者必係
+         悍跳，唔入可信池，佢報嘅金水亦唔入。 */
       trusted[claimants[0]] = 1;
       g.claims.forEach(function (c) {
         if (c.seat === claimants[0] && c.gold && player(g, c.gold).alive) trusted[c.gold] = 1;
@@ -490,7 +492,14 @@
       if (!player(g, seat).alive) return;
       /* 唯一跳神先可信；重複跳同一神職至少一假，兩個都唔入池。
          平民表水唔入池（狼都識表水），只靠信任分降權。 */
+      /* 跳嘅神職必須真係喺呢副牌入面得一張、且未有同身份死者翻牌：
+         無獵人嘅板（假面/血月）狼悍跳獵人唔可以入可信池。 */
+      var deckCount = g.players.filter(function (p) {
+        return p.role === g.godClaims[s]; }).length;
+      var deadSameRole = g.players.some(function (p) {
+        return p.role === g.godClaims[s] && !p.alive && p.seat !== seat; });
       if (g.godClaims[s] !== "平民" && godCount[g.godClaims[s]] === 1 &&
+          deckCount === 1 && !deadSameRole &&
           netSuspicion(g, seat) < 10) trusted[seat] = 1;
     });
     (g.silverWater || []).forEach(function (s) {
@@ -519,6 +528,10 @@
       return hist ? hist.check : 0;
     }
     if (claimants.length === 1) {
+      /* 被白狼王爆走真預言家公開暴露嘅悍跳者：集火佢本人，
+         唔跟佢假查殺出好人。 */
+      if (g._boomExposed && g._boomExposed[claimants[0]])
+        return { seat: claimants[0], strong: true };
       var singleCheck = checkOf(claimants[0]);
       if (singleCheck) return { seat: singleCheck, strong: true };
     }
@@ -595,6 +608,21 @@
         }
       });
     }
+  }
+
+  /* 白天公開死亡翻牌學習（白狼王自爆帶人/騎士決鬥）：同放逐/夜死一樣，
+     跳身者翻狼→其餘跳身者可信+、翻好人→其餘跳身者嫌疑大增，
+     並結算佢嘅金水/查殺/警長票型。之前爆/決鬥死唔學習，真預言家
+     被爆走後悍跳狼反而變唯一可信跳身者帶票出好人。 */
+  function learnFromPublicDeaths(g, deaths) {
+    (deaths || []).forEach(function (ds) {
+      if (!g.claims.some(function (c) { return c.seat === ds; })) return;
+      var wolfFlip = player(g, ds).faction === "wolf";
+      claimedSeers(g).forEach(function (cs) {
+        if (wolfFlip) addTrust(g, cs, 50); else addSuspicion(g, cs, 45);
+      });
+      learnFromClaimantFlip(g, ds);
+    });
   }
 
   // ---- 死亡結算（連鎖觸發）----
@@ -824,7 +852,11 @@
     }
     // 神職跳身份表水（第2日起）：女巫/獵人/白癡跳，信任+50，收窄嫌疑池
     if (g.day >= 2) {
-      [["女巫", 2], ["白癡", 2], ["獵人", 3], ["守衛", 3], ["騎士", 2], ["攝夢人", 3]].forEach(function (pair) {
+      /* 無查驗/自保技能嘅神職（舞者/獵魔人/黑市商人）同女巫白癡一樣
+         第2日跳表水收窄嫌疑池，唔好等到第3日全場表水先報，
+         期間被當外置位放逐（假面/血月/黑市板好人本來就少一個獵人）。 */
+      [["女巫", 2], ["白癡", 2], ["獵人", 3], ["守衛", 3], ["騎士", 2], ["攝夢人", 3],
+       ["舞者", 2], ["獵魔人", 2], ["黑市商人", 2]].forEach(function (pair) {
         var gp = byRole(g, pair[0]);
         if (gp && g.day >= pair[1] && !g.godClaims[gp.seat]) {
           g.godClaims[gp.seat] = pair[0];
@@ -1106,14 +1138,33 @@
         if (cPool.indexOf(c.crowTarget) === -1) c.crowTarget = cPool[0];
       }
     }
-    // 黑市商人贈道具畀高信任好人（一次性查驗/毒藥/免放逐）
+    /* 黑市商人贈道具：首夜全場零資訊盲贈有 4/11 贈中狼、商人即死，
+       係黑市板狼勝率離群主因。改為等公開資訊：只贈可信池（銀水/
+       單跳金水/唯一跳神）或第3日起高信任位，避開雙跳跳身者同
+       高淨懷疑位；無合適人選就留道具下一晚，唔盲贈。 */
     var merchant = byRole(g, "黑市商人");
-    if (merchant && !g.blackMarketGift) {
-      var giftPool = alive.filter(function (s) { return s !== merchant.seat; });
-      if (giftPool.length) {
-        c.blackMarketTarget = highestTrust(g, merchant.seat, rnd);
-        if (giftPool.indexOf(c.blackMarketTarget) === -1) c.blackMarketTarget = pick(giftPool, rnd);
-        c.blackMarketItem = pick(["查驗", "毒藥", "免放逐"], rnd);
+    if (merchant && !g.blackMarketGift && g.day >= 2) {
+      var claimantsNow = claimedSeers(g);
+      var giftPool = alive.filter(function (s) {
+        return s !== merchant.seat && netSuspicion(g, s) < 20 &&
+          !(claimantsNow.length > 1 && claimantsNow.indexOf(s) !== -1);
+      });
+      var trustedNow2 = trustedSeats(g);
+      var giftTrusted = giftPool.filter(function (s) { return trustedNow2[s]; });
+      var giftTarget = 0;
+      if (giftTrusted.length) {
+        giftTrusted.sort(function (a, b) {
+          return (g.trustScore[b] || 0) - (g.trustScore[a] || 0) || a - b; });
+        giftTarget = giftTrusted[0];
+      } else if (g.day >= 3 && giftPool.length) {
+        giftPool.sort(function (a, b) {
+          return (g.trustScore[b] || 0) - (g.trustScore[a] || 0) || a - b; });
+        if ((g.trustScore[giftPool[0]] || 0) >= 30) giftTarget = giftPool[0];
+      }
+      if (giftTarget) {
+        c.blackMarketTarget = giftTarget;
+        var itemRoll = rnd();
+        c.blackMarketItem = itemRoll < 0.55 ? "查驗" : (itemRoll < 0.85 ? "毒藥" : "免放逐");
       }
     }
     if (root.HK33 && root.HK33.bot) root.HK33.bot(g, c, rnd);
@@ -1267,14 +1318,15 @@
     if (g.blackMarketGift && !g.blackMarketGift.used && g.blackMarketGift.day < g.day) {
       var holder = player(g, g.blackMarketGift.seat);
       if (holder && holder.alive && g.blackMarketGift.item !== "免放逐") {
-        var giftTop = highestSuspicion(g, holder.seat, rnd);
+        var giftTop = focusTarget(g, holder.seat, rnd).seat ||
+          highestSuspicion(g, holder.seat, rnd, true);
         if (giftTop && g.blackMarketGift.item === "查驗") {
           g.blackMarketGift.used = true;
           if (player(g, giftTop).faction === "wolf") addSuspicion(g, giftTop, TUNING.checkSuspicion);
           else addTrust(g, giftTop, TUNING.goldTrust);
           notes.push("幸運兒查驗 " + giftTop + "號");
         } else if (giftTop && g.blackMarketGift.item === "毒藥" &&
-                   (g.suspicionScore[giftTop] || 0) >= TUNING.witchPoisonThreshold) {
+                   netSuspicion(g, giftTop) >= 55) {
           g.blackMarketGift.used = true;
           notes.push("幸運兒毒殺 " + giftTop + "號");
           die(giftTop, "毒殺");
@@ -1732,9 +1784,13 @@
     g.knightUsed = true;
     if (t.faction === "wolf") {
       var deaths = resolveDeath(g, targetSeat, "決鬥", rnd);
+      learnFromPublicDeaths(g, deaths);
       return { success: true, dead: targetSeat, deaths: deaths, goNight: true };
     }
     var d2 = resolveDeath(g, knightSeat, "決鬥", rnd);
+    /* 騎士決鬥死＝目標公開證實唔係狼，好人唔好再投佢 */
+    addTrust(g, targetSeat, 70);
+    learnFromPublicDeaths(g, d2);
     return { success: false, dead: knightSeat, deaths: d2, goNight: false };
   }
   function botKnightDuel(g, rnd) {
@@ -1762,6 +1818,14 @@
       resolveDeath(g, targetSeat, "爆死", rnd).forEach(function (s) {
         if (deaths.indexOf(s) === -1) deaths.push(s);
       });
+    }
+    learnFromPublicDeaths(g, deaths);
+    /* 爆走跳身者且翻好人：狼隊唔會爆自己悍跳隊友，公開認證佢係真
+       預言家，餘下跳身者即暴露係悍跳（好人之後集火佢）。 */
+    if (targetSeat && player(g, targetSeat).faction !== "wolf" &&
+        g.claims.some(function (c) { return c.seat === targetSeat; })) {
+      if (!g._boomExposed) g._boomExposed = {};
+      claimedSeers(g).forEach(function (cs) { g._boomExposed[cs] = 1; });
     }
     return { seat: seat, target: targetSeat || 0, deaths: deaths, goNight: true };
   }

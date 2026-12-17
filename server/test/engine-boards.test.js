@@ -1,9 +1,9 @@
 "use strict";
 /* HK狼人殺 server engine boards test.
    Run: node --test test/engine-boards.test.js (from server/)
-   Covers: 21 supported boards (original 8 + 石像鬼守墓人/惡靈騎士/烏鴉/
+   Covers: 27 supported boards (original 8 + 石像鬼守墓人/惡靈騎士/烏鴉/
    狼王攝夢人/狼美人騎士/白狼王騎士 + 黑市商人/魔術師/騎士攝夢人/
-   混子x3/熊）, full bot simulation 100 games per
+   混子x3/熊 + 夢魘/血月/機械狼/狼妃/詭術師/假面）, full bot simulation 100 games per
    board (sheriff on by default for 10/12p), directed skill cases
    (hunter/狼王 shot, 白癡 flip-out, gargoyle secrecy+check+knife unlock,
    gravekeeper info, evil-knight reflect/immunity, crow +1, dreamer
@@ -48,6 +48,12 @@ const EXPECTED_DECKS = {
   "12-bearking": ["狼人", "狼人", "狼王", "預言家", "女巫", "獵人", "攝夢人", "熊", "平民", "平民", "平民", "平民"],
   "12-black-market": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "黑市商人", "平民", "平民", "平民", "平民"],
   "12-magician": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "魔術師", "守衛", "平民", "平民", "平民", "平民"],
+  "12-bloodmoon": ["狼人", "狼人", "狼人", "血月使徒", "預言家", "女巫", "獵魔人", "白癡", "平民", "平民", "平民", "平民"],
+  "12-nightmare": ["狼人", "狼人", "狼人", "夢魘", "預言家", "女巫", "獵人", "攝夢人", "平民", "平民", "平民", "平民"],
+  "12-mechwolf": ["狼人", "狼人", "狼人", "機械狼", "守衛", "女巫", "獵人", "通靈師", "平民", "平民", "平民", "平民"],
+  "12-wolflady": ["狼人", "狼人", "狼人", "狼妃", "預言家", "女巫", "守衛", "王子", "平民", "平民", "平民", "平民"],
+  "12-trickster": ["狼人", "狼人", "狼人", "詭術師", "預言家", "女巫", "魔術師", "王子", "平民", "平民", "平民", "平民"],
+  "12-masquerade": ["狼人", "狼人", "狼人", "假面", "預言家", "女巫", "白癡", "舞者", "平民", "平民", "平民", "平民"],
 };
 const NEW_BOARDS = ["12-gargoyle", "12-nightmare-knight", "12-crow",
   "12-wolfking-dreamer", "12-wolfbeauty", "12-white-wolf-king",
@@ -56,7 +62,7 @@ const NEW_BOARDS = ["12-gargoyle", "12-nightmare-knight", "12-crow",
 /* REAL_BOARDS is filled in the same batch; server must not be ahead. */
 const SERVER_AHEAD_BOARDS = [];
 
-test("DECKS: 21 boards, exact compositions (39-board table verbatim)", () => {
+test("DECKS: 27 boards, exact compositions (39-board table verbatim)", () => {
   assert.deepStrictEqual(Object.keys(DECKS).sort(), Object.keys(EXPECTED_DECKS).sort());
   for (const [board, deck] of Object.entries(EXPECTED_DECKS)) {
     assert.deepStrictEqual(DECKS[board].slice().sort(), deck.slice().sort(), board);

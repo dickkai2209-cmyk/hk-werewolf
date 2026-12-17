@@ -206,7 +206,8 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 <div class="newform" id="newForm">
   <div class="ft">建立新公會</div>
   <input type="text" id="ngName" placeholder="公會名稱（2–16 個字）" maxlength="16" aria-label="公會名稱">
-  <input type="text" id="ngDesc" placeholder="公會簡介（選填）" maxlength="60" aria-label="公會簡介">
+  <input type="text" id="ngDesc" placeholder="公會簡介（選填，最多 120 字）" maxlength="120" aria-label="公會簡介">
+  <label style="display:flex;gap:8px;align-items:center;color:#f3e9c8;font-size:14px;padding:6px 2px"><input type="checkbox" id="ngApproval"> 加入要會長審核</label>
   <div class="frow">
     <button class="goldbtn" id="ngCreate" type="button">建立</button>
     <button class="ghostbtn" id="ngCancel" type="button">取消</button>
@@ -230,12 +231,14 @@ var curT = "rec";
    無活躍/申請制數據，唔捏造。 */
 function formalGuildSearch(){ return !(window.HKTester && HKTester.isOn()); }
 var serverGuilds = null, serverMine = null, serverGuildState = "idle";
+var serverMyApplications = [];
 function refreshServerGuilds(){
   if (!formalGuildSearch()) return Promise.resolve();
   var q = (document.getElementById("gq").value || "").trim();
   serverGuildState = "loading"; render();
   return HKSocial.guilds(q).then(function(d){
     serverGuilds = d.guilds || []; serverMine = d.mine || null;
+    serverMyApplications = d.myApplications || [];
     serverGuildState = "ok"; render();
   }).catch(function(){
     serverGuildState = "error"; render();
@@ -260,24 +263,32 @@ function renderServerGuilds(){
   el.innerHTML =
     (serverMine ? '<div class="empty" style="min-height:0;padding:10px">你而家喺「' +
       H.esc(serverMine.name) + '」（一人一會，要先退出先可以加入其他公會）。</div>' : '') +
-    '<div class="empty" style="min-height:0;padding:8px">伺服器公會 · 自由加入 · 一人一會</div>' +
+    '<div class="empty" style="min-height:0;padding:8px">伺服器公會 · 一人一會 · 標明「要審核」嘅要等會長批准</div>' +
     (list.map(function(x){
       var isMine = serverMine && serverMine.id === x.id;
+      var applied = serverMyApplications.some(function(a){ return a.guildId === x.id; });
       var btn = isMine
         ? '<a class="goldbtn" href="guild.html" style="text-decoration:none">已加入 ›</a>'
         : (serverMine
           ? '<button class="goldbtn" type="button" disabled>已有公會</button>'
-          : '<button class="goldbtn" type="button" data-sjoin="' + H.esc(x.id) + '">加入</button>');
+          : (applied
+            ? '<button class="goldbtn" type="button" disabled>已申請</button>'
+            : '<button class="goldbtn" type="button" data-sjoin="' + H.esc(x.id) + '">' +
+              (x.joinApproval ? "申請加入" : "加入") + '</button>'));
       return '<div class="gcard"><img decoding="async" class="gcrest" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
         '<div class="ginfo"><div class="gname">' + H.esc(x.name) + '</div>' +
-        '<div class="gsub">成員 ' + x.memberCount + ' 人 · 會長 ' + H.esc(x.owner.name) + '</div></div>' + btn + '</div>';
+        '<div class="gsub">成員 ' + x.memberCount + ' 人 · 會長 ' + H.esc(x.owner.name) +
+        (x.joinApproval ? ' · 要審核' : ' · 自由加入') +
+        (x.description ? '<br>' + H.esc(x.description) : '') + '</div></div>' + btn + '</div>';
     }).join("") || '<div class="empty">' + (q
       ? '搵唔到符合嘅公會。'
       : '暫時未有公會。撳下面「建立新公會」建立第一個啦。') + '</div>');
   el.querySelectorAll("[data-sjoin]").forEach(function(b){
     b.addEventListener("click", function(){
       HKSocial.joinGuild(b.getAttribute("data-sjoin")).then(function(d){
-        toast("已加入「" + d.guild.name + "」。");
+        toast(d.status === "pending"
+          ? "申請已送出，等「" + d.guild.name + "」會長審核。"
+          : "已加入「" + d.guild.name + "」。");
         refreshServerGuilds();
       }).catch(function(err){
         toast(HKSocial.errorText(err));
@@ -374,9 +385,13 @@ document.getElementById("ngCreate").addEventListener("click", function(){
     if (name.length < 2 || name.length > 16) {
       toast("公會名要 2–16 個字。"); return;
     }
-    HKSocial.createGuild(name).then(function(d){
+    HKSocial.createGuild(name, {
+      description: (document.getElementById("ngDesc").value || "").trim(),
+      joinApproval: document.getElementById("ngApproval").checked,
+    }).then(function(d){
       document.getElementById("ngName").value = "";
       document.getElementById("ngDesc").value = "";
+      document.getElementById("ngApproval").checked = false;
       document.getElementById("newForm").classList.remove("open");
       toast("已建立公會「" + d.guild.name + "」，你係會長。");
       refreshServerGuilds();
@@ -399,8 +414,6 @@ document.getElementById("ngCreate").addEventListener("click", function(){
 });
 render(); H.paint();
 if (formalGuildSearch()) {
-  var descEl = document.getElementById("ngDesc");
-  if (descEl) descEl.style.display = "none"; /* 伺服器公會暫無簡介欄，唔收假資料 */
   refreshServerGuilds();
 }
 try { if (new URLSearchParams(location.search).get("create") === "1") { document.getElementById("newForm").classList.add("open"); } } catch (e) {}

@@ -23,7 +23,16 @@
           only as legacy fallback per user (see db.js); no
           email/id/provider fields.
         Friends/guilds: /api/friends + /api/guilds (social.js, auth
-          Bearer, registered accounts for writes).
+          Bearer, registered accounts for writes; batch 5C adds
+          verified friend presence, expiring room invites, guild
+          description/announcement/join-approval applications).
+        Quick-match queue (batch 5C): WS queue_join/queue_leave/
+          queue_status — real players queue per board and a room is
+          created only when the board size is reached (no Bot fill
+          pretending to be a match); GET /api/matchmaking/queues
+          returns real per-board queued counts.
+        QUEUE_TIMEOUT_MS (default 300000), ROOM_INVITE_TTL_MS
+          (default 300000).
         SOCIAL_RATE_LIMIT_PER_MIN (default 30, per user writes)
         REPORT_RATE_LIMIT_PER_MIN (default 10, per client IP)
         TRUST_PROXY=1 (behind Render/a proxy: rate limiting uses the first
@@ -76,6 +85,10 @@ function loadConfig(env) {
       ? Math.floor(reportLimit) : 10,
     socialRateLimitPerMin: Number(env.SOCIAL_RATE_LIMIT_PER_MIN) > 0
       ? Math.floor(Number(env.SOCIAL_RATE_LIMIT_PER_MIN)) : 30,
+    queueTimeoutMs: Number(env.QUEUE_TIMEOUT_MS) > 0
+      ? Math.floor(Number(env.QUEUE_TIMEOUT_MS)) : 5 * 60 * 1000,
+    roomInviteTtlMs: Number(env.ROOM_INVITE_TTL_MS) > 0
+      ? Math.floor(Number(env.ROOM_INVITE_TTL_MS)) : 5 * 60 * 1000,
     trustProxy: env.TRUST_PROXY === "1",
   };
 }
@@ -407,7 +420,12 @@ function createServer(options) {
     return g ? { id: g.id, name: g.name } : null;
   };
   const rooms = new RoomManager({ phaseTimeoutMs: config.phaseTimeoutMs,
-    rnd: options.rnd, resolveUserId, resolveGuild, onGameOver });
+    rnd: options.rnd, resolveUserId, resolveGuild, onGameOver,
+    queueTimeoutMs: config.queueTimeoutMs,
+    roomInviteTtlMs: config.roomInviteTtlMs });
+  /* Social router reads ctx.rooms lazily per request (friend
+     presence + room invites live in RoomManager). */
+  ctx.rooms = rooms;
   const ice = iceServers(config);
 
   const server = http.createServer(async (req, res) => {
@@ -435,8 +453,18 @@ function createServer(options) {
         oauth: !!routers.oauth,
         iap: !!routers.iap,
         social: !!routers.social,
+        matchmaking: { queue: true,
+          queueTimeoutMs: config.queueTimeoutMs,
+          roomInviteTtlMs: config.roomInviteTtlMs },
         sheriffEnabled: true,
       });
+      return;
+    }
+    if (url.pathname === "/api/matchmaking/queues") {
+      if (req.method !== "GET") { sendJson(res, 405, { error: "method_not_allowed" }); return; }
+      sendJson(res, 200, { ok: true, queues: rooms.queueCounts(),
+        timeoutMs: config.queueTimeoutMs,
+        note: "真人排隊人數；湊齊板子人數先自動開房，唔用 Bot 湊數" });
       return;
     }
     if (url.pathname === "/api/reports") {
