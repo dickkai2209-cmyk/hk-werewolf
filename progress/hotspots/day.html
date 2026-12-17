@@ -1050,7 +1050,18 @@ function legacySecs() { return HKTime.lastWords(g.playerCount); }
 function daySpeakSecs(seat) { return HKTime.speak(g.playerCount, seat === g.sheriffSeat); }
 function botEarlyMs(line) { return HKTime.scaled(Math.min(9, 3.5 + String(line || "").length * 0.12)) * 1000; }
 function resultSecs() { return 4; }
-function sheriffFlow() { return g.sheriffFlow || null;}
+function sheriffFlow() {
+  var f = g.sheriffFlow || null;
+  if (f) { /* 舊存檔/跨版本 resume 缺欄位唔可以卡死警長流程（2026-12-17 流程查核） */
+    ["candidates", "withdrawn", "spoken", "pkSpoken", "pkCandidates", "lines", "boomSeats", "tied"]
+      .forEach(function (k) { if (!Array.isArray(f[k])) f[k] = []; });
+    if (!f.raiseMap || typeof f.raiseMap !== "object") f.raiseMap = {};
+    if (typeof f.speakIdx !== "number") f.speakIdx = 0;
+    if (typeof f.pkRound !== "number") f.pkRound = 0;
+    if (typeof f.withdrawIdx !== "number") f.withdrawIdx = 0;
+  }
+  return f;
+}
 function knownDeadBeforeToday() {
 var m = {};
 (g.events || []).forEach(function (e) { if (e.day < g.day) m[e.seat] = true; });

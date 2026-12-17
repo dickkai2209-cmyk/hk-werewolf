@@ -610,7 +610,12 @@ deck.forEach(function (role, i) {
   card.addEventListener("click", function () {
     if (drawn) return;
     drawn = true;
+    /* 身份由 cine 派牌（deck[0]）唯一決定並已 persist；牌弧只係裝飾，
+       任何路徑撳到牌都唔可以改派另一身份，否則 reveal 同
+       hk-draw-pending 唔一致，refresh 會變身份（2026-12-17 流程查核）。 */
+    role = drawnRole || role;
     drawnRole = role;
+    persistDraw(role, drawDeadline);
     const flash = document.getElementById("flash");
     flash.classList.remove("show"); void flash.offsetWidth; flash.classList.add("show");
     card.classList.add("picked");
