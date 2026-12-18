@@ -422,26 +422,85 @@
       ["第 2 步 · 發言同投票", "天亮後輪流發言：預言家報查驗結果、其他人表水，之後全場投票放逐最可疑嗰個。呢個板無警長，唔使上警，票數人人平等。"],
       ["第 3 步 · 座位筆記同安全", "撳任何玩家座位可以寫筆記，記錄邊個跳預言家、邊個可疑。遇到騷擾，撳座位開玩家檔案，入面有舉報、封鎖同靜音。"]
     ];
-    var i = 0, wrap = document.createElement("div");
-    wrap.style.cssText = "position:fixed;inset:0;z-index:9997;background:rgba(8,3,20,.72);display:flex;align-items:flex-end;justify-content:center;padding:18px";
+    /* 第十批 B（2026-12-18）：引導改非模態緊湊卡，唔再全屏暗罩遮主掣。
+       - wrap 本身 pointer-events:none，非卡區點擊直穿去頁面（主 CTA、
+         底欄、座位全部照撳）；只有卡本身 pointer-events:auto。
+       - 卡縮細（標題/內文/下一步收緊）兼可「收起」成一條細欄，
+         收起後下一步隱藏、「跳過」（hall/lobby 頁面注入）同展開照用。
+       - 卡底邊用 JS 量度下半主 CTA 頂邊再抬高 10px（hall 快速配對/
+         一鍵湊局/底欄、lobby 開始/準備/邀請），卡永遠唔壓住主 CTA；
+         隊列面板遲注入、轉向/resize 都會重新量度。
+       DOM 合約不變：wrap > 卡 > #hkGuideNext（直屬子元素），頁面注入
+       「跳過」靠呢個結構定位同移除 wrap；下一步/完成派獎邏輯不變。 */
+    var i = 0, collapsed = false, wrap = document.createElement("div");
+    wrap.id = "hkRookieGuide";
+    wrap.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);" +
+      "bottom:18px;width:min(420px,calc(100vw - 16px));z-index:9997;pointer-events:none";
+    function place() {
+      if (!wrap.parentNode) return;
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var sels = ["#hkQueueBtn", "#quickMatch", ".duobtn", ".bottomnav",
+        "#mainBtn", "#inviteBtn"];
+      var ctaTop = null;
+      sels.forEach(function (sel) {
+        var el = document.querySelector(sel);
+        if (!el) return;
+        var r = el.getBoundingClientRect();
+        /* 只計下半部、真係喺畫面入面嘅主掣；俾底欄壓住/推出畫面嘅
+           舊掣（top 超出視窗）唔當錨點，避免卡被推到怪位。 */
+        if (r.width > 0 && r.height > 0 && r.top > vh * 0.45 && r.top < vh) {
+          if (ctaTop === null || r.top < ctaTop) ctaTop = r.top;
+        }
+      });
+      var bottom = ctaTop === null ? 18 : Math.max(8, Math.round(vh - ctaTop + 10));
+      if (wrap.style.bottom !== bottom + "px") wrap.style.bottom = bottom + "px";
+    }
     function draw() {
-      wrap.innerHTML = '<div style="width:min(420px,100%);background:linear-gradient(180deg,#2b1b4d,#170d33);border:1.5px solid #c9a227;' +
-        'border-radius:16px;padding:20px;color:#f3e9c8;font-family:\'Noto Serif TC\',serif;box-shadow:0 12px 44px rgba(0,0,0,.6)">' +
-        '<div style="font-size:12px;color:#d8c690;font-weight:900">新手引導 ' + (i + 1) + " / 3</div>" +
-        '<div style="font-size:20px;font-weight:900;color:#ffe9a8;margin:6px 0">' + steps[i][0] + "</div>" +
-        '<p style="font-size:14px;line-height:1.65;margin:0 0 16px">' + steps[i][1] + "</p>" +
-        '<button type="button" id="hkGuideNext" style="width:100%;padding:12px;border:0;border-radius:999px;' +
-        'background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font:900 15px \'Noto Serif TC\',serif;cursor:pointer">' +
+      wrap.innerHTML = '<div style="position:relative;pointer-events:auto;' +
+        'background:linear-gradient(180deg,#2b1b4d,#170d33);border:1.5px solid #c9a227;' +
+        'border-radius:14px;padding:' + (collapsed ? "8px 14px" : "12px 14px") +
+        ';color:#f3e9c8;font-family:\'Noto Serif TC\',serif;box-shadow:0 10px 36px rgba(0,0,0,.55);' +
+        'max-height:calc(100dvh - 24px);overflow:auto' + (collapsed ? ";min-height:58px;box-sizing:border-box" : "") + '">' +
+        '<div style="display:flex;align-items:center;gap:8px;padding-right:72px;min-height:28px">' +
+        '<span style="font-size:12px;color:#d8c690;font-weight:900;white-space:nowrap">新手引導 ' + (i + 1) + " / 3</span>" +
+        (collapsed ? '<span style="font-size:13px;font-weight:900;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + steps[i][0] + "</span>" : "") +
+        '<button type="button" id="hkGuideCollapse" aria-expanded="' + (!collapsed) + '" ' +
+        'style="flex:none;min-height:28px;padding:3px 10px;border-radius:999px;border:1px solid rgba(212,175,55,.65);' +
+        'background:rgba(20,10,36,.55);color:#ffe9a8;font:900 12px \'Noto Serif TC\',serif;cursor:pointer">' +
+        (collapsed ? "展開" : "收起") + "</button></div>" +
+        (collapsed ? "" :
+          '<div style="font-size:16px;font-weight:900;color:#ffe9a8;margin:2px 0 4px;padding-right:72px">' + steps[i][0] + "</div>" +
+          '<p style="font-size:12.5px;line-height:1.55;margin:0 0 10px">' + steps[i][1] + "</p>") +
+        '<button type="button" id="hkGuideNext" style="width:100%;min-height:40px;padding:9px;border:0;border-radius:999px;' +
+        (collapsed ? "display:none;" : "") +
+        'background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font:900 14px \'Noto Serif TC\',serif;cursor:pointer">' +
         (i < 2 ? "下一步" : "完成 · 領新手獎勵（金幣 +100）") + "</button></div>";
+      wrap.querySelector("#hkGuideCollapse").addEventListener("click", function () {
+        collapsed = !collapsed; draw(); place();
+      });
       wrap.querySelector("#hkGuideNext").addEventListener("click", function () {
         i++;
-        if (i < 3) { draw(); return; }
+        if (i < 3) { draw(); place(); return; }
         setLs("hk-rookie-guide", "1");
         if (window.HKState && HKState.grant) HKState.grant({ coins: 100 });
         SFX.coin(); wrap.remove();
       });
     }
-    draw(); document.body.appendChild(wrap);
+    draw(); document.body.appendChild(wrap); place();
+    /* 主 CTA 可能遲過引導出現（hall 隊列面板）或版面遲定型：
+       首幾秒同 resize/轉向時重新量度，卡底邊永遠喺主 CTA 之上。 */
+    if (window.requestAnimationFrame) requestAnimationFrame(place);
+    [120, 400, 1000].forEach(function (ms) { setTimeout(place, ms); });
+    window.addEventListener("resize", place);
+    window.addEventListener("orientationchange", place);
+    if (window.MutationObserver && document.body) {
+      var placeTimer = null;
+      var placeObs = new MutationObserver(function () {
+        if (!wrap.parentNode) { placeObs.disconnect(); return; }
+        clearTimeout(placeTimer); placeTimer = setTimeout(place, 60);
+      });
+      placeObs.observe(document.body, { childList: true, subtree: true });
+    }
   })();
 
   /* ---------- 2) 結算復盤時間線 + 9:16 分享圖 ---------- */

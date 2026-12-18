@@ -369,5 +369,13 @@ document.getElementById("quickMatch").addEventListener("click", function(){
 })();
 </script>
 
+<style>/* ninefix10 hall CTA sticky: queue panel + duo buttons were pushed
+   under bottomnav (hall-6 duo y731-777 vs nav y699-769 at 390).
+   Main scrolls, queue+duo stick above nav, always tappable. */
+#phone main{overflow-y:auto !important;scrollbar-width:none}
+#phone main::-webkit-scrollbar{display:none}
+#phone #hkQueuePanel{position:sticky;bottom:54px;z-index:5}
+#phone .duobtn{position:sticky;bottom:0;z-index:5;background:linear-gradient(180deg,rgba(16,10,34,.92),rgba(16,10,34,.98));padding:4px 0}
+</style>
 </body>
 </html>

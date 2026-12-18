@@ -186,16 +186,65 @@
       return me && me.role || "";
     } catch (e) { return ""; }
   }
+  /* 本地實有圖清單（2026-12-18 ninefix10 逐檔核實存在先入表，唔引用唔存在嘅檔）：
+     set-art 47 張（assets/crops/set-art-NNN.webp）、role-standee 54 張
+     （assets/role-standee/NNN.webp）、roles 原卡 001-007 + 150 jpg、cardback-original。
+     25 張 binary 圖未批准推新圖，呢度只用已存在嘅本地檔做 fallback。 */
+  var SET_ART_OK = [1,2,3,4,5,6,7,8,9,10,12,13,14,15,17,19,20,21,22,31,32,40,41,42,48,58,59,83,86,87,88,93,103,104,105,106,110,111,112,113,114,115,132,133,134,135,136];
+  var STANDEE_OK = [1,2,3,4,5,6,7,8,9,10,12,13,14,15,17,18,19,20,21,22,31,32,40,41,42,48,58,59,83,86,87,88,93,99,100,101,102,103,104,105,106,110,111,112,113,114,115,122,132,133,134,135,136,150];
+  var FINAL_ART = "assets/crops/cardback-original.webp";
+  /* fallback 鏈：遠端原卡 → 本地原卡(001-007/150) → 本地 set-art → 本地立繪 → 卡背。
+     每項 {src, contain}；立繪係透明圖，用 contain 唔裁切，其餘原卡 cover 照舊。 */
   function artCandidates(info) {
-    if (!info) return ["assets/crops/cardback-original.webp"];
-    var no3 = String(info.no).padStart(3, "0"), list = [];
+    if (!info) return [{src: FINAL_ART, contain: false}];
+    var no3 = String(info.no).padStart(3, "0"), list = [], seen = {};
+    function add(src, contain) {
+      if (!src || seen[src]) return;
+      seen[src] = 1;
+      list.push({src: src, contain: !!contain});
+    }
     /* 線上原卡優先：本地 assets/roles/001-007.webp 未上線(404),
        放第一會令彈窗先空白/破圖先 fallback,Leung 2026-12-15 顯示唔到卡片。 */
-    if (info.no !== 150) list.push(REMOTE + encodeURIComponent(no3 + "_" + info.file + ".webp"));
-    if (info.local) list.push(info.local);
-    if (info.no >= 1 && info.no <= 7) list.push("assets/roles/" + no3 + ".webp");
-    list.push("assets/crops/cardback-original.webp");
+    if (info.no !== 150) add(REMOTE + encodeURIComponent(no3 + "_" + info.file + ".webp"), false);
+    if (info.local) add(info.local, false);
+    if (info.no >= 1 && info.no <= 7) add("assets/roles/" + no3 + ".webp", false);
+    if (SET_ART_OK.indexOf(info.no) !== -1) add("assets/crops/set-art-" + no3 + ".webp", false);
+    if (STANDEE_OK.indexOf(info.no) !== -1) add("assets/role-standee/" + no3 + ".webp", true);
+    add(FINAL_ART, false);
     return list;
+  }
+  /* 逐個候選載入：onerror 或超時（遠端 2500ms／本地 1500ms）即轉下一個，
+     唔好等到彈窗空白；全部失敗就收起 img，留角色名 placeholder，唔出破圖 icon。
+     gen 防重開彈窗時舊載入回呼覆寫新圖。 */
+  var artGen = 0;
+  function loadArtChain(img, candidates) {
+    var gen = ++artGen, idx = 0, timer = null;
+    function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+    function next() {
+      clearTimer();
+      if (gen !== artGen) return;
+      idx += 1;
+      if (idx < candidates.length) show();
+      else { img.onerror = null; img.onload = null; img.classList.remove("on"); }
+    }
+    function show() {
+      var cand = candidates[idx];
+      img.classList.remove("on");
+      img.style.objectFit = cand.contain ? "contain" : "cover";
+      img.onload = function () {
+        if (gen !== artGen) return;
+        clearTimer();
+        if (img.naturalWidth > 0) img.classList.add("on"); else next();
+      };
+      img.onerror = function () { if (gen === artGen) next(); };
+      img.src = cand.src;
+      if (img.complete && img.naturalWidth > 0) { clearTimer(); img.classList.add("on"); return; }
+      if (idx < candidates.length - 1) {
+        timer = setTimeout(function () { if (gen === artGen) next(); },
+          /^https?:/.test(cand.src) ? 2500 : 1500);
+      }
+    }
+    show();
   }
   function ensureStyle() {
     if (document.getElementById("hkIdentityCardStyle")) return;
@@ -260,16 +309,7 @@
     img.alt = role ? role + "身份卡" : "身份卡";
     var ph = box.querySelector(".hk-id-artph");
     if (ph) ph.textContent = role || "身份卡";
-    img.classList.remove("on");
-    var candidates = artCandidates(info), candidateIdx = 0;
-    img.onload = function () { img.classList.add("on"); };
-    img.onerror = function () {
-      candidateIdx += 1;
-      if (candidateIdx < candidates.length) img.src = candidates[candidateIdx];
-      else img.onerror = null;
-    };
-    img.src = candidates[0];
-    if (img.complete && img.naturalWidth > 0) img.classList.add("on");
+    loadArtChain(img, artCandidates(info));
     var descEl = box.querySelector(".hk-id-desc");
     if (descEl) descEl.scrollTop = 0;
     box.querySelector(".hk-id-meta").textContent = info ?
@@ -330,12 +370,30 @@
     try { img.fetchPriority = "high"; } catch (e) {}
     card.dataset.hkCardbackSlug = slug;
     var hd = window.HKCARDBACK && window.HKCARDBACK[slug];
-    img.onerror = function () {
-      if (img.getAttribute("src") !== CARD_BACKS.original) img.src = CARD_BACKS.original;
-      else img.onerror = null;
-    };
+    /* 卡背 fallback 鏈：裝備卡背 → 原卡背 → HD 原卡背（本地實有檔）→ 收起唔破圖；
+       載入超時 1500ms 同樣轉下一個（data URI 內嵌版唔計時）。 */
+    var cbChain = [CARD_BACKS[slug], CARD_BACKS.original, "assets/crops/cardback-hd-original.webp"]
+      .filter(function (v, i, a) { return a.indexOf(v) === i; });
+    var cbIdx = hd ? -1 : 0, cbTimer = null;
+    function cbNext() {
+      if (cbTimer) { clearTimeout(cbTimer); cbTimer = null; }
+      cbIdx += 1;
+      if (cbIdx < cbChain.length) { img.style.visibility = ""; img.src = cbChain[cbIdx]; cbArm(); }
+      else { img.onerror = null; img.style.visibility = "hidden"; }
+    }
+    function cbArm() {
+      if (cbTimer) clearTimeout(cbTimer);
+      if (cbIdx >= cbChain.length - 1) return;
+      var expect = img.getAttribute("src");
+      cbTimer = setTimeout(function () {
+        if (img.getAttribute("src") === expect && !(img.complete && img.naturalWidth > 0)) cbNext();
+      }, 1500);
+    }
+    img.onerror = cbNext;
+    img.onload = function () { if (cbTimer) { clearTimeout(cbTimer); cbTimer = null; } img.style.visibility = ""; };
     /* 先用線上裁圖即時顯示，超高清內嵌版到咗再換，唔閃眼紋卡／身份卡。 */
     img.src = hd || CARD_BACKS[slug];
+    if (!hd) cbArm();
     if (hd || cardbackLoading[slug]) return;
     cardbackLoading[slug] = true;
     var s = document.createElement("script");
@@ -400,5 +458,5 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
   else bind();
-  window.HKIdentityCard = { open: open, close: close, bind: bind, applyEquippedCardback: applyAllCardbacks };
+  window.HKIdentityCard = { open: open, close: close, bind: bind, applyEquippedCardback: applyAllCardbacks, artCandidates: artCandidates };
 })();

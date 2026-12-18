@@ -103,7 +103,31 @@
     zombieInfectFullNight1: 0.5, zombieInfectFullLater: 0.85,
     zombieInfectSmartProb: 0.7, zombieHuntKnifeProb: 0.25,
     zombieWitchPoisonBar: 50, zombieSeerHuntBonus: 30,
-    rookieFollowBonus: 0.05, rookieFakeClaimFactor: 0.1
+    rookieFollowBonus: 0.05, rookieFakeClaimFactor: 0.1,
+    /* 第十批 A 路（2026-12-18）餘下板平衡：第九批 39 板 500 局
+       樣本偏離 5 板，2000 局×3 seed（1/500001/1234567）實測
+       狼勝 10混血 57.65–60.45、12混子 59.45–62.2、狼王攝夢
+       57.55–59.05、真黑夜 38.7–40.35、假面 44.95–47.05。
+       只調 Bot 傾向，唔改組成/鎖定規則/64 條定案；全部按該板
+       專有角色/組合 gate，其他板（含守護板）RNG 流唔受影響。
+       混子板（10/12 人、無影子）：混子多數認好人榜樣（同影子板
+       同一類傾向，12 人偏離較大故機率較高）；狼王攝夢（狼王+
+       獵人+攝夢、無熊）：攝夢人較常夢跳預言家保查驗線；真黑夜
+       （夜魘/神父專有）：神父聖光唔再全知直指夜魘/吸血鬼，改跟
+       公開懷疑度+有時留手（同舞者/假面去全知修正同一類），狼
+       可悍跳神父、夜魘有時附身跳預言家位、守衛守跳預率降、狼
+       刀變招降、女巫毒門檻升、悍跳查殺率升、好人跟票降、普通
+       狼自爆率升；假面（專有）：
+       假面先查探最高信任位、查中入池先翻轉佢（順序資訊，唔全知
+       舞池），悍跳較敢報查殺。改後同 seed 狼勝：10混血
+       53.55–55、12混子 51.1–51.45、狼王攝夢 54–55.65、真黑夜
+       48.85–49.4、假面 48.25–50.35，全部入 45–58%；守護板
+       逐 seed 同第九批完全一致。 */
+    fool10GoodModelProb: 0.45, fool12GoodModelProb: 0.65,
+    wolfkingDreamClaimProb: 0.6,
+    priestHoldProb: 0.5, demonPossessClaimProb: 0.5,
+    darknightFakeCheckProb: 0.72, darknightFollowPenalty: 0.07,
+    masqueradeFakeCheckProb: 0.72
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -955,6 +979,14 @@
       /* 人少板狼少，假查殺穿煲代價高，悍跳多數報金水保身份 */
       var fakeCheckP = smallTuning(g, "small8FakeCheckProb", "small10FakeCheckProb",
         g.playerCount >= 10 ? TUNING.fakeCheckProb : 0.45);
+      /* 第十批 A 路：假面板（假面專有）狼勝偏低，悍跳較敢報查殺
+         推高信任好人出局。只改機率值唔加 RNG，其他板不變。 */
+      if (g.players.some(function (x) { return x.role === "假面"; }))
+        fakeCheckP = TUNING.masqueradeFakeCheckProb;
+      /* 第十批 A 路：真黑夜板（夜魘專有）狼勝偏低，悍跳同樣
+         較敢報查殺。只改機率值唔加 RNG，其他板不變。 */
+      if (g.players.some(function (x) { return x.role === "夜魘"; }))
+        fakeCheckP = TUNING.darknightFakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -1007,7 +1039,9 @@
           (deckHas("狼王") && deckHas("獵人") && deckHas("攝夢人") &&
            godDeckCount <= villDeckCount)) fakeGodProb = 0;
       if (fakeGodProb && rnd() < fakeGodProb) {
-        var fakeRoles = ["熊", "攝夢人", "魔術師", "王子", "舞者", "守衛", "騎士"].filter(function (role) {
+        /* 神父入悍跳池（第十批 A 路）：只有真黑夜板有神父，
+           其他板 fakeRoles 不變、RNG 不變。 */
+        var fakeRoles = ["熊", "攝夢人", "魔術師", "王子", "舞者", "守衛", "騎士", "神父"].filter(function (role) {
           return g.players.some(function (p) { return p.role === role; }) &&
             !Object.keys(g.godClaims).some(function (s) { return g.godClaims[s] === role; }) &&
             !g.players.some(function (p) { return p.role === role && !p.alive; });
@@ -1021,7 +1055,7 @@
           /* 被動/遲跳神職（熊咆哮/攝夢/王子逆轉/舞池）悍跳較難即場
              驗證，信任較高；守衛/魔術師/騎士係主動技，跳咗要交
              守護/交換/決鬥證明，信任較低。 */
-          addTrust(g, fg.seat, ["熊", "攝夢人", "王子", "舞者"].indexOf(fgRole) !== -1 ?
+          addTrust(g, fg.seat, ["熊", "攝夢人", "王子", "舞者", "神父"].indexOf(fgRole) !== -1 ?
             TUNING.fakeGodTrust : TUNING.fakeGodTrustActive);
           todays.push({ day: g.day, seat: fg.seat, kind: "god", role: fgRole, check: 0, gold: 0 });
         }
@@ -1128,6 +1162,15 @@
           var hGood = hPool.filter(function (x) {
             return effectiveFaction(g, player(g, x)) !== "wolf"; });
           if (hGood.length) hPool = hGood;
+        } else if (g.playerCount >= 10 &&
+            !g.players.some(function (x) { return x.role === "影子"; }) &&
+            rnd() < (g.playerCount >= 12 ? TUNING.fool12GoodModelProb :
+              TUNING.fool10GoodModelProb)) {
+          /* 第十批 A 路：10混血/12混子狼勝偏高，混子多數認好人
+             榜樣。8混血（人數<10）同影子板唔入 gate，RNG 不變。 */
+          var hGood2 = hPool.filter(function (x) {
+            return effectiveFaction(g, player(g, x)) !== "wolf"; });
+          if (hGood2.length) hPool = hGood2;
         }
         c.hybridModel = pick(hPool, rnd);
       }
@@ -1157,8 +1200,11 @@
       var _zombieBoard = g.players.some(function (x) { return x.role === "殭屍"; });
       var _brideBoard = g.players.some(function (x) { return x.role === "鬼魅新娘"; });
       var _shadowBoard = g.players.some(function (x) { return x.role === "影子"; });
+      /* 第十批 A 路：真黑夜板（夜魘專有）守衛守跳預言家率降，
+         附身反噬風險下守衛唔敢晚晚守跳身位。 */
+      var _darknightBoard = g.players.some(function (x) { return x.role === "夜魘"; });
       if (godClaimants.length && rnd() < (_zombieBoard || _shadowBoard ? 0.65 :
-          (_brideBoard ? 0.22 : TUNING.guardClaimProtectProb))) {
+          (_brideBoard || _darknightBoard ? 0.22 : TUNING.guardClaimProtectProb))) {
         /* 雙跳守可信度高嗰位，唔好靠 claims 順序估邊個係真預言家。
            守衛唔係晚晚守跳預言家（怕同守同救/被狼繞刀），其餘晚守
            金水/跳神/自己，預言家唔再有完美保護。 */
@@ -1192,7 +1238,8 @@
       var _knifeVar = g.players.some(function (x) { return x.role === "鬼魅新娘"; })
         ? 0.06 : (g.players.some(function (x) {
             return x.role === "獅子" || x.role === "桃樂斯"; })
-          ? 0.22 : TUNING.wolfKnifeVariation);
+          ? 0.22 : (g.players.some(function (x) { return x.role === "夜魘"; })
+            ? 0.07 : TUNING.wolfKnifeVariation));
       if (rnd() < _knifeVar) {
         // 變招：轉刀外置位或自刀騙解藥（自刀只揀普通狼；有守衛/
         // 攝夢/魔術師嘅板預言家有人保，自刀騙藥+銀水身份更值）
@@ -1324,9 +1371,10 @@
       var _brideWitch = g.players.some(function (x) { return x.role === "鬼魅新娘"; });
       var _narniaOzWitch = g.players.some(function (x) {
         return x.role === "獅子" || x.role === "桃樂斯"; });
+      var _darknightWitch = g.players.some(function (x) { return x.role === "夜魘"; });
       var poisonBar = wFocus.strong ? 35 :
         (_zombieWitch ? TUNING.zombieWitchPoisonBar :
-          (_shadowWitch ? 62 : (_brideWitch ? 92 :
+          (_shadowWitch ? 62 : (_brideWitch || _darknightWitch ? 92 :
           (_narniaOzWitch ? 68 : TUNING.witchPoisonThreshold))));
       if (top && netSuspicion(g, top) >= poisonBar && rnd() < TUNING.witchPoisonProb) {
         c.witchPoison = top;
@@ -1382,7 +1430,14 @@
     if (dreamer) {
       var dPool = alive.filter(function (s) { return s !== dreamer.seat && s !== g.dreamLastTarget; });
       var dClaim = claimedSeers(g).filter(function (s) { return dPool.indexOf(s) !== -1; });
-      if (dClaim.length && rnd() < TUNING.dreamClaimProb) {
+      /* 第十批 A 路：狼王攝夢板（狼王+獵人+攝夢、無熊，百變狼王
+         有熊唔入）狼勝偏高，攝夢人較常夢跳預言家保查驗線。
+         只改機率值唔加 RNG，其他攝夢板不變。 */
+      var _wkDreamBoard = ["狼王", "獵人"].every(function (role) {
+          return g.players.some(function (x) { return x.role === role; }); }) &&
+        !g.players.some(function (x) { return x.role === "熊"; });
+      if (dClaim.length && rnd() < (_wkDreamBoard ?
+          TUNING.wolfkingDreamClaimProb : TUNING.dreamClaimProb)) {
         dClaim.sort(function (x, y) { return claimCredibility(g, y) - claimCredibility(g, x); });
         c.dreamTarget = dClaim[0];
       }
@@ -1480,11 +1535,60 @@
     var maskBot = byRole(g, "假面");
     if (maskBot && g.day >= 2 && c.s33 && c.s33["假面"]) {
       var maskGiveLast = (g.s33 && g.s33.b4 && g.s33.b4.maskGiveLast) || 0;
+      var maskCheckLast = (g.s33 && g.s33.b4 && g.s33.b4.maskCheckLast) || 0;
       var maskPool = alive.filter(function (s) {
         return s !== maskGiveLast && effectiveFaction(g, player(g, s)) !== "wolf";
       }).sort(function (x, y) {
         return ((g.trustScore[y] || 0) + rnd() * 15) - ((g.trustScore[x] || 0) + rnd() * 15); });
-      if (maskPool.length) c.s33["假面"].mask = maskPool[0];
+      if (maskPool.length) {
+        /* 第十批 A 路：假面先查探最高信任位（舞者多數放入池嘅
+           可信位），查中入池就翻轉佢；查唔中先翻轉次高信任位。
+           只用查探嗰一位嘅入池結果（順序資訊），唔全知成個舞池。 */
+        var maskCheckSeat = maskPool.filter(function (s) {
+          return s !== maskCheckLast; })[0] || maskPool[0];
+        c.s33["假面"].check = maskCheckSeat;
+        var dancePoolNow = (c.s33["舞者"] && c.s33["舞者"].pool) || [];
+        c.s33["假面"].mask = dancePoolNow.indexOf(maskCheckSeat) !== -1 ?
+          maskCheckSeat : (maskPool[1] || maskPool[0]);
+      }
+    }
+    /* 神父 bot 聖光修正（第十批 A 路，真黑夜板神父專有）：
+       skills33-b4 神父 60% 直接揀夜魘/吸血鬼（全知），真黑夜
+       狼勝得 38.7–40.35%。改跟公開資訊：有時留手，其餘揀
+       淨懷疑加噪聲、非可信池嘅嫌疑位照（夜魘/吸血鬼匿喺
+       外置位，靠懷疑度搵）。唔可以連照同一人。 */
+    var priestBot = byRole(g, "神父");
+    if (priestBot && g.day >= 2 && c.s33 && c.s33["神父"] &&
+        c.s33["神父"].holy) {
+      if (rnd() < TUNING.priestHoldProb) {
+        /* 神父謹慎：懷疑未夠實有時留手一晚，唔晚晚亂照
+           （照唔中唔消耗，但 bot 傾向唔係最優打法） */
+        delete c.s33["神父"].holy;
+      } else {
+        var priestLast = (g.s33 && g.s33.b4 && g.s33.b4.priestLast) || 0;
+        var priestTrusted = trustedSeats(g);
+        var priestPool = alive.filter(function (s) {
+          return s !== priestBot.seat && s !== priestLast && !priestTrusted[s];
+        }).sort(function (x, y) {
+          return (netSuspicion(g, y) + rnd() * 60) -
+            (netSuspicion(g, x) + rnd() * 60); });
+        if (priestPool.length) c.s33["神父"].holy = priestPool[0];
+      }
+    }
+    /* 夜魘 bot 附身修正（第十批 A 路，真黑夜板夜魘專有）：
+       skills33-b4 附身隨機揀神職；改有時附身跳預言家位——
+       守衛守佢會反噬、女巫毒佢會反噬，係附身嘅公開戰術。 */
+    var demonBot = byRole(g, "夜魘");
+    if (demonBot && g.day >= 2 && c.s33 && c.s33["夜魘"] &&
+        c.s33["夜魘"].possess && rnd() < TUNING.demonPossessClaimProb) {
+      var possessUsed = (g.s33 && g.s33.b4 && g.s33.b4.possessedUsed) || {};
+      var possessClaim = claimedSeers(g).filter(function (s) {
+        return s !== g.fakeSeerSeat && !possessUsed[s]; });
+      if (possessClaim.length) {
+        possessClaim.sort(function (x, y) {
+          return claimCredibility(g, y) - claimCredibility(g, x); });
+        c.s33["夜魘"].possess = possessClaim[0];
+      }
     }
     /* 第九批 B 路 Bot 傾向修正（2026-12-18，見 TUNING 註解）：只改
        Bot 已揀好嘅技能選擇（真人座位 bot 唔會 set choice，唔受
@@ -2191,6 +2295,9 @@
       followProb = Math.min(0.97, followProb + TUNING.rookieFollowBonus);
     if (g.players.some(function (x) { return x.role === "鬼魅新娘"; }))
       followProb = Math.max(0.5, followProb - 0.12);
+    /* 第十批 A 路：真黑夜板（夜魘專有）隱狼多、好人跟票較散。 */
+    if (g.players.some(function (x) { return x.role === "夜魘"; }))
+      followProb = Math.max(0.5, followProb - TUNING.darknightFollowPenalty);
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;
     var pool = alive.filter(function (s) { return !trusted[s] && !ownGold[s]; });
     if (!pool.length) pool = alive.filter(function (s) { return !ownGold[s]; });
@@ -2403,7 +2510,8 @@
     /* 優先爆非集火位嘅普通狼保隊友；無先爆集火位本身跳過投票 */
     var cand = cands.filter(function (p) { return p.seat !== focus.seat; })[0] || cands[0];
     var _boomProb = g.players.some(function (x) { return x.role === "鬼魅新娘"; })
-    ? 0.6 : TUNING.dayBoomProb;
+    ? 0.6 : (g.players.some(function (x) { return x.role === "夜魘"; })
+      ? 0.55 : TUNING.dayBoomProb);
   if (rnd() >= _boomProb) return null;
     var deaths;
     if (root.HK33 && root.HK33.dayBoom) {

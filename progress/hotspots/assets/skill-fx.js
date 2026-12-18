@@ -279,16 +279,81 @@ var ART_FILE = {
 "守衞":[6,"守衞"], "白痴":[9,"白痴"], "邱比特":[31,"邱比特"], "鳥鴉":[51,"鳥鴉"], "幻影侍衛":[115,"幻影侍衞"], "混血兒":[93,"混子"]
 };
 var REMOTE_ART = "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/";
+/* 本地實有圖清單（2026-12-18 ninefix10 逐檔核實存在先入表，唔引用唔存在嘅檔）：
+   set-art 47 張、role-standee 54 張、roles 原卡 001-007 + 150 jpg、cardback-original。
+   25 張 binary 圖未批准推新圖，呢度只用已存在嘅本地檔做 fallback。 */
+var SET_ART_OK = [1,2,3,4,5,6,7,8,9,10,12,13,14,15,17,19,20,21,22,31,32,40,41,42,48,58,59,83,86,87,88,93,103,104,105,106,110,111,112,113,114,115,132,133,134,135,136];
+var STANDEE_OK = [1,2,3,4,5,6,7,8,9,10,12,13,14,15,17,18,19,20,21,22,31,32,40,41,42,48,58,59,83,86,87,88,93,99,100,101,102,103,104,105,106,110,111,112,113,114,115,122,132,133,134,135,136,150];
+var FINAL_ART = "assets/crops/cardback-original.webp";
 function roleArt(role) {
 var a = ART_FILE[role];
-if (a) return REMOTE_ART + encodeURIComponent(String(a[0]).padStart(3, "0") + "_" + a[1] + ".webp");
+if (a && a[0] !== 150) return REMOTE_ART + encodeURIComponent(String(a[0]).padStart(3, "0") + "_" + a[1] + ".webp");
+if (a && a[0] === 150) return "assets/roles/150_黑市商人.jpg"; /* 遠端無 150 原卡，本地實有 */
 if (root.HKGame && root.HKGame.roleArt) return root.HKGame.roleArt(role);
-return "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/001_%E7%8B%BC%E4%BA%BA.webp";
+return REMOTE_ART + "001_%E7%8B%BC%E4%BA%BA.webp";
 }
 function standeeArt(role) {
 var a = ART_FILE[role];
-if (a) return "assets/role-standee/" + String(a[0]).padStart(3, "0") + ".webp";
+if (a && STANDEE_OK.indexOf(a[0]) !== -1) return "assets/role-standee/" + String(a[0]).padStart(3, "0") + ".webp";
+return null; /* 本地冇呢張立繪就唔好引用，免白等 404 先 fallback */
+}
+function setArt(role) {
+var a = ART_FILE[role];
+if (a && SET_ART_OK.indexOf(a[0]) !== -1) return "assets/crops/set-art-" + String(a[0]).padStart(3, "0") + ".webp";
 return null;
+}
+function localCardArt(role) {
+var a = ART_FILE[role];
+if (!a) return null;
+if (a[0] >= 1 && a[0] <= 7) return "assets/roles/" + String(a[0]).padStart(3, "0") + ".webp";
+if (a[0] === 150) return "assets/roles/150_黑市商人.jpg";
+return null;
+}
+/* fallback 候選鏈（{src, kind}；kind: standee=透明立繪 contain／card=原卡 cover+feather）。
+   first 係原本首選（正常時畫面不變），之後逐層本地圖，最後卡背兜底。 */
+function artCandidates(role, first, extra) {
+var list = [], seen = {};
+function add(src, kind) {
+if (!src || seen[src]) return;
+seen[src] = 1;
+list.push({src: src, kind: kind || "card"});
+}
+if (first) add(first.src, first.kind);
+(extra || []).forEach(function (c) { if (c) add(c.src, c.kind); });
+add(standeeArt(role), "standee");
+add(setArt(role), "card");
+add(localCardArt(role), "card");
+add(roleArt(role), "card");
+add(FINAL_ART, "card");
+return list;
+}
+/* 逐個候選載入：onerror 或超時（遠端 700ms／本地 900ms，FX 得 1.8s 唔可以等）
+   即轉下一個；全部失敗就收起 img，留橫幅／圖騰／粒子，唔出破圖 icon、唔空白。
+   applyKind(src,kind) 由呼叫方設定 object-fit／feather 等顯示方式。 */
+function loadArtChain(img, candidates, applyKind) {
+var idx = 0, timer = null, dead = false;
+function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+function next() {
+clearTimer();
+if (dead) return;
+idx += 1;
+if (idx < candidates.length) show();
+else { img.onerror = null; img.onload = null; img.style.visibility = "hidden"; }
+}
+function show() {
+var cand = candidates[idx];
+img.style.visibility = "";
+if (applyKind) applyKind(cand);
+img.onload = function () { clearTimer(); if (!(img.naturalWidth > 0)) next(); };
+img.onerror = function () { next(); };
+img.src = cand.src;
+if (img.complete && img.naturalWidth > 0) { clearTimer(); return; }
+if (idx < candidates.length - 1) {
+timer = setTimeout(next, /^https?:/.test(cand.src) ? 700 : 900);
+}
+}
+show();
+return function () { dead = true; clearTimer(); };
 }
 function sfxOn() {
 try { var s = JSON.parse(localStorage.getItem("hk-settings") || "{}"); return s.sfx!== false;}
@@ -494,31 +559,58 @@ particles += '<span class="fx-particle" style="left:50%;top:46%;--dx:' +
 'px;background:' + (i % 2? colors.main: colors.sub) + '"></span>';
 }
 var standee = o.standee || standeeArt(o.role || "");
-var artSrc = standee || o.art || roleArt(o.role || "");
 var a33 = ROLE_ANIM33[o.role || ""];
+var stopArtChain = null;
 if (a33) {
 rootEl.classList.add("fx33", "anim-" + a33.anim);
 rootEl.style.setProperty("--fxc", a33.main);
 rootEl.style.setProperty("--fxc2", a33.sub);
 rootEl.innerHTML =
 particles +
-'<div class="fx-card33"><img alt="" src="' + (a33.standee && standee ? standee : roleArt(o.role || "")) + '">' +
+'<div class="fx-card33"><img alt="">' +
 '<div class="fx-card33-frame"></div><div class="shine"></div>' +
 '<div class="fx-motif33">' + motif33(a33.motif, a33.main) + "</div></div>" +
 '<div class="fx-banner">' + banner + "</div>";
 var cardImg = rootEl.querySelector(".fx-card33 img");
-if (cardImg) cardImg.onerror = function () { cardImg.onerror = null; cardImg.src = standee || artSrc; };
+if (cardImg) {
+/* 首選照舊（狼父立繪／其餘遠端原卡）；失敗或超時逐層轉本地立繪→set-art→本地原卡→卡背 */
+var first33 = (a33.standee && standee) ? {src: standee, kind: "standee"}
+: {src: roleArt(o.role || ""), kind: "card"};
+stopArtChain = loadArtChain(cardImg,
+artCandidates(o.role || "", first33, [
+o.art ? {src: o.art, kind: "card"} : null,
+o.standee ? {src: o.standee, kind: "standee"} : null
+]),
+function (cand) {
+if (cand.kind === "standee") {
+cardImg.style.objectFit = "contain";
+cardImg.style.background = "radial-gradient(circle at 50% 35%,#3d2366,#170d30 78%)";
+} else {
+cardImg.style.objectFit = "cover";
+cardImg.style.background = "";
+}
+});
+}
 } else {
 rootEl.innerHTML =
 particles +
-'<div class="fx-standee"><img alt="" src="' + artSrc + '"><div class="shine"></div></div>' +
+'<div class="fx-standee"><img alt=""><div class="shine"></div></div>' +
 '<div class="fx-banner">' + banner + "</div>";
-}
 var standeeImg = rootEl.querySelector(".fx-standee img");
-if (standeeImg && standee) standeeImg.onerror = function () {
-standeeImg.onerror = null; standeeImg.src = o.art || roleArt(o.role || "");
-standeeImg.classList.add("feather");
-};
+if (standeeImg) {
+/* 首選照舊（本地立繪／自訂 art／遠端原卡）；失敗或超時逐層轉本地圖→卡背，
+   原卡類加 feather，立繪唔加，同原本顯示方式一致 */
+var firstFx = standee ? {src: standee, kind: "standee"}
+: {src: o.art || roleArt(o.role || ""), kind: "plain"};
+stopArtChain = loadArtChain(standeeImg,
+artCandidates(o.role || "", firstFx, [
+o.art ? {src: o.art, kind: "card"} : null
+]),
+function (cand) {
+standeeImg.classList.toggle("feather", cand.kind === "card");
+});
+}
+}
 document.body.appendChild(rootEl);
 requestAnimationFrame(function () { rootEl.classList.add("on");});
 playSfx(mod.sfx);
@@ -549,7 +641,7 @@ setTimeout(function () { tg.classList.add("go");}, reduced? 60: 260);
 }
 });
 }, beamAt);
-setTimeout(function () { rootEl.remove(); resolve(true);}, dur + 120);
+setTimeout(function () { if (stopArtChain) stopArtChain(); rootEl.remove(); resolve(true);}, dur + 120);
 });
 }
 function play(o) {
@@ -582,5 +674,5 @@ return play(o);
 root.HKSkillFX = { play: play, playRole: playRole, canSee: canSee, MODULES: MODULES,
 ROLE_MODULE: ROLE_MODULE, ROLE_SKILL: ROLE_SKILL, ROLE_VISIBILITY: ROLE_VISIBILITY,
 MODULE_VISIBILITY: MODULE_VISIBILITY, ROLE_FACTION: ROLE_FACTION, ART_FILE: ART_FILE,
-roleArt: roleArt, standeeArt: standeeArt, factionOf: factionOf, playSfx: playSfx, ROLE_ANIM33: ROLE_ANIM33, motif33: motif33};
+roleArt: roleArt, standeeArt: standeeArt, setArt: setArt, artCandidates: artCandidates, factionOf: factionOf, playSfx: playSfx, ROLE_ANIM33: ROLE_ANIM33, motif33: motif33};
 })(typeof window!== "undefined"? window: globalThis);
