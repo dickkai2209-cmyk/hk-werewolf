@@ -480,3 +480,40 @@ html body #phone .banner img{width:100% !important;height:auto !important;object
 .stage .panel{max-height:380px !important}
 }
 html body #phone .topbar .sig{display:none !important}/* ninefix9:原合併規則只保留.sig,hk-battery已刪 */
+/* ninefix17 iPad>=768:欄寬768(mini/橫向576)後px元件按~1.45倍放大,唔拉變形原圖。手機<768不變。 */
+@media (min-width:768px){
+
+/* 共用底欄/標題牌/返回鍵:同元件全站同尺寸,跟欄寬放大 */
+html body #phone .bottomnav{height:102px !important}
+html body #phone .bottomnav .navdiv,html body #phone .bottomnav.navdiv{height:13px !important}
+html body #phone .bottomnav .navrow,html body #phone .bottomnav.navrow{height:89px !important}
+html body #phone .bottomnav .navrow a,html body #phone .bottomnav.navrow a{font-size:21px !important;gap:3px !important}
+html body #phone .bottomnav .navrow a img,html body #phone .bottomnav.navrow a img{width:48px !important;height:48px !important}
+html body #phone .std-title{width:360px !important;height:92px !important;min-height:92px !important}
+html body #phone .titlebar h1.std-title,html body #phone .hallhead .titlebar h1.std-title{background-size:360px 92px !important}
+html body #phone .std-title>span{font-size:38px !important}
+html body #phone .std-title.len7>span{font-size:32px !important}
+html body #phone .titlebar{min-height:92px !important}
+html body #phone a.back{font-size:16px !important;padding:9px 18px !important}
+html body #phone .backrow{padding:12px 18px 0 !important}
+html body #phone .namerow{margin:4px 18px 0 !important;padding:8px 16px !important;gap:14px !important}
+html body #phone .namerow .nm{font-size:19px !important}
+html body #phone .namerow .rep{font-size:15px !important}
+
+html body #phone#phone nav.bottomnav{height:102px !important}
+html body #phone#phone nav.bottomnav .navrow{height:102px !important}
+html body #phone#phone nav.bottomnav .navrow a{font-size:21px !important}
+html body #phone#phone nav.bottomnav .navrow a img{width:48px !important;height:48px !important}
+html body #phone#phone .hallhead .titlebar{width:360px !important;height:92px !important;min-height:92px !important}
+html body #phone#phone .hallhead .titlebar h1.std-title{width:360px !important;height:92px !important;min-height:92px !important;background-size:360px 92px !important}
+html body #phone#phone .hallhead .titlebar h1.std-title>span{font-size:38px !important}
+html body #phone#phone .hallhead .titlebar h1.std-title.len7>span{font-size:32px !important}
+/* 頂欄只放大字/圖示,唔郁頭像框美術定位 */
+html body #phone .topbar .pill{font-size:11.5px !important;padding:3px 8px !important;gap:4px !important}
+html body #phone .topbar .pill .pic,html body #phone .topbar .pill.pic{width:16px !important;height:16px !important}
+html body #phone .topbar .pills .pill:nth-child(3) b{font-size:11.5px !important}
+html body #phone .topbar .ic img{width:28px !important;height:28px !important}
+html body #phone .topbar .who .nm{font-size:18px !important}
+html body #phone .topbar .taskbtn-hp,html body #phone .topbar .spectatebtn-hp,html body #phone .topbar .msgbtn-hp{width:72px !important;height:26px !important;font-size:15px !important}
+
+}

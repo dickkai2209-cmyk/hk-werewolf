@@ -287,5 +287,17 @@ html body .bottomnav .navrow a.on{font-weight:900 !important}
 html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:700}
 html body p{line-height:1.55}
 </style>
+<style>/* ninefix17 iPad>=768:欄寬768(mini/橫向576)後px元件按~1.45倍放大,唔拉變形原圖。手機<768不變。 */
+@media (min-width:768px){
+
+#phone .back{width:128px !important;height:44px !important;font-size:16px !important}
+#phone #cardart.cardart,#phone #art{width:392px !important;height:332px !important}
+#phone #petName{font-size:30px !important}
+#phone #petSub.sub{font-size:17px !important}
+#phone #doc.doc{font-size:19px !important;line-height:1.7 !important;padding:18px 22px !important}
+#phone .bigbtn{height:62px !important;font-size:20px !important;margin-bottom:14px !important}
+
+}
+</style>
 </body>
 </html>

@@ -123,7 +123,7 @@
        53.55–55、12混子 51.1–51.45、狼王攝夢 54–55.65、真黑夜
        48.85–49.4、假面 48.25–50.35，全部入 45–58%；守護板
        逐 seed 同第九批完全一致。 */
-    fool10GoodModelProb: 0.45, fool12GoodModelProb: 0.65,
+    fool10GoodModelProb: 0.62, fool12GoodModelProb: 0.65,
     wolfkingDreamClaimProb: 0.6,
     priestHoldProb: 0.5, demonPossessClaimProb: 0.5,
     darknightFakeCheckProb: 0.72, darknightFollowPenalty: 0.07,
@@ -169,7 +169,7 @@
     doubleMechFakeCheckProb: 0.72,
     doubleMechGuardClaimProtectProb: 0.22,
     doubleMechFollowPenalty: 0.04,
-    tricksterFakeCheckProb: 0.45, tricksterFollowBonus: 0.05,
+    tricksterFakeCheckProb: 0.32, tricksterFollowBonus: 0.09,
     /* 第十三批 A 路（2026-12-18）雙重幻影/血月覆核：2000 局×
        3 seed（1/500001/1234567）改前狼勝雙重幻影 45.75/
        45.9/48.5（合併 46.72）貼下限，血月 56.35/54.45/
@@ -218,7 +218,32 @@
        殭屍刀率升、感染滿員率微降；白狼王：悍跳較少報查殺、好人
        跟票較齊、白狼王自爆率降。改後數字見 REPORT-balance.md。 */
     whiteFakeCheckProb: 0.35, whiteFollowBonus: 0.08,
-    zombieFakeCheckProb: 0.85, zombieFollowPenalty: 0.12
+    zombieFakeCheckProb: 0.85, zombieFollowPenalty: 0.12,
+    /* 第十七批 A 路（2026-12-18）白狼王新 seed 覆核 + 全 39 板
+       邊界再掃：白狼王全新 seed（271828/1414213/8675309）2000
+       局×3 狼勝 52.95/53.15/50.65 合併 52.25 入 49–53 帶，
+       零改。邊界 12 板（seed=1 <49 或 >54）同 3 新 seed 覆核，
+       新 seed 合併兼 seed=1 同方向出 49–53 帶嘅 7 板先微調：
+       狼美人 47.30/48.0、尋秦 48.65/48.75 貼下限；10混血
+       53.68/55.0、夢魘攝夢 55.27/54.25、綠野 54.57/54.45、
+       超級黑商 53.63/54.55、詭術師 54.27/54.15 貼上限。
+       8標準/8白癡/真黑夜/丘比特/黑市商人新 seed 合併入帶，
+       唔郁避免過度調校。只調 Bot 傾向，唔改組成/鎖定規則/
+       64 條定案；全部專有 gate（狼美人/秦始皇/桃樂斯/超級
+       黑商/詭術師各只喺一板、10混血 fool10 參數只中 10 人
+       混子板、夢魘攝夢全組成 exact-count 唯一，見
+       isNightmareBoard），只改機率值唔加 RNG，其他板數字
+       不變。低板：悍跳較敢報查殺、好人跟票較散（同單機械
+       同一類）；高板：悍跳較少報查殺、好人跟票較齊（同
+       詭術師/白狼王同一類），10混血另混子更常認好人榜樣
+       （fool10GoodModelProb 0.45→0.62）、詭術師沿用既有
+       參數再收（0.45→0.32、跟票 +0.05→+0.09）。改後數字
+       見 REPORT-balance.md。 */
+    wolfbeautyFakeCheckProb: 0.85, wolfbeautyFollowPenalty: 0.08,
+    qinFakeCheckProb: 0.66, qinFollowPenalty: 0.02,
+    nightmareFakeCheckProb: 0.42, nightmareFollowBonus: 0.06,
+    ozFakeCheckProb: 0.38, ozFollowBonus: 0.07,
+    supertraderFakeCheckProb: 0.45, supertraderFollowBonus: 0.05
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -270,6 +295,19 @@
     var count = function (r) {
       return roles.filter(function (x) { return x === r; }).length; };
     return count("狼人") === 3 && count("狼王") === 1 &&
+      count("預言家") === 1 && count("女巫") === 1 &&
+      count("獵人") === 1 && count("攝夢人") === 1 && count("平民") === 4;
+  }
+  /* 第十七批 A 路專有組合 gate（全組成 exact-count，唔加 RNG）：
+     夢魘攝夢 = 12人3狼+夢魘+預女獵攝夢+4平民（尋秦有夢魘但
+     得2狼+秦始皇/項少龍無獵人、狼王攝夢有狼王無夢魘，全部
+     唔中）。39 板中唯一，程式逐板驗證見 REPORT-balance.md。 */
+  function isNightmareBoard(g) {
+    if (!g || g.playerCount !== 12) return false;
+    var roles = g.players.map(function (p) { return p.role; });
+    var count = function (r) {
+      return roles.filter(function (x) { return x === r; }).length; };
+    return count("狼人") === 3 && count("夢魘") === 1 &&
       count("預言家") === 1 && count("女巫") === 1 &&
       count("獵人") === 1 && count("攝夢人") === 1 && count("平民") === 4;
   }
@@ -1155,6 +1193,20 @@
       /* 第十六批 A 路：殭屍板（殭屍專有）狼勝貼下限，悍跳較敢報查殺。 */
       if (g.players.some(function (x) { return x.role === "殭屍"; }))
         fakeCheckP = TUNING.zombieFakeCheckProb;
+      /* 第十七批 A 路：狼美人/尋秦（狼美人/秦始皇專有）狼勝貼
+         下限，悍跳較敢報查殺；夢魘攝夢（專有組合）/綠野
+         （桃樂斯專有）/超級黑商（專有）狼勝貼上限，悍跳較少
+         報查殺。只改機率值唔加 RNG，其他板不變。 */
+      if (g.players.some(function (x) { return x.role === "狼美人"; }))
+        fakeCheckP = TUNING.wolfbeautyFakeCheckProb;
+      if (g.players.some(function (x) { return x.role === "秦始皇"; }))
+        fakeCheckP = TUNING.qinFakeCheckProb;
+      if (isNightmareBoard(g))
+        fakeCheckP = TUNING.nightmareFakeCheckProb;
+      if (g.players.some(function (x) { return x.role === "桃樂斯"; }))
+        fakeCheckP = TUNING.ozFakeCheckProb;
+      if (g.players.some(function (x) { return x.role === "超級黑商"; }))
+        fakeCheckP = TUNING.supertraderFakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -2542,6 +2594,19 @@
        抵銷上面第三方板通用 +0.07。 */
     if (g.players.some(function (x) { return x.role === "殭屍"; }))
       followProb = Math.max(0.5, followProb - TUNING.zombieFollowPenalty);
+    /* 第十七批 A 路：狼美人/尋秦好人跟票較散；夢魘攝夢/綠野/
+       超級黑商好人跟票較齊（綠野/超級黑商另有第三方板通用
+       +0.07）。只改機率值唔加 RNG，其他板不變。 */
+    if (g.players.some(function (x) { return x.role === "狼美人"; }))
+      followProb = Math.max(0.5, followProb - TUNING.wolfbeautyFollowPenalty);
+    if (g.players.some(function (x) { return x.role === "秦始皇"; }))
+      followProb = Math.max(0.5, followProb - TUNING.qinFollowPenalty);
+    if (isNightmareBoard(g))
+      followProb = Math.min(0.97, followProb + TUNING.nightmareFollowBonus);
+    if (g.players.some(function (x) { return x.role === "桃樂斯"; }))
+      followProb = Math.min(0.97, followProb + TUNING.ozFollowBonus);
+    if (g.players.some(function (x) { return x.role === "超級黑商"; }))
+      followProb = Math.min(0.97, followProb + TUNING.supertraderFollowBonus);
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;
     var pool = alive.filter(function (s) { return !trusted[s] && !ownGold[s]; });
     if (!pool.length) pool = alive.filter(function (s) { return !ownGold[s]; });

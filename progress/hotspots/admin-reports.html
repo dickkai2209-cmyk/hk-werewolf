@@ -190,5 +190,23 @@ button:disabled{opacity:.5;cursor:default}
   } catch (e) {}
 })();
 </script>
+<style>/* ninefix17 iPad>=768:欄寬768(mini/橫向576)後px元件按~1.45倍放大,唔拉變形原圖。手機<768不變。 */
+@media (min-width:768px){
+
+main{max-width:760px !important;padding:28px 22px 52px !important}
+h1{font-size:27px !important}
+.sub{font-size:16px !important}
+.card{padding:20px !important;margin-bottom:16px !important}
+label{font-size:16px !important}
+input,select{padding:15px !important;font-size:17px !important}
+button{padding:15px 18px !important;font-size:17px !important}
+#status{font-size:17px !important}
+.report h2{font-size:19px !important}
+.meta{font-size:16px !important}
+.pill{font-size:14px !important;padding:3px 12px !important}
+.empty{font-size:16px !important;padding:30px 14px !important}
+
+}
+</style>
 </body>
 </html>

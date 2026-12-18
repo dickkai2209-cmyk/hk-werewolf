@@ -266,5 +266,19 @@ html body p{line-height:1.55}
 html body #phone input[type=tel]{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:700;letter-spacing:2px}
 html body #phone input::placeholder{letter-spacing:0}
 </style>
+<style>/* ninefix17 iPad>=768:欄寬768(mini/橫向576)後px元件按~1.45倍放大,唔拉變形原圖。手機<768不變。 */
+@media (min-width:768px){
+
+#phone .lab{font-size:20px !important}
+#phone input{height:60px !important;font-size:20px !important}
+#phone .bigbtn{height:72px !important;font-size:23px !important}
+#phone .modeline{font-size:16px !important}
+#phone .modepill{font-size:15px !important;padding:4px 12px !important}
+#phone .qrow{min-height:62px !important;padding:10px 14px !important}
+#phone .qi{font-size:19px !important;line-height:1.5 !important}
+#phone .goldbtn{width:100px !important;height:58px !important;font-size:16px !important}
+
+}
+</style>
 </body>
 </html>

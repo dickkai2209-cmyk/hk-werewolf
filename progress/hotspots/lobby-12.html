@@ -951,5 +951,57 @@ html body .gamebar .room{letter-spacing:0 !important}
 <style>/* fix-pages lobby12-bottom 2026-12-16 */
 html body #phone .br{right:12px!important;bottom:16px!important}
 </style>
+<style>/* ninefix17 iPad>=768:欄寬768(mini/橫向576)後px元件按~1.45倍放大,唔拉變形原圖。手機<768不變。 */
+@media (min-width:768px){
+
+#phone .gamebar{height:92px !important}
+#phone .gamebar .room{left:48px !important;top:40px !important;font-size:15px !important}
+#phone .gamebar .phase{top:42px !important;width:220px !important;height:44px !important}
+#phone .gamebar .phase #occCount{font-size:16px !important}
+#phone .gamebar .icons{right:26px !important;top:42px !important;gap:12px !important}
+#phone .gamebar .icons .sigimg{width:34px !important;height:28px !important}
+#phone .gamebar .icons a img,#phone .gamebar .exit img{width:38px !important;height:38px !important}
+#phone .sidebtns{top:104px !important;right:14px !important;gap:8px !important}
+#phone .sidebtn{width:150px !important;height:58px !important;font-size:15px !important;padding:10px 18px 0 !important}
+#phone .seat{width:104px !important;margin-left:-52px !important;margin-top:-52px !important}
+#phone .seat .av{width:92px !important;height:92px !important;margin-top:6px !important}
+#phone .seat .ring{width:104px !important;height:104px !important}
+#phone .seat.empty .emptyimg{width:104px !important;height:104px !important}
+#phone .seat.empty::before{width:88px !important;height:88px !important;font-size:40px !important;top:6px !important}
+#phone .seat.empty .emptylabel{margin-top:100px !important;font-size:15px !important;padding:2px 10px !important}
+#phone .seat .no{width:30px !important;height:30px !important;font-size:15px !important;left:10px !important}
+#phone .seat .mebadge,#phone .seat .mebadge svg{width:30px !important;height:30px !important}
+#phone .seat .handbadge{width:34px !important;height:34px !important}
+#phone .seat .micbadge{width:20px !important;height:23px !important}
+#phone .seat .readypill{width:84px !important;height:24px !important;margin-top:-12px !important}
+#phone .seat .hostplaque{width:62px !important;height:24px !important;margin-top:-10px !important}
+#phone .panel{width:240px !important;max-width:240px !important;padding-bottom:24px !important}
+#phone .panel h2{font-size:19px !important;margin-top:18px !important;padding:0 14px !important}
+#phone .panel .rows{padding:0 16px !important;margin-top:12px !important;max-height:300px !important}
+#phone .panel .rows p{font-size:17px !important;line-height:1.55 !important}
+#phone .panel p.comp{font-size:15px !important;line-height:1.5 !important}
+#phone .panel .sys,#phone #statusText{font-size:16px !important;line-height:1.55 !important}
+#phone .panel .divider{width:160px !important;height:12px !important}
+#phone .panel p .ric{width:17px !important;height:17px !important;margin-right:5px !important}
+#phone .panel .foot{font-size:12px !important;margin:8px 10px 0 !important}
+#phone .bottom{height:190px !important}
+#phone .bl{left:18px !important;bottom:18px !important;gap:12px !important}
+#phone .br{right:18px !important;bottom:18px !important;gap:8px !important}
+#phone .lobbybtn{width:204px !important;height:58px !important;font-size:20px !important;padding:0 28px !important}
+#phone .cap{width:104px !important;height:34px !important;font-size:15px !important}
+#phone .cap.wide{width:120px !important}
+#phone .cap img{height:17px !important}
+#phone .caps{gap:9px !important}
+#phone .dodge{width:98px !important;height:126px !important;margin-left:12px !important}
+#phone .dodge .cnt{font-size:16px !important;min-width:36px !important;height:24px !important}
+#phone .dodgeplaque{width:134px !important;height:62px !important}
+
+}
+</style>
+<style>/* ninefix17 B路 sheetX: .sheet係捲動容器,absolute嘅×跟內容捲走,捲落去後
+   關閉掣唔見/撳唔到(只剩backdrop)。改sticky+float釘喺sheet右上角,
+   負margin抵消佔位,版面/文案/數值不變。 */
+#phone .sheet .sheetx{position:sticky;top:-5px;right:-5px;float:right;z-index:5;margin:-13px 0 -28px 0;transform:translateX(4px)}
+</style>
 </body>
 </html>

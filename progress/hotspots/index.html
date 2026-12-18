@@ -1055,5 +1055,30 @@ html body #phone .topbar .taskbtn-hp .bdg{width:11px!important;height:11px!impor
 html body #phone .home-upper{transform:translateY(-16px)!important}
 @media (max-width:380px){html body #phone .home-upper{transform:translateY(-4px)!important}}
 </style>
+<style>/* ninefix17 iPad>=768:欄寬768(mini/橫向576)後px元件按~1.45倍放大,唔拉變形原圖。手機<768不變。 */
+@media (min-width:768px){
+
+html body #phone .home-upper{width:236px !important;margin-right:14px !important;gap:10px !important;margin-top:22px !important}
+html body #phone .mode,html body #phone .mode img{width:236px !important}
+html body #phone .mode .mode-inner{top:6px !important;bottom:6px !important;left:7px !important;right:7px !important}
+html body #phone .roomrow-home{width:236px !important;gap:4px !important}
+html body #phone .roomrow-home .sc-btn,html body #phone .roomrow-home .sc-btn img{height:45px !important}
+html body #phone .home-lower{width:122px !important;margin-right:14px !important;gap:8px !important}
+html body #phone .home-lower .sc-btn,html body #phone .home-lower .sc-btn img{width:122px !important;height:45px !important}
+html body #phone .home-btns{gap:10px !important;right:14px !important}
+html body #phone .goldscroll,html body #phone .goldscroll img{width:132px !important;height:39px !important}
+html body #phone .pc-card{width:min(450px,88%) !important}
+html body #phone .home-lower .sc-mini{font-size:19px !important;gap:7px !important}
+html body #phone .home-lower .sc-mini img.dice{width:30px !important;height:30px !important}
+html body #phone .home-lower{transform:translateY(-150px) !important}
+
+}
+</style>
+<style>/* ninefix17 B路 petPickSheet: bg-motion.css #phone>*:not(.hk-bgfx){z-index:1}
+   特異度(1,1,0)壓過 #petPickBack z85(1,0,0),sheet俾模式卡/出戰寵/底欄蓋住,
+   關閉掣中心+四角全cover、撳落去中底欄連結。還原原意z85(高過pcOverlay55、
+   低過spectate140/hkAv9990)。觸發掣homePetSetBtn display:none係有意移除牌匾,唔郁。 */
+#phone>#petPickBack{z-index:85!important}
+</style>
 </body>
 </html>
