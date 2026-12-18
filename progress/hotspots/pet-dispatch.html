@@ -300,6 +300,12 @@ body .emptybox p{font-size:12.5px}
   .slot{height:66px}
 }
 </style>
+<style id="ninefix14-sweep">/* fourteen B sweep: layout-guard makes .titlebar .back static, so the
+   mobile-375-430 a.back::after hit-area (max(100%,44px), absolute) sized
+   itself against the whole titlebar (390x63) and stole taps meant for
+   掛機收益 (tapping it went back to pet-nest). Position the back link so
+   its hit-area is its own box; visuals unchanged. */
+.titlebar a.back{position:relative !important}</style>
 </head>
 <body>
 <div id="phone">

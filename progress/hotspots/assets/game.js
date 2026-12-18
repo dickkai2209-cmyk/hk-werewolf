@@ -181,7 +181,19 @@
        血月：悍跳較少報查殺、好人跟票較齊（同詭術師同一
        類）。改後數字見 REPORT-balance.md。 */
     phantomFakeCheckProb: 0.72, phantomFollowPenalty: 0.05,
-    bloodmoonFakeCheckProb: 0.45, bloodmoonFollowBonus: 0.05
+    bloodmoonFakeCheckProb: 0.45, bloodmoonFollowBonus: 0.05,
+    /* 第十四批 A 路（2026-12-18）8標準/狼父狼女覆核：2000 局×
+       3 seed（1/500001/1234567）改前狼勝 8標準 46.9/46.95/
+       48.45（合併 47.43）貼下限，狼父狼女 56.15/54.05/53.65
+       （合併 54.62）貼上限，全部入 45–58% 但貼邊。只調 Bot
+       傾向，唔改組成/鎖定規則/64 條定案；專有 gate（8標準=
+       8人預女獵+3民全普通狼組合，39板中唯一；狼父+狼女只喺
+       狼父狼女板），只改機率值唔加 RNG，其他板數字不變。
+       8標準：悍跳較敢報查殺、好人跟票較散（同單機械同一類）；
+       狼父狼女：悍跳較少報查殺、好人跟票較齊（同詭術師同一
+       類）。改後數字見 REPORT-balance.md。 */
+    std8FakeCheckProb: 0.85, std8FollowPenalty: 0.08,
+    wolffamilyFakeCheckProb: 0.50, wolffamilyFollowBonus: 0.04
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -200,6 +212,17 @@
   function smallTuning(g, key8, key10, fallback) {
     if (!smallSeerWitchHunter(g)) return fallback;
     return g.playerCount === 8 ? TUNING[key8] : TUNING[key10];
+  }
+  /* 第十四批 A 路專有組合 gate：8人預女獵+3平民+全普通狼，
+     39 板中只有 8-standard 中（8混血得2民+混子、8白癡無獵人、
+     8狼王守衛有狼王/守衛無女巫，全部唔中）。唔加 RNG。 */
+  function isStd8Board(g) {
+    if (!g || g.playerCount !== 8) return false;
+    var roles = g.players.map(function (p) { return p.role; });
+    var count = function (r) {
+      return roles.filter(function (x) { return x === r; }).length; };
+    return count("預言家") === 1 && count("女巫") === 1 &&
+      count("獵人") === 1 && count("平民") === 3 && count("狼人") === 2;
   }
 
   var DECKS = {
@@ -1062,6 +1085,14 @@
         fakeCheckP = TUNING.phantomFakeCheckProb;
       if (g.players.some(function (x) { return x.role === "血月使徒"; }))
         fakeCheckP = TUNING.bloodmoonFakeCheckProb;
+      /* 第十四批 A 路：8標準（專有組合）狼勝貼下限，悍跳較敢
+         報查殺；狼父狼女（狼父+狼女專有）狼勝貼上限，悍跳
+         較少報查殺。只改機率值唔加 RNG，其他板不變。 */
+      if (isStd8Board(g))
+        fakeCheckP = TUNING.std8FakeCheckProb;
+      if (g.players.some(function (x) { return x.role === "狼父"; }) &&
+          g.players.some(function (x) { return x.role === "狼女"; }))
+        fakeCheckP = TUNING.wolffamilyFakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -2427,6 +2458,13 @@
       followProb = Math.max(0.5, followProb - TUNING.phantomFollowPenalty);
     if (g.players.some(function (x) { return x.role === "血月使徒"; }))
       followProb = Math.min(0.97, followProb + TUNING.bloodmoonFollowBonus);
+    /* 第十四批 A 路：8標準（專有組合）好人跟票較散；狼父狼女
+       （狼父+狼女專有）好人跟票較齊。只改機率值唔加 RNG。 */
+    if (isStd8Board(g))
+      followProb = Math.max(0.5, followProb - TUNING.std8FollowPenalty);
+    if (g.players.some(function (x) { return x.role === "狼父"; }) &&
+        g.players.some(function (x) { return x.role === "狼女"; }))
+      followProb = Math.min(0.97, followProb + TUNING.wolffamilyFollowBonus);
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;
     var pool = alive.filter(function (s) { return !trusted[s] && !ownGold[s]; });
     if (!pool.length) pool = alive.filter(function (s) { return !ownGold[s]; });

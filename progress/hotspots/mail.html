@@ -127,6 +127,10 @@ main{padding:14px 16px 16px}
 main#chatMain{padding-top:2px}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
+<style id="ninefix14-sweep">/* fourteen B sweep: titlebar (z4, later in DOM) covered the
+   absolute backrow (z4), so tapping 返回 hit the titlebar and did nothing.
+   Raise backrow only; visuals unchanged. */
+.backrow{z-index:6 !important}</style>
 </head>
 <body>
 <div id="phone">
