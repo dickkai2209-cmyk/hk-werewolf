@@ -1,17 +1,11 @@
-/* 寵物無損 GPU 整圖動態（2026-12-14 Leung：停用 Mesh Warping，五官100%唔崩）
-   畫面只有一張原圖 <img>；無網格切割、無局部頂點扭曲、無眼皮貼片。
-   動態係底部鎖定 GPU 整圖變形（origin 50% 95%），均勻 scale/rotate/translate，
-   眼/鼻/嘴/齒輪/羽毛原畫線條永遠完整銳利。源圖喺 rig 中央70%（四邊15%安全邊距）。 */
+/* ninefix9 CSS瘦身:註解已存檔 screenshots/ninefix9-2026-12-18/css-comments-archive.txt,規則內容不變 */
 .petrig{position:relative;display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
 .petrig.rigabs{position:absolute;left:50%;transform:translateX(-50%)}
-/* 格仔舞台：rig 盒 fit 入舞台後上下左右置中，寵物喺盒內中央70% */
 .petrig.rigstage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
-/* GPU 整圖層：正好係視覺寵物範圍，腳底錨點 50% 95% */
 .petrig .petgpu{position:absolute;left:15%;top:15%;width:70%;height:70%;display:block;
-  transform-origin:50% 95%;transform:translateZ(0);backface-visibility:hidden;
-  will-change:scale,rotate,translate;pointer-events:none}
+transform-origin:50% 95%;transform:translateZ(0);backface-visibility:hidden;
+will-change:scale,rotate,translate;pointer-events:none}
 .petrig .petgpu-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
-/* 點擊粒子純CSS路徑形狀,唔用Unicode符號(缺字變☒) */
 .petrig .pr-heart{position:absolute;width:11px;height:11px;pointer-events:none;animation:pr-heartrise 1s ease-out forwards;z-index:5;filter:drop-shadow(0 0 5px rgba(255,140,190,.9))}
 .petrig .pr-love{background:#ff9ec4;transform:rotate(45deg);border-radius:2px}
 .petrig .pr-love::before,.petrig .pr-love::after{content:"";position:absolute;width:11px;height:11px;border-radius:50%;background:#ff9ec4}
@@ -19,64 +13,55 @@
 .petrig .pr-love::after{left:0;top:-5.5px}
 .petrig .pr-spark{background:#ffe9a8;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
 @keyframes pr-heartrise{to{transform:translate(var(--hx),-46px) scale(1.35) rotate(14deg);opacity:0}}
-
-/* ===== 底部鎖定 GPU 呼吸與習性微動（整圖均勻變形，唔扭五官） =====
-   用獨立 scale/rotate/translate 屬性，唔覆蓋原圖置中 transform。 */
-/* 犬狼/貓狐獅：2.8s 柔和呼吸 + 輕微歪頭，雙腳貼地唔跳起 */
 @keyframes hk-pet-beast{
-  0%,100%{scale:1 1;rotate:-1deg}
-  50%{scale:0.986 1.028;rotate:1deg}
+0%,100%{scale:1 1;rotate:-1deg}
+50%{scale:0.986 1.028;rotate:1deg}
 }
-/* 飛行懸浮（蝙蝠/蜜蜂/烏鴉）：極輕柔懸浮微彈 */
 @keyframes hk-pet-fly-hover{
-  0%,100%{translate:0 0;rotate:-1.5deg;scale:1 1}
-  50%{translate:0 -3px;rotate:1.5deg;scale:1.008 1.014}
+0%,100%{translate:0 0;rotate:-1.5deg;scale:1 1}
+50%{translate:0 -3px;rotate:1.5deg;scale:1.008 1.014}
 }
-/* 飛行接地（白鴿/貓頭鷹）：腳底接地、輕快點頭節奏 */
 @keyframes hk-pet-fly-ground{
-  0%,100%{scale:1 1;rotate:-0.8deg}
-  50%{scale:0.99 1.03;rotate:0.8deg}
+0%,100%{scale:1 1;rotate:-0.8deg}
+50%{scale:0.99 1.03;rotate:0.8deg}
 }
-/* 溫馴/魔法：3.4s 慢節奏左右輕晃 + 柔和胸腹呼吸 */
 @keyframes hk-pet-gentle{
-  0%,100%{scale:1 1;rotate:-1.2deg}
-  50%{scale:0.992 1.022;rotate:1.2deg}
+0%,100%{scale:1 1;rotate:-1.2deg}
+50%{scale:0.992 1.022;rotate:1.2deg}
 }
 html body .petrig[data-motion="beast"] .petgpu,
 html body .pet-loading-fallback[data-pet-motion="beast"] img:not(.hero-char):not(.petgpu-img){
-  transform-origin:50% 95%!important;
-  animation:hk-pet-beast 2.8s ease-in-out infinite!important}
+transform-origin:50% 95%!important;
+animation:hk-pet-beast 2.8s ease-in-out infinite!important}
 html body .petrig[data-motion="fly-hover"] .petgpu,
 html body .pet-loading-fallback[data-pet-motion="fly-hover"] img:not(.hero-char):not(.petgpu-img){
-  transform-origin:50% 95%!important;
-  animation:hk-pet-fly-hover 2.4s ease-in-out infinite!important}
+transform-origin:50% 95%!important;
+animation:hk-pet-fly-hover 2.4s ease-in-out infinite!important}
 html body .petrig[data-pet="bee"] .petgpu{animation-duration:1.7s!important}
 html body .petrig[data-pet="bat"] .petgpu{animation-duration:2.1s!important}
 html body .petrig[data-motion="fly-ground"] .petgpu,
 html body .pet-loading-fallback[data-pet-motion="fly-ground"] img:not(.hero-char):not(.petgpu-img){
-  transform-origin:50% 95%!important;
-  animation:hk-pet-fly-ground 2.2s ease-in-out infinite!important}
+transform-origin:50% 95%!important;
+animation:hk-pet-fly-ground 2.2s ease-in-out infinite!important}
 html body .petrig[data-pet="dove"] .petgpu{animation-duration:1.8s!important}
 html body .petrig[data-pet="owl"] .petgpu{animation-duration:2.7s!important}
 html body .petrig[data-motion="gentle"] .petgpu,
 html body .pet-loading-fallback[data-pet-motion="gentle"] img:not(.hero-char):not(.petgpu-img){
-  transform-origin:50% 95%!important;
-  animation:hk-pet-gentle 3.4s ease-in-out infinite!important}
-
-/* ===== 外圍專屬柔光粒子：只喺寵物四周邊緣，唔覆蓋本體/五官 ===== */
+transform-origin:50% 95%!important;
+animation:hk-pet-gentle 3.4s ease-in-out infinite!important}
 .petrig .pr-particle{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;
-  pointer-events:none;z-index:4;opacity:.2;
-  background:radial-gradient(circle,#fff 0%,var(--pc,#ffe9a8) 38%,transparent 72%);
-  box-shadow:0 0 9px 2px var(--pc,#ffe9a8);
-  animation:pr-particle-float 3s ease-in-out infinite}
+pointer-events:none;z-index:4;opacity:.2;
+background:radial-gradient(circle,#fff 0%,var(--pc,#ffe9a8) 38%,transparent 72%);
+box-shadow:0 0 9px 2px var(--pc,#ffe9a8);
+animation:pr-particle-float 3s ease-in-out infinite}
 @keyframes pr-particle-float{
-  0%,100%{transform:translateY(2px) scale(.55);opacity:.12}
-  50%{transform:translateY(-7px) scale(1.15);opacity:.95}
+0%,100%{transform:translateY(2px) scale(.55);opacity:.12}
+50%{transform:translateY(-7px) scale(1.15);opacity:.95}
 }
-.petrig[data-particle="stardust"]{--pc:#ffd98a}   /* 幻夜獨角 星塵 */
-.petrig[data-particle="bluefire"]{--pc:#6fc3ff}   /* 幽靈小狐 藍火 */
-.petrig[data-particle="redflame"]{--pc:#ff6a4d}   /* 血月狼皇 紅焰 */
-.petrig[data-particle="goldspark"]{--pc:#ffcf5e}  /* 機械狼崽 金色火花 */
+.petrig[data-particle="stardust"]{--pc:#ffd98a}
+.petrig[data-particle="bluefire"]{--pc:#6fc3ff}
+.petrig[data-particle="redflame"]{--pc:#ff6a4d}
+.petrig[data-particle="goldspark"]{--pc:#ffcf5e}
 .petrig[data-particle="violet"]{--pc:#b79aff}
 .petrig[data-particle="gold"]{--pc:#ffe9a8}
 .petrig[data-particle="holy"]{--pc:#fff3c4}
@@ -88,10 +73,6 @@ html body .pet-loading-fallback[data-pet-motion="gentle"] img:not(.hero-char):no
 .petrig[data-particle="mint"]{--pc:#a8ecd2}
 .petrig[data-particle="honey"]{--pc:#ffc46b}
 .petrig[data-particle="ice"]{--pc:#aee6ff}
-
-/* 格仔上下分欄（寵物/人物同規格）：上舞台下名稱，唔重疊。
-   舞台 overflow visible（透明邊距唔切），主體約76%、rig四邊15%安全邊距；
-   名稱獨立 24px 欄喺舞台下方，主體點郁都唔踩字、唔切翼/髮/衣擺。 */
 .pet-card,.char-card{display:flex;flex-direction:column;overflow:hidden}
 .pet-card-stage,.char-card-stage{position:relative;flex:1 1 auto;min-height:0;overflow:visible}
 .pet-card-name,.char-card-name{flex:0 0 24px;height:24px;line-height:24px;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -99,43 +80,35 @@ html body .pet-hot{overflow:visible}
 html body #homePet .petstage{overflow:visible!important}
 html body #homePet{overflow:visible!important}
 html body #sceneBox{overflow:visible}
-
-/* 舊動態移除：寵物只剩 GPU 整圖動態、人物 Canvas mesh。
-   原圖喺合成圖 ready 時隱藏，永遠得一層，唔重疊唔重影。
-   （載入期間原圖由上面 pet-loading-fallback 規則行同一組整圖動態，
-     specificity 高過呢度嘅 kill-switch，唔會靜止。） */
 html body #homeChar,html body #homePet,
 html body #homeChar>img,html body #homePet .petstage>img,
 html body #homeChar.bounce img,html body #homePet.bounce .petstage img,
 html body #homePet.jump .petstage img,html body #homePet:active #homePetImg,
 html body #homePet.fly .petshadow,
 html body .hero-char,html body .hero-pet,html body .pet-hot>img{
-  animation:none!important;will-change:auto!important}
+animation:none!important;will-change:auto!important}
 html body #homeChar:has(>.charmesh.ready)>img,
 html body #homePet .petstage:has(>.petrig.ready)>img,
 html body .pet-hot:has(>.petrig.ready)>img,
 html body #sceneBox:has(>.charmesh.ready) .hero-char,
 html body #sceneBox:has(>.petrig.ready) .hero-pet{
-  opacity:0!important;visibility:hidden!important;animation:none!important}
-/* 載入/失敗保底原圖：重申整圖動態（蓋過上面 kill-switch，永遠唔靜止） */
+opacity:0!important;visibility:hidden!important;animation:none!important}
 html body .pet-loading-fallback[data-pet-motion="beast"] img:not(.hero-char):not(.petgpu-img){animation:hk-pet-beast 2.8s ease-in-out infinite!important;transform-origin:50% 95%!important}
 html body .pet-loading-fallback[data-pet-motion="fly-hover"] img:not(.hero-char):not(.petgpu-img){animation:hk-pet-fly-hover 2.4s ease-in-out infinite!important;transform-origin:50% 95%!important}
 html body .pet-loading-fallback[data-pet-motion="fly-ground"] img:not(.hero-char):not(.petgpu-img){animation:hk-pet-fly-ground 2.2s ease-in-out infinite!important;transform-origin:50% 95%!important}
 html body .pet-loading-fallback[data-pet-motion="gentle"] img:not(.hero-char):not(.petgpu-img){animation:hk-pet-gentle 3.4s ease-in-out infinite!important;transform-origin:50% 95%!important}
-
-/* ===== 人物 CSS 保底（WebGL失敗/載入未完成）：底部錨點呼吸，唔靜止 ===== */
 @keyframes hk-fb-breathe{
-  0%,100%{scale:1 1;rotate:-0.8deg}
-  50%{scale:1 1.024;rotate:0.85deg}
+0%,100%{scale:1 1;rotate:-0.8deg}
+50%{scale:1 1.024;rotate:0.85deg}
 }
 .charmesh.fallback,
 .char-loading-fallback img:not(.hero-pet){
-  transform-origin:50% 95%!important;
-  animation:hk-fb-breathe 3.6s ease-in-out infinite!important;
+transform-origin:50% 95%!important;
+animation:hk-fb-breathe 3.6s ease-in-out infinite!important;
 }
 @media (prefers-reduced-motion:reduce){
-  html body .petrig .petgpu,
-  html body .pet-loading-fallback img,
-  .charmesh.fallback,.char-loading-fallback img,
-  .petrig .pr-particle,.petrig .pr-heart{animation:none!important}
+html body .petrig .petgpu,
+html body .pet-loading-fallback img,
+.charmesh.fallback,.char-loading-fallback img,
+.petrig .pr-particle,.petrig .pr-heart{animation:none!important}
 }

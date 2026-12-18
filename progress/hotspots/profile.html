@@ -211,7 +211,14 @@ function paintProfile() {
       }).join('')
     : '<span style="color:#8f83ad;font-size:12px">未解鎖稱號（成就可獲得），亦可自訂稱號。</span>';
   document.querySelectorAll('[data-title]').forEach(function (b) {
-    b.addEventListener('click', function () { document.getElementById('editTitle').value = b.getAttribute('data-title'); });
+    b.addEventListener('click', function () {
+      document.getElementById('editTitle').value = b.getAttribute('data-title');
+      /* ninefix9: 撳稱號即刻有視覺回饋（之前只改輸入框值，睇唔出） */
+      document.querySelectorAll('[data-title]').forEach(function (x) {
+        x.classList.toggle('on', x === b);
+      });
+      toast('已揀稱號「' + b.getAttribute('data-title') + '」，撳儲存先正式生效。');
+    });
   });
   document.getElementById('statGames').textContent = s.games;
   document.getElementById('statWin').textContent = pct(s.wins, s.games) + '%';

@@ -248,8 +248,8 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 <div class="titlebar"><a class="backbtn" href="index.html" aria-label="返回">‹ 返回</a><h1 class="std-title"><span>公會</span></h1></div>
 <main>
   <div class="card headcard">
-    <img decoding="async" class="headring" src="assets/crops/guild197-head-ring.png" alt="" aria-hidden="true">
-    <img decoding="async" fetchpriority="high" class="headcrest" id="headCrest" src="assets/crops/qaE-guild-crest-big.png" alt="公會會徽">
+    <img loading="lazy" decoding="async" decoding="async" class="headring" src="assets/crops/guild197-head-ring.png" alt="" aria-hidden="true">
+    <img loading="lazy" decoding="async" decoding="async" fetchpriority="high" class="headcrest" id="headCrest" src="assets/crops/qaE-guild-crest-big.png" alt="公會會徽">
     <div class="headinfo"><div class="headname" id="headName">維港狼影會</div>
     <div class="headsub" id="headSub">LV.5 · 成員 28/40 · 活躍 4,820</div></div>
     <button class="goldbtn" id="checkin" type="button">簽到</button>
@@ -267,7 +267,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
   <a class="goldbtn" id="guildFootB" href="shop-dynamic.html">公會商店</a>
 </div>
 <nav class="bottomnav">
-    <img decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <img loading="lazy" decoding="async" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
     <div class="navrow"><a href="index.html" class="on"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
   </nav>
 <div class="toast" id="toast"></div>
@@ -474,7 +474,7 @@ function renderServerGuild(el){
     var loggedIn = window.HKSocial && HKSocial.hasToken() && serverMe;
     el.innerHTML =
       '<div class="card nj-hero">' +
-      '<img class="nj-crest" src="assets/crops/qaE-guild-crest-big.png" alt="公會會徽">' +
+      '<img loading="lazy" decoding="async" class="nj-crest" src="assets/crops/qaE-guild-crest-big.png" alt="公會會徽">' +
       '<div class="nj-title">搵到你嘅狼群</div>' +
       '<div class="nj-copy">' + (loggedIn
         ? '你而家未加入任何公會。可以搜尋加入現有公會，或者建立自己嘅公會（一人一會）。'
@@ -483,7 +483,7 @@ function renderServerGuild(el){
       '<div class="divider"><span class="divtext">☾ 伺服器公會 ☽</span></div>' +
       (serverGuildList.length ? serverGuildList.slice(0, 3).map(function(x){
         return '<div class="card roomrow recrow">' +
-          '<img class="reccrest" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
+          '<img loading="lazy" decoding="async" class="reccrest" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
           '<div class="recinfo"><div class="recname">' + H.esc(x.name) + '</div>' +
           '<div class="recsub">成員 ' + x.memberCount + ' 人 · 會長 ' + H.esc(x.owner.name) +
           (x.joinApproval ? ' · 要審核' : ' · 自由加入') +
@@ -507,7 +507,7 @@ function renderServerGuild(el){
   /* hall */
   el.innerHTML =
     '<div class="card announce"><div class="ahead">' +
-    '<img decoding="async" src="assets/crops/guild197-ic-megaphone.png" alt="">' +
+    '<img loading="lazy" decoding="async" decoding="async" src="assets/crops/guild197-ic-megaphone.png" alt="">' +
     '<span class="atitle">公會公告' +
     (serverMine.announcementPinned && serverMine.announcement
       ? '（置頂）' : '') + '</span>' +
@@ -622,7 +622,7 @@ function render(){
       }).slice().sort(function(a,b){ return b.activity - a.activity; }).slice(0,3);
       el.innerHTML =
         '<div class="card nj-hero">' +
-        '<img class="nj-crest" src="assets/crops/qaE-guild-crest-big.png" alt="公會會徽">' +
+        '<img loading="lazy" decoding="async" class="nj-crest" src="assets/crops/qaE-guild-crest-big.png" alt="公會會徽">' +
         '<div class="nj-title">搵到你嘅狼群</div>' +
         '<div class="nj-copy">你而家未加入任何公會。加入公會可以組隊上分、做每日任務，仲可以入公會專屬房。</div>' +
         '<div class="nj-benefits">' +
@@ -636,7 +636,7 @@ function render(){
           var applied = g.applied.indexOf(x.id) !== -1;
           var btn = applied ? '<button class="goldbtn" type="button" disabled>已申請</button>'
             : '<button class="goldbtn" type="button" data-nj-join="' + H.esc(x.id) + '">' + (x.mode === "join" ? "加入" : "申請") + '</button>';
-          return '<div class="card roomrow recrow"><img class="reccrest" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
+          return '<div class="card roomrow recrow"><img loading="lazy" decoding="async" class="reccrest" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
             '<div class="recinfo"><div class="recname">' + H.esc(x.name) + '</div>' +
             '<div class="recsub">LV.' + x.lv + ' · ' + x.members + '/' + x.cap + ' 人 · ' + H.esc(x.note) + ' · 活躍 ' + H.fmt(x.activity) + '</div></div>' + btn + '</div>';
         }).join("") : '<div class="card panelcard"><div class="pline">未連伺服器，暫無推薦公會。你可以撳下面「建立新公會」建立自己嘅公會。</div></div>') +
@@ -674,7 +674,7 @@ function render(){
               : '<button class="goldbtn" type="button" data-gtask="' + t.id + '"' + (can ? '' : ' disabled') + '>領取</button>') + '</div>';
     }).join("");
     el.innerHTML =
-      '<div class="card announce"><div class="ahead"><img decoding="async" src="assets/crops/guild197-ic-megaphone.png" alt="">' +
+      '<div class="card announce"><div class="ahead"><img loading="lazy" decoding="async" decoding="async" src="assets/crops/guild197-ic-megaphone.png" alt="">' +
       '<span class="atitle">公會公告</span><a class="findlink" href="guild-search.html">尋找其他公會 →</a></div>' +
       '<div class="atext">' + ((formalGuildMode() && !mine.custom) ? '公告未連伺服器同步，暫無真實公告。' : H.esc(mine.desc || mine.note || "")) + '</div>' +
       '<div class="atext" style="margin-top:6px">你嘅貢獻：<b style="color:#ffe9a8">' + H.fmt(g.contribution) + '</b> · 累計捐獻 ' + H.fmt(g.donated) + ' 幣 · 身份：' + H.esc(g.role || "會員") + '</div></div>' +
@@ -689,10 +689,10 @@ function render(){
       '<div class="card panelcard"><div class="pline">專屬房間列表未連伺服器，暫無真實房間。你可以撳下面「建立公會房」自己開房。</div></div>' :
       '<div class="divider"><span class="divtext">☾ 公會專屬房間（本機演示） ☽</span></div>' +
       '<div class="card roomrow"><span class="roomname">房號 #6618 · 狼王守衛</span>' +
-      '<span class="roomcount"><img decoding="async" src="assets/crops/guild197-ic-people.png" alt="">9/12 人</span>' +
+      '<span class="roomcount"><img loading="lazy" decoding="async" decoding="async" src="assets/crops/guild197-ic-people.png" alt="">9/12 人</span>' +
       '<a class="goldbtn" href="join-room.html?room=6618">加入</a></div>' +
       '<div class="card roomrow"><span class="roomname">房號 #6625 · 石像鬼守墓人</span>' +
-      '<span class="roomcount"><img decoding="async" src="assets/crops/guild197-ic-people.png" alt="">6/12 人</span>' +
+      '<span class="roomcount"><img loading="lazy" decoding="async" decoding="async" src="assets/crops/guild197-ic-people.png" alt="">6/12 人</span>' +
       '<a class="goldbtn" href="join-room.html?room=6625">加入</a></div>') +
       '';
     el.querySelectorAll("[data-donate]").forEach(function(b){

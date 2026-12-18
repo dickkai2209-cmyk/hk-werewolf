@@ -66,12 +66,19 @@
  *           index.js); unique(match_id,user_id) makes the hook
  *           idempotent. Guests/bots are never recorded.
  *   match_queue(user_id PK, board, queue_key, name, avatar,
- *           sheriff_opt, enqueued_at, expires_at)  -- batch 7A
+ *           sheriff_opt, enqueued_at, expires_at,
+ *           guest_token_hash)  -- batch 7A + batch 9C guest token
  *           quick-match queue persistence. One row per REGISTERED
- *           account (user_id is the key, re-queue replaces). Guests /
- *           no-userId entries are never written: after a restart
- *           there is no verified identity to reclaim them, so they
- *           stay in-memory only and are never counted as online.
+ *           account (user_id is the key, re-queue replaces) or per
+ *           GUEST queue token: guest rows key user_id as the synthetic
+ *           "guest:<sha256>" and store ONLY the token hash in
+ *           guest_token_hash — the raw bearer token (rooms.js issues
+ *           it, client keeps it in localStorage) and any room
+ *           password/auth token are whitelist-dropped here, never
+ *           written. listQueueEntries() maps guest rows back to
+ *           {userId:null, guestTokenHash} so a guest never looks like
+ *           a registered account (presence/ranking stay clean).
+ *           A guest entry with no token hash is still never written.
  *           enqueued_at/expires_at are epoch ms (rooms.js clock).
  *   room_invites(id, from_id, from_name, to_id, to_name, code,
  *           board, size, humans, status, created_at, expires_at,
@@ -268,9 +275,21 @@ function displayName(name) {
    Only the fields below ever reach storage. In particular a room
    password, conn/bind closure or auth token handed in by a caller
    is dropped here, so persistence can never leak it. */
+const GUEST_TOKEN_HASH_RE = /^[a-f0-9]{64}$/;
 function queueEntryNorm(e) {
-  if (!e || !e.userId) return null; /* guest: in-memory only */
-  return { userId: String(e.userId),
+  if (!e) return null;
+  /* Batch 9C: a guest entry persists only via its token HASH
+     (rooms.js hashes the raw bearer token before calling). A raw
+     guestQueueToken/password/authToken field is dropped, not stored.
+     Guest rows key on the synthetic "guest:<hash>" so the existing
+     one-row-per-identity PK / replace / prune rules apply unchanged. */
+  const guestTokenHash = (typeof e.guestTokenHash === "string" &&
+    GUEST_TOKEN_HASH_RE.test(e.guestTokenHash) &&
+    (!e.userId || e.userId === "guest:" + e.guestTokenHash))
+    ? e.guestTokenHash : null;
+  if (!e.userId && !guestTokenHash) return null;
+  return { userId: e.userId ? String(e.userId) : "guest:" + guestTokenHash,
+    guestTokenHash,
     board: String(e.board || ""),
     key: String(e.key || e.board || ""),
     name: String(e.name || "玩家").slice(0, 24),
@@ -278,6 +297,32 @@ function queueEntryNorm(e) {
     sheriffOpt: e.sheriffOpt === undefined ? null : e.sheriffOpt,
     enqueuedAt: Number(e.enqueuedAt) || 0,
     expiresAt: Number(e.expiresAt) || 0 };
+}
+/* Internal row -> caller shape: guest synthetic id never leaks as a
+   userId (it is not an account); the hash is the reclaim key. */
+function queueEntryPublic(e) {
+  if (!e) return null;
+  const guestTokenHash = e.guestTokenHash ||
+    (typeof e.userId === "string" && e.userId.startsWith("guest:") &&
+     GUEST_TOKEN_HASH_RE.test(e.userId.slice(6))
+      ? e.userId.slice(6) : null);
+  return { userId: guestTokenHash ? null : (e.userId || null),
+    guestTokenHash: guestTokenHash || null,
+    board: e.board, key: e.key, name: e.name, avatar: e.avatar,
+    sheriffOpt: e.sheriffOpt === undefined ? null : e.sheriffOpt,
+    enqueuedAt: e.enqueuedAt, expiresAt: e.expiresAt };
+}
+/* removeQueueEntry identifier: registered userId string, synthetic
+   guest string, or an entry object {userId} / {guestTokenHash}. */
+function queueEntryKey(idOrEntry) {
+  if (!idOrEntry) return null;
+  if (typeof idOrEntry === "string") return idOrEntry;
+  if (idOrEntry.userId) return String(idOrEntry.userId);
+  if (typeof idOrEntry.guestTokenHash === "string" &&
+      GUEST_TOKEN_HASH_RE.test(idOrEntry.guestTokenHash)) {
+    return "guest:" + idOrEntry.guestTokenHash;
+  }
+  return null;
 }
 function roomInviteNorm(inv) {
   if (!inv || !inv.id) return null;
@@ -412,8 +457,11 @@ function openSqlite(file) {
     "CREATE TABLE IF NOT EXISTS match_queue(" +
     " user_id TEXT PRIMARY KEY, board TEXT NOT NULL, queue_key TEXT NOT NULL," +
     " name TEXT, avatar TEXT, sheriff_opt TEXT," +
-    " enqueued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL);" +
+    " enqueued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL," +
+    " guest_token_hash TEXT);" +
     "CREATE INDEX IF NOT EXISTS match_queue_expires ON match_queue(expires_at);" +
+    "CREATE UNIQUE INDEX IF NOT EXISTS match_queue_guest_token" +
+    " ON match_queue(guest_token_hash) WHERE guest_token_hash IS NOT NULL;" +
     "CREATE TABLE IF NOT EXISTS room_invites(" +
     " id TEXT PRIMARY KEY, from_id TEXT NOT NULL, from_name TEXT," +
     " to_id TEXT NOT NULL, to_name TEXT, code TEXT NOT NULL, board TEXT," +
@@ -437,6 +485,16 @@ function openSqlite(file) {
   ]) {
     if (!guildCols.includes(col)) db.exec(ddl);
   }
+  /* Batch 9C migration: match_queue created before guest tokens
+     gains guest_token_hash in place (existing registered rows keep
+     NULL = not a guest row). */
+  const queueCols = db.prepare("PRAGMA table_info(match_queue)").all()
+    .map((c) => c.name);
+  if (!queueCols.includes("guest_token_hash")) {
+    db.exec("ALTER TABLE match_queue ADD COLUMN guest_token_hash TEXT");
+  }
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS match_queue_guest_token" +
+    " ON match_queue(guest_token_hash) WHERE guest_token_hash IS NOT NULL");
   return db;
 }
 
@@ -986,30 +1044,36 @@ function sqliteStore(db, file) {
     /* ---- batch 7A: queue + room-invite persistence ---- */
     saveQueueEntry(entry) {
       const e = queueEntryNorm(entry);
-      if (!e) return null; /* guest/no userId: never persisted */
+      if (!e) return null; /* no userId + no guest hash: never persisted */
       db.prepare("INSERT INTO match_queue(user_id,board,queue_key,name," +
-        "avatar,sheriff_opt,enqueued_at,expires_at) VALUES(?,?,?,?,?,?,?,?)" +
+        "avatar,sheriff_opt,enqueued_at,expires_at,guest_token_hash)" +
+        " VALUES(?,?,?,?,?,?,?,?,?)" +
         " ON CONFLICT(user_id) DO UPDATE SET board=excluded.board," +
         " queue_key=excluded.queue_key, name=excluded.name," +
         " avatar=excluded.avatar, sheriff_opt=excluded.sheriff_opt," +
-        " enqueued_at=excluded.enqueued_at, expires_at=excluded.expires_at")
+        " enqueued_at=excluded.enqueued_at, expires_at=excluded.expires_at," +
+        " guest_token_hash=excluded.guest_token_hash")
         .run(e.userId, e.board, e.key, e.name, e.avatar,
-             JSON.stringify(e.sheriffOpt), e.enqueuedAt, e.expiresAt);
-      return Object.assign({}, e);
+             JSON.stringify(e.sheriffOpt), e.enqueuedAt, e.expiresAt,
+             e.guestTokenHash);
+      return queueEntryPublic(e);
     },
-    removeQueueEntry(userId) {
-      if (!userId) return false;
+    removeQueueEntry(idOrEntry) {
+      const key = queueEntryKey(idOrEntry);
+      if (!key) return false;
       return !!db.prepare("DELETE FROM match_queue WHERE user_id=?")
-        .run(String(userId)).changes;
+        .run(key).changes;
     },
     listQueueEntries() {
       return db.prepare("SELECT * FROM match_queue" +
         " ORDER BY enqueued_at, user_id").all().map((r) => {
         let sheriffOpt = null;
         try { sheriffOpt = JSON.parse(r.sheriff_opt); } catch (_) {}
-        return { userId: r.user_id, board: r.board, key: r.queue_key,
+        return queueEntryPublic({ userId: r.user_id,
+          guestTokenHash: r.guest_token_hash || null,
+          board: r.board, key: r.queue_key,
           name: r.name, avatar: r.avatar, sheriffOpt,
-          enqueuedAt: r.enqueued_at, expiresAt: r.expires_at };
+          enqueuedAt: r.enqueued_at, expiresAt: r.expires_at });
       });
     },
     pruneQueueEntries(nowMs) {
@@ -1553,25 +1617,27 @@ function jsonStore(file) {
     /* ---- batch 7A: queue + room-invite persistence ---- */
     saveQueueEntry(entry) {
       const e = queueEntryNorm(entry);
-      if (!e) return null; /* guest/no userId: never persisted */
+      if (!e) return null; /* no userId + no guest hash: never persisted */
       const idx = state.matchQueue.findIndex((x) => x.userId === e.userId);
       if (idx === -1) state.matchQueue.push(e);
       else state.matchQueue[idx] = e;
       persist();
-      return clone(e);
+      return queueEntryPublic(clone(e));
     },
-    removeQueueEntry(userId) {
-      if (!userId) return false;
+    removeQueueEntry(idOrEntry) {
+      const key = queueEntryKey(idOrEntry);
+      if (!key) return false;
       const before = state.matchQueue.length;
       state.matchQueue = state.matchQueue
-        .filter((x) => x.userId !== String(userId));
+        .filter((x) => x.userId !== key);
       if (state.matchQueue.length !== before) persist();
       return state.matchQueue.length !== before;
     },
     listQueueEntries() {
-      return clone(state.matchQueue.slice().sort((a, b) =>
+      return state.matchQueue.slice().sort((a, b) =>
         a.enqueuedAt - b.enqueuedAt ||
-        String(a.userId).localeCompare(String(b.userId))));
+        String(a.userId).localeCompare(String(b.userId)))
+        .map((e) => queueEntryPublic(clone(e)));
     },
     pruneQueueEntries(nowMs) {
       const now = Number(nowMs) || Date.now();

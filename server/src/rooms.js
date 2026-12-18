@@ -13,16 +13,28 @@
                                                  wrong_password（連錯 5 次鎖 60 秒）
      {type:"reconnect", code, token}          -> room_joined + state (secrets re-sent to owner only)
      {type:"quick_match", board, name}       -> join open public room or create one (Bot fill)
-     {type:"queue_join", board, name, avatar?, sheriff?, authToken?}
+     {type:"queue_join", board, name, avatar?, sheriff?, authToken?,
+           guestQueueToken?}
                                               -> 真預約隊列 (batch 5C): queue_state
                                                  {board,position,queued,needed,size,
                                                   expiresAt}; 湊齊板子人數先自動開房，
                                                  queue_matched + room_joined 入房。
                                                  逾時 queue_timeout，唔扮假人/Bot 湊數。
-     {type:"queue_leave"}                    -> queue_left（取消排隊）
-     {type:"queue_status", authToken?}       -> queue_state 或 queue_counts；
-                                                 帶 authToken 可認領重啟後
-                                                 恢復嘅排隊（batch 7A）
+                                                 無註冊帳號（guest）時 server 發
+                                                 guestQueueToken 喺 queue_state
+                                                 （只俾本人 conn；batch 9C），
+                                                 client 存 localStorage，之後
+                                                 queue_join/status/leave 同
+                                                 presence_hello 帶返可認領
+                                                 重啟後 dormant 嘅排隊；DB
+                                                 只存 token hash，唔存原文。
+     {type:"queue_leave", authToken?, guestQueueToken?}
+                                              -> queue_left（取消排隊）
+     {type:"queue_status", authToken?, guestQueueToken?}
+                                              -> queue_state 或 queue_counts；
+                                                 帶 authToken 或 guestQueueToken
+                                                 可認領重啟後恢復嘅排隊
+                                                 （batch 7A / 9C）
      {type:"room_invite_accept", inviteId}   -> invite_accepted {code,board,joinPath}
      {type:"room_invite_decline", inviteId}  -> invite_declined 通知邀請者
      {type:"host_mute", seat, muted}          host only: mute/unmute a player
@@ -129,9 +141,15 @@ class RoomManager {
        queueCounts/presence, and never fills a match — it only
        becomes live again when its owner reconnects and reclaims it
        via presence_hello / queue_status with a valid authToken
-       (original enqueuedAt kept). Guest/no-userId queue entries are
-       never persisted (no verified identity to reclaim them after a
-       restart) and stay in-memory only, exactly as before. Room
+       (original enqueuedAt kept). Batch 9C: guest (no registered
+       userId) entries persist too, keyed by a server-issued opaque
+       guest queue token — queue_state hands the raw token to the
+       owner's conn only, the DB stores just its SHA-256 hash
+       (guestTokenHash), and presenting the token on queue_join /
+       queue_status / queue_leave / presence_hello reclaims the
+       dormant entry after a restart (same dormant rules: not
+       counted, never fills a match, original enqueuedAt kept).
+       A guest entry without a token hash is never persisted. Room
        passwords are never persisted: invites store hasPassword only;
        the password copy in social.js stays in-memory and is revealed
        to the invitee only on accept (after a restart it is gone, so
@@ -141,7 +159,7 @@ class RoomManager {
        removed); persistence covers server restart, where the close
        handler never runs and dispose() must not delete DB rows. */
     this.roomInvites = new Map(); // inviteId -> invite
-    this.matchQueue = []; // [{conn,bind,board,key,name,avatar,userId,sheriffOpt,enqueuedAt,expiresAt,timer,restored?}]
+    this.matchQueue = []; // [{conn,bind,board,key,name,avatar,userId,guestTokenHash,guestQueueToken?(memory only),sheriffOpt,enqueuedAt,expiresAt,timer,restored?}]
     this.queueTimeoutMs = Number(this.config.queueTimeoutMs) > 0
       ? Number(this.config.queueTimeoutMs) : 5 * 60 * 1000;
     this.roomInviteTtlMs = Number(this.config.roomInviteTtlMs) > 0
@@ -156,14 +174,32 @@ class RoomManager {
   }
   /* ---- batch 7A persistence helpers (write-through, fail-soft) ---- */
   persistQueueEntry(entry) {
-    if (!this.db || !entry.userId) return; /* guest: in-memory only */
+    /* Registered (userId) or guest-token (guestTokenHash) entries
+       persist; db.js whitelists fields, so entry.guestQueueToken
+       (raw, memory-only) / password / authToken never reach storage. */
+    if (!this.db || (!entry.userId && !entry.guestTokenHash)) return;
     try { this.db.saveQueueEntry(entry); }
     catch (e) { console.error("[rooms] saveQueueEntry failed:", e.message); }
   }
-  unpersistQueueEntry(userId) {
-    if (!this.db || !userId) return;
-    try { this.db.removeQueueEntry(userId); }
+  unpersistQueueEntry(entryOrId) {
+    if (!this.db || !entryOrId) return;
+    try { this.db.removeQueueEntry(entryOrId); }
     catch (e) { console.error("[rooms] removeQueueEntry failed:", e.message); }
+  }
+  /* ---- batch 9C guest queue token ---- */
+  newGuestQueueToken() {
+    return "gq_" + crypto.randomBytes(32).toString("base64url");
+  }
+  /* Well-formed presented token -> its DB hash; anything else null
+     (a weak/guessed string is never accepted as an identity). */
+  guestQueueTokenHash(token) {
+    if (typeof token !== "string" ||
+        !/^gq_[A-Za-z0-9_-]{43}$/.test(token)) return null;
+    return crypto.createHash("sha256").update(token).digest("hex");
+  }
+  findQueueByGuestHash(hash) {
+    return hash ? this.matchQueue.find((e) =>
+      e.guestTokenHash === hash) || null : null;
   }
   persistInvite(inv) {
     if (!this.db) return;
@@ -195,14 +231,16 @@ class RoomManager {
         this.roomInvites.set(inv.id, Object.assign({}, inv));
       }
       for (const e of this.db.listQueueEntries()) {
-        if (!DECKS[e.board] || !e.userId) {
-          this.unpersistQueueEntry(e.userId);
+        if (!DECKS[e.board] || (!e.userId && !e.guestTokenHash)) {
+          this.unpersistQueueEntry(e);
           continue;
         }
         const entry = { conn: null, bind: null, board: e.board,
           key: e.key || this.queueKey(e.board, e.sheriffOpt),
           name: e.name || "玩家", avatar: e.avatar || null,
-          userId: e.userId,
+          userId: e.userId || null,
+          guestTokenHash: e.guestTokenHash || null,
+          guestQueueToken: null, /* raw token only ever held by client */
           sheriffOpt: e.sheriffOpt === undefined ? null : e.sheriffOpt,
           enqueuedAt: e.enqueuedAt, expiresAt: e.expiresAt,
           timer: null, restored: true };
@@ -744,22 +782,30 @@ class RoomManager {
   liveQueueGroup(key) {
     return this.queueGroup(key).filter((e) => this.isLiveQueueEntry(e));
   }
-  queueStateFor(entry) {
+  /* includeGuestToken: only when sending to the entry owner's own
+     conn (broadcast/duplicate/reclaim). A liveElsewhere peek from
+     another conn must never receive the raw token. */
+  queueStateFor(entry, includeGuestToken) {
     const group = this.liveQueueGroup(entry.key);
     const idx = group.indexOf(entry);
-    return { type: "queue_state", board: entry.board,
+    const st = { type: "queue_state", board: entry.board,
       size: DECKS[entry.board].length,
       queued: group.length,
       needed: Math.max(0, DECKS[entry.board].length - group.length),
       position: idx === -1 ? group.length + 1 : idx + 1,
       waitingReconnect: this.queueGroup(entry.key).length - group.length,
       restored: !!entry.restored,
+      guest: !!entry.guestTokenHash,
       enqueuedAt: entry.enqueuedAt, expiresAt: entry.expiresAt,
       timeoutMs: this.queueTimeoutMs };
+    if (includeGuestToken && entry.guestQueueToken) {
+      st.guestQueueToken = entry.guestQueueToken;
+    }
+    return st;
   }
   broadcastQueueStates(key) {
     for (const e of this.liveQueueGroup(key)) {
-      try { e.conn.send(this.queueStateFor(e)); } catch (err) {}
+      try { e.conn.send(this.queueStateFor(e, true)); } catch (err) {}
     }
   }
   removeQueueEntry(entry, reason) {
@@ -767,7 +813,7 @@ class RoomManager {
     if (idx === -1) return false;
     this.matchQueue.splice(idx, 1);
     if (entry.timer) { clearTimeout(entry.timer); entry.timer = null; }
-    this.unpersistQueueEntry(entry.userId);
+    this.unpersistQueueEntry(entry);
     if (reason === "expired" && entry.conn) {
       try { entry.conn.send({ type: "queue_timeout", board: entry.board,
         queued: this.liveQueueGroup(entry.key).length,
@@ -801,7 +847,7 @@ class RoomManager {
       const i = this.matchQueue.indexOf(e);
       if (i !== -1) this.matchQueue.splice(i, 1);
       if (e.timer) { clearTimeout(e.timer); e.timer = null; }
-      this.unpersistQueueEntry(e.userId);
+      this.unpersistQueueEntry(e);
     }
     const first = matched[0];
     const created = this.createRoom(board, first.name, first.avatar,
@@ -841,15 +887,35 @@ class RoomManager {
     this.pruneQueue();
     const entry = this.matchQueue.find((e) => e.userId === userId);
     if (!entry) return null;
+    return this.reclaimEntry(conn, bind, entry, () => {
+      for (const room of this.rooms.values()) {
+        if (room.players.some((pl) => !pl.isBot && pl.connected &&
+            pl.userId === userId)) return true;
+      }
+      return false;
+    });
+  }
+  /* Batch 9C: same reclaim, keyed by the guest bearer token. The
+     raw token is kept in memory only so queue_state can echo it to
+     the owner's conn; storage holds the hash alone. A guest seat
+     carries no userId, so "already seated" is the caller's ctx.me
+     check (dispatch refuses queue ops while seated). */
+  reclaimGuestQueue(conn, bind, guestQueueToken) {
+    const hash = this.guestQueueTokenHash(guestQueueToken);
+    if (!hash) return null;
+    this.pruneQueue();
+    const entry = this.findQueueByGuestHash(hash);
+    if (!entry) return null;
+    entry.guestQueueToken = guestQueueToken;
+    return this.reclaimEntry(conn, bind, entry, null);
+  }
+  reclaimEntry(conn, bind, entry, isSeatedElsewhere) {
     if (this.isLiveQueueEntry(entry)) {
       return { entry, matched: false, liveElsewhere: entry.conn !== conn };
     }
-    for (const room of this.rooms.values()) {
-      if (room.players.some((pl) => !pl.isBot && pl.connected &&
-          pl.userId === userId)) {
-        this.removeQueueEntry(entry, "entered_room");
-        return null;
-      }
+    if (isSeatedElsewhere && isSeatedElsewhere()) {
+      this.removeQueueEntry(entry, "entered_room");
+      return null;
     }
     entry.conn = conn;
     entry.bind = bind;
@@ -862,15 +928,23 @@ class RoomManager {
     const board = msg.board;
     if (!DECKS[board]) return { error: "unsupported_board" };
     this.pruneQueue();
+    const key = this.queueKey(board, msg.sheriff);
+    let prevGuestToken = null, prevGuestHash = null;
     const existing = this.matchQueue.find((e) => e.conn === conn);
     if (existing) {
-      if (existing.board === board) {
-        conn.send(this.queueStateFor(existing));
+      if (existing.board === board && existing.key === key) {
+        conn.send(this.queueStateFor(existing, true));
         return { entry: existing, duplicate: true };
       }
+      /* Switching board/sheriff on the same conn keeps the guest
+         token identity, so the client's stored token stays valid. */
+      prevGuestToken = existing.guestQueueToken || null;
+      prevGuestHash = existing.guestTokenHash || null;
       this.removeQueueEntry(existing, "switch");
     }
     const userId = this.resolveUserId(msg.authToken);
+    const presentedHash = this.guestQueueTokenHash(msg.guestQueueToken);
+    let guestQueueToken = null, guestTokenHash = null;
     if (userId) {
       for (const room of this.rooms.values()) {
         if (room.players.some((pl) => !pl.isBot && pl.connected &&
@@ -880,27 +954,59 @@ class RoomManager {
       }
       const stale = this.matchQueue.find((e) => e.userId === userId);
       if (stale) this.removeQueueEntry(stale, "replaced");
+      /* Logged in now: a guest entry held by the same client is
+         superseded, never a second queue slot for one person. */
+      const staleGuest = this.findQueueByGuestHash(presentedHash);
+      if (staleGuest) this.removeQueueEntry(staleGuest, "replaced");
+    } else if (presentedHash) {
+      const stale = this.findQueueByGuestHash(presentedHash);
+      if (stale && !this.isLiveQueueEntry(stale) &&
+          stale.board === board && stale.key === key) {
+        /* Dormant guest entry, same board: reclaim in place and
+           keep the original enqueuedAt (restart survival). */
+        stale.name = String(msg.name || stale.name).slice(0, 24);
+        if (msg.avatar) stale.avatar = String(msg.avatar).slice(0, 16);
+        stale.guestQueueToken = msg.guestQueueToken;
+        this.persistQueueEntry(stale);
+        const r = this.reclaimEntry(conn, bind, stale, null);
+        return r && r.matched ? r : { entry: stale, reclaimed: true };
+      }
+      /* Live elsewhere / different board / expired-unknown token:
+         the presented token becomes this entry's identity (fresh
+         enqueue time), replacing any stale slot for that token. */
+      if (stale) this.removeQueueEntry(stale, "replaced");
+      guestQueueToken = msg.guestQueueToken;
+      guestTokenHash = presentedHash;
+    } else if (prevGuestHash) {
+      guestQueueToken = prevGuestToken;
+      guestTokenHash = prevGuestHash;
+    } else {
+      /* First guest queue: issue the persistent token. Only its
+         hash is persisted; the raw value goes to this conn alone
+         in queue_state for the client to store. */
+      guestQueueToken = this.newGuestQueueToken();
+      guestTokenHash = this.guestQueueTokenHash(guestQueueToken);
     }
     const now = Date.now();
-    const entry = { conn, bind, board,
-      key: this.queueKey(board, msg.sheriff),
+    const entry = { conn, bind, board, key,
       name: String(msg.name || "玩家").slice(0, 24),
       avatar: msg.avatar ? String(msg.avatar).slice(0, 16) : null, userId,
+      guestTokenHash: userId ? null : guestTokenHash,
+      guestQueueToken: userId ? null : guestQueueToken,
       sheriffOpt: msg.sheriff === undefined ? null : msg.sheriff,
       enqueuedAt: now, expiresAt: now + this.queueTimeoutMs, timer: null };
     this.armQueueTimer(entry);
     this.matchQueue.push(entry);
-    /* Registered: write through to DB (same account re-queue above
-       already removed the old row, so this replaces it). Guest
-       (userId null) stays in-memory only. If the group fills now,
-       tryMatchQueue removes the DB rows again. */
+    /* Write through to DB (registered or guest-token; same identity
+       re-queue above already removed the old row, so this replaces
+       it). If the group fills now, tryMatchQueue removes the DB
+       rows again. */
     this.persistQueueEntry(entry);
     const m = this.tryMatchQueue(entry.key);
     if (m) return m.error ? { error: m.error } : m;
     this.broadcastQueueStates(entry.key);
     return { entry };
   }
-
   /* ---- guild channel chat ---- */
   guildOnlineCount(guildId) {
     const seen = new Set();
@@ -1027,7 +1133,8 @@ class RoomManager {
     for (const b of Object.keys(DECKS)) sheriffDefaults[b] = sheriffEnabledFor(b);
     conn.send({ type: "welcome", boards: Object.keys(DECKS), iceServers,
       voice: "webrtc-mesh", sheriffEnabled: true, sheriffDefaults,
-      matchmaking: { queue: true, queueTimeoutMs: this.queueTimeoutMs,
+      matchmaking: { queue: true, guestQueueToken: true,
+        queueTimeoutMs: this.queueTimeoutMs,
         counts: this.queueCounts() } });
 
     const bind = (r, p, extra) => {
@@ -1166,6 +1273,7 @@ class RoomManager {
         if (!room) return err("room_not_found");
         const pwErr = this.gatedPassword(conn, room, msg.password);
         if (pwErr) return err(pwErr);
+        this.removeQueueForConn(conn, "entered_room");
         ctx.bindSpectator(room, msg.name);
         return;
       }
@@ -1179,6 +1287,7 @@ class RoomManager {
         const r = this.joinRoom(msg.code, msg.name, msg.avatar, msg.password,
           this.resolveUserId(msg.authToken));
         if (r.error) return err(r.error);
+        this.removeQueueForConn(conn, "entered_room");
         ctx.bind(r.room, r.player);
         return;
       }
@@ -1192,6 +1301,7 @@ class RoomManager {
           const uid = this.resolveUserId(msg.authToken);
           if (uid) r.player.userId = uid;
         }
+        this.removeQueueForConn(conn, "entered_room");
         ctx.bind(r.room, r.player);
         return;
       }
@@ -1231,9 +1341,16 @@ class RoomManager {
         avatar: this.presence.get(conn).avatar, lastSeen: Date.now() });
       conn.send({ type: "presence_ok", playerId: pid,
         userId, verified: !!userId });
-      /* Batch 7A: reconnecting owner reclaims a dormant restored
-         queue entry — queue_state (or queue_matched) follows. */
-      if (userId && !ctx.me) this.reclaimQueue(conn, ctx.bind, userId);
+      /* Batch 7A/9C: reconnecting owner reclaims a dormant restored
+         queue entry — queue_state (or queue_matched) follows.
+         Registered identity first; a guest token reclaims its own
+         entry even if the client has since logged in. */
+      if (!ctx.me) {
+        const r = userId
+          ? this.reclaimQueue(conn, ctx.bind, userId) : null;
+        if (!r) this.reclaimGuestQueue(conn, ctx.bind,
+          msg.guestQueueToken);
+      }
       return;
     }
     if (msg.type === "invite_directory") {
@@ -1273,7 +1390,9 @@ class RoomManager {
       const leaveUid = this.resolveUserId(msg.authToken);
       const entry = this.matchQueue.find((e) => e.conn === conn) ||
         (leaveUid
-          ? this.matchQueue.find((e) => e.userId === leaveUid) : null);
+          ? this.matchQueue.find((e) => e.userId === leaveUid) : null) ||
+        this.findQueueByGuestHash(
+          this.guestQueueTokenHash(msg.guestQueueToken));
       if (!entry) return err("not_queued");
       const board = entry.board;
       this.removeQueueEntry(entry, "cancel");
@@ -1283,11 +1402,13 @@ class RoomManager {
     }
     if (msg.type === "queue_status") {
       const entry = this.matchQueue.find((e) => e.conn === conn);
-      if (entry) { conn.send(this.queueStateFor(entry)); return; }
-      /* Batch 7A reclaim: verified owner sees / revives their
-         restored queue entry after a server restart. */
+      if (entry) { conn.send(this.queueStateFor(entry, true)); return; }
+      /* Batch 7A/9C reclaim: verified owner (authToken) or guest
+         token holder sees / revives their restored queue entry
+         after a server restart. */
       const uid = this.resolveUserId(msg.authToken);
-      const r = uid ? this.reclaimQueue(conn, ctx.bind, uid) : null;
+      const r = (uid ? this.reclaimQueue(conn, ctx.bind, uid) : null) ||
+        this.reclaimGuestQueue(conn, ctx.bind, msg.guestQueueToken);
       if (r && !r.matched && r.liveElsewhere) {
         conn.send(this.queueStateFor(r.entry));
       } else if (!r) {

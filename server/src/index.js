@@ -36,8 +36,12 @@
           entries + room invites persist in the DB (db.js) and are
           restored on startup — queue entries dormant until their
           owner reconnects (never counted as online, never fill a
-          match); guest queue entries stay in-memory; room passwords
-          are never persisted (hasPassword hint only).
+          match); batch 9C guest queue entries persist too, keyed
+          by a server-issued guestQueueToken (DB stores its SHA-256
+          hash only, raw token returned to the owner's conn in
+          queue_state; token reclaims the dormant entry after a
+          restart, dormant never counted/fills a match); room
+          passwords are never persisted (hasPassword hint only).
         SPECTATE_DELAY_MS (default 30000, 0 disables): batch 6C
           anti-peek delay — after a spectator joins, every further
           outbound game event/state is held this long (in order) in
@@ -517,7 +521,7 @@ function createServer(options) {
         oauth: !!routers.oauth,
         iap: !!routers.iap,
         social: !!routers.social,
-        matchmaking: { queue: true,
+        matchmaking: { queue: true, guestQueueToken: true,
           queueTimeoutMs: config.queueTimeoutMs,
           roomInviteTtlMs: config.roomInviteTtlMs,
           persisted: !!(db &&

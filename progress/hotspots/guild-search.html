@@ -214,7 +214,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
   </div>
 </div>
 <nav class="bottomnav">
-    <img decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    <img loading="lazy" decoding="async" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
     <div class="navrow"><a href="index.html" class="on"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
   </nav>
 <div class="toast" id="toast"></div>
@@ -278,7 +278,7 @@ function renderServerGuilds(){
               ? '<button class="goldbtn" type="button" disabled>已滿人</button>'
               : '<button class="goldbtn" type="button" data-sjoin="' + H.esc(x.id) + '">' +
                 (x.joinApproval ? "申請加入" : "加入") + '</button>')));
-      return '<div class="gcard"><img decoding="async" class="gcrest" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
+      return '<div class="gcard"><img loading="lazy" decoding="async" decoding="async" class="gcrest" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
         '<div class="ginfo"><div class="gname">' + H.esc(x.name) + '</div>' +
         '<div class="gsub">成員 ' + x.memberCount +
         (x.memberLimit ? '/' + x.memberLimit : '') +
@@ -321,7 +321,7 @@ function render(){
       else if (applied) btn = '<button class="goldbtn" type="button" disabled>已申請</button>';
       else if (x.mode === "join") btn = '<button class="goldbtn" type="button" data-join="' + H.esc(x.id) + '">加入</button>';
       else btn = '<button class="goldbtn" type="button" data-apply="' + H.esc(x.id) + '">申請</button>';
-      return '<div class="gcard"><img decoding="async" class="gcrest" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
+      return '<div class="gcard"><img loading="lazy" decoding="async" decoding="async" class="gcrest" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
         '<div class="ginfo"><div class="gname">' + H.esc(x.name) + '</div>' +
         '<div class="gsub">LV.' + x.lv + ' · ' + x.members + '/' + x.cap + ' 人 · ' + H.esc(x.note) + ' · 活躍 ' + H.fmt(x.activity) + (x.custom ? ' · 你建立' : (IS_TESTER1 ? ' · 本機演示' : '')) + '</div></div>' + btn + '</div>';
     }).join("") || '<div class="empty">搵唔到符合嘅公會。</div>');

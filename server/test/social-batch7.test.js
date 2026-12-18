@@ -2,7 +2,9 @@
 /* Batch 7A: queue / room-invite DB persistence (SQLite/JSON/memory),
    dormant restore after restart (no conn = not online, never fills
    a match), reclaim via presence_hello / queue_status, expiry
-   cleanup, password never persisted, guest queue in-memory only. */
+   cleanup, password never persisted. (Guest queue was in-memory
+   only in batch 7; batch 9C guest token persistence supersedes
+   that part — see guest-queue-batch9.test.js.) */
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
@@ -183,7 +185,7 @@ test("queue reclaim via presence_hello keeps enqueuedAt and reports restored sta
   rooms.dispose(); resetDb();
 });
 
-test("queue expiry: startup prune + restored timer + guest not persisted + disconnect clears DB", async () => {
+test("queue expiry: startup prune + restored timer + guest token persisted (batch 9C) + disconnect clears DB", async () => {
   const db = openDb("memory");
   const now = Date.now();
   db.saveQueueEntry({ userId: "u-old", board: "6-rookie", key: "k",
@@ -198,14 +200,27 @@ test("queue expiry: startup prune + restored timer + guest not persisted + disco
   await sleep(140); /* restored entry timer fires */
   assert.strictEqual(rooms.matchQueue.length, 0, "restored entry expires");
   assert.strictEqual(db.listQueueEntries().length, 0);
-  /* Guest queue: in-memory only, gone after restart. */
+  /* Guest queue (batch 9C supersedes batch 7 in-memory-only):
+     token hash persisted, raw token never in DB, entry restores
+     dormant after restart and is reclaimed by token. */
   const g = fakeConn(rooms);
   g.say({ type: "queue_join", board: "6-rookie", name: "訪客" });
   assert.strictEqual(g.last("queue_state").queued, 1);
-  assert.strictEqual(db.listQueueEntries().length, 0, "guest not in DB");
+  const guestToken = g.last("queue_state").guestQueueToken;
+  assert.ok(guestToken, "guest token issued");
+  assert.strictEqual(db.listQueueEntries().length, 1, "guest hash in DB");
+  assert.strictEqual(db.listQueueEntries()[0].userId, null);
+  assert.ok(!JSON.stringify(db.listQueueEntries()).includes(guestToken),
+    "raw guest token not in DB");
   rooms.dispose();
   rooms = makeRooms(db);
-  assert.strictEqual(rooms.matchQueue.length, 0, "guest queue lost on restart");
+  assert.strictEqual(rooms.matchQueue.length, 1,
+    "guest queue restored dormant on restart");
+  assert.strictEqual(rooms.matchQueue[0].conn, null);
+  const g2 = fakeConn(rooms);
+  g2.say({ type: "queue_leave", guestQueueToken: guestToken });
+  assert.strictEqual(rooms.matchQueue.length, 0);
+  assert.strictEqual(db.listQueueEntries().length, 0);
   /* Registered disconnect leaves queue and clears the DB row. */
   const a = fakeConn(rooms);
   a.say({ type: "queue_join", board: "6-rookie", name: "甲",

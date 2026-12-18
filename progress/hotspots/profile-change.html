@@ -549,7 +549,7 @@ function previewCardback(name,img,val,own,on){
 var old=document.getElementById('cbPreview'); if(old)old.remove();
 var tag = name==='血月狼皇卡背' ? '血月狼皇 · 狼皇款' : (name==='血月狼卡背' ? '血月狼 · 狼首款' : name);
 var ov=document.createElement('div'); ov.id='cbPreview'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','卡背預覽 '+name);
-ov.innerHTML='<div class="cb-card"><img src="'+img+'" alt="'+name+'"><div class="cb-name">'+tag+'</div>'+
+ov.innerHTML='<div class="cb-card"><img loading="lazy" decoding="async" src="'+img+'" alt="'+name+'"><div class="cb-name">'+tag+'</div>'+
 '<div class="cb-acts"><button type="button" class="cb-use" '+(on?'disabled':'')+'>'+(on?'使用中':own?'使用此卡背':'前往商城')+'</button>'+
 '<button type="button" class="cb-close">關閉</button></div></div>';
 document.getElementById('phone').appendChild(ov);

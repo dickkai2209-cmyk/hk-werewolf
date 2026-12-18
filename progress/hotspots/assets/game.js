@@ -82,7 +82,28 @@
     small8ClaimSpeechReal: 6, small10ClaimSpeechReal: 11,
     small8FakeCheckProb: 0.65, small10FakeCheckProb: 0.75,
     small8FocusFollowProb: 0.84, small10FocusFollowProb: 0.88,
-    small8SeerCheckNoise: 30, small10SeerCheckNoise: 24
+    small8SeerCheckNoise: 30, small10SeerCheckNoise: 24,
+    /* 第九批 B 路（2026-12-18）平衡 seed 穩定：第八批 2000 局單 seed
+       納尼亞狼 57.5/綠野 57.85 貼 58 上限（3 seed×2000 實測
+       57.3–58.55/57.05–57.75，換 seed 已超上限），影子第三方
+       0.4–0.6% 太弱，殭屍真人最優感染（晚晚滿
+       2 人+揀易生存位）強過 Bot 現傾向。只調 Bot 傾向，唔改組成/
+       鎖定規則/64 條定案；全部按該板專有角色 gate，其他板（含守護
+       板）RNG 流唔受影響。納尼亞：獅子禮物多數派可信池、白女巫
+       有時留手一晚先派；綠野：桃樂斯查驗避開跳神/可信池（白牌
+       多數喺外置位）、壞女巫轉化再留手；影子：首夜主人較常揀
+       復仇者（共刀第三方出現率↑，同混子認好人榜樣同一類傾向）、
+       共刀有時刀最高淨懷疑外人（先清狼刀威脅）；殭屍：感染接近
+       最優（首夜起多數滿 2、揀低懷疑易生存位），同時狼隊有時
+       轉刀未表水外置位獵殭屍（殭屍計民坑、屠民要殺埋，狼隊
+       理性獵殺），令最優感染下三方仍入區。 */
+    narniaLionSmartProb: 0.45, narniaWhiteWitchHoldProb: 0.18,
+    ozDorothySmartProb: 0.45, ozBadWitchHoldProb: 0.18,
+    shadowMasterAvengerProb: 0.45, shadowCoKnifeSuspectProb: 0.5,
+    zombieInfectFullNight1: 0.5, zombieInfectFullLater: 0.85,
+    zombieInfectSmartProb: 0.7, zombieHuntKnifeProb: 0.25,
+    zombieWitchPoisonBar: 50, zombieSeerHuntBonus: 30,
+    rookieFollowBonus: 0.05, rookieFakeClaimFactor: 0.1
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -874,7 +895,8 @@
     /* 悍跳率按人數：6/8人隊友少、悍跳穿煲代價高，少悍跳；
        10人多數悍跳，12人4狼必有1隻悍跳 */
     var fakeProb = TUNING.fakeClaimProb * (g.playerCount >= 12 ? 1 :
-      (g.playerCount >= 10 ? 0.75 : (g.playerCount >= 8 ? 0.35 : 0.2)));
+      (g.playerCount >= 10 ? 0.75 : (g.playerCount >= 8 ? 0.35 :
+        TUNING.rookieFakeClaimFactor)));
     var fakeClaims = !!fake && fake.alive && (deckHasSeer || deckHasPsychic) && rnd() < fakeProb;
     var claimCount = (seerClaims ? 1 : 0) + (fakeClaims ? 1 : 0);
     var everClaimants = {};
@@ -1168,7 +1190,9 @@
     var nonWolf = alive.filter(function (s) { return effectiveFaction(g, player(g, s)) !== "wolf"; });
     if (knifeWolves.length && nonWolf.length) {
       var _knifeVar = g.players.some(function (x) { return x.role === "鬼魅新娘"; })
-        ? 0.06 : TUNING.wolfKnifeVariation;
+        ? 0.06 : (g.players.some(function (x) {
+            return x.role === "獅子" || x.role === "桃樂斯"; })
+          ? 0.22 : TUNING.wolfKnifeVariation);
       if (rnd() < _knifeVar) {
         // 變招：轉刀外置位或自刀騙解藥（自刀只揀普通狼；有守衛/
         // 攝夢/魔術師嘅板預言家有人保，自刀騙藥+銀水身份更值）
@@ -1220,7 +1244,21 @@
           }).sort(function (a, b) {
             return ((g.trustScore[b] || 0) + rnd() * 20) - ((g.trustScore[a] || 0) + rnd() * 20); });
         }
-        if (villHuntPool.length) c.wolfVictim = villHuntPool[0];
+        /* 殭屍板狼隊獵殭屍（第九批 B 路）：殭屍計民坑、唔跳神，
+           多數匿喺未表水外置位；狼隊有時唔刀跳神、轉刀外置位
+           獵殭屍，制衡最優感染。只限有殭屍嘅板。 */
+        var zombieHuntPool = [];
+        if (g.day >= 2 && g.players.some(function (x) { return x.role === "殭屍"; }) &&
+            rnd() < TUNING.zombieHuntKnifeProb) {
+          var _zhTrusted = trustedSeats(g);
+          zombieHuntPool = nonWolf.filter(function (s) {
+            return !g.godClaims[s] && !_zhTrusted[s] &&
+              claimedSeers(g).indexOf(s) === -1;
+          });
+          if (zombieHuntPool.length) zombieHuntPool = [pick(zombieHuntPool, rnd)];
+        }
+        if (zombieHuntPool.length) c.wolfVictim = zombieHuntPool[0];
+        else if (villHuntPool.length) c.wolfVictim = villHuntPool[0];
         else if (seerClaimants.length && !bypassSeer) c.wolfVictim = seerClaimants[0];
         else if (knownGods.length) c.wolfVictim = knownGods[0];
         else if (claimedGods.length) c.wolfVictim = claimedGods[0];
@@ -1281,10 +1319,15 @@
          唔毒金水/單跳預言家/唯一跳神 */
       var wFocus = focusTarget(g, witch.seat, rnd);
       var top = wFocus.seat || highestSuspicion(g, witch.seat, rnd, true);
-      var _zombieWitch = g.players.some(function (x) { return x.role === "殭屍" || x.role === "影子"; });
+      var _zombieWitch = g.players.some(function (x) { return x.role === "殭屍"; });
+      var _shadowWitch = g.players.some(function (x) { return x.role === "影子"; });
       var _brideWitch = g.players.some(function (x) { return x.role === "鬼魅新娘"; });
+      var _narniaOzWitch = g.players.some(function (x) {
+        return x.role === "獅子" || x.role === "桃樂斯"; });
       var poisonBar = wFocus.strong ? 35 :
-        (_zombieWitch ? 62 : (_brideWitch ? 92 : TUNING.witchPoisonThreshold));
+        (_zombieWitch ? TUNING.zombieWitchPoisonBar :
+          (_shadowWitch ? 62 : (_brideWitch ? 92 :
+          (_narniaOzWitch ? 68 : TUNING.witchPoisonThreshold))));
       if (top && netSuspicion(g, top) >= poisonBar && rnd() < TUNING.witchPoisonProb) {
         c.witchPoison = top;
       }
@@ -1296,10 +1339,14 @@
       var unknown = alive.filter(function (s) { return s !== seer.seat && !(g.seerKnown[s]) && claimedSeers(g).indexOf(s) === -1; });
       if (unknown.length) {
         var trustedNow = trustedSeats(g);
+        /* 殭屍板預言家獵殭屍：殭屍唔跳神、懷疑低，優先驗未表水
+           外置位（同時都係狼匿藏位），唔好俾殭屍全程隱形感染 */
+        var _zombieSeer = g.players.some(function (x) { return x.role === "殭屍"; });
         unknown.sort(function (x, y) {
           var score = function (s) {
             return netSuspicion(g, s) - (trustedNow[s] ? 60 : 0) -
-              (g.godClaims[s] && g.godClaims[s] !== "平民" ? 25 : 0) + rnd() * smallTuning(g, "small8SeerCheckNoise", "small10SeerCheckNoise", g.playerCount >= 12 ? TUNING.seerCheckNoise : 18);
+              (g.godClaims[s] && g.godClaims[s] !== "平民" ? 25 : 0) +
+              (_zombieSeer && !g.godClaims[s] ? TUNING.zombieSeerHuntBonus : 0) + rnd() * smallTuning(g, "small8SeerCheckNoise", "small10SeerCheckNoise", g.playerCount >= 12 ? TUNING.seerCheckNoise : 18);
           };
           return score(y) - score(x);
         });
@@ -1438,6 +1485,108 @@
       }).sort(function (x, y) {
         return ((g.trustScore[y] || 0) + rnd() * 15) - ((g.trustScore[x] || 0) + rnd() * 15); });
       if (maskPool.length) c.s33["假面"].mask = maskPool[0];
+    }
+    /* 第九批 B 路 Bot 傾向修正（2026-12-18，見 TUNING 註解）：只改
+       Bot 已揀好嘅技能選擇（真人座位 bot 唔會 set choice，唔受
+       影響），全部按該板專有角色 gate。 */
+    if (c.s33) {
+      var _lion = byRole(g, "獅子");
+      if (_lion && c.s33["獅子"] && rnd() < TUNING.narniaLionSmartProb) {
+        /* 獅子禮物派可信池（金水/銀水/唯一跳神）最高信任、未派過
+           嘅位，唔好派畀雙跳跳身者（可能係悍跳狼） */
+        var _lgTrusted = trustedSeats(g);
+        var _lgGiven = (g.s33 && g.s33.b3 && g.s33.b3.gifts.lionGiven) || {};
+        var _lgPool = alive.filter(function (s) {
+          return s !== _lion.seat && !_lgGiven[s] && _lgTrusted[s]; });
+        if (_lgPool.length) {
+          _lgPool.sort(function (a, b) {
+            return (g.trustScore[b] || 0) - (g.trustScore[a] || 0) || a - b; });
+          c.s33["獅子"].target = _lgPool[0];
+          c.s33["seat" + _lion.seat] = c.s33["獅子"];
+        }
+      }
+      var _ww = byRole(g, "白女巫");
+      if (_ww && c.s33["白女巫"] && rnd() < TUNING.narniaWhiteWitchHoldProb) {
+        /* 白女巫有時留手一晚先派禮物（唔係晚晚即派畀小狼） */
+        delete c.s33["白女巫"];
+        delete c.s33["seat" + _ww.seat];
+      }
+      var _dorothy = byRole(g, "桃樂斯");
+      if (_dorothy && c.s33["桃樂斯"] && !c.s33["桃樂斯"].convert &&
+          rnd() < TUNING.ozDorothySmartProb) {
+        /* 桃樂斯查驗避開可信池/跳神/跳預言家位（白牌未表水，
+           多數喺外置位），查中白牌照轉化 */
+        var _dChecked = {};
+        ((g.s33 && g.s33.b3 && g.s33.b3.dorothy.checks) || []).forEach(function (x) {
+          x.seats.forEach(function (s) { _dChecked[s] = 1; }); });
+        var _dTrusted = trustedSeats(g);
+        var _dPool = alive.filter(function (s) {
+          return s !== _dorothy.seat && !_dChecked[s] && !_dTrusted[s] &&
+            !g.godClaims[s] && claimedSeers(g).indexOf(s) === -1; });
+        if (_dPool.length >= 3) {
+          var _dChecks = shuffle(_dPool, rnd).slice(0, 3);
+          var _dWhite = _dChecks.filter(function (s) {
+            var _w = g.s33 && g.s33.b3 && g.s33.b3.white[s];
+            return player(g, s).role === "白牌" && !(_w && _w.faction); });
+          c.s33["桃樂斯"] = { check: _dChecks, convert: _dWhite.length ? _dWhite[0] : 0 };
+          c.s33["seat" + _dorothy.seat] = c.s33["桃樂斯"];
+        }
+      }
+      var _badWitch = byRole(g, "壞女巫");
+      if (_badWitch && c.s33["壞女巫"] && c.s33["壞女巫"].convert &&
+          rnd() < TUNING.ozBadWitchHoldProb) {
+        /* 壞女巫轉化再留手（skills33-b3 已有留手率，呢度疊加） */
+        c.s33["壞女巫"].convert = 0;
+        c.s33["seat" + _badWitch.seat] = c.s33["壞女巫"];
+      }
+      var _shadow = byRole(g, "影子");
+      if (_shadow && c.s33["影子"]) {
+        var _avenger = g.players.filter(function (x) {
+          return x.role === "復仇者"; })[0];
+        if (g.day === 1 && c.s33["影子"].master && _avenger && _avenger.alive &&
+            rnd() < TUNING.shadowMasterAvengerProb) {
+          /* 影子首夜主人較常揀復仇者：共刀第三方唔再係 1/11 稀有
+             事件（同混子認好人榜樣同一類 Bot 平衡傾向） */
+          c.s33["影子"].master = _avenger.seat;
+        } else if (c.s33["影子"].coKnife && _avenger &&
+            rnd() < TUNING.shadowCoKnifeSuspectProb) {
+          /* 共刀有時刀最高淨懷疑外人（多數係狼，先清狼刀威脅同
+             拖慢屠邊），其餘跟原本高信任目標 */
+          var _ckPool = alive.filter(function (s) {
+            return s !== _shadow.seat && s !== _avenger.seat; });
+          if (_ckPool.length) {
+            _ckPool.sort(function (a, b) {
+              return netSuspicion(g, b) - netSuspicion(g, a) || a - b; });
+            c.s33["影子"].coKnife = _ckPool[0];
+          }
+        }
+      }
+      var _zom = byRole(g, "殭屍");
+      if (_zom && c.s33["殭屍"]) {
+        /* 殭屍感染接近真人最優：首夜起多數滿 2 人，目標揀低懷疑
+           易生存位（避開跳神/跳預言家呢啲易被刀位），唔再隨機。
+           制衡靠狼隊獵殭屍刀+好人跟票/毒門檻（見上）。 */
+        var _infected = (g.s33 && g.s33.b1 && g.s33.b1.infected) || {};
+        var _zPool = alive.filter(function (s) {
+          return s !== _zom.seat && !_infected[s]; });
+        var _zFullP = g.day >= 2 ? TUNING.zombieInfectFullLater :
+          TUNING.zombieInfectFullNight1;
+        var _zRoll = rnd();
+        var _zN = _zRoll < _zFullP ? 2 : (_zRoll < _zFullP + 0.05 ? 0 : 1);
+        if (_zPool.length && rnd() < TUNING.zombieInfectSmartProb) {
+          var _zClaimants = claimedSeers(g);
+          _zPool.sort(function (a, b) {
+            var _score = function (s) {
+              return (g.trustScore[s] || 0) - netSuspicion(g, s) -
+                (_zClaimants.indexOf(s) !== -1 ? 30 : 0) -
+                (g.godClaims[s] && g.godClaims[s] !== "平民" ? 20 : 0) +
+                rnd() * 20; };
+            return _score(b) - _score(a); });
+        } else if (_zPool.length) {
+          _zPool = shuffle(_zPool, rnd);
+        }
+        c.s33["殭屍"] = { targets: _zPool.slice(0, Math.min(_zN, _zPool.length)) };
+      }
     }
     return c;
   }
@@ -2033,8 +2182,13 @@
       : TUNING.goodFollowProb;
     /* 第三方板 Bot 推理傾向：殭屍板好人跟票更齊、鬼魅板更易分票 */
     if (g.players.some(function (x) {
-          return x.role === "殭屍" || x.role === "影子" || x.role === "獅子"; }))
+          return x.role === "殭屍" || x.role === "影子" || x.role === "獅子" ||
+            x.role === "桃樂斯" || x.role === "超級黑商" || x.role === "丘比特"; }))
       followProb = Math.min(0.97, followProb + 0.07);
+    /* 6 人新手板狼勝貼上限（3 seed 56.15–58.05）：人少分票代價大，
+       好人跟集火再齊少少。只限 6 人板。 */
+    if (g.playerCount === 6)
+      followProb = Math.min(0.97, followProb + TUNING.rookieFollowBonus);
     if (g.players.some(function (x) { return x.role === "鬼魅新娘"; }))
       followProb = Math.max(0.5, followProb - 0.12);
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;

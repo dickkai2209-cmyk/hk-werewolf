@@ -242,19 +242,38 @@
     });
   }
 
-  var audioEl = null, yueLoading = null, playQueue = [], playing = false;
-  function loadYueAudio() {
-    if (window.HK_JUDGE_YUE_AUDIO) return Promise.resolve(window.HK_JUDGE_YUE_AUDIO);
-    if (yueLoading) return yueLoading;
-    yueLoading = new Promise(function (resolve) {
-      var sc = document.createElement("script");
-      var cur = document.querySelector('script[src*="judge-lines"]');
-      sc.src = cur ? cur.getAttribute("src").replace("judge-lines.js", "judge-audio-yue.js") : "assets/judge-audio-yue.js";
-      sc.onload = function () { resolve(window.HK_JUDGE_YUE_AUDIO || null); };
-      sc.onerror = function () { resolve(null); };
-      document.head.appendChild(sc);
-    });
-    return yueLoading;
+  var audioEl = null, playQueue = [], playing = false;
+  /* ninefix9 拆句懶載：舊版入頁 idle 即全載 judge-audio-yue.js 936KB（49 句）。
+     改為播邊句先載邊句 assets/judge-audio/yue-<id>.js（每句 6–50KB，載過入快取）。
+     拆句檔載唔到（例如未推齊）先 fallback 舊全檔，行為同舊版一致。 */
+  var clipLoading = {};
+  function assetBase() {
+    var cur = document.querySelector('script[src*="judge-lines"]');
+    var src = cur ? cur.getAttribute("src") : "assets/judge-lines.js";
+    return src.replace(/judge-lines\.js.*$/, "");
+  }
+  function loadClip(file) {
+    if (!clipLoading[file]) {
+      clipLoading[file] = new Promise(function (resolve) {
+        var sc = document.createElement("script");
+        sc.src = assetBase() + file;
+        sc.onload = function () { resolve(true); };
+        sc.onerror = function () { resolve(false); };
+        document.head.appendChild(sc);
+      });
+    }
+    return clipLoading[file];
+  }
+  function loadYueKeys(keys) {
+    var map = window.HK_JUDGE_YUE_AUDIO || {};
+    var missing = keys.filter(function (k) { return !map[k]; });
+    if (!missing.length) return Promise.resolve(map);
+    return Promise.all(missing.map(function (k) { return loadClip("judge-audio/yue-" + k + ".js"); }))
+      .then(function () {
+        map = window.HK_JUDGE_YUE_AUDIO || {};
+        if (keys.every(function (k) { return map[k]; })) return map;
+        return loadClip("judge-audio-yue.js").then(function () { return window.HK_JUDGE_YUE_AUDIO || null; });
+      });
   }
   function playSrc(src, fallbackText, session) {
     return new Promise(function (resolve) {
@@ -282,19 +301,16 @@
       } catch (e) { fail(); }
     });
   }
-  var dynLoading = null;
-  function loadDynAudio() {
-    if (window.HK_JUDGE_DYN_AUDIO) return Promise.resolve(window.HK_JUDGE_DYN_AUDIO);
-    if (dynLoading) return dynLoading;
-    dynLoading = new Promise(function (resolve) {
-      var sc = document.createElement("script");
-      var cur = document.querySelector('script[src*="judge-lines"]');
-      sc.src = cur ? cur.getAttribute("src").replace("judge-lines.js", "judge-audio-dyn.js") : "assets/judge-audio-dyn.js";
-      sc.onload = function () { resolve(window.HK_JUDGE_DYN_AUDIO || null); };
-      sc.onerror = function () { resolve(null); };
-      document.head.appendChild(sc);
-    });
-    return dynLoading;
+  /* ninefix9：普/英動態片段同樣拆句懶載（dyn-<lang>-<key>.js），全檔做 fallback */
+  function loadDynKeys(lang, keys) {
+    function langMap() { return (window.HK_JUDGE_DYN_AUDIO || {})[lang] || {}; }
+    var missing = keys.filter(function (k) { return !langMap()[k]; });
+    if (!missing.length) return Promise.resolve(langMap());
+    return Promise.all(missing.map(function (k) { return loadClip("judge-audio/dyn-" + lang + "-" + k + ".js"); }))
+      .then(function () {
+        if (keys.every(function (k) { return langMap()[k]; })) return langMap();
+        return loadClip("judge-audio-dyn.js").then(function () { return langMap(); });
+      });
   }
   function playKeys(keys, fallbackText, session, map) {
     playQueue = keys.slice(); playing = true;
@@ -338,7 +354,7 @@
       if (window.HK_JUDGE_AUDIO !== false && window.HKJudge.useAudio && judgeLang() !== "yue") {
         work = playFile(linePath(id), text, session); /* 普/英錄音，播唔到 fallback 同語言 TTS */
       } else if (window.HK_JUDGE_AUDIO !== false && window.HKJudge.useAudio) {
-        work = loadYueAudio().then(function (a) {
+        work = loadYueKeys([id]).then(function (a) {
           if (!isCurrentPlay(session)) return; /* 載入期間被新一句打斷，唔好播舊句 */
           if (a && a[id]) return playKeys([id], text, session);
           return playFile(linePath(id), text, session);
@@ -365,9 +381,8 @@
         else if ((mm = text.match(/(\d+)號放逐出局/))) { dkeys = ["seat" + mm[1], "exile_suffix"]; t = lang === "en" ? "Player " + mm[1] + " is exiled." : mm[1] + "号被放逐出局。"; }
         if (!t) return Promise.resolve();
         var sess2 = startPlay();
-        var dwork = loadDynAudio().then(function (a) {
+        var dwork = loadDynKeys(lang, dkeys).then(function (map) {
           if (!isCurrentPlay(sess2)) return;
-          var map = a && a[lang];
           if (map && dkeys.every(function (k) { return map[k]; }))
             return playKeys(dkeys, t, sess2, map);
           return tts(t, sess2);
@@ -383,7 +398,7 @@
       else if ((m = text.match(/(\d+)號放逐出局/))) keys = ["seat" + m[1], "exile_suffix"];
       if (!keys) return Promise.resolve(); /* 粵語模式冇錄音嘅動態句唔出聲 */
       var session = startPlay();
-      var work = loadYueAudio().then(function (a) {
+      var work = loadYueKeys(keys).then(function (a) {
         if (!isCurrentPlay(session) || !a) return;
         return playKeys(keys, "", session);
       });
@@ -401,8 +416,5 @@
   window.addEventListener("storage", function (e) {
     if (e.key === "hk-judge-lang" && currentPlay) finishPlay(currentPlay, true);
   });
-  if (judgeLang() === "yue") {
-    if (window.requestIdleCallback) requestIdleCallback(function () { loadYueAudio(); }, { timeout: 3000 });
-    else setTimeout(loadYueAudio, 1200);
-  }
+  /* ninefix9：移除入頁 idle 全載 936KB 法官錄音，改播句時逐句懶載（loadYueKeys） */
 })();

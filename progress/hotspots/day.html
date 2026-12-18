@@ -255,7 +255,7 @@ background-image:url(assets/crops/lobby139-panel.png) !important;background-size
 window.__dayTopbar=function(day,rightText){
   var d=document.getElementById("dayBadge"),sp=document.getElementById("speakerBadge");
   if(d&&day)d.textContent="第"+day+"日";
-  if(sp){if(rightText){sp.innerHTML='<img src="assets/crops/lobby139-ic-mic.png" alt="">'+rightText;sp.hidden=false;}else sp.hidden=true;}
+  if(sp){if(rightText){sp.innerHTML='<img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-mic.png" alt="">'+rightText;sp.hidden=false;}else sp.hidden=true;}
 };
 </script>
   <div class="stage" id="stage">

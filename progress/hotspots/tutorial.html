@@ -188,6 +188,11 @@ function onSeat(seat) {
     guide(0); phase = "win";
     killSeat(1);
     stepWin();
+  } else {
+    /* ninefix9: 非查驗/投票/開槍階段撳座位都要有回饋，唔好冇反應 */
+    toast(phase === "draw" || phase === "drawn"
+      ? "教學提示：先跟上面指示翻底牌，之後先撳座位。"
+      : "教學提示：跟上面指示做下一步，呢個階段唔使撳座位。");
   }
 }
 

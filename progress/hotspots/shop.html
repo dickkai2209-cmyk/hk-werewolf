@@ -18,14 +18,7 @@
 <link rel="preload" as="image" fetchpriority="high" href="assets/crops/shop142-item-4.png">
 <link rel="preload" as="image" fetchpriority="high" href="assets/crops/shop142-fx-bloodmoon.png">
 <link rel="preload" as="image" href="assets/crops/shop142-featured-banner.png">
-<!-- shop-tabs-polish-2026-12-15 其餘分頁首行預載(low,唔搶精選) -->
-<link rel="preload" as="image" fetchpriority="low" href="assets/crops/char10-01-512.webp">
-<link rel="preload" as="image" fetchpriority="low" href="assets/crops/char10-02-512.webp">
-<link rel="preload" as="image" fetchpriority="low" href="assets/crops/shop208-frame-2.png">
-<link rel="preload" as="image" fetchpriority="low" href="assets/crops/cardback-old-bloodmoon-wolfking.png">
-<link rel="preload" as="image" fetchpriority="low" href="assets/crops/shop142-scene-1.jpg">
-<link rel="preload" as="image" fetchpriority="low" href="assets/crops/shop142-scene-2.jpg">
-<link rel="preload" as="image" fetchpriority="low" href="assets/crops/shop142-fx-galaxy.png">
+<!-- ninefix9: 移除其餘分頁 low preload（隱藏分頁圖入頁即下載約521KB）；切分頁時 lazy img 照載 -->
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
@@ -516,8 +509,18 @@ openSheet('購買確認',rows,enough?'確認後即時扣除'+CUR[cur].label+'並
 });
 });
 var TAB_KEYS = ['featured', 'char', 'frame', 'back', 'scene', 'effect', 'items'];
+var __sceneArtLoading = false;
+function loadSceneArt() { /* ninefix9: scene-art.js 437KB 只服務場景分頁，切到先載（入頁唔載） */
+if (window.HK_SCENE_ART || __sceneArtLoading) return;
+__sceneArtLoading = true;
+var sc = document.createElement('script');
+sc.src = 'assets/scene-art.js';
+sc.onerror = function () { __sceneArtLoading = false; };
+document.head.appendChild(sc);
+}
 function activateTab(tab) {
 if (TAB_KEYS.indexOf(tab) === -1) tab = 'featured';
+if (tab === 'scene') loadSceneArt();
 document.querySelectorAll('[data-tab]').forEach(function (b) {
 var k = b.getAttribute('data-tab');
 var on = k === tab;
@@ -556,7 +559,7 @@ html body .bottomnav .navrow a.on{font-weight:900 !important}
 html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important;font-weight:700}
 html body .item .nm,html body .buy,html body .pricebtn{font-weight:900 !important}
 </style>
-<script src="assets/scene-art.js" defer></script>
+<!-- ninefix9: scene-art.js 改切「場景」分頁先懶載，見 loadSceneArt() -->
 <style>/* seven-pages 2026-12-14 Leung: 主體預留足夠padding-bottom,首充橫幅捲到底完整露出唔俾底欄遮(page-local);
    tabpane內距確保scroll container padding喺各瀏覽器都計入捲動範圍 */
 html body #phone main{padding-bottom:0!important;scroll-padding-bottom:12px!important}

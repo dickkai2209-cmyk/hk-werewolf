@@ -715,7 +715,13 @@ function render() {
     }
     const illu = illuRoles.length
       ? illuRoles.map(function (r) {
-          return "<span class=\"crop\"><img src=\"" + roleImg(r) + "\" alt=\"\" loading=\"lazy\" onerror=\"this.style.opacity=0\"></span>";
+          /* ninefix9: 遠端原卡載唔到（離線/未上線）改用本地詳情圖，
+             唔好成格空白；本地都冇先隱藏。 */
+          var localArt = detailRoleImg(r);
+          var fb = localArt !== roleImg(r)
+            ? "this.onerror=function(){this.style.opacity=0};this.src='" + localArt + "'"
+            : "this.style.opacity=0";
+          return "<span class=\"crop\"><img src=\"" + roleImg(r) + "\" alt=\"\" loading=\"lazy\" onerror=\"" + fb + "\"></span>";
         }).join("")
       : "<span class=\"q\">配置待確認</span>";
     return "<article class=\"card\" data-id=\"" + b.id + "\" data-cat=\"" + b.cat + "\">" +

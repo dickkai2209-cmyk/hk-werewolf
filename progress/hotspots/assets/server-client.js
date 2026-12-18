@@ -12,7 +12,13 @@
    重連成功自動用 reconnect token rejoin 原房（觀戰就重入觀戰），
    server 之後派 room_state 恢復狀態；主動 disconnect()/leave() 唔重連。
    未入房嘅 create/join/quick 唔自動重送（防重複開房），只恢復 socket，
-   由頁面 pending 流程／用戶再撳。 */
+   由頁面 pending 流程／用戶再撳。
+   第九批 C guest 隊列 token：guest 排隊時 server 喺 queue_state 發
+   guestQueueToken，本檔存 localStorage hk-guest-queue-token，之後
+   queue_join/status/leave、presence_hello 自動帶返；server 重啟後
+   dormant 隊列靠 token 認領（DB 只存 hash）。本頁排緊隊時斷線
+   自動重連，會送 queue_status 認領；認領唔到（普通斷線 server 已
+   取消排隊）就派 queue_left 同步頁面狀態，唔扮仲排緊。 */
 (function () {
   "use strict";
   var ws = null;
@@ -34,6 +40,8 @@
   var desiredRoom = null;         // {code, token} 本頁入過／reconnect 過嘅房
   var desiredSpectate = null;     // {code, name, password}（密碼只留記憶體）
   var everOnline = false;         // 本頁成功連過先自動 rejoin（防舊房誤入）
+  var wasQueued = false;          // 本頁排緊隊（queue_state 未完結）
+  var pendingQueueReclaim = false; // 重連後等緊 queue_status 認領結果
 
   function normalizeWs(u) {
     if (!u) return u;
@@ -70,8 +78,19 @@
     try { return localStorage.getItem("hk-auth-token") || null; }
     catch (e) { return null; }
   }
+  function guestQueueToken() {
+    try { return localStorage.getItem("hk-guest-queue-token") || null; }
+    catch (e) { return null; }
+  }
   function send(obj) {
     if (!ws || ws.readyState !== 1) return false;
+    /* Guest 隊列 token 自動帶返（頁面唔使逐個改）；已帶就唔覆蓋。 */
+    if (obj && !obj.guestQueueToken &&
+        (obj.type === "queue_join" || obj.type === "queue_status" ||
+         obj.type === "queue_leave" || obj.type === "presence_hello")) {
+      var gt = guestQueueToken();
+      if (gt) obj = Object.assign({}, obj, { guestQueueToken: gt });
+    }
     ws.send(JSON.stringify(obj));
     return true;
   }
@@ -120,6 +139,12 @@
       desiredRoom = target;
       return send({ type: "reconnect", code: target.code, token: target.token,
         authToken: authToken() });
+    }
+    /* 排緊隊斷線：重連後認領（server 重啟 = dormant 認領返；
+       普通斷線 = server 已取消，queue_counts 會同步 queue_left）。 */
+    if (wasQueued) {
+      pendingQueueReclaim = true;
+      return send({ type: "queue_status", authToken: authToken() });
     }
     return false;
   }
@@ -199,7 +224,25 @@
         }
         if (ev.type === "kicked") { desiredRoom = null; desiredSpectate = null; }
         if (ev.type === "room_state") lastState = ev;
+        if (ev.type === "queue_state") {
+          wasQueued = true; pendingQueueReclaim = false;
+          if (ev.guestQueueToken) {
+            try { localStorage.setItem("hk-guest-queue-token",
+              ev.guestQueueToken); } catch (e) {}
+          }
+        } else if (ev.type === "queue_left" ||
+            ev.type === "queue_timeout" ||
+            ev.type === "queue_cancelled" ||
+            ev.type === "queue_matched") {
+          wasQueued = false; pendingQueueReclaim = false;
+        }
         emit(ev);
+        if (ev.type === "queue_counts" && pendingQueueReclaim) {
+          /* 認領唔到：排隊已取消，同步頁面唔好再顯示排緊。 */
+          pendingQueueReclaim = false; wasQueued = false;
+          emit({ type: "queue_left", reason: "disconnect",
+            counts: ev.counts || null });
+        }
       };
     });
     connectPromise.then(function () { connectPromise = null; });
@@ -239,6 +282,8 @@
       return { status: state, attempt: reconnectAttempts,
         maxAttempts: RECONNECT_MAX, wantConnected: wantConnected,
         hasRoom: !!(desiredRoom && desiredRoom.code),
+        wasQueued: wasQueued,
+        hasGuestQueueToken: !!guestQueueToken(),
         spectating: !!(desiredSpectate && desiredSpectate.code) };
     },
     url: serverUrl,

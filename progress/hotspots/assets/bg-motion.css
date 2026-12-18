@@ -1,43 +1,35 @@
-/* HK狼人殺 — 背景動態層 (Leung 2026-12-12 19:21「所有背景動態」)
-   Overlay above bg image, below UI: pointer-events none, transform/opacity only. */
+/* ninefix9 CSS瘦身:註解已存檔 screenshots/ninefix9-2026-12-18/css-comments-archive.txt,規則內容不變 */
 .hk-bgfx{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 #phone>*:not(.hk-bgfx){z-index:1}
 .hk-bgfx i{position:absolute;display:block;pointer-events:none}
-/* 2026-12-14 Leung: 背景白色霧清走 — 雲層/月光暈/水面白光全部停用，只留星閃 */
 .hk-bgfx .cloud,.hk-bgfx .glow,.hk-bgfx .water{display:none!important}
-/* drifting clouds (disabled above) */
 .hk-bgfx .cloud{width:130%;height:26%;left:-15%;border-radius:50%;
- background:radial-gradient(ellipse at 30% 60%,rgba(255,255,255,.16),rgba(255,255,255,0) 65%),
-            radial-gradient(ellipse at 68% 45%,rgba(255,255,255,.12),rgba(255,255,255,0) 60%);
- animation:hk-cloud-drift 46s ease-in-out infinite alternate}
+background:radial-gradient(ellipse at 30% 60%,rgba(255,255,255,.16),rgba(255,255,255,0) 65%),
+radial-gradient(ellipse at 68% 45%,rgba(255,255,255,.12),rgba(255,255,255,0) 60%);
+animation:hk-cloud-drift 46s ease-in-out infinite alternate}
 .hk-bgfx .cloud.c1{top:2%}
 .hk-bgfx .cloud.c2{top:16%;animation-duration:64s;animation-delay:-28s;opacity:.75}
 .hk-bgfx.day .cloud{background:radial-gradient(ellipse at 30% 60%,rgba(255,255,255,.34),rgba(255,255,255,0) 65%),
-            radial-gradient(ellipse at 68% 45%,rgba(255,252,240,.26),rgba(255,255,255,0) 60%)}
+radial-gradient(ellipse at 68% 45%,rgba(255,252,240,.26),rgba(255,255,255,0) 60%)}
 @keyframes hk-cloud-drift{from{transform:translateX(-4.5%)}to{transform:translateX(4.5%)}}
-/* twinkling stars (night/pet) */
 .hk-bgfx .star{width:2px;height:2px;border-radius:50%;background:#fff;
- box-shadow:0 0 4px 1px rgba(255,244,200,.8);animation:hk-twinkle 3s ease-in-out infinite}
+box-shadow:0 0 4px 1px rgba(255,244,200,.8);animation:hk-twinkle 3s ease-in-out infinite}
 @keyframes hk-twinkle{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:.95;transform:scale(1.25)}}
-/* moon / sun glow pulse */
 .hk-bgfx .glow{width:46%;aspect-ratio:1;left:-6%;top:2%;border-radius:50%;
- background:radial-gradient(circle,rgba(255,246,205,.34),rgba(255,246,205,.10) 45%,rgba(255,246,205,0) 68%);
- animation:hk-glow-pulse 6s ease-in-out infinite}
+background:radial-gradient(circle,rgba(255,246,205,.34),rgba(255,246,205,.10) 45%,rgba(255,246,205,0) 68%);
+animation:hk-glow-pulse 6s ease-in-out infinite}
 .hk-bgfx.day .glow{left:8%;top:0;background:radial-gradient(circle,rgba(255,238,170,.42),rgba(255,238,170,.12) 45%,rgba(255,238,170,0) 68%)}
 @keyframes hk-glow-pulse{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1.05)}}
-/* water shimmer band */
 .hk-bgfx .water{left:0;right:0;top:60%;height:20%;
- background:linear-gradient(100deg,rgba(255,255,255,0) 20%,rgba(190,220,255,.13) 42%,rgba(255,240,190,.16) 52%,rgba(255,255,255,0) 74%);
- background-size:220% 100%;animation:hk-water 9s ease-in-out infinite alternate}
+background:linear-gradient(100deg,rgba(255,255,255,0) 20%,rgba(190,220,255,.13) 42%,rgba(255,240,190,.16) 52%,rgba(255,255,255,0) 74%);
+background-size:220% 100%;animation:hk-water 9s ease-in-out infinite alternate}
 @keyframes hk-water{from{opacity:.35;transform:translateX(-3%)}to{opacity:.9;transform:translateX(3%)}}
-/* occasional shooting star */
 .hk-bgfx .shoot{width:34%;height:2px;top:9%;left:78%;border-radius:2px;opacity:0;
- background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95));
- transform:rotate(24deg);animation:hk-shoot 11s linear infinite}
+background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95));
+transform:rotate(24deg);animation:hk-shoot 11s linear infinite}
 .hk-bgfx .shoot.s2{top:20%;left:88%;animation-delay:-6.5s;animation-duration:14s}
 @keyframes hk-shoot{0%,86%{opacity:0;transform:translate(0,0) rotate(24deg)}
- 88%{opacity:1}93%,100%{opacity:0;transform:translate(-46vw,20vh) rotate(24deg)}}
-/* pet scenes: soft sparkles only */
+88%{opacity:1}93%,100%{opacity:0;transform:translate(-46vw,20vh) rotate(24deg)}}
 .hk-bgfx.pet .cloud,.hk-bgfx.pet .water,.hk-bgfx.pet .shoot{display:none}
 .hk-bgfx.pet .glow{left:27%;top:6%;background:radial-gradient(circle,rgba(245,215,110,.26),rgba(245,215,110,0) 68%)}
 @media (prefers-reduced-motion:reduce){.hk-bgfx{display:none!important}}

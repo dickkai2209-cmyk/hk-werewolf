@@ -321,7 +321,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 <div class="titlebar"><h1 class="std-title"><span>好友列表</span></h1></div>
 <div class="searchrow">
   <label class="searchbox"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#a99bc4" stroke-width="2.4"/><path d="M15.5 15.5 L21 21" stroke="#a99bc4" stroke-width="2.4" stroke-linecap="round"/></svg><input type="search" id="fq" placeholder="搜尋玩家暱稱或ID..." aria-label="搜尋好友"></label>
-  <button id="addBtn" type="button" aria-label="加好友"><span class="addtxt" aria-hidden="true">＋ 加好友</span><img decoding="async" src="assets/crops/friends199-add.png" alt="" onerror="this.remove()"></button>
+  <button id="addBtn" type="button" aria-label="加好友"><span class="addtxt" aria-hidden="true">＋ 加好友</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-add.png" alt="" onerror="this.remove()"></button>
 </div>
 <div class="addform" id="addForm">
   <input type="text" id="addName" placeholder="輸入玩家暱稱或 ID" aria-label="輸入玩家暱稱或 ID">
@@ -601,14 +601,14 @@ function roomStatusText(f){
 function friendRow(f){
   var btn = "";
   if (f.server && f.presence === "in_room" && f.roomCode)
-    btn = '<a class="fbtn" href="lobby-12.html?srv=join&room=' + H.esc(f.roomCode) + '&view=player" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
+    btn = '<a class="fbtn" href="lobby-12.html?srv=join&room=' + H.esc(f.roomCode) + '&view=player" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
   else if (f.server && f.presence === "online")
-    btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '"><span class="fbtntxt" aria-hidden="true">邀局</span><img decoding="async" src="assets/crops/friends199-btn-invite.png" alt="" onerror="this.remove()"></button>';
+    btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '"><span class="fbtntxt" aria-hidden="true">邀局</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-btn-invite.png" alt="" onerror="this.remove()"></button>';
   else if (formalFriends() && f.demo) btn = "";
   else if (f.room && (f.status === "gaming" || f.status === "ready"))
-    btn = '<a class="fbtn" href="join-room.html?room=' + H.esc(f.room) + '" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
+    btn = '<a class="fbtn" href="join-room.html?room=' + H.esc(f.room) + '" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
   else if (f.status !== "off")
-    btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '"><span class="fbtntxt" aria-hidden="true">邀局</span><img decoding="async" src="assets/crops/friends199-btn-invite.png" alt="" onerror="this.remove()"></button>';
+    btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '"><span class="fbtntxt" aria-hidden="true">邀局</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-btn-invite.png" alt="" onerror="this.remove()"></button>';
   var html = '<div class="frow-card"><div class="frow">' +
     '<div class="fav"><img loading="lazy" decoding="async" src="' + H.esc(f.av || "assets/crops/avatar10-01.webp") + '" alt="' + H.esc(f.name) + '" onerror="this.onerror=null;this.src=\'assets/crops/avatar10-01.webp\'"></div>' +
     '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div>' +

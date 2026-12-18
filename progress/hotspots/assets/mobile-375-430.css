@@ -1,58 +1,42 @@
-/* HK狼人殺 — 手機適配 375–430px（2026-12-13）
-   全站最後載入（各頁 </head> 前 link），只喺 ≤430px 生效，唔郁桌面/平板版式。
-   內容：100dvh（連 vh fallback 次序）、safe-area、返回掣 44px 觸控區
-   （透明 hit-area 擴大，牌匾視覺尺寸/圖不變形）、頂欄 375 收窄唔裁 icon。
-   shop / lobby-12 / ranking / draw-card 專屬規則喺各頁尾段 style。 */
+/* ninefix9 CSS瘦身:註解已存檔 screenshots/ninefix9-2026-12-18/css-comments-archive.txt,規則內容不變 */
 @media (max-width:430px){
-  /* 100dvh：vh 先、dvh 後，支援 dvh 嘅瀏覽器用動態高度（地址欄收放唔跳版） */
-  html,body{height:100vh;height:100dvh}
-  body{height:100vh !important;height:100dvh !important}
-  /* safe-area：#phone 四邊留瀏海/Home indicator 位（absolute 全屏層 inset:0
-     以 padding box 為準，背景照覆蓋全屏；flow 內容自動避開） */
-  #phone{
-    padding-top:env(safe-area-inset-top) !important;
-    padding-right:env(safe-area-inset-right) !important;
-    padding-bottom:env(safe-area-inset-bottom) !important;
-    padding-left:env(safe-area-inset-left) !important;
-    max-width:100vw;
-  }
-  .bottomnav{padding-bottom:env(safe-area-inset-bottom) !important}
-  /* 防誤觸：唔好下拉刷新/橡皮筋、唔好雙擊縮放延遲、唔閃 tap 高亮 */
-  html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
-  #phone{touch-action:manipulation}
-  button,a,label.switch{touch-action:manipulation}
-  /* 底欄對比：未選中標籤提亮到可讀（原 #b99c5e + icon .5 偏暗） */
-  .bottomnav .navrow a{color:#e8d9a8 !important}
-  .bottomnav .navrow a.on{color:#ffe9a3 !important}
-  #phone .bottomnav .navrow a img,.bottomnav .navrow a img,.bottomnav .navrow a:not(.on) img,.bottomnav .navrow a.on img{opacity:1 !important;filter:brightness(1.06) saturate(1.05) !important;width:34px !important;height:34px !important;object-fit:contain !important}
-  /* 全站捲軸對比：金 thumb / 深紫 track，唔再灰到睇唔到 */
-  #phone *{scrollbar-width:thin;scrollbar-color:#e8c95e #160a2e}
-  #phone *::-webkit-scrollbar{width:5px;height:5px}
-  #phone *::-webkit-scrollbar-track{background:#160a2e}
-  #phone *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e8c95e,#8a6d1f);border-radius:3px}
-
-  /* 返回掣 44px：透明 hit-area 至少 44×44，視覺牌匾原尺寸置中唔拉歪 */
-  a.back,button.back,.backbtn,.backchev,.back163,.plaquebtn,.mg-back,.pr-back,.bk,
-  a[aria-label="返回"],button[aria-label="返回"]{position:relative}
-  a.back::after,button.back::after,.backbtn::after,.backchev::after,.back163::after,
-  .plaquebtn::after,.mg-back::after,.pr-back::after,.bk::after,
-  a[aria-label="返回"]::after,button[aria-label="返回"]::after{
-    content:"" !important;position:absolute !important;z-index:5;
-    left:50% !important;top:50% !important;right:auto !important;bottom:auto !important;
-    width:max(100%,44px) !important;height:max(100%,44px) !important;
-    min-width:44px;min-height:44px;transform:translate(-50%,-50%) !important;
-    background:none !important;
-  }
-  /* hall/create-room 返回掣本身 absolute+translateY(-50%)，hit-area 照跟掣身 */
-  #phone .hallhead .titlebar a.back::after,#phone .hallhead .titlebar .back::after{
-    width:max(100%,44px) !important;height:44px !important;
-  }
-
-  /* 頂欄 375 收窄：頭像/膠囊/icon 唔再俾 overflow:hidden 裁走郵件掣 */
-  .topbar{gap:4px !important;padding:2px 8px !important;grid-template-columns:54px minmax(0,1fr) auto auto auto !important}
-  .topbar .pills{gap:3px !important}
-  .topbar .pill{font-size:10.5px !important;padding:2px 5px !important;gap:3px !important}
-  .topbar .pill .pic,.topbar .pill.pic{width:15px !important;height:15px !important}
-  .topbar .ic img{width:20px !important;height:20px !important}
-  /* sig 唔隱藏：頂欄 grid 最後 1fr 欄靠佢貼右，隱藏會令 430 icon 靠左 */
+html,body{height:100vh;height:100dvh}
+body{height:100vh !important;height:100dvh !important}
+#phone{
+padding-top:env(safe-area-inset-top) !important;
+padding-right:env(safe-area-inset-right) !important;
+padding-bottom:env(safe-area-inset-bottom) !important;
+padding-left:env(safe-area-inset-left) !important;
+max-width:100vw;
+}
+.bottomnav{padding-bottom:env(safe-area-inset-bottom) !important}
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#phone{touch-action:manipulation}
+button,a,label.switch{touch-action:manipulation}
+.bottomnav .navrow a{color:#e8d9a8 !important}
+.bottomnav .navrow a.on{color:#ffe9a3 !important}
+#phone .bottomnav .navrow a img,.bottomnav .navrow a img,.bottomnav .navrow a:not(.on) img,.bottomnav .navrow a.on img{opacity:1 !important;filter:brightness(1.06) saturate(1.05) !important;width:34px !important;height:34px !important;object-fit:contain !important}
+#phone *{scrollbar-width:thin;scrollbar-color:#e8c95e #160a2e}
+#phone *::-webkit-scrollbar{width:5px;height:5px}
+#phone *::-webkit-scrollbar-track{background:#160a2e}
+#phone *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e8c95e,#8a6d1f);border-radius:3px}
+a.back,button.back,.backbtn,.backchev,.back163,.plaquebtn,.mg-back,.pr-back,.bk,
+a[aria-label="返回"],button[aria-label="返回"]{position:relative}
+a.back::after,button.back::after,.backbtn::after,.backchev::after,.back163::after,
+.plaquebtn::after,.mg-back::after,.pr-back::after,.bk::after,
+a[aria-label="返回"]::after,button[aria-label="返回"]::after{
+content:"" !important;position:absolute !important;z-index:5;
+left:50% !important;top:50% !important;right:auto !important;bottom:auto !important;
+width:max(100%,44px) !important;height:max(100%,44px) !important;
+min-width:44px;min-height:44px;transform:translate(-50%,-50%) !important;
+background:none !important;
+}
+#phone .hallhead .titlebar a.back::after,#phone .hallhead .titlebar .back::after{
+width:max(100%,44px) !important;height:44px !important;
+}
+.topbar{gap:4px !important;padding:2px 8px !important;grid-template-columns:54px minmax(0,1fr) auto auto auto !important}
+.topbar .pills{gap:3px !important}
+.topbar .pill{font-size:10.5px !important;padding:2px 5px !important;gap:3px !important}
+.topbar .pill .pic,.topbar .pill.pic{width:15px !important;height:15px !important}
+.topbar .ic img{width:20px !important;height:20px !important}
 }

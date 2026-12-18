@@ -282,10 +282,10 @@ function render(){
           if(!(_conn&&(_conn.saveData||/2g/.test(_conn.effectiveType||"")))) window.__hkLoadRoleHd(c+1);
           io.unobserve(en.target);
         });
-      },{root:document.getElementById("scroller"),rootMargin:"900px 0px"});
+      },{root:document.getElementById("scroller"),rootMargin:"250px 0px"} /* ninefix9: 900→250,入頁少載1-2段HD(每段~300KB),捲近先載,縮圖墊底唔破圖 */);
       hdCards.forEach(function(card){ io.observe(card); });
     } else { for(var c0=0;c0<17;c0++) window.__hkLoadRoleHd(c0); }
-    window.__hkLoadRoleHd(0); window.__hkLoadRoleHd(1);
+    window.__hkLoadRoleHd(0); /* ninefix9: chunk1 交IO捲近先載,唔入頁強制 */
     /* ninefix7 perf: 移除閒置逐段預載全部 chunk（入頁幾秒內自動載齊 ~5.3MB）；
        IO 已預載下一段，捲落去仍即刻高清，省流量模式亦唔再被預載食頻寬。 */
   }
