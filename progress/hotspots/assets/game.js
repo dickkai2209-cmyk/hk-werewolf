@@ -127,7 +127,28 @@
     wolfkingDreamClaimProb: 0.6,
     priestHoldProb: 0.5, demonPossessClaimProb: 0.5,
     darknightFakeCheckProb: 0.72, darknightFollowPenalty: 0.07,
-    masqueradeFakeCheckProb: 0.72
+    masqueradeFakeCheckProb: 0.72,
+    /* 第十一批 A 路（2026-12-18）全 39 板掃尾：第十批 500 局樣本
+       狼美人 44.0/單機械 44.2 輕微低於 45，2000 局×3 seed
+       （1/500001/1234567）實測狼美人 48.0/47.1/48.7 全入區
+       唔郁；單機械 45.35/45.8/44.7 貼下限一 seed 出區。全 39 板
+       seed=1×2000 全入 45–58，邊界板（<47 或 >55.5）加跑另外
+       2 seed，另發現 8混血 45.75/44.75/46.35 一 seed 出區，
+       其餘邊界板三 seed 全入區。只調 Bot 傾向，唔改組成/鎖定
+       規則/64 條定案；全部按專有角色/組合 gate（機械狼只喺
+       單機械板、8 人混子只喺 8混血板），其他板 RNG 流不變。
+       單機械：悍跳較敢報查殺、守衛守跳通靈率降、好人跟票較
+       散、機械狼學通靈後查驗跟公開信任/跳神位（唔全知）；
+       8混血：混子較常認狼榜樣（同 10/12 混子認好人榜樣同一
+       類傾向，方向按該板偏離）。改後同 seed 狼勝：單機械
+       47.65/47.35/46.8、8混血 49.7/47.05/49.05，狼美人逐
+       seed 不變；全 39 板 seed=1 改後全入區，非目標板除
+       納尼亞/綠野（HK33 exile hook 用 Math.random、本身同
+       seed 重跑唔一致，改前改後同重跑都入區）外逐板同改前
+       完全一致。 */
+    mechFakeCheckProb: 0.72, mechFollowPenalty: 0.05,
+    mechGuardClaimProtectProb: 0.25,
+    fool8WolfModelProb: 0.12
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -987,6 +1008,10 @@
          較敢報查殺。只改機率值唔加 RNG，其他板不變。 */
       if (g.players.some(function (x) { return x.role === "夜魘"; }))
         fakeCheckP = TUNING.darknightFakeCheckProb;
+      /* 第十一批 A 路：單機械板（機械狼專有）狼勝貼下限，悍跳
+         較敢報查殺。只改機率值唔加 RNG，其他板不變。 */
+      if (g.players.some(function (x) { return x.role === "機械狼"; }))
+        fakeCheckP = TUNING.mechFakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -1171,6 +1196,14 @@
           var hGood2 = hPool.filter(function (x) {
             return effectiveFaction(g, player(g, x)) !== "wolf"; });
           if (hGood2.length) hPool = hGood2;
+        } else if (g.playerCount === 8 &&
+            !g.players.some(function (x) { return x.role === "影子"; }) &&
+            rnd() < TUNING.fool8WolfModelProb) {
+          /* 第十一批 A 路：8混血狼勝貼下限，混子較常認狼榜樣。
+             只限 8 人混子板（10/12 混子、影子板唔入 gate）。 */
+          var hWolf = hPool.filter(function (x) {
+            return player(g, x).faction === "wolf"; });
+          if (hWolf.length) hPool = hWolf;
         }
         c.hybridModel = pick(hPool, rnd);
       }
@@ -1203,8 +1236,13 @@
       /* 第十批 A 路：真黑夜板（夜魘專有）守衛守跳預言家率降，
          附身反噬風險下守衛唔敢晚晚守跳身位。 */
       var _darknightBoard = g.players.some(function (x) { return x.role === "夜魘"; });
+      /* 第十一批 A 路：單機械板（機械狼專有）守衛守跳通靈率降，
+         通靈查驗線唔再晚晚有人保。只改機率值唔加 RNG。 */
+      var _mechBoard = g.players.some(function (x) { return x.role === "機械狼"; });
       if (godClaimants.length && rnd() < (_zombieBoard || _shadowBoard ? 0.65 :
-          (_brideBoard || _darknightBoard ? 0.22 : TUNING.guardClaimProtectProb))) {
+          (_brideBoard || _darknightBoard ? 0.22 :
+            (_mechBoard ? TUNING.mechGuardClaimProtectProb :
+              TUNING.guardClaimProtectProb)))) {
         /* 雙跳守可信度高嗰位，唔好靠 claims 順序估邊個係真預言家。
            守衛唔係晚晚守跳預言家（怕同守同救/被狼繞刀），其餘晚守
            金水/跳神/自己，預言家唔再有完美保護。 */
@@ -1423,7 +1461,18 @@
       var mPool = alive.filter(function (s) {
         return s !== mech2.seat && player(g, s).faction !== "wolf" &&
           !g.mechChecks.some(function (x) { return x.seat === s; }); });
-      if (mPool.length) c.mechCheckTarget = pick(mPool, rnd);
+      /* 第十一批 A 路：機械狼查驗跟公開資訊——優先驗跳神/高信任
+         位搵神職畀狼隊刀，唔再完全隨機（唔讀隱藏身份）。 */
+      if (mPool.length) {
+        mPool.sort(function (a, b) {
+          var score = function (s) {
+            return (g.trustScore[s] || 0) +
+              (g.godClaims[s] && g.godClaims[s] !== "平民" ? 30 : 0);
+          };
+          return score(b) - score(a) || a - b;
+        });
+        c.mechCheckTarget = mPool[0];
+      }
     }
     // 攝夢人：夢跳神/高信任，唔連夢同一人（連夢會夢死）
     var dreamer = byRole(g, "攝夢人");
@@ -2298,6 +2347,9 @@
     /* 第十批 A 路：真黑夜板（夜魘專有）隱狼多、好人跟票較散。 */
     if (g.players.some(function (x) { return x.role === "夜魘"; }))
       followProb = Math.max(0.5, followProb - TUNING.darknightFollowPenalty);
+    /* 第十一批 A 路：單機械板（機械狼專有）好人跟票較散。 */
+    if (g.players.some(function (x) { return x.role === "機械狼"; }))
+      followProb = Math.max(0.5, followProb - TUNING.mechFollowPenalty);
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;
     var pool = alive.filter(function (s) { return !trusted[s] && !ownGold[s]; });
     if (!pool.length) pool = alive.filter(function (s) { return !ownGold[s]; });

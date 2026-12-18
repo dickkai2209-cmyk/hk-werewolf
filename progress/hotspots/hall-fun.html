@@ -231,7 +231,7 @@ document.getElementById("quickMatch").addEventListener("click", function(){
   var base=el.textContent.replace(/^連接伺服器中…\s*/,"");
   el.textContent="連接伺服器中…";
   HKServer.connect(window.HKWsUrl?HKWsUrl():null).then(function(ok){
-    el.textContent=ok?"伺服器已連接 · 一鍵湊局入真人房，唔夠人 Bot 補位"
+    el.textContent=ok?"已連接 · 一鍵湊局入真人房（Bot 補位）"
       :"連唔到伺服器 · 本機 Bot 房（唔係真人房）";
   });})();
 </script>
@@ -259,7 +259,7 @@ document.getElementById("quickMatch").addEventListener("click", function(){
   panel.id = "hkQueuePanel";
   panel.innerHTML = '<div class="qrow"><select id="hkQueueBoard" aria-label="揀快速配對板子"></select>' +
     '<button type="button" id="hkQueueBtn">快速配對</button></div>' +
-    '<div id="hkQueueStatus">快速配對（真人隊列）：載入排隊人數中…</div>';
+    '<div id="hkQueueStatus">真人隊列：載入排隊人數中…</div>';
   duo.parentNode.insertBefore(panel, duo);
   var sel = panel.querySelector("#hkQueueBoard");
   var btn = panel.querySelector("#hkQueueBtn");
@@ -289,12 +289,12 @@ document.getElementById("quickMatch").addEventListener("click", function(){
       counts = d.queues || []; renderBoards();
       if (!queueState) {
         var q = boards().filter(function(x){ return x.board === sel.value; })[0];
-        status.textContent = "快速配對（真人隊列）：湊齊真人先開房，唔用 Bot 湊數" +
-          (q ? "；" + q.board + " 而家排隊 " + q.queued + "/" + q.size + " 人。" : "。");
+        status.textContent = "真人隊列：湊齊真人先開房，唔用 Bot 湊數" +
+          (q ? "（排隊 " + q.queued + "/" + q.size + "）" : "。");
       }
     }).catch(function(){
       renderBoards();
-      if (!queueState) status.textContent = "快速配對（真人隊列）：未連到伺服器讀人數，撳掣會再試連接。";
+      if (!queueState) status.textContent = "真人隊列：未連到伺服器，撳掣再試連接。";
     });
   }
   function waitHint(){
@@ -376,6 +376,33 @@ document.getElementById("quickMatch").addEventListener("click", function(){
 #phone main::-webkit-scrollbar{display:none}
 #phone #hkQueuePanel{position:sticky;bottom:54px;z-index:5}
 #phone .duobtn{position:sticky;bottom:0;z-index:5;background:linear-gradient(180deg,rgba(16,10,34,.92),rgba(16,10,34,.98));padding:4px 0}
+</style>
+<style>/* ninefix11 B (2026-12-18) 大廳列表首屏改善：唔郁 TopBar/標題圖/雙掣圖，
+   只收緊介紹卡、標籤、房行、隊列面板同間距，令首屏多見房間行。
+   - 介紹卡 141px 高主因係 online 換行+110px 角色圖：圖縮到 80px
+     （等比例，唔拉伸）、文字欄闊返，online 一行過。
+   - 房行 44->40（加入掣 70x32 不變、::after 命中區照舊）、
+     標籤/間距收緊；隊列面板狀態字縮短句（JS 同步）唔再兩行。
+   - 雙掣照 sticky bottom:0（padding 4->2），隊列 sticky bottom
+     跟住 54->50 貼住雙掣頂；main padding-bottom 6，雙掣底同底欄
+     保持 >=6px 間距，唔遮底欄。 */
+#phone .hallhead{padding-top:2px !important}
+#phone main{padding:4px 14px 6px !important}
+#phone .introcard{min-height:0 !important;padding:8px 92px 8px 18px !important}
+#phone .introcard h2{font-size:23px !important;line-height:1.2 !important}
+#phone .introcard .sub{font-size:11px !important;line-height:1.35 !important;margin-top:2px !important}
+#phone .introcard .online{font-size:11.5px !important;line-height:1.35 !important;margin-top:2px !important}
+#phone .introcard .modeline{margin-top:4px !important;font-size:11.5px !important;line-height:1.4 !important;max-width:242px !important}
+#phone .introcard .introart{width:80px !important;height:80px !important;right:6px !important;bottom:6px !important}
+#phone .introcard .introart img{width:89px !important;height:89px !important;left:-1px !important;top:-5px !important}
+#phone .seclabel{height:20px !important;margin:5px 0 3px !important}
+#phone .seclabel span{font-size:13px !important}
+#phone .roomrow{height:40px !important;min-height:40px !important;margin:0 0 5px !important}
+#phone #hkQueuePanel{margin:0 0 4px !important;padding:5px 8px !important;bottom:50px !important}
+#phone #hkQueuePanel select{padding:6px 8px !important;font-size:12.5px !important}
+#phone #hkQueuePanel button{min-height:36px !important;padding:6px 12px !important}
+#phone #hkQueueStatus{margin-top:3px !important;font-size:11px !important;line-height:1.35 !important}
+#phone .duobtn{padding:2px 0 !important}
 </style>
 </body>
 </html>

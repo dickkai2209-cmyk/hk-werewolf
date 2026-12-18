@@ -431,8 +431,13 @@
          一鍵湊局/底欄、lobby 開始/準備/邀請），卡永遠唔壓住主 CTA；
          隊列面板遲注入、轉向/resize 都會重新量度。
        DOM 合約不變：wrap > 卡 > #hkGuideNext（直屬子元素），頁面注入
-       「跳過」靠呢個結構定位同移除 wrap；下一步/完成派獎邏輯不變。 */
-    var i = 0, collapsed = false, wrap = document.createElement("div");
+       「跳過」靠呢個結構定位同移除 wrap；下一步/完成派獎邏輯不變。
+       第十一批 B（2026-12-18）：預設收起。首次入嚟只見一條細欄入口
+       （「新手引導 1/3」＋步驟名＋金色「展開」＋頁面注入「跳過」），
+       唔再一入大廳就遮住房間列表；撳「展開」先睇內文同下一步，
+       展開後行到第 2/3 步保持展開（唔會每步自動收返）。未完成就
+       離開/重入，照舊預設收起，入口仍然喺度。 */
+    var i = 0, collapsed = true, wrap = document.createElement("div");
     wrap.id = "hkRookieGuide";
     wrap.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);" +
       "bottom:18px;width:min(420px,calc(100vw - 16px));z-index:9997;pointer-events:none";
@@ -461,13 +466,17 @@
         'border-radius:14px;padding:' + (collapsed ? "8px 14px" : "12px 14px") +
         ';color:#f3e9c8;font-family:\'Noto Serif TC\',serif;box-shadow:0 10px 36px rgba(0,0,0,.55);' +
         'max-height:calc(100dvh - 24px);overflow:auto' + (collapsed ? ";min-height:58px;box-sizing:border-box" : "") + '">' +
-        '<div style="display:flex;align-items:center;gap:8px;padding-right:72px;min-height:28px">' +
+        '<div style="display:flex;align-items:center;gap:6px;padding-right:72px;min-height:28px">' +
         '<span style="font-size:12px;color:#d8c690;font-weight:900;white-space:nowrap">新手引導 ' + (i + 1) + " / 3</span>" +
-        (collapsed ? '<span style="font-size:13px;font-weight:900;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + steps[i][0] + "</span>" : "") +
+        (collapsed ? '<span style="font-size:12px;font-weight:900;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + steps[i][0] + "</span>" : "") +
         '<button type="button" id="hkGuideCollapse" aria-expanded="' + (!collapsed) + '" ' +
-        'style="flex:none;min-height:28px;padding:3px 10px;border-radius:999px;border:1px solid rgba(212,175,55,.65);' +
-        'background:rgba(20,10,36,.55);color:#ffe9a8;font:900 12px \'Noto Serif TC\',serif;cursor:pointer">' +
-        (collapsed ? "展開" : "收起") + "</button></div>" +
+        'aria-label="' + (collapsed ? "展開新手引導" : "收起新手引導") + '" ' +
+        'style="flex:none;min-height:' + (collapsed ? "36px" : "28px") + ';padding:3px 12px;border-radius:999px;' +
+        (collapsed
+          ? 'border:1px solid #8a6d1f;background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;'
+          : 'border:1px solid rgba(212,175,55,.65);background:rgba(20,10,36,.55);color:#ffe9a8;') +
+        'font:900 12px \'Noto Serif TC\',serif;cursor:pointer">' +
+        (collapsed ? "展開 ›" : "收起") + "</button></div>" +
         (collapsed ? "" :
           '<div style="font-size:16px;font-weight:900;color:#ffe9a8;margin:2px 0 4px;padding-right:72px">' + steps[i][0] + "</div>" +
           '<p style="font-size:12.5px;line-height:1.55;margin:0 0 10px">' + steps[i][1] + "</p>") +
