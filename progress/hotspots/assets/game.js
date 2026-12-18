@@ -148,7 +148,28 @@
        完全一致。 */
     mechFakeCheckProb: 0.72, mechFollowPenalty: 0.05,
     mechGuardClaimProtectProb: 0.25,
-    fool8WolfModelProb: 0.12
+    fool8WolfModelProb: 0.12,
+    /* 第十二批 A 路（2026-12-18）exile/禮物 seed 可重現 +
+       熊/雙機械/詭術師覆核：2000 局×3 seed（1/500001/
+       1234567）改前狼勝百變狼王（熊）47.25/47.45/47.8、
+       雙機械 47.4/47.9/48.75 貼下限，詭術師 56.05/57.5/
+       56.4 貼上限，全部入 45–58% 但貼邊。只調 Bot 傾向，
+       唔改組成/鎖定規則/64 條定案；全部按專有角色 gate
+       （熊只喺百變狼王、大機+小機只喺雙機械、詭術師只喺
+       詭術師板），只改機率值唔加 RNG，其他板數字不變。
+       熊/雙機械：悍跳較敢報查殺（熊板好人跟票較散、雙
+       機械守衛守跳通靈率降+好人跟票較散，同單機械同一類）；詭術師：
+       悍跳較少報查殺、好人跟票較齊。納尼亞/綠野 seed 化
+       後 50.2/53.15/51.7 同 54.45/53/53.6 全入區，唔調
+       傾向。改後同 seed 狼勝：百變狼王 50.45/49.4/49.85、
+       雙機械 49.45/50.5/49、詭術師 54.15/54.65/55.9，
+       全部入區兼離邊界遠咗；納尼亞/綠野同 seed 重跑兩次
+       逐數一致。詳報告 REPORT-balance.md。 */
+    bearFakeCheckProb: 0.70, bearFollowPenalty: 0.03,
+    doubleMechFakeCheckProb: 0.72,
+    doubleMechGuardClaimProtectProb: 0.22,
+    doubleMechFollowPenalty: 0.04,
+    tricksterFakeCheckProb: 0.45, tricksterFollowBonus: 0.05
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -1012,6 +1033,16 @@
          較敢報查殺。只改機率值唔加 RNG，其他板不變。 */
       if (g.players.some(function (x) { return x.role === "機械狼"; }))
         fakeCheckP = TUNING.mechFakeCheckProb;
+      /* 第十二批 A 路：百變狼王（熊專有）/雙機械（大機+小機
+         專有）狼勝貼下限，悍跳較敢報查殺；詭術師（專有）
+         狼勝貼上限，悍跳較少報查殺。只改機率值唔加 RNG。 */
+      if (g.players.some(function (x) { return x.role === "熊"; }))
+        fakeCheckP = TUNING.bearFakeCheckProb;
+      if (g.players.some(function (x) { return x.role === "大機"; }) &&
+          g.players.some(function (x) { return x.role === "小機"; }))
+        fakeCheckP = TUNING.doubleMechFakeCheckProb;
+      if (g.players.some(function (x) { return x.role === "詭術師"; }))
+        fakeCheckP = TUNING.tricksterFakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -1173,6 +1204,13 @@
   function botNightChoices(g, rnd) {
     ensureState(g);
     rnd = rnd || Math.random;
+    /* 第十二批 A 路：HK33 首次 ensure 要用傳入 rnd——之前
+       effectiveFaction 觸發 ensure(g) 無 rnd，納尼亞禮物洗牌
+       （b3 init）用 Math.random，同 seed 重跑唔一致。先喺度
+       ensure(g, rnd)，init 只跑一次；其他板 handler init
+       唔食 rnd，RNG 流/數字不變。真人局傳 Math.random，
+       分佈不變。 */
+    if (root.HK33 && root.HK33.ensure) root.HK33.ensure(g, rnd);
     var c = {};
     var alive = aliveSeats(g);
     // 首夜：邱比特連情侶、混子認榜樣、機械狼學習
@@ -1239,10 +1277,15 @@
       /* 第十一批 A 路：單機械板（機械狼專有）守衛守跳通靈率降，
          通靈查驗線唔再晚晚有人保。只改機率值唔加 RNG。 */
       var _mechBoard = g.players.some(function (x) { return x.role === "機械狼"; });
+      /* 第十二批 A 路：雙機械板（大機+小機專有）守衛守跳
+         通靈率降，同單機械同一類。只改機率值唔加 RNG。 */
+      var _doubleMechBoard = g.players.some(function (x) { return x.role === "大機"; }) &&
+        g.players.some(function (x) { return x.role === "小機"; });
       if (godClaimants.length && rnd() < (_zombieBoard || _shadowBoard ? 0.65 :
           (_brideBoard || _darknightBoard ? 0.22 :
             (_mechBoard ? TUNING.mechGuardClaimProtectProb :
-              TUNING.guardClaimProtectProb)))) {
+              (_doubleMechBoard ? TUNING.doubleMechGuardClaimProtectProb :
+                TUNING.guardClaimProtectProb))))) {
         /* 雙跳守可信度高嗰位，唔好靠 claims 順序估邊個係真預言家。
            守衛唔係晚晚守跳預言家（怕同守同救/被狼繞刀），其餘晚守
            金水/跳神/自己，預言家唔再有完美保護。 */
@@ -2350,6 +2393,15 @@
     /* 第十一批 A 路：單機械板（機械狼專有）好人跟票較散。 */
     if (g.players.some(function (x) { return x.role === "機械狼"; }))
       followProb = Math.max(0.5, followProb - TUNING.mechFollowPenalty);
+    /* 第十二批 A 路：百變狼王（熊專有）好人跟票較散；
+       詭術師（專有）好人跟票較齊。只改機率值唔加 RNG。 */
+    if (g.players.some(function (x) { return x.role === "熊"; }))
+      followProb = Math.max(0.5, followProb - TUNING.bearFollowPenalty);
+    if (g.players.some(function (x) { return x.role === "大機"; }) &&
+        g.players.some(function (x) { return x.role === "小機"; }))
+      followProb = Math.max(0.5, followProb - TUNING.doubleMechFollowPenalty);
+    if (g.players.some(function (x) { return x.role === "詭術師"; }))
+      followProb = Math.min(0.97, followProb + TUNING.tricksterFollowBonus);
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;
     var pool = alive.filter(function (s) { return !trusted[s] && !ownGold[s]; });
     if (!pool.length) pool = alive.filter(function (s) { return !ownGold[s]; });
@@ -2365,14 +2417,19 @@
     for (var i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) return pool[i]; }
     return pool[pool.length - 1];
   }
-  function exileTally(g, votes) {
+  /* 第十二批 A 路：exile hook 改用傳入 rnd（模擬傳 seed RNG，
+     納尼亞白貓延遲死/綠野機械人引爆同 seed 可重現；真人局
+     day.html 唔傳 rnd，預設 Math.random 行為不變）。唔加新
+     RNG 呼叫，hook 唔用 rnd 嘅板 RNG 流同數字不變。 */
+  function exileTally(g, votes, rnd) {
     ensureState(g);
+    rnd = rnd || Math.random;
     /* Idempotent：同一日已開票唔重算（王子逆轉重投會先清 lastTally）。 */
     if (g._tallyDay === g.day && g.lastTally) return g.lastTally;
     /* Q2A/Q2bB 焚中狼翌日白天死：發言後、投票前結算，唔投票 */
     var _bw = g.s33 && g.s33.b3 && g.s33.b3.qin && g.s33.b3.qin.burnWolfDeath;
     if (_bw && _bw.day === g.day && player(g, _bw.seat) && player(g, _bw.seat).alive) {
-      resolveDeath(g, _bw.seat, "焚書坑儒", Math.random, {});
+      resolveDeath(g, _bw.seat, "焚書坑儒", rnd, {});
       if (winCheck(g)) {
         g.lastTally = { tally: {}, voters: {}, ranked: [], exiled: 0,
           idiotSaved: false, idiotFlipped: 0, giftSaved: false, abstain: [] };
@@ -2380,7 +2437,7 @@
         return g.lastTally;
       }
     }
-    if (root.HK33 && root.HK33.exile) root.HK33.exile(g, votes, Math.random);
+    if (root.HK33 && root.HK33.exile) root.HK33.exile(g, votes, rnd);
     var tally = {}, voters = {};
     Object.keys(votes).forEach(function (v) {
       var vs = +v, t = votes[v];
@@ -2409,7 +2466,7 @@
       exiled = tiedTop[0];
     }
     if (root.HK33 && root.HK33.exileResult) {
-      var _ex = root.HK33.exileResult(g, { tally: tally, voters: voters, ranked: ranked, exiled: exiled, votes: votes }, Math.random);
+      var _ex = root.HK33.exileResult(g, { tally: tally, voters: voters, ranked: ranked, exiled: exiled, votes: votes }, rnd);
       if (_ex !== undefined && _ex !== null) exiled = _ex;
     }
     var idiotSaved = false, giftSaved = false, idiotFlippedSeat = 0;
@@ -2841,7 +2898,7 @@
       aliveSeats(g).forEach(function (s) {
         bv[s] = rnd() < TUNING.abstainProb ? 0 : botVoteTarget(g, s, rnd);
       });
-      exileTally(g, bv);
+      exileTally(g, bv, rnd);
       applyExile(g, rnd);
       w = winCheck(g);
       if (w) { g.winner = w; break; }

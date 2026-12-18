@@ -267,11 +267,17 @@ document.getElementById("quickMatch").addEventListener("click", function(){
     b.type = "button";
     b.textContent = "跳過";
     b.setAttribute("aria-label", "跳過新手引導");
-    b.style.cssText = "position:absolute;top:12px;right:14px;min-width:58px;min-height:40px;" +
-      "padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,.8);" +
+    /* ninefix12：收起細欄入流得 48px 高，跳過掣垂直置中兼收細到
+       36px 高唔好凸出欄外；展開卡維持原本 top:12px/40px 不變。 */
+    var collapsedBar = document.body.classList.contains("hk-guide-inflow");
+    b.style.cssText = (collapsedBar
+        ? "position:absolute;top:50%;transform:translateY(-50%);right:10px;min-width:52px;min-height:36px;padding:4px 10px;"
+        : "position:absolute;top:12px;right:14px;min-width:58px;min-height:40px;padding:6px 12px;") +
+      "border-radius:999px;border:1px solid rgba(212,175,55,.8);" +
       "background:rgba(20,10,36,.68);color:#ffe9a8;font:900 13px 'Noto Serif TC','Noto Sans TC',serif;cursor:pointer";
     b.addEventListener("click", function () {
       try { localStorage.setItem("hk-rookie-guide", "1"); } catch (e) {}
+      document.body.classList.remove("hk-guide-inflow");
       var wrap = card.parentNode;
       if (wrap) wrap.remove();
     });
@@ -452,6 +458,27 @@ document.getElementById("quickMatch").addEventListener("click", function(){
 #phone #hkQueuePanel button{min-height:36px !important;padding:6px 12px !important}
 #phone #hkQueueStatus{margin-top:3px !important;font-size:11px !important;line-height:1.35 !important}
 #phone .duobtn{padding:2px 0 !important}
+</style>
+<style>/* ninefix12 B (2026-12-18) 引導收起細欄入流：細欄（48px＋margin 4）
+   佔自己一行，唔再浮層壓最底房行。騰位只喺細欄存在時生效
+   （body.hk-guide-inflow，commercial.js 收起時加、展開/跳過/完成即清）：
+   - 教學行（38px＋margin 4）暫時讓位俾同係新手引導嘅細欄，
+     跳過/完成後即刻返嚟，唔會唔見咗入口。
+   - 介紹卡輕微收緊（padding/h2/行距，角色圖 80->68 等比例唔拉伸）、
+     標籤同 main 頂間距收少少，合共騰返約 15px。
+   淨效果同十一批比首屏高度差唔多，3 行房照完整喺隊列面板之上，
+   細欄同房行/隊列/雙掣/底欄零重疊。TopBar/標題/雙掣圖/底欄唔郁，
+   無細欄（已完成引導/展開中）版面同十一批逐字相同。 */
+body.hk-guide-inflow #phone .tutrow{display:none !important}
+body.hk-guide-inflow #phone main{padding-top:2px !important}
+body.hk-guide-inflow #phone .introcard{padding:6px 84px 6px 18px !important}
+body.hk-guide-inflow #phone .introcard h2{font-size:21px !important}
+body.hk-guide-inflow #phone .introcard .sub{margin-top:1px !important}
+body.hk-guide-inflow #phone .introcard .online{margin-top:1px !important}
+body.hk-guide-inflow #phone .introcard .modeline{margin-top:2px !important}
+body.hk-guide-inflow #phone .introcard .introart{width:68px !important;height:68px !important}
+body.hk-guide-inflow #phone .introcard .introart img{width:76px !important;height:76px !important;left:-2px !important;top:-3px !important}
+body.hk-guide-inflow #phone .seclabel{margin:3px 0 2px !important}
 </style>
 </body>
 </html>

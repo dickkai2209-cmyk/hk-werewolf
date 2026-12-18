@@ -436,13 +436,40 @@
        （「新手引導 1/3」＋步驟名＋金色「展開」＋頁面注入「跳過」），
        唔再一入大廳就遮住房間列表；撳「展開」先睇內文同下一步，
        展開後行到第 2/3 步保持展開（唔會每步自動收返）。未完成就
-       離開/重入，照舊預設收起，入口仍然喺度。 */
+       離開/重入，照舊預設收起，入口仍然喺度。
+       第十二批 B（2026-12-18）：hall-6 收起細欄改入流，唔再浮層壓房行。
+       十一批細欄浮喺隊列面板之上，正好壓住最底嗰行房（390 壓第 3 行、
+       375 壓第 2 行下半＋第 3 行）。而家收起時細欄插喺 main 入面
+       房間標籤（.seclabel）之前、佔自己一行，body 加 hk-guide-inflow
+       俾 hall-6 CSS 暫代教學行位置＋輕微收緊介紹卡騰位（見 hall-6
+       ninefix12 block），3 行房完整喺隊列之上，細欄同房行/主 CTA/
+       雙掣/底欄零重疊。撳「展開」先變返原本浮層卡（錨點邏輯不變），
+       收起返即刻入流；跳過/完成移除 wrap 時清走 class，教學行同
+       介紹卡即刻還原十一批版面。lobby-6 無 .seclabel 錨點，維持
+       原本浮層細欄，行為不變。 */
     var i = 0, collapsed = true, wrap = document.createElement("div");
     wrap.id = "hkRookieGuide";
-    wrap.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);" +
-      "bottom:18px;width:min(420px,calc(100vw - 16px));z-index:9997;pointer-events:none";
+    var anchor = page === "hall-6.html"
+      ? document.querySelector("#phone main .seclabel") : null;
+    function inflow() { return collapsed && !!(anchor && anchor.parentNode); }
+    function applyMode() {
+      if (inflow()) {
+        wrap.style.cssText = "position:relative;width:100%;margin:4px 0 0;" +
+          "z-index:1;pointer-events:none";
+        if (wrap.parentNode !== anchor.parentNode || wrap.nextSibling !== anchor) {
+          anchor.parentNode.insertBefore(wrap, anchor);
+        }
+        document.body.classList.add("hk-guide-inflow");
+        return;
+      }
+      document.body.classList.remove("hk-guide-inflow");
+      wrap.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);" +
+        "bottom:18px;width:min(420px,calc(100vw - 16px));z-index:9997;pointer-events:none";
+      if (wrap.parentNode !== document.body) document.body.appendChild(wrap);
+      place();
+    }
     function place() {
-      if (!wrap.parentNode) return;
+      if (!wrap.parentNode || inflow()) return;
       var vh = window.innerHeight || document.documentElement.clientHeight;
       var sels = ["#hkQueueBtn", "#quickMatch", ".duobtn", ".bottomnav",
         "#mainBtn", "#inviteBtn"];
@@ -463,9 +490,10 @@
     function draw() {
       wrap.innerHTML = '<div style="position:relative;pointer-events:auto;' +
         'background:linear-gradient(180deg,#2b1b4d,#170d33);border:1.5px solid #c9a227;' +
-        'border-radius:14px;padding:' + (collapsed ? "8px 14px" : "12px 14px") +
+        'border-radius:14px;padding:' + (collapsed ? (inflow() ? "5px 12px" : "8px 14px") : "12px 14px") +
         ';color:#f3e9c8;font-family:\'Noto Serif TC\',serif;box-shadow:0 10px 36px rgba(0,0,0,.55);' +
-        'max-height:calc(100dvh - 24px);overflow:auto' + (collapsed ? ";min-height:58px;box-sizing:border-box" : "") + '">' +
+        'max-height:calc(100dvh - 24px);overflow:auto' +
+        (collapsed ? ";min-height:" + (inflow() ? "48px" : "58px") + ";box-sizing:border-box" : "") + '">' +
         '<div style="display:flex;align-items:center;gap:6px;padding-right:72px;min-height:28px">' +
         '<span style="font-size:12px;color:#d8c690;font-weight:900;white-space:nowrap">新手引導 ' + (i + 1) + " / 3</span>" +
         (collapsed ? '<span style="font-size:12px;font-weight:900;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + steps[i][0] + "</span>" : "") +
@@ -485,17 +513,19 @@
         'background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font:900 14px \'Noto Serif TC\',serif;cursor:pointer">' +
         (i < 2 ? "下一步" : "完成 · 領新手獎勵（金幣 +100）") + "</button></div>";
       wrap.querySelector("#hkGuideCollapse").addEventListener("click", function () {
-        collapsed = !collapsed; draw(); place();
+        collapsed = !collapsed; draw(); applyMode();
       });
       wrap.querySelector("#hkGuideNext").addEventListener("click", function () {
         i++;
-        if (i < 3) { draw(); place(); return; }
+        if (i < 3) { draw(); applyMode(); return; }
         setLs("hk-rookie-guide", "1");
         if (window.HKState && HKState.grant) HKState.grant({ coins: 100 });
-        SFX.coin(); wrap.remove();
+        SFX.coin();
+        document.body.classList.remove("hk-guide-inflow");
+        wrap.remove();
       });
     }
-    draw(); document.body.appendChild(wrap); place();
+    draw(); applyMode();
     /* 主 CTA 可能遲過引導出現（hall 隊列面板）或版面遲定型：
        首幾秒同 resize/轉向時重新量度，卡底邊永遠喺主 CTA 之上。 */
     if (window.requestAnimationFrame) requestAnimationFrame(place);
@@ -505,7 +535,12 @@
     if (window.MutationObserver && document.body) {
       var placeTimer = null;
       var placeObs = new MutationObserver(function () {
-        if (!wrap.parentNode) { placeObs.disconnect(); return; }
+        if (!wrap.parentNode) {
+          /* 跳過（頁面注入）直接移除 wrap：清走入流 class，
+             教學行/介紹卡即刻還原，唔好留低收緊版面。 */
+          document.body.classList.remove("hk-guide-inflow");
+          placeObs.disconnect(); return;
+        }
         clearTimeout(placeTimer); placeTimer = setTimeout(place, 60);
       });
       placeObs.observe(document.body, { childList: true, subtree: true });
