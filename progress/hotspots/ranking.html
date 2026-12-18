@@ -177,6 +177,13 @@ main{scroll-snap-type:none !important}.hrow{scroll-snap-align:none !important}
   <button data-t="guild">公會榜</button>
   <button data-t="friend">好友榜</button>
 </div>
+<div id="seasonBar" style="display:flex;gap:8px;align-items:center;padding:8px 14px 0">
+  <button type="button" data-season="all" class="seasonbtn on">全部</button>
+  <button type="button" data-season="current" class="seasonbtn">本月賽季</button>
+  <a href="replay.html" style="margin-left:auto;color:#ffe9a8;font-size:13px;font-weight:900;text-decoration:none">對局回放 ›</a>
+</div>
+<style>.seasonbtn{padding:7px 14px;border-radius:999px;border:1px solid rgba(212,175,55,.7);background:transparent;color:#ecd28f;font-weight:900;cursor:pointer}
+.seasonbtn.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04}</style>
 <main id="rbody"></main>
 <div class="mebar" id="mebar"><img loading="lazy" decoding="async" src="assets/crops/ranking196-own.png" alt="阿傑 (LV.1)"><span class="cover" aria-hidden="true"></span><span class="mn" id="meRank">未上榜</span><span class="ms" id="meScore">0 分</span></div>
 <nav class="bottomnav">
@@ -247,7 +254,9 @@ function paintMe(){
     } else {
       var lr = myServerRank("ladder");
       mn.textContent = lr ? "第 " + lr + " 名" : "未上榜";
-      ms.textContent = H.fmt(meF0.score) + " 分";
+      ms.textContent = (serverMe && serverMe.tier
+        ? serverMe.tier + " · " : "") +
+        H.fmt(serverMe ? serverMe.score : meF0.score) + " 分";
     }
     return;
   }
@@ -296,6 +305,7 @@ function paintMe(){
    公會榜接 /api/guilds 成員數；好友天梯榜未開通，誠實標示。
    tester 演示榜維持不變。 */
 var serverRank = null, serverRankState = "idle", serverMe = null;
+var rankSeason = "all", rankSeasonLabel = "all"; /* 第六批 C 賽季/段位 */
 var serverGuilds = null, serverGuildMine = null, serverGuildState = "idle";
 function rankingApiBase(){
   if (window.HKSocial) return HKSocial.apiBase();
@@ -320,13 +330,15 @@ function fetchRanking(){
     var rankToken = localStorage.getItem("hk-auth-token");
     if (rankToken) rankHeaders.Authorization = "Bearer " + rankToken;
   } catch(e){}
-  fetch(rankingApiBase() + "/api/ranking?limit=50",
+  fetch(rankingApiBase() + "/api/ranking?limit=50&season=" +
+    encodeURIComponent(rankSeason),
     { headers: rankHeaders }).then(function(r){
     if (!r.ok) throw new Error("http " + r.status);
     return r.json();
   }).then(function(d){
     serverRank = (d && d.ranking) || [];
     serverMe = (d && d.me) || null;
+    rankSeasonLabel = (d && d.season) || rankSeason;
     serverRankState = "ok"; render();
   }).catch(function(){ serverRankState = "error"; render(); });
 }
@@ -408,10 +420,18 @@ function render(){
       paintMe(); return;
     }
     var myRank = myServerRank(curT);
-    el.innerHTML = '<p class="note">真人排行 · 伺服器記錄優先，舊歷史係雲存檔最近20局</p>' +
+    el.innerHTML = '<p class="note">真人排行 · ' +
+      (rankSeason === "current"
+        ? "本月賽季（" + H.esc(rankSeasonLabel) + "，只計伺服器結算記錄）"
+        : "全部賽季 · 伺服器記錄優先，舊歷史係雲存檔最近20局") +
+      ' · 段位由天梯分推導，3 場先定級</p>' +
       srows.map(function(r, i){
         var row = { name: r.name, score: r.score, games: r.games,
-          winRate: r.winRate, guild: "", source: r.source,
+          winRate: r.winRate,
+          guild: r.tier ? "段位 " + r.tier +
+            (r.nextTier ? "（差 " + Math.max(0, r.nextAt - r.score) +
+              " 分升" + r.nextTier + "）" : "") : "",
+          source: r.source,
           av: "assets/crops/ajie-avatar-256.webp",
           me: myRank === i + 1 };
         return rowHTML(row, i + 1, curT === "win"
@@ -473,6 +493,14 @@ function render(){
   }
   paintMe();
 }
+document.getElementById("seasonBar").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-season]"); if (!b) return;
+  rankSeason = b.getAttribute("data-season");
+  document.querySelectorAll("#seasonBar .seasonbtn").forEach(function(x){
+    x.classList.toggle("on", x === b); });
+  serverRank = null; serverMe = null; serverRankState = "idle";
+  render();
+});
 document.getElementById("rtabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-t]"); if(!b) return;
   curT = b.getAttribute("data-t");

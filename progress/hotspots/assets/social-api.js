@@ -87,6 +87,13 @@
     application_not_found: "呢個申請已經處理咗，請重新整理。",
     applicant_only: "只有申請者先取消到呢個申請。",
     invalid_application_message: "申請留言太長，縮短再試。",
+    guild_full: "公會已經滿人（到咗成員上限）。",
+    member_limit_below_count: "成員上限唔可以低過而家成員數。",
+    password_required_for_invite: "呢間係密碼私房：邀請時要填埋 4 位房間密碼，好友先入到。",
+    wrong_room_password: "房間密碼唔啱，檢查再邀請。",
+    match_not_found: "搵唔到呢局回放（可能唔係你打嘅局）。",
+    history_unavailable: "伺服器對局記錄暫時未開通。",
+    bad_season: "賽季格式唔啱。",
   };
   function errorText(err) {
     if (err && err.code && ERROR_TEXT[err.code]) return ERROR_TEXT[err.code];
@@ -120,10 +127,14 @@
     },
     /* Batch 5C room invites: inviter must hold a seat in the room;
        invite expires server-side (default 5 min). */
-    inviteFriendToRoom: function (userId, code) {
+    /* Password rooms: pass the 4-digit password; server verifies it
+       and returns it only to the invitee on accept (autofill). */
+    inviteFriendToRoom: function (userId, code, password) {
+      var body = { code: code };
+      if (password) body.password = password;
       return request("POST",
         "/api/friends/" + encodeURIComponent(userId) + "/room-invite",
-        { code: code });
+        body);
     },
     roomInvites: function () {
       return request("GET", "/api/friends/room-invites");
@@ -142,6 +153,19 @@
        queue_join; see friends.html panel / rooms.js protocol). */
     matchmakingQueues: function () {
       return request("GET", "/api/matchmaking/queues");
+    },
+    /* Batch 6C: season ranking + replay history (server records). */
+    ranking: function (season) {
+      return request("GET", "/api/ranking?limit=50&season=" +
+        encodeURIComponent(season || "all"));
+    },
+    matchHistory: function (limit) {
+      return request("GET", "/api/matches/history?limit=" +
+        (Number(limit) > 0 ? Math.floor(Number(limit)) : 20));
+    },
+    matchDetail: function (matchId) {
+      return request("GET",
+        "/api/matches/" + encodeURIComponent(matchId));
     },
     guilds: function (q) {
       return request("GET", "/api/guilds?limit=50" +

@@ -19,9 +19,15 @@
  *          -> {me, friends[] (with verified presence: online/status
  *             online|in_room|gaming|offline, board, roomCode when in a
  *             lobby), incoming[], outgoing[], roomInvites}
- *   POST   /api/friends/:userId/room-invite {code}  auth, accepted
- *          friends only; inviter must hold a seat in that room;
- *          invite expires (default 5 min), pushed over WS if online
+ *   POST   /api/friends/:userId/room-invite {code,password?}  auth,
+ *          accepted friends only; inviter must hold a seat in that
+ *          room; invite expires (default 5 min), pushed over WS if
+ *          online. Batch 6C password rooms: inviter must supply the
+ *          room's 4-digit password (verified against the room hash,
+ *          never stored in DB); it is held in-memory keyed by invite
+ *          id and returned ONLY to the invitee on accept, so the
+ *          client can autofill (sessionStorage hk-room-join-pw).
+ *          Lists/pushes carry hasPassword only — never the password.
  *   GET    /api/friends/room-invites          auth -> {incoming,outgoing}
  *   POST   /api/friends/room-invites/:id/accept   auth -> {joinPath,code,board}
  *   POST   /api/friends/room-invites/:id/decline  auth
@@ -40,8 +46,16 @@
  *          one guild per user
  *   GET    /api/guilds/:id                    public, + members[];
  *          announcement only when caller is a member
- *   PATCH  /api/guilds/:id {description?,announcement?,joinApproval?}
- *          auth, owner only
+ *   PATCH  /api/guilds/:id {description?,announcement?,joinApproval?,
+ *          announcementPinned?,memberLimit?}  auth, owner only
+ *          (batch 6C: pin the member-only announcement; memberLimit
+ *          0 = no limit, else 2..200 and not below current count,
+ *          enforced on join + application approve -> 409 guild_full).
+ *          Guild application create/decide + free join push a WS
+ *          event to the owner/applicant's verified presence when
+ *          they have a live presence connection (batch 6C); the
+ *          HTTP response reports notified count, and clients also
+ *          poll as fallback when nobody is connected.
  *   POST   /api/guilds/:id/join {message?}    auth, one guild per
  *          user; joinApproval guilds -> 202 pending application
  *   GET    /api/guilds/:id/applications       auth, owner only (pending)
@@ -59,6 +73,7 @@
  * user, sliding 60s window, in-memory (single instance, like the
  * report/login limiters). 429 {error:"rate_limited",retryAfterSec}.
  */
+const crypto = require("crypto");
 const { authenticate } = require("./auth");
 
 const GUILD_NAME_MIN = 2;
@@ -66,6 +81,8 @@ const GUILD_NAME_MAX = 16;
 const GUILD_DESC_MAX = 120;
 const GUILD_ANNOUNCE_MAX = 300;
 const GUILD_APPLY_MSG_MAX = 100;
+const GUILD_MEMBER_LIMIT_MIN = 2;
+const GUILD_MEMBER_LIMIT_MAX = 200;
 
 function createSocialRouter(ctx) {
   const context = ctx || {};
@@ -76,6 +93,44 @@ function createSocialRouter(ctx) {
   const limitPerMin = Number(config.socialRateLimitPerMin) > 0
     ? Math.floor(Number(config.socialRateLimitPerMin)) : 30;
   const writeHits = new Map(); // userId -> [timestamps]
+  /* Batch 6C: room passwords for pending friend invites, in-memory
+     only (same lifetime as the invites themselves in rooms.js).
+     inviteId -> {password, toId, expiresAt}. Never persisted, never
+     listed; read once by the invitee on accept. */
+  const invitePasswords = new Map();
+  function pruneInvitePasswords() {
+    const now = Date.now();
+    for (const [id, rec] of invitePasswords) {
+      if (now > rec.expiresAt) invitePasswords.delete(id);
+    }
+  }
+  /* Push only to presence connections bound to the verified account
+     (pr.userId from a valid auth JWT). rooms.notifyUser also matches
+     a merely claimed playerId, which would leak guild applications
+     to an impersonator — so send directly to verified conns. */
+  function notify(userId, ev) {
+    const rooms = context.rooms || null;
+    if (!rooms || !rooms.presence || !userId) return 0;
+    let sent = 0;
+    for (const [conn, pr] of rooms.presence) {
+      if (pr && pr.userId === String(userId)) {
+        try { conn.send(ev); sent++; } catch (e) {}
+      }
+    }
+    return sent;
+  }
+  /* Augment a rooms.roomInviteView with hasPassword (hint only). */
+  function inviteView(view) {
+    pruneInvitePasswords();
+    const rec = view && invitePasswords.get(view.inviteId);
+    let hasPassword = !!rec;
+    if (!hasPassword && view && context.rooms) {
+      const room = context.rooms.rooms.get(view.code);
+      hasPassword = !!(room && room.pwHash);
+    }
+    return Object.assign({}, view, { hasPassword });
+  }
+  const inviteViews = (list) => (list || []).map(inviteView);
 
   function fail(res, status, code, message, extra) {
     sendJson(res, status, Object.assign({ error: code, message }, extra || {}));
@@ -139,8 +194,12 @@ function createSocialRouter(ctx) {
       owner: { id: g.ownerId, name: g.ownerName }, createdAt: g.createdAt,
       description: g.description || "",
       joinApproval: !!g.joinApproval,
+      memberLimit: Math.max(0, Math.floor(Number(g.memberLimit) || 0)),
     };
-    if (opts && opts.announcement) out.announcement = g.announcement || "";
+    if (opts && opts.announcement) {
+      out.announcement = g.announcement || "";
+      out.announcementPinned = !!g.announcementPinned;
+    }
     return out;
   };
   const applicationPub = (a) => ({
@@ -174,6 +233,21 @@ function createSocialRouter(ctx) {
       }
       patch.joinApproval = b.joinApproval;
     }
+    if (b.announcementPinned !== undefined) {
+      if (typeof b.announcementPinned !== "boolean") {
+        return { errorField: "announcementPinned" };
+      }
+      patch.announcementPinned = b.announcementPinned;
+    }
+    if (b.memberLimit !== undefined) {
+      const v = b.memberLimit;
+      if (!Number.isInteger(v) ||
+          !(v === 0 || (v >= GUILD_MEMBER_LIMIT_MIN &&
+            v <= GUILD_MEMBER_LIMIT_MAX))) {
+        return { errorField: "memberLimit" };
+      }
+      patch.memberLimit = v;
+    }
     return { patch };
   }
   function myGuild(user) {
@@ -186,6 +260,11 @@ function createSocialRouter(ctx) {
       { myRole: m.role });
   }
 
+  const guildFull = (g) => {
+    const limit = Math.max(0, Math.floor(Number(g.memberLimit) || 0));
+    return limit > 0 && g.memberCount >= limit;
+  };
+
   async function handleFriends(req, res, url, method) {
     const rooms = context.rooms || null;
     if (method === "GET" && url.pathname === "/api/friends/room-invites") {
@@ -194,8 +273,8 @@ function createSocialRouter(ctx) {
       if (!rooms) return fail(res, 503, "rooms_unavailable",
         "room invites unavailable");
       sendJson(res, 200, { ok: true,
-        incoming: rooms.listRoomInvitesFor(user.id),
-        outgoing: rooms.roomInvitesFrom(user.id) });
+        incoming: inviteViews(rooms.listRoomInvitesFor(user.id)),
+        outgoing: inviteViews(rooms.roomInvitesFrom(user.id)) });
       return;
     }
     const inviteAction = /^\/api\/friends\/room-invites\/([^/]+)\/(accept|decline)$/
@@ -232,14 +311,24 @@ function createSocialRouter(ctx) {
       }
       const r = rooms.respondRoomInvite(inviteId, user.id, accept, user.name);
       if (r.error === "invite_expired") {
+        invitePasswords.delete(inviteId);
         return fail(res, 410, "invite_expired", "room invite has expired");
       }
       if (r.error) return fail(res, 404, "invite_not_found",
         "no such pending room invite");
+      /* Password goes only to the invitee, only on accept. */
+      pruneInvitePasswords();
+      const pwRec = invitePasswords.get(inviteId);
+      const password = accept && pwRec && pwRec.toId === user.id
+        ? pwRec.password : null;
+      invitePasswords.delete(inviteId);
+      const view = inviteView(rooms.roomInviteView(r.invite));
       sendJson(res, 200, { ok: true,
         status: accept ? "accepted" : "declined",
-        invite: rooms.roomInviteView(r.invite),
-        joinPath: accept ? rooms.roomInviteView(r.invite).joinPath : null });
+        invite: view,
+        hasPassword: !!password || view.hasPassword,
+        password,
+        joinPath: accept ? view.joinPath : null });
       return;
     }
     const roomInviteCreate = /^\/api\/friends\/([^/]+)\/room-invite$/
@@ -277,14 +366,43 @@ function createSocialRouter(ctx) {
         return fail(res, 409, "already_in_room",
           "your friend is already in that room");
       }
+      /* Password room: inviter supplies the password so the invitee
+         can autofill on accept. Verified against the room hash here
+         (same sha256(salt:pw) as rooms.js); wrong/absent = no invite,
+         so an invite never strands the invitee at a password prompt
+         they cannot answer. */
+      let invitePassword = null;
+      if (room.pwHash) {
+        const given = b.password == null ? "" : String(b.password);
+        if (!/^\d{4}$/.test(given)) {
+          return fail(res, 400, "password_required_for_invite",
+            "this is a password room: include its 4-digit password " +
+            "so your friend can join from the invite");
+        }
+        const hash = crypto.createHash("sha256")
+          .update(room.pwSalt + ":" + given).digest("hex");
+        const a = Buffer.from(hash), c = Buffer.from(room.pwHash);
+        if (a.length !== c.length || !crypto.timingSafeEqual(a, c)) {
+          return fail(res, 400, "wrong_room_password",
+            "that password does not match this room");
+        }
+        invitePassword = given;
+      }
       const friend = db.getUserById(friendId);
       const inv = rooms.createRoomInvite({
         fromId: user.id, fromName: user.name, toId: friendId,
         toName: friend ? friend.name : null, code: room.code,
         board: room.board, size: room.size,
         humans: room.players.filter((pl) => !pl.isBot).length });
+      if (invitePassword) {
+        invitePasswords.set(inv.id, { password: invitePassword,
+          toId: friendId, expiresAt: inv.expiresAt });
+      } else {
+        invitePasswords.delete(inv.id);
+      }
       const presence = rooms.presenceByUserId();
-      sendJson(res, 201, { ok: true, invite: rooms.roomInviteView(inv),
+      sendJson(res, 201, { ok: true,
+        invite: inviteView(rooms.roomInviteView(inv)),
         delivered: presence.has(friendId) });
       return;
     }
@@ -319,8 +437,8 @@ function createSocialRouter(ctx) {
       sendJson(res, 200, { ok: true, me: pub(user),
         friends, incoming, outgoing,
         roomInvites: rooms ? {
-          incoming: rooms.listRoomInvitesFor(user.id),
-          outgoing: rooms.roomInvitesFrom(user.id),
+          incoming: inviteViews(rooms.listRoomInvitesFor(user.id)),
+          outgoing: inviteViews(rooms.roomInvitesFrom(user.id)),
         } : { incoming: [], outgoing: [] } });
       return;
     }
@@ -541,8 +659,12 @@ function createSocialRouter(ctx) {
       }
       if (act === "reject") {
         db.setGuildApplicationStatus(app.id, "rejected", user.id);
+        const decided = applicationPub(db.getGuildApplication(app.id));
+        const notified = notify(app.userId, {
+          type: "guild_application_decided", status: "rejected",
+          guildId: gid, guildName: g.name, application: decided });
         sendJson(res, 200, { ok: true, status: "rejected",
-          application: applicationPub(db.getGuildApplication(app.id)) });
+          application: decided, notified });
         return;
       }
       /* approve: applicant must still be guildless (一人一會). If they
@@ -551,6 +673,10 @@ function createSocialRouter(ctx) {
       if (db.getGuildMembership(app.userId)) {
         return fail(res, 409, "already_in_guild",
           "applicant already joined another guild");
+      }
+      if (guildFull(g)) {
+        return fail(res, 409, "guild_full",
+          "guild has reached its member limit");
       }
       try {
         db.addGuildMember(gid, app.userId, "member");
@@ -562,8 +688,12 @@ function createSocialRouter(ctx) {
         throw err;
       }
       db.setGuildApplicationStatus(app.id, "approved", user.id);
+      const decided = applicationPub(db.getGuildApplication(app.id));
+      const notified = notify(app.userId, {
+        type: "guild_application_decided", status: "approved",
+        guildId: gid, guildName: g.name, application: decided });
       sendJson(res, 200, { ok: true, status: "approved",
-        application: applicationPub(db.getGuildApplication(app.id)),
+        application: decided, notified,
         guild: guildPub(db.getGuildById(gid), { announcement: true }) });
       return;
     }
@@ -614,7 +744,13 @@ function createSocialRouter(ctx) {
       }
       if (!Object.keys(profile.patch).length) {
         return fail(res, 400, "nothing_to_update",
-          "provide description, announcement or joinApproval");
+          "provide description, announcement, joinApproval, " +
+          "announcementPinned or memberLimit");
+      }
+      if (profile.patch.memberLimit > 0 &&
+          profile.patch.memberLimit < g.memberCount) {
+        return fail(res, 409, "member_limit_below_count",
+          "member limit cannot be below the current member count");
       }
       const updated = db.updateGuild(guildId, profile.patch);
       sendJson(res, 200, { ok: true,
@@ -645,6 +781,10 @@ function createSocialRouter(ctx) {
         return fail(res, 409, "already_in_guild",
           "leave your current guild first (one guild per player)");
       }
+      if (guildFull(g)) {
+        return fail(res, 409, "guild_full",
+          "guild has reached its member limit");
+      }
       const b = await body(req);
       if (b === null) return fail(res, 400, "bad_json", "invalid JSON body");
       if (g.joinApproval) {
@@ -656,8 +796,12 @@ function createSocialRouter(ctx) {
         }
         try {
           const app = db.createGuildApplication(g.id, user.id, message);
+          const pubApp = applicationPub(app);
+          const notified = notify(g.ownerId, {
+            type: "guild_application", guildId: g.id,
+            guildName: g.name, application: pubApp });
           sendJson(res, 202, { ok: true, status: "pending",
-            application: applicationPub(app), guild: guildPub(g) });
+            application: pubApp, guild: guildPub(g), notified });
         } catch (err) {
           if (err.code === "APPLICATION_PENDING") {
             return fail(res, 409, "application_pending",
@@ -676,7 +820,10 @@ function createSocialRouter(ctx) {
         }
         throw err;
       }
-      sendJson(res, 200, { ok: true, status: "joined",
+      const notified = notify(g.ownerId, {
+        type: "guild_member_joined", guildId: g.id, guildName: g.name,
+        user: pub(user) });
+      sendJson(res, 200, { ok: true, status: "joined", notified,
         guild: Object.assign(
           guildPub(db.getGuildById(g.id), { announcement: true }),
           { myRole: "member" }) });

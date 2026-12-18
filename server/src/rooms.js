@@ -64,6 +64,19 @@
                                               sheriff+1) | "reverse" （逆序，
                                               from sheriff-1); sheriff last;
                                               timeout = forward
+     {type:"day_choice", kind:"prince", activate:true|false}
+                                              王子首次放逐：發動逆轉重投 /
+                                              唔發動照放逐 (15s, timeout =
+                                              auto-activate, Bot behaviour)
+     {type:"day_choice", kind:"direction", direction:"forward"|"reverse"}
+                                              狼女/聖徒死亡揀正序/逆序帶走
+                                              (15s, timeout = Bot direction)
+     night_action kinds also: mech2_learn (targets; 覺醒 2) |
+       mech2_skill (identityIdx?, target?, form?) | phantom_form
+       (form guard|hunter, target) | wolf_father_gaze (targets[2]) |
+       wolf_father_devour (target) | wolf_daughter_gaze (targets[2]) |
+       saint_redeem | monk (targets shield[2-3], target sanction) |
+       priest_holy | demon_possess
      {type:"end_speech"}                      alias of speech_done (all turn phases)
      create_room/quick_match accept sheriff: true|false|"on"|"off"|
        "optional"|"none" (defaults: 6 never, 8 off, 10/12 on)
@@ -296,6 +309,10 @@ class RoomManager {
       spectators: (room.spectators || []).length,
       lastDeaths: g ? g.lastDeaths : [],
       pendingShotSeat: g && g.pendingShot ? g.pendingShot.seat : null,
+      pendingDayChoiceSeat: g && g.pendingDayChoice
+        ? g.pendingDayChoice.seat : null,
+      princeChoiceSeat: g && g.pendingPrinceChoice
+        ? g.pendingPrinceChoice.seat : null,
       sheriffEnabled: g ? g.sheriffEnabled
         : sheriffEnabledFor(room.board, room.sheriffOpt),
       sheriffSeat: g ? g.sheriffSeat : 0,
@@ -323,8 +340,11 @@ class RoomManager {
     };
     if (me && room.started && me.role) {
       state.you.role = me.role;
-      const mates = wolfTeammatesFor(me, room.players);
-      if (mates) state.you.wolfTeammates = mates; // 石像鬼 excluded both ways
+      // Dynamic pack （小機/狼父入隊後先見隊友）; hidden wolves excluded.
+      const mates = g ? g.wolfTeammates(me.seat)
+        : wolfTeammatesFor(me, room.players);
+      if (mates) state.you.wolfTeammates = mates;
+      if (g && g.familyMateFor(me)) state.you.familyMate = g.familyMateFor(me);
       if (g) Object.assign(state.you, g.actionFlagsFor(me.seat));
       if (g && me.role === "狼美人") state.you.charmTarget = g.charmTarget;
       // Batch-4 private state (owner only, for reconnect resync):
@@ -411,7 +431,8 @@ class RoomManager {
            "sheriff_elected", "sheriff_none", "badge_transfer_begin",
            "badge_transferred", "wolf_boom", "last_words_begin",
            "knight_duel", "speech_direction_begin", "speech_direction",
-           "bear_roar"].includes(ev.type)) {
+           "bear_roar", "day_choice_pending", "day_choice_result",
+           "prince_choice_pending"].includes(ev.type)) {
         this.broadcastState(room);
       }
     }, { phaseTimeoutMs: this.config.phaseTimeoutMs,
@@ -865,8 +886,11 @@ class RoomManager {
       // Re-send private role on reconnect (owner only).
       if (r.started && p.role) {
         const ev = { type: "your_role", seat: p.seat, role: p.role };
-        const mates = wolfTeammatesFor(p, r.players);
+        const mates = r.game ? r.game.wolfTeammates(p.seat)
+          : wolfTeammatesFor(p, r.players);
         if (mates) ev.wolfTeammates = mates;
+        if (r.game && r.game.familyMateFor(p))
+          ev.familyMate = r.game.familyMateFor(p);
         conn.send(ev);
       }
       this.broadcast(r, { type: "presence", seat: p.seat, connected: true }, p.seat);
@@ -1205,7 +1229,7 @@ class RoomManager {
         const action = String(msg.action || "");
         const known = ["sheriff_signup", "sheriff_withdraw", "sheriff_vote",
           "badge_transfer", "wolf_boom", "knight_duel", "end_speech",
-          "speech_done", "vote", "speech_direction"];
+          "speech_done", "vote", "speech_direction", "day_choice"];
         if (!known.includes(action)) return err("unknown_action");
         return this.dispatch(Object.assign({}, msg, { type: action }), ctx);
       }
@@ -1265,13 +1289,25 @@ class RoomManager {
         conn.send({ type: "action_ok", kind: "speech_direction" });
         return;
       }
+      case "day_choice": {
+        // 白天選擇通道：王子發動/唔發動、狼女/聖徒方向帶走。
+        if (!room.game) return err("not_started");
+        const r = room.game.submitDayChoice(me.seat,
+          { kind: msg.kind, activate: msg.activate,
+            direction: msg.direction }, false);
+        if (r.error) return err(r.error);
+        conn.send({ type: "action_ok", kind: "day_choice" });
+        this.broadcastState(room);
+        return;
+      }
       case "wolf_chat": {
         if (!room.game || room.game.phase !== "night") return err("not_night");
-        if (!isKnifeWolfRole(me.role) || me.alive === false) return err("not_wolf"); // 石像鬼唔入狼聊
+        // Pack only: hidden wolves （石像鬼/大機/未入隊小機/狼父…) no wolf chat.
+        if (!room.game.isPackWolf(me) || me.alive === false) return err("not_wolf");
         const text = String(msg.text || "").slice(0, 200);
         if (!text) return;
         for (const w of room.players) {
-          if (!w.isBot && w.conn && isKnifeWolfRole(w.role) && w.alive !== false) {
+          if (!w.isBot && w.conn && room.game.isPackWolf(w) && w.alive !== false) {
             w.conn.send({ type: "wolf_chat", seat: me.seat, name: me.name, text });
           }
         }

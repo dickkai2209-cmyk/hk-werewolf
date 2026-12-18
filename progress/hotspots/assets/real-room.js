@@ -12,7 +12,7 @@
   if (!window.HKServer) return;
   var params = new URLSearchParams(location.search);
   var page = (location.pathname.split("/").pop() || "").toLowerCase();
-  /* 真人支援 27 板：以 local-room.js 單一真源為準；night/day 未載
+  /* 真人支援 31 板：以 local-room.js 單一真源為準；night/day 未載
      local-room 時用同一份後備清單（改板要兩邊一齊改）。 */
   var SUPPORTED = (window.HKLocalRoom && HKLocalRoom.REAL_BOARDS)
     ? HKLocalRoom.REAL_BOARDS.slice()
@@ -22,8 +22,9 @@
       "12-wolfbeauty","12-white-wolf-king","8-fool","10-knight-dreamer",
       "10-fool","12-fool","12-bearking","12-black-market","12-magician",
       "12-nightmare","12-bloodmoon","12-wolflady","12-mechwolf",
-      "12-masquerade","12-trickster"];
-  /* 後備清單同 local-room.js REAL_BOARDS（27 板）同步；加板改嗰邊
+      "12-masquerade","12-trickster",
+      "12-doublemech","12-phantom","12-darknight","12-wolffamily"];
+  /* 後備清單同 local-room.js REAL_BOARDS（31 板）同步；加板改嗰邊
      REAL_BOARDS_EXTRA 一行，呢度後備清單跟住補同一 id。 */
   var AVS = ["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp",
     "assets/crops/avatar10-03.webp","assets/crops/avatar10-04.webp",
@@ -39,6 +40,8 @@
   var mySignup = null, sheriffVoted = false, lastPhase = "";
   var magicianFirst = 0, giftItemSel = "查驗"; /* 第四批夜晚面板暫存 */
   var multiPicks = [], maskCheckSel = 0; /* 第五批：舞池/詭術多揀、假面兩段 */
+  var mech2Sel = { identityIdx: null, form: "guard" }; /* 第六批：覺醒身份/幻影形態 */
+  var phantomForm = "guard", monkShieldPicks = null; /* 第六批：幻影形態、聖僧兩段 */
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -296,9 +299,13 @@
       }).join("");
     return '<div class="rr-btns">' + btns + "</div>";
   }
-  function showPrompt(ev) {
+  function showPrompt(ev, keepSel) {
     prompt = ev; acted = false; magicianFirst = 0;
     multiPicks = []; maskCheckSel = 0;
+    if (!keepSel) {
+      mech2Sel = { identityIdx: null, form: "guard" };
+      phantomForm = "guard"; monkShieldPicks = null;
+    }
     var stepName = { guard: "守衛守護", wolves: "狼人刀人", witch: "女巫行動", seer: "預言家查驗",
       gargoyle: "石像鬼查驗身份", dreamer: "攝夢人揀夢遊者", crow: "烏鴉誹謗", wolf_beauty: "狼美人魅惑",
       hybrid: "混子認榜樣", magician: "魔術師交換", black_market: "黑市商人贈道具",
@@ -306,7 +313,11 @@
       hunter_demon: "獵魔人狩獵", psychic: "通靈師查驗身份",
       mech_learn: "機械狼模仿", mech_skill: "機械狼技能",
       dancer: "舞者舞池", mask: "假面查探/俾假面", trickster: "詭術師交換",
-      bloodmoon_return: "血月迴刀" }[ev.step] || ev.step;
+      bloodmoon_return: "血月迴刀",
+      mech2_learn: "機械狼模仿", mech2_skill: "機械狼技能",
+      phantom: "幻影侍衞形態", wolf_father: "狼父凝視/噬殺",
+      wolf_daughter: "狼女凝視", saint: "聖徒救贖", monk: "聖僧聖盾/聖裁",
+      priest: "神父聖光", demon: "夜魘附身" }[ev.step] || ev.step;
     if (ev.step === "mech_skill" && ev.learnedRole)
       stepName = "機械狼 · 模仿" + ev.learnedRole;
     var extra = "";
@@ -382,6 +393,89 @@
       (ev.emptyLast ? " disabled" : "") + ">空換</button></div>";
     if (ev.step === "bloodmoon_return") extra = "<p>你係最後一狼被放逐，迴刀一位玩家：" +
       "刀中最後一民或最後一神狼隊勝，否則好人勝。</p>";
+    /* 第六批夜面板 */
+    var mech2Slot = null;
+    if (ev.step === "mech2_learn") extra = "<p>首夜模仿" +
+      (ev.learnCount === 2 ? "兩位玩家，學習佢哋嘅技能做兩個身份" :
+        "一位玩家，獲得佢嘅技能") +
+      "（第二晚起可用）；你唔同狼隊見面、全程唔可以自爆。" +
+      (ev.learnCount === 2 ? "最後一狼先帶刀；每晚揀一個身份，切換當晚主動技能鎖定。" : "") +
+      "</p>" + (ev.learnCount === 2 ? '<p id="rrMultiPick">已揀 0/2…</p>' : "");
+    if (ev.step === "mech2_skill" && ev.mech2) {
+      var slots = ev.mech2.slots || [];
+      if (slots.length >= 2) {
+        extra = "<p>揀今晚身份：切換身份當晚主動技能鎖定，連續同身份先可用。</p>" +
+          '<div class="rr-btns">' + slots.map(function (s) {
+            return '<button type="button" data-rr-act="mech2-identity" data-idx="' +
+              s.idx + '"' + (mech2Sel.identityIdx === s.idx ? ' class="rr-gold"' : "") +
+              ">身份" + (s.idx === 0 ? "一" : "二") + "：" + esc(s.role) +
+              (ev.mech2.prevIdentityIdx === s.idx ? "（上晚身份）" : "") + "</button>";
+          }).join("") + "</div>";
+        mech2Slot = mech2Sel.identityIdx !== null
+          ? slots[mech2Sel.identityIdx] : null;
+        if (mech2Slot && ev.mech2.prevIdentityIdx !== null &&
+            ev.mech2.prevIdentityIdx !== mech2Sel.identityIdx) {
+          extra += "<p>切換身份：今晚主動技能鎖定，撳下面確認。</p>" +
+            '<div class="rr-btns"><button type="button" class="rr-gold" ' +
+            'data-rr-act="mech2-confirm">確認身份（今晚鎖技能）</button></div>';
+          mech2Slot = null;
+        }
+      } else mech2Slot = slots[0] || null;
+      if (mech2Slot) {
+        var k = mech2Slot.skillKind;
+        extra += "<p>模仿「" + esc(mech2Slot.role) + "」：" +
+          (k === "check" ? "查驗一位玩家，結果只會俾你知。" :
+           k === "poison" ? "你有一瓶毒藥（全場一次），揀一位玩家毒殺，或者留返。" :
+           k === "guard" ? "守護一位玩家（可守自己，唔可連守同一人）：擋狼刀，兼可抵擋女巫毒一次（剩 " + mech2Slot.antiPoison + " 次）。" :
+           k === "phantom" ? "揀形態：守衛形態守一人擋所有夜傷；獵魔形態狩獵一次（剩 " + (mech2Slot.huntUsed ? 0 : 1) + " 次）兼免疫毒。" :
+           k === "relearn" ? "模仿到機械狼：可重新模仿一位玩家，新技能翌晚生效，或者唔換。" :
+           "今晚冇主動技能，撳確認等天亮。") + "</p>";
+        if (k === "phantom") extra += '<div class="rr-btns">' +
+          '<button type="button" data-rr-act="mech2-form" data-form="guard"' +
+          (mech2Sel.form === "guard" ? ' class="rr-gold"' : "") + ">守衛形態</button>" +
+          '<button type="button" data-rr-act="mech2-form" data-form="hunter"' +
+          (mech2Sel.form === "hunter" ? ' class="rr-gold"' : "") + ">獵魔形態</button></div>";
+        if (k !== "check") extra += '<div class="rr-btns">' +
+          '<button type="button" data-rr-act="mech2-pass">' +
+          (k ? "唔用技能" : "確認") + "</button></div>";
+      }
+    }
+    if (ev.step === "phantom") extra = "<p>每晚揀形態：守衛形態守一人（包括自己）" +
+      "抵擋所有夜間傷害，唔可連守同一人；獵魔形態狩獵剩 " +
+      (ev.huntUsed ? 0 : 1) + " 次（中狼目標死，中好人你死），兼免疫毒。</p>" +
+      '<div class="rr-btns">' +
+      '<button type="button" data-rr-act="phantom-form" data-form="guard"' +
+      (phantomForm === "guard" ? ' class="rr-gold"' : "") + ">守衛形態</button>" +
+      '<button type="button" data-rr-act="phantom-form" data-form="hunter"' +
+      (phantomForm === "hunter" ? ' class="rr-gold"' : "") + ">獵魔形態</button>" +
+      '<button type="button" data-rr-act="phantom-pass">' +
+      (phantomForm === "guard" ? "空守" : "唔狩獵") + "</button></div>";
+    if (ev.step === "wolf_father") extra = ev.devour
+      ? "<p>狼女已死：揀 1 人噬殺，之後加入狼隊一齊落刀。你唔可以自爆。</p>"
+      : "<p>你唔喺狼隊、唔可以自爆；狼女喺 " + (ev.familyMate || "？") +
+        "號。凝視揀 2 個未凝視過嘅玩家：其中一人今日被放逐，另一人一齊被放逐。</p>" +
+        '<p id="rrMultiPick">已揀 0/2…</p>';
+    if (ev.step === "wolf_daughter") extra = "<p>你喺狼隊，唔可以自爆、唔可以自刀；" +
+      "狼父喺 " + (ev.familyMate || "？") + "號。繼承凝視揀 2 個未凝視過嘅玩家：" +
+      "一人被放逐另一人一齊被放逐。</p>" + '<p id="rrMultiPick">已揀 0/2…</p>';
+    if (ev.step === "saint") extra = "<p>救贖揀 1 人（唔可連續兩晚同一人" +
+      (ev.lastTarget ? "，昨晚揀咗 " + ev.lastTarget + "號" : "") +
+      "）。警告：目標係好人陣營，你會代替佢死亡；你死後可揀方向帶走最近狼人或平民。</p>";
+    if (ev.step === "monk") {
+      if (ev.shield && !monkShieldPicks) extra = "<p>聖盾：揀 2 人守護擋狼刀（可揀自己；" +
+        "可揀第 3 人做後備，聖徒今晚救贖你先擴充到 3 人）。同女巫救同一人會奶穿。</p>" +
+        '<p id="rrMultiPick">已揀 0/2…</p><div class="rr-btns">' +
+        '<button type="button" class="rr-gold" data-rr-act="monk-shield-done">揀好聖盾</button></div>';
+      else if (ev.sanction) extra = "<p>聖裁：揀 1 人（唔可連續兩晚同一人" +
+        (ev.lastSanction ? "，昨晚聖裁咗 " + ev.lastSanction + "號" : "") +
+        "）；佢今日被放逐，投佢嘅人明晚免狼刀。</p>";
+    }
+    if (ev.step === "priest") extra = "<p>你免疫毒藥。聖光揀 1 人（唔可連續兩晚同一人" +
+      (ev.lastTarget ? "，昨晚照咗 " + ev.lastTarget + "號" : "") +
+      "）：照中夜魘/吸血鬼即殺但之後失去聖光；照中好人/小狼解除附身。</p>";
+    if (ev.step === "demon") extra = "<p>附身揀 1 個未附身過嘅玩家（包括自己）；" +
+      "守衛守護或女巫毒落喺佢身上會失效，施放者反噬死亡。你唔可以自爆，" +
+      "第二晚起唔再跟狼隊落刀。</p>";
     var wolfBox = ev.step === "wolves"
       ? '<p style="text-align:left">🐺 狼隊頻道<span id="rrWolfLog"></span></p>' +
         '<div class="rr-btns"><input id="rrWolfText" maxlength="200" placeholder="同狼隊友講…" ' +
@@ -393,7 +487,13 @@
         ev.step === "guard" || ev.step === "magician" ||
         ev.step === "dancer" || ev.step === "mask" ||
         ev.step === "trickster" ||
-        (ev.step === "mech_skill" && ev.skillKind === "guard"),
+        (ev.step === "mech_skill" && ev.skillKind === "guard") ||
+        (ev.step === "phantom" && phantomForm === "guard") ||
+        ev.step === "demon" ||
+        (ev.step === "monk" && ev.shield && !monkShieldPicks) ||
+        (ev.step === "mech2_skill" && mech2Slot &&
+          (mech2Slot.skillKind === "guard" ||
+           (mech2Slot.skillKind === "phantom" && mech2Sel.form === "guard"))),
         ev.step === "gargoyle" ? (ev.checkedSeats || []) :
         ev.step === "dreamer" ? (ev.lastDreamTarget ? [ev.lastDreamTarget] : []) :
         ev.step === "crow" ? (ev.lastCrowTarget ? [ev.lastCrowTarget] : []) :
@@ -406,7 +506,31 @@
           }).length >= (ev.step === "dancer" ? 3 : 2) ? (ev.usedSeats || []) : []) :
         ev.step === "mask" ? (ev.lastMaskCheck ? [ev.lastMaskCheck] : []) :
         ev.step === "mech_skill" && ev.skillKind === "guard" ?
-          (ev.lastMechGuardTarget ? [ev.lastMechGuardTarget] : []) : null) + wolfBox);
+          (ev.lastMechGuardTarget ? [ev.lastMechGuardTarget] : []) :
+        ev.step === "phantom" && phantomForm === "guard" ?
+          (ev.guardLast ? [ev.guardLast] : []) :
+        ev.step === "wolf_father" || ev.step === "wolf_daughter" ?
+          (aliveOthers().filter(function (p) {
+            return (ev.usedSeats || []).indexOf(p.seat) === -1 &&
+              p.seat !== ev.familyMate &&
+              (!state.you || p.seat !== state.you.seat);
+          }).length >= 2
+            ? (ev.usedSeats || []).concat(ev.familyMate ? [ev.familyMate] : [])
+            : (ev.familyMate ? [ev.familyMate] : [])) :
+        ev.step === "saint" || ev.step === "priest" ?
+          (ev.lastTarget ? [ev.lastTarget] : []) :
+        ev.step === "monk" && monkShieldPicks ?
+          (ev.lastSanction ? [ev.lastSanction] : []) :
+        ev.step === "demon" ?
+          (aliveOthers().filter(function (p) {
+            return (ev.usedSeats || []).indexOf(p.seat) === -1;
+          }).length ? (ev.usedSeats || []) : []) :
+        ev.step === "mech2_skill" && mech2Slot ?
+          (mech2Slot.skillKind === "check" ? (mech2Slot.checkedSeats || []) :
+           mech2Slot.skillKind === "guard" ||
+           (mech2Slot.skillKind === "phantom" && mech2Sel.form === "guard")
+             ? (mech2Slot.guardLast ? [mech2Slot.guardLast] : []) : []) :
+        null) + wolfBox);
     wirePanelButtons();
     var ws = $("rrPanel").querySelector("[data-rr-wolfsend]");
     if (ws) ws.addEventListener("click", function () {
@@ -575,6 +699,99 @@
           panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
           return;
         }
+        /* 第六批白天選擇：王子發動/唔發動、狼女/聖徒方向 */
+        if (act === "prince-activate" || act === "prince-decline") {
+          if (rrSend({ type: "day_choice", kind: "prince",
+              activate: act === "prince-activate" }))
+            panel("<h3>王子逆轉</h3><p>" + (act === "prince-activate"
+              ? "你發動逆轉時空，重新投票，今日免疫放逐。"
+              : "你唔發動逆轉，照被放逐。") + "</p>");
+          return;
+        }
+        if (act === "direction-choice") {
+          var dir2 = b.getAttribute("data-dir");
+          if (rrSend({ type: "day_choice", kind: "direction", direction: dir2 }))
+            panel("<h3>方向帶走</h3><p>你揀咗" +
+              (dir2 === "reverse" ? "逆序" : "正序") + "，等伺服器結算…</p>");
+          return;
+        }
+        /* 第六批夜晚多段選擇 */
+        if (act === "mech2-identity") {
+          mech2Sel.identityIdx = Number(b.getAttribute("data-idx"));
+          if (prompt) showPrompt(prompt, true);
+          return;
+        }
+        if (act === "mech2-form") {
+          mech2Sel.form = b.getAttribute("data-form") || "guard";
+          if (prompt) showPrompt(prompt, true);
+          return;
+        }
+        if (act === "phantom-form") {
+          phantomForm = b.getAttribute("data-form") || "guard";
+          if (prompt) showPrompt(prompt, true);
+          return;
+        }
+        if ((act === "mech2-confirm" || act === "mech2-pass") && !acted) {
+          acted = true;
+          HKServer.nightAction({ kind: "mech2_skill",
+            identityIdx: mech2Sel.identityIdx, target: null,
+            form: mech2Sel.form });
+          panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
+          return;
+        }
+        if (act === "phantom-pass" && !acted) {
+          acted = true;
+          HKServer.nightAction({ kind: "phantom_form",
+            form: phantomForm, target: null });
+          panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
+          return;
+        }
+        if (act === "monk-shield-done" && !acted) {
+          if (multiPicks.length < 2) { toast("聖盾至少揀 2 人。"); return; }
+          monkShieldPicks = multiPicks.slice();
+          if (prompt && prompt.sanction) { showPrompt(prompt, true); return; }
+          acted = true;
+          HKServer.nightAction({ kind: "monk",
+            targets: monkShieldPicks, target: null });
+          panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
+          return;
+        }
+        if ((act === "mech2_learn" || act === "wolf_father" ||
+             act === "wolf_daughter" ||
+             (act === "monk" && prompt && prompt.shield && !monkShieldPicks)) &&
+            !acted) {
+          var need2 = act === "monk" ? 3 : 2;
+          var min2 = 2;
+          if (act === "mech2_learn" && prompt && prompt.learnCount === 1) {
+            acted = true;
+            HKServer.nightAction({ kind: "mech2_learn", targets: [seat] });
+            panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
+            return;
+          }
+          if (act === "wolf_father" && prompt && prompt.devour) {
+            acted = true;
+            HKServer.nightAction({ kind: "wolf_father_devour", target: seat });
+            panel("<h3>已提交</h3><p>噬殺 " + seat + "號，之後加入狼隊…</p>");
+            return;
+          }
+          if (multiPicks.indexOf(seat) !== -1) { toast("已經揀咗呢位，揀另一位。"); return; }
+          multiPicks.push(seat);
+          var mp2 = $("rrMultiPick");
+          if (mp2) mp2.textContent = "已揀 " + multiPicks.length + "/" + need2 +
+            "：" + multiPicks.join("、") + "號" +
+            (multiPicks.length < min2 ? "，再揀…" :
+             act === "monk" ? "，可揀第 3 人後備或撳揀好聖盾" : "");
+          if (multiPicks.length < need2) return;
+          if (act === "monk") return; /* 等撳揀好聖盾（2-3 人） */
+          acted = true;
+          HKServer.nightAction(act === "mech2_learn"
+            ? { kind: "mech2_learn", targets: multiPicks.slice() }
+            : act === "wolf_father"
+              ? { kind: "wolf_father_gaze", targets: multiPicks.slice() }
+              : { kind: "wolf_daughter_gaze", targets: multiPicks.slice() });
+          panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
+          return;
+        }
         if (acted) return; acted = true;
         var action = null;
         if (act === "guard") action = { kind: "guard", target: seat };
@@ -605,6 +822,15 @@
         else if (act === "mech_skill") action = { kind: "mech_skill", target: seat };
         else if (act === "mech-skill-pass") action = { kind: "mech_skill", target: null };
         else if (act === "bloodmoon_return") action = { kind: "bloodmoon_return", target: seat };
+        else if (act === "mech2_skill") action = { kind: "mech2_skill",
+          identityIdx: mech2Sel.identityIdx, target: seat, form: mech2Sel.form };
+        else if (act === "phantom") action = { kind: "phantom_form",
+          form: phantomForm, target: seat };
+        else if (act === "saint") action = { kind: "saint_redeem", target: seat };
+        else if (act === "monk") action = { kind: "monk",
+          targets: monkShieldPicks, target: seat };
+        else if (act === "priest") action = { kind: "priest_holy", target: seat };
+        else if (act === "demon") action = { kind: "demon_possess", target: seat };
         if (action) HKServer.nightAction(action);
         panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
       });
@@ -1015,6 +1241,24 @@
     }
   }
 
+  /* 白天選擇面板（第六批）：王子發動/唔發動、狼女/聖徒方向帶走 */
+  function showDayChoice(ev) {
+    if (ev.kind === "prince") {
+      panel("<h3>王子逆轉時空（15秒）</h3><p>" + esc(ev.text ||
+        "你被放逐：發動逆轉重新投票（今日免疫放逐），定唔發動照被放逐？逾時自動發動。") +
+        '</p><div class="rr-btns">' +
+        '<button type="button" class="rr-gold" data-rr-act="prince-activate">發動逆轉</button>' +
+        '<button type="button" data-rr-act="prince-decline">唔發動</button></div>');
+    } else {
+      panel("<h3>" + esc(ev.role || "") + " · 方向帶走（15秒）</h3><p>" +
+        esc(ev.text || "揀正序或逆序帶走目標。逾時自動揀方向。") +
+        '</p><div class="rr-btns">' +
+        '<button type="button" class="rr-gold" data-rr-act="direction-choice" data-dir="forward">正序</button>' +
+        '<button type="button" data-rr-act="direction-choice" data-dir="reverse">逆序</button></div>');
+    }
+    wirePanelButtons();
+  }
+
   /* ---------- server 事件 ---------- */
   function onEvent(ev) {
     if (ev.type === "room_state") {
@@ -1037,6 +1281,7 @@
           last_words: "第" + ev.day + "日 · " +
             (ev.lastWordsKind === "exile" ? "放逐遺言" : "遺言"),
           speech_direction: "第" + ev.day + "日 · 警長揀發言方向",
+          prince_choice: "第" + ev.day + "日 · 王子逆轉選擇",
           badge_transfer: "第" + ev.day + "日 · 警徽移交",
           boom_last_words: "第" + ev.day + "日 · 自爆遺言",
           ended: "遊戲結束", lobby: "等待開局" }[ev.phase] || ev.phase;
@@ -1090,7 +1335,8 @@
       myRole = ev.role;
       try { sessionStorage.setItem("hk-server-role", JSON.stringify(ev)); } catch (e) {}
       toast("你嘅身份係「" + ev.role + "」" +
-        (ev.wolfTeammates ? "，狼隊友：" + ev.wolfTeammates.join("、") + "號" : ""));
+        (ev.wolfTeammates ? "，狼隊友：" + ev.wolfTeammates.join("、") + "號" : "") +
+        (ev.familyMate ? "，家人喺 " + ev.familyMate + "號" : ""));
     } else if (ev.type === "game_started") {
       if (window.HKDodge) HKDodge.consumeForServer(ev.board || (state && state.board) || "");
       toast("真人局開局，入夜！");
@@ -1118,6 +1364,43 @@
       panel("<h3>機械狼查驗</h3><p>" + ev.target + "號嘅身份係「" + esc(ev.role) + "」。</p>");
     } else if (ev.type === "mask_result") {
       toast("查探：" + ev.target + "號" + (ev.inPool ? "喺今晚舞池" : "唔喺今晚舞池") + "。");
+    } else if (ev.type === "mech2_result") {
+      panel("<h3>機械狼模仿</h3><p>你" + (ev.relearn ? "重新" : "") + "模仿咗 " +
+        (ev.learned || []).map(function (x) {
+          return x.target + "號「" + esc(x.role) + "」"; }).join("、") +
+        "，技能翌晚起可用。</p>");
+    } else if (ev.type === "mech2_check_result") {
+      panel("<h3>機械狼查驗</h3><p>" + ev.target + "號係「" +
+        esc(ev.role) + "」。</p>");
+    } else if (ev.type === "gaze_result") {
+      panel("<h3>凝視</h3><p>你凝視咗 " + (ev.gaze || []).join("、") +
+        "號：其中一人今日被放逐，另一人一齊被放逐。" +
+        (ev.familyMate ? "家人喺 " + ev.familyMate + "號。" : "") + "</p>");
+    } else if (ev.type === "priest_result") {
+      panel("<h3>神父聖光</h3><p>" + (ev.result === "holy_kill"
+        ? "聖光照殺 " + ev.target + "號，之後失去聖光。"
+        : ev.result === "cleared"
+          ? ev.target + "號係好人/小狼，如有附身已解除。"
+          : "聖光照咗 " + ev.target + "號，冇事發生。") + "</p>");
+    } else if (ev.type === "vampire_result") {
+      panel("<h3>吸血鬼</h3><p>你失去一條命，剩 " + ev.livesLeft +
+        " 條（唔公布）。</p>");
+    } else if (ev.type === "wolf_team_joined") {
+      toast(ev.seat + "號加入狼隊，狼隊友：" +
+        (ev.wolfTeammates || []).join("、") + "號");
+    } else if (ev.type === "day_choice_prompt") {
+      showDayChoice(ev);
+    } else if (ev.type === "prince_choice_pending") {
+      if (!(state && state.you && ev.seat === state.you.seat))
+        panel("<h3>王子逆轉選擇</h3><p>" + ev.seat +
+          "號王子被放逐，決定緊發唔發動逆轉時空…</p>");
+    } else if (ev.type === "day_choice_pending") {
+      if (!(state && state.you && ev.seat === state.you.seat))
+        panel("<h3>方向帶走</h3><p>" + ev.seat +
+          "號出局，決定緊正序定逆序帶走目標…</p>");
+    } else if (ev.type === "day_choice_result") {
+      toast(ev.seat + "號揀咗" + (ev.direction === "reverse" ? "逆序" : "正序") +
+        (ev.target ? "，帶走 " + ev.target + "號" : "，無目標") + "。");
     } else if (ev.type === "bloodmoon_return_pending") {
       panel("<h3>血月迴刀夜</h3><p>血月使徒係最後一狼被放逐，遊戲未結束：" +
         "今晚佢會迴刀一位玩家，刀中最後一民或最後一神狼隊勝。</p>");
@@ -1224,9 +1507,11 @@
     } else if (ev.type === "vote_result") {
       panel("<h3>投票結果</h3><p>" + (ev.princeReversed ? ev.princeReversed + "號王子逆轉時空，免疫今次放逐，重新投票。"
         : ev.princeImmune ? ev.princeImmune + "號王子今日免疫放逐，無人被放逐。"
+        : ev.princeDeclined ? ev.princeDeclined + "號王子唔發動逆轉，照被放逐。"
         : ev.idiotFlipped ? ev.idiotFlipped + "號白癡翻牌出局，失去投票權，之後每輪仍可發言。"
         : ev.giftSaved ? ev.giftSaved + "號用免放逐道具，無人被放逐"
         : ev.exiled ? ev.exiled + "號被放逐，進入放逐遺言" : "無人被放逐") +
+        (ev.linkedExile ? "<br>凝視連帶：" + ev.linkedExile + "號一齊被放逐。" : "") +
         (ev.trickSwappedFrom ? "<br>詭術師交換放逐死亡：" + ev.trickSwappedFrom +
           "號換成 " + ev.exiled + "號出局。" : "") +
         (ev.crowBonus ? "<br>" + ev.crowBonus + "號被烏鴉誹謗，放逐票 +1。" : "") + "</p>");
@@ -1343,7 +1628,18 @@
         candidate_no_vote: "警上候選人唔可以投票。",
         not_sheriff: "只有警長可以移交警徽。",
         boom_not_allowed: "而家唔可以自爆。",
-        not_wolf: "只有狼人可以自爆。" };
+        not_wolf: "只有狼人可以自爆。",
+        gaze_repeat: "唔可以凝視已經凝視過嘅玩家。",
+        saint_repeat: "唔可以連續兩晚救贖同一人。",
+        sanction_repeat: "唔可以連續兩晚聖裁同一人。",
+        priest_repeat: "唔可以連續兩晚聖光同一人。",
+        possess_repeat: "唔可以附身已經附身過嘅玩家。",
+        phantom_guard_repeat: "唔可以連續兩晚守同一人。",
+        mech_guard_repeat: "唔可以連續兩晚守同一人。",
+        mech_check_repeat: "呢位已經查驗過。",
+        bad_identity: "揀返今晚身份先。",
+        no_day_choice: "而家唔係白天選擇階段。",
+        no_prince_choice: "而家唔係王子選擇階段。" };
       toast(ev.message || msgs[ev.code] || ("伺服器錯誤：" + ev.code));
       /* 密碼私房：彈窗入密碼再重試入房／觀戰，密碼唔入 URL */
       if ((ev.code === "password_required" || ev.code === "wrong_password") &&

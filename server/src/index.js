@@ -33,6 +33,18 @@
           returns real per-board queued counts.
         QUEUE_TIMEOUT_MS (default 300000), ROOM_INVITE_TTL_MS
           (default 300000).
+        SPECTATE_DELAY_MS (default 30000, 0 disables): batch 6C
+          anti-peek delay — after a spectator joins, every further
+          outbound game event/state is held this long (in order) in
+          the connection layer below, so a spectator cannot relay
+          live night/vote information to a player. room_joined and
+          errors are immediate; the client is told the delay.
+        GET /api/ranking?season=current|YYYY-MM|all (batch 6C):
+          season = HKT calendar month of server settlements; rows
+          carry tier （段位） derived from the ladder score.
+        GET /api/matches/history + /api/matches/:matchId (auth,
+          registered): own finished matches from server settlement
+          records for the replay page; detail is participant-only.
         SOCIAL_RATE_LIMIT_PER_MIN (default 30, per user writes)
         REPORT_RATE_LIMIT_PER_MIN (default 10, per client IP)
         TRUST_PROXY=1 (behind Render/a proxy: rate limiting uses the first
@@ -89,6 +101,9 @@ function loadConfig(env) {
       ? Math.floor(Number(env.QUEUE_TIMEOUT_MS)) : 5 * 60 * 1000,
     roomInviteTtlMs: Number(env.ROOM_INVITE_TTL_MS) > 0
       ? Math.floor(Number(env.ROOM_INVITE_TTL_MS)) : 5 * 60 * 1000,
+    spectateDelayMs: env.SPECTATE_DELAY_MS === undefined
+      ? 30000
+      : Math.max(0, Math.floor(Number(env.SPECTATE_DELAY_MS) || 0)),
     trustProxy: env.TRUST_PROXY === "1",
   };
 }
@@ -277,7 +292,10 @@ function handleKick(rooms, facade, msg) {
   if (targetConn) { try { targetConn.close(4003); } catch (e) {} }
 }
 
-function wrapConnForRooms(conn, iceServersList, rooms) {
+function wrapConnForRooms(conn, iceServersList, rooms, spectateDelayMs) {
+  const delayMs = Math.max(0, Math.floor(Number(spectateDelayMs) || 0));
+  let spectating = false;
+  const delayTimers = new Set();
   const facade = {
     send(obj) {
       if (obj && typeof obj === "object") {
@@ -287,14 +305,48 @@ function wrapConnForRooms(conn, iceServersList, rooms) {
           return conn.send(copy);
         }
         if (obj.type === "room_joined") {
-          return conn.send(Object.assign({}, obj, { iceServers: iceServersList }));
+          spectating = !!obj.spectator;
+          const out = Object.assign({}, obj,
+            { iceServers: iceServersList });
+          if (spectating) out.spectateDelayMs = delayMs;
+          const r = conn.send(out);
+          if (spectating && delayMs > 0) {
+            conn.send({ type: "spectate_delay", delayMs,
+              message: "觀戰延遲 " + Math.round(delayMs / 1000) +
+                " 秒（防窺）：畫面會慢過真實對局" });
+          }
+          return r;
+        }
+        /* Batch 6C spectate delay: hold game events/state for
+           spectators (errors stay immediate so password/join
+           failures are not masked). Order is preserved because
+           every held message uses the same delay. */
+        if (spectating && delayMs > 0 && obj.type !== "error") {
+          const held = obj.type === "room_state"
+            ? Object.assign({}, obj, { spectateDelayMs: delayMs })
+            : obj;
+          const timer = setTimeout(() => {
+            delayTimers.delete(timer);
+            try { conn.send(held); } catch (e) {}
+          }, delayMs);
+          if (timer.unref) timer.unref();
+          delayTimers.add(timer);
+          return undefined;
         }
       }
       return conn.send(obj);
     },
     ping() { conn.ping(); },
-    close(code) { conn.close(code); },
-    terminate() { conn.terminate(); },
+    close(code) {
+      for (const t of delayTimers) clearTimeout(t);
+      delayTimers.clear();
+      conn.close(code);
+    },
+    terminate() {
+      for (const t of delayTimers) clearTimeout(t);
+      delayTimers.clear();
+      conn.terminate();
+    },
     on(event, cb) {
       if (event === "message") {
         conn.on("message", (text) => {
@@ -306,6 +358,13 @@ function wrapConnForRooms(conn, iceServersList, rooms) {
             return;
           }
           cb(text);
+        });
+      } else if (event === "close") {
+        conn.on(event, (...args) => {
+          for (const t of delayTimers) clearTimeout(t);
+          delayTimers.clear();
+          spectating = false;
+          cb(...args);
         });
       } else {
         conn.on(event, cb);
@@ -456,6 +515,9 @@ function createServer(options) {
         matchmaking: { queue: true,
           queueTimeoutMs: config.queueTimeoutMs,
           roomInviteTtlMs: config.roomInviteTtlMs },
+        spectate: { delayMs: config.spectateDelayMs },
+        ranking: { season: true, tiers: true },
+        replay: { history: true },
         sheriffEnabled: true,
       });
       return;
@@ -504,6 +566,22 @@ function createServer(options) {
       }
       const limit = Math.max(1, Math.min(100,
         Math.floor(Number(url.searchParams.get("limit"))) || 50));
+      /* Batch 6C season: all (default) | current | YYYY-MM (HKT
+         calendar month of server settlement). Season rows are
+         server records only — cloud history never enters a season. */
+      const seasonParam = String(
+        url.searchParams.get("season") || "all").trim().toLowerCase();
+      let season = null;
+      if (seasonParam === "current") {
+        season = require("./db").currentSeason();
+      } else if (seasonParam !== "all") {
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(seasonParam)) {
+          sendJson(res, 400, { error: "bad_season",
+            message: "season must be all, current or YYYY-MM" });
+          return;
+        }
+        season = seasonParam;
+      }
       try {
         /* Optional auth: a logged-in registered player also gets
            their own rank (me), so the client never has to guess
@@ -514,22 +592,81 @@ function createServer(options) {
             .authenticate(req, { db, config });
           if (authUser && authUser.provider !== "guest" &&
               typeof db.rankingForUser === "function") {
-            me = db.rankingForUser(authUser.id);
+            me = db.rankingForUser(authUser.id, { season });
           }
         } catch (e) { me = null; }
-        const rows = db.listRanking(limit).map((r, i) => ({
+        const rows = db.listRanking(limit, { season }).map((r, i) => ({
           rank: i + 1, name: r.name, games: r.games, wins: r.wins,
           winRate: r.winRate, score: r.score, source: r.source,
+          tier: r.tier || null, tierMin: r.tierMin,
+          nextTier: r.nextTier || null, nextAt: r.nextAt,
         }));
         const sources = new Set(rows.map((r) => r.source));
         sendJson(res, 200, { ok: true, ranking: rows, me,
+          season: season || "all",
+          currentSeason: require("./db").currentSeason(),
           source: sources.size > 1 ? "mixed"
             : (rows.length ? rows[0].source : "server"),
-          note: "優先用伺服器逐局結算記錄（source=server）；" +
-            "未有伺服器記錄嘅玩家先用舊雲存檔歷史" +
-            "（source=cloud-save-history，最近20局，client上報）" });
+          note: season
+            ? "賽季 " + season + "（香港時間月份）：只計伺服器逐局" +
+              "結算記錄，段位由天梯分推導（3 場先定級）"
+            : "優先用伺服器逐局結算記錄（source=server）；" +
+              "未有伺服器記錄嘅玩家先用舊雲存檔歷史" +
+              "（source=cloud-save-history，最近20局，client上報）；" +
+              "段位由天梯分推導（3 場先定級）" });
       } catch (e) {
         console.error("[server] listRanking failed:", e.message);
+        sendJson(res, 500, { error: "server_error" });
+      }
+      return;
+    }
+    /* Batch 6C replay: own finished matches from server settlement
+       records. Registered account required; detail participant-only
+       (a match you did not play returns 404, same as missing). */
+    const matchDetail = /^\/api\/matches\/([^/]+)$/.exec(url.pathname);
+    if (url.pathname === "/api/matches/history" || matchDetail) {
+      if (req.method !== "GET") { sendJson(res, 405, { error: "method_not_allowed" }); return; }
+      if (!db || typeof db.listMatchHistory !== "function") {
+        sendJson(res, 503, { error: "history_unavailable" });
+        return;
+      }
+      let authUser = null;
+      try {
+        authUser = await require("./auth").authenticate(req, { db, config });
+      } catch (e) { authUser = null; }
+      if (!authUser) {
+        sendJson(res, 401, { error: "unauthorized",
+          message: "login required" });
+        return;
+      }
+      if (authUser.provider === "guest") {
+        sendJson(res, 403, { error: "guest_not_allowed",
+          message: "registered account required for match history" });
+        return;
+      }
+      try {
+        if (url.pathname === "/api/matches/history") {
+          const limit = Math.max(1, Math.min(100,
+            Math.floor(Number(url.searchParams.get("limit"))) || 20));
+          sendJson(res, 200, { ok: true,
+            matches: db.listMatchHistory(authUser.id, limit),
+            note: "伺服器逐局結算記錄（真人房）；未有記錄即係未打過" +
+              "已結算真人局，唔會顯示假回放" });
+        } else {
+          let id;
+          try { id = decodeURIComponent(matchDetail[1]); }
+          catch (e) { sendJson(res, 400, { error: "bad_id" }); return; }
+          const match = typeof db.getMatchDetail === "function"
+            ? db.getMatchDetail(authUser.id, id) : null;
+          if (!match) {
+            sendJson(res, 404, { error: "match_not_found",
+              message: "no such match in your history" });
+            return;
+          }
+          sendJson(res, 200, { ok: true, match });
+        }
+      } catch (e) {
+        console.error("[server] match history failed:", e.message);
         sendJson(res, 500, { error: "server_error" });
       }
       return;
@@ -614,9 +751,9 @@ function createServer(options) {
       cfTurn.getIceServers(legacy),
       new Promise((r) => setTimeout(() => r(legacy()), 3000)),
     ]).then((r) => rooms.handleConnection(
-        wrapConnForRooms(conn, r.iceServers, rooms), r.iceServers))
+        wrapConnForRooms(conn, r.iceServers, rooms, config.spectateDelayMs), r.iceServers))
       .catch(() => rooms.handleConnection(
-        wrapConnForRooms(conn, ice, rooms), ice));
+        wrapConnForRooms(conn, ice, rooms, config.spectateDelayMs), ice));
   });
 
   // Heartbeat: drop dead sockets so bot takeover can kick in.

@@ -283,5 +283,138 @@ document.getElementById("quickMatch").addEventListener("click", function(){
   }
 })();
 </script>
+
+<script src="assets/social-api.js"></script>
+<style>/* batch6C hall queue panel */
+#hkQueuePanel{flex:none;margin:0 0 6px;padding:6px 10px;background:rgba(20,12,40,.94);border:1.5px solid #d4af37;border-radius:9px;color:#ffe9a8}
+#hkQueuePanel .qrow{display:flex;gap:8px;align-items:center}
+#hkQueuePanel select{flex:1;min-width:0;padding:8px;border-radius:8px;background:#241243;color:#ffe9a8;border:1px solid rgba(212,175,55,.7);font-size:13px}
+#hkQueuePanel button{flex:none;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid #d4af37;background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font-weight:900;cursor:pointer}
+#hkQueuePanel button.ghost{background:transparent;color:#ffe9a8}
+#hkQueueStatus{margin-top:4px;font-size:11.5px;line-height:1.4;color:#e8dcc0}
+</style>
+<script>/* 第六批 C：大廳快速配對接真隊列（WS queue_join）。
+   真人湊齊板子人數先自動開房，唔用 Bot 湊數；人數嚟自
+   GET /api/matchmaking/queues。等太耐只提示轉板/取消/一鍵湊局，
+   唔扮假人。離開本頁 = 斷線取消排隊（server 清理）。 */
+(function(){
+  var SIZES = [6];
+  var FALLBACK = ["6-rookie"];
+  var duo = document.querySelector(".duobtn");
+  if (!duo || document.getElementById("hkQueuePanel")) return;
+  var panel = document.createElement("div");
+  panel.id = "hkQueuePanel";
+  panel.innerHTML = '<div class="qrow"><select id="hkQueueBoard" aria-label="揀快速配對板子"></select>' +
+    '<button type="button" id="hkQueueBtn">快速配對</button></div>' +
+    '<div id="hkQueueStatus">快速配對（真人隊列）：載入排隊人數中…</div>';
+  duo.parentNode.insertBefore(panel, duo);
+  var sel = panel.querySelector("#hkQueueBoard");
+  var btn = panel.querySelector("#hkQueueBtn");
+  var status = panel.querySelector("#hkQueueStatus");
+  var counts = null, queueState = null, matched = null, joinedAt = 0, tick = null;
+  function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function boards(){
+    var list = counts && counts.length
+      ? counts.filter(function(q){ return SIZES.indexOf(q.size) >= 0; })
+      : FALLBACK.map(function(b){ return { board:b, size:parseInt(b,10), queued:null }; });
+    return list;
+  }
+  function renderBoards(){
+    var cur = sel.value;
+    sel.innerHTML = boards().map(function(q){
+      return '<option value="' + esc(q.board) + '"' +
+        (q.board === cur ? " selected" : "") + '>' + esc(q.board) +
+        (q.queued === null || q.queued === undefined ? "" :
+          "（排隊 " + q.queued + "/" + q.size + "）") + '</option>';
+    }).join("");
+    if (cur && boards().some(function(q){ return q.board === cur; })) sel.value = cur;
+  }
+  function refreshCounts(){
+    if (!window.HKSocial) { renderBoards(); return; }
+    HKSocial.matchmakingQueues().then(function(d){
+      counts = d.queues || []; renderBoards();
+      if (!queueState) {
+        var q = boards().filter(function(x){ return x.board === sel.value; })[0];
+        status.textContent = "快速配對（真人隊列）：湊齊真人先開房，唔用 Bot 湊數" +
+          (q ? "；" + q.board + " 而家排隊 " + q.queued + "/" + q.size + " 人。" : "。");
+      }
+    }).catch(function(){
+      renderBoards();
+      if (!queueState) status.textContent = "快速配對（真人隊列）：未連到伺服器讀人數，撳掣會再試連接。";
+    });
+  }
+  function waitHint(){
+    if (!queueState) return;
+    var sec = Math.floor((Date.now() - joinedAt) / 1000);
+    var base = "排隊中：" + queueState.board + " · 第 " + queueState.position +
+      " 位 · 已有 " + queueState.queued + "/" + queueState.size +
+      " 人，仲差 " + queueState.needed + " 人 · 已等 " + sec + " 秒" +
+      "（真人湊齊先開房；離開呢頁會取消排隊）";
+    if (sec >= 180) base += "。等咗好耐：可以轉去人多啲嘅板子，或者用下面「一鍵湊局」（唔夠人 Bot 補位），唔會扮假人湊數。";
+    else if (sec >= 60) base += "。等得耐可以轉板子再排，唔會扮假人湊數。";
+    status.textContent = base;
+  }
+  function setQueued(on){
+    btn.textContent = on ? "取消排隊" : "快速配對";
+    btn.className = on ? "ghost" : "";
+    sel.disabled = !!on;
+    if (tick) { clearInterval(tick); tick = null; }
+    if (on) tick = setInterval(waitHint, 1000);
+  }
+  btn.addEventListener("click", function(){
+    if (queueState) {
+      if (window.HKServer) HKServer._send({ type:"queue_leave" });
+      return;
+    }
+    if (!window.HKServer) { status.textContent = "伺服器連接未載入，稍後再試。"; return; }
+    status.textContent = "連接伺服器排隊中…";
+    HKServer.connect(window.HKWsUrl ? HKWsUrl() : null, 8000).then(function(ok){
+      if (!ok) { status.textContent = "連唔到伺服器，排隊未開始。可以試下面「一鍵湊局」本機 Bot 房。"; return; }
+      var token = null, name = "阿傑";
+      try {
+        token = localStorage.getItem("hk-auth-token");
+        name = localStorage.getItem("hk-player-name") || name;
+      } catch (e) {}
+      joinedAt = Date.now();
+      HKServer._send({ type:"queue_join", board:sel.value, name:name, authToken:token });
+    });
+  });
+  sel.addEventListener("change", refreshCounts);
+  if (window.HKServer) HKServer.onEvent(function(ev){
+    if (!ev || !ev.type) return;
+    if (ev.type === "queue_state") {
+      queueState = ev; sel.value = ev.board;
+      if (!joinedAt) joinedAt = Date.now();
+      setQueued(true); waitHint(); refreshCounts();
+    } else if (ev.type === "queue_left") {
+      queueState = null; joinedAt = 0; setQueued(false);
+      status.textContent = "已取消排隊。"; refreshCounts();
+    } else if (ev.type === "queue_timeout") {
+      queueState = null; joinedAt = 0; setQueued(false);
+      status.textContent = "排隊逾時，已取消。可以再排過，或者轉板子。"; refreshCounts();
+    } else if (ev.type === "queue_cancelled") {
+      queueState = null; joinedAt = 0; setQueued(false);
+      status.textContent = "排隊已取消（另一裝置排咗）。"; refreshCounts();
+    } else if (ev.type === "queue_matched") {
+      queueState = null; matched = ev; setQueued(false);
+      status.textContent = "湊齊人，入房中（房 " + ev.code + "）…";
+    } else if (ev.type === "room_joined" && matched && ev.code === matched.code) {
+      var size = matched.size; matched = null;
+      var lobby = size <= 6 ? "lobby-6.html" : (size <= 10 ? "lobby-fun.html" : "lobby-12.html");
+      location.href = lobby + "?srv=rejoin&room=" + encodeURIComponent(ev.code) + "&view=player";
+    } else if (ev.type === "error" && !queueState &&
+        (ev.code === "already_in_room" || ev.code === "unsupported_board")) {
+      status.textContent = ev.code === "already_in_room"
+        ? "你已經喺一間真人房入面，唔使再排隊。"
+        : "呢塊板暫時唔支援快速配對。";
+    }
+  });
+  renderBoards();
+  refreshCounts();
+  setInterval(function(){ if (!queueState) refreshCounts(); }, 20000);
+})();
+</script>
+
 </body>
 </html>

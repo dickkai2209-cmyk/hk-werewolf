@@ -6,16 +6,19 @@
    一路帶去抽牌→夜晚→白天，唔再大廳一個樣、入局又洗牌換人。
    開房設定（權限／密碼）存 sessionStorage，密碼唔入 URL。 */
 (function () {
-  /* 真人房支援板子（單一真源，2026-12-17 查證）：
-     real-room.js 開房分流同 server unsupported_board 錯誤都以呢 27 板為準
-     （server game-engine DECKS 同步，engine-batch5.test.js 有交叉核對）；
-     其餘 12 板只開本機 Bot 練習房，真人版即將開放，唔好扮真人房。
+  /* 真人房支援板子（單一真源，2026-12-18 查證）：
+     real-room.js 開房分流同 server unsupported_board 錯誤都以呢 31 板為準
+     （server game-engine DECKS 同步，engine-batch6.test.js 有交叉核對）；
+     其餘 8 板只開本機 Bot 練習房，真人版即將開放，唔好扮真人房。
      6 人新手局鎖定：2 狼、預言家+獵人、2 民，無女巫、無警長。
      第四批新增 7 板：黑市商人／魔術師／騎士攝夢人／混子（8/10/12）／
      熊（server 已真判定贈道具、交換轉嫁、認榜樣陣營、熊咆哮）。
      第五批新增 6 板：夢魘攝夢／血月獵魔人／狼妃王子／單機械狼／
      假面舞會／詭術師（server 已真判定恐懼、封神迴刀、封鎖反彈、
-     王子逆轉、機械學習、舞池少數、交換放逐死亡）。 */
+     王子逆轉、機械學習、舞池少數、交換放逐死亡）。
+     第六批新增 4 板：雙機械狼／雙重幻影／真黑夜傳說／狼父狼女
+     （server 已真判定機械學習帶刀雙刀、幻影形態、附身反噬、
+     吸血鬼兩條命、聖光、凝視連帶、方向帶走、王子白天選擇）。 */
   var REAL_BOARDS_BASE = ["6-rookie", "8-standard", "8-wolfking-guard", "8-idiot-fun",
     "10-standard", "10-wolfking-guard", "12-standard", "12-wolfking-guard",
     "12-gargoyle", "12-nightmare-knight", "12-crow", "12-wolfking-dreamer"];
@@ -27,12 +30,15 @@
      8/10/12-fool＝混子、12-bearking＝百變狼王（熊）、
      12-nightmare＝夢魘攝夢、12-bloodmoon＝血月獵魔人、
      12-wolflady＝狼妃王子、12-mechwolf＝單機械狼、
-     12-masquerade＝假面舞會、12-trickster＝詭術師。 */
+     12-masquerade＝假面舞會、12-trickster＝詭術師、
+     12-doublemech＝雙機械狼、12-phantom＝雙重幻影、
+     12-darknight＝真黑夜傳說、12-wolffamily＝狼父狼女。 */
   var REAL_BOARDS_EXTRA = ["12-wolfbeauty", "12-white-wolf-king",
     "8-fool", "10-knight-dreamer", "10-fool", "12-fool", "12-bearking",
     "12-black-market", "12-magician",
     "12-nightmare", "12-bloodmoon", "12-wolflady", "12-mechwolf",
-    "12-masquerade", "12-trickster"];
+    "12-masquerade", "12-trickster",
+    "12-doublemech", "12-phantom", "12-darknight", "12-wolffamily"];
   var REAL_BOARDS = REAL_BOARDS_BASE.concat(REAL_BOARDS_EXTRA.filter(function (b) {
     return REAL_BOARDS_BASE.indexOf(b) === -1; }));
   function isRealBoard(board) { return REAL_BOARDS.indexOf(board) !== -1; }

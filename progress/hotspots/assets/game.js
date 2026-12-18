@@ -58,9 +58,16 @@
     witchSaveNight1: 0.9, witchSaveLater: 0.85, witchSavePlain: 0.65,
     witchPoisonThreshold: 80, witchPoisonProb: 0.9,
     goodFollowProb: 0.8, wolfKnifeVariation: 0.15,
-    seerClaimProb: 1.0, fakeClaimProb: 1.0, fakeCheckProb: 0.5,
-    knightDuelCheckProb: 0.65, knightDuelMidProb: 0.2,
-    whiteBoomProb: 0.28, claimDay: 3, claimTrustGood: 22, claimTrustWolf: 15, abstainProb: 0.02, sheriffVoteFollowProb: 0.9
+    seerClaimProb: 1.0, fakeClaimProb: 1.0, fakeCheckProb: 0.6,
+    knightDuelCheckProb: 0.38, knightDuelMidProb: 0.08,
+    whiteBoomProb: 0.28, claimDay: 3, claimTrustGood: 22, claimTrustWolf: 15, wolfClaimProb: 0.5, seerCheckNoise: 28, abstainProb: 0.02, sheriffVoteFollowProb: 0.9,
+    /* 偏低板第二輪（2026-12-18）：保護型神職唔再完美保預言家、
+       狼隊悍跳遲跳神職、狼刀繞開被保護嘅跳預言家。全部按角色觸發，
+       標準/黑市/白狼王/血月/新手板無守衛+攝夢+魔術師+熊+王子組合，
+       唔受影響（騎士決鬥率除外，白狼王板有餘量）。 */
+    guardClaimProtectProb: 0.4, dreamClaimProb: 0.2, magicianClaimSwapProb: 0.35,
+    fakeGodClaimProb: 0.95, fakeGodTrust: 54, fakeGodTrustActive: 45, fakeGodClaimDay3Prob: 0.85, knifeBypassProtectProb: 0.45,
+    dayBoomProb: 0.4, villagerHuntProb: 0.85
   };
 
   var DECKS = {
@@ -768,7 +775,7 @@
     /* 悍跳率按人數：6/8人隊友少、悍跳穿煲代價高，少悍跳；
        10人多數悍跳，12人4狼必有1隻悍跳 */
     var fakeProb = TUNING.fakeClaimProb * (g.playerCount >= 12 ? 1 :
-      (g.playerCount >= 10 ? 0.6 : (g.playerCount >= 8 ? 0.35 : 0.2)));
+      (g.playerCount >= 10 ? 0.75 : (g.playerCount >= 8 ? 0.35 : 0.2)));
     var fakeClaims = !!fake && fake.alive && (deckHasSeer || deckHasPsychic) && rnd() < fakeProb;
     var claimCount = (seerClaims ? 1 : 0) + (fakeClaims ? 1 : 0);
     var everClaimants = {};
@@ -824,14 +831,18 @@
         if (c.check) myCheck[c.check] = 1;
       });
       var checkPool = goods.filter(function (s) { return !myGold[s] && !myCheck[s]; });
-      if (checkPool.length && rnd() < TUNING.fakeCheckProb) {
+      /* 人少板狼少，假查殺穿煲代價高，悍跳多數報金水保身份 */
+      var fakeCheckP = g.playerCount >= 10 ? TUNING.fakeCheckProb : 0.45;
+      if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
           return ((g.trustScore[b] || 0) + rnd() * 35) - ((g.trustScore[a] || 0) + rnd() * 35);
         });
         applyClaim(fake.seat, checkPool[0], 0, false);
       } else if (mates.length || goods.length) {
-        var goldPool = (mates.length && rnd() < 0.6 ? mates : (goods.length ? goods : alive))
+        /* 狼少嘅板金水隊友翻牌連坐代價大，悍跳多數金水好人保身份 */
+        var goldMateProb = (wolfTotal <= 3 && g.playerCount >= 10) ? 0.25 : 0.6;
+        var goldPool = (mates.length && rnd() < goldMateProb ? mates : (goods.length ? goods : alive))
           .filter(function (s) { return !myCheck[s] && !myGold[s]; });
         if (!goldPool.length) goldPool = alive.filter(function (s) { return !myCheck[s]; });
         if (goldPool.length) applyClaim(fake.seat, 0, pick(goldPool, rnd), false);
@@ -855,10 +866,54 @@
       /* 無查驗/自保技能嘅神職（舞者/獵魔人/黑市商人）同女巫白癡一樣
          第2日跳表水收窄嫌疑池，唔好等到第3日全場表水先報，
          期間被當外置位放逐（假面/血月/黑市板好人本來就少一個獵人）。 */
+      /* 狼悍跳神職（第2日搶跳、第3日可第二隻狼再跳）：熊/攝夢人/
+         魔術師/王子/舞者/守衛/騎士真身第3日先跳、唔主動跳、或者
+         同日先跳，狼隊知板子組成（公開資訊），搶先跳一個未有人跳、
+         未有同身份死者翻牌嘅神職入可信池；真身之後對跳兩邊嫌疑
+         齊升。標準/黑市/血月/新手/10標準板無呢啲角色，唔受影響；
+         白狼王板得騎士、狼王守衛板得守衛，兩板都有餘量。 */
+      var fakeGodProb = g.day === 2 ? TUNING.fakeGodClaimProb :
+        (g.day === 3 ? TUNING.fakeGodClaimDay3Prob : 0);
+      /* 狼隊火力本身足嘅板唔組織悍跳神職：詭術師已有交換、狼王槍+
+         獵人槍+攝夢殉情嘅板（狼王攝夢人）槍火互換已平衡，再悍跳
+         會推到狼勝率離群；神多民少（百變狼王5神）除外，照悍跳。 */
+      var deckHas = function (role) {
+        return g.players.some(function (p) { return p.role === role; }); };
+      var godDeckCount = g.players.filter(function (p) { return isGod(p.role); }).length;
+      var villDeckCount = g.players.filter(function (p) { return p.role === "平民"; }).length;
+      if (deckHas("詭術師") ||
+          (deckHas("狼王") && deckHas("獵人") && deckHas("攝夢人") &&
+           godDeckCount <= villDeckCount)) fakeGodProb = 0;
+      if (fakeGodProb && rnd() < fakeGodProb) {
+        var fakeRoles = ["熊", "攝夢人", "魔術師", "王子", "舞者", "守衛", "騎士"].filter(function (role) {
+          return g.players.some(function (p) { return p.role === role; }) &&
+            !Object.keys(g.godClaims).some(function (s) { return g.godClaims[s] === role; }) &&
+            !g.players.some(function (p) { return p.role === role && !p.alive; });
+        });
+        var fakeGodWolves = alivePlayers(g).filter(function (pp) {
+          return pp.faction === "wolf" && pp.seat !== g.fakeSeerSeat && !g.godClaims[pp.seat];
+        }).sort(function (a, b) { return netSuspicion(g, a.seat) - netSuspicion(g, b.seat); });
+        if (fakeRoles.length && fakeGodWolves.length) {
+          var fg = fakeGodWolves[0], fgRole = pick(fakeRoles, rnd);
+          g.godClaims[fg.seat] = fgRole;
+          /* 被動/遲跳神職（熊咆哮/攝夢/王子逆轉/舞池）悍跳較難即場
+             驗證，信任較高；守衛/魔術師/騎士係主動技，跳咗要交
+             守護/交換/決鬥證明，信任較低。 */
+          addTrust(g, fg.seat, ["熊", "攝夢人", "王子", "舞者"].indexOf(fgRole) !== -1 ?
+            TUNING.fakeGodTrust : TUNING.fakeGodTrustActive);
+          todays.push({ day: g.day, seat: fg.seat, kind: "god", role: fgRole, check: 0, gold: 0 });
+        }
+      }
       [["女巫", 2], ["白癡", 2], ["獵人", 3], ["守衛", 3], ["騎士", 2], ["攝夢人", 3],
        ["舞者", 2], ["獵魔人", 2], ["黑市商人", 2]].forEach(function (pair) {
         var gp = byRole(g, pair[0]);
         if (gp && g.day >= pair[1] && !g.godClaims[gp.seat]) {
+          /* 同一神職已有人跳：至少一假，兩邊嫌疑都升（悍跳神職被真神對跳） */
+          Object.keys(g.godClaims).forEach(function (s) {
+            if (g.godClaims[s] === pair[0] && player(g, +s).alive) {
+              addSuspicion(g, +s, 35); addSuspicion(g, gp.seat, 35);
+            }
+          });
           g.godClaims[gp.seat] = pair[0];
           addTrust(g, gp.seat, 50);
           todays.push({ day: g.day, seat: gp.seat, kind: "god", role: pair[0], check: 0, gold: 0 });
@@ -868,8 +923,15 @@
       if (g.day >= TUNING.claimDay) {
         alivePlayers(g).forEach(function (pp) {
           if (g.godClaims[pp.seat] || claimedSeers(g).indexOf(pp.seat) !== -1) return;
-          if (pp.faction !== "wolf") { g.godClaims[pp.seat] = pp.role; addTrust(g, pp.seat, TUNING.claimTrustGood); }
-          else if (rnd() < 0.5) { g.godClaims[pp.seat] = "平民"; addTrust(g, pp.seat, TUNING.claimTrustWolf); }
+          if (pp.faction !== "wolf") {
+            /* 只限神職對跳（平民表水多人跳係正常，唔加嫌疑） */
+            if (isGod(pp.role)) Object.keys(g.godClaims).forEach(function (s) {
+              if (g.godClaims[s] === pp.role && +s !== pp.seat && player(g, +s).alive) {
+                addSuspicion(g, +s, 35); addSuspicion(g, pp.seat, 35);
+              }
+            });
+            g.godClaims[pp.seat] = pp.role; addTrust(g, pp.seat, TUNING.claimTrustGood); }
+          else if (rnd() < TUNING.wolfClaimProb) { g.godClaims[pp.seat] = "平民"; addTrust(g, pp.seat, TUNING.claimTrustWolf); }
         });
       }
       // 狼偶爾悍跳神職（第3日起，信任較低）
@@ -946,7 +1008,8 @@
       var pool = alive.filter(function (s) { return g.magicianSwapped.indexOf(s) === -1; });
       if (pool.length >= 2) {
         var claimants = claimedSeers(g).filter(function (s) { return pool.indexOf(s) !== -1; });
-        var a = claimants.length ? claimants[0] : pick(pool, rnd);
+        /* 魔術師唔係晚晚準確換跳預言家：有時換自己/嫌疑位博轉刀轉驗 */
+        var a = (claimants.length && rnd() < TUNING.magicianClaimSwapProb) ? claimants[0] : pick(pool, rnd);
         var restPool = pool.filter(function (s) { return s !== a; });
         c.magicianSwap = [a, pick(restPool, rnd)];
       }
@@ -956,14 +1019,17 @@
     if (guard && g.day > 1) {
       var protectPool = alive.filter(function (s) { return s !== g.guardLastProtect; });
       var godClaimants = claimedSeers(g).filter(function (s) { return protectPool.indexOf(s) !== -1; });
-      if (godClaimants.length) {
-        /* 雙跳守可信度高嗰位，唔好靠 claims 順序估邊個係真預言家 */
+      if (godClaimants.length && rnd() < TUNING.guardClaimProtectProb) {
+        /* 雙跳守可信度高嗰位，唔好靠 claims 順序估邊個係真預言家。
+           守衛唔係晚晚守跳預言家（怕同守同救/被狼繞刀），其餘晚守
+           金水/跳神/自己，預言家唔再有完美保護。 */
         godClaimants.sort(function (x, y) { return claimCredibility(g, y) - claimCredibility(g, x); });
         c.guardProtect = godClaimants[0];
       } else if (protectPool.length) {
         /* 預言家上晚守過（唔連守）/已死：守金水/跳神/警長等可信神位，
            守衛自己跳咗身份又無預言家可守時守自己 */
-        var trustedPool = protectPool.filter(function (s) { return trustedSeats(g)[s]; });
+        var trustedPool = protectPool.filter(function (s) {
+          return trustedSeats(g)[s] && godClaimants.indexOf(s) === -1; });
         if (trustedPool.length) {
           trustedPool.sort(function (x, y) { return (g.trustScore[y] || 0) - (g.trustScore[x] || 0); });
           c.guardProtect = trustedPool[0];
@@ -985,9 +1051,13 @@
     var nonWolf = alive.filter(function (s) { return effectiveFaction(g, player(g, s)) !== "wolf"; });
     if (knifeWolves.length && nonWolf.length) {
       if (rnd() < TUNING.wolfKnifeVariation) {
-        // 變招：轉刀外置位或自刀騙解藥（自刀只揀普通狼）
+        // 變招：轉刀外置位或自刀騙解藥（自刀只揀普通狼；有守衛/
+        // 攝夢/魔術師嘅板預言家有人保，自刀騙藥+銀水身份更值）
         var plainWolves = knifeWolves.filter(function (p) { return p.role === "狼人"; });
-        if (plainWolves.length && rnd() < 0.15) c.wolfVictim = pick(plainWolves, rnd).seat;
+        var protectorDeck = ["守衛", "攝夢人", "魔術師"].some(function (role) {
+          return g.players.some(function (p) { return p.role === role && p.alive; }); });
+        if (plainWolves.length && rnd() < (protectorDeck ? 0.6 : 0.15))
+          c.wolfVictim = pick(plainWolves, rnd).seat;
         else c.wolfVictim = pick(nonWolf, rnd);
       } else {
         var knownGods = Object.keys(g.wolfKnownGods).map(Number).filter(function (s) {
@@ -1010,9 +1080,29 @@
         /* 女巫解藥未交時刀跳預言家多數被救：有時繞刀跳神/金水位，
            逼女巫喺救神同留藥之間揀，唔好每晚直刀預言家送銀水 */
         var witchAlive = byRole(g, "女巫");
-        var bypassSeer = seerClaimants.length && witchAlive && !g.witchSaveUsed &&
-          g.day === 2 && rnd() < 0.45;
-        if (seerClaimants.length && !bypassSeer) c.wolfVictim = seerClaimants[0];
+        /* 板子有守衛/攝夢人/魔術師（公開組成）且未翻牌死亡：跳預言家
+           多數有人保，狼隊繞刀跳神/金水位，唔好直刀送平安夜。 */
+        var protectorInDeck = ["守衛", "攝夢人", "魔術師"].some(function (role) {
+          return g.players.some(function (p) { return p.role === role && p.alive; });
+        });
+        var bypassSeer = seerClaimants.length && g.day >= 2 &&
+          ((witchAlive && !g.witchSaveUsed && g.day === 2 && rnd() < 0.45) ||
+           (protectorInDeck && rnd() < TUNING.knifeBypassProtectProb));
+        /* 屠民戰術：板子神職多過平民（百變狼王5神4民，屠神要殺5隻
+           仲有獵人槍/攝夢殉情，屠民只需4隻）狼隊轉刀未跳神嘅高信任
+           位（金水/銀水多數係民），唔同已跳神職硬碰。 */
+        var godTotalDeck = g.players.filter(function (p) { return isGod(p.role); }).length;
+        var villTotalDeck = g.players.filter(function (p) { return p.role === "平民"; }).length;
+        var villHuntPool = [];
+        if (godTotalDeck > villTotalDeck && g.day >= 3 && rnd() < TUNING.villagerHuntProb) {
+          /* 第3日全場表水後，跳平民嘅非狼位就係民邊，刀佢哋收尾屠民 */
+          villHuntPool = nonWolf.filter(function (s) {
+            return g.godClaims[s] === "平民";
+          }).sort(function (a, b) {
+            return ((g.trustScore[b] || 0) + rnd() * 20) - ((g.trustScore[a] || 0) + rnd() * 20); });
+        }
+        if (villHuntPool.length) c.wolfVictim = villHuntPool[0];
+        else if (seerClaimants.length && !bypassSeer) c.wolfVictim = seerClaimants[0];
         else if (knownGods.length) c.wolfVictim = knownGods[0];
         else if (claimedGods.length) c.wolfVictim = claimedGods[0];
         else if (bypassSeer) {
@@ -1082,7 +1172,7 @@
         unknown.sort(function (x, y) {
           var score = function (s) {
             return netSuspicion(g, s) - (trustedNow[s] ? 60 : 0) -
-              (g.godClaims[s] && g.godClaims[s] !== "平民" ? 25 : 0) + rnd() * 18;
+              (g.godClaims[s] && g.godClaims[s] !== "平民" ? 25 : 0) + rnd() * (g.playerCount >= 12 ? TUNING.seerCheckNoise : 18);
           };
           return score(y) - score(x);
         });
@@ -1098,7 +1188,7 @@
         pPool.sort(function (x, y) {
           var score = function (s) {
             return netSuspicion(g, s) - (pTrusted[s] ? 60 : 0) -
-              (g.godClaims[s] && g.godClaims[s] !== "平民" ? 25 : 0) + rnd() * 18;
+              (g.godClaims[s] && g.godClaims[s] !== "平民" ? 25 : 0) + rnd() * (g.playerCount >= 12 ? TUNING.seerCheckNoise : 18);
           };
           return score(y) - score(x);
         });
@@ -1118,13 +1208,20 @@
     if (dreamer) {
       var dPool = alive.filter(function (s) { return s !== dreamer.seat && s !== g.dreamLastTarget; });
       var dClaim = claimedSeers(g).filter(function (s) { return dPool.indexOf(s) !== -1; });
-      if (dClaim.length) {
+      if (dClaim.length && rnd() < TUNING.dreamClaimProb) {
         dClaim.sort(function (x, y) { return claimCredibility(g, y) - claimCredibility(g, x); });
         c.dreamTarget = dClaim[0];
       }
       else if (dPool.length) {
-        c.dreamTarget = highestTrust(g, dreamer.seat, rnd);
-        if (dPool.indexOf(c.dreamTarget) === -1) c.dreamTarget = pick(dPool, rnd);
+        /* 攝夢人唔係晚晚夢跳預言家：其餘晚夢高信任金水/跳神位，
+           預言家唔再晚晚免疫狼刀。 */
+        /* 唔夢跳神位：跳神可能係悍跳，夢佢殉情風險大又保錯人 */
+        var dRest = dPool.filter(function (s) {
+          return dClaim.indexOf(s) === -1 && !g.godClaims[s]; });
+        var dUse = dRest.length ? dRest : dPool;
+        dUse.sort(function (x, y) {
+          return ((g.trustScore[y] || 0) + rnd() * 20) - ((g.trustScore[x] || 0) + rnd() * 20); });
+        c.dreamTarget = dUse[0];
       }
     }
     // 烏鴉誹謗最高懷疑，唔連誹同一人
@@ -1168,6 +1265,43 @@
       }
     }
     if (root.HK33 && root.HK33.bot) root.HK33.bot(g, c, rnd);
+    /* 舞者 bot 揀池修正：skills33-b4 揀池直接讀隱藏陣營（專揀狼入池），
+       好人 bot 唔應該有全知視角。改跟公開資訊：自己有時入池保全池，
+       其餘揀最高淨懷疑嘅嫌疑位 + 一位可信位，少數陣營死亡靠判斷。 */
+    var dancerBot = byRole(g, "舞者");
+    if (dancerBot && g.day >= 2 && c.s33 && c.s33["舞者"] && c.s33["舞者"].pool) {
+      var danceUsed = (g.s33 && g.s33.b4 && g.s33.b4.danceUsed) || {};
+      var dancePool = alive.filter(function (s) { return !danceUsed[s]; });
+      if (dancePool.length >= 3) {
+        var suspects = dancePool.filter(function (s) { return s !== dancerBot.seat; })
+          .sort(function (x, y) {
+            return (netSuspicion(g, y) + rnd() * 25) - (netSuspicion(g, x) + rnd() * 25); });
+        var trustedDance = dancePool.filter(function (s) {
+          return s !== dancerBot.seat && suspects.indexOf(s) >= 2; })
+          .sort(function (x, y) { return netSuspicion(g, x) - netSuspicion(g, y); });
+        var chosenDance = [];
+        if (rnd() < 0.4 && dancePool.indexOf(dancerBot.seat) !== -1) chosenDance.push(dancerBot.seat);
+        var suspectWant = chosenDance.length ? 1 : 2;
+        suspects.slice(0, suspectWant).forEach(function (s) { chosenDance.push(s); });
+        trustedDance.forEach(function (s) {
+          if (chosenDance.length < 3 && chosenDance.indexOf(s) === -1) chosenDance.push(s); });
+        suspects.forEach(function (s) {
+          if (chosenDance.length < 3 && chosenDance.indexOf(s) === -1) chosenDance.push(s); });
+        if (chosenDance.length === 3) c.s33["舞者"].pool = chosenDance;
+      }
+    }
+    /* 假面 bot 翻轉修正：skills33-b4 直接讀舞者今晚舞池揀翻轉目標，
+       假面只查探到一人入唔入池，唔應該全知舞池。改估舞者會放入池
+       嘅可信位（金水/跳神/高信任好人）翻轉佢嘅池內陣營。 */
+    var maskBot = byRole(g, "假面");
+    if (maskBot && g.day >= 2 && c.s33 && c.s33["假面"]) {
+      var maskGiveLast = (g.s33 && g.s33.b4 && g.s33.b4.maskGiveLast) || 0;
+      var maskPool = alive.filter(function (s) {
+        return s !== maskGiveLast && effectiveFaction(g, player(g, s)) !== "wolf";
+      }).sort(function (x, y) {
+        return ((g.trustScore[y] || 0) + rnd() * 15) - ((g.trustScore[x] || 0) + rnd() * 15); });
+      if (maskPool.length) c.s33["假面"].mask = maskPool[0];
+    }
     return c;
   }
 
@@ -1423,7 +1557,18 @@
     ensureState(g);
     var voter = player(g, voterSeat);
     if (!cands.length) return 0;
-    if (voter.faction === "wolf" && cands.indexOf(g.fakeSeerSeat) !== -1) return g.fakeSeerSeat;
+    if (voter.faction === "wolf" && cands.indexOf(g.fakeSeerSeat) !== -1) {
+      /* 一隻狼倒鉤投真跳預言家保身份，唔好全隊票型綁死悍跳狼 */
+      var wolfVoters = alivePlayers(g).filter(function (p) {
+        return p.faction === "wolf" && p.seat !== g.fakeSeerSeat &&
+          cands.indexOf(p.seat) === -1; }).map(function (p) { return p.seat; });
+      var realCand = cands.filter(function (s) {
+        return s !== g.fakeSeerSeat && g.claims.some(function (c) { return c.seat === s; }); });
+      if (realCand.length && wolfVoters.length > 1 &&
+          voterSeat === wolfVoters[wolfVoters.length - 1] && rnd() < 0.5)
+        return realCand[0];
+      return g.fakeSeerSeat;
+    }
     /* 金水跟票：被邊位跳預言家報金水，多數投返嗰位（真金水係好人跟真
        預言家；被悍跳金水騙嘅好人亦會跟假，符合真人行為） */
     var goldFrom = g.claims.filter(function (c) {
@@ -1628,6 +1773,11 @@
         return c.seat !== g.fakeSeerSeat && c.check && player(g, c.check).alive &&
           player(g, c.check).faction === "wolf" && c.check !== voterSeat; }).pop();
       if (realCheckOnMate && idx >= 1 && rnd() < 0.55) return realCheckOnMate.check; // 倒鉤
+      /* 集火線已打中隊友：一隻狼倒鉤跟集火保身份，唔好全隊衝票暴露票型 */
+      var voteFocus = focusTarget(g, voterSeat, rnd);
+      if (voteFocus.strong && voteFocus.seat && voteFocus.seat !== voterSeat &&
+          player(g, voteFocus.seat).faction === "wolf" && idx >= 1 && rnd() < 0.6)
+        return voteFocus.seat;
       if (fakeClaim && idx <= 1) return fakeClaim.check; // 衝票（悍跳+最多2隊友）
       if (g.sheriffTarget && player(g, g.sheriffTarget).alive &&
           effectiveFaction(g, player(g, g.sheriffTarget)) !== "wolf" && idx <= 1)
@@ -1639,6 +1789,14 @@
         var goodPool = goods.slice().sort(function (a, b) {
           return netSuspicion(g, b) - netSuspicion(g, a); });
         return goodPool[0];
+      }
+      /* 神多民少板屠民：全場表水後集中票跳平民嘅好人收尾民邊 */
+      var godDeckN = g.players.filter(function (p) { return isGod(p.role); }).length;
+      var villDeckN = g.players.filter(function (p) { return p.role === "平民"; }).length;
+      if (godDeckN > villDeckN) {
+        var villClaimGoods = goods.filter(function (s) { return g.godClaims[s] === "平民"; });
+        if (villClaimGoods.length) return villClaimGoods.sort(function (a, b) {
+          return (g.trustScore[b] || 0) - (g.trustScore[a] || 0); })[0];
       }
       /* 狼隊夜晚已夾好票：投同一位高信任好人，唔好各投各分票 */
       var trustPool = goods.slice().sort(function (a, b) {
@@ -1841,6 +1999,40 @@
     var prob = claimants.length ? TUNING.whiteBoomProb : 0.08;
     if (rnd() >= prob) return null;
     return whiteWolfBoom(g, w.seat, target, rnd);
+  }
+
+  /* 狼隊白天自爆（普通狼）：集火線已打中狼隊友（查殺/可信雙跳線），
+     普通狼自爆跳過投票直接入夜刀神，保住悍跳/狼王/特殊狼多一晚，
+     亦唔俾好人票型學習。之前模擬完全無普通狼自爆，狼隊少咗一個
+     基本戰術，3狼5神板（百變狼王）尤其吃虧。狼剩≤2唔爆（爆完
+     只剩1狼唔值得），悍跳狼/已悍跳神職嘅狼唔爆。 */
+  function botDayBoom(g, rnd) {
+    ensureState(g);
+    rnd = rnd || Math.random;
+    if (g.day < 2) return null;
+    var wolvesAlive = alivePlayers(g).filter(function (p) {
+      return effectiveFaction(g, p) === "wolf"; });
+    if (wolvesAlive.length < 3) return null;
+    var focus = focusTarget(g, 0, rnd);
+    if (!focus.seat || !focus.strong) return null;
+    if (effectiveFaction(g, player(g, focus.seat)) !== "wolf") return null;
+    var cands = wolvesAlive.filter(function (p) {
+      return p.role === "狼人" && p.seat !== g.fakeSeerSeat && !g.godClaims[p.seat];
+    });
+    if (!cands.length) return null;
+    /* 優先爆非集火位嘅普通狼保隊友；無先爆集火位本身跳過投票 */
+    var cand = cands.filter(function (p) { return p.seat !== focus.seat; })[0] || cands[0];
+    if (rnd() >= TUNING.dayBoomProb) return null;
+    var deaths;
+    if (root.HK33 && root.HK33.dayBoom) {
+      var r = root.HK33.dayBoom(g, cand.seat, rnd);
+      if (!r) return null;
+      deaths = r.deaths || [cand.seat];
+    } else {
+      deaths = resolveDeath(g, cand.seat, "自爆", rnd);
+    }
+    learnFromPublicDeaths(g, deaths);
+    return { seat: cand.seat, deaths: deaths, goNight: true };
   }
 
   var SPEAK_LINES = [
@@ -2076,6 +2268,10 @@
         g.day++; continue; /* 自爆公布死訊後直接入夜 */
       }
       setSheriffTarget(g, rnd);
+      var dayBoom = botDayBoom(g, rnd);
+      w = winCheck(g);
+      if (w) { g.winner = w; break; }
+      if (dayBoom) { g.day++; continue; } // 普通狼自爆立即入夜
       var boom = botWhiteWolfBoom(g, rnd);
       w = winCheck(g);
       if (w) { g.winner = w; break; }
@@ -2120,7 +2316,7 @@
     botSheriffWithdraw: botSheriffWithdraw, wolfBoom: wolfBoom, botWolfBoomSheriff: botWolfBoomSheriff,
     passSheriff: passSheriff, onSheriffDeath: onSheriffDeath,
     botVoteTarget: botVoteTarget, exileTally: exileTally, applyExile: applyExile,
-    knightDuel: knightDuel, botKnightDuel: botKnightDuel,
+    knightDuel: knightDuel, botKnightDuel: botKnightDuel, botDayBoom: botDayBoom,
     whiteWolfBoom: whiteWolfBoom, botWhiteWolfBoom: botWhiteWolfBoom, botSpeakLine: botSpeakLine, mySpeakLines: mySpeakLines,
     computeScores: computeScores, buildResult: buildResult, simulateGame: simulateGame,
     shuffle: shuffle, mulberry32: mulberry32 };

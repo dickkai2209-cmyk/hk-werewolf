@@ -350,6 +350,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 <h2 id="invTitle">邀請好友</h2>
 <p><span id="invNote">填你而家所在真人房嘅 6 位房號，邀請會經伺服器送俾好友（5 分鐘內有效）。未開房就先去開房。</span></p>
 <input id="invCode" maxlength="6" autocapitalize="characters" aria-label="真人房號（6 位）" placeholder="6 位真人房號">
+<input id="invPw" maxlength="4" inputmode="numeric" autocomplete="off" aria-label="房間密碼（密碼私房先填）" placeholder="房間密碼（密碼私房先填 4 位）">
 <div class="row"><button id="invSend" type="button">送出邀請</button><a id="invGo" href="create-room.html">去開房 ›</a></div>
 <div class="row"><button id="invCancel" class="ghost" type="button">取消</button></div>
 </div></div>
@@ -456,10 +457,15 @@ function queuePanelHtml(){
     return '<option value="' + b + '"' + (b === queueBoard ? " selected" : "") +
       '>' + b + (q ? "（排隊 " + q.queued + "/" + q.size + "）" : "") + '</option>';
   }).join("");
+  var waitedSec = queueState && queueState.enqueuedAt
+    ? Math.max(0, Math.floor((Date.now() - queueState.enqueuedAt) / 1000)) : 0;
   var status = queueState
     ? "排隊中：" + queueState.board + " · 第 " + queueState.position +
       " 位 · 已有 " + queueState.queued + "/" + queueState.size +
-      " 人，仲差 " + queueState.needed + " 人（真人湊齊先開房，唔用 Bot 湊數；離開呢頁會取消排隊）"
+      " 人，仲差 " + queueState.needed + " 人 · 已等 " + waitedSec +
+      " 秒（真人湊齊先開房，唔用 Bot 湊數；離開呢頁會取消排隊）" +
+      (waitedSec >= 180 ? "。等咗好耐：可以轉去人多啲嘅板子，唔會扮假人湊數。"
+        : waitedSec >= 60 ? "。等得耐可以轉板子再排，唔會扮假人湊數。" : "")
     : "揀板子排隊，湊齊真人先自動開房入房；排隊人數係伺服器真數" +
       (cur ? "，而家 " + cur.queued + "/" + cur.size + " 人" : "") + "。";
   return '<div class="demonote" id="queuePanel"><b>快速配對隊列</b><br>' +
@@ -500,6 +506,7 @@ function bindQueuePanel(list){
     if (window.HKServer) HKServer._send({ type:"queue_leave" });
   });
 }
+setInterval(function(){ if (queueState) render(); }, 5000);
 window.__hkQueueEvent = function(ev){
   if (ev.type === "queue_state") { queueState = ev; queueBoard = ev.board; render(); }
   else if (ev.type === "queue_left") { queueState = null; toast("已取消排隊。"); refreshQueueCounts(); }
@@ -514,6 +521,12 @@ window.__hkQueueEvent = function(ev){
     window.__hkQueueMatched = null;
     var lobby = size <= 6 ? "lobby-6.html" : (size <= 10 ? "lobby-fun.html" : "lobby-12.html");
     location.href = lobby + "?srv=rejoin&room=" + encodeURIComponent(ev.code) + "&view=player";
+  } else if (ev.type === "guild_application") {
+    toast("「" + (ev.guildName || "公會") + "」有新加入申請，去公會頁審核。");
+  } else if (ev.type === "guild_application_decided") {
+    toast(ev.status === "approved"
+      ? "「" + (ev.guildName || "公會") + "」已批准你嘅申請。"
+      : "「" + (ev.guildName || "公會") + "」未批准你嘅申請。");
   } else if (ev.type === "room_invite" || ev.type === "invite_accepted" ||
       ev.type === "invite_declined") {
     var myId = serverFriends && serverFriends.me ? serverFriends.me.id : null;
@@ -693,7 +706,8 @@ function render(){
         return '<div class="frow-card reqcard"><div class="frow">' +
           '<div class="finfo"><div class="fname">' + H.esc(inv.fromName) + ' 邀請你入房</div>' +
           '<div class="fsub">房 ' + H.esc(inv.code) + ' · ' + H.esc(inv.board || "") +
-          ' · ' + inv.humans + '/' + inv.size + ' 人 · 約 ' + mins + ' 分鐘內有效</div></div>' +
+          ' · ' + inv.humans + '/' + inv.size + ' 人 · 約 ' + mins + ' 分鐘內有效' +
+          (inv.hasPassword ? ' · 密碼私房（接受後自動填密碼）' : '') + '</div></div>' +
           '<button class="reqbtn" data-rinv-accept="' + H.esc(inv.inviteId) + '">入房</button>' +
           '<button class="reqbtn ghost" data-rinv-decline="' + H.esc(inv.inviteId) + '">拒絕</button></div></div>';
       }).join("");
@@ -718,7 +732,15 @@ function bindList(){
   list.querySelectorAll("[data-rinv-accept]").forEach(function(b){
     b.addEventListener("click", function(){
       HKSocial.acceptRoomInvite(b.getAttribute("data-rinv-accept"))
-        .then(function(d){ location.href = d.joinPath; })
+        .then(function(d){
+          /* 密碼只喺接受後由伺服器俾受邀者；存 session 交俾入房頁
+             自動填（唔入 URL）。 */
+          try {
+            if (d.password) sessionStorage.setItem("hk-room-join-pw", d.password);
+            else sessionStorage.removeItem("hk-room-join-pw");
+          } catch (e) {}
+          location.href = d.joinPath;
+        })
         .catch(function(err){ toast(HKSocial.errorText(err)); refreshServerFriends(); });
     });
   });
@@ -920,8 +942,8 @@ function openInvite(id){
     try { saved = JSON.parse(localStorage.getItem("hk-server-room") || "null"); } catch (e) {}
     document.getElementById("invCode").value = saved && saved.code ? saved.code : "";
     document.getElementById("invNote").textContent = saved && saved.code
-      ? "用你而家間真人房（" + saved.code + "）邀請，經伺服器送出，5 分鐘內有效。"
-      : "未有真人房記錄：先去開房，入房後再邀請好友。";
+      ? "用你而家間真人房（" + saved.code + "）邀請，經伺服器送出，5 分鐘內有效。密碼私房要填埋房間密碼，好友接受後會自動填，唔使另外話佢知。"
+      : "未有真人房記錄：先去開房，入房後再邀請好友。密碼私房邀請時要填埋房間密碼。";
   } else {
     document.getElementById("invCode").value = String(1000 + Math.floor(Math.random()*9000));
     document.getElementById("invNote").textContent = "本機演示邀請記錄。";
@@ -938,7 +960,9 @@ document.getElementById("invSend").addEventListener("click", function(){
   var code = (document.getElementById("invCode").value || "").trim().toUpperCase();
   if (formalFriends() && invTarget && invTarget.server) {
     if (!/^[A-Z2-9]{6}$/.test(code)) { toast("要填 6 位真人房號；未開房就先去開房。"); return; }
-    HKSocial.inviteFriendToRoom(invTarget.id, code).then(function(d){
+    var invPw = (document.getElementById("invPw").value || "").trim();
+    if (invPw && !/^\d{4}$/.test(invPw)) { toast("房間密碼要 4 位數字。"); return; }
+    HKSocial.inviteFriendToRoom(invTarget.id, code, invPw || null).then(function(d){
       document.getElementById("invBack").classList.remove("on");
       toast(d.delivered
         ? "邀請已送俾「" + invTarget.name + "」（房 " + code + "，5 分鐘內有效）。"

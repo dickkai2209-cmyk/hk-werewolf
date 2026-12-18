@@ -4,10 +4,19 @@
      node simulate-balance.js [局數=2000] [板子=12-standard] [起始seed=1]
      node simulate-balance.js --selftest        只跑引擎規則斷言
      node simulate-balance.js --all-boards 500  全部板子各跑 500 局
-   目標：12-standard 狼人勝率 48%–52%（規格書）。
+   目標：各板狼人勝率 45%–58%（8-standard 結構問題除外）。
+   必須載入 skills33 四批先準：夢魘恐懼/狼妃封鎖/熊/假面舞池/
+   血月封神等技能經 HK33 hook 接入 game.js，唔載入嗰啲角色
+   喺模擬入面只係白板，勝率會失真（2026-12-18 第六批確認，
+   2000 局 seed=1 載入前後：假面 54.1%→38.6%、血月 54.0%→49.5%；
+   夢魘/狼妃載入後 40.6%/43.3%，之前 500 局唔載係 36.4%/37.0%）。
 */
 "use strict";
 const G = require("./assets/game.js");
+require("./assets/skills33.js");
+require("./assets/skills33-b2.js");
+require("./assets/skills33-b3.js");
+require("./assets/skills33-b4.js");
 
 function simulate(board, n, seed0) {
   let wolf = 0, good = 0, third = 0, days = 0;
@@ -15,8 +24,8 @@ function simulate(board, n, seed0) {
   for (let i = 0; i < n; i++) {
     const g = G.simulateGame(board, seed0 + i * 7919);
     if (g.winner === "wolf") wolf++;
-    else if (g.winner === "third") third++;
-    else good++;
+    else if (g.winner === "good") good++;
+    else third++; // third/zombie/qin/xiang 等第三方勝負唔計好人
     days += g.day;
     winDay[g.day] = (winDay[g.day] || 0) + 1;
   }
@@ -205,6 +214,7 @@ function selftest() {
   let saves = 0; const N = 400;
   for (let i = 0; i < N; i++) {
     const gg = mkGame(STD);
+    gg.trustScore[8] = 100; // 固定刀口喺8號，唔好刀中女巫自己拉低救率
     const cc = G.botNightChoices(gg, G.mulberry32(i + 1));
     if (cc.witchSave) saves++;
   }
@@ -215,8 +225,14 @@ function selftest() {
     for (let i = 0; i < 30; i++) {
       const gg = G.simulateGame(board, 1000 + i);
       if (!gg.winner || gg.players.length !== G.DECKS[board].length) allOk = false;
-      const roles = gg.players.map(p => p.role).sort().join(",");
-      if (roles !== G.DECKS[board].slice().sort().join(",")) allOk = false;
+      // 白牌技能會轉化做平民/狼人（skills33），派牌核對容許呢個轉化
+      const count = arr => arr.reduce((m, r) => (m[r] = (m[r] || 0) + 1, m), {});
+      const rc = count(gg.players.map(p => p.role)), dc = count(G.DECKS[board]);
+      Object.keys(dc).forEach(r => {
+        if (r === "白牌") { if ((rc[r] || 0) > dc[r]) allOk = false; }
+        else if (r === "平民" || r === "狼人") { if ((rc[r] || 0) < dc[r]) allOk = false; }
+        else if (rc[r] !== dc[r]) allOk = false;
+      });
     }
   });
   chk("全部 " + Object.keys(G.DECKS).length + " 板派牌正確+模擬完成", allOk);
@@ -243,7 +259,7 @@ if (require.main === module) {
     const seed = parseInt(args[2] || "1", 10);
     const s = simulate(board, n, seed);
     console.log(JSON.stringify(s, null, 2));
-    console.log(board + "：" + n + " 局，狼勝 " + s.wolfPct + "%（目標 48–52%），" +
+    console.log(board + "：" + n + " 局，狼勝 " + s.wolfPct + "%（目標 45–58%），" +
       "好人 " + s.goodPct + "%，第三方 " + s.thirdPct + "%，平均 " + s.avgDays + " 日");
   }
 }

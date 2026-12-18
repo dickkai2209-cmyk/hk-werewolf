@@ -267,17 +267,22 @@ function renderServerGuilds(){
     (list.map(function(x){
       var isMine = serverMine && serverMine.id === x.id;
       var applied = serverMyApplications.some(function(a){ return a.guildId === x.id; });
+      var full = x.memberLimit > 0 && x.memberCount >= x.memberLimit;
       var btn = isMine
         ? '<a class="goldbtn" href="guild.html" style="text-decoration:none">已加入 ›</a>'
         : (serverMine
           ? '<button class="goldbtn" type="button" disabled>已有公會</button>'
           : (applied
             ? '<button class="goldbtn" type="button" disabled>已申請</button>'
-            : '<button class="goldbtn" type="button" data-sjoin="' + H.esc(x.id) + '">' +
-              (x.joinApproval ? "申請加入" : "加入") + '</button>'));
+            : (full
+              ? '<button class="goldbtn" type="button" disabled>已滿人</button>'
+              : '<button class="goldbtn" type="button" data-sjoin="' + H.esc(x.id) + '">' +
+                (x.joinApproval ? "申請加入" : "加入") + '</button>')));
       return '<div class="gcard"><img decoding="async" class="gcrest" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
         '<div class="ginfo"><div class="gname">' + H.esc(x.name) + '</div>' +
-        '<div class="gsub">成員 ' + x.memberCount + ' 人 · 會長 ' + H.esc(x.owner.name) +
+        '<div class="gsub">成員 ' + x.memberCount +
+        (x.memberLimit ? '/' + x.memberLimit : '') +
+        ' 人 · 會長 ' + H.esc(x.owner.name) +
         (x.joinApproval ? ' · 要審核' : ' · 自由加入') +
         (x.description ? '<br>' + H.esc(x.description) : '') + '</div></div>' + btn + '</div>';
     }).join("") || '<div class="empty">' + (q

@@ -23,8 +23,8 @@ function mulberry32(seed) {
 const NEW_BOARDS = ["12-nightmare", "12-bloodmoon", "12-wolflady",
   "12-mechwolf", "12-masquerade", "12-trickster"];
 
-test("DECKS: 27 boards; batch-5 compositions match Bot game.js DECKS", () => {
-  assert.strictEqual(Object.keys(DECKS).length, 27);
+test("DECKS: 31 boards; batch-5 compositions match Bot game.js DECKS", () => {
+  assert.strictEqual(Object.keys(DECKS).length, 31);
   const src = fs.readFileSync(path.join(__dirname,
     "../../homepage-hotspots/assets/game.js"), "utf8");
   for (const board of NEW_BOARDS) {
@@ -333,7 +333,9 @@ test("prince: exile auto-reverses into revote, immune that day", () => {
     wolves: { kind: "wolf_kill", target: 9 },
     seer: { kind: "seer_check", target: 1 } });
   speechAll();
-  voteOut(8); // prince: reversal, back to vote (voteOut drains nothing)
+  voteOut(8); // prince: daytime choice first (batch 6)
+  assert.strictEqual(g.phase, "prince_choice", "prince choice pending");
+  g.submitDayChoice(8, { kind: "prince", activate: true }, false);
   assert.strictEqual(g.phase, "vote", "revote after prince reversal");
   assert.strictEqual(players[7].alive, true);
   assert.strictEqual(evs("vote_result")[0].ev.princeReversed, 8);

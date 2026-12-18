@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100818">
+<title>HK狼人殺 — 對局回放</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0d0820;color:#f3e9c8;font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif;min-height:100dvh}
+#phone{width:min(100vw,430px);margin:0 auto;padding:14px 14px calc(20px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+header a{color:#ffe9a8;text-decoration:none;font-weight:900;padding:10px 4px}
+h1{flex:1;text-align:center;font-size:22px;letter-spacing:2px;color:#ffe9a8}
+.note{font-size:13px;line-height:1.7;color:#d8c690;margin:8px 2px 12px}
+.card{background:rgba(20,12,40,.94);border:1.5px solid rgba(212,175,55,.8);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.card .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.win{font-weight:900;color:#9fe8a8}.lose{font-weight:900;color:#ffb9a6}
+.meta{font-size:12.5px;color:#cbbd8f;line-height:1.7;margin-top:4px}
+button.toggle{margin-top:8px;min-height:40px;padding:8px 16px;border-radius:8px;border:1px solid #d4af37;background:transparent;color:#ffe9a8;font-weight:900;cursor:pointer}
+.detail{display:none;margin-top:10px;border-top:1px solid rgba(212,175,55,.3);padding-top:8px}
+.detail.on{display:block}
+.prow{display:flex;gap:8px;font-size:13.5px;line-height:1.9;color:#e8dcc0}
+.prow .seat{flex:none;width:52px;color:#cbbd8f}
+.prow .me{color:#ffe9a8;font-weight:900}
+.empty{padding:26px 16px;text-align:center;line-height:1.9;color:#d8c690}
+.empty a{color:#ffe9a8;font-weight:900}
+h2{font-size:16px;color:#ffe9a8;margin:18px 2px 10px;letter-spacing:1px}
+</style>
+<link rel="stylesheet" href="assets/fonts.css">
+</head>
+<body>
+<div id="phone">
+<header><a href="ranking.html" aria-label="返回排行榜">‹ 返回</a><h1>對局回放</h1><span style="width:52px"></span></header>
+<p class="note">伺服器逐局結算記錄（登入註冊帳號打真人房先有）。每局顯示板子、勝方、你嘅座位／身份同全場結算身份；未有記錄會誠實顯示空狀態，唔會造假回放。</p>
+<div id="serverList"><div class="card empty">載入緊伺服器對局記錄…</div></div>
+<h2>本機歷史（呢部機）</h2>
+<div id="localList"></div>
+</div>
+<script src="assets/social-api.js"></script>
+<script>
+(function(){
+  "use strict";
+  function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function fmtTime(iso){
+    var d = new Date(iso);
+    if (isNaN(d)) return "";
+    return d.toLocaleString("zh-HK", { month:"numeric", day:"numeric",
+      hour:"2-digit", minute:"2-digit" });
+  }
+  function winnerText(w){
+    return w === "wolf" ? "狼人勝" : (w === "good" || w === "villager" ? "好人勝" : (w || "已結算"));
+  }
+  var serverEl = document.getElementById("serverList");
+  function matchCard(m){
+    var me = m.me || {};
+    var parts = (m.participants || []).map(function(p){
+      return '<div class="prow"><span class="seat">' +
+        (p.seat ? p.seat + " 號" : "—") + '</span><span class="' +
+        (p.isMe ? "me" : "") + '">' + esc(p.name) + (p.isMe ? "（你）" : "") +
+        '</span><span>' + esc(p.role || "身份未記錄") + '</span><span>' +
+        (p.won ? "勝" : "負") + (p.isMvp ? " · MVP" : "") + '</span></div>';
+    }).join("");
+    return '<div class="card"><div class="top"><span class="' +
+      (me.won ? "win" : "lose") + '">' + (me.won ? "勝利" : "落敗") +
+      '</span><b>' + esc(m.board || "真人房") + '</b><span>' +
+      esc(winnerText(m.winner)) + '</span></div>' +
+      '<div class="meta">' + esc(fmtTime(m.createdAt)) +
+      (m.season ? " · 賽季 " + esc(m.season) : "") +
+      (m.roomCode ? " · 房 " + esc(m.roomCode) : "") +
+      (me.seat ? " · 你係 " + me.seat + " 號" : "") +
+      (me.role ? " · " + esc(me.role) : "") +
+      (me.isMvp ? " · MVP" : "") + '</div>' +
+      '<button type="button" class="toggle" aria-expanded="false">睇全場結算</button>' +
+      '<div class="detail">' + (parts ||
+        '<div class="meta">呢局未有其他註冊玩家記錄。</div>') +
+      '<div class="meta">只顯示伺服器結算有記錄嘅註冊玩家；遊客／Bot 唔入記錄。</div></div></div>';
+  }
+  function bindToggles(root){
+    root.querySelectorAll("button.toggle").forEach(function(b){
+      b.addEventListener("click", function(){
+        var d = b.nextElementSibling;
+        var on = d.classList.toggle("on");
+        b.setAttribute("aria-expanded", on ? "true" : "false");
+        b.textContent = on ? "收起" : "睇全場結算";
+      });
+    });
+  }
+  if (!window.HKSocial || !HKSocial.hasToken()) {
+    serverEl.innerHTML = '<div class="card empty">未登入註冊帳號，讀唔到伺服器回放。<br>' +
+      '<a href="login.html">去登入 ›</a></div>';
+  } else {
+    HKSocial.matchHistory(20).then(function(d){
+      var matches = d.matches || [];
+      serverEl.innerHTML = matches.length
+        ? matches.map(matchCard).join("")
+        : '<div class="card empty">暫時未有伺服器對局記錄。<br>' +
+          '登入註冊帳號打一局真人房，結算後就會喺度出現。</div>';
+      bindToggles(serverEl);
+    }).catch(function(err){
+      serverEl.innerHTML = '<div class="card empty">' +
+        esc(HKSocial.errorText(err)) + '<br>' +
+        (err && (err.status === 401 || err.status === 403)
+          ? '<a href="login.html">去登入 ›</a>' : "稍後再試。") + '</div>';
+    });
+  }
+  /* 本機歷史：hk-game-result-history（結算真寫入，最多 20 局）。 */
+  var localEl = document.getElementById("localList");
+  var hist = [];
+  try {
+    var v = JSON.parse(localStorage.getItem("hk-game-result-history") || "[]");
+    if (Array.isArray(v)) hist = v.filter(function(r){ return r && r.players && r.players.length; });
+  } catch (e) {}
+  if (!hist.length) {
+    localEl.innerHTML = '<div class="card empty">呢部機暫時未有本機對局歷史。</div>';
+  } else {
+    localEl.innerHTML = hist.slice(0, 20).map(function(r){
+      var me = (r.players || []).filter(function(x){ return x.isMe; })[0] || {};
+      var parts = (r.players || []).map(function(p, i){
+        return '<div class="prow"><span class="seat">' +
+          (p.seat || (i + 1)) + ' 號</span><span class="' +
+          (p.isMe ? "me" : "") + '">' + esc(p.name || "玩家") +
+          (p.isMe ? "（你）" : "") + '</span><span>' +
+          esc(p.role || "") + '</span></div>';
+      }).join("");
+      return '<div class="card"><div class="top"><span class="' +
+        (r.myWin ? "win" : "lose") + '">' + (r.myWin ? "勝利" : "落敗") +
+        '</span><b>' + esc(r.board || "本機局") + '</b></div>' +
+        '<div class="meta">' + esc(r.ts ? fmtTime(new Date(r.ts).toISOString()) : "") +
+        (me.role ? " · 你係 " + esc(me.role) : "") +
+        (r.mvpSeat && r.mvpSeat === r.mySeat ? " · MVP" : "") + '</div>' +
+        '<button type="button" class="toggle" aria-expanded="false">睇全場結算</button>' +
+        '<div class="detail">' + parts + '</div></div>';
+    }).join("");
+    bindToggles(localEl);
+  }
+})();
+</script>
+</body>
+</html>

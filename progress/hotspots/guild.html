@@ -338,6 +338,15 @@ function serverGuildManageHtml(){
       '<input type="checkbox" id="guildApprovalInput"' +
       (serverMine.joinApproval ? " checked" : "") +
       '> 加入要會長審核</label>' +
+      '<label class="pline" style="display:flex;gap:8px;align-items:center">' +
+      '<input type="checkbox" id="guildPinInput"' +
+      (serverMine.announcementPinned ? " checked" : "") +
+      '> 公告置頂（成員入公會頁先睇到）</label>' +
+      '<div class="pline">成員上限（0 = 不限，2–200；而家 ' +
+      serverMine.memberCount + ' 人）：</div>' +
+      '<input id="guildLimitInput" type="number" min="0" max="200" step="1" ' +
+      inputStyle + ' aria-label="公會成員上限" value="' +
+      (serverMine.memberLimit || 0) + '">' +
       '<div style="text-align:center;margin:8px 0"><button class="goldbtn" type="button" id="guildProfileSave">儲存簡介／公告</button></div>' +
       '<div class="pline"><b>加入申請（' + serverApplications.length + '）</b></div>' +
       (serverApplications.length ? serverApplications.map(function(a){
@@ -377,6 +386,9 @@ function bindServerGuildManage(el){
       description: el.querySelector("#guildDescInput").value,
       announcement: el.querySelector("#guildAnnounceInput").value,
       joinApproval: el.querySelector("#guildApprovalInput").checked,
+      announcementPinned: el.querySelector("#guildPinInput").checked,
+      memberLimit: Math.max(0, Math.floor(
+        Number(el.querySelector("#guildLimitInput").value) || 0)),
     }).then(function(){
       toast("公會簡介／公告已儲存。");
       refreshServerGuild();
@@ -496,7 +508,9 @@ function renderServerGuild(el){
   el.innerHTML =
     '<div class="card announce"><div class="ahead">' +
     '<img decoding="async" src="assets/crops/guild197-ic-megaphone.png" alt="">' +
-    '<span class="atitle">公會公告</span>' +
+    '<span class="atitle">公會公告' +
+    (serverMine.announcementPinned && serverMine.announcement
+      ? '（置頂）' : '') + '</span>' +
     '<a class="findlink" href="guild-search.html">尋找其他公會 →</a></div>' +
     '<div class="atext">' + (serverMine.announcement
       ? H.esc(serverMine.announcement)
@@ -505,6 +519,7 @@ function renderServerGuild(el){
       ? '<div class="atext" style="margin-top:6px">簡介：' +
         H.esc(serverMine.description) + '</div>' : '') +
     '<div class="atext" style="margin-top:6px">成員 ' + serverMine.memberCount +
+    (serverMine.memberLimit ? '/' + serverMine.memberLimit : '') +
     ' 人 · 會長 ' + H.esc(serverMine.owner.name) + ' · 你係' +
     (serverMine.myRole === "owner" ? "會長" : "會員") +
     (serverMine.joinApproval ? " · 加入要審核" : " · 自由加入") + '。</div>' +
@@ -788,6 +803,43 @@ document.getElementById("checkin").addEventListener("click", function(){
 });
 render(); H.paint();
 if (formalGuildMode()) refreshServerGuild();
+/* 第六批 C：公會申請即時推送（WS guild_application /
+   guild_application_decided / guild_member_joined，經伺服器
+   presence 通道）；未連 WS 時 30 秒 polling 後備。打緊字唔重繪，
+   避免食咗會長輸入。 */
+(function(){
+  function editing(){
+    var a = document.activeElement;
+    return a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName);
+  }
+  function refreshQuiet(){ if (formalGuildMode() && !editing()) refreshServerGuild(); }
+  /* server-client.js 喺本頁主 script 之後先載入，等佢出現先接。 */
+  var wsTries = 0;
+  var wsTimer = setInterval(function(){
+    if (!window.HKServer) { if (++wsTries > 50) clearInterval(wsTimer); return; }
+    clearInterval(wsTimer);
+    HKServer.connect(window.HKWsUrl ? HKWsUrl() : null, 8000);
+    HKServer.onEvent(function(ev){
+      if (!ev) return;
+      if (ev.type === "guild_application") {
+        toast("有新加入申請：" + ((ev.application && ev.application.user &&
+          ev.application.user.name) || "玩家") + " 申請加入「" +
+          (ev.guildName || "公會") + "」。");
+        refreshQuiet();
+      } else if (ev.type === "guild_application_decided") {
+        toast(ev.status === "approved"
+          ? "「" + (ev.guildName || "公會") + "」已批准你嘅申請。"
+          : "「" + (ev.guildName || "公會") + "」未批准你嘅申請。");
+        refreshQuiet();
+      } else if (ev.type === "guild_member_joined") {
+        toast(((ev.user && ev.user.name) || "玩家") + " 加入咗「" +
+          (ev.guildName || "公會") + "」。");
+        refreshQuiet();
+      }
+    });
+  }, 200);
+  setInterval(refreshQuiet, 30000);
+})();
 </script>
 <script src="assets/server-client.js"></script>
 <script src="assets/invite-presence.js"></script>

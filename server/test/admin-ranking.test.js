@@ -151,9 +151,11 @@ test("GET /api/ranking: real save history only, no sensitive fields", async (t) 
   assert.strictEqual(res.json.ok, true);
   assert.deepStrictEqual(res.json.ranking, [
     { rank: 1, name: "愛麗絲", games: 3, wins: 2, winRate: 67, score: 50,
-      source: "cloud-save-history" },
+      source: "cloud-save-history", tier: "青銅", tierMin: 0,
+      nextTier: "白銀", nextAt: 100 },
     { rank: 2, name: "阿博", games: 1, wins: 1, winRate: 100, score: 25,
-      source: "cloud-save-history" },
+      source: "cloud-save-history", tier: "未定級", tierMin: null,
+      nextTier: "青銅", nextAt: 0 },
   ]);
   /* No email / id / provider / hash anywhere in the payload. */
   for (const leak of ["alice@example.com", "bob@example.com", alice.id,

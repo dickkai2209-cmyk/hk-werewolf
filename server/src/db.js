@@ -50,6 +50,9 @@
  *           description is public; announcement is member-only at the
  *           API layer; join_approval=1 means join creates an
  *           application the owner must approve (batch 5C).
+ *           Batch 6C: announcement_pinned (owner pins the member-only
+ *           announcement) + member_limit (0 = no limit set, the legacy
+ *           default; owner may set 2..200, enforced at join/approve).
  *   guild_members(guild_id, user_id, role, joined_at)
  *           role owner|member; user_id unique (一人一會).
  *   guild_applications(id, guild_id, user_id, status, message,
@@ -62,7 +65,14 @@
  *           written by the server at game_over (rooms.js hook via
  *           index.js); unique(match_id,user_id) makes the hook
  *           idempotent. Guests/bots are never recorded.
- * Ranking (GET /api/ranking): listRanking() prefers server-written
+ * Ranking (GET /api/ranking): season = HKT calendar month derived
+ * from match_records.created_at (seasonOf/currentSeason); a season
+ * ranking counts only that month's server records (no cloud-history
+ * fallback, no invented rows). Tier （段位） is derived from the same
+ * ladder score by tierFor(). listMatchHistory()/getMatchDetail()
+ * expose a player's own finished matches (participants/seat/role/
+ * winner/MVP) for the replay page — participants only.
+ * listRanking() prefers server-written
  * match_records (source:"server") for games/wins/winRate/score; a
  * registered user with no server records falls back to the cloud-save
  * hk-game-result-history derivation (source:"cloud-save-history",
@@ -98,6 +108,39 @@ function parseHistory(raw) {
   return v.filter((r) => r && Array.isArray(r.players) && r.players.length)
     .slice(0, 20);
 }
+/* ---- season + tier derivation (batch 6C, shared by both backends) ----
+   Season id = HKT calendar month "YYYY-MM" of the server settlement
+   timestamp. Tier thresholds are on the existing ladder score
+   (win +25 / loss -10 / MVP +10); fewer than 3 recorded games is
+   未定級 so a single win never mints a tier. */
+const TIERS = [
+  { tier: "青銅", min: 0 }, { tier: "白銀", min: 100 },
+  { tier: "黃金", min: 250 }, { tier: "鉑金", min: 450 },
+  { tier: "鑽石", min: 700 }, { tier: "王者", min: 1000 },
+];
+function seasonOf(createdAt) {
+  const t = Date.parse(createdAt || "");
+  if (!Number.isFinite(t)) return null;
+  const hkt = new Date(t + 8 * 60 * 60 * 1000);
+  return hkt.getUTCFullYear() + "-" +
+    String(hkt.getUTCMonth() + 1).padStart(2, "0");
+}
+function currentSeason(now) {
+  return seasonOf(new Date(now || Date.now()).toISOString());
+}
+function tierFor(score, games) {
+  const sc = Math.max(0, Number(score) || 0);
+  if (!(Number(games) >= 3)) {
+    return { tier: "未定級", tierMin: null,
+      nextTier: TIERS[0].tier, nextAt: TIERS[0].min };
+  }
+  let cur = TIERS[0], next = null;
+  for (let i = 0; i < TIERS.length; i++) {
+    if (sc >= TIERS[i].min) { cur = TIERS[i]; next = TIERS[i + 1] || null; }
+  }
+  return { tier: cur.tier, tierMin: cur.min,
+    nextTier: next ? next.tier : null, nextAt: next ? next.min : null };
+}
 function rankingRow(name, saveData) {
   const hist = parseHistory(saveData && saveData["hk-game-result-history"]);
   if (!hist.length) return null;
@@ -111,9 +154,9 @@ function rankingRow(name, saveData) {
   });
   const display = typeof name === "string" && name.trim()
     ? name.trim().slice(0, 24) : "玩家";
-  return { name: display, games: hist.length, wins,
+  return Object.assign({ name: display, games: hist.length, wins,
     winRate: Math.round(wins / hist.length * 100), score,
-    source: "cloud-save-history" };
+    source: "cloud-save-history" }, tierFor(score, hist.length));
 }
 /* Server match_records -> per-user ladder stats. rows chronological
    [{userId, won, isMvp}]; same ladder formula as cloud history
@@ -132,16 +175,22 @@ function matchStatsByUser(rows) {
 }
 /* users: [{id, name, saveData}] registered only. Server records win
    over cloud history per user; cloud is only a legacy fallback. */
-function mergeRanking(users, matchRows, limit, keepId) {
-  const stats = matchStatsByUser(matchRows);
+function mergeRanking(users, matchRows, limit, keepId, season) {
+  const rowsIn = season
+    ? (matchRows || []).filter((r) => seasonOf(r.createdAt) === season)
+    : matchRows;
+  const stats = matchStatsByUser(rowsIn);
   return sortRanking(users.map((u) => {
     const s = stats.get(u.id);
     let row = null;
     if (s && s.games > 0) {
-      row = { name: displayName(u.name), games: s.games, wins: s.wins,
+      row = Object.assign({ name: displayName(u.name), games: s.games,
+        wins: s.wins,
         winRate: Math.round(s.wins / s.games * 100), score: s.score,
-        source: "server" };
-    } else {
+        source: "server" }, tierFor(s.score, s.games));
+    } else if (!season) {
+      /* Cloud-history fallback is all-time only: it has no reliable
+         per-game server timestamp, so it never enters a season. */
       row = rankingRow(u.name, u.saveData);
     }
     if (row && keepId) row.id = u.id; /* internal only, stripped by API */
@@ -149,13 +198,48 @@ function mergeRanking(users, matchRows, limit, keepId) {
   }), limit);
 }
 /* Full sorted rows with ids, for rankingForUser (own rank lookup). */
-function rankingRowForUser(users, matchRows, userId) {
-  const rows = mergeRanking(users, matchRows, null, true);
+function rankingRowForUser(users, matchRows, userId, season) {
+  const rows = mergeRanking(users, matchRows, null, true, season);
   const idx = rows.findIndex((r) => r.id === String(userId));
   if (idx === -1) return null;
   const r = rows[idx];
   return { rank: idx + 1, name: r.name, games: r.games, wins: r.wins,
-    winRate: r.winRate, score: r.score, source: r.source };
+    winRate: r.winRate, score: r.score, source: r.source,
+    tier: r.tier, tierMin: r.tierMin,
+    nextTier: r.nextTier, nextAt: r.nextAt };
+}
+/* Group raw match_record rows (all participants of the matches the
+   caller played) into replay summaries, newest first. nameOf(userId)
+   resolves display names; unknown/deleted accounts stay 玩家.
+   Only matches containing userId are returned (participant-only). */
+function groupMatchHistory(rows, userId, nameOf, limit) {
+  const byMatch = new Map();
+  for (const r of rows || []) {
+    let m = byMatch.get(r.matchId);
+    if (!m) {
+      m = { matchId: r.matchId, roomCode: r.roomCode || null,
+        board: r.board || null, winner: r.winner || null,
+        createdAt: r.createdAt, season: seasonOf(r.createdAt),
+        participants: [], me: null };
+      byMatch.set(r.matchId, m);
+    }
+    const part = { name: displayName(nameOf ? nameOf(r.userId) : null),
+      seat: r.seat === undefined ? null : r.seat,
+      role: r.role || null, won: !!r.won, isMvp: !!r.isMvp,
+      isMe: String(r.userId) === String(userId) };
+    m.participants.push(part);
+    if (part.isMe) m.me = { seat: part.seat, role: part.role,
+      won: part.won, isMvp: part.isMvp };
+  }
+  const out = [...byMatch.values()].filter((m) => m.me);
+  for (const m of out) {
+    m.participants.sort((a, b) =>
+      (a.seat || 99) - (b.seat || 99) || a.name.localeCompare(b.name));
+  }
+  out.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const n = limit === null || limit === undefined ? out.length
+    : Math.max(1, Math.min(100, Number(limit) || 20));
+  return out.slice(0, n);
 }
 function displayName(name) {
   return typeof name === "string" && name.trim()
@@ -171,6 +255,9 @@ function guildRow(r) {
     ownerName: displayName(r.owner_name),
     memberCount: Number(r.member_count) || 0, createdAt: r.created_at,
     description: r.description || "", announcement: r.announcement || "",
+    announcementPinned: !!(r.announcement_pinned === 1 ||
+      r.announcement_pinned === true),
+    memberLimit: Math.max(0, Math.floor(Number(r.member_limit) || 0)),
     joinApproval: !!(r.join_approval === 1 || r.join_approval === true) };
 }
 function guildApplicationRow(r) {
@@ -245,7 +332,9 @@ function openSqlite(file) {
     " owner_id TEXT NOT NULL, created_at TEXT NOT NULL," +
     " description TEXT NOT NULL DEFAULT ''," +
     " announcement TEXT NOT NULL DEFAULT ''," +
-    " join_approval INTEGER NOT NULL DEFAULT 0);" +
+    " join_approval INTEGER NOT NULL DEFAULT 0," +
+    " announcement_pinned INTEGER NOT NULL DEFAULT 0," +
+    " member_limit INTEGER NOT NULL DEFAULT 0);" +
     "CREATE TABLE IF NOT EXISTS guild_members(" +
     " guild_id TEXT NOT NULL, user_id TEXT NOT NULL UNIQUE," +
     " role TEXT NOT NULL DEFAULT 'member', joined_at TEXT NOT NULL," +
@@ -279,6 +368,8 @@ function openSqlite(file) {
     ["description", "ALTER TABLE guilds ADD COLUMN description TEXT NOT NULL DEFAULT ''"],
     ["announcement", "ALTER TABLE guilds ADD COLUMN announcement TEXT NOT NULL DEFAULT ''"],
     ["join_approval", "ALTER TABLE guilds ADD COLUMN join_approval INTEGER NOT NULL DEFAULT 0"],
+    ["announcement_pinned", "ALTER TABLE guilds ADD COLUMN announcement_pinned INTEGER NOT NULL DEFAULT 0"],
+    ["member_limit", "ALTER TABLE guilds ADD COLUMN member_limit INTEGER NOT NULL DEFAULT 0"],
   ]) {
     if (!guildCols.includes(col)) db.exec(ddl);
   }
@@ -565,11 +656,13 @@ function sqliteStore(db, file) {
         ownerId: String(ownerId), createdAt: nowIso() };
       try {
         db.prepare("INSERT INTO guilds(id,name,name_key,owner_id,created_at," +
-          "description,announcement,join_approval) VALUES(?,?,?,?,?,?,?,?)")
+          "description,announcement,join_approval,announcement_pinned," +
+          "member_limit) VALUES(?,?,?,?,?,?,?,?,?,?)")
           .run(guild.id, guild.name, guild.name.toLowerCase(),
                guild.ownerId, guild.createdAt,
                String(o.description || ""), String(o.announcement || ""),
-               o.joinApproval ? 1 : 0);
+               o.joinApproval ? 1 : 0, o.announcementPinned ? 1 : 0,
+               Math.max(0, Math.floor(Number(o.memberLimit) || 0)));
       } catch (err) {
         if (/UNIQUE/i.test(err.message)) {
           throw dbError("GUILD_NAME_TAKEN", "guild name already taken");
@@ -663,11 +756,19 @@ function sqliteStore(db, file) {
           ? String(p.announcement) : cur.announcement,
         joinApproval: p.joinApproval !== undefined
           ? !!p.joinApproval : cur.joinApproval,
+        announcementPinned: p.announcementPinned !== undefined
+          ? !!p.announcementPinned : cur.announcementPinned,
+        memberLimit: p.memberLimit !== undefined
+          ? Math.max(0, Math.floor(Number(p.memberLimit) || 0))
+          : cur.memberLimit,
       };
       db.prepare("UPDATE guilds SET description=?, announcement=?," +
-        " join_approval=? WHERE id=?")
+        " join_approval=?, announcement_pinned=?, member_limit=?" +
+        " WHERE id=?")
         .run(next.description, next.announcement,
-             next.joinApproval ? 1 : 0, String(guildId));
+             next.joinApproval ? 1 : 0,
+             next.announcementPinned ? 1 : 0, next.memberLimit,
+             String(guildId));
       return this.getGuildById(guildId);
     },
     createGuildApplication(guildId, userId, message) {
@@ -764,40 +865,56 @@ function sqliteStore(db, file) {
       return rows.map((r) => Object.assign({}, r,
         { won: !!r.won, isMvp: !!r.isMvp }));
     },
-    listRanking(limit) {
+    _rankingInputs() {
+      const rows = db.prepare(
+        "SELECT u.id AS id, u.name AS name, s.data AS data FROM users u" +
+        " LEFT JOIN saves s ON s.userId = u.id" +
+        " WHERE u.provider <> 'guest'").all();
+      const users = rows.map((r) => {
+        let data = null;
+        if (r.data) { try { data = JSON.parse(r.data); } catch (_) {} }
+        return { id: r.id, name: r.name, saveData: data };
+      });
+      const matchRows = db.prepare(
+        "SELECT user_id AS userId, won, is_mvp AS isMvp," +
+        " created_at AS createdAt" +
+        " FROM match_records ORDER BY created_at, rowid").all()
+        .map((r) => ({ userId: r.userId, won: !!r.won,
+          isMvp: !!r.isMvp, createdAt: r.createdAt }));
+      return { users, matchRows };
+    },
+    listRanking(limit, opts) {
       /* Registered accounts only — guests share default names and are
          not leaderboard identities. Server match_records first,
-         cloud-save history only as legacy fallback (mergeRanking). */
-      const rows = db.prepare(
-        "SELECT u.id AS id, u.name AS name, s.data AS data FROM users u" +
-        " LEFT JOIN saves s ON s.userId = u.id" +
-        " WHERE u.provider <> 'guest'").all();
-      const users = rows.map((r) => {
-        let data = null;
-        if (r.data) { try { data = JSON.parse(r.data); } catch (_) {} }
-        return { id: r.id, name: r.name, saveData: data };
-      });
-      const matchRows = db.prepare(
-        "SELECT user_id AS userId, won, is_mvp AS isMvp" +
-        " FROM match_records ORDER BY created_at, rowid").all()
-        .map((r) => ({ userId: r.userId, won: !!r.won, isMvp: !!r.isMvp }));
-      return mergeRanking(users, matchRows, limit);
+         cloud-save history only as legacy fallback (mergeRanking);
+         opts.season ("YYYY-MM") counts that month's server records
+         only. */
+      const { users, matchRows } = this._rankingInputs();
+      return mergeRanking(users, matchRows, limit, false,
+        opts && opts.season ? String(opts.season) : null);
     },
-    rankingForUser(userId) {
+    rankingForUser(userId, opts) {
+      const { users, matchRows } = this._rankingInputs();
+      return rankingRowForUser(users, matchRows, userId,
+        opts && opts.season ? String(opts.season) : null);
+    },
+    listMatchHistory(userId, limit) {
       const rows = db.prepare(
-        "SELECT u.id AS id, u.name AS name, s.data AS data FROM users u" +
-        " LEFT JOIN saves s ON s.userId = u.id" +
-        " WHERE u.provider <> 'guest'").all();
-      const users = rows.map((r) => {
-        let data = null;
-        if (r.data) { try { data = JSON.parse(r.data); } catch (_) {} }
-        return { id: r.id, name: r.name, saveData: data };
-      });
-      const matchRows = db.prepare(
-        "SELECT user_id AS userId, won, is_mvp AS isMvp" +
-        " FROM match_records ORDER BY created_at, rowid").all()
-        .map((r) => ({ userId: r.userId, won: !!r.won, isMvp: !!r.isMvp }));
-      return rankingRowForUser(users, matchRows, userId);
+        "SELECT match_id AS matchId, room_code AS roomCode, board," +
+        " winner, user_id AS userId, seat, role, won," +
+        " is_mvp AS isMvp, created_at AS createdAt, u.name AS userName" +
+        " FROM match_records m LEFT JOIN users u ON u.id = m.user_id" +
+        " WHERE m.match_id IN (SELECT match_id FROM match_records" +
+        " WHERE user_id=?) ORDER BY m.created_at, m.rowid")
+        .all(String(userId));
+      const names = new Map(rows.map((r) => [r.userId, r.userName]));
+      return groupMatchHistory(rows.map((r) => Object.assign({}, r,
+        { won: !!r.won, isMvp: !!r.isMvp })), userId,
+        (id) => names.get(id), limit);
+    },
+    getMatchDetail(userId, matchId) {
+      return this.listMatchHistory(userId, null)
+        .find((m) => m.matchId === String(matchId)) || null;
     },
     health() { return { ok: true, backend: this.backend }; },
     close() { try { db.close(); } catch (_) {} },
@@ -1058,6 +1175,8 @@ function jsonStore(file) {
         createdAt: g.createdAt,
         description: g.description || "",
         announcement: g.announcement || "",
+        announcementPinned: !!g.announcementPinned,
+        memberLimit: Math.max(0, Math.floor(Number(g.memberLimit) || 0)),
         joinApproval: !!g.joinApproval };
     },
     getGuildByNameKey(nameKey) {
@@ -1075,6 +1194,8 @@ function jsonStore(file) {
         ownerId: String(ownerId), createdAt: nowIso(),
         description: String(o.description || ""),
         announcement: String(o.announcement || ""),
+        announcementPinned: !!o.announcementPinned,
+        memberLimit: Math.max(0, Math.floor(Number(o.memberLimit) || 0)),
         joinApproval: !!o.joinApproval };
       state.guilds.push(guild);
       try {
@@ -1163,6 +1284,12 @@ function jsonStore(file) {
         g.announcement = String(p.announcement);
       }
       if (p.joinApproval !== undefined) g.joinApproval = !!p.joinApproval;
+      if (p.announcementPinned !== undefined) {
+        g.announcementPinned = !!p.announcementPinned;
+      }
+      if (p.memberLimit !== undefined) {
+        g.memberLimit = Math.max(0, Math.floor(Number(p.memberLimit) || 0));
+      }
       persist();
       return this.getGuildById(g.id);
     },
@@ -1240,19 +1367,35 @@ function jsonStore(file) {
       return clone(state.matchRecords.filter(
         (m) => !userId || m.userId === String(userId)));
     },
-    listRanking(limit) {
+    listRanking(limit, opts) {
       const users = state.users
         .filter((u) => u.provider !== "guest")
         .map((u) => ({ id: u.id, name: u.name,
           saveData: state.saves[u.id] ? state.saves[u.id].data : null }));
-      return mergeRanking(users, state.matchRecords, limit);
+      return mergeRanking(users, state.matchRecords, limit, false,
+        opts && opts.season ? String(opts.season) : null);
     },
-    rankingForUser(userId) {
+    rankingForUser(userId, opts) {
       const users = state.users
         .filter((u) => u.provider !== "guest")
         .map((u) => ({ id: u.id, name: u.name,
           saveData: state.saves[u.id] ? state.saves[u.id].data : null }));
-      return rankingRowForUser(users, state.matchRecords, userId);
+      return rankingRowForUser(users, state.matchRecords, userId,
+        opts && opts.season ? String(opts.season) : null);
+    },
+    listMatchHistory(userId, limit) {
+      const mine = new Set(state.matchRecords
+        .filter((m) => m.userId === String(userId))
+        .map((m) => m.matchId));
+      const rows = state.matchRecords.filter((m) => mine.has(m.matchId));
+      return groupMatchHistory(clone(rows), userId, (id) => {
+        const u = state.users.find((x) => x.id === id);
+        return u ? u.name : null;
+      }, limit);
+    },
+    getMatchDetail(userId, matchId) {
+      return this.listMatchHistory(userId, null)
+        .find((m) => m.matchId === String(matchId)) || null;
     },
     health() { return { ok: true, backend: this.backend }; },
     close() {},
@@ -1325,4 +1468,5 @@ function resetDb() {
   singleton = null;
 }
 
-module.exports = { getDb, dbHealth, resetDb };
+module.exports = { getDb, dbHealth, resetDb,
+  seasonOf, currentSeason, tierFor };
