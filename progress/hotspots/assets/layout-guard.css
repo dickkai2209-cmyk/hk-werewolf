@@ -517,3 +517,42 @@ html body #phone .topbar .who .nm{font-size:18px !important}
 html body #phone .topbar .taskbtn-hp,html body #phone .topbar .spectatebtn-hp,html body #phone .topbar .msgbtn-hp{width:72px !important;height:26px !important;font-size:15px !important}
 
 }
+
+/* ninefix18 B路 iPad>=768:player-card名片攜帶寵字3cqw->3.6cqw(卡450闊時13.5->16.2px),輸入框placeholder跟大。手機<768不變。 */
+@media (min-width:768px){
+#phone .pc153-pettext span{font-size:3.6cqw !important}
+#phone .pc153-pettext b{font-size:4.6cqw !important}
+#phone input::placeholder{font-size:17px !important}
+}
+
+/* ninefix18 C路 桌面大屏860欄:共用底欄/標題牌/返回鍵/名牌列/座位面板跟欄放大(17批>=768版x~1.18)。
+   只限>=1600x1400,iPad/mini/橫向/手機不變。唔用zoom,唔拉變形美術。 */
+@media (min-width:1600px) and (min-height:1400px){
+html body #phone .bottomnav{height:120px !important}
+html body #phone .bottomnav .navdiv,html body #phone .bottomnav.navdiv{height:15px !important}
+html body #phone .bottomnav .navrow,html body #phone .bottomnav.navrow{height:105px !important}
+html body #phone .bottomnav .navrow a,html body #phone .bottomnav.navrow a{font-size:25px !important;gap:4px !important}
+html body #phone .bottomnav .navrow a img,html body #phone .bottomnav.navrow a img{width:57px !important;height:57px !important}
+html body #phone#phone nav.bottomnav{height:120px !important}
+html body #phone#phone nav.bottomnav .navrow{height:120px !important}
+html body #phone#phone nav.bottomnav .navrow a{font-size:25px !important}
+html body #phone#phone nav.bottomnav .navrow a img{width:57px !important;height:57px !important}
+html body #phone .std-title{width:430px !important;height:110px !important;min-height:110px !important}
+html body #phone .titlebar h1.std-title,html body #phone .hallhead .titlebar h1.std-title{background-size:430px 110px !important}
+html body #phone .std-title>span{font-size:45px !important}
+html body #phone .std-title.len7>span{font-size:38px !important}
+html body #phone .titlebar{min-height:110px !important}
+html body #phone#phone .hallhead .titlebar{width:430px !important;height:110px !important;min-height:110px !important}
+html body #phone#phone .hallhead .titlebar h1.std-title{width:430px !important;height:110px !important;min-height:110px !important;background-size:430px 110px !important}
+html body #phone#phone .hallhead .titlebar h1.std-title>span{font-size:45px !important}
+html body #phone#phone .hallhead .titlebar h1.std-title.len7>span{font-size:38px !important}
+html body #phone a.back{font-size:19px !important;padding:11px 22px !important}
+html body #phone .backrow{padding:14px 22px 0 !important}
+html body #phone .namerow{margin:5px 22px 0 !important;padding:10px 19px !important;gap:17px !important}
+html body #phone .namerow .nm{font-size:23px !important}
+html body #phone .namerow .rep{font-size:18px !important}
+/* lobby/day/night中央面板240-267闊相對860欄過細:闊300,高上限460(字本身16-19px唔郁) */
+html body #phone .stage .panel{width:300px !important;max-height:460px !important}
+html body #phone .seat .no{width:36px !important;height:36px !important;font-size:18px !important}
+#phone input::placeholder{font-size:20px !important}
+}

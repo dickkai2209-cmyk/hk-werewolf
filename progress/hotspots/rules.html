@@ -203,5 +203,30 @@ html body #phone #rbody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scr
 html body #phone #rtabs button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b)!important;color:#241a05!important;font-weight:900!important;text-shadow:none!important}
 html body #phone #rtabs button:not(.on){color:#e8d9ae!important}
 </style>
+
+<style>/* ninefix18 B路 iPad>=768:列表/正文字按~1.45倍放大(標題>16px按1.3倍),容器同步放大,唔拉變形原圖。手機<768不變。 */
+@media (min-width:768px){
+#phone p{font-size:19.6px !important}
+.ghostbtn{font-size:20.3px !important}
+.gloss .gd{font-size:18.8px !important}
+.gloss .gt{font-size:20.3px !important}
+.goldbtn{font-size:20.3px !important}
+.icobtn{font-size:21.8px !important}
+.note{font-size:17.4px !important}
+.rulecard h3{font-size:23.2px !important}
+.rulecard p{font-size:18.8px !important}
+.tabs button{font-size:18.1px !important}
+.titlebar .back{font-size:18.8px !important}
+.toast{font-size:18.8px !important}
+input[type=search]{font-size:20.3px !important}
+input[type=tel]{font-size:20.3px !important}
+input[type=text]{font-size:20.3px !important}
+#phone .tabs button{min-height:50px !important}#phone .rulecard{padding:20px 24px !important}#phone .goldbtn,#phone .ghostbtn{min-height:50px !important;padding:8px 20px !important}#phone .backrow{top:157px !important}
+}
+</style>
+
+<style>/* ninefix18 C路 桌面大屏860欄:返回掣跟頂欄183高落移。只限>=1600x1400。 */
+@media (min-width:1600px) and (min-height:1400px){ #phone#phone .backrow{top:194px !important} }
+</style>
 </body>
 </html>

@@ -443,5 +443,38 @@ html body #phone{width:min(100vw,430px)!important;height:100vh!important;height:
 #phone .mrow .att.claimed{background:rgba(36,18,66,.95);color:#d9d4e8;border:1px solid rgba(212,175,55,.5)}
 #phone #mailMain{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 </style>
+
+<style>/* ninefix18 B路 iPad>=768:列表/正文字按~1.45倍放大(標題>16px按1.3倍),容器同步放大,唔拉變形原圖。手機<768不變。 */
+@media (min-width:768px){
+#chatUnread{font-size:17.4px !important}
+#mailUnread{font-size:17.4px !important}
+#phone .ghostbtn{font-size:20.3px !important}
+#phone .goldbtn{font-size:20.3px !important}
+#phone .mdetail .mb{font-size:21.8px !important}
+#phone .mdetail .mt{font-size:23.4px !important}
+#phone>#gcEntry button{font-size:21.8px !important}
+#toast{font-size:18.8px !important}
+.card p{font-size:18.8px !important}
+.empty h2{font-size:23.4px !important}
+.empty p{font-size:18.8px !important}
+.ghostbtn{font-size:18.8px !important}
+.goldbtn{font-size:18.8px !important}
+.mailbar .cnt{font-size:18.8px !important}
+.mdetail .attach{font-size:20.3px !important}
+.mdetail .mb{font-size:20.3px !important}
+.mdetail .mf{font-size:17.4px !important}
+.mdetail .mt{font-size:22.1px !important}
+.mrow .att{font-size:15.9px !important}
+.mrow .mf{font-size:17.4px !important}
+.mrow .mt{font-size:21.8px !important}
+.msgtabs button{font-size:21.8px !important}
+.titlebar .back{font-size:18.8px !important}
+#phone .goldbtn,#phone .ghostbtn{min-height:50px !important;padding:8px 20px !important}#phone .msgtabs button{min-height:54px !important}#phone .mrow{padding-top:16px !important;padding-bottom:16px !important}#phone #gcEntry button{min-height:54px !important}#phone#phone .backrow{top:159px !important}
+}
+</style>
+
+<style>/* ninefix18 C路 桌面大屏860欄:返回掣跟頂欄183高落移。只限>=1600x1400。 */
+@media (min-width:1600px) and (min-height:1400px){ #phone#phone .backrow{top:196px !important} }
+</style>
 </body>
 </html>

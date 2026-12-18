@@ -43,3 +43,25 @@ background:linear-gradient(180deg,rgba(212,175,55,.15),#c9a227 6%,#8a6d1f 55%,#c
 html body #phone.hk-subpage .hk-subframe .hk-side.l{left:11px!important}
 html body #phone.hk-subpage .hk-subframe .hk-side.r{right:11px!important}
 html body #phone.hk-subpage .hksearch-btn{top:calc(50% - 8px)!important}
+
+/* ninefix18 B路 iPad>=768:subpage標題牌跟17批360x92(原63高俾呢檔蓋過guard),金框跟頂欄+標題落移。手機<768不變。 */
+@media (min-width:768px){
+html body #phone.hk-subpage .titlebar{height:92px !important;min-height:92px !important}
+html body #phone.hk-subpage .titlebar .std-title{width:360px !important;height:92px !important;min-height:92px !important}
+html body #phone.hk-subpage .hk-subframe{top:212px !important;bottom:90px !important}
+html body #phone.hk-subpage .hk-subframe .hk-corner{width:107px !important}
+html body #phone.hk-subpage .hk-subframe .hk-side{top:38px !important}
+html body #phone.hk-subpage .hk-subframe .hk-side.l{left:16px !important}
+html body #phone.hk-subpage .hk-subframe .hk-side.r{right:16px !important}
+}
+
+/* ninefix18 C路 桌面大屏860欄:標題牌430x110,金框跟頂欄(183)+標題落移,底跟底欄120。只限>=1600x1400。 */
+@media (min-width:1600px) and (min-height:1400px){
+html body #phone.hk-subpage .titlebar{height:110px !important;min-height:110px !important}
+html body #phone.hk-subpage .titlebar .std-title{width:430px !important;height:110px !important;min-height:110px !important}
+html body #phone.hk-subpage .hk-subframe{top:267px !important;bottom:108px !important}
+html body #phone.hk-subpage .hk-subframe .hk-corner{width:126px !important}
+html body #phone.hk-subpage .hk-subframe .hk-side{top:45px !important}
+html body #phone.hk-subpage .hk-subframe .hk-side.l{left:19px !important}
+html body #phone.hk-subpage .hk-subframe .hk-side.r{right:19px !important}
+}

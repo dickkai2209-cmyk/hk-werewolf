@@ -913,5 +913,25 @@ persistDraw(drawnRole, drawDeadline);
 <script src="assets/hk-state.js"></script><!-- 信譽分同一來源 data-hk-rep -->
 <script src="assets/avatar-apply.js"></script>
 <script src="assets/game-settings-overlay.js"></script>
+
+<style>/* ninefix18 C路 桌面大屏860欄:列表/正文字相對860欄過細(中位11.5-15px),<=16px按1.4倍/17-22px按1.2倍,容器同步放大,唔拉變形原圖。只限>=1600x1400,iPad/mini/橫向/手機不變。 */
+@media (min-width:1600px) and (min-height:1400px){
+#toast{font-size:18.2px !important}
+.card .front b{font-size:21.0px !important}
+.card .front span{font-size:14.0px !important}
+.gamebar .phase b{font-size:14.7px !important}
+.gamebar .phase span{font-size:21.0px !important}
+.gamebar .room{font-size:16.1px !important}
+.gamebar .who2{font-size:14.0px !important}
+.hint{font-size:22.4px !important}
+.ready{font-size:22.4px !important}
+.reveal .rbtn{font-size:22.4px !important}
+.reveal .rskill{font-size:18.2px !important}
+.reveal .rsub{font-size:18.2px !important}
+.seat .t{font-size:18.2px !important}
+.sys{font-size:18.2px !important}
+#phone .gamebar .room{left:36px !important;top:36px !important}#phone .sys{padding:16px 20px !important}#cine .cine-skill{font-size:3.0cqw !important;max-height:26cqh !important;overflow-y:auto !important}
+}
+</style>
 </body>
 </html>

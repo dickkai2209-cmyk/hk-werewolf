@@ -243,7 +243,23 @@
     qinFakeCheckProb: 0.66, qinFollowPenalty: 0.02,
     nightmareFakeCheckProb: 0.42, nightmareFollowBonus: 0.06,
     ozFakeCheckProb: 0.38, ozFollowBonus: 0.07,
-    supertraderFakeCheckProb: 0.45, supertraderFollowBonus: 0.05
+    supertraderFakeCheckProb: 0.45, supertraderFollowBonus: 0.05,
+    /* 第十八批 A 路（2026-12-18）8標準/8白癡新 seed 覆核 +
+       全 39 板邊界再掃：全新 seed（1618033/424243/777001）
+       2000 局×3 狼勝 8標準 50.1/49.4/48.25 合併 49.25、
+       8白癡 49.8/49.05/49.0 合併 49.28，兩板入 49–53 帶
+       零改。邊界 5 板（seed=1 <49 或 >54）同 3 新 seed：
+       真黑夜合併 50.18 入帶唔郁；丘比特 54.45/53.55/53.1
+       合併 53.70、黑市商人 54.7/52.65/52.4 合併 53.25，
+       新 seed 合併兼 seed=1（55.15/54.1）同方向出帶，
+       只調專有 gate Bot 傾向。唔改組成/鎖定規則/64 條
+       定案（59A+例外 S4B/Q2bB/O6C/B3B/G1C）；丘比特/
+       黑市商人各只喺一板，只改機率值唔加 RNG，其他板
+       數字不變。高板：悍跳較少報查殺、好人跟票較齊
+       （同詭術師/白狼王同一類；丘比特另有第三方板通用
+       跟票 +0.07）。改後數字見 REPORT-balance.md。 */
+    cupidFakeCheckProb: 0.58, cupidFollowBonus: 0.04,
+    blackmarketFakeCheckProb: 0.48, blackmarketFollowBonus: 0.04
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -1207,6 +1223,12 @@
         fakeCheckP = TUNING.ozFakeCheckProb;
       if (g.players.some(function (x) { return x.role === "超級黑商"; }))
         fakeCheckP = TUNING.supertraderFakeCheckProb;
+      /* 第十八批 A 路：丘比特/黑市商人（專有）狼勝貼上限，
+         悍跳較少報查殺。只改機率值唔加 RNG，其他板不變。 */
+      if (g.players.some(function (x) { return x.role === "丘比特"; }))
+        fakeCheckP = TUNING.cupidFakeCheckProb;
+      if (g.players.some(function (x) { return x.role === "黑市商人"; }))
+        fakeCheckP = TUNING.blackmarketFakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -2607,6 +2629,12 @@
       followProb = Math.min(0.97, followProb + TUNING.ozFollowBonus);
     if (g.players.some(function (x) { return x.role === "超級黑商"; }))
       followProb = Math.min(0.97, followProb + TUNING.supertraderFollowBonus);
+    /* 第十八批 A 路：丘比特/黑市商人好人跟票較齊。只改
+       機率值唔加 RNG，其他板不變。 */
+    if (g.players.some(function (x) { return x.role === "丘比特"; }))
+      followProb = Math.min(0.97, followProb + TUNING.cupidFollowBonus);
+    if (g.players.some(function (x) { return x.role === "黑市商人"; }))
+      followProb = Math.min(0.97, followProb + TUNING.blackmarketFollowBonus);
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;
     var pool = alive.filter(function (s) { return !trusted[s] && !ownGold[s]; });
     if (!pool.length) pool = alive.filter(function (s) { return !ownGold[s]; });

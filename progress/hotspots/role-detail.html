@@ -479,5 +479,16 @@ d.classList.toggle("fade-b",max>4&&d.scrollTop<max-4);}
 d.addEventListener("scroll",upd,{passive:true});
 window.addEventListener("resize",upd);
 requestAnimationFrame(upd);setTimeout(upd,300);setTimeout(upd,1000);})();</script>
+
+<style>/* ninefix18 B路 iPad>=768:列表/正文字按~1.45倍放大(標題>16px按1.3倍),容器同步放大,唔拉變形原圖。手機<768不變。 */
+@media (min-width:768px){
+#okBtn{font-size:22.1px !important}
+#roleSub{font-size:18.1px !important}
+.artload{font-size:18.8px !important}
+.doc p{font-size:19.6px !important}
+.intro-title{font-size:21.0px !important}
+#phone #okBtn{min-height:58px !important;padding:10px 34px !important}#phone .panel{padding:22px !important}
+}
+</style>
 </body>
 </html>
