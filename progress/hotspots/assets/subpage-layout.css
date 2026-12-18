@@ -71,3 +71,9 @@ html body #phone.hk-subpage .hk-subframe .hk-side.r{right:19px !important}
 @media (min-width:1200px) and (min-height:1024px) and (max-height:1399px){
 html body #phone.hk-subpage .hk-subframe{top:min(248.5px,calc(66px + 14.2578dvh)) !important}
 }
+
+/* ninefix20 B路 闊1025-1199高>=1024:金框top跟頂欄增高落移,公式同19批(高1024=212,封頂248.5)。
+   標題牌尺寸不變;iPad1024闊/手機/闊>=1200不變。 */
+@media (min-width:1025px) and (max-width:1199px) and (min-height:1024px){
+html body #phone.hk-subpage .hk-subframe{top:min(248.5px,calc(66px + 14.2578dvh)) !important}
+}

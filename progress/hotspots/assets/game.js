@@ -192,7 +192,7 @@
        8標準：悍跳較敢報查殺、好人跟票較散（同單機械同一類）；
        狼父狼女：悍跳較少報查殺、好人跟票較齊（同詭術師同一
        類）。改後數字見 REPORT-balance.md。 */
-    std8FakeCheckProb: 0.85, std8FollowPenalty: 0.08,
+    std8FakeCheckProb: 0.96, std8FollowPenalty: 0.15,
     wolffamilyFakeCheckProb: 0.50, wolffamilyFollowBonus: 0.04,
     /* 第十五批 A 路（2026-12-18）8白癡/狼王攝夢覆核：2000 局×
        3 seed（1/500001/1234567）改前狼勝 8白癡 47.6/46.35/
@@ -278,7 +278,21 @@
        0.72→0.85/0.07→0.12）；高板魔術師：悍跳較少報
        查殺（通用 0.60→0.42）、好人跟票較齊 +0.06
        （同夢魘攝夢同一類）。改後數字見 REPORT-balance.md。 */
-    magicianFakeCheckProb: 0.42, magicianFollowBonus: 0.06
+    magicianFakeCheckProb: 0.42, magicianFollowBonus: 0.06,
+    /* 第二十批 A 路（2026-12-19）8標準/12標準/10混血/詭術師
+       邊界覆核：全新 seed（7301441/31415927/60221423）2000
+       局×3 狼勝 8標準 48.45/47.8/49.5 合併 48.58 低過 49、
+       12標準 54.65/53.2/52.9 合併 53.58 高過 53，兼 seed=1
+       （47.95/53.95）同方向出帶；10混血合併 52.00、詭術師
+       合併 52.92 入帶零改。只調專有 gate Bot 傾向，唔改組成/
+       鎖定規則/64 條定案；8標準沿用 isStd8Board exact-count
+       gate（0.85→0.96、跟票罰 0.08→0.15，悍跳更敢報查殺、
+       好人跟票更散，同 8白癡同一類）；12標準新增
+       isStd12Board exact-count gate（39 板中唯一，見下），
+       悍跳較少報查殺（通用 0.60→0.45）、好人跟票較齊
+       +0.05（同魔術師同一類）。只改機率值唔加 RNG，其他板
+       數字不變。改後數字見 REPORT-balance.md。 */
+    std12FakeCheckProb: 0.45, std12FollowBonus: 0.05
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -359,6 +373,20 @@
     return count("狼人") === 3 && count("狼王") === 1 &&
       count("預言家") === 1 && count("女巫") === 1 &&
       count("魔術師") === 1 && count("守衛") === 1 && count("平民") === 4;
+  }
+
+  /* 第二十批 A 路專有組合 gate（全組成 exact-count，唔加 RNG）：
+     12標準 = 12人4普通狼+預女獵白癡+4平民（12混子得3民+混子、
+     狼王守衛有狼王/守衛無白癡、8標準8人，全部唔中）。
+     39 板中唯一，程式逐板驗證見 REPORT-balance.md。 */
+  function isStd12Board(g) {
+    if (!g || g.playerCount !== 12) return false;
+    var roles = g.players.map(function (p) { return p.role; });
+    var count = function (r) {
+      return roles.filter(function (x) { return x === r; }).length; };
+    return count("狼人") === 4 && count("預言家") === 1 &&
+      count("女巫") === 1 && count("獵人") === 1 &&
+      count("白癡") === 1 && count("平民") === 4;
   }
 
   var DECKS = {
@@ -1266,6 +1294,10 @@
          較少報查殺。只改機率值唔加 RNG，其他板不變。 */
       if (isMagicianBoard(g))
         fakeCheckP = TUNING.magicianFakeCheckProb;
+      /* 第二十批 A 路：12標準板（專有組合）狼勝貼上限，悍跳
+         較少報查殺。只改機率值唔加 RNG，其他板不變。 */
+      if (isStd12Board(g))
+        fakeCheckP = TUNING.std12FakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -2676,6 +2708,10 @@
        只改機率值唔加 RNG，其他板不變。 */
     if (isMagicianBoard(g))
       followProb = Math.min(0.97, followProb + TUNING.magicianFollowBonus);
+    /* 第二十批 A 路：12標準板（專有組合）好人跟票較齊。
+       只改機率值唔加 RNG，其他板不變。 */
+    if (isStd12Board(g))
+      followProb = Math.min(0.97, followProb + TUNING.std12FollowBonus);
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;
     var pool = alive.filter(function (s) { return !trusted[s] && !ownGold[s]; });
     if (!pool.length) pool = alive.filter(function (s) { return !ownGold[s]; });

@@ -220,7 +220,7 @@ b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
 
   <div class="modal" id="ratesModal"><div class="rateswrap">
     <img loading="lazy" decoding="async" class="panel" src="assets/crops/gachastar160-rates.png" alt="獎池清單與機率">
-    <div class="sr-only">獎池清單與機率。傳說 (SSR) · 3.0%：【場景】維港血月夜 · 紫禁星夜；【特效】血月狼皇登場 · 星辰流光。史詩 (SR) · 15.0%：【頭像框】血月狼皇框 · 星月法陣框；【卡背】維港星夜卡背 · 暗夜狼影卡背。稀有道具 (R) · 82.0%：【道具】身份迴避卡 · 雙倍經驗卡 · 金幣袋 (200幣)。※ 每 30 抽必出傳說 (SSR) 外觀，重複獲得自動轉化為水晶（暫定轉換：SSR 重複 +40 水晶、SR 重複 +20 水晶，待 Leung 確認）。</div>
+    <div class="sr-only">獎池清單與機率。傳說 (SSR) · 3.0%：【場景】維港血月夜 · 紫禁星夜；【特效】血月狼皇登場 · 星辰流光。史詩 (SR) · 15.0%：【頭像框】血月狼皇框 · 星月法陣框；【卡背】維港星夜卡背 · 暗夜狼影卡背。稀有道具 (R) · 82.0%：【道具】身份迴避卡 · 雙倍經驗卡 · 金幣袋 (200幣)。※ 每 30 抽必出傳說 (SSR) 外觀，重複獲得自動轉化為水晶（暫定轉換：SSR 重複 +40 水晶、SR 重複 +20 水晶）。</div>
     <button class="hot hot-x" id="ratesCloseX" type="button" aria-label="關閉"></button>
     <button class="hot hot-ok" id="ratesClose" type="button" aria-label="確認"></button>
   </div></div>
@@ -368,7 +368,7 @@ function doPull(n) {
         (row.grant ? "<div class=\"dup\">已入帳：" + row.grant + "</div>" : "") + "</div>";
     }).join("");
     document.getElementById("resultNote").textContent =
-      "機率：傳說 (SSR) 3.0% / 史詩 (SR) 15.0% / 稀有道具 (R) 82.0%。每 30 抽必出傳說 (SSR) 外觀。暫定轉換：SSR 重複 +40 水晶、SR 重複 +20 水晶（待確認）。" +
+      "機率：傳說 (SSR) 3.0% / 史詩 (SR) 15.0% / 稀有道具 (R) 82.0%。每 30 抽必出傳說 (SSR) 外觀。暫定轉換：SSR 重複 +40 水晶、SR 重複 +20 水晶。" +
       (refund > 0 ? "今次重複轉化共 +" + refund + " 水晶。" : "");
     document.getElementById("resultModal").classList.add("show");
     document.getElementById("singleBtn").disabled = false;

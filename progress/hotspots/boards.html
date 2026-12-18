@@ -498,7 +498,7 @@ const BOARDS = [
     gods: [ROLE.seer, ROLE.witch, ROLE.lion, ROLE.panda],
     civs: [civ(4)], third: [] },
   { id: "12-oz", name: "綠野仙蹤", cat: "12-special", tag: "特別板", short: "2狼壞女巫｜預女桃｜3民3白牌",
-    desc: "壞女巫入狼隊，桃樂斯入神隊，另加 3 張白牌。2026-12-11 Leung 更正：平民由 2 張加到 3 張，齊 12 人。",
+    desc: "壞女巫入狼隊，桃樂斯入神隊，另加 3 張白牌，平民 3 張，齊 12 人。",
     wolves: [withCount(ROLE.wolf, 2), ROLE.badwitch],
     gods: [ROLE.seer, ROLE.witch, ROLE.dorothy],
     civs: [civ(3)], third: [withCount(ROLE.whitecard, 3)] },
@@ -554,7 +554,7 @@ const BOARDS = [
     gods: [ROLE.seer, ROLE.witch, ROLE.guard, ROLE.hunter],
     civs: [civ(4)], third: [ROLE.bride] },
   { id: "12-shadow", name: "影子復仇者", cat: "12-third", tag: "第三方", short: "3狼｜預女守｜3民影復混",
-    desc: "影子、復仇者、混子係第三方。2026-12-11 Leung 更正：第三方加入混子，齊 12 人。",
+    desc: "影子、復仇者、混子係第三方，齊 12 人。",
     wolves: [withCount(ROLE.wolf, 3)],
     gods: [ROLE.seer, ROLE.witch, ROLE.guard],
     civs: [civ(3)], third: [ROLE.shadow, ROLE.avenger, ROLE.fool] },
@@ -705,7 +705,7 @@ function render() {
     const total = playersOf(b), expected = expectedOf(b);
     const ok = b.tbd ? null : total === expected;
     const counts = b.tbd
-      ? "<span class=\"badge-warn\">配置待確認（唔捏造）</span>"
+      ? "<span class=\"badge-warn\">配置待確認</span>"
       : "<b class=\"wolf\">狼 " + sum(b.wolves) + "</b>　<b class=\"god\">神 " + sum(b.gods) + "</b>　<b class=\"civ\">民 " + sum(b.civs) + "</b>" +
         (sum(b.third) ? "　<b class=\"third\">第三方 " + sum(b.third) + "</b>" : "") +
         "　" + (ok
@@ -753,7 +753,7 @@ function render() {
           ? "<div class=\"sheriffnote\">警長規則：可選開警長，警長 1.5 票。</div>"
           : "") +
         (b.tbd
-          ? "<button class=\"play\" disabled>配置待確認 — 等 Leung 補返配置，暫時未可以開房</button>"
+          ? "<button class=\"play\" disabled>配置待確認，暫時未可以開房</button>"
           : "<button class=\"play\" data-play=\"" + b.id + "\">" +
             (isRealBoard(b) ? "開真人房 → " : "Bot練習開房 → ") + expected + " 人局</button>") +
       "</div>" +
