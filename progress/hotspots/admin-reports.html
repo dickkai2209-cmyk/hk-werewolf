@@ -39,7 +39,7 @@ button:disabled{opacity:.5;cursor:default}
 
 <section class="card" aria-label="管理員登入">
 <label for="key">Admin key（Render 環境變數 ADMIN_KEY）</label>
-<input id="key" type="password" autocomplete="off" placeholder="貼上 admin key">
+<input id="key" type="password" autocomplete="off" aria-label="Admin key" placeholder="貼上 admin key">
 <div class="row">
 <button id="load" type="button">載入舉報</button>
 <button id="clear" type="button" class="ghost">清除 key</button>
@@ -48,7 +48,7 @@ button:disabled{opacity:.5;cursor:default}
 
 <section class="card" aria-label="篩選">
 <label for="filter">按狀態篩選（本機篩選）</label>
-<select id="filter">
+<select id="filter" aria-label="狀態篩選">
 <option value="">全部狀態</option>
 <option value="received">received（已收到）</option>
 <option value="reviewing">reviewing（處理中）</option>

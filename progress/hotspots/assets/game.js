@@ -169,7 +169,19 @@
     doubleMechFakeCheckProb: 0.72,
     doubleMechGuardClaimProtectProb: 0.22,
     doubleMechFollowPenalty: 0.04,
-    tricksterFakeCheckProb: 0.45, tricksterFollowBonus: 0.05
+    tricksterFakeCheckProb: 0.45, tricksterFollowBonus: 0.05,
+    /* 第十三批 A 路（2026-12-18）雙重幻影/血月覆核：2000 局×
+       3 seed（1/500001/1234567）改前狼勝雙重幻影 45.75/
+       45.9/48.5（合併 46.72）貼下限，血月 56.35/54.45/
+       55.7（合併 55.50）貼上限，全部入 45–58% 但貼邊。
+       只調 Bot 傾向，唔改組成/鎖定規則/64 條定案；全部按
+       專有角色 gate（幻影侍衞只喺雙重幻影、血月使徒只喺
+       血月），只改機率值唔加 RNG，其他板數字不變。幻影：
+       悍跳較敢報查殺、好人跟票較散（同單機械同一類）；
+       血月：悍跳較少報查殺、好人跟票較齊（同詭術師同一
+       類）。改後數字見 REPORT-balance.md。 */
+    phantomFakeCheckProb: 0.72, phantomFollowPenalty: 0.05,
+    bloodmoonFakeCheckProb: 0.45, bloodmoonFollowBonus: 0.05
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -1043,6 +1055,13 @@
         fakeCheckP = TUNING.doubleMechFakeCheckProb;
       if (g.players.some(function (x) { return x.role === "詭術師"; }))
         fakeCheckP = TUNING.tricksterFakeCheckProb;
+      /* 第十三批 A 路：雙重幻影（幻影侍衞專有）狼勝貼下限，
+         悍跳較敢報查殺；血月（血月使徒專有）狼勝貼上限，
+         悍跳較少報查殺。只改機率值唔加 RNG，其他板不變。 */
+      if (g.players.some(function (x) { return x.role === "幻影侍衞"; }))
+        fakeCheckP = TUNING.phantomFakeCheckProb;
+      if (g.players.some(function (x) { return x.role === "血月使徒"; }))
+        fakeCheckP = TUNING.bloodmoonFakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -2402,6 +2421,12 @@
       followProb = Math.max(0.5, followProb - TUNING.doubleMechFollowPenalty);
     if (g.players.some(function (x) { return x.role === "詭術師"; }))
       followProb = Math.min(0.97, followProb + TUNING.tricksterFollowBonus);
+    /* 第十三批 A 路：雙重幻影（幻影侍衞專有）好人跟票較散；
+       血月（血月使徒專有）好人跟票較齊。只改機率值唔加 RNG。 */
+    if (g.players.some(function (x) { return x.role === "幻影侍衞"; }))
+      followProb = Math.max(0.5, followProb - TUNING.phantomFollowPenalty);
+    if (g.players.some(function (x) { return x.role === "血月使徒"; }))
+      followProb = Math.min(0.97, followProb + TUNING.bloodmoonFollowBonus);
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;
     var pool = alive.filter(function (s) { return !trusted[s] && !ownGold[s]; });
     if (!pool.length) pool = alive.filter(function (s) { return !ownGold[s]; });

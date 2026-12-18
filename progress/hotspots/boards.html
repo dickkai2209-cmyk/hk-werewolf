@@ -294,7 +294,7 @@ b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
     <button data-sub="12-special">特別板子</button>
     <button data-sub="12-third">第三方板子</button>
   </nav>
-  <div id="modelLegend"><span class="modepill real">真人可玩</span><span id="realBoardCount">共 27 板</span><span class="modepill bot">Bot練習</span><span>真人即將開放</span></div>
+  <div id="modelLegend"><span class="modepill real">真人可玩</span><span id="realBoardCount">共 39 板</span><span class="modepill bot" id="legendBotPill">Bot練習</span><span id="legendBotText">真人即將開放</span></div>
   <main id="list"></main>
 </div>
 <img loading="lazy" decoding="async" class="diamond" src="assets/crops/boards200-diamond.png" alt="" aria-hidden="true">
@@ -573,8 +573,12 @@ function lobbyFor(b) {
   if (b.cat === "8" || b.cat === "10") return "lobby-fun.html";
   return "lobby-12.html";
 }
-/* 真人支援 8 板以 local-room.js 單一真源為準（同 real-room.js 分流一致） */
-try{var _rc=document.getElementById("realBoardCount");if(_rc&&window.HKLocalRoom)_rc.textContent="共 "+HKLocalRoom.REAL_BOARDS.length+" 板";}catch(e){}
+/* 真人支援以 local-room.js 單一真源為準（現 39/39 板，同 real-room.js 分流一致）。
+   第十三批C：全板真人可玩時隱藏 legend 嘅 Bot練習／真人即將開放，
+   唔好再俾靜態 legend 誤導（舊靜態數 27 亦改 39，JS 再以真源覆寫）。 */
+try{var _rc=document.getElementById("realBoardCount");if(_rc&&window.HKLocalRoom)_rc.textContent="共 "+HKLocalRoom.REAL_BOARDS.length+" 板";
+var _allReal=BOARDS.every(function(b){return isRealBoard(b);});
+if(_allReal){["legendBotPill","legendBotText"].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display="none";});}}catch(e){}
 function isRealBoard(b) {
   return !!(window.HKLocalRoom && HKLocalRoom.isRealBoard(b.id));
 }

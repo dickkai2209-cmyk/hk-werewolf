@@ -86,11 +86,12 @@
   }
 
   /* ---------- 個人檔案（名字/稱號，全站） ---------- */
-  /* 信譽分同一來源（2026-12-16）：首頁信譽99／profile／profile-change
-     全部讀 hk-reputation，預設 99，唔再一邊 99 一邊 100。 */
+  /* 信譽分同一來源（2026-12-18 第十三批C）：全部讀 hk-reputation，
+     預設 100（正式零狀態信譽 100，launch-pack 口徑）；舊預設 99 同
+     寫死 99 佔位已統一，唔再 99／100／0 三個講法。 */
   function reputation() {
     var v = parseInt(ls("hk-reputation"), 10);
-    return isNaN(v) ? 99 : Math.max(0, Math.min(100, v));
+    return isNaN(v) ? 100 : Math.max(0, Math.min(100, v));
   }
   function profile() {
     var p = load("hk-profile", {});
