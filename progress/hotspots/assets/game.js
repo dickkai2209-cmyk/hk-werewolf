@@ -103,7 +103,7 @@
     zombieInfectFullNight1: 0.45, zombieInfectFullLater: 0.8,
     zombieInfectSmartProb: 0.7, zombieHuntKnifeProb: 0.45,
     zombieWitchPoisonBar: 50, zombieSeerHuntBonus: 30,
-    rookieFollowBonus: 0.05, rookieFakeClaimFactor: 0.1,
+    rookieFollowBonus: 0.15, rookieFakeClaimFactor: 0.04,
     /* 第十批 A 路（2026-12-18）餘下板平衡：第九批 39 板 500 局
        樣本偏離 5 板，2000 局×3 seed（1/500001/1234567）實測
        狼勝 10混血 57.65–60.45、12混子 59.45–62.2、狼王攝夢
@@ -180,7 +180,7 @@
        悍跳較敢報查殺、好人跟票較散（同單機械同一類）；
        血月：悍跳較少報查殺、好人跟票較齊（同詭術師同一
        類）。改後數字見 REPORT-balance.md。 */
-    phantomFakeCheckProb: 0.72, phantomFollowPenalty: 0.05,
+    phantomFakeCheckProb: 0.88, phantomFollowPenalty: 0.12,
     bloodmoonFakeCheckProb: 0.45, bloodmoonFollowBonus: 0.05,
     /* 第十四批 A 路（2026-12-18）8標準/狼父狼女覆核：2000 局×
        3 seed（1/500001/1234567）改前狼勝 8標準 46.9/46.95/
@@ -292,7 +292,32 @@
        悍跳較少報查殺（通用 0.60→0.45）、好人跟票較齊
        +0.05（同魔術師同一類）。只改機率值唔加 RNG，其他板
        數字不變。改後數字見 REPORT-balance.md。 */
-    std12FakeCheckProb: 0.45, std12FollowBonus: 0.05
+    std12FakeCheckProb: 0.45, std12FollowBonus: 0.05,
+    /* 第二十一批 A 路（2026-12-19）狼父狼女覆核 + 全 39 板
+       邊界再掃：seed=1 入 49–53 帶 36 板，出帶 3 板
+       （10混血/詭術師/狼父狼女）加貼邊 12 板（seed=1
+       <=49.5 或 >=52.5）共 15 板全新 seed（161803398/
+       271828182/314159265）2000 局×3。狼父狼女新合併
+       52.05、10混血 51.10、詭術師 52.15 入帶零改；新合併
+       兼調校集（seed=1+3 新 seed，8000 局）同方向出帶
+       4 板先微調：雙重幻影 48.23/48.42、惡靈騎士
+       48.22/48.45、影子 48.32/48.59 貼下限，6新手
+       54.28/53.86 貼上限。只調 Bot 傾向，唔改組成/鎖定
+       規則/64 條定案；全部專有 gate（幻影侍衞/惡靈騎士/
+       影子各只喺一板、6 人板只得新手局，程式逐板驗證
+       見 REPORT-balance.md），只改機率值唔加 RNG，其他
+       板數字不變。低板：悍跳更敢報查殺、好人跟票更散
+       （雙重幻影沿用既有參數 0.72→0.88/跟票罰
+       0.05→0.12；惡靈騎士/影子新增參數，通用 0.60→
+       0.76、跟票罰 0.07，影子另抵銷第三方板通用
+       +0.07）；高板 6新手：悍跳更少（rookieFakeClaim
+       Factor 0.10→0.04）、悍跳較少報查殺（新增
+       rookieFakeCheckProb，6 人通用 0.45→0.25）、好人
+       跟票更齊（rookieFollowBonus 0.05→0.15，上限
+       0.97→0.99）。改後數字見 REPORT-balance.md。 */
+    nightmareKnightFakeCheckProb: 0.76, nightmareKnightFollowPenalty: 0.07,
+    shadowFakeCheckProb: 0.76, shadowFollowPenalty: 0.07,
+    rookieFakeCheckProb: 0.25
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -1298,6 +1323,15 @@
          較少報查殺。只改機率值唔加 RNG，其他板不變。 */
       if (isStd12Board(g))
         fakeCheckP = TUNING.std12FakeCheckProb;
+      /* 第二十一批 A 路：惡靈騎士/影子（專有）狼勝貼下限，
+         悍跳較敢報查殺；6新手（唯一 6 人板）狼勝貼上限，
+         悍跳較少報查殺。只改機率值唔加 RNG。 */
+      if (g.players.some(function (x) { return x.role === "惡靈騎士"; }))
+        fakeCheckP = TUNING.nightmareKnightFakeCheckProb;
+      if (g.players.some(function (x) { return x.role === "影子"; }))
+        fakeCheckP = TUNING.shadowFakeCheckProb;
+      if (g.playerCount === 6)
+        fakeCheckP = TUNING.rookieFakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -2641,7 +2675,7 @@
     /* 6 人新手板狼勝貼上限（3 seed 56.15–58.05）：人少分票代價大，
        好人跟集火再齊少少。只限 6 人板。 */
     if (g.playerCount === 6)
-      followProb = Math.min(0.97, followProb + TUNING.rookieFollowBonus);
+      followProb = Math.min(0.99, followProb + TUNING.rookieFollowBonus);
     if (g.players.some(function (x) { return x.role === "鬼魅新娘"; }))
       followProb = Math.max(0.5, followProb - 0.12);
     /* 第十批 A 路：真黑夜板（夜魘專有）隱狼多、好人跟票較散。 */
@@ -2712,6 +2746,12 @@
        只改機率值唔加 RNG，其他板不變。 */
     if (isStd12Board(g))
       followProb = Math.min(0.97, followProb + TUNING.std12FollowBonus);
+    /* 第二十一批 A 路：惡靈騎士/影子（專有）好人跟票較散
+       （影子抵銷上面第三方板通用 +0.07）。只改機率值。 */
+    if (g.players.some(function (x) { return x.role === "惡靈騎士"; }))
+      followProb = Math.max(0.5, followProb - TUNING.nightmareKnightFollowPenalty);
+    if (g.players.some(function (x) { return x.role === "影子"; }))
+      followProb = Math.max(0.5, followProb - TUNING.shadowFollowPenalty);
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;
     var pool = alive.filter(function (s) { return !trusted[s] && !ownGold[s]; });
     if (!pool.length) pool = alive.filter(function (s) { return !ownGold[s]; });

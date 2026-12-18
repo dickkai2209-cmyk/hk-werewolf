@@ -182,7 +182,7 @@
     "#rrPanel .rr-row button{min-height:34px;font-size:12px;padding:4px 10px}" +
     "#rrPanel .rr-choice{display:block;width:100%;margin:7px 0;text-align:left;line-height:1.45;border-radius:12px}" +
     "#rrPanel .rr-choice small{display:block;font-size:12px;font-weight:700;opacity:.85;margin-top:2px}" +
-    "#rrPanel textarea{width:100%;box-sizing:border-box;min-height:74px;border-radius:10px;padding:9px 11px;border:1px solid rgba(212,175,55,.8);background:rgba(0,0,0,.45);color:#f3e9c8;font-family:inherit;font-size:13px;line-height:1.6}" +
+    "#rrPanel textarea{width:100%;box-sizing:border-box;min-height:74px;border-radius:10px;padding:9px 11px;border:1px solid rgba(212,175,55,.8);background:rgba(0,0,0,.45);color:#f3e9c8;font-family:inherit;font-size:16px;line-height:1.6}" +
     "#rrMicBtn{position:absolute;right:10px;top:108px;z-index:61;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(212,175,55,.85);background:rgba(24,10,40,.92);color:#f5d76e;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:13px;font-weight:700}" +
     ".seat .rr-badge{position:absolute;top:-2px;right:2px;z-index:6;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#c9a227 72%);border:1.5px solid #8a6d1f;color:#241a05;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-sizing:border-box}" +
     "#rrBoomBtn{position:absolute;right:10px;top:156px;z-index:61;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(255,150,150,.9);background:linear-gradient(180deg,rgba(120,20,20,.95),rgba(60,8,8,.95));color:#ffe1e1;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:13px;font-weight:900}" +

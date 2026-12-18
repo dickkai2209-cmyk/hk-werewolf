@@ -112,7 +112,7 @@
     "border-top:1px solid rgba(212,175,55,.55)}" +
     "#hkGuildChat .gc-input{flex:1;min-width:0;min-height:44px;border-radius:999px;padding:8px 15px;" +
     "border:1px solid rgba(212,175,55,.8);background:rgba(10,5,22,.95);color:#f3e9c8;" +
-    "font-family:inherit;font-size:15px;text-align:left;user-select:text;-webkit-user-select:text}" +
+    "font-family:inherit;font-size:16px;text-align:left;user-select:text;-webkit-user-select:text}" +
     "#hkGuildChat .gc-send{flex:none;min-width:68px;min-height:44px;border-radius:999px;cursor:pointer;" +
     "border:1px solid #8a6d1f;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);" +
     "color:#2a1c04;font-family:inherit;font-size:15px;font-weight:900}" +
@@ -227,7 +227,7 @@
   function sendMsg() {
     var input = $("gcInput"), text = (input.value || "").trim();
     if (!text) return;
-    if (!myGuild()) { renderList(); return; }
+    if (!myGuild()) { renderList(); setStatus("未加入公會，入咗公會先可以傳送"); return; }
     if (!connected || !HKServer.isOnline()) {
       connect();
       setStatus("連接緊，連到再撳傳送");

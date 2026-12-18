@@ -377,8 +377,7 @@ function render(){
     var localLine = '<div class="empty">你嘅本機天梯分：' + H.fmt(me0.score) + ' 分' +
       (me0.games ? ' · ' + me0.games + ' 場' : ' · 未上榜') + '</div>';
     if (curT === "friend") {
-      el.innerHTML = '<p class="note">好友排行暫未開通（好友名單已接伺服器，' +
-        '但未有好友天梯分排行）。</p>' + localLine;
+      el.innerHTML = '<p class="note">好友排行暫未開通，敬請期待。</p>' + localLine;
       paintMe(); return;
     }
     if (curT === "guild") {

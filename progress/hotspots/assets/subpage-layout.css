@@ -77,3 +77,10 @@ html body #phone.hk-subpage .hk-subframe{top:min(248.5px,calc(66px + 14.2578dvh)
 @media (min-width:1025px) and (max-width:1199px) and (min-height:1024px){
 html body #phone.hk-subpage .hk-subframe{top:min(248.5px,calc(66px + 14.2578dvh)) !important}
 }
+
+
+/* ninefix21 B路 闊1200-1599高>=1400:金框top跟頂欄增高落移,公式同19/20批(封頂248.5)。
+   標題牌尺寸不變;手機/iPad/1440x900不變。 */
+@media (min-width:1200px) and (max-width:1599px) and (min-height:1400px){
+html body #phone.hk-subpage .hk-subframe{top:min(248.5px,calc(66px + 14.2578dvh)) !important}
+}

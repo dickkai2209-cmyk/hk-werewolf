@@ -221,3 +221,38 @@ html body #phone#phone .topbar.hk-topbar.hk-topbar .spectatebtn-hp{left:min(490p
 html body #phone#phone .topbar.hk-topbar.hk-topbar .msgbtn-hp{left:min(596.25px,46.582dvh) !important}
 html body #phone#phone .topbar.hk-topbar.hk-topbar .taskbtn-hp .bdg{right:max(-7.5px,-0.5859dvh) !important;top:max(-8.75px,-0.6836dvh) !important;width:min(20px,1.5625dvh) !important;height:min(20px,1.5625dvh) !important;font-size:min(13.75px,1.0742dvh) !important;line-height:min(18.75px,1.4648dvh) !important}
 }
+
+/* ninefix21 B路 桌面闊1200-1599高>=1400窗頂欄:19批段只到高1399,18批桌面段要闊>=1600,
+   呢段窗跌返iPad尺寸(高146,右緣557)。公式同19/20批:倍率=min(1.25,視窗高/1024),
+   每值min(18批桌面值,B路值x0.09766dvh),負值max;高>=1400時dvh值已過封頂,
+   即固定1.25倍(高182.5,右緣696),唔超過1.25,同高1399(19批封頂)/闊1600(18批桌面)/
+   闊1199(20批封頂)連續無跳。只限闊1200-1599高>=1400:唔影響手機390/375/iPad1024闊/1440x900。
+   靠左比例不變,唔分散排版,唔郁首頁模式卡,頭像框%跟住大唔拉變形。 */
+@media (min-width:1200px) and (max-width:1599px) and (min-height:1400px){
+html body #phone#phone .topbar.hk-topbar.hk-topbar{grid-template-columns:min(170px,13.2812dvh) min(403.75px,31.543dvh) min(45px,3.5156dvh) min(45px,3.5156dvh) !important;grid-template-rows:min(65px,5.0781dvh) min(12.5px,0.9766dvh) min(72.5px,5.6641dvh) !important;column-gap:min(5px,0.3906dvh) !important;height:min(182.5px,14.2578dvh) !important;min-height:min(182.5px,14.2578dvh) !important;padding:min(15px,1.1719dvh) min(11.25px,0.8789dvh) min(3.75px,0.293dvh) min(15px,1.1719dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar::after{top:min(76.25px,5.957dvh) !important;height:min(15px,1.1719dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .avatar{width:min(100px,7.8125dvh) !important;height:min(100px,7.8125dvh) !important;margin:min(32.5px,2.5391dvh) 0 0 min(25px,1.9531dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .avatar .lv{right:max(-18.75px,-1.4648dvh) !important;bottom:max(-11.25px,-0.8789dvh) !important;width:min(41.25px,3.2227dvh) !important;height:min(45px,3.5156dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .avatar .lv i{font-size:min(15px,1.1719dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .who{left:min(163.75px,12.793dvh) !important;top:min(101.25px,7.9102dvh) !important;width:min(146.25px,11.4258dvh) !important;height:min(47.5px,3.7109dvh) !important;padding:0 min(18.75px,1.4648dvh) 0 min(40px,3.125dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .who .nm{font-size:min(27.5px,2.1484dvh) !important;letter-spacing:min(5px,0.3906dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .who.hk-custom-name{padding:0 min(28.75px,2.2461dvh) 0 min(15px,1.1719dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .who.hk-custom-name .nm{font-size:min(21.25px,1.6602dvh) !important;max-width:min(120px,9.375dvh) !important;margin-left:max(-11.25px,-0.8789dvh) !important;padding:min(2.5px,0.1953dvh) min(7.5px,0.5859dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .pills{gap:min(3.75px,0.293dvh) !important;margin:min(15px,1.1719dvh) 0 0 max(-7.5px,-0.5859dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .pill{height:min(35px,2.7344dvh) !important;padding:min(2.5px,0.1953dvh) min(27.5px,2.1484dvh) min(2.5px,0.1953dvh) min(11.25px,0.8789dvh) !important;gap:min(3.75px,0.293dvh) !important;font-size:min(15.625px,1.2207dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .pill b{font-size:min(16.25px,1.2695dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .pill .pic{width:min(20px,1.5625dvh) !important;height:min(20px,1.5625dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .pills .pill:nth-child(1) .pic{width:min(18.75px,1.4648dvh) !important;height:min(21.25px,1.6602dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .pills .pill:nth-child(3){padding:min(2.5px,0.1953dvh) min(12.5px,0.9766dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .pills .pill:nth-child(3) b{font-size:min(20px,1.5625dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .pills .pill:nth-child(-n+2)::after{right:min(5px,0.3906dvh) !important;width:min(16.25px,1.2695dvh) !important;height:min(16.25px,1.2695dvh) !important;font-size:min(13.75px,1.0742dvh) !important;line-height:min(15px,1.1719dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar a.ic{width:min(41.25px,3.2227dvh) !important;height:min(41.25px,3.2227dvh) !important;margin:min(11.25px,0.8789dvh) 0 0 min(3.75px,0.293dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar a.ic[href="settings.html"] img{width:min(28.75px,2.2461dvh) !important;height:min(28.75px,2.2461dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar a.ic[href="mail.html"] img{width:min(25px,1.9531dvh) !important;height:min(20px,1.5625dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar a.ic[href="mail.html"] .hk-mail-badge{top:max(-8.75px,-0.6836dvh) !important;right:max(-11.25px,-0.8789dvh) !important;min-width:min(27.5px,2.1484dvh) !important;height:min(27.5px,2.1484dvh) !important;font-size:min(18.125px,1.416dvh) !important;line-height:min(25px,1.9531dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .taskbtn-hp,html body #phone#phone .topbar.hk-topbar.hk-topbar .spectatebtn-hp,html body #phone#phone .topbar.hk-topbar.hk-topbar .msgbtn-hp{top:min(107.5px,8.3984dvh) !important;width:min(100px,7.8125dvh) !important;height:min(36.25px,2.832dvh) !important;font-size:min(22.5px,1.7578dvh) !important;letter-spacing:min(1.25px,0.0977dvh) !important;padding:0 min(11.25px,0.8789dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .taskbtn-hp{left:min(382.5px,29.8828dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .spectatebtn-hp{left:min(490px,38.2812dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .msgbtn-hp{left:min(596.25px,46.582dvh) !important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .taskbtn-hp .bdg{right:max(-7.5px,-0.5859dvh) !important;top:max(-8.75px,-0.6836dvh) !important;width:min(20px,1.5625dvh) !important;height:min(20px,1.5625dvh) !important;font-size:min(13.75px,1.0742dvh) !important;line-height:min(18.75px,1.4648dvh) !important}
+}
