@@ -126,7 +126,7 @@
     fool10GoodModelProb: 0.62, fool12GoodModelProb: 0.65,
     wolfkingDreamClaimProb: 0.6,
     priestHoldProb: 0.5, demonPossessClaimProb: 0.5,
-    darknightFakeCheckProb: 0.72, darknightFollowPenalty: 0.07,
+    darknightFakeCheckProb: 0.85, darknightFollowPenalty: 0.12,
     masqueradeFakeCheckProb: 0.72,
     /* 第十一批 A 路（2026-12-18）全 39 板掃尾：第十批 500 局樣本
        狼美人 44.0/單機械 44.2 輕微低於 45，2000 局×3 seed
@@ -204,7 +204,7 @@
        數字不變。8白癡：悍跳較敢報查殺、好人跟票較散（同
        8標準同一類）；狼王攝夢：悍跳較少報查殺、好人跟票較齊
        （同狼父狼女同一類）。改後數字見 REPORT-balance.md。 */
-    idiot8FakeCheckProb: 0.90, idiot8FollowPenalty: 0.08,
+    idiot8FakeCheckProb: 0.96, idiot8FollowPenalty: 0.13,
     wkDreamerFakeCheckProb: 0.45, wkDreamerFollowBonus: 0.05,
     /* 第十六批 A 路（2026-12-18）單機械/殭屍/白狼王覆核：2000 局×
        3 seed（1/500001/1234567）改前狼勝單機械 47.65/47.35/46.8
@@ -259,7 +259,26 @@
        （同詭術師/白狼王同一類；丘比特另有第三方板通用
        跟票 +0.07）。改後數字見 REPORT-balance.md。 */
     cupidFakeCheckProb: 0.58, cupidFollowBonus: 0.04,
-    blackmarketFakeCheckProb: 0.48, blackmarketFollowBonus: 0.04
+    blackmarketFakeCheckProb: 0.48, blackmarketFollowBonus: 0.04,
+    /* 第十九批 A 路（2026-12-18）8標準/8白癡邊界優先全新
+       seed 覆核 + 全 39 板邊界再掃：全新 seed（1123581/
+       2468101/987123）2000 局×3 狼勝 8標準 51.25/48.95/
+       47.2 合併 49.13 入 49–53 帶零改；8白癡 50.75/47.7/
+       47.65 合併 48.70、真黑夜 47.55/49.2/46.9 合併
+       47.88，兼 seed=1（48.5/48.85）同方向低過 49；
+       watch 魔術師 55.05/54.75/51.75 合併 53.85，兼
+       seed=1 53.65 同方向高過 53（12標準/狼父狼女新合併
+       52.73/51.13 入帶唔郁）。只調專有 gate Bot 傾向，
+       唔改組成/鎖定規則/64 條定案；8白癡/魔術師全組成
+       exact-count 各唯一（見 isIdiot8Board/isMagicianBoard，
+       魔術師角色本身另喺詭術師板、唔用單角色 gate）、
+       真黑夜夜魘只喺一板，只改機率值唔加 RNG，其他板
+       數字不變。低板：悍跳更敢報查殺、好人跟票更散
+       （8白癡 0.90→0.96/跟票罰 0.08→0.13、真黑夜
+       0.72→0.85/0.07→0.12）；高板魔術師：悍跳較少報
+       查殺（通用 0.60→0.42）、好人跟票較齊 +0.06
+       （同夢魘攝夢同一類）。改後數字見 REPORT-balance.md。 */
+    magicianFakeCheckProb: 0.42, magicianFollowBonus: 0.06
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -326,6 +345,20 @@
     return count("狼人") === 3 && count("夢魘") === 1 &&
       count("預言家") === 1 && count("女巫") === 1 &&
       count("獵人") === 1 && count("攝夢人") === 1 && count("平民") === 4;
+  }
+
+  /* 第十九批 A 路專有組合 gate（全組成 exact-count，唔加 RNG）：
+     魔術師板 = 12人3狼+狼王+預女魔術師守衛+4平民（詭術師
+     有魔術師但有詭術師/王子無狼王/守衛、狼王守衛無魔術師，
+     全部唔中）。39 板中唯一，程式逐板驗證見 REPORT-balance.md。 */
+  function isMagicianBoard(g) {
+    if (!g || g.playerCount !== 12) return false;
+    var roles = g.players.map(function (p) { return p.role; });
+    var count = function (r) {
+      return roles.filter(function (x) { return x === r; }).length; };
+    return count("狼人") === 3 && count("狼王") === 1 &&
+      count("預言家") === 1 && count("女巫") === 1 &&
+      count("魔術師") === 1 && count("守衛") === 1 && count("平民") === 4;
   }
 
   var DECKS = {
@@ -1229,6 +1262,10 @@
         fakeCheckP = TUNING.cupidFakeCheckProb;
       if (g.players.some(function (x) { return x.role === "黑市商人"; }))
         fakeCheckP = TUNING.blackmarketFakeCheckProb;
+      /* 第十九批 A 路：魔術師板（專有組合）狼勝貼上限，悍跳
+         較少報查殺。只改機率值唔加 RNG，其他板不變。 */
+      if (isMagicianBoard(g))
+        fakeCheckP = TUNING.magicianFakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -2635,6 +2672,10 @@
       followProb = Math.min(0.97, followProb + TUNING.cupidFollowBonus);
     if (g.players.some(function (x) { return x.role === "黑市商人"; }))
       followProb = Math.min(0.97, followProb + TUNING.blackmarketFollowBonus);
+    /* 第十九批 A 路：魔術師板（專有組合）好人跟票較齊。
+       只改機率值唔加 RNG，其他板不變。 */
+    if (isMagicianBoard(g))
+      followProb = Math.min(0.97, followProb + TUNING.magicianFollowBonus);
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;
     var pool = alive.filter(function (s) { return !trusted[s] && !ownGold[s]; });
     if (!pool.length) pool = alive.filter(function (s) { return !ownGold[s]; });

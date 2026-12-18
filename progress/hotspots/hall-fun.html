@@ -273,11 +273,13 @@ document.getElementById("quickMatch").addEventListener("click", function(){
       : FALLBACK.map(function(b){ return { board:b, size:parseInt(b,10), queued:null }; });
     return list;
   }
+  var BOARD_LABEL19={"6-rookie":"6人 · 新手局","8-standard":"8人 · 預女獵（標準）","8-wolfking-guard":"8人 · 狼王守衛","8-fool":"8人 · 混血兒娛樂","8-idiot-fun":"8人 · 白痴歡樂局","10-standard":"10人 · 預女獵白（標準）","10-wolfking-guard":"10人 · 狼王守衛","10-knight-dreamer":"10人 · 騎士攝夢人","10-cupids":"10人 · 丘比特情侶","10-fool":"10人 · 混血兒局","12-standard":"12人 · 標準場","12-fool":"12人 · 混子","12-wolfking-guard":"12人 · 狼王守衛","12-wolfking-dreamer":"12人 · 狼王攝夢人","12-gargoyle":"12人 · 石像鬼守墓人","12-wolfbeauty":"12人 · 狼美人騎士","12-bloodmoon":"12人 · 血月獵魔人","12-nightmare":"12人 · 夢魘攝夢","12-mechwolf":"12人 · 單機械狼","12-wolflady":"12人 · 狼妃王子","12-narnia":"12人 · 納尼亞傳奇","12-oz":"12人 · 綠野仙蹤","12-doublemech":"12人 · 雙機械狼","12-phantom":"12人 · 雙重幻影","12-supertrader":"12人 · 超級黑商","12-qin":"12人 · 尋秦記","12-bearking":"12人 · 百變狼王","12-trickster":"12人 · 詭術師","12-darknight":"12人 · 真黑夜傳說","12-masquerade":"12人 · 假面舞會","12-wolffamily":"12人 · 狼父狼女","12-bride":"12人 · 鬼魅新娘","12-shadow":"12人 · 影子復仇者","12-zombie":"12人 · 殭屍","12-nightmare-knight":"12人 · 惡靈騎士","12-white-wolf-king":"12人 · 白狼王","12-crow":"12人 · 烏鴉","12-black-market":"12人 · 黑市商人","12-magician":"12人 · 魔術師"};
+  function boardLabel19(id){return BOARD_LABEL19[id]||id;}
   function renderBoards(){
     var cur = sel.value;
     sel.innerHTML = boards().map(function(q){
       return '<option value="' + esc(q.board) + '"' +
-        (q.board === cur ? " selected" : "") + '>' + esc(q.board) +
+        (q.board === cur ? " selected" : "") + '>' + esc(boardLabel19(q.board)) +
         (q.queued === null || q.queued === undefined ? "" :
           "（排隊 " + q.queued + "/" + q.size + "）") + '</option>';
     }).join("");
@@ -300,7 +302,7 @@ document.getElementById("quickMatch").addEventListener("click", function(){
   function waitHint(){
     if (!queueState) return;
     var sec = Math.floor((Date.now() - joinedAt) / 1000);
-    var base = "排隊中：" + queueState.board + " · 第 " + queueState.position +
+    var base = "排隊中：" + boardLabel19(queueState.board) + " · 第 " + queueState.position +
       " 位 · 已有 " + queueState.queued + "/" + queueState.size +
       " 人，仲差 " + queueState.needed + " 人 · 已等 " + sec + " 秒" +
       "（真人湊齊先開房；離開呢頁會取消排隊）";

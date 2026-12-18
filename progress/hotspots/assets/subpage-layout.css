@@ -65,3 +65,9 @@ html body #phone.hk-subpage .hk-subframe .hk-side{top:45px !important}
 html body #phone.hk-subpage .hk-subframe .hk-side.l{left:19px !important}
 html body #phone.hk-subpage .hk-subframe .hk-side.r{right:19px !important}
 }
+
+/* ninefix19 B路 高1024-1399桌面:頂欄高146->min(182.5,14.2578dvh),金框top跟落移(212+頂欄增高)。
+   標題牌尺寸不變(唔跟桌面430x110);高1024時=212同18批一致,封頂248.5(桌面段267係連標題高咗18)。 */
+@media (min-width:1200px) and (min-height:1024px) and (max-height:1399px){
+html body #phone.hk-subpage .hk-subframe{top:min(248.5px,calc(66px + 14.2578dvh)) !important}
+}

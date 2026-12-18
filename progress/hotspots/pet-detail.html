@@ -224,6 +224,8 @@ document.getElementById("equipBtn").addEventListener("click", function () {
     return;
   }
   try { localStorage.setItem("hk-equipped-pet", current.name); } catch (e) {}
+  var eb=document.getElementById("equipBtn"); eb.textContent="出戰中 ✓"; eb.disabled=true;
+  showToast("已設「"+current.name+"」為出戰寵物",2500);
 });
 document.getElementById("toNestBtn").addEventListener("click", function () { location.href = "pet-nest.html"; });
 document.getElementById("backBtn").addEventListener("click", function () { location.href = "pet-codex.html"; });

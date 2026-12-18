@@ -476,5 +476,8 @@ html body #phone{width:min(100vw,430px)!important;height:100vh!important;height:
 <style>/* ninefix18 C路 桌面大屏860欄:返回掣跟頂欄183高落移。只限>=1600x1400。 */
 @media (min-width:1600px) and (min-height:1400px){ #phone#phone .backrow{top:196px !important} }
 </style>
+<style>/* ninefix19 B路 高1024-1399桌面:返回掣跟頂欄增高落移(159->封頂195.5)。只限闊>=1200高1024-1399。 */
+@media (min-width:1200px) and (min-height:1024px) and (max-height:1399px){ #phone#phone .backrow{top:min(195.5px,calc(13px + 14.2578dvh)) !important} }
+</style>
 </body>
 </html>

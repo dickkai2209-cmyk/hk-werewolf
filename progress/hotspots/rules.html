@@ -228,5 +228,8 @@ input[type=text]{font-size:20.3px !important}
 <style>/* ninefix18 C路 桌面大屏860欄:返回掣跟頂欄183高落移。只限>=1600x1400。 */
 @media (min-width:1600px) and (min-height:1400px){ #phone#phone .backrow{top:194px !important} }
 </style>
+<style>/* ninefix19 B路 高1024-1399桌面:返回掣跟頂欄增高落移(157->封頂193.5)。只限闊>=1200高1024-1399。 */
+@media (min-width:1200px) and (min-height:1024px) and (max-height:1399px){ #phone#phone .backrow{top:min(193.5px,calc(11px + 14.2578dvh)) !important} }
+</style>
 </body>
 </html>
