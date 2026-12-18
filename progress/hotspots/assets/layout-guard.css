@@ -469,9 +469,14 @@ html body{background:#0d0721 !important}
 html body div#phone{width:min(100vw,calc(100dvh * 0.562)) !important;margin-left:auto !important;margin-right:auto !important}
 }
 @media (min-width:768px){
-html body div#phone{width:min(480px,100vw) !important;max-width:480px !important;margin-left:auto !important;margin-right:auto !important}
-html body #hkHomeBg,html body #phone canvas.hk-scenefx{left:50% !important;right:auto !important;width:min(480px,100vw) !important;max-width:480px !important;transform:translateX(-50%) !important}
+/* ninefix16 iPad:舊規則只限寬480唔限高,破壞全站607/1080設計比例,
+   座位圈/面板/抽卡描述上下拉開。改返跟設計比例定欄寬:
+   1024x1366->768x1366,橫向/大屏以高度定寬,上限860防過闊。手機<768不變。 */
+html body div#phone{width:min(100vw,calc(100dvh * 607 / 1080),860px) !important;max-width:860px !important;margin-left:auto !important;margin-right:auto !important}
+html body #hkHomeBg,html body #phone canvas.hk-scenefx{left:50% !important;right:auto !important;width:min(100vw,calc(100dvh * 607 / 1080),860px) !important;max-width:860px !important;transform:translateX(-50%) !important}
 html body #phone .banner{max-width:100% !important;margin-left:auto !important;margin-right:auto !important}
 html body #phone .banner img{width:100% !important;height:auto !important;object-fit:contain !important}
+/* 面板上限跟欄寬放大:夜晚面板31%x26%喺768欄=238x355,舊150x232上限會截細偏左 */
+.stage .panel{max-height:380px !important}
 }
 html body #phone .topbar .sig{display:none !important}/* ninefix9:原合併規則只保留.sig,hk-battery已刪 */

@@ -945,5 +945,14 @@ html body .gamebar .timer,html body .timer{font-variant-numeric:tabular-nums}
 #phone #panelBody{padding-right:18px !important;box-sizing:border-box !important}
 #phone .tester-badge{left:50% !important;right:auto !important;bottom:100px !important;transform:translateX(-50%) !important}
 </style>
+<style>/* ninefix16 iPad>=768:面板跟欄寬放大後,字體再放大填返面板下半空位,
+   框比例不變唔拉變形。手機<768不變。 */
+@media (min-width:768px){
+#phone .panel h2{font-size:3.5cqw !important}
+#phone .panel p{font-size:3.15cqw !important;line-height:1.6 !important}
+#phone .panel .hist{font-size:3.15cqw !important;line-height:1.6 !important}
+#phone .panel .more{font-size:2.95cqw !important}
+}
+</style>
 </body>
 </html>

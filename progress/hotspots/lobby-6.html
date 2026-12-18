@@ -875,5 +875,12 @@ html body .gamebar .room{letter-spacing:0 !important}
 <style>/* fix-pages lobby-empty-img 2026-12-16 */
 #phone img:not([src]),#phone img[src=""]{display:none!important}
 </style>
+<style>/* ninefix16 B 2026-12-18：新手引導浮層 z9997 蓋住離開 sheet 嘅
+   × 掣（390/375 中心+四角全 cover）。Sheet/邀請/頭像彈層升到引導之上
+   （sheet 最高，邀請次之），閂彈層後引導照舊；版面/文案/數值不變。 */
+#phone .sheetwrap{z-index:10000!important}
+#phone>#hkInvitePanel,#phone>#hkInvitePop{z-index:9999!important}
+.hkav-back{z-index:10002!important}
+</style>
 </body>
 </html>

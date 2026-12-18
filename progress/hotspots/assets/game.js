@@ -62,7 +62,7 @@
     goodFollowProb: 0.8, wolfKnifeVariation: 0.15,
     seerClaimProb: 1.0, fakeClaimProb: 1.0, fakeCheckProb: 0.6,
     knightDuelCheckProb: 0.38, knightDuelMidProb: 0.08,
-    whiteBoomProb: 0.28, claimDay: 3, claimTrustGood: 22, claimTrustWolf: 15, wolfClaimProb: 0.5, seerCheckNoise: 28, abstainProb: 0.02, sheriffVoteFollowProb: 0.9,
+    whiteBoomProb: 0.12, claimDay: 3, claimTrustGood: 22, claimTrustWolf: 15, wolfClaimProb: 0.5, seerCheckNoise: 28, abstainProb: 0.02, sheriffVoteFollowProb: 0.9,
     /* 偏低板第二輪（2026-12-18）：保護型神職唔再完美保預言家、
        狼隊悍跳遲跳神職、狼刀繞開被保護嘅跳預言家。全部按角色觸發，
        標準/黑市/白狼王/血月/新手板無守衛+攝夢+魔術師+熊+王子組合，
@@ -100,8 +100,8 @@
     narniaLionSmartProb: 0.45, narniaWhiteWitchHoldProb: 0.18,
     ozDorothySmartProb: 0.45, ozBadWitchHoldProb: 0.18,
     shadowMasterAvengerProb: 0.45, shadowCoKnifeSuspectProb: 0.5,
-    zombieInfectFullNight1: 0.5, zombieInfectFullLater: 0.85,
-    zombieInfectSmartProb: 0.7, zombieHuntKnifeProb: 0.25,
+    zombieInfectFullNight1: 0.45, zombieInfectFullLater: 0.8,
+    zombieInfectSmartProb: 0.7, zombieHuntKnifeProb: 0.45,
     zombieWitchPoisonBar: 50, zombieSeerHuntBonus: 30,
     rookieFollowBonus: 0.05, rookieFakeClaimFactor: 0.1,
     /* 第十批 A 路（2026-12-18）餘下板平衡：第九批 39 板 500 局
@@ -146,8 +146,8 @@
        納尼亞/綠野（HK33 exile hook 用 Math.random、本身同
        seed 重跑唔一致，改前改後同重跑都入區）外逐板同改前
        完全一致。 */
-    mechFakeCheckProb: 0.72, mechFollowPenalty: 0.05,
-    mechGuardClaimProtectProb: 0.25,
+    mechFakeCheckProb: 0.92, mechFollowPenalty: 0.14,
+    mechGuardClaimProtectProb: 0.08, mechPsychicCheckNoise: 44,
     fool8WolfModelProb: 0.12,
     /* 第十二批 A 路（2026-12-18）exile/禮物 seed 可重現 +
        熊/雙機械/詭術師覆核：2000 局×3 seed（1/500001/
@@ -205,7 +205,20 @@
        8標準同一類）；狼王攝夢：悍跳較少報查殺、好人跟票較齊
        （同狼父狼女同一類）。改後數字見 REPORT-balance.md。 */
     idiot8FakeCheckProb: 0.90, idiot8FollowPenalty: 0.08,
-    wkDreamerFakeCheckProb: 0.45, wkDreamerFollowBonus: 0.05
+    wkDreamerFakeCheckProb: 0.45, wkDreamerFollowBonus: 0.05,
+    /* 第十六批 A 路（2026-12-18）單機械/殭屍/白狼王覆核：2000 局×
+       3 seed（1/500001/1234567）改前狼勝單機械 47.65/47.35/46.8
+       （合併 47.27）、殭屍 47.65/46.45/48.3（合併 47.47，第三方
+       合併 33.88）、白狼王 55.5/55.3/54.05（合併 54.95），全入
+       45–58% 但貼邊。只調 Bot 傾向，唔改組成/鎖定規則/64 條定案；
+       全部按專有角色 gate（機械狼/殭屍/白狼王各只喺一板），只改
+       機率值唔加 RNG，其他板數字不變。單機械：悍跳更敢報查殺、
+       好人跟票更散、守衛守跳通靈率再降、通靈查驗噪聲加大（機械
+       狼偽裝混淆）；殭屍：悍跳較敢報查殺、好人跟票較散、狼隊獵
+       殭屍刀率升、感染滿員率微降；白狼王：悍跳較少報查殺、好人
+       跟票較齊、白狼王自爆率降。改後數字見 REPORT-balance.md。 */
+    whiteFakeCheckProb: 0.35, whiteFollowBonus: 0.08,
+    zombieFakeCheckProb: 0.85, zombieFollowPenalty: 0.12
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -1136,6 +1149,12 @@
         fakeCheckP = TUNING.idiot8FakeCheckProb;
       if (isWolfkingDreamerBoard(g))
         fakeCheckP = TUNING.wkDreamerFakeCheckProb;
+      /* 第十六批 A 路：白狼王板（白狼王專有）狼勝貼上限，悍跳較少報查殺。 */
+      if (g.players.some(function (x) { return x.role === "白狼王"; }))
+        fakeCheckP = TUNING.whiteFakeCheckProb;
+      /* 第十六批 A 路：殭屍板（殭屍專有）狼勝貼下限，悍跳較敢報查殺。 */
+      if (g.players.some(function (x) { return x.role === "殭屍"; }))
+        fakeCheckP = TUNING.zombieFakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -1581,10 +1600,12 @@
       var pPool = alive.filter(function (s) { return s !== psychic.seat && !g.psychicKnown[s] && claimedSeers(g).indexOf(s) === -1; });
       if (pPool.length) {
         var pTrusted = trustedSeats(g);
+        /* 第十六批 A 路：單機械板通靈查驗噪聲加大（機械狼專有 gate）。 */
+        var _mechPsychic = g.players.some(function (x) { return x.role === "機械狼"; });
         pPool.sort(function (x, y) {
           var score = function (s) {
             return netSuspicion(g, s) - (pTrusted[s] ? 60 : 0) -
-              (g.godClaims[s] && g.godClaims[s] !== "平民" ? 25 : 0) + rnd() * (g.playerCount >= 12 ? TUNING.seerCheckNoise : 18);
+              (g.godClaims[s] && g.godClaims[s] !== "平民" ? 25 : 0) + rnd() * (_mechPsychic ? TUNING.mechPsychicCheckNoise : (g.playerCount >= 12 ? TUNING.seerCheckNoise : 18));
           };
           return score(y) - score(x);
         });
@@ -2514,6 +2535,13 @@
       followProb = Math.max(0.5, followProb - TUNING.idiot8FollowPenalty);
     if (isWolfkingDreamerBoard(g))
       followProb = Math.min(0.97, followProb + TUNING.wkDreamerFollowBonus);
+    /* 第十六批 A 路：白狼王板（白狼王專有）好人跟票較齊。 */
+    if (g.players.some(function (x) { return x.role === "白狼王"; }))
+      followProb = Math.min(0.97, followProb + TUNING.whiteFollowBonus);
+    /* 第十六批 A 路：殭屍板（殭屍專有）三方混戰好人跟票較散，
+       抵銷上面第三方板通用 +0.07。 */
+    if (g.players.some(function (x) { return x.role === "殭屍"; }))
+      followProb = Math.max(0.5, followProb - TUNING.zombieFollowPenalty);
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;
     var pool = alive.filter(function (s) { return !trusted[s] && !ownGold[s]; });
     if (!pool.length) pool = alive.filter(function (s) { return !ownGold[s]; });

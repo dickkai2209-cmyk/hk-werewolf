@@ -480,5 +480,12 @@ body.hk-guide-inflow #phone .introcard .introart{width:68px !important;height:68
 body.hk-guide-inflow #phone .introcard .introart img{width:76px !important;height:76px !important;left:-2px !important;top:-3px !important}
 body.hk-guide-inflow #phone .seclabel{margin:3px 0 2px !important}
 </style>
+<style>/* ninefix16 B 2026-12-18：新手引導浮層 z9997 蓋住一鍵湊局 rrPanel
+   選擇掣（390/375 中心+四角全 cover，撳唔到）。彈層升到引導之上，
+   閂彈層後引導照舊顯示；版面/文案/數值不變。 */
+#phone #rrPanel{z-index:10000!important}
+#phone>#hkInvitePanel,#phone>#hkInvitePop{z-index:9999!important}
+.hkav-back{z-index:10002!important}
+</style>
 </body>
 </html>
