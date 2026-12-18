@@ -197,7 +197,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
     <div class="crow" id="crowQuick"><span class="clab">輸入房號快速跟房</span><div class="cctl"><input type="tel" id="quickRoom" maxlength="6" inputmode="numeric" placeholder="輸入 4 位房號..." aria-label="快速跟房房號"><button class="mini-gold" id="quickJoin" type="button">加入</button></div></div>
   </div>
   <div id="panel-join" class="panel" style="display:none">
-    <div class="crow"><span class="clab">輸入房號跟房</span><div class="cctl"><input type="tel" id="joinRoom" maxlength="4" inputmode="numeric" placeholder="輸入 4 位房號..."><button class="mini-gold" id="joinBtn" type="button">加入</button></div></div>
+    <div class="crow"><span class="clab">輸入房號跟房</span><div class="cctl"><input type="tel" id="joinRoom" maxlength="4" inputmode="numeric" aria-label="跟房房號" placeholder="輸入 4 位房號..."><button class="mini-gold" id="joinBtn" type="button">加入</button></div></div>
     <div class="roomrow"><div class="rinfo">#2408 · <b>12人狼王守衛</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=2408&amp;board=12-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
     <div class="roomrow"><div class="rinfo">#6618 · <b>狼王守衛</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=6618&amp;board=12-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
     <div class="roomrow"><div class="rinfo">#6625 · <b>石像鬼守墓人</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=6625&amp;board=12-gargoyle&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
@@ -219,7 +219,8 @@ function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.s
 /* 返回：有上一頁就返上一頁，冇就去首頁 */
 document.getElementById("backBtn").addEventListener("click", function (e) {
   e.preventDefault();
-  if (window.history.length > 1) { window.history.back(); }
+  var _refOk = false; try { _refOk = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (_e) {}
+  if (_refOk && window.history.length > 1) { window.history.back(); }
   else { location.href = "index.html"; }
 });
 
@@ -402,5 +403,6 @@ html body #phone .seg{width:264px !important;max-width:264px !important;height:5
 
 }
 </style>
+<script>/* ninefix22 sweep */[["quickRoom","quickJoin"],["joinRoom","joinBtn"]].forEach(function(pr){var i=document.getElementById(pr[0]);if(i)i.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();document.getElementById(pr[1]).click();}});});</script>
 </body>
 </html>

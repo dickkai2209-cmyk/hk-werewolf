@@ -193,7 +193,8 @@ function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.s
 /* 返回：有上一頁就返上一頁，冇就去首頁 */
 document.getElementById("backBtn").addEventListener("click", function (e) {
   e.preventDefault();
-  if (window.history.length > 1) { window.history.back(); }
+  var _refOk = false; try { _refOk = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (_e) {}
+  if (_refOk && window.history.length > 1) { window.history.back(); }
   else { location.href = "index.html"; }
 });
 /* 快速配對（Group D）：未接伺服器，本機即開一間 Bot 房入 lobby，

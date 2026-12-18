@@ -165,7 +165,7 @@
     var q = searchText.trim().toLowerCase();
     var convIds = {};
     var html = statusHtml();
-    html += '<div class="pc-search"><input id="pcSearch" type="search" maxlength="64" ' +
+    html += '<div class="pc-search"><input id="pcSearch" type="search" maxlength="64" aria-label="搜尋玩家" ' +
       'placeholder="搜尋玩家名，或貼上玩家 ID" value="' + esc(searchText) + '">' +
       '<button type="button" id="pcGo">聊天</button></div>';
     var convs = conversations.filter(function (c) {

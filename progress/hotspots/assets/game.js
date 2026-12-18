@@ -180,7 +180,7 @@
        悍跳較敢報查殺、好人跟票較散（同單機械同一類）；
        血月：悍跳較少報查殺、好人跟票較齊（同詭術師同一
        類）。改後數字見 REPORT-balance.md。 */
-    phantomFakeCheckProb: 0.88, phantomFollowPenalty: 0.12,
+    phantomFakeCheckProb: 0.81, phantomFollowPenalty: 0.09,
     bloodmoonFakeCheckProb: 0.45, bloodmoonFollowBonus: 0.05,
     /* 第十四批 A 路（2026-12-18）8標準/狼父狼女覆核：2000 局×
        3 seed（1/500001/1234567）改前狼勝 8標準 46.9/46.95/
@@ -317,7 +317,29 @@
        0.97→0.99）。改後數字見 REPORT-balance.md。 */
     nightmareKnightFakeCheckProb: 0.76, nightmareKnightFollowPenalty: 0.07,
     shadowFakeCheckProb: 0.76, shadowFollowPenalty: 0.07,
-    rookieFakeCheckProb: 0.25
+    rookieFakeCheckProb: 0.25,
+    /* 第二十二批 A 路（2026-12-19）雙重幻影優先覆核收窄 +
+       全 39 板邊界再掃：21 批改後 seed=1 貼邊/出帶 14 板
+       （<=49.5 或 >=52.5）全新 seed（577215664/693147180/
+       866025403）2000 局×3。雙重幻影新合併 53.15、調校集
+       （seed=1+3 新 seed，8000 局）53.09 同方向高過 53
+       （連 21 批調校集 53.24/未見 54.52，現參數合併
+       18000 局約 53.49），21 批加力過衝（0.72→0.88/
+       跟票罰 0.05→0.12 效應 +4.82）按插值收窄約一半：
+       phantomFakeCheckProb 0.88→0.81、phantomFollowPenalty
+       0.12→0.09（見上第十三批參數行）；10狼王守衛新合併
+       48.80、調校集 48.86 同方向低過 49（21 批 watch
+       49.15-49.18 再跌），新增專有組合 gate
+       isWkGuard10Board（10人2狼+狼王+預女獵守+3民，
+       39 板中唯一），悍跳較敢報查殺（通用 0.60→0.76）、
+       好人跟票較散（罰 0.07，同 21 批惡靈騎士/影子同一類
+       量級）。其餘 12 板新合併入 49-53 帶零改（10混血
+       52.53 貼邊 watch）。只調 Bot 傾向，唔改組成/鎖定
+       規則/64 條定案；全部專有 gate（幻影侍衞只喺雙重
+       幻影、10狼王守衛全組成 exact-count 唯一，程式逐板
+       驗證見 REPORT-balance.md），只改機率值唔加 RNG，
+       其他板數字不變。改後數字見 REPORT-balance.md。 */
+    wkGuard10FakeCheckProb: 0.76, wkGuard10FollowPenalty: 0.07
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -412,6 +434,21 @@
     return count("狼人") === 4 && count("預言家") === 1 &&
       count("女巫") === 1 && count("獵人") === 1 &&
       count("白癡") === 1 && count("平民") === 4;
+  }
+
+  /* 第二十二批 A 路專有組合 gate（全組成 exact-count，唔加 RNG）：
+     10狼王守衛 = 10人2狼+狼王+預女獵守+3平民（8狼王守衛8人
+     無女巫/獵人、12狼王守衛12人3狼+4民、10騎士攝夢無狼王/
+     守衛，全部唔中）。39 板中唯一，程式逐板驗證見
+     REPORT-balance.md。 */
+  function isWkGuard10Board(g) {
+    if (!g || g.playerCount !== 10) return false;
+    var roles = g.players.map(function (p) { return p.role; });
+    var count = function (r) {
+      return roles.filter(function (x) { return x === r; }).length; };
+    return count("狼人") === 2 && count("狼王") === 1 &&
+      count("預言家") === 1 && count("女巫") === 1 &&
+      count("獵人") === 1 && count("守衛") === 1 && count("平民") === 3;
   }
 
   var DECKS = {
@@ -1332,6 +1369,10 @@
         fakeCheckP = TUNING.shadowFakeCheckProb;
       if (g.playerCount === 6)
         fakeCheckP = TUNING.rookieFakeCheckProb;
+      /* 第二十二批 A 路：10狼王守衛（專有組合）狼勝貼下限，
+         悍跳較敢報查殺。只改機率值唔加 RNG。 */
+      if (isWkGuard10Board(g))
+        fakeCheckP = TUNING.wkGuard10FakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -2752,6 +2793,10 @@
       followProb = Math.max(0.5, followProb - TUNING.nightmareKnightFollowPenalty);
     if (g.players.some(function (x) { return x.role === "影子"; }))
       followProb = Math.max(0.5, followProb - TUNING.shadowFollowPenalty);
+    /* 第二十二批 A 路：10狼王守衛（專有組合）好人跟票較散。
+       只改機率值。 */
+    if (isWkGuard10Board(g))
+      followProb = Math.max(0.5, followProb - TUNING.wkGuard10FollowPenalty);
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;
     var pool = alive.filter(function (s) { return !trusted[s] && !ownGold[s]; });
     if (!pool.length) pool = alive.filter(function (s) { return !ownGold[s]; });

@@ -171,16 +171,16 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
     <section class="sec"><img loading="lazy" decoding="async" class="sechead" src="assets/crops/settings163-sec-audio.png" alt="音效與語音"><img loading="lazy" decoding="async" class="corner tl" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner tr" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner bl" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner br" src="assets/crops/settings163-corner.png" alt="">
       <div class="row"><span>背景音樂</span>
         <span class="sliderow"><input type="range" id="musicVol" min="0" max="100" value="70" aria-label="背景音樂音量"></span>
-        <label class="switch"><input type="checkbox" data-set="music" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
+        <label class="switch"><input type="checkbox" data-set="music" aria-label="背景音樂" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
       <div class="row"><span>遊戲音效</span>
-        <label class="switch"><input type="checkbox" data-set="sfx" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
+        <label class="switch"><input type="checkbox" data-set="sfx" aria-label="遊戲音效" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
       <div class="row"><span>法官語音</span>
-        <label class="switch"><input type="checkbox" data-set="judgeVoice" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
+        <label class="switch"><input type="checkbox" data-set="judgeVoice" aria-label="法官語音" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
       <div class="row"><span>震動提示</span>
-        <label class="switch"><input type="checkbox" data-set="vibrate" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
+        <label class="switch"><input type="checkbox" data-set="vibrate" aria-label="震動提示" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
       <div class="row segrow"><span>法官語音語言</span>
         <span id="judgeLangSeg" role="group" aria-label="法官語音語言" style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
@@ -188,13 +188,13 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
         </span>
       </div>
       <div class="row"><span>語音降噪</span>
-        <label class="switch"><input type="checkbox" data-set="denoise" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
+        <label class="switch"><input type="checkbox" data-set="denoise" aria-label="語音降噪" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
     </section>
 
     <section class="sec"><img loading="lazy" decoding="async" class="sechead" src="assets/crops/settings163-sec-game.png" alt="對局設定"><img loading="lazy" decoding="async" class="corner tl" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner tr" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner bl" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner br" src="assets/crops/settings163-corner.png" alt="">
       <div class="row"><span>語音轉文字</span>
-        <label class="switch"><input type="checkbox" data-set="stt" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
+        <label class="switch"><input type="checkbox" data-set="stt" aria-label="語音轉文字" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
       <div class="row segrow"><span>顯示語言</span>
         <span id="uiLangSeg" role="group" aria-label="顯示語言" style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
@@ -216,7 +216,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
       <div class="row server-only"><span>伺服器狀態</span><span class="val ellipsis" id="serverStatus">檢查中…</span></div>
       <div class="row server-only"><span style="flex:none">伺服器位址</span><input id="serverUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…（留空＝未連）" aria-label="伺服器位址"><button id="serverSave" type="button">儲存</button></div>
       <div class="row"><span>開局推送通知</span>
-        <label class="switch"><input type="checkbox" data-set="notify" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
+        <label class="switch"><input type="checkbox" data-set="notify" aria-label="開局推送通知" checked><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
       <div class="row"><span>清除快取</span><button class="val" id="cacheBtn" type="button">計算中…</button></div>
       <div class="row"><span>新手教學（第一局引導）</span><a class="val" href="tutorial.html">開始 ›</a></div>
@@ -235,7 +235,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
     <section class="sec" id="testerSection" style="margin-top:38px;display:none"><img loading="lazy" decoding="async" class="corner tl" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner tr" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner bl" src="assets/crops/settings163-corner.png" alt=""><img loading="lazy" decoding="async" class="corner br" src="assets/crops/settings163-corner.png" alt="">
       <h2>測試版全開放</h2>
       <div class="row"><span>全開放（入嚟預設有晒所有嘢）</span>
-        <label class="switch"><input type="checkbox" id="testerToggle"><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
+        <label class="switch"><input type="checkbox" id="testerToggle" aria-label="測試版全開放"><img loading="lazy" decoding="async" class="tr" src="assets/crops/settings163-toggle.png" alt=""><span class="lab"></span></label>
       </div>
       <div class="row" style="font-size:13px;font-weight:400;color:#d8c690;line-height:1.7">而家係測試版本，任何人入嚟都預設全開放：水晶／幣 99,999、迴避卡 99；商城人物＋框＋卡背＋場景＋特效＋道具全部已擁有；寵物 18/18，換角造型任換。信譽分 100（正式零狀態），等級／EXP／任務／成就／保底／戰績保持 0，方便測試領取流程。熄咗可預覽正式版零狀態（會記住，唔會自動彈返開）；真正上架再調整全開放。?tester=0 可預覽零狀態；?tester=1 另外開指定身份／加速測試工具。</div>
     </section>
@@ -281,7 +281,8 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 /* 返回：有上一頁就返上一頁，冇就去首頁 */
 document.getElementById("backBtn").addEventListener("click", function (e) {
   e.preventDefault();
-  if (window.history.length > 1) { window.history.back(); }
+  var _refOk = false; try { _refOk = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (_e) {}
+  if (_refOk && window.history.length > 1) { window.history.back(); }
   else { location.href = "index.html"; }
 });
 /* 設定存 hk-settings，經 HKState 即時套用全站（音效/偷窺/音量 dataset） */
