@@ -1,7 +1,8 @@
 "use strict";
 /* HK狼人殺 — server-authoritative game engine (Group A, multiplayer).
    Deck definitions copied verbatim from homepage-hotspots/assets/game.js
-   DECKS (39 boards there; 31 supported here). Unsupported boards are
+   DECKS (39 boards there; all 39 supported here since batch 8).
+   Unsupported boards are
    rejected honestly instead of being dealt as broken games.
    Supported: original 8 + 12-gargoyle （石像鬼守墓人）,
    12-nightmare-knight （惡靈騎士）, 12-crow （烏鴉）,
@@ -14,7 +15,21 @@
    12-mechwolf （單機械狼）, 12-masquerade （假面舞會）,
    12-trickster （詭術師） + batch 6: 12-doublemech （雙機械狼）,
    12-phantom （雙重幻影）, 12-darknight （真黑夜傳說）,
-   12-wolffamily （狼父狼女）. Batch-6 rules: skills33-b2.js
+   12-wolffamily （狼父狼女） + batch 8: 12-narnia （納尼亞傳奇）,
+   12-supertrader （超級黑商）, 12-qin （尋秦記）, 10-cupids （丘比特情侶）,
+   12-oz （綠野仙蹤）, 12-bride （鬼魅新娘）, 12-shadow （影子復仇者）,
+   12-zombie （殭屍）. Batch-8 rules follow Leung's 2026-12-18 ruling
+   on all 64 checklist items (59x A + S4B/Q2bB/O6C/B3B/G1C) in
+   homepage-hotspots/screenshots/ninefix7-2026-12-18/
+   rules-decision-checklist.md; Bot reference skills33.js (zombie),
+   skills33-b3.js （納尼亞/綠野/尋秦/超級黑商）, skills33-b4.js
+   （鬼魅新娘/影子/復仇者）, game.js （丘比特）. Third parties block the
+   good win until eliminated (C2/B1/Z4); wolf 屠邊 ignores them (B2);
+   simultaneous wins lock in settlement order (G1C: night knife ->
+   witch poison -> infection -> extra kills -> death-chain queue
+   order, checked after every applied death); third/solo wins score
+   like ordinary wins (G2); anyone may run for sheriff (G3).
+   Batch-6 rules: skills33-b2.js
    （大機/小機/覺醒機械狼模仿學習、帶刀/雙刀解鎖、入狼隊無敵刀、
    幻影侍衞形態）, skills33-b4.js （狼父凝視/噬殺入隊、狼女繼承
    凝視/方向帶走、聖僧聖盾/聖裁、聖徒救贖/方向帶走、夜魘附身
@@ -109,18 +124,31 @@ const DECKS = {
   "12-phantom": ["狼人", "狼人", "覺醒機械狼", "石像鬼", "幻影侍衞", "女巫", "獵人", "通靈師", "平民", "平民", "平民", "平民"],
   "12-darknight": ["狼人", "狼人", "夜魘", "吸血鬼", "預言家", "女巫", "守衛", "神父", "平民", "平民", "平民", "平民"],
   "12-wolffamily": ["狼人", "狼人", "狼父", "狼女", "預言家", "女巫", "聖僧", "聖徒", "平民", "平民", "平民", "平民"],
+  "12-narnia": ["狼人", "狼人", "狼人", "白女巫", "預言家", "女巫", "獅子", "熊貓", "平民", "平民", "平民", "平民"],
+  "12-supertrader": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "守衛", "超級黑商", "平民", "平民", "平民", "平民"],
+  "12-qin": ["狼人", "狼人", "夢魘", "秦始皇", "預言家", "女巫", "攝夢人", "項少龍", "平民", "平民", "平民", "平民"],
+  "10-cupids": ["狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "丘比特", "平民", "平民", "平民"],
+  "12-oz": ["狼人", "狼人", "壞女巫", "預言家", "女巫", "桃樂斯", "平民", "平民", "平民", "白牌", "白牌", "白牌"],
+  "12-bride": ["狼人", "狼人", "狼王", "預言家", "女巫", "守衛", "獵人", "平民", "平民", "平民", "平民", "鬼魅新娘"],
+  "12-shadow": ["狼人", "狼人", "狼人", "預言家", "女巫", "守衛", "平民", "平民", "平民", "影子", "復仇者", "混子"],
+  "12-zombie": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "守衛", "獵人", "平民", "平民", "平民", "殭屍"],
 };
+const NARNIA_GIFTS = ["毒藥", "無敵盾", "獵槍", "白貓", "刺客", "王子", "炸彈"];
+const WHITE_FORMS = ["稻草人", "機械人", "獅子"];
 const GIFT_ITEMS = ["查驗", "毒藥", "免放逐"];
 const WOLF_ROLES = ["狼人", "狼王", "石像鬼", "惡靈騎士", "狼美人", "白狼王",
   "血月使徒", "夢魘", "機械狼", "狼妃", "假面", "詭術師",
-  "大機", "小機", "覺醒機械狼", "夜魘", "吸血鬼", "狼父", "狼女"];
+  "大機", "小機", "覺醒機械狼", "夜魘", "吸血鬼", "狼父", "狼女",
+  "白女巫", "壞女巫", "秦始皇"];
 const GOD_ROLES = ["預言家", "女巫", "獵人", "守衛", "白癡", "守墓人", "烏鴉", "攝夢人", "騎士",
   "魔術師", "黑市商人", "熊", "獵魔人", "通靈師", "王子", "舞者",
-  "幻影侍衞", "神父", "聖僧", "聖徒"]; // Bot GOD_ROLES subset
+  "幻影侍衞", "神父", "聖僧", "聖徒", "獅子", "熊貓", "桃樂斯",
+  "項少龍", "丘比特", "超級黑商"]; // Bot GOD_ROLES subset + batch 8
 /* Bot NO_SHERIFF_BOOM subset present in supported decks: never boom
    (skills33 NO_BOOM: 大機/小機/覺醒機械狼/狼父/狼女/夜魘/吸血鬼 incl.). */
 const NO_BOOM_ROLES = ["石像鬼", "狼美人", "惡靈騎士", "機械狼", "假面",
-  "大機", "小機", "覺醒機械狼", "狼父", "狼女", "夜魘", "吸血鬼"];
+  "大機", "小機", "覺醒機械狼", "狼父", "狼女", "夜魘", "吸血鬼",
+  "白女巫", "秦始皇"];
 /* Hidden wolves: no pack knowledge either way, no knife while pack
    wolves live (skills33 HIDDEN_WOLVES + 石像鬼/機械狼 role cards).
    假面/吸血鬼 never knife at all (skills33-b4 syncKnife); 石像鬼/
@@ -129,7 +157,8 @@ const NO_BOOM_ROLES = ["石像鬼", "狼美人", "惡靈騎士", "機械狼", "�
    night; 小機 joins when both mechs learned 狼人 (invincible knife
    that night). Dynamic pack membership: Game.isPackWolf. */
 const HIDDEN_WOLF_ROLES = ["石像鬼", "機械狼", "假面",
-  "大機", "小機", "覺醒機械狼", "吸血鬼", "狼父"];
+  "大機", "小機", "覺醒機械狼", "吸血鬼", "狼父",
+  "白女巫", "秦始皇", "壞女巫"]; // 壞女巫 pack handled in isPackWolf
 const MECH2_ROLES = ["大機", "小機", "覺醒機械狼"];
 const MECH2_RELEARN_ROLES = ["機械狼", "大機", "小機", "覺醒機械狼"];
 const MECH2_CHECK_ROLES = ["通靈師", "預言家", "石像鬼"];
@@ -270,6 +299,43 @@ class Game {
     this.possessed = null; this.possessedUsed = [];
     this.vampireLives = 2;
     this.priestLast = null; this.priestLost = false;
+    /* --- batch-8 state (secret unless noted) --- */
+    this.lockedWinner = null;    // G1C: first achieved win locks
+    this.lovers = [];            // 丘比特情侶 seats
+    this.cupidFaction = null;    // good|wolf|third (cupid + lovers)
+    this.brideTrio = null;       // {bride,groom,witness}
+    this.giftStock = { lion: [], whiteWitch: [] };
+    this.giftGiven = { lion: {}, whiteWitch: {} }; // seat -> gift
+    this.giftHolders = {};       // seat -> [{gift,from,day,used}]
+    this.shieldActive = {};      // seat -> night day shield is active
+    this.whiteCatPending = [];   // {seat,cause,sinceDay,fromExile}
+    this.giftPrinceUsed = false; this.giftPrinceImmuneDay = 0;
+    this.assassinMarks = [];     // {holder,target,day,dueNight,source}
+    this.bomb = null;            // {holder,stage,chain,receivedDay}
+    this.traderGifts = null;     // {check,poison,gun} recipient seats
+    this.traderUsed = {};        // check|poison|gun -> bool
+    this.traderFaction = null;   // null until night 2, then good|wolf
+    this.whiteCards = {};        // seat -> {faction,form,convertedBy,convertedNight,auto,formPending}
+    this.ozUsed = { dorothy: false, badWitch: false };
+    this.ozChecks = { dorothy: [], badWitch: [] }; // [{day,seats,results}]
+    this.whiteAutoDone = false;
+    this.whiteExiledDay1 = false;
+    this.whiteMilkDeaths = 0;    // 白牌奶穿 deaths in first 2 nights
+    this.robotUsed = false;
+    this.qinUsed = { burn: false, terracotta: false };
+    this.xiangUsed = { travel: false, history: false };
+    this.skillLost = {};         // seat -> true （焚書救起失技 Q1)
+    this.pendingBurnDeath = null; // {seat,day} 焚中狼翌日死 (Q2/Q2b)
+    this.terracottaImmune = null; // {seat,day}
+    this.shadowMaster = null;    // seat
+    this.shadowMasterRole = null;
+    this.shadowInherited = false;
+    this.shadowInheritNight = 0;
+    this.shadowWitch = { saveLeft: 1, poisonLeft: 1 };
+    this.shadowGuardLast = null;
+    this.revengeFaction = null;  // good|wolf(helping)|third(pair)
+    this.revengeUsed = false;
+    this.infected = {};          // seat -> night infected （殭屍 only)
     this.pendingDayChoice = null; // {kind:"direction",seat,role} paused chain
     this.pendingPrinceChoice = null; // {seat,tally,crowBonus} paused vote
     this.deferredActions = [];   // night direction choices, after announce
@@ -287,15 +353,192 @@ class Game {
      recognised one; unrecognised hybrid counts good/villager side.
      Knife/teammates/boom stay role-based (hybrid never knives, does
      not know the pack, and cannot boom in a real-player room). */
+  /* Faction for win-group membership: wolf | good | third.
+     Batch-8 overrides: cupid group follows the lovers (C1), bride
+     trio is third, white cards follow conversion, trader follows
+     his night-2 determination, shadow follows his master, revenge
+     is opposite the shadow's master (helping wolf = "wolf" for
+     scoring but see countingWolf H1), zombie is third. */
   effectiveFaction(p) {
     if (!p) return "good";
-    if (p.role === "混子" && this.hybridModel) {
-      const m = this.bySeat(this.hybridModel);
-      if (m) return isWolf(m.role) ? "wolf" : "good";
+    if (this.brideTrio && this.brideTrioSeats().includes(p.seat))
+      return "third";
+    if (p.role === "鬼魅新娘") return "third";
+    if (this.cupidFaction &&
+        (p.role === "丘比特" || this.lovers.includes(p.seat)))
+      return this.cupidFaction;
+    if (p.role === "白牌") {
+      const w = this.whiteCards[p.seat];
+      return w && w.faction ? w.faction : "third";
+    }
+    if (p.role === "超級黑商") return this.traderFaction || "good";
+    if (p.role === "殭屍") return "third";
+    if (p.role === "影子") {
+      if (this.shadowPair()) return "third";
+      if (this.shadowMaster) return this.shadowMasterFaction();
+      return "good";
+    }
+    if (p.role === "復仇者") {
+      if (this.shadowPair()) return "third";
+      return this.revengeFaction || "good";
+    }
+    if (p.role === "混子") {
+      if (this.shadowHybridMutual()) return "good"; // H8 mutual
+      if (this.hybridModel) {
+        const m = this.bySeat(this.hybridModel);
+        if (m) {
+          if (m.role === "影子" && !this.shadowMaster) return "good";
+          return this.effectiveFaction(m) === "wolf" ? "wolf" : "good";
+        }
+      }
+      return "good";
     }
     return isWolf(p.role) ? "wolf" : "good";
   }
   isEffectiveWolf(p) { return this.effectiveFaction(p) === "wolf"; }
+  brideTrioSeats() {
+    if (!this.brideTrio) return [];
+    return [this.brideTrio.bride, this.brideTrio.groom,
+      this.brideTrio.witness].filter(Boolean);
+  }
+  shadowPair() {
+    const sh = this.players.find((q) => q.role === "影子");
+    const rv = this.players.find((q) => q.role === "復仇者");
+    return !!(sh && rv && this.shadowMaster === rv.seat);
+  }
+  shadowHybridMutual() {
+    const sh = this.players.find((q) => q.role === "影子");
+    const hy = this.players.find((q) => q.role === "混子");
+    return !!(sh && hy && this.shadowMaster === hy.seat &&
+      this.hybridModel === sh.seat);
+  }
+  shadowMasterFaction() {
+    if (!this.shadowMaster) return "good";
+    if (this.shadowPair()) return "third";
+    if (this.shadowHybridMutual()) return "good";
+    const m = this.bySeat(this.shadowMaster);
+    if (!m) return "good";
+    if (m.role === "混子") {
+      // Shadow inherits the hybrid: follows the hybrid's model (H8).
+      if (!this.hybridModel) return "good";
+      const model = this.bySeat(this.hybridModel);
+      return model && isWolf(model.role) ? "wolf" : "good";
+    }
+    return isWolf(m.role) ? "wolf" : "good";
+  }
+  /* Pit （計坑）: "god" | "villager" | null. Wolf faction never pits
+     except the trader (S1 god pit even after joining the wolves). */
+  pitOf(p) {
+    if (!p) return null;
+    if (p.role === "超級黑商") return "god"; // S1/S2
+    if (this.brideTrio && this.brideTrioSeats().includes(p.seat))
+      return null;
+    if (p.role === "鬼魅新娘" || p.role === "殭屍") {
+      return p.role === "殭屍" ? "villager" : null; // Z6
+    }
+    if (this.cupidFaction &&
+        (p.role === "丘比特" || this.lovers.includes(p.seat))) {
+      if (this.cupidFaction !== "good") return null; // C4
+      return isGod(p.role) ? "god" : "villager";
+    }
+    if (p.role === "白牌") {
+      const w = this.whiteCards[p.seat];
+      if (!w || !w.faction) return "villager"; // O8
+      if (w.faction === "wolf") return null;
+      return w.auto ? "villager" : "god"; // 神牌佔神坑
+    }
+    if (p.role === "影子") {
+      if (!this.shadowInherited) return null; // H3
+      const mr = this.shadowMasterRole;
+      if (mr === "混子" || mr === "復仇者") return null; // H8/pair
+      if (isWolf(mr)) return null;
+      return isGod(mr) ? "god" : "villager";
+    }
+    if (p.role === "復仇者") {
+      if (this.shadowPair()) return null;
+      return this.revengeFaction === "good" ? "god" : null; // H1/H2
+    }
+    if (p.role === "混子" && this.shadowHybridMutual()) return null;
+    if (this.effectiveFaction(p) === "wolf") return null;
+    return isGod(p.role) ? "god" : "villager";
+  }
+  /* Counts toward "wolves not yet eliminated" for the good win.
+     Revenge helping wolves does NOT count (H1: kill the 3 wolves
+     and good wins); third parties block separately (C2/B1/Z4). */
+  countingWolf(p) {
+    if (!p || this.effectiveFaction(p) !== "wolf") return false;
+    if (p.role === "復仇者") return false;
+    return true;
+  }
+  /* Seer check result: third parties, untransformed shadow, revenge,
+     zombie, unconverted white and bride trio all read gold water
+     (B6/H1); 秦始皇 reads wolf (role card). */
+  seerCheckWolf(p) {
+    if (!p) return false;
+    if (p.role === "影子" && !this.shadowInherited) return false;
+    if (p.role === "復仇者") return false;
+    return this.effectiveFaction(p) === "wolf";
+  }
+  /* Third-party groups still alive that block the good win. */
+  thirdBlockersAlive() {
+    const aliveSeat = (s) => {
+      const q = this.bySeat(s); return q && q.alive;
+    };
+    if (this.cupidFaction === "third") {
+      const cupid = this.players.find((q) => q.role === "丘比特");
+      if ((cupid && cupid.alive) || this.lovers.some(aliveSeat))
+        return true;
+    }
+    if (this.brideTrio && this.brideTrioSeats().some(aliveSeat))
+      return true;
+    if (this.shadowPair()) {
+      const sh = this.players.find((q) => q.role === "影子");
+      const rv = this.players.find((q) => q.role === "復仇者");
+      if ((sh && sh.alive) || (rv && rv.alive)) return true;
+    }
+    const zom = this.players.find((q) => q.role === "殭屍");
+    if (zom && zom.alive) return true;
+    return false;
+  }
+  /* Seats in the winning group for a winner string (G2 scoring). */
+  winnerSeats(winner) {
+    if (winner === "zombie") {
+      const z = this.players.find((q) => q.role === "殭屍");
+      return z ? [z.seat] : [];
+    }
+    if (winner === "qin" || winner === "xiang" || winner === "revenge") {
+      const role = winner === "qin" ? "秦始皇"
+        : winner === "xiang" ? "項少龍" : "復仇者";
+      const q = this.players.find((x) => x.role === role);
+      return q ? [q.seat] : [];
+    }
+    if (winner === "third") {
+      if (this.cupidFaction === "third") {
+        const cupid = this.players.find((q) => q.role === "丘比特");
+        return [cupid ? cupid.seat : 0].concat(this.lovers)
+          .filter(Boolean);
+      }
+      if (this.brideTrio) return this.brideTrioSeats();
+      if (this.shadowPair()) {
+        return this.players
+          .filter((q) => q.role === "影子" || q.role === "復仇者")
+          .map((q) => q.seat);
+      }
+      return [];
+    }
+    return this.players
+      .filter((q) => this.effectiveFaction(q) === winner)
+      .map((q) => q.seat);
+  }
+  /* G1C: lock the first achieved win in settlement order. Called
+     after every applied death and after infection/conversion. */
+  lockWinnerIfDecided() {
+    if (!this.lockedWinner) {
+      const w = this.winnerNowRaw();
+      if (w) this.lockedWinner = w;
+    }
+    return this.lockedWinner;
+  }
   /* Identity as shown to 通靈師/機械狼查驗： a mech shows its learned
      role, or 機械狼 before learning (game.js psychicChecks). 大機/小機
      show slot 0; 覺醒機械狼 shows tonight's identity slot
@@ -380,7 +623,24 @@ class Game {
      wolves （石像鬼/機械狼/假面/大機/覺醒/吸血鬼， unjoined 小機/狼父）
      neither see nor are seen by the pack. */
   isPackWolf(p) {
-    if (!p || !isWolf(p.role)) return false;
+    if (!p) return false;
+    // Batch-8 pack membership: trader after joining (S3), shadow
+    // after inheriting a wolf master, converted white wolves and
+    // the bad witch meet the pack; bride-trio / third-lover wolves
+    // lose the pack (B4/C-third), white witch and Qin never meet it.
+    if (p.role === "超級黑商") return this.traderFaction === "wolf";
+    if (p.role === "影子")
+      return this.shadowInherited && isWolf(this.shadowMasterRole);
+    if (p.role === "白牌") {
+      const w = this.whiteCards[p.seat];
+      return !!(w && w.faction === "wolf");
+    }
+    if (p.role === "壞女巫") return true;
+    if (!isWolf(p.role)) return false;
+    if (this.brideTrio && this.brideTrioSeats().includes(p.seat))
+      return false;
+    if (this.cupidFaction === "third" && this.lovers.includes(p.seat))
+      return false;
     if (p.role === "小機") {
       const e = this.mechs[p.seat];
       return !!(e && e.joinedWolfTeam);
@@ -413,6 +673,10 @@ class Game {
         this.bySeat(small.seat).alive) joins.push(small.seat);
     const father = this.players.find((p) => p.role === "狼父");
     if (father && father.alive && this.isPackWolf(father)) joins.push(father.seat);
+    const shadow = this.players.find((p) => p.role === "影子");
+    if (shadow && shadow.alive && this.isPackWolf(shadow)) joins.push(shadow.seat);
+    const trader = this.players.find((p) => p.role === "超級黑商");
+    if (trader && trader.alive && this.isPackWolf(trader)) joins.push(trader.seat);
     for (const seat of joins) {
       if (this._packNotified[seat]) continue;
       this._packNotified[seat] = this.day;
@@ -423,7 +687,73 @@ class Game {
       }
     }
   }
-  aliveWolves() { return this.alive().filter((p) => this.isEffectiveWolf(p)); }
+  aliveWolves() {
+    return this.alive().filter((p) => this.countingWolf(p));
+  }
+  /* Boom eligibility beyond role: bad witch only once her knife
+     tier is reached (O7), converted white wolves / joined trader /
+     wolf-inherited shadow may boom; third parties never do. */
+  canBoom(p) {
+    if (!p || NO_BOOM_ROLES.includes(p.role)) return false;
+    if (p.role === "壞女巫") return this.ozKnifeTier(p) !== null &&
+      this.knifeWolves().some((q) => q.seat === p.seat);
+    if (p.role === "白牌") {
+      const w = this.whiteCards[p.seat];
+      return !!(w && w.faction === "wolf");
+    }
+    if (p.role === "超級黑商") return this.traderFaction === "wolf";
+    if (p.role === "影子")
+      return this.shadowInherited && isWolf(this.shadowMasterRole);
+    if (!isWolf(p.role)) return false;
+    if (this.brideTrio && this.brideTrioSeats().includes(p.seat))
+      return false;
+    if (this.cupidFaction === "third" && this.lovers.includes(p.seat))
+      return false;
+    return true;
+  }
+  /* Oz knife tier (O7): 1 small wolves, 2 auto white wolf + bad
+     witch, 3 form white wolf. null = not a knife candidate. */
+  ozKnifeTier(p) {
+    if (!p) return null;
+    if (p.role === "狼人" && this.boardId === "12-oz") return 1;
+    if (p.role === "壞女巫") return 2;
+    if (p.role === "白牌") {
+      const w = this.whiteCards[p.seat];
+      if (w && w.faction === "wolf") return w.auto ? 2 : 3;
+    }
+    return null;
+  }
+  qinKnifeUnlocked() {
+    const qin = this.players.find((q) => q.role === "秦始皇");
+    if (!qin) return false;
+    const deadMates = this.players.filter((q) =>
+      q.seat !== qin.seat && !q.alive && isWolf(q.role)).length;
+    return deadMates >= 3;
+  }
+  giftItemOf(seat, gift) {
+    return (this.giftHolders[seat] || [])
+      .find((it) => it.gift === gift && !it.used) || null;
+  }
+  brideKnifeActor() {
+    if (!this.brideTrio) return null;
+    const singleWolves = this.alive()
+      .some((q) => this.countingWolf(q));
+    if (singleWolves) return null;
+    for (const seat of this.brideTrioSeats()) {
+      const q = this.bySeat(seat);
+      if (q && q.alive) return q;
+    }
+    return null;
+  }
+  cupidSoloKnife() {
+    if (this.cupidFaction !== "third") return null;
+    const cupid = this.players.find((q) => q.role === "丘比特");
+    if (!cupid || !cupid.alive) return null;
+    const loversAlive = this.lovers.some((s) => {
+      const q = this.bySeat(s); return q && q.alive;
+    });
+    return loversAlive ? null : cupid; // C3/C7
+  }
 
   /* 發牌尊重身份迴避卡：每位真人可預先揀一個唔想抽中嘅身份（p.dodgeRole），
      回溯配牌保證唔派中；無解（例如全員迴避同一身份且牌堆只剩嗰張）就退回隨機。 */
@@ -468,6 +798,31 @@ class Game {
           huntNight: 0, huntTarget: null };
       }
     }
+    // Batch-8 setup: narnia gift draw 3/3/1 (panda holds from the
+    // start, N3), white-card state.
+    const lion = this.players.find((q) => q.role === "獅子");
+    const whiteWitch = this.players.find((q) => q.role === "白女巫");
+    const panda = this.players.find((q) => q.role === "熊貓");
+    if (lion || whiteWitch || panda) {
+      const deck = shuffle(NARNIA_GIFTS, this.rnd);
+      this.giftStock.lion = deck.slice(0, 3);
+      this.giftStock.whiteWitch = deck.slice(3, 6);
+      if (panda) {
+        this.giftHolders[panda.seat] = [{ gift: deck[6],
+          from: "熊貓", day: 0, used: false }];
+        if (deck[6] === "炸彈") {
+          this.bomb = { holder: panda.seat, stage: 1,
+            chain: [panda.seat], receivedDay: 0 };
+        }
+      }
+    }
+    for (const q of this.players) {
+      if (q.role === "白牌" && !this.whiteCards[q.seat]) {
+        this.whiteCards[q.seat] = { faction: null, form: null,
+          convertedBy: null, convertedNight: 0, auto: false,
+          formPending: false };
+      }
+    }
     this.logEv("遊戲開始 · " + this.size + "人局");
     this.emit({ type: "game_started", board: this.boardId, size: this.size });
     // Secrets: each player learns only their own role; wolves also teammates.
@@ -478,6 +833,16 @@ class Game {
       if (mates) ev.wolfTeammates = mates; // 隱狼： no teammates revealed
       const fam = this.familyMateFor(p);
       if (fam) ev.familyMate = fam; // 狼父/狼女互知座位 (b4)
+      // Batch-8 private setup info (own seat only).
+      if (p.role === "白女巫") {
+        ev.knownWolves = this.players
+          .filter((q) => q.role === "狼人").map((q) => q.seat);
+        ev.giftStock = this.giftStock.whiteWitch.slice();
+      }
+      if (p.role === "獅子") ev.giftStock = this.giftStock.lion.slice();
+      if (p.role === "熊貓" && this.giftHolders[p.seat]) {
+        ev.giftItems = this.giftHolders[p.seat].map((it) => it.gift);
+      }
       this.emit(ev, p.seat);
     }
     this.beginNight();
@@ -498,8 +863,51 @@ class Game {
       returnTarget: null, wolfSecondTarget: null,
       mech2Actions: {}, phantomAction: null, fatherAction: null,
       daughterGaze: null, saintTarget: null, monkShield: null,
-      monkSanction: null, priestTarget: null, demonTarget: null };
+      monkSanction: null, priestTarget: null, demonTarget: null,
+      // batch 8 choices
+      ozChecks: {}, ozConverts: {}, whiteForms: {}, whiteGuard: {},
+      whiteHunt: {}, qinAction: null, xiangAction: null,
+      xiangSave: null, zombieTargets: null, brideKnife: null,
+      cupidKnife: null, shadowKnife: null, alienActivate: null,
+      narniaPoison: {}, bombPass: null, traderGiftUse: {},
+      shadowInherit: null, seerResultDeferred: false };
     this.computeMechUnlock();
+    // Shadow inherits the night after the master died (H4): private
+    // notice of the master's role; wolf master joins the pack.
+    const shadow = this.players.find((q) => q.role === "影子");
+    if (shadow && shadow.alive && this.shadowMaster &&
+        !this.shadowPair() && !this.shadowInherited &&
+        this.shadowInheritNight && this.day >= this.shadowInheritNight) {
+      this.shadowInherited = true;
+      if (!shadow.isBot) {
+        this.emit({ type: "shadow_result", day: this.day,
+          masterSeat: this.shadowMaster,
+          masterRole: this.shadowMasterRole,
+          faction: this.effectiveFaction(shadow),
+          hybridModel: this.shadowMasterRole === "混子"
+            ? this.hybridModel : undefined }, shadow.seat);
+      }
+      if (this.isPackWolf(shadow)) this.notifyPackJoins();
+    }
+    // Super trader learns his faction on night 2 (S3/S6: result
+    // only, not which recipient is a wolf); joining the wolves
+    // gives pack knowledge + knife from tonight.
+    const trader = this.players.find((q) => q.role === "超級黑商");
+    if (trader && this.day >= 2 && this.traderGifts &&
+        !this.traderFaction) {
+      const recips = [this.traderGifts.check, this.traderGifts.poison,
+        this.traderGifts.gun].map((seat) => this.bySeat(seat))
+        .filter(Boolean);
+      const anyWolf = recips.some((q) => isWolf(q.role));
+      this.traderFaction = anyWolf ? "good" : "wolf";
+      if (!trader.isBot) {
+        this.emit({ type: "super_trader_result", day: this.day,
+          faction: this.traderFaction,
+          wolfTeammates: this.traderFaction === "wolf"
+            ? this.wolfTeammates(trader.seat) : undefined },
+          trader.seat);
+      }
+    }
     this.emit({ type: "night_begin", day: this.day });
     this.notifyPackJoins();
     /* 守墓人： second night on, learns previous day's exiled faction
@@ -515,12 +923,49 @@ class Game {
   }
   nightSteps() {
     const steps = [];
-    const has = (r) => this.alive().some((p) => p.role === r);
+    const has = (r) => this.alive()
+      .some((p) => p.role === r && !this.skillLost[p.seat]);
     // Bot NIGHT_ORDER: hybrid/mech-learn (night 1) -> 狼妃封鎖 (first) ->
     // 夢魘恐懼 (before wolves) -> 詭術師交換 -> magician -> guard ->
     // wolves (+gargoyle/beauty) -> witch -> seer/psychic -> dreamer ->
     // crow -> 獵魔人/舞者/假面/機械狼技能 -> merchant -> 血月迴刀 (post).
+    // Batch 8 night-1 links first （丘比特/新娘/影子揀主人）, then
+    // hybrid model, gift giving, oz check->convert->form (O1/O5),
+    // Qin, scarecrow guard; extra knives/infection after the
+    // standard steps. Xiang acts after dreamer so the travel
+    // prediction can cover knife/poison/burn/dream (Q7).
+    if (this.day === 1 && has("丘比特") && !this.lovers.length)
+      steps.push("cupid");
+    if (this.day === 1 && has("鬼魅新娘") && !this.brideTrio)
+      steps.push("bride");
+    if (this.day === 1 && has("影子") && !this.shadowMaster)
+      steps.push("shadow_master");
     if (this.day === 1 && has("混子") && !this.hybridModel) steps.push("hybrid");
+    if (has("獅子") && this.giftStock.lion.length &&
+        this.alive().some((q) => q.role !== "獅子" &&
+          !this.giftGiven.lion[q.seat])) steps.push("lion_gift");
+    if (has("白女巫") && this.giftStock.whiteWitch.length &&
+        this.alive().some((q) => !this.giftGiven.whiteWitch[q.seat]))
+      steps.push("white_witch_gift");
+    if (this.day === 1 && has("超級黑商") && !this.traderGifts)
+      steps.push("super_trader");
+    if (this.day <= 2 &&
+        ((has("桃樂斯") && !this.ozUsed.dorothy) ||
+         (has("壞女巫") && !this.ozUsed.badWitch))) {
+      steps.push("oz_check");
+      steps.push("oz_convert");
+    }
+    if (this.alive().some((q) => q.role === "白牌" &&
+        this.whiteCards[q.seat] && this.whiteCards[q.seat].formPending))
+      steps.push("white_form");
+    if (has("秦始皇") && (!this.qinUsed.burn || !this.qinUsed.terracotta))
+      steps.push("qin");
+    if (this.shadowInheritStepKind() === "guard")
+      steps.push("shadow_inherit");
+    if (this.alive().some((q) => q.role === "白牌" &&
+        this.whiteCards[q.seat] &&
+        this.whiteCards[q.seat].form === "稻草人" &&
+        this.whiteCards[q.seat].faction)) steps.push("white_guard");
     if (this.day === 1 && has("機械狼") && !this.mechLearnedRole) steps.push("mech_learn");
     if (this.day === 1 && this.alive().some((p) => MECH2_ROLES.includes(p.role) &&
         this.mechs[p.seat] &&
@@ -547,15 +992,21 @@ class Game {
     steps.push("wolves");
     if (has("狼美人")) steps.push("wolf_beauty");
     if (has("女巫")) steps.push("witch");
+    if (this.shadowInheritStepKind() === "witch")
+      steps.push("shadow_inherit");
     // 覺醒 identity is chosen before seer/psychic so a check that
     // night displays tonight's identity (skills33-b2 pre order).
     if (this.day >= 2 && this.alive().some((p) =>
         MECH2_ROLES.includes(p.role) && this.mech2Actionable(p)))
       steps.push("mech2_skill");
     if (has("預言家")) steps.push("seer");
+    if (this.shadowInheritStepKind() === "seer")
+      steps.push("shadow_inherit");
     if (has("通靈師")) steps.push("psychic");
     if (has("攝夢人")) steps.push("dreamer");
     if (has("烏鴉")) steps.push("crow");
+    if (has("項少龍") && (!this.xiangUsed.travel || !this.xiangUsed.history))
+      steps.push("xiang");
     if (this.day >= 2 && has("獵魔人")) steps.push("hunter_demon");
     if (this.day >= 2 && has("舞者")) steps.push("dancer");
     if (this.day >= 2 && has("假面")) steps.push("mask");
@@ -567,6 +1018,41 @@ class Game {
       if (holder && holder.alive) steps.push("gift_use");
     }
     if (this.returnPending) steps.push("bloodmoon_return");
+    // Batch-8 extra actions (choices collected here, applied in
+    // resolveNight in the documented settlement order).
+    if (this.alive().some((q) => q.role === "白牌" &&
+        this.whiteCards[q.seat] &&
+        this.whiteCards[q.seat].form === "獅子" &&
+        this.whiteCards[q.seat].faction &&
+        (this.day - this.whiteCards[q.seat].convertedNight) % 2 === 0))
+      steps.push("white_hunt");
+    if (this.brideKnifeActor()) steps.push("bride_knife");
+    if (this.cupidSoloKnife()) steps.push("cupid_knife");
+    if (this.shadowPair()) {
+      const sh = this.players.find((q) => q.role === "影子");
+      if (sh && sh.alive) steps.push("shadow_knife");
+    }
+    if (this.assassinMarks.some((m) => m.source === "異形票" &&
+        m.dueNight === this.day && !m.decided)) {
+      const wk = this.players.find((q) => q.role === "狼王");
+      if (wk && wk.alive) steps.push("alien_kill");
+    }
+    if (has("殭屍")) steps.push("zombie_infect");
+    if (this.day >= 2 && this.alive()
+        .some((q) => this.giftItemOf(q.seat, "毒藥")))
+      steps.push("narnia_poison");
+    if (this.bomb && this.bomb.stage < 3 &&
+        this.bomb.receivedDay < this.day) {
+      const holder = this.bySeat(this.bomb.holder);
+      if (holder && holder.alive) steps.push("bomb_pass");
+    }
+    if (this.day >= 2 && this.traderGifts &&
+        ((this.bySeat(this.traderGifts.check) &&
+          this.bySeat(this.traderGifts.check).alive &&
+          !this.traderUsed.check) ||
+         (this.bySeat(this.traderGifts.poison) &&
+          this.bySeat(this.traderGifts.poison).alive &&
+          !this.traderUsed.poison))) steps.push("trader_gift_use");
     return steps;
   }
   /* Knife holders: pack wolves (夜魘 only on night 1 — from night 2
@@ -576,10 +1062,20 @@ class Game {
      knife. No knife holders = empty knife that night. */
   knifeWolves() {
     this.computeMechUnlock();
+    if (this.boardId === "12-oz") {
+      // O7 tier order: only the lowest living tier holds the knife.
+      const tiers = this.alive()
+        .map((p) => ({ p, tier: this.ozKnifeTier(p) }))
+        .filter((x) => x.tier !== null);
+      if (!tiers.length) return [];
+      const min = Math.min(...tiers.map((x) => x.tier));
+      return tiers.filter((x) => x.tier === min).map((x) => x.p);
+    }
     const kw = this.alive().filter((p) =>
       (this.isPackWolf(p) && !(p.role === "夜魘" && this.day >= 2)) ||
       (MECH2_ROLES.includes(p.role) && this.mechs[p.seat] &&
-        this.mechs[p.seat].knifeUnlocked));
+        this.mechs[p.seat].knifeUnlocked) ||
+      (p.role === "秦始皇" && this.qinKnifeUnlocked()));
     if (kw.length) return kw;
     const wolves = this.alive().filter((p) => isWolf(p.role));
     return wolves.length === 1 &&
@@ -618,6 +1114,20 @@ class Game {
     if (this.mechLearnedRole === "通靈師" || this.mechLearnedRole === "預言家") return "check";
     if (this.mechLearnedRole === "女巫" && this.mechPoisonLeft > 0) return "poison";
     if (this.mechLearnedRole === "守衛") return "guard";
+    return null;
+  }
+  /* Inherited shadow skill timing follows the master's own step:
+     guard before the knife, witch after the knife, seer after. */
+  shadowInheritStepKind() {
+    const sh = this.players.find((q) => q.role === "影子");
+    if (!sh || !sh.alive || !this.shadowInherited || this.shadowPair())
+      return null;
+    if (this.shadowMasterRole === "守衛") return "guard";
+    if (this.shadowMasterRole === "女巫") {
+      return (this.shadowWitch.saveLeft > 0 ||
+        this.shadowWitch.poisonLeft > 0) ? "witch" : null;
+    }
+    if (this.shadowMasterRole === "預言家") return "seer";
     return null;
   }
   actorsFor(step) {
@@ -661,6 +1171,63 @@ class Game {
     if (step === "monk") return this.alive().filter((p) => p.role === "聖僧");
     if (step === "priest") return this.alive().filter((p) => p.role === "神父");
     if (step === "demon") return this.alive().filter((p) => p.role === "夜魘");
+    // batch 8
+    if (step === "cupid") return this.alive().filter((p) => p.role === "丘比特");
+    if (step === "bride") return this.alive().filter((p) => p.role === "鬼魅新娘");
+    if (step === "shadow_master" || step === "shadow_inherit" ||
+        step === "shadow_knife")
+      return this.alive().filter((p) => p.role === "影子");
+    if (step === "lion_gift") return this.alive().filter((p) => p.role === "獅子");
+    if (step === "white_witch_gift")
+      return this.alive().filter((p) => p.role === "白女巫");
+    if (step === "super_trader")
+      return this.alive().filter((p) => p.role === "超級黑商");
+    if (step === "oz_check" || step === "oz_convert") {
+      return this.alive().filter((p) =>
+        (p.role === "桃樂斯" && !this.ozUsed.dorothy) ||
+        (p.role === "壞女巫" && !this.ozUsed.badWitch));
+    }
+    if (step === "white_form")
+      return this.alive().filter((p) => p.role === "白牌" &&
+        this.whiteCards[p.seat] && this.whiteCards[p.seat].formPending);
+    if (step === "white_guard")
+      return this.alive().filter((p) => p.role === "白牌" &&
+        this.whiteCards[p.seat] &&
+        this.whiteCards[p.seat].form === "稻草人" &&
+        this.whiteCards[p.seat].faction);
+    if (step === "white_hunt")
+      return this.alive().filter((p) => p.role === "白牌" &&
+        this.whiteCards[p.seat] &&
+        this.whiteCards[p.seat].form === "獅子" &&
+        this.whiteCards[p.seat].faction &&
+        (this.day - this.whiteCards[p.seat].convertedNight) % 2 === 0);
+    if (step === "qin") return this.alive().filter((p) => p.role === "秦始皇");
+    if (step === "xiang") return this.alive().filter((p) => p.role === "項少龍");
+    if (step === "bride_knife") {
+      const a = this.brideKnifeActor();
+      return a ? [a] : [];
+    }
+    if (step === "cupid_knife") {
+      const a = this.cupidSoloKnife();
+      return a ? [a] : [];
+    }
+    if (step === "alien_kill")
+      return this.alive().filter((p) => p.role === "狼王");
+    if (step === "zombie_infect")
+      return this.alive().filter((p) => p.role === "殭屍");
+    if (step === "narnia_poison")
+      return this.alive().filter((p) => this.giftItemOf(p.seat, "毒藥"));
+    if (step === "bomb_pass") {
+      const holder = this.bomb ? this.bySeat(this.bomb.holder) : null;
+      return holder && holder.alive ? [holder] : [];
+    }
+    if (step === "trader_gift_use") {
+      if (!this.traderGifts) return [];
+      return ["check", "poison"]
+        .filter((k) => !this.traderUsed[k])
+        .map((k) => this.bySeat(this.traderGifts[k]))
+        .filter((q) => q && q.alive);
+    }
     return [];
   }
   /* Own mech2 slot summary for the night prompt (owner only). */
@@ -682,6 +1249,37 @@ class Game {
       knifeUnlocked: !!e.knifeUnlocked,
       doubleUnlocked: !!e.doubleUnlocked,
     };
+  }
+  /* Xiang travel prediction (Q7): seats that would die tonight on
+     the choices made so far (knife after guard/save, witch poison,
+     burn on a non-wolf, consecutive dream), before his own save. */
+  xiangPredictedDeaths() {
+    const out = new Set();
+    const wt = this.night ? this.night.wolfTarget : null;
+    if (wt) {
+      const guarded = this.night.guardTarget === wt;
+      const saved = !!this.night.witchSave;
+      if (!(guarded || saved) || (guarded && saved)) out.add(wt);
+    }
+    if (this.night && this.night.witchPoison) {
+      const t = this.bySeat(this.night.witchPoison);
+      if (t && t.role !== "秦始皇" && t.role !== "項少龍")
+        out.add(t.seat);
+    }
+    const burn = this.night && this.night.qinAction &&
+      this.night.qinAction.action === "burn"
+      ? this.night.qinAction.target : null;
+    if (burn) {
+      const t = this.bySeat(burn);
+      if (t && t.role !== "項少龍" && !isWolf(t.role)) out.add(burn);
+    }
+    if (this.night && this.night.dreamTarget &&
+        this.night.dreamTarget === this.lastDreamTarget) {
+      const t = this.bySeat(this.night.dreamTarget);
+      if (t && t.role !== "秦始皇" && t.role !== "項少龍")
+        out.add(t.seat);
+    }
+    return [...out].sort((a, b) => a - b);
   }
   nightPromptFor(p) {
     const ev = { type: "night_prompt", day: this.day, step: this.nightStep, role: p.role };
@@ -742,6 +1340,78 @@ class Game {
     }
     if (this.nightStep === "priest") ev.lastTarget = this.priestLast;
     if (this.nightStep === "demon") ev.usedSeats = this.possessedUsed.slice();
+    // batch 8 prompts (own private info only)
+    if (this.nightStep === "lion_gift") {
+      ev.giftStock = this.giftStock.lion.slice();
+      ev.givenSeats = Object.keys(this.giftGiven.lion).map(Number);
+    }
+    if (this.nightStep === "white_witch_gift") {
+      ev.giftStock = this.giftStock.whiteWitch.slice();
+      ev.givenSeats = Object.keys(this.giftGiven.whiteWitch).map(Number);
+      ev.knownWolves = this.players
+        .filter((q) => q.role === "狼人").map((q) => q.seat);
+    }
+    if (this.nightStep === "oz_check" || this.nightStep === "oz_convert") {
+      const key = p.role === "桃樂斯" ? "dorothy" : "badWitch";
+      ev.checks = this.ozChecks[key].map((c) => ({
+        day: c.day, seats: c.seats.slice(),
+        results: Object.assign({}, c.results) }));
+      if (this.nightStep === "oz_convert" && this.night.ozChecks[p.seat]) {
+        ev.tonightCheck = this.night.ozChecks[p.seat];
+      }
+    }
+    if (this.nightStep === "white_form") {
+      const w = this.whiteCards[p.seat];
+      ev.faction = w ? w.faction : null;
+      ev.forms = WHITE_FORMS.slice();
+    }
+    if (this.nightStep === "white_guard" ||
+        this.nightStep === "white_hunt") {
+      const w = this.whiteCards[p.seat];
+      ev.faction = w ? w.faction : null;
+      ev.form = w ? w.form : null;
+    }
+    if (this.nightStep === "qin") {
+      ev.burnUsed = this.qinUsed.burn;
+      ev.terracottaUsed = this.qinUsed.terracotta;
+      ev.knifeUnlocked = this.qinKnifeUnlocked();
+    }
+    if (this.nightStep === "xiang") {
+      ev.travelUsed = this.xiangUsed.travel;
+      ev.historyUsed = this.xiangUsed.history;
+      ev.predictedDeaths = this.xiangPredictedDeaths();
+    }
+    if (this.nightStep === "bride_knife") {
+      ev.trio = this.brideTrioSeats();
+    }
+    if (this.nightStep === "shadow_knife") {
+      const rv = this.players.find((q) => q.role === "復仇者");
+      ev.partnerSeat = rv ? rv.seat : null;
+    }
+    if (this.nightStep === "alien_kill") {
+      const m = this.assassinMarks.find((x) =>
+        x.source === "異形票" && x.dueNight === this.day);
+      ev.target = m ? m.target : null;
+    }
+    if (this.nightStep === "zombie_infect") {
+      ev.infectedSeats = Object.keys(this.infected).map(Number);
+    }
+    if (this.nightStep === "bomb_pass" && this.bomb) {
+      ev.stage = this.bomb.stage;
+    }
+    if (this.nightStep === "trader_gift_use" && this.traderGifts) {
+      ev.item = this.traderGifts.check === p.seat ? "check" : "poison";
+    }
+    if (this.nightStep === "shadow_inherit") {
+      ev.masterRole = this.shadowMasterRole;
+      ev.skillKind = this.shadowInheritStepKind();
+      if (ev.skillKind === "witch") {
+        ev.wolfTarget = this.night.wolfTarget;
+        ev.saveLeft = this.shadowWitch.saveLeft;
+        ev.poisonLeft = this.shadowWitch.poisonLeft;
+      }
+      if (ev.skillKind === "guard") ev.lastGuardTarget = this.shadowGuardLast;
+    }
     // 血月封神夜 is public (boom announced it); god prompts carry it.
     if (this.sealedNight === this.day && isGod(p.role)) ev.sealed = true;
     return ev;
@@ -1013,6 +1683,177 @@ class Game {
       return { kind: "demon_possess",
         target: pickFrom(gods.length ? gods : (pool.length ? pool : this.alive())) };
     }
+    // ---- batch 8 bot actions ----
+    if (this.nightStep === "cupid") {
+      const pool = shuffle(this.alive().map((q) => q.seat), this.rnd);
+      return { kind: "cupid_lovers", targets: pool.slice(0, 2) };
+    }
+    if (this.nightStep === "bride") {
+      const pool = shuffle(others.map((q) => q.seat), this.rnd);
+      return { kind: "bride_choose", groom: pool[0], witness: pool[1] };
+    }
+    if (this.nightStep === "shadow_master") {
+      return { kind: "shadow_master", target: pickFrom(others) };
+    }
+    if (this.nightStep === "lion_gift") {
+      const pool = others.filter((q) => !this.giftGiven.lion[q.seat]);
+      const goods = pool.filter((q) => this.effectiveFaction(q) === "good");
+      return { kind: "lion_gift",
+        gift: this.giftStock.lion[Math.floor(this.rnd() *
+          this.giftStock.lion.length)],
+        target: pickFrom(goods.length ? goods : pool) };
+    }
+    if (this.nightStep === "white_witch_gift") {
+      const wolves = this.alive().filter((q) =>
+        (q.role === "狼人" || q.seat === p.seat) &&
+        !this.giftGiven.whiteWitch[q.seat]);
+      const pool = this.alive()
+        .filter((q) => !this.giftGiven.whiteWitch[q.seat]);
+      return { kind: "white_witch_gift",
+        gift: this.giftStock.whiteWitch[Math.floor(this.rnd() *
+          this.giftStock.whiteWitch.length)],
+        target: pickFrom(wolves.length ? wolves : pool) };
+    }
+    if (this.nightStep === "super_trader") {
+      const pool = shuffle(others.map((q) => q.seat), this.rnd);
+      return { kind: "super_trader_gifts",
+        check: pool[0], poison: pool[1], gun: pool[2] };
+    }
+    if (this.nightStep === "oz_check") {
+      const key = p.role === "桃樂斯" ? "dorothy" : "badWitch";
+      const checked = new Set();
+      this.ozChecks[key].forEach((c) => c.seats.forEach((x) => checked.add(x)));
+      const pool = others.filter((q) => !checked.has(q.seat));
+      return { kind: "oz_check",
+        targets: shuffle((pool.length ? pool : others)
+          .map((q) => q.seat), this.rnd).slice(0, 3) };
+    }
+    if (this.nightStep === "oz_convert") {
+      const tonight = this.night.ozChecks[p.seat];
+      const hit = tonight ? tonight.seats.find((seat) => {
+        const q = this.bySeat(seat);
+        return q && q.alive && q.role === "白牌" &&
+          !(this.whiteCards[seat] && this.whiteCards[seat].faction);
+      }) : null;
+      return { kind: "oz_convert", target: hit || null };
+    }
+    if (this.nightStep === "white_form") {
+      return { kind: "white_form",
+        form: WHITE_FORMS[Math.floor(this.rnd() * WHITE_FORMS.length)] };
+    }
+    if (this.nightStep === "white_guard") {
+      const w = this.whiteCards[p.seat];
+      const same = this.alive().filter((q) =>
+        this.effectiveFaction(q) === (w && w.faction));
+      const pool = shuffle((same.length ? same : this.alive())
+        .map((q) => q.seat), this.rnd);
+      const targets = pool.slice(0, 2);
+      if (!targets.includes(p.seat) && targets.length) targets[0] = p.seat;
+      return { kind: "white_guard", targets };
+    }
+    if (this.nightStep === "white_hunt") {
+      const w = this.whiteCards[p.seat];
+      const diff = others.filter((q) =>
+        this.effectiveFaction(q) !== (w && w.faction));
+      return { kind: "white_hunt",
+        target: pickFrom(diff.length ? diff : others) };
+    }
+    if (this.nightStep === "qin") {
+      const goods = others.filter((q) => !isWolf(q.role));
+      if (!this.qinUsed.burn && this.day >= 2 && goods.length &&
+          this.rnd() < 0.75) {
+        return { kind: "qin_action", action: "burn",
+          target: pickFrom(goods) };
+      }
+      if (!this.qinUsed.terracotta) {
+        const mates = others.filter((q) => isWolf(q.role));
+        return { kind: "qin_action", action: "terracotta",
+          target: mates.length && this.rnd() < 0.7
+            ? pickFrom(mates) : p.seat };
+      }
+      if (!this.qinUsed.burn && goods.length) {
+        return { kind: "qin_action", action: "burn",
+          target: pickFrom(goods) };
+      }
+      return { kind: "qin_action", action: null, target: null };
+    }
+    if (this.nightStep === "xiang") {
+      const predicted = this.xiangPredictedDeaths();
+      if (!this.xiangUsed.travel && predicted.length &&
+          (predicted.includes(p.seat) || this.day >= 2)) {
+        return { kind: "xiang_action", action: "travel",
+          target: predicted.includes(p.seat) ? p.seat : predicted[0] };
+      }
+      if (!this.xiangUsed.history) {
+        const pool = shuffle(this.alive().map((q) => q.seat), this.rnd);
+        return { kind: "xiang_action", action: "history",
+          target: pickFrom(others), targets: pool.slice(0, 2) };
+      }
+      if (!this.xiangUsed.travel) {
+        return { kind: "xiang_action", action: "travel",
+          target: pickFrom(this.alive()) };
+      }
+      return { kind: "xiang_action", action: null, target: null };
+    }
+    if (this.nightStep === "bride_knife") {
+      const trio = this.brideTrioSeats();
+      return { kind: "bride_knife",
+        target: pickFrom(others.filter((q) => !trio.includes(q.seat))) };
+    }
+    if (this.nightStep === "cupid_knife") {
+      return { kind: "cupid_knife", target: pickFrom(others) };
+    }
+    if (this.nightStep === "shadow_knife") {
+      const rv = this.players.find((q) => q.role === "復仇者");
+      return { kind: "shadow_knife",
+        target: pickFrom(others.filter((q) => !rv || q.seat !== rv.seat)) };
+    }
+    if (this.nightStep === "alien_kill") {
+      return { kind: "alien_kill", activate: true };
+    }
+    if (this.nightStep === "zombie_infect") {
+      const pool = others.filter((q) => !this.infected[q.seat]);
+      return { kind: "zombie_infect",
+        targets: shuffle(pool.map((q) => q.seat), this.rnd).slice(0, 2) };
+    }
+    if (this.nightStep === "narnia_poison") {
+      return { kind: "narnia_poison",
+        target: this.rnd() < 0.6 ? pickFrom(others) : null };
+    }
+    if (this.nightStep === "bomb_pass") {
+      const diff = others.filter((q) =>
+        this.effectiveFaction(q) !== this.effectiveFaction(p));
+      return { kind: "bomb_pass",
+        target: pickFrom(diff.length ? diff : others) };
+    }
+    if (this.nightStep === "trader_gift_use") {
+      const item = this.traderGifts && this.traderGifts.check === p.seat
+        ? "check" : "poison";
+      if (item === "poison" && this.rnd() >= 0.5) {
+        return { kind: "trader_gift_use", target: null };
+      }
+      return { kind: "trader_gift_use", target: pickFrom(others) };
+    }
+    if (this.nightStep === "shadow_inherit") {
+      const kind = this.shadowInheritStepKind();
+      if (kind === "seer") {
+        return { kind: "shadow_inherit", target: pickFrom(others) };
+      }
+      if (kind === "guard") {
+        const pool = this.alive()
+          .filter((q) => q.seat !== this.shadowGuardLast);
+        return { kind: "shadow_inherit",
+          target: this.shadowGuardLast !== p.seat ? p.seat : pickFrom(pool) };
+      }
+      if (kind === "witch") {
+        const save = this.night.wolfTarget &&
+          this.shadowWitch.saveLeft > 0 && this.rnd() < 0.7;
+        return { kind: "shadow_inherit", save: !!save,
+          target: !save && this.shadowWitch.poisonLeft > 0 &&
+            this.rnd() < 0.5 ? pickFrom(others) : null };
+      }
+      return { kind: "shadow_inherit", target: null };
+    }
     return { kind: "pass" };
   }
   /* Magician swap redirection (Bot redir): tonight's swap pair, if any. */
@@ -1042,6 +1883,7 @@ class Game {
       if (action.target && action.target === seat) return { error: "bad_target" };
       this.night.hybridModel = action.target || null;
       if (action.target) this.hybridModel = action.target;
+      this.maybeSetRevengeFaction();
       if (!p.isBot) {
         this.emit({ type: "hybrid_result", day: this.day,
           modelSeat: action.target || null }, seat);
@@ -1144,14 +1986,18 @@ class Game {
       // Immediate result only when nothing can nullify/reflect it:
       // swap-redirect, 狼妃 seal reflect, 夢魘 fear, 血月 seal all
       // defer/suppress to resolveNight (skills33 b1 pre).
-      if (this.redirNight(action.target) === action.target &&
+      const xiangMaySwap = this.players.some((q) =>
+        q.role === "項少龍" && q.alive && !this.xiangUsed.history);
+      if (xiangMaySwap) this.night.seerResultDeferred = true;
+      if (!xiangMaySwap &&
+          this.redirNight(action.target) === action.target &&
           action.target !== this.night.sealTarget &&
           seat !== this.night.fearTarget && this.sealedNight !== this.day) {
         const t = this.bySeat(action.target);
-        if (this.isEffectiveWolf(t)) this.addScore(seat, 2);
+        if (this.seerCheckWolf(t)) this.addScore(seat, 2);
         if (!p.isBot) {
           this.emit({ type: "seer_result", day: this.day, target: action.target,
-            isWolf: this.isEffectiveWolf(t) }, seat);
+            isWolf: this.seerCheckWolf(t) }, seat);
         }
       }
     } else if (this.nightStep === "gargoyle") {
@@ -1491,10 +2337,383 @@ class Game {
       if (unusedAlive > 0 && this.possessedUsed.includes(action.target))
         return { error: "possess_repeat" };
       this.night.demonTarget = action.target;
+    } else if (this.nightStep === "cupid") {
+      const targets = action.targets;
+      if (!Array.isArray(targets) || targets.length !== 2 ||
+          targets[0] === targets[1] ||
+          targets.some((t) => !targetOk(t) || !t)) {
+        return { error: "bad_target" };
+      }
+      this.lovers = targets.slice();
+      const cupid = p;
+      const base = (q) => q.seat === cupid.seat ? "good"
+        : isWolf(q.role) ? "wolf" : "good";
+      const f0 = base(this.bySeat(targets[0]));
+      const f1 = base(this.bySeat(targets[1]));
+      this.cupidFaction = f0 === f1 ? f0 : "third";
+      // Lovers learn each other, not the cupid (C5).
+      for (const s2 of targets) {
+        const q = this.bySeat(s2);
+        if (q && !q.isBot) {
+          this.emit({ type: "lover_result", day: this.day,
+            partnerSeat: targets[0] === s2 ? targets[1] : targets[0] },
+            s2);
+        }
+      }
+      if (!p.isBot) {
+        this.emit({ type: "cupid_result", day: this.day,
+          lovers: targets.slice() }, seat);
+      }
+    } else if (this.nightStep === "bride") {
+      const groom = action.groom ||
+        (Array.isArray(action.targets) ? action.targets[0] : null);
+      const witness = action.witness ||
+        (Array.isArray(action.targets) ? action.targets[1] : null);
+      if (!targetOk(groom) || !groom || groom === seat ||
+          !targetOk(witness) || !witness || witness === seat ||
+          witness === groom) return { error: "bad_target" };
+      this.brideTrio = { bride: seat, groom, witness }; // B3B
+      for (const s2 of this.brideTrioSeats()) {
+        const q = this.bySeat(s2);
+        if (q && !q.isBot) {
+          this.emit({ type: "bride_result", day: this.day,
+            bride: seat, groom, witness }, s2);
+        }
+      }
+    } else if (this.nightStep === "shadow_master") {
+      if (!targetOk(action.target) || !action.target ||
+          action.target === seat) return { error: "bad_target" };
+      this.shadowMaster = action.target;
+      this.shadowMasterRole = this.bySeat(action.target).role;
+      if (!p.isBot) {
+        this.emit({ type: "shadow_result", day: this.day,
+          masterSeat: action.target }, seat);
+      }
+      this.maybeSetRevengeFaction();
+    } else if (this.nightStep === "lion_gift" ||
+        this.nightStep === "white_witch_gift") {
+      const isLion = this.nightStep === "lion_gift";
+      const stock = isLion ? this.giftStock.lion
+        : this.giftStock.whiteWitch;
+      const given = isLion ? this.giftGiven.lion
+        : this.giftGiven.whiteWitch;
+      if (!NARNIA_GIFTS.includes(action.gift) ||
+          !stock.includes(action.gift)) return { error: "bad_gift_item" };
+      if (!targetOk(action.target) || !action.target)
+        return { error: "bad_target" };
+      if (isLion && action.target === seat) return { error: "bad_target" };
+      if (given[action.target]) return { error: "gift_repeat" };
+      stock.splice(stock.indexOf(action.gift), 1);
+      given[action.target] = action.gift;
+      const t = this.bySeat(action.target);
+      const want = isLion ? "good" : "wolf";
+      // Wrong faction: gift is consumed, recipient gets nothing,
+      // giver is not told the outcome.
+      if (this.effectiveFaction(t) === want) {
+        if (!this.giftHolders[t.seat]) this.giftHolders[t.seat] = [];
+        this.giftHolders[t.seat].push({ gift: action.gift,
+          from: p.role, day: this.day, used: false });
+        if (action.gift === "炸彈") {
+          this.bomb = { holder: t.seat, stage: 1,
+            chain: [t.seat], receivedDay: this.day };
+        }
+        if (!t.isBot) {
+          this.emit({ type: "gift_received", day: this.day,
+            gift: action.gift }, t.seat);
+        }
+      }
+      if (!p.isBot) {
+        this.emit({ type: "gift_given_result", day: this.day,
+          gift: action.gift, target: action.target,
+          stockLeft: stock.slice() }, seat);
+      }
+    } else if (this.nightStep === "super_trader") {
+      const check = action.check, poison = action.poison,
+        gun = action.gun;
+      const seats = [check, poison, gun];
+      if (seats.some((t) => !targetOk(t) || !t || t === seat) ||
+          new Set(seats).size !== 3) return { error: "bad_target" };
+      this.traderGifts = { check, poison, gun };
+      // Recipients learn the item only, not the trader (S5).
+      for (const [item, s2] of [["check", check],
+          ["poison", poison], ["gun", gun]]) {
+        const q = this.bySeat(s2);
+        if (q && !q.isBot) {
+          this.emit({ type: "trader_gift_received", day: this.day,
+            item }, s2);
+        }
+      }
+      if (!p.isBot) {
+        this.emit({ type: "super_trader_result", day: this.day,
+          gifts: { check, poison, gun } }, seat);
+      }
+    } else if (this.nightStep === "oz_check") {
+      const targets = action.targets || [];
+      if (!Array.isArray(targets) || targets.length > 3 ||
+          new Set(targets).size !== targets.length ||
+          targets.some((t) => !targetOk(t) || !t || t === seat)) {
+        return { error: "bad_target" };
+      }
+      const key = p.role === "桃樂斯" ? "dorothy" : "badWitch";
+      const results = {};
+      for (const t of targets) {
+        const q = this.bySeat(t);
+        results[t] = q.role === "白牌" &&
+          !(this.whiteCards[t] && this.whiteCards[t].faction);
+      }
+      const rec = { day: this.day, seats: targets.slice(), results };
+      this.ozChecks[key].push(rec);
+      this.night.ozChecks[seat] = rec;
+      if (!p.isBot) {
+        this.emit({ type: "oz_check_result", day: this.day,
+          seats: targets.slice(), results }, seat);
+      }
+    } else if (this.nightStep === "oz_convert") {
+      if (!targetOk(action.target)) return { error: "bad_target" };
+      if (action.target && action.target === seat)
+        return { error: "bad_target" };
+      this.night.ozConverts[seat] = action.target || null;
+    } else if (this.nightStep === "white_form") {
+      if (!WHITE_FORMS.includes(action.form))
+        return { error: "bad_form" };
+      const w = this.whiteCards[seat];
+      w.form = action.form;
+      w.formPending = false;
+      if (!p.isBot) {
+        this.emit({ type: "white_result", day: this.day,
+          faction: w.faction, form: w.form }, seat);
+      }
+    } else if (this.nightStep === "white_guard") {
+      const targets = action.targets || [];
+      if (!Array.isArray(targets) || targets.length > 2 ||
+          new Set(targets).size !== targets.length ||
+          targets.some((t) => !targetOk(t) || !t)) {
+        return { error: "bad_target" };
+      }
+      this.night.whiteGuard[seat] = targets.slice();
+    } else if (this.nightStep === "white_hunt") {
+      if (!targetOk(action.target)) return { error: "bad_target" };
+      if (action.target && action.target === seat)
+        return { error: "bad_target" };
+      this.night.whiteHunt[seat] = action.target || null;
+    } else if (this.nightStep === "qin") {
+      const act = action.action || null;
+      if (act !== null && act !== "burn" && act !== "terracotta")
+        return { error: "bad_action" };
+      if (act === "burn" && this.qinUsed.burn)
+        return { error: "skill_used" };
+      if (act === "terracotta" && this.qinUsed.terracotta)
+        return { error: "skill_used" };
+      if (act && (!targetOk(action.target) || !action.target))
+        return { error: "bad_target" };
+      if (act === "burn" && action.target === seat)
+        return { error: "bad_target" };
+      this.night.qinAction = act
+        ? { action: act, target: action.target } : null;
+    } else if (this.nightStep === "xiang") {
+      const act = action.action || null;
+      if (act !== null && act !== "travel" && act !== "history")
+        return { error: "bad_action" };
+      if (act === "travel" && this.xiangUsed.travel)
+        return { error: "skill_used" };
+      if (act === "history" && this.xiangUsed.history)
+        return { error: "skill_used" };
+      if (act && (!targetOk(action.target) || !action.target))
+        return { error: "bad_target" };
+      if (act === "history") {
+        const swap = action.targets || action.swap || null;
+        if (swap !== null &&
+            (!Array.isArray(swap) || swap.length !== 2 ||
+             swap[0] === swap[1] ||
+             swap.some((t) => !targetOk(t) || !t))) {
+          return { error: "bad_target" };
+        }
+        this.xiangUsed.history = true;
+        const t = this.bySeat(action.target);
+        if (!p.isBot) {
+          this.emit({ type: "xiang_result", day: this.day,
+            action: "history", target: action.target,
+            role: t.role }, seat);
+        }
+        if (swap) this.night.magicianSwap = swap.slice();
+        this.night.xiangAction = { action: act,
+          target: action.target, targets: swap };
+      } else if (act === "travel") {
+        this.xiangUsed.travel = true;
+        this.night.xiangSave = action.target;
+        this.night.xiangAction = { action: act, target: action.target };
+        if (!p.isBot) {
+          this.emit({ type: "xiang_result", day: this.day,
+            action: "travel",
+            predictedDeaths: this.xiangPredictedDeaths(),
+            saveTarget: action.target }, seat);
+        }
+      } else {
+        this.night.xiangAction = null;
+      }
+    } else if (this.nightStep === "bride_knife") {
+      if (!targetOk(action.target)) return { error: "bad_target" };
+      if (action.target &&
+          this.brideTrioSeats().includes(action.target)) {
+        return { error: "bad_target" };
+      }
+      this.night.brideKnife = action.target || null;
+    } else if (this.nightStep === "cupid_knife") {
+      if (!targetOk(action.target)) return { error: "bad_target" };
+      if (action.target && action.target === seat)
+        return { error: "bad_target" };
+      this.night.cupidKnife = action.target || null;
+    } else if (this.nightStep === "shadow_knife") {
+      const rv = this.players.find((q) => q.role === "復仇者");
+      if (!targetOk(action.target)) return { error: "bad_target" };
+      if (action.target && (action.target === seat ||
+          (rv && action.target === rv.seat))) {
+        return { error: "bad_target" };
+      }
+      this.night.shadowKnife = action.target || null;
+    } else if (this.nightStep === "alien_kill") {
+      this.night.alienActivate = action.activate !== false;
+    } else if (this.nightStep === "zombie_infect") {
+      const targets = action.targets || [];
+      if (!Array.isArray(targets) || targets.length > 2 ||
+          new Set(targets).size !== targets.length ||
+          targets.some((t) => !targetOk(t) || !t || t === seat)) {
+        return { error: "bad_target" };
+      }
+      this.night.zombieTargets = targets.slice();
+    } else if (this.nightStep === "narnia_poison") {
+      if (!targetOk(action.target)) return { error: "bad_target" };
+      if (action.target && action.target === seat)
+        return { error: "bad_target" };
+      this.night.narniaPoison[seat] = action.target || null;
+    } else if (this.nightStep === "bomb_pass") {
+      if (!targetOk(action.target) || !action.target ||
+          action.target === seat) return { error: "bad_target" };
+      this.night.bombPass = action.target;
+    } else if (this.nightStep === "trader_gift_use") {
+      if (!targetOk(action.target)) return { error: "bad_target" };
+      if (action.target && action.target === seat)
+        return { error: "bad_target" };
+      const item = this.traderGifts.check === seat ? "check" : "poison";
+      this.night.traderGiftUse[seat] = action.target || null;
+      if (item === "check" && action.target) {
+        this.traderUsed.check = true;
+        const t = this.bySeat(action.target);
+        if (!p.isBot) {
+          this.emit({ type: "trader_check_result", day: this.day,
+            target: action.target, role: this.displayRoleFor(t) }, seat);
+        }
+      }
+    } else if (this.nightStep === "shadow_inherit") {
+      const kind = this.shadowInheritStepKind();
+      if (!targetOk(action.target)) return { error: "bad_target" };
+      if (kind === "seer" &&
+          (!action.target || action.target === seat)) {
+        return { error: "bad_target" };
+      }
+      if (kind === "guard" && action.target &&
+          action.target === this.shadowGuardLast) {
+        return { error: "guard_repeat" };
+      }
+      if (kind === "witch") {
+        if (action.save && this.shadowWitch.saveLeft <= 0)
+          return { error: "no_save_left" };
+        if (action.target && this.shadowWitch.poisonLeft <= 0)
+          return { error: "no_poison_left" };
+        if (action.save && action.target)
+          return { error: "save_and_poison" };
+        if (action.target && action.target === seat)
+          return { error: "bad_target" };
+      }
+      this.night.shadowInherit = { kind,
+        target: action.target || null, save: !!action.save };
+      if (kind === "seer" && action.target && !p.isBot) {
+        const t = this.bySeat(action.target);
+        this.emit({ type: "seer_result", day: this.day,
+          target: action.target, isWolf: this.seerCheckWolf(t),
+          inherited: true }, seat);
+      }
     }
     this.pending[seat] = true;
     if (!isBot) this.maybeAdvanceStep();
     return { ok: true };
+  }
+  /* Revenge faction is set once the shadow's master (and hybrid
+     model, for the mutual case) is known on night 1; he learns it
+     privately that night. Opposite the master (H1/H2/H8). */
+  maybeSetRevengeFaction() {
+    if (this.revengeFaction || !this.shadowMaster) return;
+    const rv = this.players.find((q) => q.role === "復仇者");
+    if (!rv) return;
+    if (this.shadowPair()) this.revengeFaction = "third";
+    else if (this.shadowHybridMutual()) this.revengeFaction = "wolf";
+    else {
+      const mf = this.shadowMasterFaction();
+      this.revengeFaction = mf === "wolf" ? "good" : "wolf";
+    }
+    if (!rv.isBot) {
+      this.emit({ type: "revenge_result", day: this.day,
+        faction: this.revengeFaction }, rv.seat);
+    }
+  }
+  /* Oz conversions apply when both actors have chosen (O1-O3):
+     collision on one white card kills it and spends both skills;
+     a miss spends nothing. Converted whites pick a form in the
+     following white_form step, usable the same night (O5). */
+  applyOzConversions() {
+    const dorothy = this.players.find((q) => q.role === "桃樂斯");
+    const badWitch = this.players.find((q) => q.role === "壞女巫");
+    const convs = [];
+    if (dorothy && this.night.ozConverts[dorothy.seat]) {
+      convs.push({ actor: dorothy, faction: "good",
+        target: this.night.ozConverts[dorothy.seat] });
+    }
+    if (badWitch && this.night.ozConverts[badWitch.seat]) {
+      convs.push({ actor: badWitch, faction: "wolf",
+        target: this.night.ozConverts[badWitch.seat] });
+    }
+    if (convs.length === 2 && convs[0].target === convs[1].target) {
+      const t = this.bySeat(convs[0].target);
+      if (t && t.role === "白牌" &&
+          !(this.whiteCards[t.seat] && this.whiteCards[t.seat].faction)) {
+        this.ozUsed.dorothy = true;
+        this.ozUsed.badWitch = true;
+        this.night.ozClashDeath = t.seat;
+        for (const c of convs) {
+          if (!c.actor.isBot) {
+            this.emit({ type: "oz_convert_result", day: this.day,
+              target: t.seat, success: false, clash: true },
+              c.actor.seat);
+          }
+        }
+        return;
+      }
+    }
+    for (const c of convs) {
+      const t = this.bySeat(c.target);
+      const key = c.actor.role === "桃樂斯" ? "dorothy" : "badWitch";
+      if (t && t.alive && t.role === "白牌" &&
+          !(this.whiteCards[t.seat] && this.whiteCards[t.seat].faction)) {
+        const w = this.whiteCards[t.seat];
+        w.faction = c.faction;
+        w.convertedBy = c.actor.role;
+        w.convertedNight = this.day;
+        w.formPending = true;
+        this.ozUsed[key] = true;
+        if (!c.actor.isBot) {
+          this.emit({ type: "oz_convert_result", day: this.day,
+            target: t.seat, success: true, faction: c.faction },
+            c.actor.seat);
+        }
+        if (!t.isBot) {
+          this.emit({ type: "white_result", day: this.day,
+            faction: c.faction, formPending: true }, t.seat);
+        }
+      } else if (!c.actor.isBot) {
+        this.emit({ type: "oz_convert_result", day: this.day,
+          target: c.target, success: false }, c.actor.seat);
+      }
+    }
   }
   maybeAdvanceStep() {
     if (this.phase !== "night" || !this.nightStep) return;
@@ -1510,6 +2729,7 @@ class Game {
       });
       this.night.wolfTarget = best;
     }
+    if (this.nightStep === "oz_convert") this.applyOzConversions();
     this.clearTimer();
     this.nextNightStep();
   }
@@ -1760,11 +2980,85 @@ class Game {
       this.mechEntryByRole("小機") &&
       this.bySeat(this.mechEntryByRole("小機").seat) &&
       this.bySeat(this.mechEntryByRole("小機").seat).alive;
+    /* ---- batch-8 pre-resolution ---- */
+    // Revenge faction fallback (shadow master known, hybrid passed).
+    this.maybeSetRevengeFaction();
+    // 無敵盾： active the first night after receipt (N1), all night
+    // damage blocked that night.
+    const shieldSeats = [];
+    for (const q of this.alive()) {
+      const item = this.giftItemOf(q.seat, "無敵盾");
+      if (item && item.day < this.day) {
+        item.used = true;
+        this.shieldActive[q.seat] = this.day;
+        shieldSeats.push(q.seat);
+        if (!q.isBot) {
+          this.emit({ type: "gift_result", day: this.day,
+            gift: "無敵盾", active: true }, q.seat);
+        }
+      }
+    }
+    // 稻草人 guard 2: same-faction targets only (O9 incl. poison).
+    const scarecrowTargets = [];
+    for (const [seatStr, targets] of
+        Object.entries(this.night.whiteGuard || {})) {
+      const holder = this.bySeat(Number(seatStr));
+      if (!holder || !holder.alive) continue;
+      for (const t of targets) {
+        const rt = redir(t);
+        const q = this.bySeat(rt);
+        if (q && q.alive &&
+            this.effectiveFaction(q) === this.effectiveFaction(holder) &&
+            !scarecrowTargets.includes(rt)) {
+          scarecrowTargets.push(rt);
+        }
+      }
+    }
+    // Shadow inherited guard/witch.
+    let shadowGuardT = null, shadowPoisonT = null;
+    let shadowSave = false;
+    if (this.night.shadowInherit) {
+      const si = this.night.shadowInherit;
+      if (si.kind === "guard") shadowGuardT = redir(si.target);
+      if (si.kind === "witch") {
+        shadowSave = !!si.save;
+        shadowPoisonT = redir(si.target);
+      }
+    }
+    // Qin / Xiang choices (feared actor: skill nullified, unspent).
+    const qinP = this.players.find((q) => q.role === "秦始皇");
+    let qinAction = this.night.qinAction;
+    if (qinAction && qinP && qinP.seat === fearedSeat) qinAction = null;
+    const xiangP = this.players.find((q) => q.role === "項少龍");
+    let xiangSaveT = redir(this.night.xiangSave);
+    if (xiangP && xiangP.seat === fearedSeat && this.night.xiangAction &&
+        this.night.xiangAction.action === "travel") {
+      xiangSaveT = null;
+      this.xiangUsed.travel = false;
+    }
+    // 兵馬俑 (Q3/Q4): effective only on self or a wolf teammate;
+    // otherwise the skill is spent silently and Qin is not told.
+    let terracottaProtectT = null;
+    if (qinAction && qinAction.action === "terracotta") {
+      this.qinUsed.terracotta = true;
+      const t = this.bySeat(redir(qinAction.target));
+      if (t && t.alive && (t.seat === qinP.seat || isWolf(t.role))) {
+        terracottaProtectT = t.seat;
+        this.terracottaImmune = { seat: t.seat, day: this.day };
+        if (!t.isBot) {
+          this.emit({ type: "terracotta_result", day: this.day,
+            seat: t.seat }, t.seat);
+        }
+      }
+    }
+    const batch8Protects = (seat) => seat &&
+      (shieldSeats.includes(seat) || scarecrowTargets.includes(seat) ||
+       xiangSaveT === seat || terracottaProtectT === seat);
     const hardProtects = (seat) => seat &&
       (mechGuardT === seat || poolProtects(seat) ||
        phantomGuardT === seat || mech2PhantomGuardT === seat ||
        mech2Guard.some((g) => g.target === seat) ||
-       sanctionImmune.includes(seat));
+       sanctionImmune.includes(seat) || batch8Protects(seat));
     const knifeOnce = (target, canSave, invincible) => {
       if (!target) return;
       const victim = this.bySeat(target);
@@ -1773,18 +3067,26 @@ class Game {
       // knife cancelled and the witch save is not spent. 無敵刀
       // (小機入隊夜） bypasses protect and save alike (b2 post).
       if (!invincible && hardProtects(target)) return;
-      const guarded = guardT === target || monkShield.includes(target);
-      const saved = canSave && witchSave;
-      if (saved) this.witchSaveLeft -= 1; // consumed even if immune/milk (Bot)
+      const guarded = guardT === target || monkShield.includes(target) ||
+        shadowGuardT === target;
+      const saved = canSave && (witchSave || shadowSave);
+      if (canSave && witchSave) this.witchSaveLeft -= 1; // consumed even if immune/milk (Bot)
+      if (canSave && shadowSave) this.shadowWitch.saveLeft -= 1;
       // 同守同救奶穿: guard+save together still dies (matches local engine).
       const immune = victim.role === "惡靈騎士" || dreamT === target;
       if (invincible) { addDeath(target, "wolf_kill"); return; }
       if (!immune && (!(guarded || saved) || (guarded && saved))) {
+        if (guarded && saved && victim.role === "白牌" && this.day <= 2) {
+          this.whiteMilkDeaths += 1; // O4 奶穿 tracking
+        }
         addDeath(target, "wolf_kill");
       }
     };
     if (wt) knifeOnce(wt, true, invincibleKnife);
-    else if (witchSave) this.witchSaveLeft -= 1;
+    else {
+      if (witchSave) this.witchSaveLeft -= 1;
+      if (shadowSave) this.shadowWitch.saveLeft -= 1;
+    }
     if (wt2 && wt2 !== wt) knifeOnce(wt2, false); // 雙刀 second knife
     if (poisonT) {
       const pt = this.bySeat(poisonT);
@@ -1803,8 +3105,12 @@ class Game {
             phantomHunterSeat === pt.seat ||
             mech2HunterSeats.includes(pt.seat)) {
           // 機械守衛抵毒一次 / 幻影守護擋所有夜傷 / 獵魔形態免疫毒 (b2).
-        } else if (["獵魔人", "假面", "舞者", "神父"].includes(pt.role)) {
-          // Poison-immune roles (b1 獵魔人 / b4 假面·舞者·神父）: spent.
+        } else if (["獵魔人", "假面", "舞者", "神父", "秦始皇",
+            "項少龍"].includes(pt.role) || shieldSeats.includes(pt.seat) ||
+            scarecrowTargets.includes(pt.seat) ||
+            xiangSaveT === pt.seat) {
+          // Poison-immune: b1/b4 roles, Qin/Xiang, shield,
+          // scarecrow (O9), xiang travel save. Spent.
         } else if (pt.role === "惡靈騎士" && !this.reflectUsed) {
           this.reflectUsed = true;
           const witch = this.players.find((q) => q.role === "女巫");
@@ -1879,7 +3185,58 @@ class Game {
       }
     }
     // Consecutive dream: dream death, no skill can fire (Bot 夢死).
-    if (dreamT && dreamT === this.lastDreamTarget) addDeath(dreamT, "dream_death");
+    // Qin/Xiang never dream-die; xiang travel save also blocks it.
+    if (dreamT && dreamT === this.lastDreamTarget) {
+      const dt = this.bySeat(dreamT);
+      if (dt && dt.role !== "秦始皇" && dt.role !== "項少龍" &&
+          xiangSaveT !== dreamT) addDeath(dreamT, "dream_death");
+    }
+    // Shadow inherited witch poison (once).
+    if (shadowPoisonT) {
+      const t = this.bySeat(shadowPoisonT);
+      if (t && t.alive && !dead.has(t.seat)) {
+        this.shadowWitch.poisonLeft -= 1;
+        if (!["獵魔人", "假面", "舞者", "神父", "秦始皇", "項少龍"]
+            .includes(t.role) && !shieldSeats.includes(t.seat) &&
+            !scarecrowTargets.includes(t.seat) &&
+            xiangSaveT !== t.seat) {
+          addDeath(t.seat, "poison");
+        }
+      }
+    }
+    /* Zombie infection applies after knife/poison deaths (G1C
+       settlement order); completing infection locks the win
+       before later extra kills are even queued. */
+    const zombie = this.players.find((q) => q.role === "殭屍");
+    if (zombie && zombie.alive && !dead.has(zombie.seat) &&
+        Array.isArray(this.night.zombieTargets)) {
+      for (const t of this.night.zombieTargets) {
+        const q = this.bySeat(t);
+        if (q && q.alive && !dead.has(t) && t !== zombie.seat) {
+          this.infected[t] = this.day;
+        }
+      }
+      const othersAlive = this.alive()
+        .filter((q) => q.seat !== zombie.seat && !dead.has(q.seat));
+      if (othersAlive.every((q) => this.infected[q.seat] != null)) {
+        // Lock only if no earlier win was already achieved tonight:
+        // evaluate the pre-infection state via death queue order in
+        // the chain; here we record the candidate and the chain
+        // locks whichever condition is met first. If knife/poison
+        // already wiped a pit, that death precedes infection.
+        const godsLeft = this.alive().filter((q) =>
+          !dead.has(q.seat) && this.pitOf(q) === "god").length;
+        const villsLeft = this.alive().filter((q) =>
+          !dead.has(q.seat) && this.pitOf(q) === "villager").length;
+        const wolvesLeft = this.alive().filter((q) =>
+          !dead.has(q.seat) && this.countingWolf(q)).length;
+        if (wolvesLeft > 0 && godsLeft > 0 && villsLeft > 0) {
+          this.lockedWinner = this.lockedWinner || "zombie";
+        } else {
+          this._zombieWinPending = true;
+        }
+      }
+    }
     // 機械狼模仿女巫毒藥 (once, from night 2; not spent on dead target).
     if (mechKind === "poison" && mechSkillT) {
       const t = this.bySeat(mechSkillT);
@@ -2014,15 +3371,228 @@ class Game {
       this.returnDone = true;
       if (rt) addDeath(rt, "bloodmoon_return");
     }
+    /* ---- batch-8 extra kills (settlement order after infection):
+       oz clash -> burn -> white hunt -> bride/cup/shadow knife ->
+       gift/trader poison -> assassin/alien marks -> bomb ->
+       white auto-convert deaths. ---- */
+    const extraKill = (seat, cause, opts) => {
+      opts = opts || {};
+      const t = this.bySeat(seat);
+      if (!t || !t.alive || dead.has(seat)) return false;
+      if (!opts.bypassProtect && batch8Protects(seat)) return false;
+      if (opts.poison && (["秦始皇", "項少龍"].includes(t.role) ||
+          shieldSeats.includes(seat) ||
+          scarecrowTargets.includes(seat) || xiangSaveT === seat)) {
+        return false;
+      }
+      addDeath(seat, cause);
+      return true;
+    };
+    if (this.night.ozClashDeath) {
+      const t = this.bySeat(this.night.ozClashDeath);
+      if (t && t.alive && !dead.has(t.seat)) {
+        addDeath(t.seat, "conversion_clash"); // O3, bypasses protect
+      }
+      this.night.ozClashDeath = null;
+    }
+    // 秦焚書坑儒 (Q1/Q2/Q8)
+    if (qinAction && qinAction.action === "burn") {
+      this.qinUsed.burn = true;
+      const t = this.bySeat(redir(qinAction.target));
+      if (t && t.alive && !dead.has(t.seat)) {
+        if (t.role === "項少龍") {
+          if (qinP && !qinP.isBot) {
+            this.emit({ type: "qin_result", day: this.day,
+              action: "burn", target: t.seat, result: "xiang_immune" },
+              qinP.seat);
+          }
+        } else if (isWolf(t.role)) {
+          // 焚中狼： dies tomorrow daytime, may speak, cannot vote.
+          this.pendingBurnDeath = { seat: t.seat, day: this.day };
+          this.skillLost[t.seat] = true; // e.g. 夢魘失技 (Q8)
+          if (qinP && !qinP.isBot) {
+            this.emit({ type: "qin_result", day: this.day,
+              action: "burn", target: t.seat, result: "delayed" },
+              qinP.seat);
+          }
+        } else if (batch8Protects(t.seat) || guardT === t.seat ||
+            dreamT === t.seat) {
+          this.skillLost[t.seat] = true; // Q1: saved but skill lost
+          if (qinP && !qinP.isBot) {
+            this.emit({ type: "qin_result", day: this.day,
+              action: "burn", target: t.seat, result: "saved_skill_lost" },
+              qinP.seat);
+          }
+          if (!t.isBot) {
+            this.emit({ type: "skill_lost", day: this.day,
+              seat: t.seat }, t.seat);
+          }
+        } else {
+          this.skillLost[t.seat] = true;
+          addDeath(t.seat, "burn");
+        }
+      }
+    }
+    // 白牌獅子狩獵：异阵营 dies, same faction nothing.
+    for (const [seatStr, target] of
+        Object.entries(this.night.whiteHunt || {})) {
+      const holder = this.bySeat(Number(seatStr));
+      if (!holder || !holder.alive || dead.has(holder.seat) || !target) {
+        continue;
+      }
+      const t = this.bySeat(redir(target));
+      if (t && t.alive && !dead.has(t.seat) &&
+          this.effectiveFaction(t) !== this.effectiveFaction(holder)) {
+        extraKill(t.seat, "white_hunt");
+      }
+    }
+    // Bride trio knife: ordinary knife, guard blocks, witch save
+    // only covers the pack knife target (B5).
+    if (this.night.brideKnife) {
+      const t = this.bySeat(redir(this.night.brideKnife));
+      if (t && t.alive && !dead.has(t.seat) &&
+          !batch8Protects(t.seat)) {
+        const guarded = guardT === t.seat || shadowGuardT === t.seat;
+        const savedHere = witchSave && wt === t.seat;
+        if (!(guarded && !savedHere)) addDeath(t.seat, "bride_knife");
+      }
+    }
+    // Cupid solo knife (C7): guard blocks.
+    if (this.night.cupidKnife) {
+      const t = this.bySeat(redir(this.night.cupidKnife));
+      if (t && t.alive && !dead.has(t.seat) &&
+          !batch8Protects(t.seat) && guardT !== t.seat &&
+          shadowGuardT !== t.seat) {
+        addDeath(t.seat, "cupid_knife");
+      }
+    }
+    // Shadow pair co-knife: bypasses guard/save/scarecrow (H7);
+    // invincible shield still blocks.
+    if (this.night.shadowKnife) {
+      const t = this.bySeat(redir(this.night.shadowKnife));
+      if (t && t.alive && !dead.has(t.seat) &&
+          !shieldSeats.includes(t.seat)) {
+        addDeath(t.seat, "shadow_knife");
+      }
+    }
+    // Narnia gift poison (N2: usable the night received from
+    // night 2 on; holder must survive to resolve).
+    for (const [seatStr, target] of
+        Object.entries(this.night.narniaPoison || {})) {
+      const holder = this.bySeat(Number(seatStr));
+      if (!holder || !holder.alive || dead.has(holder.seat) || !target) {
+        continue;
+      }
+      const item = this.giftItemOf(holder.seat, "毒藥");
+      const t = this.bySeat(redir(target));
+      if (item && t && t.alive && !dead.has(t.seat)) {
+        item.used = true;
+        extraKill(t.seat, "poison", { poison: true,
+          bypassProtect: true });
+      }
+    }
+    // Super-trader poison gift.
+    if (this.traderGifts && !this.traderUsed.poison) {
+      const holder = this.bySeat(this.traderGifts.poison);
+      const target = holder
+        ? this.night.traderGiftUse[holder.seat] : null;
+      if (holder && holder.alive && !dead.has(holder.seat) && target) {
+        const t = this.bySeat(redir(target));
+        if (t && t.alive && !dead.has(t.seat)) {
+          this.traderUsed.poison = true;
+          extraKill(t.seat, "poison", { poison: true,
+            bypassProtect: true });
+        }
+      }
+    }
+    // Assassin / alien marks due tonight. Alien kill is the wolf
+    // king's choice tonight (S4B); declining lets the mark expire.
+    this.assassinMarks = this.assassinMarks.filter((m) => {
+      if (m.dueNight > this.day) return true;
+      if (m.source === "異形票" && !this.night.alienActivate) {
+        return false;
+      }
+      const t = this.bySeat(redir(m.target));
+      if (t && t.alive && !dead.has(t.seat)) {
+        extraKill(t.seat, m.source === "異形票"
+          ? "alien_kill" : "assassin_kill");
+      }
+      return false;
+    });
+    // Bomb pass / detonation (N2: one hand per night; third hand
+    // detonates on receipt night, shield/scarecrow can block).
+    if (this.bomb && this.night.bombPass) {
+      const holder = this.bySeat(this.bomb.holder);
+      const to = this.bySeat(this.night.bombPass);
+      if (holder && holder.alive && !dead.has(holder.seat) &&
+          to && to.alive && !dead.has(to.seat)) {
+        this.bomb.chain.push(to.seat);
+        this.bomb.holder = to.seat;
+        this.bomb.stage += 1;
+        this.bomb.receivedDay = this.day;
+        if (!to.isBot) {
+          this.emit({ type: "bomb_received", day: this.day,
+            stage: this.bomb.stage }, to.seat);
+        }
+        if (this.bomb.stage >= 3) {
+          const bt = to.seat;
+          this.bomb = null;
+          extraKill(bt, "bomb");
+        }
+      }
+    }
+    // White auto-convert after night 2 (O4 five rules, bot order).
+    if (this.day === 2 && !this.whiteAutoDone &&
+        this.players.some((q) => q.role === "白牌")) {
+      this.whiteAutoDone = true;
+      const whites = this.players.filter((q) => q.role === "白牌");
+      const converted = whites.filter((q) =>
+        this.whiteCards[q.seat].faction &&
+        !this.whiteCards[q.seat].auto);
+      const rest = whites.filter((q) => q.alive && !dead.has(q.seat) &&
+        !this.whiteCards[q.seat].faction);
+      const earlyDeaths = whites.filter((q) =>
+        !q.alive || dead.has(q.seat)).length;
+      const autoTo = (q, faction) => {
+        const w = this.whiteCards[q.seat];
+        w.faction = faction;
+        w.auto = true;
+        w.convertedNight = this.day;
+        if (!q.isBot) {
+          this.emit({ type: "white_result", day: this.day,
+            faction, auto: true }, q.seat);
+        }
+      };
+      if (rest.length) {
+        if (earlyDeaths >= 2 && this.whiteMilkDeaths > 0) {
+          for (const q of rest) addDeath(q.seat, "white_auto");
+        } else if ((this.whiteExiledDay1 || this.whiteMilkDeaths > 0) &&
+            converted.length === 1 && rest.length === 1) {
+          autoTo(rest[0],
+            this.whiteCards[converted[0].seat].faction === "good"
+              ? "wolf" : "good");
+        } else if (converted.length === 0) {
+          for (const q of rest) addDeath(q.seat, "white_auto");
+        } else if (converted.length === 1) {
+          const shuffled = shuffle(rest, this.rnd);
+          autoTo(shuffled[0], "wolf");
+          for (const q of shuffled.slice(1)) autoTo(q, "good");
+        } else {
+          for (const q of rest) autoTo(q, "good");
+        }
+      }
+      this.lockWinnerIfDecided();
+    }
     // Deferred swap-redirected check results (actual seat).
-    if (seerT && seerT !== this.night.seerTarget) {
+    if (seerT && (seerT !== this.night.seerTarget ||
+        this.night.seerResultDeferred)) {
       const seer = this.players.find((q) => q.role === "預言家");
       const t = this.bySeat(seerT);
       if (seer && t) {
-        if (this.isEffectiveWolf(t)) this.addScore(seer.seat, 2);
+        if (this.seerCheckWolf(t)) this.addScore(seer.seat, 2);
         if (!seer.isBot) {
           this.emit({ type: "seer_result", day: this.day, target: seerT,
-            isWolf: this.isEffectiveWolf(t) }, seer.seat);
+            isWolf: this.seerCheckWolf(t) }, seer.seat);
         }
       }
     }
@@ -2067,6 +3637,10 @@ class Game {
       }
     }
     this.lastGuardTarget = guardT;
+    if (this.night.shadowInherit &&
+        this.night.shadowInherit.kind === "guard") {
+      this.shadowGuardLast = shadowGuardT;
+    }
     // 狼美人魅惑 resets every night (Bot nightResolve): tonight's charm
     // is the one that drags if she is exiled/poisoned/shot afterwards.
     this.charmTarget = charmT;
@@ -2142,6 +3716,15 @@ class Game {
       peaceful: deaths.length === 0,
       bearRoar: this.bearRoar && this.bearRoar.day === this.day
         ? this.bearRoar.roar : null });
+    if (this.pendingBurnDeath &&
+        this.pendingBurnDeath.day === this.day) {
+      const victim = this.bySeat(this.pendingBurnDeath.seat);
+      if (victim && victim.alive && !victim.isBot) {
+        this.emit({ type: "burn_result", day: this.day,
+          seat: victim.seat, canSpeak: true, canVote: false },
+          victim.seat);
+      }
+    }
     return deaths;
   }
   /* Announce -> deferred shots -> (day1 last words -> badge | badge)
@@ -2215,8 +3798,50 @@ class Game {
         continue;
       }
       if (p.role === "吸血鬼") this.vampireLives = 0;
+      // Batch-8 death intercepts (night chain only for shield):
+      // invincible shield blocks all night damage that night.
+      if (ctx.deferShot && this.shieldActive[cur.seat] === this.day &&
+          !["exile", "boom", "duel", "white_auto",
+            "conversion_clash"].includes(cur.cause)) {
+        continue;
+      }
+      // Qin/Xiang never die to poison or dream (role cards).
+      if ((p.role === "秦始皇" || p.role === "項少龍") &&
+          ["poison", "dream_death", "dream_link"].includes(cur.cause)) {
+        continue;
+      }
+      // 白貓： death delayed until after the next exile vote,
+      // except boom which kills immediately (N4).
+      if (cur.cause !== "boom" && cur.cause !== "white_cat") {
+        const cat = this.giftItemOf(cur.seat, "白貓");
+        if (cat) {
+          cat.used = true;
+          this.whiteCatPending.push({ seat: cur.seat,
+            cause: cur.cause, sinceDay: this.day,
+            fromExile: cur.cause === "exile" });
+          this.logEv(cur.seat + "號白貓延遲死亡");
+          this.emit({ type: "white_cat_delayed", day: this.day,
+            seat: cur.seat });
+          continue;
+        }
+      }
       p.alive = false;
       ctx.deaths.push(cur);
+      // Bloodmoon last-wolf exile: return-knife pending must be set
+      // before the win lock, or "good" would lock prematurely.
+      if (p.role === "血月使徒" && cur.cause === "exile" &&
+          !this.returnDone && this.aliveWolves().length === 0) {
+        this.returnPending = true;
+      }
+      this.lockWinnerIfDecided(); // G1C settlement order
+      // Shadow master died: inherit from tomorrow night (H4).
+      if (this.shadowMaster === cur.seat && !this.shadowPair() &&
+          !this.shadowInheritNight) {
+        this.shadowInheritNight = this.day + 1;
+        this.shadowMasterRole = p.role;
+      }
+      // Bomb holder died before passing: bomb fizzles.
+      if (this.bomb && this.bomb.holder === cur.seat) this.bomb = null;
       // 狼父/狼女繼承 (b4 afterDeath): daughter death -> father
       // devours next night; father death -> daughter inherits gaze
       // from next night (gaze history reset).
@@ -2249,6 +3874,29 @@ class Game {
         const ct = this.bySeat(this.charmTarget);
         if (ct && ct.alive) ctx.queue.push({ seat: ct.seat, cause: "charm_link" });
       }
+      // Lover 殉情 partner (cupid lovers / bride couple / shadow
+      // pair), queued AFTER any shot so an exiled hunter lover
+      // shoots first (C6); the 殉情 partner never shoots.
+      let loverPartner = null;
+      if (this.lovers.length === 2 && this.lovers.includes(cur.seat)) {
+        loverPartner = this.lovers[0] === cur.seat
+          ? this.lovers[1] : this.lovers[0];
+      } else if (this.brideTrio &&
+          (cur.seat === this.brideTrio.bride ||
+           cur.seat === this.brideTrio.groom)) {
+        loverPartner = cur.seat === this.brideTrio.bride
+          ? this.brideTrio.groom : this.brideTrio.bride;
+      } else if (this.shadowPair() &&
+          (p.role === "影子" || p.role === "復仇者")) {
+        const other = this.players.find((q) =>
+          q.seat !== cur.seat &&
+          (q.role === "影子" || q.role === "復仇者"));
+        loverPartner = other ? other.seat : null;
+      }
+      if (loverPartner) {
+        const lp = this.bySeat(loverPartner);
+        if (!lp || !lp.alive) loverPartner = null;
+      }
       const mech2Entry = this.mechs[cur.seat];
       const mech2Slot = mech2Entry
         ? mech2Entry.slots[mech2Entry.role === "覺醒機械狼"
@@ -2256,22 +3904,54 @@ class Game {
       const mech2CanShoot = !!(mech2Entry && mech2Slot &&
         (mech2Slot.role === "獵人" || mech2Slot.role === "狼王") &&
         !mech2Entry.shotFired && this.day >= mech2Slot.effectiveFrom);
-      const canShoot = (p.role === "獵人" || p.role === "狼王" ||
+      const shotSources = [];
+      const trioWolfKing = p.role === "狼王" && this.brideTrio &&
+        this.brideTrioSeats().includes(cur.seat);
+      const roleGun = (p.role === "獵人" ||
+          (p.role === "狼王" && !trioWolfKing) ||
           (p.role === "機械狼" && this.mechLearnedRole === "獵人") ||
-          mech2CanShoot) &&
-        (cur.cause === "wolf_kill" || cur.cause === "exile") &&
+          mech2CanShoot ||
+          (p.role === "影子" && this.shadowInherited &&
+            (this.shadowMasterRole === "獵人" ||
+             this.shadowMasterRole === "狼王"))) &&
+        (cur.cause === "wolf_kill" || cur.cause === "exile");
+      if (roleGun) shotSources.push(p.role);
+      // Qin/Xiang guns: knife/exile only (Q5); Qin not as last wolf.
+      if ((p.role === "秦始皇" || p.role === "項少龍") &&
+          (cur.cause === "wolf_kill" || cur.cause === "exile")) {
+        if (p.role !== "秦始皇" || this.aliveWolves().length > 0) {
+          shotSources.push(p.role);
+        }
+      }
+      // Gift/trader guns: any death except poison (N8).
+      if (cur.cause !== "poison") {
+        if (this.giftItemOf(cur.seat, "獵槍")) shotSources.push("獵槍");
+        if (this.traderGifts && this.traderGifts.gun === cur.seat &&
+            !this.traderUsed.gun) shotSources.push("獵人槍");
+      }
+      const canShoot = shotSources.length > 0 &&
         // Feared hunter/狼王 killed that night cannot shoot (game.js).
         !(cur.cause === "wolf_kill" && this.fearedSeat === cur.seat &&
           this.fearedDay === this.day) &&
         !this.winnerNow() && this.alive().length > 0;
       if (canShoot) {
         if (mech2CanShoot) mech2Entry.shotFired = true;
+        for (const src of shotSources) {
+          if (src === "獵槍") this.giftItemOf(cur.seat, "獵槍").used = true;
+          if (src === "獵人槍") this.traderUsed.gun = true;
+        }
         if (ctx.deferShot) {
-          this.deferredShots.push({ kind: "shot", seat: p.seat, role: p.role, cause: cur.cause });
+          for (const src of shotSources) {
+            this.deferredShots.push({ kind: "shot", seat: p.seat,
+              role: src, cause: cur.cause });
+          }
         } else if (p.isBot || p.botTakeover) {
-          this.applyShot(p, cur.cause, this.botShotTarget(p), ctx);
+          for (const src of shotSources) {
+            this.applyShot(p, cur.cause, this.botShotTarget(p), ctx, src);
+          }
         } else {
-          this.pendingShot = { seat: p.seat, role: p.role, cause: cur.cause };
+          this.pendingShot = { seat: p.seat, role: shotSources[0],
+            cause: cur.cause, sourcesLeft: shotSources.slice(1) };
           this.emit({ type: "shot_pending", day: this.day, seat: p.seat });
           this.emit(this.shotPromptFor(p), p.seat);
           this.armTimer(() => {
@@ -2279,7 +3959,40 @@ class Game {
               this.submitShot(p.seat, this.botShotTarget(p), true);
             }
           }, 25);
+          if (loverPartner) {
+            ctx.queue.push({ seat: loverPartner, cause: "lover_link" });
+          }
           return; // paused until submitShot
+        }
+      }
+      if (loverPartner) {
+        ctx.queue.push({ seat: loverPartner, cause: "lover_link" });
+      }
+      // Revenge assassinate on any death (H6), except in the
+      // shadow pair where the original skill is lost (H7).
+      if (p.role === "復仇者" && !this.shadowPair() &&
+          !this.revengeUsed && !this.winnerNow() &&
+          this.alive().length > 0) {
+        if (ctx.deferShot) {
+          this.deferredShots.push({ kind: "revenge", seat: p.seat,
+            role: p.role, cause: cur.cause });
+        } else if (p.isBot || p.botTakeover) {
+          this.applyRevenge(p, this.botRevengeTarget(p), ctx);
+        } else {
+          this.pendingDayChoice = { kind: "revenge", seat: p.seat,
+            role: p.role };
+          this.emit({ type: "day_choice_pending", day: this.day,
+            seat: p.seat, kind: "revenge", seconds: 15 });
+          this.emit(this.dayChoicePromptFor(p), p.seat);
+          this.armTimer(() => {
+            if (this.pendingDayChoice &&
+                this.pendingDayChoice.seat === p.seat) {
+              this.submitDayChoice(p.seat,
+                { kind: "revenge",
+                  target: this.botRevengeTarget(p) }, true);
+            }
+          }, 15);
+          return; // paused until submitDayChoice
         }
       }
       // 狼女 (non-poison death) / 聖徒 (any death) direction take
@@ -2365,6 +4078,21 @@ class Game {
   }
   dayChoicePromptFor(p) {
     const pend = this.pendingDayChoice;
+    if (pend && pend.kind === "robot") {
+      return { type: "day_choice_prompt", day: this.day, seat: p.seat,
+        kind: "robot", role: p.role, seconds: 15,
+        options: ["activate", "decline"],
+        voters: pend.voters.slice(),
+        text: "異陣營玩家投咗你：引爆帶走佢哋，你自己一齊出局，" +
+          "定唔引爆留命？逾時跟 Bot 判定。" };
+    }
+    if (pend && pend.kind === "revenge") {
+      return { type: "day_choice_prompt", day: this.day, seat: p.seat,
+        kind: "revenge", role: p.role, seconds: 15,
+        candidates: this.alive().map((q) => q.seat),
+        text: "揀 1 人刺殺：對立陣營倒牌，同陣營無事；" +
+          "刺中未變身影子你單獨勝利。逾時自動揀目標。" };
+    }
     return { type: "day_choice_prompt", day: this.day, seat: p.seat,
       kind: "direction", role: p.role, seconds: 15,
       options: ["forward", "reverse"],
@@ -2372,15 +4100,77 @@ class Game {
         ? "揀正序或逆序，帶走最近嘅平民。逾時自動隨機方向。"
         : "揀正序或逆序，帶走最近嘅狼人或平民。逾時自動揀有狼嗰邊。" };
   }
+  botRevengeTarget(p) {
+    const shadow = this.players.find((q) => q.role === "影子");
+    const pool = this.alive().filter((q) => q.seat !== p.seat &&
+      (!shadow || q.seat !== shadow.seat) &&
+      this.effectiveFaction(q) !== this.revengeFaction &&
+      this.effectiveFaction(q) !== "third");
+    const list = pool.length ? pool
+      : this.alive().filter((q) => q.seat !== p.seat &&
+          (!shadow || q.seat !== shadow.seat));
+    return list.length
+      ? list[Math.floor(this.rnd() * list.length)].seat : 0;
+  }
+  /* Revenge assassinate (H6): opposite faction dies bypassing
+     protection; same/third faction nothing; untransformed shadow
+     = solo win immediately. */
+  applyRevenge(p, target, ctx) {
+    this.revengeUsed = true;
+    const t = target ? this.bySeat(target) : null;
+    let died = null;
+    if (t && t.alive && t.role === "影子" && !this.shadowInherited &&
+        !this.shadowPair()) {
+      this.lockedWinner = "revenge";
+      this.logEv(p.seat + "號復仇者刺中未變身影子，單獨勝利");
+      this.emit({ type: "day_choice_result", day: this.day,
+        seat: p.seat, kind: "revenge", target, soloWin: true });
+      return target;
+    }
+    if (t && t.alive &&
+        this.effectiveFaction(t) !== this.revengeFaction &&
+        this.effectiveFaction(t) !== "third") {
+      died = target;
+      if (ctx) ctx.queue.push({ seat: target, cause: "revenge_kill" });
+    }
+    this.logEv(p.seat + "號復仇者刺殺" +
+      (target ? target + "號" + (died ? "，倒牌" : "，無效") : "（放棄）"));
+    this.emit({ type: "day_choice_result", day: this.day,
+      seat: p.seat, kind: "revenge", target: target || 0, died });
+    return died;
+  }
   /* Day-choice channel: direction take （狼女/聖徒） and prince
      reversal （王子首次放逐）. Payload: {kind:"direction",
      direction:"forward"|"reverse"|"正序"|"逆序"} |
      {kind:"prince", activate:true|false}. */
   submitDayChoice(seat, payload, isBot) {
     payload = payload || {};
-    if (payload.kind === "prince") return this.submitPrinceChoice(seat, payload, isBot);
+    if (payload.kind === "prince" || payload.kind === "gift_prince") {
+      return this.submitPrinceChoice(seat, payload, isBot);
+    }
     const pend = this.pendingDayChoice;
     if (!pend || pend.seat !== seat) return { error: "no_day_choice" };
+    if (pend.kind === "robot") {
+      if (payload.kind !== "robot") return { error: "bad_kind" };
+      this.pendingDayChoice = null;
+      this.clearTimer();
+      this.finishVoteWithRobot(pend.ctx, payload.activate !== false);
+      return { ok: true };
+    }
+    if (pend.kind === "revenge") {
+      if (payload.kind !== "revenge") return { error: "bad_kind" };
+      const target = payload.target || 0;
+      if (target && (!Number.isInteger(target) ||
+          !this.bySeat(target) || !this.bySeat(target).alive ||
+          target === seat)) return { error: "bad_target" };
+      const ctx = this._deathCtx;
+      if (!ctx) return { error: "no_day_choice" };
+      this.pendingDayChoice = null;
+      this.clearTimer();
+      this.applyRevenge(this.bySeat(seat), target, ctx);
+      this.continueDeathChain();
+      return { ok: true };
+    }
     const dir = payload.direction === "reverse" || payload.direction === "逆序"
       ? "reverse"
       : payload.direction === "forward" || payload.direction === "正序"
@@ -2404,6 +4194,28 @@ class Game {
     const shooter = this.bySeat(shot.seat);
     this._deathCtx = { queue: [], deaths: [], deferShot: false,
       sheriffDied: null, onDone: () => this.resumeDeferredShots(next) };
+    if (shot.kind === "revenge") {
+      if (shooter.isBot || shooter.botTakeover) {
+        this.applyRevenge(shooter, this.botRevengeTarget(shooter),
+          this._deathCtx);
+        this.continueDeathChain();
+      } else {
+        this.pendingDayChoice = { kind: "revenge", seat: shot.seat,
+          role: shot.role };
+        this.emit({ type: "day_choice_pending", day: this.day,
+          seat: shot.seat, kind: "revenge", seconds: 15 });
+        this.emit(this.dayChoicePromptFor(shooter), shot.seat);
+        this.armTimer(() => {
+          if (this.pendingDayChoice &&
+              this.pendingDayChoice.seat === shot.seat) {
+            this.submitDayChoice(shot.seat,
+              { kind: "revenge",
+                target: this.botRevengeTarget(shooter) }, true);
+          }
+        }, 15);
+      }
+      return;
+    }
     if (shot.kind === "direction") {
       // Deferred 狼女/聖徒 direction take after the announcement.
       if (shooter.isBot || shooter.botTakeover) {
@@ -2455,7 +4267,7 @@ class Game {
     const list = pool.length ? pool : others;
     return list.length ? list[Math.floor(this.rnd() * list.length)].seat : 0;
   }
-  applyShot(shooter, cause, target, ctx) {
+  applyShot(shooter, cause, target, ctx, source) {
     let died = null;
     if (target) {
       const t = this.bySeat(target);
@@ -2467,12 +4279,25 @@ class Game {
           cause: shooter.role === "狼王" ? "wolfking_shot" : "hunter_shot" });
         this.addScore(shooter.seat,
           (shooter.role === "狼王") === isWolf(t.role) ? -1 : 2);
+        // Qin/Xiang gunning each other: independent win, immediate
+        // end (Q6); if the target was the last god/wolf the whole
+        // team wins instead.
+        if (died && shooter.role === "秦始皇" && t.role === "項少龍") {
+          const otherGods = this.alive().filter((q) =>
+            q.seat !== target && this.pitOf(q) === "god").length;
+          this.lockedWinner = otherGods === 0 ? "wolf" : "qin";
+        }
+        if (died && shooter.role === "項少龍" && t.role === "秦始皇") {
+          const otherWolves = this.alive().filter((q) =>
+            q.seat !== target && this.countingWolf(q)).length;
+          this.lockedWinner = otherWolves === 0 ? "good" : "xiang";
+        }
       }
     }
     this.logEv(shooter.seat + "號開槍" + (target ? "帶走" + target + "號" : "（壓槍）") +
       (target && !died ? "，未生效" : ""));
     this.emit({ type: "shot_result", day: this.day, shooter: shooter.seat,
-      target: target || 0, died });
+      target: target || 0, died, source: source || shooter.role });
     return died;
   }
   submitShot(seat, target, isBot) {
@@ -2486,9 +4311,24 @@ class Game {
     }
     const shooter = this.bySeat(seat);
     const cause = this.pendingShot.cause;
+    const source = this.pendingShot.role;
+    const sourcesLeft = this.pendingShot.sourcesLeft || [];
     this.pendingShot = null;
     this.clearTimer();
-    this.applyShot(shooter, cause, target || 0, ctx);
+    this.applyShot(shooter, cause, target || 0, ctx, source);
+    if (sourcesLeft.length && !this.winnerNow() &&
+        this.alive().length > 0) {
+      this.pendingShot = { seat, role: sourcesLeft[0], cause,
+        sourcesLeft: sourcesLeft.slice(1) };
+      this.emit({ type: "shot_pending", day: this.day, seat });
+      this.emit(this.shotPromptFor(shooter), seat);
+      this.armTimer(() => {
+        if (this.pendingShot && this.pendingShot.seat === seat) {
+          this.submitShot(seat, this.botShotTarget(shooter), true);
+        }
+      }, 25);
+      return { ok: true };
+    }
     this.continueDeathChain();
     return { ok: true };
   }
@@ -2858,7 +4698,7 @@ class Game {
 
   /* ---- wolf boom / white-wolf boom ---- */
   boomEligible(p) {
-    if (!p || !isWolf(p.role) || NO_BOOM_ROLES.includes(p.role)) return false;
+    if (!p || !this.canBoom(p)) return false;
     if (!BOOM_PHASES.includes(this.phase)) return false;
     if (p.alive) return true;
     // Unannounced night-dead wolf may still boom during the election.
@@ -2886,8 +4726,10 @@ class Game {
   }
   submitWolfBoom(seat, target, isBot) {
     const p = this.bySeat(seat);
-    if (!p || !isWolf(p.role)) return { error: "not_wolf" };
-    if (NO_BOOM_ROLES.includes(p.role)) return { error: "cannot_boom" };
+    if (!p || this.effectiveFaction(p) !== "wolf") {
+      return { error: "not_wolf" };
+    }
+    if (!this.canBoom(p)) return { error: "cannot_boom" };
     if (!BOOM_PHASES.includes(this.phase)) return { error: "cannot_boom_now" };
     if (!this.boomEligible(p)) return { error: "not_alive" };
     const inElection = this.phase.startsWith("sheriff_");
@@ -3097,8 +4939,31 @@ class Game {
       () => this.beginVote());
     return { ok: true };
   }
-  eligibleVoters() { return this.alive().filter((p) => !p.idiotFlipped); }
+  eligibleVoters() {
+    return this.alive().filter((p) => !p.idiotFlipped &&
+      !(this.pendingBurnDeath &&
+        this.pendingBurnDeath.seat === p.seat &&
+        this.pendingBurnDeath.day <= this.day));
+  }
   beginVote() {
+    // 焚中狼 (Q2b): spoke today, dies before the vote, no vote.
+    if (this.pendingBurnDeath &&
+        this.pendingBurnDeath.day <= this.day) {
+      const burnSeat = this.pendingBurnDeath.seat;
+      this.pendingBurnDeath = null;
+      const victim = this.bySeat(burnSeat);
+      if (victim && victim.alive) {
+        this.phase = "day";
+        this.logEv(burnSeat + "號焚書坑儒延遲死亡");
+        this.emit({ type: "burn_death", day: this.day, seat: burnSeat });
+        this.startDeathChain([{ seat: burnSeat, cause: "burn" }], () => {
+          this.badgeCheckThen(() => {
+            if (!this.checkWin()) this.beginVote();
+          });
+        }, { deferShot: false });
+        return;
+      }
+    }
     this.phase = "vote";
     this.votes = {};
     this.emit({ type: "vote_begin", day: this.day, seconds: 15,
@@ -3159,13 +5024,38 @@ class Game {
       const prince = this.bySeat(exiled0);
       if (!prince.isBot && !prince.botTakeover) {
         this.phase = "prince_choice";
-        this.pendingPrinceChoice = { seat: exiled0, tally, crowBonus, tie };
+        this.pendingPrinceChoice = { seat: exiled0, tally, crowBonus,
+          tie, kind: "prince" };
         this.emit({ type: "prince_choice_pending", day: this.day,
           seat: exiled0, seconds: 15 });
         this.emit({ type: "day_choice_prompt", day: this.day,
           seat: exiled0, kind: "prince", role: "王子", seconds: 15,
           options: ["activate", "decline"],
           text: "你被放逐：發動逆轉時空重新投票（今日免疫放逐），" +
+            "定唔發動照被放逐？逾時自動發動。" }, exiled0);
+        this.armTimer(() => {
+          if (this.pendingPrinceChoice &&
+              this.pendingPrinceChoice.seat === exiled0) {
+            this.submitPrinceChoice(exiled0, { activate: true }, true);
+          }
+        }, 15);
+        return;
+      }
+    }
+    // 禮物王子 (N6): same pause channel as the prince role.
+    if (exiled0 && !this.giftPrinceUsed &&
+        this.giftItemOf(exiled0, "王子")) {
+      const holder = this.bySeat(exiled0);
+      if (!holder.isBot && !holder.botTakeover) {
+        this.phase = "prince_choice";
+        this.pendingPrinceChoice = { seat: exiled0, tally, crowBonus,
+          tie, kind: "gift_prince" };
+        this.emit({ type: "prince_choice_pending", day: this.day,
+          seat: exiled0, seconds: 15, kind: "gift_prince" });
+        this.emit({ type: "day_choice_prompt", day: this.day,
+          seat: exiled0, kind: "gift_prince", role: holder.role,
+          seconds: 15, options: ["activate", "decline"],
+          text: "你被放逐：發動王子禮物逆轉重新投票（今日免疫放逐），" +
             "定唔發動照被放逐？逾時自動發動。" }, exiled0);
         this.armTimer(() => {
           if (this.pendingPrinceChoice &&
@@ -3187,6 +5077,7 @@ class Game {
     this.phase = "vote";
     this.finishResolveVote({ exiled: pend.seat, tally: pend.tally,
       crowBonus: pend.crowBonus, tie: pend.tie,
+      princeKind: pend.kind || "prince",
       princeDecision: payload && payload.activate === false
         ? "decline" : "activate" });
     return { ok: true };
@@ -3201,6 +5092,35 @@ class Game {
     let princeDeclined = null;
     let trickSwappedFrom = null;
     let linkedExile = null;
+    let giftPrinceReversed = null;
+    let giftPrinceImmune = null;
+    let giftPrinceDeclined = null;
+    let terracottaSaved = null;
+    if (exiled && this.giftItemOf(exiled, "王子")) {
+      if (!this.giftPrinceUsed && ctx.princeDecision !== "decline") {
+        this.giftPrinceUsed = true;
+        this.giftItemOf(exiled, "王子").used = true;
+        this.giftPrinceImmuneDay = this.day;
+        giftPrinceReversed = exiled;
+        exiled = null;
+      } else if (!this.giftPrinceUsed &&
+          ctx.princeDecision === "decline") {
+        giftPrinceDeclined = exiled;
+      }
+    } else if (exiled && this.giftPrinceImmuneDay === this.day &&
+        this.giftPrinceUsed &&
+        (this.giftHolders[exiled] || [])
+          .some((it) => it.gift === "王子")) {
+      giftPrinceImmune = exiled;
+      exiled = null;
+    }
+    // 兵馬俑免放逐 (Q3)
+    if (exiled && this.terracottaImmune &&
+        this.terracottaImmune.seat === exiled &&
+        this.terracottaImmune.day === this.day) {
+      terracottaSaved = exiled;
+      exiled = null;
+    }
     if (exiled && this.bySeat(exiled).role === "王子") {
       if (!this.princeUsed && ctx.princeDecision !== "decline") {
         this.princeUsed = true;
@@ -3255,8 +5175,14 @@ class Game {
       }
       if (exiled) {
         Object.entries(this.votes).forEach(([seat, t]) => {
-          if (t === exiled) this.addScore(Number(seat), isWolf(ex.role) ? 2 : -1);
+          if (t === exiled) {
+            this.addScore(Number(seat),
+              this.effectiveFaction(ex) === "wolf" ? 2 : -1);
+          }
         });
+        if (ex.role === "白牌" && this.day === 1) {
+          this.whiteExiledDay1 = true;
+        }
         if (this.players.some((q) => q.role === "守墓人")) {
           this.pendingGraveInfo = { day: this.day, target: exiled,
             faction: isWolf(ex.role) ? "wolf" : "good" };
@@ -3282,14 +5208,154 @@ class Game {
         "號王子唔發動逆轉，照被放逐");
     }
     this.crowTarget = null;
+    /* Assassin gift / alien vote marks: holder's target received
+       only his vote -> target dies tomorrow night. A prince
+       reversal this vote cancels the assassin mark (N5): the mark
+       is simply never created and the item stays unused. */
+    const voterCounts = {};
+    Object.values(this.votes).forEach((t) => {
+      if (t) voterCounts[t] = (voterCounts[t] || 0) + 1;
+    });
+    if (!princeReversed && !giftPrinceReversed) {
+      for (const holder of this.alive()) {
+        const item = this.giftItemOf(holder.seat, "刺客");
+        const t = this.votes[holder.seat];
+        if (item && t && voterCounts[t] === 1 &&
+            this.bySeat(t) && this.bySeat(t).alive) {
+          item.used = true;
+          this.assassinMarks.push({ holder: holder.seat, target: t,
+            day: this.day, dueNight: this.day + 1, source: "刺客" });
+          if (!holder.isBot) {
+            this.emit({ type: "assassin_mark", day: this.day,
+              target: t, dueNight: this.day + 1 }, holder.seat);
+          }
+        }
+      }
+    }
+    if (this.traderGifts && this.traderGifts.gun) {
+      const wk = this.bySeat(this.traderGifts.gun);
+      const t = wk ? this.votes[wk.seat] : null;
+      if (wk && wk.role === "狼王" && wk.alive && t &&
+          voterCounts[t] === 1 && this.bySeat(t) &&
+          this.bySeat(t).alive &&
+          !this.assassinMarks.some((m) => m.holder === wk.seat &&
+            m.day === this.day)) {
+        this.assassinMarks.push({ holder: wk.seat, target: t,
+          day: this.day, dueNight: this.day + 1, source: "異形票" });
+        if (!wk.isBot) {
+          this.emit({ type: "alien_mark", day: this.day, target: t,
+            dueNight: this.day + 1 }, wk.seat);
+        }
+      }
+    }
+    const voteCtx = { tally, exiled, tie, idiotFlipped, crowBonus,
+      giftSaved, princeReversed, princeImmune, princeDeclined,
+      giftPrinceReversed, giftPrinceImmune, giftPrinceDeclined,
+      terracottaSaved, trickSwappedFrom, linkedExile };
+    if (princeReversed || giftPrinceReversed) {
+      this.emitVoteResult(voteCtx, null);
+      this.beginVote();
+      return;
+    }
+    // 機械人引爆 choice (O6C):异阵营 voters exist -> holder chooses.
+    const robot = this.players.find((q) => q.role === "白牌" &&
+      this.whiteCards[q.seat] &&
+      this.whiteCards[q.seat].form === "機械人" && q.alive);
+    if (robot && !this.robotUsed) {
+      const voters = Object.entries(this.votes)
+        .filter(([, t]) => t === robot.seat)
+        .map(([seat]) => Number(seat))
+        .filter((seat) => {
+          const q = this.bySeat(seat);
+          return q && q.alive &&
+            this.effectiveFaction(q) !== this.effectiveFaction(robot);
+        });
+      if (voters.length) {
+        voteCtx.robotSeat = robot.seat;
+        voteCtx.robotVoters = voters;
+        const botActivate = exiled === robot.seat || voters.length >= 2;
+        if (robot.isBot || robot.botTakeover) {
+          this.finishVoteWithRobot(voteCtx, botActivate);
+          return;
+        }
+        this.phase = "robot_choice";
+        this.pendingDayChoice = { kind: "robot", seat: robot.seat,
+          role: robot.role, voters, ctx: voteCtx };
+        this.emit({ type: "day_choice_pending", day: this.day,
+          seat: robot.seat, kind: "robot", seconds: 15 });
+        this.emit(this.dayChoicePromptFor(robot), robot.seat);
+        this.armTimer(() => {
+          if (this.pendingDayChoice &&
+              this.pendingDayChoice.seat === robot.seat) {
+            this.submitDayChoice(robot.seat,
+              { kind: "robot", activate: botActivate }, true);
+          }
+        }, 15);
+        return;
+      }
+    }
+    this.finishVoteWithRobot(voteCtx, false);
+  }
+  emitVoteResult(voteCtx, robotInfo) {
     this.emit({ type: "vote_result", day: this.day, votes: this.votes,
-      tally, exiled, tie, idiotFlipped, crowBonus, giftSaved,
-      princeReversed, princeImmune, princeDeclined, trickSwappedFrom,
-      linkedExile, sheriffSeat: this.sheriffSeat });
-    if (princeReversed) { this.beginVote(); return; }
-    if (!exiled) {
-      if (this.checkWin()) return;
-      this.beginNight();
+      tally: voteCtx.tally, exiled: voteCtx.exiled, tie: voteCtx.tie,
+      idiotFlipped: voteCtx.idiotFlipped,
+      crowBonus: voteCtx.crowBonus, giftSaved: voteCtx.giftSaved,
+      princeReversed: voteCtx.princeReversed,
+      princeImmune: voteCtx.princeImmune,
+      princeDeclined: voteCtx.princeDeclined,
+      giftPrinceReversed: voteCtx.giftPrinceReversed,
+      giftPrinceImmune: voteCtx.giftPrinceImmune,
+      giftPrinceDeclined: voteCtx.giftPrinceDeclined,
+      terracottaSaved: voteCtx.terracottaSaved,
+      trickSwappedFrom: voteCtx.trickSwappedFrom,
+      linkedExile: voteCtx.linkedExile,
+      robotActivated: robotInfo ? robotInfo.activated : null,
+      robotVoters: robotInfo ? robotInfo.voters : null,
+      sheriffSeat: this.sheriffSeat });
+  }
+  /* 白貓 delayed deaths expire after an exile vote (N4). */
+  processWhiteCatExpiry(next) {
+    const due = this.whiteCatPending.filter((e) =>
+      e.fromExile ? this.day > e.sinceDay : this.day >= e.sinceDay);
+    this.whiteCatPending = this.whiteCatPending
+      .filter((e) => !due.includes(e));
+    const seats = due.map((e) => e.seat)
+      .filter((seat) => this.bySeat(seat) && this.bySeat(seat).alive);
+    if (!seats.length) { next(); return; }
+    this.startDeathChain(
+      seats.map((seat) => ({ seat, cause: "white_cat" })),
+      () => next(), { deferShot: false });
+  }
+  finishVoteWithRobot(voteCtx, robotActivate) {
+    const exiled = voteCtx.exiled;
+    const idiotFlipped = voteCtx.idiotFlipped;
+    const linkedExile = voteCtx.linkedExile;
+    let robotInfo = null;
+    const robotQueue = [];
+    if (voteCtx.robotSeat && robotActivate) {
+      this.robotUsed = true;
+      robotInfo = { activated: true, voters: voteCtx.robotVoters };
+      this.logEv(voteCtx.robotSeat + "號機械人引爆");
+      this.emit({ type: "robot_detonate", day: this.day,
+        seat: voteCtx.robotSeat, voters: voteCtx.robotVoters });
+      if (exiled !== voteCtx.robotSeat) {
+        robotQueue.push({ seat: voteCtx.robotSeat, cause: "robot" });
+      }
+      for (const v of voteCtx.robotVoters) {
+        robotQueue.push({ seat: v, cause: "robot" });
+      }
+    } else if (voteCtx.robotSeat) {
+      robotInfo = { activated: false, voters: voteCtx.robotVoters };
+    }
+    this.emitVoteResult(voteCtx, robotInfo);
+    if (!exiled && !robotQueue.length) {
+      this.processWhiteCatExpiry(() => {
+        if (this.checkWin()) return;
+        this.badgeCheckThen(() => {
+          if (!this.checkWin()) this.beginNight();
+        });
+      });
       return;
     }
     if (idiotFlipped) {
@@ -3306,12 +5372,14 @@ class Game {
       return;
     }
     this.phase = "day";
-    const exileQueue = [{ seat: exiled, cause: "exile" }];
+    const exileQueue = exiled ? [{ seat: exiled, cause: "exile" }] : [];
     if (linkedExile) exileQueue.push({ seat: linkedExile, cause: "exile" });
+    for (const q of robotQueue) exileQueue.push(q);
     this.startDeathChain(exileQueue, () => {
+      this.processWhiteCatExpiry(() => {
       // 血月最後一狼被放逐： game does not end, return-knife night
       // follows (b1 afterDeath).
-      if (this.bySeat(exiled).role === "血月使徒" && !this.returnDone &&
+      if (exiled && this.bySeat(exiled).role === "血月使徒" && !this.returnDone &&
           this.aliveWolves().length === 0) {
         this.returnPending = true;
         this.logEv("血月使徒最後一狼被放逐，進入血月迴刀夜");
@@ -3333,6 +5401,7 @@ class Game {
         this.lastWordsSeconds(), afterWords,
         (s) => this.emit({ type: "last_words_begin", day: this.day,
           seat: s, seconds: this.lastWordsSeconds(), kind: "exile" }));
+      });
     }, { deferShot: false });
   }
   forceVote() {
@@ -3381,6 +5450,73 @@ class Game {
       priestLost: p.role === "神父" ? this.priestLost : undefined,
       familyMate: this.familyMateFor(p) || undefined,
       wolfTeammates: this.wolfTeammates(seat) || undefined,
+      // batch 8 own private state (reconnect resync; B路 frontend)
+      knownWolves: p.role === "白女巫" ? this.players
+        .filter((q) => q.role === "狼人").map((q) => q.seat) : undefined,
+      giftStock: p.role === "獅子" ? this.giftStock.lion.slice()
+        : p.role === "白女巫" ? this.giftStock.whiteWitch.slice()
+        : undefined,
+      giftGivenSeats: p.role === "獅子"
+        ? Object.keys(this.giftGiven.lion).map(Number)
+        : p.role === "白女巫"
+          ? Object.keys(this.giftGiven.whiteWitch).map(Number)
+          : undefined,
+      giftItems: (this.giftHolders[seat] || [])
+        .filter((it) => !it.used).map((it) => it.gift),
+      bombStage: this.bomb && this.bomb.holder === seat
+        ? this.bomb.stage : undefined,
+      lovers: p.role === "丘比特" ? this.lovers.slice()
+        : this.lovers.includes(seat)
+          ? [this.lovers[0] === seat ? this.lovers[1] : this.lovers[0]]
+          : undefined,
+      brideTrio: this.brideTrio &&
+          this.brideTrioSeats().includes(seat)
+        ? Object.assign({}, this.brideTrio) : undefined,
+      traderGifts: p.role === "超級黑商" && this.traderGifts
+        ? Object.assign({}, this.traderGifts) : undefined,
+      traderFaction: p.role === "超級黑商"
+        ? this.traderFaction : undefined,
+      traderItem: this.traderGifts
+        ? (this.traderGifts.check === seat && !this.traderUsed.check
+            ? "check"
+            : this.traderGifts.poison === seat && !this.traderUsed.poison
+              ? "poison"
+              : this.traderGifts.gun === seat && !this.traderUsed.gun
+                ? "gun" : undefined)
+        : undefined,
+      whiteCard: p.role === "白牌" && this.whiteCards[seat]
+        ? Object.assign({}, this.whiteCards[seat]) : undefined,
+      ozUsed: (p.role === "桃樂斯" || p.role === "壞女巫")
+        ? this.ozUsed[p.role === "桃樂斯" ? "dorothy" : "badWitch"]
+        : undefined,
+      ozChecks: p.role === "桃樂斯" ? this.ozChecks.dorothy
+        : p.role === "壞女巫" ? this.ozChecks.badWitch : undefined,
+      qinUsed: p.role === "秦始皇"
+        ? Object.assign({}, this.qinUsed) : undefined,
+      xiangUsed: p.role === "項少龍"
+        ? Object.assign({}, this.xiangUsed) : undefined,
+      skillLost: !!this.skillLost[seat] || undefined,
+      burnDoomed: !!(this.pendingBurnDeath &&
+        this.pendingBurnDeath.seat === seat) || undefined,
+      shadowMaster: p.role === "影子" ? this.shadowMaster : undefined,
+      shadowMasterRole: p.role === "影子" && this.shadowInherited
+        ? this.shadowMasterRole : undefined,
+      shadowInherited: p.role === "影子"
+        ? this.shadowInherited : undefined,
+      revengeFaction: p.role === "復仇者"
+        ? this.revengeFaction : undefined,
+      infectedSeats: p.role === "殭屍"
+        ? Object.keys(this.infected).map(Number) : undefined,
+      alienMark: this.assassinMarks.find((m) =>
+          m.source === "異形票" && m.holder === seat)
+        ? this.assassinMarks.find((m) =>
+            m.source === "異形票" && m.holder === seat).target
+        : undefined,
+      assassinMark: this.assassinMarks.find((m) =>
+          m.source === "刺客" && m.holder === seat)
+        ? this.assassinMarks.find((m) =>
+            m.source === "刺客" && m.holder === seat).target
+        : undefined,
     };
   }
 
@@ -3393,9 +5529,18 @@ class Game {
       // Disconnect: Bot auto-activates the prince reversal.
       this.submitPrinceChoice(seat, { activate: true }, true);
     } else if (this.pendingDayChoice && this.pendingDayChoice.seat === seat) {
-      this.submitDayChoice(seat, { kind: "direction",
-        direction: this.botDirection(p, this.pendingDayChoice.directionKind) },
-        true);
+      const pend = this.pendingDayChoice;
+      if (pend.kind === "robot") {
+        this.submitDayChoice(seat, { kind: "robot",
+          activate: pend.ctx.exiled === seat ||
+            pend.voters.length >= 2 }, true);
+      } else if (pend.kind === "revenge") {
+        this.submitDayChoice(seat, { kind: "revenge",
+          target: this.botRevengeTarget(p) }, true);
+      } else {
+        this.submitDayChoice(seat, { kind: "direction",
+          direction: this.botDirection(p, pend.directionKind) }, true);
+      }
     } else if (this.pendingShot && this.pendingShot.seat === seat) {
       this.submitShot(seat, this.botShotTarget(p), true);
     } else if (this.pendingBadgeTransfer && this.pendingBadgeTransfer.fromSeat === seat) {
@@ -3429,10 +5574,11 @@ class Game {
     const p = this.bySeat(seat);
     if (!p) return null;
     if (this.pendingPrinceChoice && this.pendingPrinceChoice.seat === seat) {
+      const kind = this.pendingPrinceChoice.kind || "prince";
       return { type: "day_choice_prompt", day: this.day, seat,
-        kind: "prince", role: "王子", seconds: 15,
+        kind, role: p.role, seconds: 15,
         options: ["activate", "decline"],
-        text: "你被放逐：發動逆轉時空重新投票（今日免疫放逐），" +
+        text: "你被放逐：發動逆轉重新投票（今日免疫放逐），" +
           "定唔發動照被放逐？逾時自動發動。" };
     }
     if (this.pendingDayChoice && this.pendingDayChoice.seat === seat)
@@ -3484,20 +5630,38 @@ class Game {
   }
 
   winnerNow() {
-    // Bot winCheck: effective wolves (incl. wolf-model hybrid); god /
-    // villager sides count effective-good only, hybrid on villager side.
+    if (this.lockedWinner) return this.lockedWinner;
+    return this.winnerNowRaw();
+  }
+  winnerNowRaw() {
     const wolves = this.aliveWolves().length;
-    const gods = this.alive().filter((p) =>
-      !this.isEffectiveWolf(p) && isGod(p.role)).length;
-    const villagers = this.alive().filter((p) =>
-      !this.isEffectiveWolf(p) && !isGod(p.role)).length;
+    const gods = this.alive().filter((p) => this.pitOf(p) === "god").length;
+    const villagers = this.alive()
+      .filter((p) => this.pitOf(p) === "villager").length;
     // 血月迴刀 pending: no good win yet; after the return knife the
     // game is forced — wolf iff a god/villager side is wiped (b1 win).
     if (this.returnPending) return null;
     if (this.returnDone)
       return (gods === 0 || villagers === 0) ? "wolf" : "good";
+    // Wolf 屠邊 ignores third parties (B2) and is checked before
+    // third/zombie wins in a snapshot: knife deaths settle before
+    // infection in the same night (G1C order).
+    if (wolves > 0 && (gods === 0 || villagers === 0)) return "wolf";
+    // Zombie: all other living players infected (Z3).
+    const zombie = this.players.find((q) => q.role === "殭屍");
+    if (zombie && zombie.alive) {
+      const others = this.alive().filter((q) => q.seat !== zombie.seat);
+      if (others.every((q) => this.infected[q.seat] != null)) return "zombie";
+    }
+    // Third 屠城： only third-group members remain alive.
+    if (this.thirdBlockersAlive()) {
+      const group = new Set(this.winnerSeats("third"));
+      if (group.size && this.alive().every((q) => group.has(q.seat))) {
+        return "third";
+      }
+      if (wolves === 0) return null; // good must eliminate third first
+    }
     if (wolves === 0) return "good";
-    if (gods === 0 || villagers === 0) return "wolf"; // 屠邊
     return null;
   }
   checkWin() {
@@ -3506,17 +5670,22 @@ class Game {
     this.phase = "ended";
     this.winner = winner;
     this.clearTimer();
+    const winSeats = new Set(this.winnerSeats(winner));
     this.players.forEach((p) => {
       if (p.alive) this.addScore(p.seat, 1);
-      if ((winner === "wolf") === this.isEffectiveWolf(p)) this.addScore(p.seat, 2);
+      if (winSeats.has(p.seat)) this.addScore(p.seat, 2); // G2
     });
     const ranked = this.players.map((p) => ({ seat: p.seat, name: p.name,
       role: p.role, score: this.stats[p.seat] || 0 }))
       .sort((a, b) => b.score - a.score || a.seat - b.seat);
     this.mvp = ranked[0] || null;
-    this.logEv("遊戲結束：" + (winner === "wolf" ? "狼人勝" : "好人勝") +
+    const winnerLabel = { wolf: "狼人勝", good: "好人勝",
+      third: "第三方勝", zombie: "殭屍勝", qin: "秦始皇獨立勝",
+      xiang: "項少龍獨立勝", revenge: "復仇者單獨勝" }[winner] || winner;
+    this.logEv("遊戲結束：" + winnerLabel +
       (this.mvp ? " · MVP " + this.mvp.seat + "號 " + this.mvp.name : ""));
-    this.emit({ type: "game_over", winner, day: this.day, mvp: this.mvp,
+    this.emit({ type: "game_over", winner,
+      winnerSeats: [...winSeats], day: this.day, mvp: this.mvp,
       scores: ranked, log: this.log,
       roles: this.players.map((p) => ({ seat: p.seat, name: p.name, role: p.role, alive: p.alive })) });
     return true;
@@ -3536,6 +5705,6 @@ class Game {
 }
 
 module.exports = { DECKS, WOLF_ROLES, GOD_ROLES, BOT_NAMES, NO_BOOM_ROLES,
-  HIDDEN_WOLF_ROLES, MECH2_ROLES,
+  HIDDEN_WOLF_ROLES, MECH2_ROLES, NARNIA_GIFTS, WHITE_FORMS,
   GIFT_ITEMS, TURN_PHASES, BOOM_PHASES, sheriffEnabledFor, isWolf, isGod,
   isVillager, isKnifeWolfRole, wolfTeammatesFor, Game };

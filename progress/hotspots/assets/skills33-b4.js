@@ -4,6 +4,12 @@
    Core: assets/skills33.js 提供 window.HK33 / HK33.register / HK33.H。
    本檔只註冊 handler，狀態放 g.s33.b4；玩家死亡選擇放
    g.s33.pendingChoice，經 HK33.b4Day.resolveChoice(g,target,rnd) 落實。
+   第八批定案：B1A 好人要淘汰三人組先贏、B2A 狼屠邊照贏（core win）、
+   B3B 新娘首晚揀新郎+證婚人並通知三人、B4A 神技保留狼刀失、
+   B5A 三人組刀可守可救、B6A 查三人金水；H1A 復仇者幫狼唔佔坑
+   金水殺三狼好人贏、H2A 幫好人神坑、H3A 影子未變身唔計坑
+   （計坑 core pitOf）、H4A 下一晚繼承、H5A 全繼承、H6A 刺殺跟原文、
+   H7A 共刀無視救守失原技、H8A 混子特殊規則全做。
    IIFE strict，瀏覽器 + Node 通用。 */
 (function (root) {
   "use strict";
@@ -964,17 +970,33 @@
       if (g.day === 1 && bride && !b.bride.groom) {
         var pool = shuffle(aliveSeats(g).filter(function (s) { return s !== bride.seat; }), rnd);
         if (pool.length >= 2) {
-          setChoice(c, "鬼魅新娘", "groom", pool[0]);
-          setChoice(c, "鬼魅新娘", "witness", pool[1]);
+          /* Bot 揀人傾向（平衡）：新娘多數揀中非狼做新郎/證婚人，
+             狼隊唔好成日被拆走一隻（真人無資訊，純 Bot 調校） */
+          var nonWolf = pool.filter(function (x) { return eff(g, P(g, x)) !== "wolf"; });
+          var groom = (nonWolf.length && rnd() < 0.78) ? nonWolf[0] : pool[0];
+          var rest = pool.filter(function (x) { return x !== groom; });
+          var restNonWolf = rest.filter(function (x) { return eff(g, P(g, x)) !== "wolf"; });
+          var witness = (restNonWolf.length && rnd() < 0.65) ? restNonWolf[0] : rest[0];
+          setChoice(c, "鬼魅新娘", "groom", groom);
+          setChoice(c, "鬼魅新娘", "witness", witness);
         }
         return;
       }
-      if (brideKnifeUnlocked(g)) {
+      if (brideKnifeUnlocked(g) && rnd() < 0.82) { /* Bot 刀傾向（平衡） */
         var actor = brideKnifeActor(g);
         if (!actor) return;
         var trio = trioSeats(g);
         var targets = aliveSeats(g).filter(function (s) { return trio.indexOf(s) === -1; });
-        if (targets.length) setChoice(c, "鬼魅新娘", "knife", pick(targets, rnd));
+        if (targets.length) {
+          /* 三人組協調刀高信任外人；避開跳預言家（多數被守/救） */
+          var claimed = (g.claims || []).map(function (x) { return x.seat; });
+          var pool = targets.filter(function (x) { return claimed.indexOf(x) === -1; });
+          if (!pool.length) pool = targets;
+          pool.sort(function (a, b) {
+            return ((g.trustScore[b] || 0) + rnd() * 20) -
+                   ((g.trustScore[a] || 0) + rnd() * 20); });
+          setChoice(c, "鬼魅新娘", "knife", pool[0]);
+        }
       }
     },
     pre: function (g, ch, rnd, ctx) {
@@ -994,8 +1016,11 @@
         g.lovers = [bride.seat, groom];
         g.loverThird = true;
         note(g, ctx, "鬼魅新娘婚約：" + bride.seat + "號 ♥ " + groom + "號，證婚人 " + witness + "號（三人第三方屠城）");
-        privateNote(g, bride.seat, "情侶夜聊：" + groom + "號");
-        privateNote(g, groom, "情侶夜聊：新娘 " + bride.seat + "號");
+        /* B3B 首晚定晒＋通知：新郎知情、證婚人知情侶身份 */
+        privateNote(g, bride.seat, "情侶夜聊：" + groom + "號；證婚人 " + witness + "號");
+        privateNote(g, groom, "情侶夜聊：新娘 " + bride.seat + "號；證婚人 " + witness + "號；三人第三方屠城");
+        if (witness) privateNote(g, witness,
+          "你係證婚人：情侶 " + bride.seat + "號 ♥ " + groom + "號；三人第三方屠城");
         return;
       }
       if (brideKnifeUnlocked(g)) {
@@ -1008,7 +1033,7 @@
         }
         var trio = trioSeats(g);
         if (actor && target && trio.indexOf(target) === -1 && P(g, target) && P(g, target).alive) {
-          extraKill(ctx, target, "新娘刀");
+          extraKill(ctx, target, "新娘刀", { guardable: true }); /* B5A 可守可救 */
           note(g, ctx, "新娘陣營夜刀 " + target + "號");
         }
       }
@@ -1095,14 +1120,37 @@
       if (shadowPair(g)) {
         var rv = anyByRole(g, "復仇者");
         var targets = aliveSeats(g).filter(function (s) { return s !== shadow.seat && s !== rv.seat; });
-        if (targets.length) setChoice(c, "影子", "coKnife", pick(targets, rnd));
+        if (targets.length) {
+          targets.sort(function (a, b2) {
+            return ((g.trustScore[b2] || 0) + rnd() * 20) -
+                   ((g.trustScore[a] || 0) + rnd() * 20); });
+          setChoice(c, "影子", "coKnife", targets[0]);
+        }
         return;
       }
       if (b.shadow.inherited) {
         var cfg = inheritStepConfig(g, shadow);
         if (cfg) {
           var pool2 = aliveSeats(g).filter(function (s) { return cfg.allowSelf || s !== shadow.seat; });
-          var chosen = shuffle(pool2, rnd).slice(0, cfg.count);
+          var mr = b.shadow.masterRole;
+          if (mr === "預言家" || mr === "通靈師" || mr === "烏鴉" || mr === "石像鬼")
+            pool2.sort(function (a, b2) {
+              return ((g.suspicionScore[b2] || 0) + rnd() * 20) -
+                     ((g.suspicionScore[a] || 0) + rnd() * 20); });
+          else if (mr === "守衛" || mr === "攝夢人")
+            pool2.sort(function (a, b2) {
+              return ((g.trustScore[b2] || 0) + rnd() * 20) -
+                     ((g.trustScore[a] || 0) + rnd() * 20); });
+          else pool2 = shuffle(pool2, rnd);
+          var chosen = pool2.slice(0, cfg.count);
+          if (mr === "女巫") {
+            /* 繼承女巫：高懷疑先毒，否則留藥救刀口 */
+            var topSusp = aliveSeats(g).filter(function (x) { return x !== shadow.seat; })
+              .sort(function (a, b2) {
+                return (g.suspicionScore[b2] || 0) - (g.suspicionScore[a] || 0); })[0];
+            chosen = (topSusp && (g.suspicionScore[topSusp] || 0) >= 55)
+              ? [topSusp] : [0];
+          }
           setChoice(c, "影子", "inheritTarget", cfg.count === 1 ? chosen[0] : chosen);
           applyInherit(g, c, chosen, null);
         }
@@ -1122,6 +1170,21 @@
           b.shadow.master = master;
           b.shadow.masterRole = P(g, master).role;
           b.shadow.masterFaction = eff(g, P(g, master));
+          /* H8A 影子揀混子：繼承知榜樣、唔佔坑；互選兩人幫好人唔佔坑，
+             復仇者幫狼（masterFaction=good 自動推導） */
+          if (P(g, master).role === "混子") {
+            var modelSeat = g.hybridModel || (ch && ch.hybridModel) || 0;
+            b.shadow.hybridModel = modelSeat;
+            if (modelSeat === shadow.seat) {
+              b.shadow.mutualHybrid = true;
+              b.shadow.masterFaction = "good";
+              privateNote(g, shadow.seat, "你同混子互選：兩人幫好人、唔佔坑");
+              privateNote(g, master, "你同影子互選：兩人幫好人、唔佔坑");
+            } else if (modelSeat && P(g, modelSeat)) {
+              b.shadow.masterFaction = eff(g, P(g, modelSeat)) === "wolf" ? "wolf" : "good";
+              privateNote(g, shadow.seat, "主人係混子，榜樣係 " + modelSeat + "號");
+            }
+          }
           privateNote(g, shadow.seat, "主人：" + master + "號");
           if (P(g, master).role === "復仇者") {
             g.lovers = [shadow.seat, master];
@@ -1225,6 +1288,9 @@
         b.pendingChoiceCopy = pc;
         return;
       }
+      /* Bot 傾向：幫狼復仇者有時唔刺殺（平衡影子板狼勝率） */
+      if (b.revengeFaction === "wolf" && !shadowPair(g) && g.day >= 2 &&
+          (rnd || Math.random)() < 0.55) { b.revengeUsed = true; return; }
       var shadow = anyByRole(g, "影子");
       var pool = aliveSeats(g).filter(function (s) {
         if (s === seat) return false;
@@ -1233,7 +1299,17 @@
         return eff(g, P(g, s)) !== b.revengeFaction && eff(g, P(g, s)) !== "third";
       });
       if (!pool.length) pool = aliveSeats(g).filter(function (s) { return s !== seat; });
-      if (pool.length) revengeAssassinate(g, seat, pick(pool, rnd || Math.random), rnd, queue);
+      if (pool.length) {
+        /* Bot 刺殺傾向：幫狼刺高信任/跳神位，幫好人刺高懷疑狼位 */
+        var rr = rnd || Math.random;
+        var scores = {};
+        pool.forEach(function (x) {
+          scores[x] = (b.revengeFaction === "wolf"
+            ? (g.trustScore[x] || 0) : (g.suspicionScore[x] || 0)) + rr() * 25;
+        });
+        pool.sort(function (a, b2) { return scores[b2] - scores[a]; });
+        revengeAssassinate(g, seat, pool[0], rnd, queue);
+      }
     },
     mySteps: function (g, me) {
       var b = B(g);

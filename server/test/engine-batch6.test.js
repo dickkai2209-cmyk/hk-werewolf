@@ -25,8 +25,8 @@ function mulberry32(seed) {
 const NEW_BOARDS = ["12-doublemech", "12-phantom", "12-darknight",
   "12-wolffamily"];
 
-test("DECKS: 31 boards; batch-6 compositions match Bot game.js DECKS", () => {
-  assert.strictEqual(Object.keys(DECKS).length, 31);
+test("DECKS: 39 boards; batch-6 compositions match Bot game.js DECKS", () => {
+  assert.strictEqual(Object.keys(DECKS).length, 39);
   const src = fs.readFileSync(path.join(__dirname,
     "../../homepage-hotspots/assets/game.js"), "utf8");
   for (const board of NEW_BOARDS) {
@@ -35,10 +35,10 @@ test("DECKS: 31 boards; batch-6 compositions match Bot game.js DECKS", () => {
     const botDeck = [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
     assert.deepStrictEqual(DECKS[board].slice().sort(), botDeck.slice().sort(), board);
   }
-  // Unsupported boards stay out （納尼亞/超級黑商/尋秦記/第三方）.
+  // Batch-8 boards are in (39/39).
   for (const b of ["12-narnia", "12-supertrader", "12-qin", "12-oz",
       "12-bride", "12-shadow", "12-zombie", "10-cupids"])
-    assert.ok(!DECKS[b], b + " not real");
+    assert.ok(DECKS[b], b + " real");
   // Frontend REAL_BOARDS (BASE+EXTRA) == server DECKS.
   const local = fs.readFileSync(path.join(__dirname,
     "../../homepage-hotspots/assets/local-room.js"), "utf8");
@@ -653,7 +653,7 @@ test("rooms: batch-6 boards creatable, day_choice dispatch wired", () => {
     assert.ok(!r.error, b + " create_room");
     assert.strictEqual(r.room.size, 12);
   }
-  assert.strictEqual(rm.createRoom("12-narnia", "x", null, false, null).error,
+  assert.strictEqual(rm.createRoom("12-unknown", "x", null, false, null).error,
     "unsupported_board");
   rm.dispose();
 });

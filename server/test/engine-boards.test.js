@@ -1,7 +1,7 @@
 "use strict";
 /* HK狼人殺 server engine boards test.
    Run: node --test test/engine-boards.test.js (from server/)
-   Covers: 31 supported boards (original 8 + 石像鬼守墓人/惡靈騎士/烏鴉/
+   Covers: 39 supported boards (original 8 + 石像鬼守墓人/惡靈騎士/烏鴉/
    狼王攝夢人/狼美人騎士/白狼王騎士 + 黑市商人/魔術師/騎士攝夢人/
    混子x3/熊 + 夢魘/血月/機械狼/狼妃/詭術師/假面 + 雙機械狼/雙重幻影/
    真黑夜傳說/狼父狼女）, full bot simulation 100 games per
@@ -59,6 +59,14 @@ const EXPECTED_DECKS = {
   "12-phantom": ["狼人", "狼人", "覺醒機械狼", "石像鬼", "幻影侍衞", "女巫", "獵人", "通靈師", "平民", "平民", "平民", "平民"],
   "12-darknight": ["狼人", "狼人", "夜魘", "吸血鬼", "預言家", "女巫", "守衛", "神父", "平民", "平民", "平民", "平民"],
   "12-wolffamily": ["狼人", "狼人", "狼父", "狼女", "預言家", "女巫", "聖僧", "聖徒", "平民", "平民", "平民", "平民"],
+  "12-narnia": ["狼人", "狼人", "狼人", "白女巫", "預言家", "女巫", "獅子", "熊貓", "平民", "平民", "平民", "平民"],
+  "12-supertrader": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "守衛", "超級黑商", "平民", "平民", "平民", "平民"],
+  "12-qin": ["狼人", "狼人", "夢魘", "秦始皇", "預言家", "女巫", "攝夢人", "項少龍", "平民", "平民", "平民", "平民"],
+  "10-cupids": ["狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "丘比特", "平民", "平民", "平民"],
+  "12-oz": ["狼人", "狼人", "壞女巫", "預言家", "女巫", "桃樂斯", "平民", "平民", "平民", "白牌", "白牌", "白牌"],
+  "12-bride": ["狼人", "狼人", "狼王", "預言家", "女巫", "守衛", "獵人", "平民", "平民", "平民", "平民", "鬼魅新娘"],
+  "12-shadow": ["狼人", "狼人", "狼人", "預言家", "女巫", "守衛", "平民", "平民", "平民", "影子", "復仇者", "混子"],
+  "12-zombie": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "守衛", "獵人", "平民", "平民", "平民", "殭屍"],
 };
 const NEW_BOARDS = ["12-gargoyle", "12-nightmare-knight", "12-crow",
   "12-wolfking-dreamer", "12-wolfbeauty", "12-white-wolf-king",
@@ -68,7 +76,7 @@ const NEW_BOARDS = ["12-gargoyle", "12-nightmare-knight", "12-crow",
 /* REAL_BOARDS is filled in the same batch; server must not be ahead. */
 const SERVER_AHEAD_BOARDS = [];
 
-test("DECKS: 31 boards, exact compositions (39-board table verbatim)", () => {
+test("DECKS: 39 boards, exact compositions (39-board table verbatim)", () => {
   assert.deepStrictEqual(Object.keys(DECKS).sort(), Object.keys(EXPECTED_DECKS).sort());
   for (const [board, deck] of Object.entries(EXPECTED_DECKS)) {
     assert.deepStrictEqual(DECKS[board].slice().sort(), deck.slice().sort(), board);
@@ -106,10 +114,12 @@ test("frontend REAL_BOARDS (BASE+EXTRA) matches server DECKS", () => {
   for (const b of NEW_BOARDS.filter((x) => !SERVER_AHEAD_BOARDS.includes(x))) {
     assert.ok(ids.includes(b), b + " marked real");
   }
-  // Unsupported boards stay Bot-practice (not over-marked).
-  for (const b of ["12-bride", "12-supertrader", "10-cupids", "12-shadow"]) {
-    assert.ok(!ids.includes(b), b + " not marked real");
+  // Batch-8 boards marked real (39/39).
+  for (const b of ["12-bride", "12-supertrader", "10-cupids", "12-shadow",
+      "12-narnia", "12-qin", "12-oz", "12-zombie"]) {
+    assert.ok(ids.includes(b), b + " marked real");
   }
+  assert.strictEqual(ids.length, 39);
 });
 
 test("rooms: new boards creatable, unsupported boards still rejected", () => {
@@ -119,7 +129,7 @@ test("rooms: new boards creatable, unsupported boards still rejected", () => {
     assert.ok(!r.error, b + " create_room");
     assert.strictEqual(r.room.size, DECKS[b].length);
   }
-  assert.strictEqual(rm.createRoom("12-bride", "x", null, false, null).error,
+  assert.strictEqual(rm.createRoom("12-unknown", "x", null, false, null).error,
     "unsupported_board");
   rm.dispose();
 });
@@ -139,7 +149,7 @@ for (const board of Object.keys(EXPECTED_DECKS)) {
         { phaseTimeoutMs: 0, rnd: mulberry32(1000 + i * 7919) });
       g.start();
       assert.strictEqual(g.phase, "ended", board + " game " + i + " ended (day " + g.day + ")");
-      assert.ok(g.winner === "wolf" || g.winner === "good");
+      assert.ok(["wolf","good","third","zombie","qin","xiang","revenge"].includes(g.winner), g.winner);
       assert.ok(g.day <= 30, "day bound");
       assert.deepStrictEqual(players.map((p) => p.role).sort(),
         DECKS[board].slice().sort(), "dealt deck");
@@ -761,7 +771,7 @@ test("RoomManager integration: each new board plays to settlement with 1 human +
       }
     }
     assert.strictEqual(g.phase, "ended", board + " ended");
-    assert.ok(g.winner === "wolf" || g.winner === "good");
+    assert.ok(["wolf","good","third","zombie","qin","xiang","revenge"].includes(g.winner), g.winner);
     const st = rm.stateFor(room, host.seat);
     assert.ok(st.players.every((p) => !("role" in p)), board + " public players no role");
     assert.strictEqual(st.you.role, host.role);

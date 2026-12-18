@@ -5,17 +5,35 @@
    same-origin /ws (when served over http/https) > none.
    狀態講法全站一致：connecting=「連接伺服器中…」、
    online=「伺服器已連接（真人多人房可用）」、
-   offline=「連唔到伺服器 · 本機 Bot 房（唔係真人房）」。 */
+   reconnecting=「斷線，自動重連中…」、
+   offline=「連唔到伺服器 · 本機 Bot 房（唔係真人房）」。
+   第八批 WS 自動重連：connect() 成功入過（或嘗試入）之後斷線，
+   指數退避 1→2→4→8→15→30 秒（封頂 30 秒、加 jitter、最多 8 次），
+   重連成功自動用 reconnect token rejoin 原房（觀戰就重入觀戰），
+   server 之後派 room_state 恢復狀態；主動 disconnect()/leave() 唔重連。
+   未入房嘅 create/join/quick 唔自動重送（防重複開房），只恢復 socket，
+   由頁面 pending 流程／用戶再撳。 */
 (function () {
   "use strict";
   var ws = null;
-  var state = "offline"; // offline|connecting|online
+  var state = "offline"; // offline|connecting|online|reconnecting
   var listeners = [];
   var iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
   var room = null; // {code, seat, token, host, board}
   var lastState = null;
   var boards = [];
   var connectPromise = null;
+  /* --- 自動重連狀態 --- */
+  var wantConnected = false;      // connect() 之後 true；disconnect/leave 清除
+  var lastUrl = null, lastTimeoutMs = 8000;
+  var reconnectAttempts = 0;
+  var reconnectTimer = null;
+  var socketSeq = 0;              // 每條 socket 一個 id，舊 socket 事件唔好觸發重連
+  var RECONNECT_MAX = 8;
+  var RECONNECT_DELAYS = [1000, 2000, 4000, 8000, 15000, 30000, 30000, 30000];
+  var desiredRoom = null;         // {code, token} 本頁入過／reconnect 過嘅房
+  var desiredSpectate = null;     // {code, name, password}（密碼只留記憶體）
+  var everOnline = false;         // 本頁成功連過先自動 rejoin（防舊房誤入）
 
   function normalizeWs(u) {
     if (!u) return u;
@@ -57,61 +75,129 @@
     ws.send(JSON.stringify(obj));
     return true;
   }
-  function connect(url, timeoutMs) {
+  function savedRoom() {
+    try { return JSON.parse(localStorage.getItem("hk-server-room") || "null"); }
+    catch (e) { return null; }
+  }
+  function cancelReconnectTimer() {
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+  }
+  /* 斷線排重連：退避封頂 + 上限次數，唔無限狂連 */
+  function scheduleReconnect() {
+    if (!wantConnected || reconnectTimer) return;
+    if (reconnectAttempts >= RECONNECT_MAX) {
+      state = "offline";
+      emit({ type: "status", status: state, reconnectFailed: true,
+        attempt: reconnectAttempts, maxAttempts: RECONNECT_MAX });
+      return;
+    }
+    var base = RECONNECT_DELAYS[Math.min(reconnectAttempts, RECONNECT_DELAYS.length - 1)];
+    var delay = base + Math.floor(Math.random() * 500); // jitter 防齊齊撞 server
+    reconnectAttempts++;
+    state = "reconnecting";
+    emit({ type: "status", status: state, attempt: reconnectAttempts,
+      maxAttempts: RECONNECT_MAX, delayMs: delay });
+    reconnectTimer = setTimeout(function () {
+      reconnectTimer = null;
+      if (!wantConnected) return;
+      connectInternal(lastUrl, lastTimeoutMs, true);
+    }, delay);
+  }
+  /* 重連成功後自動 rejoin：用現有 reconnect token / spectate 機制，
+     server 回 room_joined + room_state 恢復座位同階段。 */
+  function autoRejoin() {
+    if (!everOnline) return false;
+    if (desiredSpectate && desiredSpectate.code) {
+      return send({ type: "spectate_room", code: desiredSpectate.code,
+        name: desiredSpectate.name, password: desiredSpectate.password || null });
+    }
+    var target = desiredRoom;
+    if (!target || !target.code || !target.token) {
+      var s = savedRoom();
+      if (s && s.code && s.token) target = { code: s.code, token: s.token };
+    }
+    if (target && target.code && target.token) {
+      desiredRoom = target;
+      return send({ type: "reconnect", code: target.code, token: target.token,
+        authToken: authToken() });
+    }
+    return false;
+  }
+  function connectInternal(url, timeoutMs, isRetry) {
     if (state === "online" && ws && ws.readyState === 1) return Promise.resolve(true);
-    if (state === "connecting" && connectPromise) return connectPromise;
+    if ((state === "connecting" || state === "reconnecting") && connectPromise) return connectPromise;
     var target = normalizeWs(url || serverUrl());
     if (!target || typeof WebSocket === "undefined") {
       state = "offline";
       emit({ type: "status", status: state });
       return Promise.resolve(false);
     }
-    state = "connecting";
-    emit({ type: "status", status: state });
+    lastUrl = target; lastTimeoutMs = timeoutMs || 8000;
+    if (!isRetry) state = "connecting";
+    emit({ type: "status", status: state, attempt: reconnectAttempts,
+      maxAttempts: RECONNECT_MAX });
+    var mySeq = ++socketSeq;
     connectPromise = new Promise(function (resolve) {
       var settled = false;
       var timer = setTimeout(function () {
         if (settled) return;
         settled = true;
-        state = "offline";
         try { ws && ws.close(); } catch (e) {}
-        emit({ type: "status", status: state });
         resolve(false);
+        if (mySeq === socketSeq) scheduleReconnect();
       }, timeoutMs || 8000); /* ninefix7: 同 real-room/invite-presence 嘅 8000 一致；
          舊 2500 喺 Render 冷啟動/慢網絡會過早判 offline 顯示本機 Bot 房 */
       try { ws = new WebSocket(target); } catch (e) {
-        clearTimeout(timer); state = "offline"; resolve(false); return;
+        clearTimeout(timer); resolve(false);
+        if (mySeq === socketSeq) scheduleReconnect();
+        return;
       }
-      ws.onopen = function () {
+      var sock = ws;
+      sock.onopen = function () {
+        if (mySeq !== socketSeq) { try { sock.close(); } catch (e) {} return; }
         if (settled) return;
         settled = true;
         clearTimeout(timer);
+        var wasRetry = isRetry || reconnectAttempts > 0;
+        var attemptsUsed = reconnectAttempts;
+        reconnectAttempts = 0;
+        cancelReconnectTimer();
         state = "online";
-        emit({ type: "status", status: state });
+        var rejoined = wasRetry ? autoRejoin() : false;
+        everOnline = true;
+        emit({ type: "status", status: state, reconnected: wasRetry,
+          attempt: attemptsUsed, autoRejoined: rejoined });
+        if (wasRetry) emit({ type: "reconnected", autoRejoined: rejoined,
+          attempt: attemptsUsed });
         resolve(true);
       };
-      ws.onerror = function () {
-        if (settled) return;
+      sock.onerror = function () {
+        if (mySeq !== socketSeq || settled) return;
         settled = true;
         clearTimeout(timer);
-        state = "offline";
-        emit({ type: "status", status: state });
         resolve(false);
+        scheduleReconnect();
       };
-      ws.onclose = function () {
+      sock.onclose = function () {
+        if (mySeq !== socketSeq) return;
         var was = state;
-        state = "offline";
-        if (was === "online") emit({ type: "status", status: state });
+        if (was === "online" || was === "connecting" || was === "reconnecting") {
+          if (wantConnected) scheduleReconnect();
+          else { state = "offline"; emit({ type: "status", status: state }); }
+        }
       };
-      ws.onmessage = function (m) {
+      sock.onmessage = function (m) {
         var ev;
         try { ev = JSON.parse(m.data); } catch (e) { return; }
         if (ev.type === "welcome") { if (ev.iceServers) iceServers = ev.iceServers; if (ev.boards) boards = ev.boards; }
         if ((ev.type === "room_joined" || ev.type === "ice_servers") && ev.iceServers) iceServers = ev.iceServers;
         if (ev.type === "room_joined") {
           room = { code: ev.code, seat: ev.seat, token: ev.token, host: ev.host, board: ev.board };
+          if (!ev.spectator && ev.code && ev.token)
+            desiredRoom = { code: ev.code, token: ev.token };
           try { localStorage.setItem("hk-server-room", JSON.stringify(room)); } catch (e) {}
         }
+        if (ev.type === "kicked") { desiredRoom = null; desiredSpectate = null; }
         if (ev.type === "room_state") lastState = ev;
         emit(ev);
       };
@@ -119,10 +205,26 @@
     connectPromise.then(function () { connectPromise = null; });
     return connectPromise;
   }
-  function savedRoom() {
-    try { return JSON.parse(localStorage.getItem("hk-server-room") || "null"); }
-    catch (e) { return null; }
+  function connect(url, timeoutMs) {
+    wantConnected = true;
+    if (state === "online" && ws && ws.readyState === 1) return Promise.resolve(true);
+    /* 用戶／頁面主動再 connect：取消等緊嘅退避，即刻試，次數重新計 */
+    if (reconnectTimer) { cancelReconnectTimer(); reconnectAttempts = 0; }
+    return connectInternal(url, timeoutMs, false);
   }
+  /* 網絡返嚟／切返前景：唔使等退避完，即刻試一次（次數唔重置） */
+  function retryNow() {
+    if (!wantConnected || state === "online" || state === "connecting") return;
+    if (!reconnectTimer) return;
+    cancelReconnectTimer();
+    connectInternal(lastUrl, lastTimeoutMs, true);
+  }
+  try {
+    window.addEventListener("online", retryNow);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) retryNow();
+    });
+  } catch (e) {}
   window.HKServer = {
     connect: connect,
     status: function () { return state; },
@@ -130,7 +232,14 @@
     label: function () {
       if (state === "online") return "伺服器已連接（真人多人房可用）";
       if (state === "connecting") return "連接伺服器中…";
+      if (state === "reconnecting") return "斷線，自動重連中…";
       return "連唔到伺服器 · 本機 Bot 房（唔係真人房）";
+    },
+    reconnectInfo: function () {
+      return { status: state, attempt: reconnectAttempts,
+        maxAttempts: RECONNECT_MAX, wantConnected: wantConnected,
+        hasRoom: !!(desiredRoom && desiredRoom.code),
+        spectating: !!(desiredSpectate && desiredSpectate.code) };
     },
     url: serverUrl,
     iceServers: function () { return iceServers; },
@@ -154,13 +263,16 @@
     },
     reconnect: function (code, token) {
       var s = savedRoom();
-      return send({ type: "reconnect", code: code || (s && s.code), token: token || (s && s.token),
+      var c = code || (s && s.code), t = token || (s && s.token);
+      if (c && t) desiredRoom = { code: c, token: t };
+      return send({ type: "reconnect", code: c, token: t,
         authToken: authToken() });
     },
     quickMatch: function (board, name, avatar) { return send({ type: "quick_match", board: board, name: name, avatar: avatar || null, authToken: authToken() }); },
     hostMute: function (seat, muted) { return send({ type: "host_mute", seat: seat, muted: muted !== false }); },
     hostSpeechNext: function () { return send({ type: "host_speech_next" }); },
     spectate: function (code, name, password) {
+      desiredSpectate = { code: code, name: name, password: password || null };
       return send({ type: "spectate_room", code: code, name: name, password: password || null });
     },
     wolfChat: function (text) { return send({ type: "wolf_chat", text: text }); },
@@ -189,8 +301,19 @@
       if (extra) for (var k in extra) msg[k] = extra[k];
       return send(msg);
     },
-    leave: function () { return send({ type: "leave" }); },
-    disconnect: function () { try { ws && ws.close(); } catch (e) {} state = "offline"; },
+    leave: function () {
+      var ok = send({ type: "leave" });
+      desiredRoom = null; desiredSpectate = null; room = null;
+      wantConnected = false; cancelReconnectTimer(); reconnectAttempts = 0;
+      return ok;
+    },
+    disconnect: function () {
+      wantConnected = false; cancelReconnectTimer(); reconnectAttempts = 0;
+      socketSeq++;
+      try { ws && ws.close(); } catch (e) {}
+      state = "offline";
+      emit({ type: "status", status: state });
+    },
     _send: send
   };
 })();

@@ -3,11 +3,15 @@
    第二至四批喺 skills33-b2.js / b3.js / b4.js 以 HK33.register 接入。
    game.js 喺 botNightChoices / nightResolve / kill / resolveDeath /
    winCheck / effectiveFaction / exileTally 設 hook 呼叫本模組。
-   純邏輯唔依賴 DOM，Node 可 require 做測試。 */
+   純邏輯唔依賴 DOM，Node 可 require 做測試。
+   第八批 C 路（2026-12-18 Leung 定案 64 條：59A 跟原文＋
+   S4B/Q2bB/O6C/B3B/G1C）：第三方勝負／計坑集中喺本檔 win()，
+   先達成先贏（G1C，首次達成即鎖定）；各板細節喺 b3/b4。 */
 (function (root) {
   "use strict";
   var G = root.HKGame || (typeof require !== "undefined" ? require("./game.js") : null);
   var handlers = [];
+  var TUNING_ZOMBIE_FULL = 0.8; /* 第2夜起感染滿2人概率；首夜0.15（Bot傾向） */ /* 殭屍 Bot 感染滿 2 人概率（平衡） */
   var HIDDEN_WOLVES = ["大機", "小機", "覺醒機械狼", "白女巫", "壞女巫", "秦始皇",
     "吸血鬼", "假面", "狼父", "詭術師", "超級黑商"];
   /* 註：詭術師每晚先行動再會合狼隊（可刀）；壞女巫帶刀順序最後；
@@ -72,10 +76,25 @@
     if (p.role === "超級黑商") return !(g.s33.b3 && g.s33.b3.traderFaction === "wolf");
     return HIDDEN_WOLVES.indexOf(p.role) !== -1;
   }
+  /* 綠野帶刀順序 O7A：2 小狼 ＞ 無技能白牌小狼＋壞女巫 ＞ 有技能白牌狼。
+     刀池只開最高優先級嗰層；壞女巫帶刀後可自爆（boomEligible 例外）。 */
+  function ozKnifeTier(g, p) {
+    var b3 = g.s33 && g.s33.b3;
+    var w = b3 && b3.white && b3.white[p.seat];
+    if (p.role === "壞女巫") return 2;
+    if (w && w.faction === "wolf") return w.auto ? 2 : 3;
+    return 1;
+  }
   function knifeWolves(g) {
-    return H.alive(g).filter(function (p) {
+    var pool = H.alive(g).filter(function (p) {
       return H.eff(g, p) === "wolf" && p.role !== "石像鬼" && !isHiddenWolf(g, p);
     });
+    var isOz = g.players.some(function (p) { return p.role === "壞女巫"; });
+    if (isOz && pool.length) {
+      var best = Math.min.apply(null, pool.map(function (p) { return ozKnifeTier(g, p); }));
+      pool = pool.filter(function (p) { return ozKnifeTier(g, p) === best; });
+    }
+    return pool;
   }
   function faction(g, p) {
     ensure(g);
@@ -87,31 +106,136 @@
     }
     return null;
   }
-  function win(g) {
-    ensure(g);
+  /* ---- 第八批定案：計坑 pitOf / 第三方阻擋 goodBlockers / 勝負 ---- */
+  function cupidOf(g) { return H.anyByRole(g, "丘比特"); }
+  function loversFaction(g) {
+    if (!g.lovers || g.lovers.length !== 2) return "";
+    var a = H.player(g, g.lovers[0]), b = H.player(g, g.lovers[1]);
+    if (!a || !b) return "";
+    var fa = a.faction === "wolf", fb = b.faction === "wolf";
+    return fa && fb ? "wolf" : (!fa && !fb ? "good" : "third");
+  }
+  function trioSeatsCore(g) {
+    var b4 = g.s33 && g.s33.b4, bride = H.anyByRole(g, "鬼魅新娘");
+    if (!bride || !b4 || !b4.bride || !b4.bride.groom) return [];
+    var out = [bride.seat, b4.bride.groom];
+    if (b4.bride.witness) out.push(b4.bride.witness);
+    return out;
+  }
+  function shadowPairCore(g) {
+    var b4 = g.s33 && g.s33.b4, sh = H.anyByRole(g, "影子"), rv = H.anyByRole(g, "復仇者");
+    return !!(sh && rv && b4 && b4.shadow && b4.shadow.master === rv.seat);
+  }
+  /* 計邊個坑：god / vill / null（唔計坑）。
+     S1 黑商永遠神坑（入狼隊都係）；O8 白牌未轉化民邊、轉神神坑；
+     C4 丘比特跟情侶（雙狼狼坑＝null 但 eff wolf、雙好神坑、人狼戀/單獨 null）；
+     H1 復仇者幫狼唔佔坑、H2 幫好人神坑；H3 影子未變身唔計坑，
+     繼承後跟主人坑（混子主人唔佔坑 H8）；B 鬼魅三人組唔計坑；
+     Z6 殭屍民邊（屠民要殺埋、屠神唔使）。 */
+  function pitOf(g, p) {
+    var b3 = g.s33 && g.s33.b3, b4 = g.s33 && g.s33.b4;
+    if (p.role === "殭屍") return "vill";
+    if (p.role === "超級黑商") return "god";
+    if (trioSeatsCore(g).indexOf(p.seat) !== -1 || p.role === "鬼魅新娘") return null;
+    if (p.role === "白牌" || (b3 && b3.white && b3.white[p.seat])) {
+      var w = b3 && b3.white && b3.white[p.seat];
+      if (w && w.faction === "wolf") return null;
+      if (w && w.faction === "good") return w.auto ? "vill" : "god";
+      return "vill"; /* 未轉化 */
+    }
+    if (p.role === "丘比特") {
+      if (g.cupidSolo) return null;
+      var lf = loversFaction(g);
+      if (lf === "third" || lf === "wolf") return null;
+      return "god";
+    }
+    if (cupidOf(g) && g.lovers && g.lovers.indexOf(p.seat) !== -1 &&
+        loversFaction(g) === "third") return null;
+    if (p.role === "復仇者") {
+      if (shadowPairCore(g)) return null;
+      if (b4 && b4.revengeFaction === "wolf") return null;
+      if (b4 && b4.revengeFaction === "third") return null;
+      return "god"; /* 幫好人（未定陣營前先計神坑，首夜後即定） */
+    }
+    if (p.role === "影子") {
+      if (shadowPairCore(g)) return null;
+      if (!b4 || !b4.shadow || !b4.shadow.inherited) return null;
+      var mr = b4.shadow.masterRole;
+      if (mr === "混子" || mr === "復仇者") return null;
+      if (H.isWolfRole(mr)) return null;
+      return G.isGod(mr) ? "god" : "vill";
+    }
+    if (p.role === "混子") {
+      var sh = H.anyByRole(g, "影子");
+      if (sh && g.hybridModel === sh.seat && b4 && b4.shadow &&
+          b4.shadow.master === p.seat) return null; /* 互選唔佔坑 H8 */
+      if (H.eff(g, p) === "wolf") return null;
+      return "vill";
+    }
+    if (H.eff(g, p) !== "good") return null;
+    return G.isGod(p.role) ? "god" : "vill";
+  }
+  /* 好人贏之前要淘汰嘅第三方（C2/B1/Z4）：人狼戀情侶＋單獨丘比特、
+     鬼魅三人組、影子復仇者共刀組、殭屍。狼屠邊唔受阻（B2A）。 */
+  function goodBlockers(g) {
+    var out = [];
+    var zom = H.byRole(g, "殭屍"); if (zom) out.push(zom.seat);
+    trioSeatsCore(g).forEach(function (s) {
+      if (H.player(g, s).alive) out.push(s); });
+    if (shadowPairCore(g)) {
+      [H.anyByRole(g, "影子"), H.anyByRole(g, "復仇者")].forEach(function (p) {
+        if (p && p.alive) out.push(p.seat); });
+    }
+    if (cupidOf(g) && loversFaction(g) === "third") {
+      (g.lovers || []).forEach(function (s) {
+        if (H.player(g, s).alive) out.push(s); });
+      var cup = cupidOf(g);
+      if (g.cupidSolo && cup.alive) out.push(cup.seat);
+    }
+    return out;
+  }
+  function winCompute(g) {
     for (var i = 0; i < handlers.length; i++) {
       if (handlers[i].win) { var w = handlers[i].win(g); if (w) return w; }
     }
     /* 血月迴刀未結算：唔判好人勝 */
     if (g.s33.b1 && g.s33.b1.returnPending) return "";
-    if (g.loverThird && g.lovers.length === 2) {
+    if (g.loverThird && g.lovers.length === 2 && !cupidOf(g)) {
       var la = g.lovers.filter(function (s) { return G.player(g, s).alive; }).length;
       var oa = H.alive(g).filter(function (p) { return g.lovers.indexOf(p.seat) === -1; }).length;
       if (la > 0 && oa === 0) return "third";
     }
+    /* 丘比特第三方屠城 C1/C3/C7：情侶（＋丘比特）以外全滅；
+       情侶死後丘比特單獨屠城，剩佢一個先贏。 */
+    if (cupidOf(g) && loversFaction(g) === "third") {
+      var team = (g.lovers || []).concat([cupidOf(g).seat]);
+      var teamAlive = team.some(function (s) { return H.player(g, s).alive; });
+      var othersAlive = H.alive(g).some(function (p) { return team.indexOf(p.seat) === -1; });
+      if (teamAlive && !othersAlive) return "third";
+    }
     var wolves = H.alive(g).filter(function (p) { return H.eff(g, p) === "wolf"; }).length;
-    if (wolves === 0) return "good";
     var godsA = 0, villsA = 0, godsT = 0, villsT = 0;
     g.players.forEach(function (p) {
-      var f = H.eff(g, p);
-      if (p.role === "殭屍") { villsT++; if (p.alive) villsA++; return; } /* 屠民要屠埋殭屍 */
-      if (p.role === "白牌" && f === "third") { villsT++; if (p.alive) villsA++; return; }
-      if (f !== "good") return;
-      if (G.isGod(p.role) || p.role === "超級黑商") { godsT++; if (p.alive) godsA++; }
-      else { villsT++; if (p.alive) villsA++; }
+      var pit = pitOf(g, p);
+      if (pit === "god") { godsT++; if (p.alive) godsA++; }
+      else if (pit === "vill") { villsT++; if (p.alive) villsA++; }
     });
-    if ((godsT && godsA === 0) || (villsT && villsA === 0)) return "wolf";
+    /* 狼屠邊先判（B2A：三人組生還狼照贏）；好人要狼死晒＋第三方清晒。
+       狼死晒之後第三方殺到屠邊唔會判狼贏（G1C 先達成：狼隊已滅，
+       之後係好人 vs 第三方）——唔係第三方永遠贏唔到。 */
+    if (wolves > 0 && ((godsT && godsA === 0) || (villsT && villsA === 0)))
+      return "wolf";
+    if (wolves === 0 && !goodBlockers(g).length) return "good";
     return "";
+  }
+  function win(g) {
+    ensure(g);
+    /* G1C 先達成先贏：首次達成即鎖定，之後死亡連鎖唔改判。
+       例外：血月迴刀 pending 期間唔鎖（winCompute 回 ""）。 */
+    if (g._winLocked) return g._winLocked;
+    var w = winCompute(g);
+    if (w) g._winLocked = w;
+    return w;
   }
   function bot(g, c, rnd) {
     ensure(g, rnd);
@@ -151,6 +275,22 @@
     var ctx = g.s33._ctx || { protect: [], poisonImmune: [], extraKills: [], notes: [] };
     handlers.forEach(function (h) { if (h.post) h.post(g, ch, res, rnd, ctx); });
     (ctx.extraKills || []).forEach(function (k) {
+      /* B5A 鬼魅三人組刀係普通夜刀：守衛守到、女巫救到；
+         影子共刀 bypassProtect/ignoreSave 照舊無視救守 H7A。 */
+      if (k.guardable && !k.bypassProtect) {
+        var guarded = (ch.guardProtect === k.seat) ||
+          (ctx.protect && ctx.protect.indexOf(k.seat) !== -1);
+        if (guarded) { ctx.notes.push(k.seat + "號被守護，新娘刀無效"); return; }
+        var witch = H.byRole(g, "女巫");
+        if (witch && !g.witchSaveUsed && !ch.wolfVictim &&
+            !(g.day === 1 && k.seat === witch.seat) && rnd() < 0.85) {
+          g.witchSaveUsed = true;
+          if (g.silverWater && g.silverWater.indexOf(k.seat) === -1)
+            g.silverWater.push(k.seat);
+          ctx.notes.push("女巫救起 " + k.seat + "號（新娘刀）");
+          return;
+        }
+      }
       H.die(g, k.seat, k.reason, rnd).forEach(function (s) {
         if (res.deaths.indexOf(s) === -1) res.deaths.push(s);
       });
@@ -222,7 +362,10 @@
     "白女巫", "狼父", "狼女", "夜魘", "吸血鬼", "假面", "秦始皇", "石像鬼",
     "狼美人", "惡靈騎士"];
   function boomEligible(g, p) {
-    return p && p.alive && H.eff(g, p) === "wolf" && NO_BOOM.indexOf(p.role) === -1;
+    if (!p || !p.alive || H.eff(g, p) !== "wolf") return false;
+    if (p.role === "壞女巫")
+      return !!(g.s33.knifeUnlocked && g.s33.knifeUnlocked[p.seat]); /* O7 帶刀後可自爆 */
+    return NO_BOOM.indexOf(p.role) === -1;
   }
   /* 白天自爆（血月/狼妃/普通狼等）：封神/入夜由 day.html 處理流程 */
   function dayBoom(g, seat, rnd) {
@@ -258,9 +401,16 @@
       if (lady && !st.wolfLadyUsed) c.s33["狼妃"] = { target: H.botTarget(g, lady.seat, rnd) };
       var zom = H.byRole(g, "殭屍");
       if (zom) {
+        /* Z1A 每晚 0–2 自由揀。Bot 傾向（平衡調校）：多數感染
+           低懷疑、易生存嘅位（感染高懷疑位好易被放逐浪費），
+           但唔係晚晚 infect 滿 2 人——滿感染最優玩法殭屍勝率
+           46.5%（2000 局基線），傾向率見 TUNING_ZOMBIE_FULL。 */
         var pool = H.aliveSeats(g).filter(function (s) { return s !== zom.seat && !st.infected[s]; });
         G.shuffle(pool, rnd);
-        c.s33["殭屍"] = { targets: pool.slice(0, Math.min(2, pool.length)) };
+        var _r = rnd();
+        var fullP = g.day >= 2 ? TUNING_ZOMBIE_FULL : 0.15;
+        var nInf = _r < fullP ? 2 : (_r < fullP + 0.1 ? 0 : 1);
+        c.s33["殭屍"] = { targets: pool.slice(0, Math.min(nInf, pool.length)) };
       }
       if (st.returnPending) {
         var bm = H.anyByRole(g, "血月使徒");
@@ -448,6 +598,7 @@
   var api = { register: register, handlers: handlers, H: H, ensure: ensure, bot: bot, pre: pre,
     post: post, kill: killHook, afterDeath: afterDeath, win: win, faction: faction,
     exile: exile, exileResult: exileResult, mySteps: mySteps, bearCheck: bearCheck,
+    pitOf: pitOf, goodBlockers: goodBlockers, loversFaction: loversFaction,
     boomEligible: boomEligible, dayBoom: dayBoom, isHiddenWolf: isHiddenWolf,
     knifeWolves: knifeWolves, NO_BOOM: NO_BOOM };
   root.HK33 = api;

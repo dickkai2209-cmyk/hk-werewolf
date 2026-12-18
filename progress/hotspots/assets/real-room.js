@@ -12,7 +12,7 @@
   if (!window.HKServer) return;
   var params = new URLSearchParams(location.search);
   var page = (location.pathname.split("/").pop() || "").toLowerCase();
-  /* 真人支援 31 板：以 local-room.js 單一真源為準；night/day 未載
+  /* 真人支援 39 板：以 local-room.js 單一真源為準；night/day 未載
      local-room 時用同一份後備清單（改板要兩邊一齊改）。 */
   var SUPPORTED = (window.HKLocalRoom && HKLocalRoom.REAL_BOARDS)
     ? HKLocalRoom.REAL_BOARDS.slice()
@@ -23,8 +23,10 @@
       "10-fool","12-fool","12-bearking","12-black-market","12-magician",
       "12-nightmare","12-bloodmoon","12-wolflady","12-mechwolf",
       "12-masquerade","12-trickster",
-      "12-doublemech","12-phantom","12-darknight","12-wolffamily"];
-  /* 後備清單同 local-room.js REAL_BOARDS（31 板）同步；加板改嗰邊
+      "12-doublemech","12-phantom","12-darknight","12-wolffamily",
+      "12-narnia","12-supertrader","12-qin","10-cupids",
+      "12-oz","12-bride","12-shadow","12-zombie"];
+  /* 後備清單同 local-room.js REAL_BOARDS（39 板）同步；加板改嗰邊
      REAL_BOARDS_EXTRA 一行，呢度後備清單跟住補同一 id。 */
   var AVS = ["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp",
     "assets/crops/avatar10-03.webp","assets/crops/avatar10-04.webp",
@@ -43,6 +45,10 @@
   var mech2Sel = { identityIdx: null, form: "guard" }; /* 第六批：覺醒身份/幻影形態 */
   var isSpectator = false, spectateDelayMs = null; /* 第七批：觀戰延遲提示 */
   var phantomForm = "guard", monkShieldPicks = null; /* 第六批：幻影形態、聖僧兩段 */
+  /* 第八批面板暫存：禮物/模式/多揀/兩段選擇（showPrompt keepSel 時保留） */
+  var b8 = { gift: null, picks: [], mode: null, stage: 0,
+    checkTarget: 0, swapFirst: 0, items: [] };
+  var pendingEnter = null, pendingEnterDone = false; /* 斷線重連後補入房動作 */
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -183,7 +189,11 @@
     "#rrPanel button.rr-danger{background:linear-gradient(180deg,#e5484d,#8f1d22);color:#fff;border-color:#ffb3b3}" +
     "#rrPanel button[disabled]{opacity:.45;cursor:default}" +
     "#rrSpectateDelay{position:absolute;left:10px;top:108px;z-index:61;max-width:min(64%,248px);box-sizing:border-box;padding:7px 10px;border-radius:10px;border:1px solid rgba(212,175,55,.85);background:linear-gradient(180deg,rgba(46,26,74,.94),rgba(16,8,26,.94));color:#f3e9c8;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:12px;line-height:1.4;text-align:left;pointer-events:none;overflow-wrap:break-word}" +
-    "#rrSpectateDelay strong{display:block;font-size:14px;color:#f5d76e;line-height:1.3}";
+    "#rrSpectateDelay strong{display:block;font-size:14px;color:#f5d76e;line-height:1.3}" +
+    "#rrPanel{overflow-wrap:break-word}" +
+    "#rrPanel button{max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;line-height:1.35}" +
+    "#rrPanel input{min-width:0;box-sizing:border-box}" +
+    "#rrReconnect{position:absolute;left:50%;transform:translateX(-50%);top:64px;z-index:62;width:min(92%,340px);box-sizing:border-box;padding:8px 12px;border-radius:10px;border:1px solid rgba(212,175,55,.9);background:linear-gradient(180deg,rgba(90,40,10,.96),rgba(40,16,4,.96));color:#ffe9a8;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:13px;line-height:1.45;text-align:center;pointer-events:none;overflow-wrap:break-word}";
   document.head.appendChild(css);
 
   /* ---------- 座位渲染（lobby / night / day 共用 stage） ---------- */
@@ -336,12 +346,379 @@
       }).join("");
     return '<div class="rr-btns">' + btns + "</div>";
   }
+
+  /* ---------- 第八批（39 板）夜/白天面板 ----------
+     協議假設（等 A 路 server 對接核對，step 名即 night_prompt.step）：
+     納尼亞 lion_gift / white_witch_gift {gift,target}、
+       gift_holder_use {gift,target|null}、bomb_pass {target}、
+       白天 day_choice kind=narnia_prince {activate}；
+     超級黑商 super_trader_gift {gifts:[{item,target}×3],items,targets}、
+       trader_gift_use {item,target|null}、
+       alien_vote_kill {target,kill,activate}（S4B 狼王揀殺唔殺）；
+     尋秦記 qin_choice {mode:burn|terracotta,target}、
+       xiang_choice {mode:time_travel,target} /
+       {mode:history,checkTarget,targets:[a,b],swapTargets:[a,b]}；
+     丘比特 cupid_link {targets:[a,b]}、cupid_solo_kill {target|null}；
+     綠野 oz_check {targets:[a,b,c]} → oz_convert {target|null}（兩段）、
+       white_card_form {form:scarecrow|robot|lion,formName}、
+       scarecrow_guard {targets:[a,b]}、oz_lion_hunt {target|null}、
+       白天 day_choice kind=robot_detonate {activate}（O6C）；
+     新娘 bride_choose {groom,witness,targets:[groom,witness]}（B3B）、
+       bride_trio_kill {target|null}；
+     影子 shadow_master {target}、shadow_co_kill {target|null}、
+       avenger_assassinate {target|null}（夜 prompt 或 day_choice 兩邊都接）；
+     殭屍 zombie_infect {targets:[0-2 人]}。
+     容錯：server 未派 step／未知 step → 通用等待，唔爆；未知 step
+     帶 candidates 就出揀人掣以 {kind:step,target} 提交。
+     私人結果只顯示本人收到嘅 event（*_result/*_notice 等），唔推斷他人。 */
+  var B8_ALIAS = { panda_gift_use: "gift_holder_use", gift_use_narnia: "gift_holder_use",
+    trader_gift: "super_trader_gift", super_trader: "super_trader_gift",
+    qin_action: "qin_choice", xiang_action: "xiang_choice",
+    cupid: "cupid_link", bride: "bride_choose", shadow: "shadow_master",
+    zombie: "zombie_infect", dorothy_check: "oz_check", bad_witch_check: "oz_check",
+    dorothy_convert: "oz_convert", bad_witch_convert: "oz_convert",
+    oz_lion: "oz_lion_hunt", trio_kill: "bride_trio_kill",
+    shadow_avenger_kill: "shadow_co_kill", avenger_kill: "avenger_assassinate",
+    qin: "qin_choice", xiang: "xiang_choice", white_form: "white_card_form",
+    white_guard: "scarecrow_guard", white_hunt: "oz_lion_hunt",
+    bride_knife: "bride_trio_kill", cupid_knife: "cupid_solo_kill",
+    shadow_knife: "shadow_co_kill", alien_kill: "alien_vote_kill",
+    narnia_poison: "gift_holder_use", shadow_inherit: "gift_holder_use" };
+  var B8_STEPS = ["lion_gift", "white_witch_gift", "gift_holder_use", "bomb_pass",
+    "super_trader_gift", "trader_gift_use", "alien_vote_kill",
+    "qin_choice", "xiang_choice", "cupid_link", "cupid_solo_kill",
+    "oz_check", "oz_convert", "white_card_form", "scarecrow_guard", "oz_lion_hunt",
+    "bride_choose", "bride_trio_kill", "shadow_master", "shadow_co_kill",
+    "avenger_assassinate", "zombie_infect"];
+  var KNOWN_STEPS = ["guard", "wolves", "witch", "seer", "gargoyle", "dreamer",
+    "crow", "wolf_beauty", "hybrid", "magician", "black_market", "gift_use",
+    "nightmare", "wolf_lady", "hunter_demon", "psychic", "mech_learn",
+    "mech_skill", "dancer", "mask", "trickster", "bloodmoon_return",
+    "mech2_learn", "mech2_skill", "phantom", "wolf_father", "wolf_daughter",
+    "saint", "monk", "priest", "demon"].concat(B8_STEPS);
+  function b8Canon(step) { return B8_ALIAS[step] || step; }
+  function b8IsB8(step) { return B8_STEPS.indexOf(b8Canon(step)) !== -1; }
+  function b8GiftList(ev, fallback) {
+    var raw = ev.giftStock || ev.gifts || ev.items || ev.giftOptions || fallback || [];
+    return raw.map(function (g) {
+      return (g && typeof g === "object")
+        ? { id: String(g.id || g.name || ""), name: String(g.name || g.id || "") }
+        : { id: String(g), name: String(g) };
+    }).filter(function (g) { return g.id; });
+  }
+  function b8OptBtns(opts, sel) {
+    return '<div class="rr-btns">' + opts.map(function (o) {
+      return '<button type="button" data-rr-act="b8-opt" data-opt="' + esc(o.id) + '"' +
+        (sel === o.id ? ' class="rr-gold"' : "") +
+        (o.disabled ? " disabled" : "") + ">" + esc(o.name) + "</button>";
+    }).join("") + "</div>";
+  }
+  function b8PassBtn(label) {
+    return '<div class="rr-btns"><button type="button" data-rr-act="b8-pass">' +
+      esc(label || "唔用") + "</button></div>";
+  }
+  function b8PickText(need) {
+    return '<p id="rrB8Pick">已揀 ' + b8.picks.length + "/" + need +
+      (b8.picks.length ? "：" + b8.picks.join("、") + "號" : "") + "</p>";
+  }
+  var NARNIA_GIFTS = ["毒藥", "無敵盾", "獵槍", "白貓", "刺客", "王子", "炸彈"];
+  var TRADER_GIFTS = ["通靈查驗", "女巫毒", "獵人槍"];
+  function b8PassiveGift(gift) {
+    return ["無敵盾", "白貓", "王子", "獵槍", "獵人槍"].indexOf(gift) !== -1;
+  }
+  function b8Extra(ev) {
+    var step = b8Canon(ev.step), h = "";
+    if (ev.text) h += "<p>" + esc(ev.text) + "</p>";
+    if (step === "lion_gift" || step === "white_witch_gift") {
+      var lion = step === "lion_gift";
+      h += "<p>" + (lion
+        ? "每晚必須派 1 份禮物俾除自己外一位玩家（派中狼禮物消失、你唔知；唔可重複派同一人）。先揀禮物，再揀人。"
+        : "每晚必須派 1 份禮物（可派自己；派中好人禮物消失、你唔知；唔可重複派同一人）。先揀禮物，再揀人。") +
+        "</p>" + b8OptBtns(b8GiftList(ev, NARNIA_GIFTS), b8.gift) +
+        (b8.gift ? "<p>已揀禮物「" + esc(b8.gift) + "」，再揀派俾邊個…</p>"
+                 : "<p>先揀一份禮物…</p>");
+    } else if (step === "gift_holder_use") {
+      var gift = ev.gift || ev.item || "";
+      h += "<p>你持有禮物「" + esc(gift) + "」：" +
+        (b8PassiveGift(gift)
+          ? "呢份禮物自動生效，唔使揀目標，撳確認等天亮。"
+          : gift === "炸彈" ? "炸彈要傳俾下一位玩家。"
+          : "揀一位玩家使用，或者留返之後用。") + "</p>" +
+        b8PassBtn(b8PassiveGift(gift) ? "確認" : "唔用，留返");
+    } else if (step === "bomb_pass") {
+      h += "<p>你持有炸彈：揀一位玩家傳俾佢（下晚先收到；第三手當晚爆炸）。</p>";
+    } else if (step === "super_trader_gift") {
+      var left = b8GiftList(ev, TRADER_GIFTS).filter(function (g) {
+        return !b8.items.some(function (x) { return x.item === g.id; }); });
+      h += "<p>首晚派三份禮物俾三個唔同幸運兒（唔可派自己）。" +
+        "查驗同毒第 2 夜起可用；第 2 夜你會知自己陣營。</p>" +
+        (b8.items.length ? "<p>已派：" + b8.items.map(function (x) {
+          return "「" + esc(x.item) + "」→" + x.target + "號"; }).join("；") + "</p>" : "") +
+        b8OptBtns(left, b8.gift) +
+        (b8.gift ? "<p>已揀「" + esc(b8.gift) + "」，再揀俾邊個…</p>"
+                 : "<p>先揀一份禮物…（已派 " + b8.items.length + "/3）</p>");
+    } else if (step === "trader_gift_use") {
+      var item = ev.item || ev.gift || "";
+      h += "<p>你係幸運兒，持有「" + esc(item) + "」：" +
+        (item === "獵人槍" ? "出局時自動開槍（毒死唔開），唔使揀目標。"
+          : "揀一位玩家使用，或者留返之後用。") + "</p>" +
+        b8PassBtn(item === "獵人槍" ? "確認" : "唔用，留返");
+    } else if (step === "alien_vote_kill") {
+      h += "<p>你收到獵人槍並觸發異形票：唯一投你嘅 " +
+        (ev.target ? ev.target + "號" : "玩家") +
+        " 今晚可以被你擊殺。殺唔殺由你揀。</p>" +
+        '<div class="rr-btns">' +
+        '<button type="button" class="rr-danger" data-rr-act="b8-alien" data-kill="1">擊殺' +
+        (ev.target ? " " + ev.target + "號" : "") + "</button>" +
+        '<button type="button" data-rr-act="b8-alien" data-kill="0">唔殺，留佢一命</button></div>';
+    } else if (step === "qin_choice") {
+      h += "<p>二揀一（各一次）：焚書坑儒焚一人（救起都永久失技；" +
+        "焚中狼佢翌日白天死、可發言唔可投票）／兵馬俑庇護自己或狼隊友" +
+        "（守中非狼隊友技能失效、你唔知）。先揀技能，再揀人。</p>" +
+        b8OptBtns([
+          { id: "burn", name: "焚書坑儒", disabled: ev.burnUsed || ev.canBurn === false },
+          { id: "terracotta", name: "兵馬俑", disabled: ev.terracottaUsed || ev.canTerracotta === false }
+        ], b8.mode) +
+        (b8.mode ? "<p>已揀「" + (b8.mode === "burn" ? "焚書坑儒" : "兵馬俑") + "」，再揀目標…</p>"
+                 : "<p>先揀技能…</p>");
+    } else if (step === "xiang_choice") {
+      var deaths = ev.predictedDeaths || ev.deathSeats || ev.deaths || [];
+      h += "<p>二揀一（各一次）：穿越時空救今晚死亡一人（可救自己）／" +
+        "更改史書查一人真身份＋交換兩人。先揀技能。</p>" +
+        b8OptBtns([
+          { id: "time_travel", name: "穿越時空", disabled: ev.travelUsed || ev.timeTravelUsed || ev.canTimeTravel === false },
+          { id: "history", name: "更改史書", disabled: ev.historyUsed || ev.canHistory === false }
+        ], b8.mode);
+      if (b8.mode === "time_travel")
+        h += "<p>今晚死亡：" + (deaths.length
+          ? deaths.map(function (d) { return (d.seat || d) + "號"; }).join("、")
+          : "無人（或法官未公布）") + "。揀救邊個，或者唔救。</p>" + b8PassBtn("唔救");
+      else if (b8.mode === "history")
+        h += "<p>" + (b8.stage === 0 ? "第一步：揀查驗目標（真身份只俾你知）…"
+          : b8.stage === 1 ? "查驗 " + b8.checkTarget + "號；第二步：揀交換第一位…"
+          : "交換 " + b8.swapFirst + "號 ↔ 再揀第二位…") + "</p>";
+    } else if (step === "cupid_link") {
+      h += "<p>首晚連兩名情侶（可連自己，唔可放棄）。" +
+        "一方死另一方殉情；你嘅勝負跟情侶。</p>" + b8PickText(2);
+    } else if (step === "cupid_solo_kill") {
+      h += "<p>第三方情侶已出局，你要單獨屠城：今晚刀一人，或者唔刀。</p>" +
+        b8PassBtn("今晚唔刀");
+    } else if (step === "oz_check") {
+      h += "<p>查 3 位玩家係咪白牌（結果只俾你知），睇完先揀轉化邊張。</p>" +
+        b8PickText(3);
+    } else if (step === "oz_convert") {
+      var res = ev.results || (ev.tonightCheck ? Object.keys(ev.tonightCheck.results || {}).map(function (s) {
+        return { seat: Number(s), isWhite: !!ev.tonightCheck.results[s] }; }) : []);
+      h += "<p>揀 1 張白牌變入你陣營（成功後你失去技能；揀中非白牌唔消耗；" +
+        "同對方撞同一白牌，該白牌死、雙方技能消耗），或者唔轉化。</p>" +
+        (res.length ? "<p>查驗結果：" + res.map(function (r) {
+          return (r.seat || r.target) + "號" +
+            (r.isWhite || r.white ? "係白牌" : "唔係白牌"); }).join("；") + "</p>" : "") +
+        b8PassBtn("唔轉化");
+    } else if (step === "white_card_form") {
+      h += "<p>你被轉化，揀形態（當晚可用）：稻草人守 2 人免疫夜傷；" +
+        "機械人被放逐時可揀引爆投你嘅異陣營玩家（自己一齊死）；" +
+        "獅子隔晚狩獵異陣營。</p>" +
+        '<div class="rr-btns">' +
+        [["scarecrow", "稻草人"], ["robot", "機械人"], ["lion", "獅子"]].map(function (f) {
+          return '<button type="button" data-rr-act="b8-form" data-form="' + f[0] +
+            '" data-name="' + f[1] + '">' + f[1] + "</button>"; }).join("") + "</div>";
+    } else if (step === "scarecrow_guard") {
+      h += "<p>稻草人守護 2 人：免疫所有夜傷（包括毒）；異陣營唔受守。</p>" +
+        b8PickText(2);
+    } else if (step === "oz_lion_hunt") {
+      h += "<p>獅子狩獵一位玩家（隔晚一次；中異陣營目標死），或者唔獵。</p>" +
+        b8PassBtn("唔狩獵");
+    } else if (step === "bride_choose") {
+      h += "<p>首晚揀新郎同證婚人：三人背叛原陣營變第三方屠城；" +
+        "證婚人會收到通知知情侶身份。</p>" +
+        "<p>" + (b8.picks.length === 0 ? "先揀新郎…"
+          : "新郎：" + b8.picks[0] + "號；再揀證婚人…") + "</p>" + b8PickText(2);
+    } else if (step === "bride_trio_kill") {
+      h += "<p>單身狼已死晒，三人組今晚刀一人（可被守／救），或者唔刀。</p>" +
+        b8PassBtn("今晚唔刀");
+    } else if (step === "shadow_master") {
+      h += "<p>揀一位主人：主人死後你繼承佢身份、技能同坑位" +
+        "（未變身查驗金水、唔計坑）。</p>";
+    } else if (step === "avenger_assassinate") {
+      h += "<p>你死亡，刺殺一位玩家：對立陣營倒牌、同陣營唔倒；" +
+        "刺中未變身影子你獨自勝利。或者唔刺殺。</p>" + b8PassBtn("唔刺殺");
+    } else if (step === "shadow_co_kill") {
+      h += "<p>影子＋復仇者同生共死第三方：今晚共刀一人（無視救守），或者唔刀。</p>" +
+        b8PassBtn("今晚唔刀");
+    } else if (step === "zombie_infect") {
+      h += "<p>感染 0–2 人（唔可感染自己；被感染者唔知、陣營不變）。" +
+        "撳座位揀／取消，揀好撳確認（0 人都得）。</p>" + b8PickText(2) +
+        '<div class="rr-btns"><button type="button" class="rr-gold" ' +
+        'data-rr-act="b8-confirm">確認感染' +
+        (b8.picks.length ? " " + b8.picks.join("、") + "號" : "（0 人）") +
+        "</button></div>";
+    }
+    return h;
+  }
+  /* 第八批揀人設定：null=跟舊邏輯；hide=唔出揀人掣 */
+  function b8TargetCfg(ev) {
+    var step = b8Canon(ev.step);
+    if (!b8IsB8(ev.step)) {
+      if (KNOWN_STEPS.indexOf(ev.step) === -1 && Array.isArray(ev.candidates) &&
+          ev.candidates.length) {
+        return { kind: ev.step, allowSelf: true, hide: false,
+          exclude: aliveOthers().filter(function (p) {
+            return ev.candidates.indexOf(p.seat) === -1; })
+            .map(function (p) { return p.seat; }) };
+      }
+      if (KNOWN_STEPS.indexOf(ev.step) === -1)
+        return { kind: ev.step, allowSelf: false, exclude: [], hide: true };
+      return null;
+    }
+    var given = ev.givenSeats || ev.usedSeats || ev.excludeSeats || [];
+    var cfg = { kind: ev.step, allowSelf: false, exclude: given, hide: false };
+    if (step === "lion_gift") cfg.hide = !b8.gift;
+    else if (step === "white_witch_gift") { cfg.hide = !b8.gift; cfg.allowSelf = true; }
+    else if (step === "gift_holder_use") {
+      cfg.hide = b8PassiveGift(ev.gift || ev.item || "") && ev.usable !== true;
+      cfg.allowSelf = !!ev.allowSelf;
+    } else if (step === "super_trader_gift") {
+      cfg.hide = !b8.gift;
+      cfg.exclude = b8.items.map(function (x) { return x.target; });
+    } else if (step === "trader_gift_use") {
+      cfg.hide = (ev.item || ev.gift) === "獵人槍" && ev.usable !== true;
+    } else if (step === "alien_vote_kill" || step === "white_card_form") cfg.hide = true;
+    else if (step === "qin_choice") {
+      cfg.hide = !b8.mode; cfg.allowSelf = b8.mode === "terracotta";
+    } else if (step === "xiang_choice") {
+      cfg.hide = !b8.mode; cfg.allowSelf = true;
+      if (b8.mode === "history" && b8.stage === 2) cfg.exclude = [b8.swapFirst];
+    } else if (step === "cupid_link" || step === "scarecrow_guard") {
+      cfg.allowSelf = true; cfg.exclude = b8.picks.slice();
+    } else if (step === "oz_check" || step === "bride_choose") {
+      cfg.exclude = b8.picks.slice();
+    } else if (step === "oz_convert") {
+      var whites = ev.whiteSeats || (ev.tonightCheck ? Object.keys(ev.tonightCheck.results || {}).filter(function (s) {
+        return ev.tonightCheck.results[s]; }).map(Number) : []) ||
+        (ev.results || []).filter(function (r) {
+        return r.isWhite || r.white; }).map(function (r) { return r.seat || r.target; });
+      if (whites.length) cfg.exclude = aliveOthers().filter(function (p) {
+        return whites.indexOf(p.seat) === -1; }).map(function (p) { return p.seat; });
+    }
+    return cfg;
+  }
+  function b8Submit(action, msg) {
+    if (acted) return;
+    acted = true;
+    /* 第八批對接 A路 server payload（step 名以 server 為準） */
+    var a = Object.assign({}, action), rawStep = prompt ? prompt.step : "";
+    if (a.kind === "super_trader_gift" && a.gifts) {
+      var byItem = {}; a.gifts.forEach(function (g) { byItem[g.item] = g.target; });
+      a = { kind: "super_trader_gifts",
+        check: byItem["通靈查驗"] || byItem.check || null,
+        poison: byItem["女巫毒"] || byItem.poison || null,
+        gun: byItem["獵人槍"] || byItem.gun || null };
+    } else if (a.kind === "qin_choice") {
+      a = { kind: "qin_action", action: a.mode || a.choice || null, target: a.target || null };
+    } else if (a.kind === "xiang_choice") {
+      a = a.mode === "history"
+        ? { kind: "xiang_action", action: "history", target: a.checkTarget || null,
+            targets: a.swapTargets || a.targets || [] }
+        : { kind: "xiang_action", action: a.mode ? "travel" : null, target: a.target || null };
+    } else if (a.kind === "white_card_form") {
+      a = { kind: "white_form", form: a.formName || a.form };
+    } else if (a.kind === "scarecrow_guard") a.kind = "white_guard";
+    else if (a.kind === "oz_lion_hunt") a.kind = "white_hunt";
+    else if (a.kind === "bride_trio_kill") a.kind = "bride_knife";
+    else if (a.kind === "cupid_solo_kill") a.kind = "cupid_knife";
+    else if (a.kind === "shadow_co_kill") a.kind = "shadow_knife";
+    else if (a.kind === "alien_vote_kill")
+      a = { kind: "alien_kill", activate: !!(a.kill || a.activate) };
+    else if (a.kind === "cupid_link") a.kind = "cupid_lovers";
+    else if (rawStep === "narnia_poison") a = { kind: "narnia_poison", target: a.target || null };
+    else if (rawStep === "shadow_inherit")
+      a = { kind: "shadow_inherit", target: a.target || null };
+    HKServer.nightAction(a);
+    panel("<h3>已提交</h3><p>" + esc(msg || "等其他玩家夜晚行動…") + "</p>");
+  }
+  /* 私人結果：只顯示本人收到嘅 event，文案優先用 server text */
+  var B8_PRIVATE_TITLES = { narnia_gift_received: "收到禮物", bomb_received: "收到炸彈",
+    gift_holder_result: "禮物結果", lion_gift_result: "派禮物結果",
+    white_witch_gift_result: "派禮物結果", super_trader_faction: "黑商陣營",
+    trader_gift_received: "收到黑商禮物", trader_gift_result: "禮物結果",
+    alien_vote_result: "異形票結果", qin_result: "秦始皇結果",
+    xiang_result: "項少龍結果", xiang_check_result: "史書查驗",
+    lovers_notice: "情侶通知", cupid_result: "丘比特結果",
+    oz_check_result: "白牌查驗結果", oz_convert_result: "轉化結果",
+    white_card_notice: "白牌通知", white_card_result: "白牌結果",
+    bride_notice: "鬼魅新娘通知", trio_notice: "三人組通知",
+    shadow_notice: "影子通知", shadow_inherit: "影子繼承",
+    avenger_faction: "復仇者陣營", avenger_result: "刺殺結果",
+    zombie_result: "感染結果", prince_gift_result: "王子逆轉" };
+  function showPrivateB8(ev) {
+    var title = ev.title || B8_PRIVATE_TITLES[ev.type] || "私人結果";
+    var body = ev.text || ev.message || "";
+    if (!body) {
+      var bits = [];
+      if (ev.gift || ev.item) bits.push("禮物「" + (ev.gift || ev.item) + "」");
+      if (ev.faction) bits.push("陣營：" + ev.faction);
+      if (ev.role) bits.push("身份「" + ev.role + "」");
+      if (ev.target) bits.push(ev.target + "號" +
+        (ev.isWolf !== undefined ? "係「" + (ev.isWolf ? "狼人" : "好人") + "」" : ""));
+      if (Array.isArray(ev.results) && ev.results.length)
+        bits.push(ev.results.map(function (r) {
+          return (r.seat || r.target) + "號" +
+            (r.isWhite !== undefined ? (r.isWhite ? "係白牌" : "唔係白牌")
+             : r.role ? "「" + r.role + "」"
+             : r.isWolf !== undefined ? (r.isWolf ? "係狼人" : "係好人") : "");
+        }).join("；"));
+      var seats = ev.seats || ev.lovers || ev.trio || ev.deathSeats;
+      if (Array.isArray(seats) && seats.length)
+        bits.push(seats.map(function (x) { return (x.seat || x) + "號"; }).join("、"));
+      if (ev.partner) bits.push("情侶係 " + ev.partner + "號");
+      if (ev.groom) bits.push("新郎係 " + ev.groom + "號");
+      if (ev.witness) bits.push("證婚人係 " + ev.witness + "號");
+      if (ev.master) bits.push("主人係 " + ev.master + "號");
+      body = bits.join("。") || "法官有私人訊息俾你。";
+    }
+    panel("<h3>" + esc(title) + "</h3><p>" + esc(body) + "</p>");
+    toast(title + "（只俾你知）");
+  }
+  function isPrivateB8(type) {
+    return !!B8_PRIVATE_TITLES[type] || /(_result|_notice|_received|_info)$/.test(type);
+  }
+  /* 重連橫額：唔覆蓋遊戲面板 */
+  function showReconnectBanner(text) {
+    if (!params.get("srv")) return;
+    var phone = $("phone") || document.body;
+    var el = $("rrReconnect");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "rrReconnect";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      phone.appendChild(el);
+    }
+    el.textContent = text;
+    el.style.display = "block";
+  }
+  function hideReconnectBanner() {
+    var el = $("rrReconnect");
+    if (el) el.style.display = "none";
+  }
+  function runPendingEnter() {
+    if (!pendingEnter || pendingEnterDone) return;
+    pendingEnterDone = true;
+    var f = pendingEnter; pendingEnter = null; f();
+  }
   function showPrompt(ev, keepSel) {
+    if (!ev || !ev.step || !state || !state.you) {
+      panel("<h3>夜晚行動</h3><p>等法官指示…</p>");
+      return;
+    }
     prompt = ev; acted = false; magicianFirst = 0;
     multiPicks = []; maskCheckSel = 0;
     if (!keepSel) {
       mech2Sel = { identityIdx: null, form: "guard" };
       phantomForm = "guard"; monkShieldPicks = null;
+      b8 = { gift: null, picks: [], mode: null, stage: 0,
+        checkTarget: 0, swapFirst: 0, items: [] };
     }
     var stepName = { guard: "守衛守護", wolves: "狼人刀人", witch: "女巫行動", seer: "預言家查驗",
       gargoyle: "石像鬼查驗身份", dreamer: "攝夢人揀夢遊者", crow: "烏鴉誹謗", wolf_beauty: "狼美人魅惑",
@@ -354,7 +731,19 @@
       mech2_learn: "機械狼模仿", mech2_skill: "機械狼技能",
       phantom: "幻影侍衞形態", wolf_father: "狼父凝視/噬殺",
       wolf_daughter: "狼女凝視", saint: "聖徒救贖", monk: "聖僧聖盾/聖裁",
-      priest: "神父聖光", demon: "夜魘附身" }[ev.step] || ev.step;
+      priest: "神父聖光", demon: "夜魘附身",
+      lion_gift: "獅子派禮物", white_witch_gift: "白女巫派禮物",
+      gift_holder_use: "用禮物", bomb_pass: "傳遞炸彈",
+      super_trader_gift: "超級黑商派禮物", trader_gift_use: "幸運兒用禮物",
+      alien_vote_kill: "異形票擊殺", qin_choice: "秦始皇行動",
+      xiang_choice: "項少龍行動", cupid_link: "丘比特連情侶",
+      cupid_solo_kill: "丘比特單獨屠城", oz_check: "查白牌",
+      oz_convert: "轉化白牌", white_card_form: "白牌揀形態",
+      scarecrow_guard: "稻草人守護", oz_lion_hunt: "獅子狩獵",
+      bride_choose: "新娘揀新郎/證婚人", bride_trio_kill: "三人組刀人",
+      shadow_master: "影子揀主人", shadow_co_kill: "影復共刀",
+      avenger_assassinate: "復仇者刺殺", zombie_infect: "殭屍感染"
+      }[b8Canon(ev.step)] || ev.step;
     if (ev.step === "mech_skill" && ev.learnedRole)
       stepName = "機械狼 · 模仿" + ev.learnedRole;
     var extra = "";
@@ -513,14 +902,25 @@
     if (ev.step === "demon") extra = "<p>附身揀 1 個未附身過嘅玩家（包括自己）；" +
       "守衛守護或女巫毒落喺佢身上會失效，施放者反噬死亡。你唔可以自爆，" +
       "第二晚起唔再跟狼隊落刀。</p>";
+    if (b8IsB8(ev.step)) extra += b8Extra(ev);
+    else if (KNOWN_STEPS.indexOf(ev.step) === -1) {
+      extra += "<p>" + esc(ev.text ||
+        "法官安排緊你嘅行動，請等候指示…") + "</p>";
+    }
+    var b8Cfg = b8TargetCfg(ev);
     var wolfBox = ev.step === "wolves"
       ? '<p style="text-align:left">🐺 狼隊頻道<span id="rrWolfLog"></span></p>' +
         '<div class="rr-btns"><input id="rrWolfText" maxlength="200" placeholder="同狼隊友講…" ' +
         'style="flex:1;min-height:40px;border-radius:999px;padding:6px 12px;border:1px solid rgba(212,175,55,.8);background:rgba(0,0,0,.4);color:#f3e9c8;font-size:16px">' +
         '<button type="button" data-rr-wolfsend="1">傳送</button></div>' : "";
     panel("<h3>第" + ev.day + "夜 · " + stepName + "</h3>" +
-      "<p>你係「" + esc(ev.role) + "」，揀目標（經伺服器結算）。</p>" + extra +
-      targetButtons(ev.step === "witch" ? "witch-poison" : ev.step, stepName,
+      "<p>你係「" + esc(ev.role) + "」" +
+      (KNOWN_STEPS.indexOf(ev.step) === -1 && !b8IsB8(ev.step)
+        ? "，等法官指示…</p>" : "，揀目標（經伺服器結算）。</p>") + extra +
+      (b8Cfg && b8Cfg.hide ? "" :
+      targetButtons(b8Cfg ? b8Cfg.kind :
+          ev.step === "witch" ? "witch-poison" : ev.step, stepName,
+        b8Cfg ? b8Cfg.allowSelf :
         ev.step === "guard" || ev.step === "magician" ||
         ev.step === "dancer" || ev.step === "mask" ||
         ev.step === "trickster" ||
@@ -531,6 +931,7 @@
         (ev.step === "mech2_skill" && mech2Slot &&
           (mech2Slot.skillKind === "guard" ||
            (mech2Slot.skillKind === "phantom" && mech2Sel.form === "guard"))),
+        b8Cfg ? b8Cfg.exclude :
         ev.step === "gargoyle" ? (ev.checkedSeats || []) :
         ev.step === "dreamer" ? (ev.lastDreamTarget ? [ev.lastDreamTarget] : []) :
         ev.step === "crow" ? (ev.lastCrowTarget ? [ev.lastCrowTarget] : []) :
@@ -567,7 +968,7 @@
            mech2Slot.skillKind === "guard" ||
            (mech2Slot.skillKind === "phantom" && mech2Sel.form === "guard")
              ? (mech2Slot.guardLast ? [mech2Slot.guardLast] : []) : []) :
-        null) + wolfBox);
+        null)) + wolfBox);
     wirePanelButtons();
     var ws = $("rrPanel").querySelector("[data-rr-wolfsend]");
     if (ws) ws.addEventListener("click", function () {
@@ -750,6 +1151,145 @@
           if (rrSend({ type: "day_choice", kind: "direction", direction: dir2 }))
             panel("<h3>方向帶走</h3><p>你揀咗" +
               (dir2 === "reverse" ? "逆序" : "正序") + "，等伺服器結算…</p>");
+          return;
+        }
+        /* 第八批白天選擇：王子禮物逆轉/機械人引爆/復仇者刺殺/通用 */
+        if (act === "b8-day-activate" || act === "b8-day-decline") {
+          var dkind = b.getAttribute("data-kind") || "";
+          if (rrSend({ type: "day_choice", kind: dkind,
+              activate: act === "b8-day-activate" }))
+            panel("<h3>" + esc(b.getAttribute("data-title") || "白天選擇") +
+              "</h3><p>" + (act === "b8-day-activate"
+                ? "你已發動，等伺服器結算…" : "你唔發動，等伺服器結算…") + "</p>");
+          return;
+        }
+        if (act === "b8-day-target") {
+          var tkind = b.getAttribute("data-kind") || "";
+          if (rrSend({ type: "day_choice", kind: tkind,
+              target: seat || null, activate: !!seat }))
+            panel("<h3>已提交</h3><p>" + (seat
+              ? "目標 " + seat + "號，等伺服器結算…" : "唔發動，等伺服器結算…") + "</p>");
+          return;
+        }
+        /* 第八批夜晚面板選擇 */
+        if (act === "b8-opt" && !acted && prompt) {
+          var opt = b.getAttribute("data-opt") || "";
+          var pstep = b8Canon(prompt.step);
+          if (pstep === "qin_choice" || pstep === "xiang_choice") {
+            if (b8.mode !== opt) { b8.mode = opt; b8.stage = 0;
+              b8.checkTarget = 0; b8.swapFirst = 0; }
+          } else b8.gift = opt;
+          showPrompt(prompt, true);
+          return;
+        }
+        if (act === "b8-form" && !acted) {
+          b8Submit({ kind: "white_card_form",
+            form: b.getAttribute("data-form") || "",
+            formName: b.getAttribute("data-name") || "" },
+            "已揀形態「" + (b.getAttribute("data-name") || "") + "」，等天亮…");
+          return;
+        }
+        if (act === "b8-alien" && !acted) {
+          var kill = b.getAttribute("data-kill") === "1";
+          b8Submit({ kind: "alien_vote_kill",
+            target: prompt ? (prompt.target || null) : null,
+            kill: kill, activate: kill },
+            kill ? "已決定擊殺異形票目標，等天亮…" : "已決定唔殺，等天亮…");
+          return;
+        }
+        if (act === "b8-pass" && !acted && prompt) {
+          var passStep = b8Canon(prompt.step);
+          b8Submit({ kind: passStep, target: null,
+            gift: prompt.gift || prompt.item || null,
+            item: prompt.item || prompt.gift || null,
+            mode: b8.mode || null });
+          return;
+        }
+        if (act === "b8-confirm" && !acted && prompt &&
+            b8Canon(prompt.step) === "zombie_infect") {
+          b8Submit({ kind: "zombie_infect", targets: b8.picks.slice() },
+            b8.picks.length ? "已感染 " + b8.picks.join("、") + "號，等天亮…"
+                             : "今晚唔感染任何人，等天亮…");
+          return;
+        }
+        if (prompt && b8IsB8(act) && !acted) {
+          var step8 = b8Canon(act);
+          if (step8 === "zombie_infect") {
+            var zi = b8.picks.indexOf(seat);
+            if (zi !== -1) b8.picks.splice(zi, 1);
+            else if (b8.picks.length >= 2) { toast("最多感染 2 人，撳已揀座位可取消。"); return; }
+            else b8.picks.push(seat);
+            showPrompt(prompt, true);
+            return;
+          }
+          if (step8 === "cupid_link" || step8 === "oz_check" ||
+              step8 === "scarecrow_guard" || step8 === "bride_choose") {
+            var need8 = step8 === "oz_check" ? 3 : 2;
+            if (b8.picks.indexOf(seat) !== -1) { toast("已經揀咗呢位，揀另一位。"); return; }
+            b8.picks.push(seat);
+            if (b8.picks.length < need8) { showPrompt(prompt, true); return; }
+            var picks8 = b8.picks.slice();
+            if (step8 === "bride_choose")
+              b8Submit({ kind: step8, groom: picks8[0], witness: picks8[1],
+                targets: picks8 },
+                "新郎 " + picks8[0] + "號、證婚人 " + picks8[1] + "號，等天亮…");
+            else b8Submit({ kind: step8, targets: picks8 });
+            return;
+          }
+          if (step8 === "super_trader_gift") {
+            if (!b8.gift) { toast("先揀一份禮物。"); return; }
+            b8.items.push({ item: b8.gift, target: seat });
+            b8.gift = null;
+            if (b8.items.length < 3) { showPrompt(prompt, true); return; }
+            b8Submit({ kind: step8, gifts: b8.items.slice(),
+              items: b8.items.map(function (x) { return x.item; }),
+              targets: b8.items.map(function (x) { return x.target; }) },
+              "三份禮物已派，等天亮…");
+            return;
+          }
+          if (step8 === "lion_gift" || step8 === "white_witch_gift") {
+            if (!b8.gift) { toast("先揀一份禮物。"); return; }
+            b8Submit({ kind: step8, gift: b8.gift, target: seat },
+              "已派「" + b8.gift + "」俾 " + seat + "號（派錯陣營禮物會消失），等天亮…");
+            return;
+          }
+          if (step8 === "qin_choice") {
+            if (!b8.mode) { toast("先揀焚書坑儒定兵馬俑。"); return; }
+            b8Submit({ kind: step8, mode: b8.mode, choice: b8.mode, target: seat });
+            return;
+          }
+          if (step8 === "xiang_choice") {
+            if (!b8.mode) { toast("先揀穿越時空定更改史書。"); return; }
+            if (b8.mode === "time_travel") {
+              b8Submit({ kind: step8, mode: b8.mode, choice: b8.mode, target: seat },
+                "已穿越救 " + seat + "號，等天亮…");
+              return;
+            }
+            if (b8.stage === 0) { b8.checkTarget = seat; b8.stage = 1;
+              showPrompt(prompt, true); return; }
+            if (b8.stage === 1) { b8.swapFirst = seat; b8.stage = 2;
+              showPrompt(prompt, true); return; }
+            if (seat === b8.swapFirst) { toast("交換唔可以同一人，揀另一位。"); return; }
+            b8Submit({ kind: step8, mode: b8.mode, choice: b8.mode,
+              checkTarget: b8.checkTarget,
+              targets: [b8.swapFirst, seat],
+              swapTargets: [b8.swapFirst, seat] });
+            return;
+          }
+          /* 單目標：bomb_pass/gift_holder_use/trader_gift_use/cupid_solo_kill/
+             oz_convert/oz_lion_hunt/bride_trio_kill/shadow_master/
+             shadow_co_kill/avenger_assassinate */
+          b8Submit({ kind: step8, target: seat,
+            gift: prompt.gift || prompt.item || null,
+            item: prompt.item || prompt.gift || null });
+          return;
+        }
+        /* 未知 step 帶 candidates：以 step 做 kind 提交，唔卡死 */
+        if (prompt && act === prompt.step &&
+            KNOWN_STEPS.indexOf(act) === -1 && !acted) {
+          acted = true;
+          HKServer.nightAction({ kind: act, target: seat });
+          panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
           return;
         }
         /* 第六批夜晚多段選擇 */
@@ -1050,7 +1590,7 @@
   }
   function amAlive() { var me = myPlayer(); return !!(me && me.alive !== false); }
   var WOLF_ROLES = ["狼人", "狼王", "白狼王", "惡靈騎士", "石像鬼", "狼美人",
-    "血月使徒", "夢魘", "機械狼", "狼妃", "假面", "詭術師", "狼父", "狼女"];
+    "血月使徒", "夢魘", "機械狼", "狼妃", "假面", "詭術師", "狼父", "狼女", "壞女巫"];
   function amWolf() {
     if (state && state.you && (state.you.faction === "wolf" || state.you.isWolf)) return true;
     return WOLF_ROLES.indexOf(myRole) !== -1;
@@ -1278,14 +1818,56 @@
     }
   }
 
-  /* 白天選擇面板（第六批）：王子發動/唔發動、狼女/聖徒方向帶走 */
+  /* 白天選擇面板（第六批王子/方向；第八批王子禮物/機械人/復仇者/通用） */
   function showDayChoice(ev) {
-    if (ev.kind === "prince") {
+    if (!ev || !ev.kind) {
+      panel("<h3>白天選擇</h3><p>等法官指示…</p>");
+      return;
+    }
+    if (ev.kind === "narnia_prince" || ev.kind === "prince_gift" || ev.kind === "gift_prince") {
+      panel("<h3>王子逆轉（禮物）</h3><p>" + esc(ev.text ||
+        "你被放逐：發動王子逆轉取消今次放逐（連刺客單票一齊取消）重新投票，定唔發動？") +
+        '</p><div class="rr-btns">' +
+        '<button type="button" class="rr-gold" data-rr-act="b8-day-activate" data-kind="' + ev.kind + '" data-title="王子逆轉">發動逆轉</button>' +
+        '<button type="button" data-rr-act="b8-day-decline" data-kind="' + ev.kind + '" data-title="王子逆轉">唔發動</button></div>');
+    } else if (ev.kind === "robot_detonate" || ev.kind === "robot") {
+      panel("<h3>機械人引爆</h3><p>" + esc(ev.text ||
+        "你被放逐：引爆會炸走投你嘅異陣營玩家，你自己一齊死；唔引爆就留命被放逐。") +
+        '</p><div class="rr-btns">' +
+        '<button type="button" class="rr-danger" data-rr-act="b8-day-activate" data-kind="' + ev.kind + '" data-title="機械人引爆">引爆</button>' +
+        '<button type="button" data-rr-act="b8-day-decline" data-kind="' + ev.kind + '" data-title="機械人引爆">唔引爆</button></div>');
+    } else if (ev.kind === "avenger_assassinate" || ev.kind === "revenge" || ev.kind === "alien_vote_kill" ||
+        (Array.isArray(ev.candidates) && ev.candidates.length)) {
+      var cands8 = (ev.candidates && ev.candidates.length) ? ev.candidates
+        : aliveOthers().filter(function (p) {
+            return !state.you || p.seat !== state.you.seat; })
+          .map(function (p) { return p.seat; });
+      var title8 = (ev.kind === "avenger_assassinate" || ev.kind === "revenge") ? "復仇者刺殺"
+        : ev.kind === "alien_vote_kill" ? "異形票擊殺" : (ev.title || "白天選擇");
+      panel("<h3>" + esc(title8) + "</h3><p>" + esc(ev.text ||
+        ((ev.kind === "avenger_assassinate" || ev.kind === "revenge")
+          ? "刺殺一位玩家：對立陣營倒牌、同陣營唔倒；刺中未變身影子獨自勝利。"
+          : "揀一位玩家，或者唔發動。")) + '</p><div class="rr-btns">' +
+        cands8.map(function (seat) {
+          return '<button type="button" data-rr-act="b8-day-target" data-kind="' +
+            esc(ev.kind) + '" data-seat="' + seat + '">' + seatName(seat) + "</button>";
+        }).join("") +
+        '<button type="button" data-rr-act="b8-day-target" data-kind="' +
+        esc(ev.kind) + '" data-seat="0">唔發動</button></div>');
+    } else if (ev.kind === "prince") {
       panel("<h3>王子逆轉時空（15秒）</h3><p>" + esc(ev.text ||
         "你被放逐：發動逆轉重新投票（今日免疫放逐），定唔發動照被放逐？逾時自動發動。") +
         '</p><div class="rr-btns">' +
         '<button type="button" class="rr-gold" data-rr-act="prince-activate">發動逆轉</button>' +
         '<button type="button" data-rr-act="prince-decline">唔發動</button></div>');
+    } else if (ev.kind !== "direction") {
+      panel("<h3>" + esc(ev.title || ev.role || "白天選擇") + "</h3><p>" +
+        esc(ev.text || "法官俾你一個選擇：發動定唔發動？") +
+        '</p><div class="rr-btns">' +
+        '<button type="button" class="rr-gold" data-rr-act="b8-day-activate" data-kind="' +
+        esc(ev.kind) + '">發動</button>' +
+        '<button type="button" data-rr-act="b8-day-decline" data-kind="' +
+        esc(ev.kind) + '">唔發動</button></div>');
     } else {
       panel("<h3>" + esc(ev.role || "") + " · 方向帶走（15秒）</h3><p>" +
         esc(ev.text || "揀正序或逆序帶走目標。逾時自動揀方向。") +
@@ -1298,7 +1880,26 @@
 
   /* ---------- server 事件 ---------- */
   function onEvent(ev) {
-    if (ev.type === "room_state") {
+    if (ev.type === "status") {
+      if (ev.status === "reconnecting") {
+        showReconnectBanner("⚠ 斷線，自動重連中（第 " + (ev.attempt || 1) +
+          "/" + (ev.maxAttempts || 8) + " 次）…唔使重新整理");
+        var stR = $("statusText");
+        if (stR && page.indexOf("lobby") === 0) stR.textContent = "斷線，自動重連中…";
+      } else if (ev.status === "offline" && ev.reconnectFailed) {
+        showReconnectBanner("⚠ 自動重連失敗，請檢查網絡後重新整理頁面再入房。");
+      } else if (ev.status === "online") {
+        hideReconnectBanner();
+        if (ev.reconnected) toast("已重連，恢復房間狀態中…");
+        runPendingEnter();
+      }
+    } else if (ev.type === "reconnected") {
+      hideReconnectBanner();
+      toast(ev.autoRejoined ? "已重連並返入房間，恢復狀態中…"
+                             : "已重連伺服器。");
+      runPendingEnter();
+    } else if (ev.type === "room_state") {
+      hideReconnectBanner();
       state = ev;
       if (ev.spectator) showSpectateDelay(ev.spectateDelayMs);
       else if (ev.you && ev.you.seat) hideSpectateDelay();
@@ -1362,6 +1963,7 @@
     } else if (ev.type === "spectate_delay") {
       showSpectateDelay(ev.delayMs);
     } else if (ev.type === "room_joined") {
+      hideReconnectBanner();
       acceptIce(ev.iceServers);
       if (ev.spectator) showSpectateDelay(ev.spectateDelayMs);
       else hideSpectateDelay();
@@ -1440,11 +2042,18 @@
           "號王子被放逐，決定緊發唔發動逆轉時空…</p>");
     } else if (ev.type === "day_choice_pending") {
       if (!(state && state.you && ev.seat === state.you.seat))
-        panel("<h3>方向帶走</h3><p>" + ev.seat +
-          "號出局，決定緊正序定逆序帶走目標…</p>");
+        panel("<h3>" + esc(ev.title ||
+          ({ narnia_prince: "王子逆轉選擇", robot_detonate: "機械人引爆選擇",
+             avenger_assassinate: "復仇者刺殺選擇" }[ev.kind] || "方向帶走")) +
+          "</h3><p>" + ev.seat + "號" + esc(ev.text ||
+            "出局，決定緊點揀…") + "</p>");
     } else if (ev.type === "day_choice_result") {
-      toast(ev.seat + "號揀咗" + (ev.direction === "reverse" ? "逆序" : "正序") +
-        (ev.target ? "，帶走 " + ev.target + "號" : "，無目標") + "。");
+      toast(ev.text || (ev.seat + "號" +
+        (ev.kind && ev.kind !== "direction"
+          ? (ev.activate === false || ev.target === null ? "唔發動" : "已發動") +
+            (ev.target ? "，目標 " + ev.target + "號" : "")
+          : "揀咗" + (ev.direction === "reverse" ? "逆序" : "正序") +
+            (ev.target ? "，帶走 " + ev.target + "號" : "，無目標")) + "。"));
     } else if (ev.type === "bloodmoon_return_pending") {
       panel("<h3>血月迴刀夜</h3><p>血月使徒係最後一狼被放逐，遊戲未結束：" +
         "今晚佢會迴刀一位玩家，刀中最後一民或最後一神狼隊勝。</p>");
@@ -1500,7 +2109,9 @@
       toast("狼隊友 " + ev.fromSeat + "號想刀 " + ev.target + "號");
     } else if (ev.type === "day_announce") {
       var deaths = (ev.deaths && ev.deaths.length ? ev.deaths.map(function (d) { return d.seat || d; }).join("、") + "號出局" : "平安夜，無人出局") +
-        (ev.bearRoar === true ? "。熊咆哮了！" : ev.bearRoar === false ? "。熊沒有咆哮。" : "");
+        (ev.bearRoar === true ? "。熊咆哮了！" : ev.bearRoar === false ? "。熊沒有咆哮。" : "") +
+        (ev.burnedSeat ? "。" + ev.burnedSeat + "號被焚書焚中，今日可發言唔可投票" : "") +
+        (ev.whiteCatDelayed ? "。" + ev.whiteCatDelayed + "號白貓延遲死亡，今日投票後出局" : "");
       if (page === "night.html") {
         try { sessionStorage.setItem("hk-server-day", JSON.stringify(ev)); } catch (e) {}
         location.href = "day.html?srv=1&room=" + encodeURIComponent(state ? state.code : "");
@@ -1536,6 +2147,12 @@
       if (meP && meP.idiotFlipped) {
         panel("<h3>放逐投票</h3><p>你已翻牌出局，失去投票權（發言階段仍可發言），觀戰等結果…</p>"); return;
       }
+      if ((meP && (meP.cannotVote || meP.noVote || meP.burnedWolf)) ||
+          (state.you && (state.you.cannotVote || state.you.noVote ||
+            state.you.burnedWolf))) {
+        panel("<h3>放逐投票</h3><p>你被焚書坑儒焚中：今日可以發言，唔可以投票，" +
+          "投票後出局。觀戰等結果…</p>"); return;
+      }
       if (meP && meP.alive === false) {
         panel("<h3>放逐投票</h3><p>你已出局，觀戰等結果…</p>"); return;
       }
@@ -1558,7 +2175,13 @@
         (ev.linkedExile ? "<br>凝視連帶：" + ev.linkedExile + "號一齊被放逐。" : "") +
         (ev.trickSwappedFrom ? "<br>詭術師交換放逐死亡：" + ev.trickSwappedFrom +
           "號換成 " + ev.exiled + "號出局。" : "") +
-        (ev.crowBonus ? "<br>" + ev.crowBonus + "號被烏鴉誹謗，放逐票 +1。" : "") + "</p>");
+        (ev.crowBonus ? "<br>" + ev.crowBonus + "號被烏鴉誹謗，放逐票 +1。" : "") +
+        (ev.burnedSeat ? "<br>" + ev.burnedSeat + "號被焚書焚中，今日可發言唔可投票，之後出局。" : "") +
+        (ev.robotDetonated ? "<br>機械人引爆" +
+          (Array.isArray(ev.robotBlast) && ev.robotBlast.length
+            ? "，炸走 " + ev.robotBlast.join("、") + "號" : "") + "。" : "") +
+        (ev.loversDeath ? "<br>情侶殉情：" + ev.loversDeath + "號出局。" : "") +
+        (ev.assassinMark ? "<br>刺客單票已標記，目標翌晚出局。" : "") + "</p>");
     } else if (ev.type === "game_over") {
       var roles = (ev.roles || []).map(function (r) {
         return r.seat + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>");
@@ -1642,6 +2265,8 @@
         (wolfMuted ? "已靜音玩家訊息" : esc(ev.text));
     } else if (ev.type === "presence") {
       toast(ev.seat + "號" + (ev.connected ? "已連接" : "斷線（Bot代打）"));
+    } else if (isPrivateB8(ev.type)) {
+      showPrivateB8(ev);
     } else if (ev.type === "error") {
       var msgs = { room_not_found: "搵唔到呢個真人房號，唔會入 Bot 房扮真人房。",
         room_full: "房間已滿。",
@@ -1683,7 +2308,12 @@
         mech_check_repeat: "呢位已經查驗過。",
         bad_identity: "揀返今晚身份先。",
         no_day_choice: "而家唔係白天選擇階段。",
-        no_prince_choice: "而家唔係王子選擇階段。" };
+        no_prince_choice: "而家唔係王子選擇階段。",
+        gift_repeat: "唔可以重複派禮物俾同一人。",
+        bad_gift: "揀返一份未派嘅禮物先。",
+        bad_mode: "揀返技能先。",
+        infect_limit: "最多感染 2 人。",
+        cannot_vote: "你今日唔可以投票（可以發言）。" };
       toast(ev.message || msgs[ev.code] || ("伺服器錯誤：" + ev.code));
       /* 密碼私房：彈窗入密碼再重試入房／觀戰，密碼唔入 URL */
       if ((ev.code === "password_required" || ev.code === "wrong_password") &&
@@ -1813,11 +2443,18 @@
     var board = params.get("board") || "12-wolfking-guard";
     var st = $("statusText"); if (st) st.textContent = mode === "quick" ? "一鍵湊局配對中…" : "連接真人伺服器中…";
     if (mode === "quick") showQuickWaiting(board);
+    pendingEnterDone = false;
+    pendingEnter = function () { doEnterLobby(mode, code, board, st); };
     HKServer.connect(wsUrl(), 8000).then(function (ok) {
-      if (!ok) { toast("連唔到真人伺服器，請檢查網絡再試。");
-        if (st) st.textContent = "連唔到伺服器（真人房未接通）";
-        if (mode === "quick") showQuickFailed(board);
+      if (!ok) { toast("連唔到真人伺服器，自動重連中…");
+        if (st) st.textContent = "斷線，自動重連中…";
+        showReconnectBanner("⚠ 連唔到伺服器，自動重連中…唔使重新整理");
         return; }
+      runPendingEnter();
+    });
+  }
+  function doEnterLobby(mode, code, board, st) {
+    {
       if (mode === "quick") HKServer.quickMatch(board, myName(), myAvatarKey());
       else if (mode === "create") {
         /* 開房設定（權限／密碼）由 create-room 經 session 交接，密碼唔入 URL；
@@ -1840,7 +2477,7 @@
         HKServer.joinRoom(code, myName(), myAvatarKey(), jpw);
       }
       else HKServer.reconnect(code, null);
-    });
+    }
   }
 
   /* ---------- night/day 接線 ---------- */
@@ -1849,8 +2486,20 @@
     // 本機 bot 面板唔好同真人面板打架：真人局隱藏本機 panel 內容
     var p = $("panel"); if (p) p.style.display = "none";
     panel("<h3>真人局</h3><p>連接伺服器中…</p>");
+    wireGameButtons();
+    pendingEnterDone = false;
+    pendingEnter = function () { doEnterGame(); };
     HKServer.connect(wsUrl(), 8000).then(function (ok) {
-      if (!ok) { panel("<h3>連唔到伺服器</h3><p>真人局未接通，請檢查網絡。</p>"); return; }
+      if (!ok) {
+        panel("<h3>斷線重連中</h3><p>連唔到伺服器，自動重連中，唔使重新整理…</p>");
+        showReconnectBanner("⚠ 連唔到伺服器，自動重連中…唔使重新整理");
+        return;
+      }
+      runPendingEnter();
+    });
+  }
+  function doEnterGame() {
+    {
       if (params.get("srv") === "spectate") {
         pendingJoinCode = (params.get("room") || "").toUpperCase();
         var spw = null;
@@ -1859,7 +2508,13 @@
         panel("<h3>👁 觀戰中</h3><p>睇緊真人局，唔會見到任何人身份。</p>");
       } else HKServer.reconnect((params.get("room") || "").toUpperCase(), null);
       setTimeout(ensureVoice, 600); // B1 跳頁自動接返（room_state 到咗再 ensure 一次）
-    });
+    }
+    wireGameButtons();
+  }
+  var gameButtonsWired = false;
+  function wireGameButtons() {
+    if (gameButtonsWired) return;
+    gameButtonsWired = true;
     var pass = $("passBtn");
     if (pass) pass.addEventListener("click", function (e) {
       e.stopImmediatePropagation();
@@ -2071,6 +2726,10 @@
     _test: { setState: function (st) { state = st; syncSheriffFromState(st || {}); },
       onEvent: onEvent, renderSeats: renderSeats, updateBoomBtn: updateBoomBtn,
       setRole: function (r) { myRole = r; },
+      showPrompt: showPrompt, showDayChoice: showDayChoice,
+      b8State: function () { return b8; },
+      reconnectBanner: function () { var el = $("rrReconnect");
+        return el ? { text: el.textContent, display: el.style.display } : null; },
       spectateDelay: function () { return { isSpectator: isSpectator,
         delayMs: spectateDelayMs }; },
       sheriff: function () { return { sheriffSeat: sheriffSeat,

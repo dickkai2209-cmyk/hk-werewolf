@@ -525,7 +525,8 @@ class RoomManager {
            "badge_transferred", "wolf_boom", "last_words_begin",
            "knight_duel", "speech_direction_begin", "speech_direction",
            "bear_roar", "day_choice_pending", "day_choice_result",
-           "prince_choice_pending"].includes(ev.type)) {
+           "prince_choice_pending", "white_cat_delayed",
+           "robot_detonate", "burn_death"].includes(ev.type)) {
         this.broadcastState(room);
       }
     }, { phaseTimeoutMs: this.config.phaseTimeoutMs,

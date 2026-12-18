@@ -10,14 +10,23 @@
    白天整合資料：g.s33.b3.giftPrinceSeat / princeSeat / robotSeat /
    assassinMarks / princePrompt / robotPrompt / terracottaSaved；
    day.html 用 HK33.b3Day.{princePrompt,usePrince,robotPrompt,useRobot,shoot}。
-   假設（規格未明處）：
-   - 無敵盾收到後第一個夜晚自動生效（唔使揀時機），擋當晚全部夜傷。
-   - 禮物當晚派發：毒藥／炸彈同晚可用（bot 自動；玩家炸彈持有人下晚先傳，
-     因派發喺 pre、玩家選擇已定）；熊貓開局持禮物，首夜可用。
-   - 兵馬俑當晚守護目標（ctx.protect），目標係狼隊友再加翌日免放逐。
-   - 機械人引爆：機械人自己一齊出局。
-   - 秦／項開槍不限死因（毒／夢本身殺唔到佢哋）；禮物獵槍毒死唔開槍。
-   - 轉化失敗（揀中非白牌）唔消耗技能；同晚雙轉化同一白牌，雙方技能都消耗。
+   第八批定案（2026-12-18 Leung 64 條跟建議）：
+   - N1A 無敵盾收到後第一晚自動生效；N2A 毒藥第 2 夜後收到可即用、
+     炸彈逐晚傳（下一個人下晚先收到，唔同晚即傳）；N3A 熊貓首夜可用；
+     N4A 白貓自爆唔延遲；N5A 王子逆轉取消刺客標記；N6A 王子本人
+     被放逐先發動；N7A 派禮物者死未派禮物消失；N8A 禮物槍除毒死都開。
+   - S1A/S2A 黑商神坑（core pitOf）；S3A 入狼隊見面有刀權；
+     S4B 異形票狼王翌晚揀殺唔殺（Bot 傾向率 TUNING_ALIEN_KILL）；
+     S5A/S6A/S7A/S8A 收受者唔知黑商、黑商只知陣營、唔派自己、可留用。
+   - Q1A 焚書被救照永久失技；Q2A+Q2bB 焚狼翌日白天死、可發言唔投票；
+     Q3A 兵馬俑守自己免放逐；Q4A 守非狼失效秦唔知；Q5A 秦/項只限
+     被刀/放逐開槍；Q6A 獨立勝即刻完；Q7A 穿越告全部死亡號碼；
+     Q8A 特殊互動跟原文。
+   - O1A 查驗轉化同晚兩步；O2A 轉化失敗唔消耗；O3A 雙轉化白牌死
+     雙方消耗；O4A 自動轉化 5 條；O5A 形態即揀當晚可用；
+     O6C 機械人揀發動先一齊死；O7A 帶刀順序（core knifeWolves +
+     refreshKnife）；O8A 白牌未轉化民邊（core pitOf）；O9A 稻草人守包毒。
+   平衡只調 Bot 傾向（TUNING_* 常數），唔改組成/鎖定規則。
 */
 (function (root) {
   "use strict";
@@ -74,6 +83,12 @@
   /* ---------- 常數 ---------- */
   var GIFTS = ["毒藥", "無敵盾", "獵槍", "白貓", "刺客", "王子", "炸彈"];
   var FORMS = ["稻草人", "機械人", "獅子"];
+  /* Bot 平衡傾向（第八批）：壞女巫轉化率、機械人非放逐引爆率、
+     異形票狼王落殺率、秦焚書率。只影響 Bot，唔改規則。 */
+  var TUNING_BADWITCH_CONVERT = 0.62;
+  var TUNING_ROBOT_BOMB = 0.55;
+  var TUNING_ALIEN_KILL = 0.75;
+  var TUNING_QIN_BURN = 0.75;
   var GOD_ROLES = ["預言家", "女巫", "獵人", "守衛", "騎士", "白癡", "魔術師", "通靈師",
     "攝夢人", "守墓人", "烏鴉", "黑市商人", "丘比特", "獵魔人", "王子", "神父", "舞者",
     "熊", "獅子", "熊貓", "桃樂斯", "項少龍", "幻影侍衞", "聖僧", "聖徒", "超級黑商"];
@@ -98,11 +113,11 @@
         whiteAutoDone: false, whiteDeathsEarly: 0, whiteDeadCounted: {},
         whiteExiledDay1: false, whiteMilk: false,
         robotSeat: 0, robotUsed: false, robotVoters: [], robotPrompt: null,
-        qin: { burnUsed: false, terracottaUsed: false, terracottaSeat: 0,
+        qin: { burnUsed: false, terracottaUsed: false, terracottaSeat: 0, burnWolfDeath: null,
                exileImmuneDay: 0, exileImmuneSeat: 0, pendingBurn: 0 },
         xiang: { travelUsed: false, historyUsed: false, checks: [], predicted: [] },
         trader: { given: {}, informed: false, faction: null, alienVoteUnlocked: false },
-        private: {},                 // seat -> [私密訊息]
+        private: {}, skillLost: {},  // seat -> [私密訊息]；Q1 焚書永久失技
         qinWin: false, xiangWin: false, winKind: null,
         terracottaSaved: 0, lastExileVotes: null
       };
@@ -190,14 +205,24 @@
     }
     var ww = H.anyByRole(g, "白女巫");
     if (ww) g.s33.knifeUnlocked[ww.seat] = false; /* 白女巫永不落刀／唔自爆 */
+    /* O7A 綠野帶刀順序：小狼 ＞ 無技能白牌小狼＋壞女巫 ＞ 有技能白牌狼。
+       knifeUnlocked 跟層級開：該層之前嘅狼死晒先解鎖。 */
+    var badWitch = H.anyByRole(g, "壞女巫");
+    var tier1Alive = g.players.some(function (p) {
+      return p.alive && p.role === "狼人" &&
+        !(b.white[p.seat] && b.white[p.seat].auto);
+    });
+    var tier2Alive = g.players.some(function (p) {
+      return p.alive && (p.role === "壞女巫" ||
+        (b.white[p.seat] && b.white[p.seat].auto &&
+         b.white[p.seat].faction === "wolf"));
+    });
+    if (badWitch) g.s33.knifeUnlocked[badWitch.seat] = !tier1Alive;
     Object.keys(b.white).forEach(function (seat) {
       var w = b.white[seat];
       if (w.faction === "wolf") {
-        var otherWolves = g.players.filter(function (p) {
-          return p.alive && p.seat !== +seat && factionOf(g, p) === "wolf" &&
-                 p.role !== "白女巫" && p.role !== "秦始皇";
-        }).length;
-        g.s33.knifeUnlocked[seat] = otherWolves === 0;
+        g.s33.knifeUnlocked[seat] = w.auto ? !tier1Alive
+          : (!tier1Alive && !tier2Alive);
       }
     });
     var trader = H.anyByRole(g, "超級黑商");
@@ -310,7 +335,9 @@
       if (p && !p.alive && !b.whiteDeadCounted[seat]) {
         b.whiteDeadCounted[seat] = 1;
         b.whiteDeathsEarly++;
-        if (g.lastNight && g.lastNight.milkThrough) b.whiteMilk = true;
+        /* O4A 奶穿只計白牌本人奶穿死，唔係全場任何奶穿 */
+        if (g.lastNight && g.lastNight.milkThrough &&
+            g.lastNight.milkVictim === seat) b.whiteMilk = true;
       }
     });
   }
@@ -388,10 +415,12 @@
         return s !== lion.seat && !b.gifts.lionGiven[s];
       });
       if (pool.length) {
-        setChoice(c, "獅子", lion.seat, {
-          gift: H.pick(b.gifts.lion, rnd),
-          target: topBy(g, pool, function (s) { return trust(g, s); }, rnd)
-        });
+        var lionTarget = topBy(g, pool, function (s) { return trust(g, s); }, rnd);
+        /* Bot 派禮傾向：高信任位優先派防禦禮物（盾/白貓/王子） */
+        var pref = ["無敵盾", "白貓", "王子", "獵槍", "刺客", "毒藥", "炸彈"];
+        var lionGift = pref.filter(function (x) {
+          return b.gifts.lion.indexOf(x) !== -1; })[0] || H.pick(b.gifts.lion, rnd);
+        setChoice(c, "獅子", lion.seat, { gift: lionGift, target: lionTarget });
       }
     }
     /* 白女巫：優先派畀已知小狼，否則自己（未派過） */
@@ -421,8 +450,12 @@
         var p = H.player(g, s);
         return p.role === "白牌" && !(b.white[s] && b.white[s].faction);
       });
+      var convertSeat = whiteHit.length ? whiteHit[0] : 0;
+      /* Bot 傾向：壞女巫有時留手唔轉（平衡綠野狼勝率） */
+      if (pair[0] === "壞女巫" && convertSeat && rnd() >= TUNING_BADWITCH_CONVERT)
+        convertSeat = 0;
       setChoice(c, pair[0], actor.seat, {
-        check: checks, convert: whiteHit.length ? whiteHit[0] : 0
+        check: checks, convert: convertSeat
       });
     });
     /* 白牌 bot 預揀形態 + 形態行動 */
@@ -454,7 +487,7 @@
       var goods = alive.filter(function (s) {
         return s !== qin.seat && factionOf(g, H.player(g, s)) !== "wolf";
       });
-      if (!b.qin.burnUsed && g.day >= 2 && goods.length && rnd() < 0.75) {
+      if (!b.qin.burnUsed && g.day >= 2 && goods.length && rnd() < TUNING_QIN_BURN) {
         setChoice(c, "秦始皇", qin.seat, {
           action: "burn",
           target: topBy(g, goods, function (s) { return trust(g, s); }, rnd)
@@ -480,6 +513,9 @@
       var predicted = [];
       if (c.wolfVictim) predicted.push(c.wolfVictim);
       if (c.witchPoison) predicted.push(c.witchPoison);
+      var qinBotChoice = c.s33 && c.s33["秦始皇"];
+      if (qinBotChoice && qinBotChoice.action === "burn" && qinBotChoice.target)
+        predicted.push(qinBotChoice.target); /* Q7A 全部死亡號碼 */
       if (!b.xiang.travelUsed && predicted.length &&
           (predicted.indexOf(xiang.seat) !== -1 || g.day >= 2)) {
         var save = predicted.indexOf(xiang.seat) !== -1 ? xiang.seat
@@ -503,9 +539,8 @@
     /* 超級黑商首夜派三道具畀高信任三人 */
     var trader = H.byRole(g, "超級黑商");
     if (trader && notMe(trader.seat) && g.day === 1 && !b.trader.given.check) {
-      var pool3 = alive.filter(function (s) { return s !== trader.seat; })
-        .sort(function (x, y) { return trust(g, y) - trust(g, x); });
-      var picks = H.shuffle(pool3.slice(0, Math.min(6, pool3.length)), rnd).slice(0, 3);
+      var pool3 = alive.filter(function (s) { return s !== trader.seat; });
+      var picks = H.shuffle(pool3, rnd).slice(0, 3); /* 首夜無資訊，隨機三人 */
       if (picks.length === 3) {
         setChoice(c, "超級黑商", trader.seat, {
           check: picks[0], poison: picks[1], gun: picks[2]
@@ -573,12 +608,7 @@
     if (factionOf(g, H.player(g, target)) === want) {
       addHolder(g, target, gift, giverRole);
       priv(g, target, "你收到禮物「" + gift + "」");
-      if (gift === "炸彈" && target !== g.mySeat) {
-        /* bot 持有人同晚即傳畀第二人 */
-        var pool = H.aliveSeats(g).filter(function (s) { return s !== target; });
-        var passTo = topBy(g, pool, function (s) { return susp(g, s); }, rnd);
-        if (passTo) passBomb(g, passTo, rnd, ctx, true);
-      }
+      /* N2A 炸彈逐晚傳：今晚收到，下晚先傳畀下一個人（唔同晚即傳） */
     }
     /* 派錯陣營：禮物消耗、對方收唔到、派發者唔知結果（唔出 note） */
   }
@@ -606,6 +636,17 @@
       whiteAutoConvert(g, rnd, ctx);
     }
     refreshKnife(g);
+    /* Q1A 焚書永久失技：失技神職夜晚選擇清零 */
+    Object.keys(b.skillLost || {}).forEach(function (seatStr) {
+      var lp = H.player(g, +seatStr);
+      if (!lp) return;
+      if (lp.role === "預言家") ch.seerTarget = 0;
+      if (lp.role === "通靈師") ch.psychicTarget = 0;
+      if (lp.role === "女巫") { ch.witchSave = false; ch.witchPoison = 0; }
+      if (lp.role === "守衛") ch.guardProtect = 0;
+      if (lp.role === "攝夢人") ch.dreamTarget = 0;
+      if (lp.role === "夢魘" && ch.s33) ch.s33["夢魘"] = {};
+    });
 
     /* 1) 獅子先派、2) 白女巫後派 */
     giveGift(g, "獅子", H.byRole(g, "獅子"), ch, rnd, ctx);
@@ -701,8 +742,11 @@
           }), function (s) { return trust(g, s); }, rnd)].filter(Boolean);
         }
         guards.forEach(function (s) {
-          if (aliveP(g, s) && factionOf(g, H.player(g, s)) === w.faction &&
-              ctx.protect.indexOf(s) === -1) ctx.protect.push(s);
+          if (aliveP(g, s) && factionOf(g, H.player(g, s)) === w.faction) {
+            if (ctx.protect.indexOf(s) === -1) ctx.protect.push(s);
+            /* O9A 稻草人守護包毒（刀、毒、獵） */
+            if (ctx.poisonImmune.indexOf(s) === -1) ctx.poisonImmune.push(s);
+          }
         });
       }
       if (w.form === "獅子" && (g.day - w.convertedNight) % 2 === 0) {
@@ -730,6 +774,10 @@
       if (ch.witchPoison) predicted.push(ch.witchPoison);
       var qinChoice = choice(ch, "秦始皇", (H.byRole(g, "秦始皇") || {}).seat);
       if (qinChoice.action === "burn" && qinChoice.target) predicted.push(qinChoice.target);
+      b.assassinMarks.forEach(function (m) {
+        if (m.dueNight <= g.day) predicted.push(m.target); });
+      if (b.bomb && b.bomb.detonate) predicted.push(b.bomb.detonate);
+      predicted = predicted.filter(function (x, i) { return predicted.indexOf(x) === i; });
       b.xiang.predicted = predicted.slice();
       if (xc.action === "travel" && !b.xiang.travelUsed) {
         b.xiang.travelUsed = true;
@@ -770,9 +818,9 @@
                  qc.target && aliveP(g, qc.target)) {
         b.qin.terracottaUsed = true;
         b.qin.terracottaSeat = qc.target;
-        if (ctx.protect.indexOf(qc.target) === -1) ctx.protect.push(qc.target);
-        if (qc.target !== qin.seat &&
-            factionOf(g, H.player(g, qc.target)) === "wolf") {
+        /* Q4A 守中非狼隊友技能立即失效、秦唔知；Q3A 守自己都有免放逐 */
+        if (factionOf(g, H.player(g, qc.target)) === "wolf") {
+          if (ctx.protect.indexOf(qc.target) === -1) ctx.protect.push(qc.target);
           b.qin.exileImmuneSeat = qc.target;
           b.qin.exileImmuneDay = g.day + 1;
           priv(g, qc.target, "兵馬俑守護：明日免放逐");
@@ -857,7 +905,8 @@
     function add(list) {
       (list || []).forEach(function (s) { if (deaths.indexOf(s) === -1) deaths.push(s); });
     }
-    if (res && res.milkThrough) b.whiteMilk = true;
+    if (res && res.milkThrough && ch.wolfVictim && H.player(g, ch.wolfVictim) &&
+        H.player(g, ch.wolfVictim).role === "白牌") b.whiteMilk = true; /* O4A */
     countWhiteEarlyDeaths(g);
 
     /* 雙轉化衝突白牌死 */
@@ -871,15 +920,27 @@
       b.qin.pendingBurn = 0;
       var qin = H.anyByRole(g, "秦始皇");
       if (aliveP(g, burnTarget)) {
-        if (H.player(g, burnTarget).role === "項少龍") {
-          if (qin) priv(g, qin.seat, "焚書坑儒對項少龍無效");
+        var burnP = H.player(g, burnTarget);
+        if (burnP.role === "項少龍") {
+          if (qin) priv(g, qin.seat, "焚書坑儒對項少龍無效，佢係項少龍");
           note(g, ctx, "焚書坑儒無效");
-        } else if (protectedBy(ctx, burnTarget) ||
-                   (g.dreamTarget && g.dreamTarget === burnTarget)) {
-          note(g, ctx, burnTarget + "號被守護，焚書坑儒落空");
         } else {
-          note(g, ctx, burnTarget + "號被焚書坑儒");
-          add(nightKill(g, burnTarget, "焚書坑儒", rnd, ctx));
+          /* Q1A 被救起照永久失技；Q8A 焚夢魘夢魘失技 */
+          b.skillLost[burnTarget] = burnP.role;
+          priv(g, burnTarget, "焚書坑儒：你嘅技能永久失去");
+          if (protectedBy(ctx, burnTarget) || ch.guardProtect === burnTarget ||
+              (ch.witchSave && ch.wolfVictim === burnTarget) ||
+              (g.dreamTarget && g.dreamTarget === burnTarget)) {
+            note(g, ctx, burnTarget + "號被救起，但技能永久失去（焚書坑儒）");
+          } else if (factionOf(g, burnP) === "wolf") {
+            /* Q2A+Q2bB 焚狼翌日白天死，可發言唔投票（game.js exileTally 結算） */
+            b.qin.burnWolfDeath = { seat: burnTarget, day: g.day + 1 };
+            note(g, ctx, burnTarget + "號被焚書坑儒，翌日白天死亡");
+          } else {
+            note(g, ctx, burnTarget + "號被焚書坑儒");
+            add(nightKill(g, burnTarget, "焚書坑儒", rnd, ctx,
+              { ignoreProtect: true }));
+          }
         }
       }
     }
@@ -899,6 +960,17 @@
       if (!item || g.day < 2) return;
       var cc = choice(ch, H.player(g, seat).role, seat);
       var t = redirSwap(ch, cc.giftPoison);
+      /* N2A 第 2 夜後收到毒藥可即用：Bot 今晚先收到就即揀目標 */
+      if (!t && item.day === g.day && seat !== g.mySeat) {
+        var poolP = H.aliveSeats(g).filter(function (x) { return x !== seat; });
+        t = factionOf(g, H.player(g, seat)) === "wolf"
+          ? topBy(g, poolP.filter(function (x) {
+              return factionOf(g, H.player(g, x)) !== "wolf"; }),
+              function (x) { return trust(g, x); }, rnd)
+          : topBy(g, poolP, function (x) { return susp(g, x); }, rnd);
+        if (factionOf(g, H.player(g, seat)) !== "wolf" &&
+            susp(g, t) < 30 && g.day < 4) t = 0;
+      }
       if (t && aliveP(g, t) && t !== seat) {
         item.used = true;
         note(g, ctx, t + "號中毒（禮物毒藥）");
@@ -918,10 +990,25 @@
         }
       }
     }
-    /* 刺客／異形票標記到期（翌晚死） */
+    /* 刺客標記到期（翌晚死）；異形票 S4B 狼王翌晚揀殺唔殺 */
     b.assassinMarks = b.assassinMarks.filter(function (m) {
       if (m.dueNight > g.day) return true;
       var t = redirSwap(ch, m.target);
+      if (m.source === "異形票") {
+        var wkChoice = choice(ch, "狼王", m.holder);
+        var decide = wkChoice.alienKill;
+        if (decide === undefined)
+          decide = m.holder !== g.mySeat && rnd() < TUNING_ALIEN_KILL;
+        if (!decide) {
+          priv(g, m.holder, "異形票：你揀唔殺 " + t + "號");
+          return false;
+        }
+        if (aliveP(g, t)) {
+          note(g, ctx, t + "號被異形票擊殺");
+          add(nightKill(g, t, "異形票擊殺", rnd, ctx));
+        }
+        return false;
+      }
       if (aliveP(g, t)) {
         note(g, ctx, t + "號被刺客刺殺");
         add(nightKill(g, t, "刺客刺殺", rnd, ctx));
@@ -966,8 +1053,8 @@
     /* 王子禮物：已啟動逆轉嗰日唔可以被放逐 */
     if (reason === "放逐" && b.princeRevote &&
         b.princeRevote.seat === seat && b.princeRevote.day === g.day) return false;
-    /* 白貓：死亡延遲到下一次放逐投票後 */
-    if (!b.catExpiring[seat]) {
+    /* 白貓 N4A：任何方式出局延遲，唯獨自爆唔延遲 */
+    if (reason !== "自爆" && !b.catExpiring[seat]) {
       var cat = holderItem(g, seat, "白貓");
       if (cat) {
         cat.used = true;
@@ -1049,15 +1136,17 @@
       b.trader.used_gun = true;
       fireGun(g, seat, "獵人槍", reason, queue, rnd);
     }
+    /* Q5A 秦/項只限被刀（夜殺）/被放逐先開槍 */
+    var gunReasonOk = reason === "夜殺" || reason === "放逐";
     /* 秦始皇槍（唔係最後一狼先開） */
-    if (p.role === "秦始皇") {
+    if (p.role === "秦始皇" && gunReasonOk) {
       var wolvesLeft = g.players.filter(function (x) {
         return x.alive && x.seat !== seat && factionOf(g, x) === "wolf";
       }).length;
       if (wolvesLeft > 0) fireGun(g, seat, "秦始皇", reason, queue, rnd);
     }
     /* 項少龍槍 */
-    if (p.role === "項少龍") fireGun(g, seat, "項少龍", reason, queue, rnd);
+    if (p.role === "項少龍" && gunReasonOk) fireGun(g, seat, "項少龍", reason, queue, rnd);
     /* 炸彈持有人死：炸彈失效 */
     if (b.bomb && b.bomb.holder === seat && !b.bomb.detonate) b.bomb = null;
     refreshKnife(g);
@@ -1163,7 +1252,10 @@
       });
       if (diff.length) {
         b.robotPrompt = { seat: b.robotSeat, day: g.day, voters: diff.slice() };
-        if (b.robotSeat !== g.mySeat && (exiled === b.robotSeat || diff.length >= 2)) {
+        /* O6C 揀發動先一齊死：Bot 被放逐必爆，非放逐按傾向揀 */
+        if (b.robotSeat !== g.mySeat &&
+            (exiled === b.robotSeat ||
+             (diff.length >= 2 && rnd() < TUNING_ROBOT_BOMB))) {
           useRobot(g, rnd);
         }
       }
@@ -1197,6 +1289,10 @@
     var seat = prompt ? prompt.seat : b.giftPrinceSeat;
     if (!seat || !holderItem(g, seat, "王子")) return null;
     holderItem(g, seat, "王子").used = true;
+    /* N5A 王子逆轉取消刺客單票標記 */
+    b.assassinMarks = b.assassinMarks.filter(function (m) {
+      return !(m.source === "刺客" && m.target === seat);
+    });
     b.princePrompt = null;
     b.princeRevote = { seat: seat, day: g.day, immuneDay: g.day };
     H.note(g, seat + "號王子逆轉投票：重新發言、重新投票，今日唔可以被放逐");
@@ -1341,7 +1437,8 @@
       steps.push({ key: "giftPoison", title: "禮物毒藥", prompt: "毒 1 人（可唔用）",
         count: 1, min: 0, optional: true, allowSelf: false });
     }
-    if (b.bomb && b.bomb.holder === seat && b.bomb.stage < 3) {
+    if (b.bomb && b.bomb.holder === seat && b.bomb.stage < 3 &&
+        b.bomb.receivedDay < g.day) { /* N2A 下晚先傳 */
       steps.push({ key: "bombPass", title: "傳炸彈",
         prompt: "炸彈第 " + b.bomb.stage + " 手：必須傳畀另一人",
         count: 1, min: 1, allowSelf: false });
@@ -1353,6 +1450,15 @@
     if (g.day >= 2 && b.trader.given.poison === seat && !b.trader.used_poison) {
       steps.push({ key: "traderPoison", title: "女巫毒", prompt: "毒 1 人（可唔用）",
         count: 1, min: 0, optional: true, allowSelf: false });
+    }
+    var alienMark = b.assassinMarks.filter(function (m) {
+      return m.source === "異形票" && m.holder === seat && m.dueNight <= g.day;
+    })[0];
+    if (alienMark) {
+      steps.push({ key: "alienKill", title: "異形票",
+        prompt: "你嘅單票目標 " + alienMark.target + "號：今晚殺唔殺？（S4B 你揀）",
+        count: 1, min: 0, optional: true,
+        options: [{ label: "擊殺", value: true }, { label: "唔殺", value: false }] });
     }
     void alive;
     return steps.length ? steps : null;

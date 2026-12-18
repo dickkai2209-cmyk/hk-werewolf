@@ -4,7 +4,21 @@
      node simulate-balance.js [局數=2000] [板子=12-standard] [起始seed=1]
      node simulate-balance.js --selftest        只跑引擎規則斷言
      node simulate-balance.js --all-boards 500  全部板子各跑 500 局
-   目標：各板狼人勝率 45%–58%。
+   目標：各板狼人勝率 45%–58%；第三方板睇三方分佈（無一方
+   >58% 或 <10%，結構性例外喺報告寫明）。
+   第八批 C 路（2026-12-18 Leung 定案 64 條）：Bot 判定跟定案
+   （第三方勝負/計坑/逐板細節見 game.js、skills33*.js 檔頭），
+   平衡只調 Bot 傾向。2000 局 seed=1 前後對比見完成報告；
+   基線（改前）：納尼亞狼55.05/超級黑商56.2/尋秦49.05+獨立4.8/
+   丘比特46.85第三方0/綠野64.55/鬼魅35.65第三方0/影子57.85第三方0/
+   殭屍狼29.2好24.3殭屍46.5；守護：12標準53.95/狼王守衛52.35/
+   6新手57.9/8標準46.8/10標準50.55。
+   改後 2000 局 seed=1：納尼亞狼57.5/超級黑商54.95/尋秦狼48.75
+   好46.7獨立4.55/丘比特狼56好36.1第三方7.9/綠野57.85/
+   鬼魅狼52.65好28.75第三方18.6/影子狼53.05好46.55第三方0.4/
+   殭屍狼49.35好18.2殭屍32.45；守護：12標準53.95/狼王守衛52.4/
+   6新手57.9/8標準46.9/10標準50.8。39 板各 500 局全出勝負
+   （19500 局，maxDay 10，無僵局）。
    第七批（2026-12-18）10標準/8標準小板微調後（2000 局）：
    10標準 seed=1 狼勝 50.55%、seed=500001 50.85%（改前 43.35%/43.85%）；
    8標準 seed=1 46.8%、seed=500001 46.95%（改前 35.3%/34.85%）。
@@ -18,19 +32,19 @@
 */
 "use strict";
 const G = require("./assets/game.js");
-require("./assets/skills33.js");
+const HK33 = require("./assets/skills33.js");
 require("./assets/skills33-b2.js");
 require("./assets/skills33-b3.js");
 require("./assets/skills33-b4.js");
 
 function simulate(board, n, seed0) {
   let wolf = 0, good = 0, third = 0, days = 0;
-  const winDay = {};
+  const winDay = {}, thirdKind = {};
   for (let i = 0; i < n; i++) {
     const g = G.simulateGame(board, seed0 + i * 7919);
     if (g.winner === "wolf") wolf++;
     else if (g.winner === "good") good++;
-    else third++; // third/zombie/qin/xiang 等第三方勝負唔計好人
+    else { third++; thirdKind[g.winner] = (thirdKind[g.winner] || 0) + 1; }
     days += g.day;
     winDay[g.day] = (winDay[g.day] || 0) + 1;
   }
@@ -38,7 +52,7 @@ function simulate(board, n, seed0) {
     wolfPct: +(100 * wolf / n).toFixed(2),
     goodPct: +(100 * good / n).toFixed(2),
     thirdPct: +(100 * third / n).toFixed(2),
-    avgDays: +(days / n).toFixed(2), winDay };
+    avgDays: +(days / n).toFixed(2), winDay, thirdKind };
 }
 
 /* ---------- 引擎規則自檢（固定座位，逐條驗規格） ---------- */
@@ -224,6 +238,60 @@ function selftest() {
     if (cc.witchSave) saves++;
   }
   chk("女巫 bot 首夜救率≈90%（實測 " + (100 * saves / N).toFixed(0) + "%）", saves / N > 0.8 && saves / N < 0.98);
+  // 第八批定案：第三方阻擋好人勝（C2/B1/Z4）+ 計坑
+  g = mkGame({ 1: "狼人", 2: "狼人", 3: "狼人", 4: "預言家", 5: "女巫",
+    6: "獵人", 7: "丘比特", 8: "平民", 9: "平民", 10: "平民" }, "10-cupids");
+  g.lovers = [1, 8]; g.loverThird = true;
+  [1, 2, 3].forEach(x => { G.player(g, x).alive = x === 1; });
+  chk("C2 人狼戀在場狼未清好人唔贏", G.winCheck(g) === "");
+  G.player(g, 1).alive = false; G.player(g, 8).alive = false; g.cupidSolo = true;
+  chk("C3 情侶死丘比特單獨屠城阻擋好人勝", G.winCheck(g) === "");
+  G.player(g, 7).alive = false;
+  chk("C2 第三方清晒好人贏", G.winCheck(g) === "good");
+  g = mkGame({ ...STD, 7: "守衛", 12: "殭屍" }, "12-zombie");
+  [1, 2, 3].forEach(x => { G.player(g, x).alive = false; });
+  chk("Z4 狼死晒殭屍生還好人唔贏", G.winCheck(g) === "");
+  G.player(g, 12).alive = false;
+  chk("Z4 殭屍死好人贏", G.winCheck(g) === "good");
+  chk("Z6 殭屍計民坑", HK33.pitOf(g, G.player(g, 12)) === "vill");
+  g = mkGame({ ...STD, 7: "超級黑商" }, "12-supertrader");
+  chk("S1 黑商計神坑", HK33.pitOf(g, G.player(g, 7)) === "god");
+  g = mkGame({ 1: "狼人", 2: "狼人", 3: "壞女巫", 4: "預言家", 5: "女巫",
+    6: "桃樂斯", 7: "平民", 8: "平民", 9: "平民", 10: "白牌", 11: "白牌",
+    12: "白牌" }, "12-oz");
+  HK33.ensure(g);
+  chk("O8 白牌未轉化計民坑", HK33.pitOf(g, G.player(g, 10)) === "vill");
+  g = mkGame({ 1: "狼人", 2: "狼人", 3: "狼人", 4: "預言家", 5: "女巫",
+    6: "守衛", 7: "平民", 8: "平民", 9: "平民", 10: "影子", 11: "復仇者",
+    12: "混子" }, "12-shadow");
+  HK33.ensure(g);
+  chk("H3 影子未變身唔計坑", HK33.pitOf(g, G.player(g, 10)) === null);
+  g.s33.b4.revengeFaction = "wolf";
+  chk("H1 復仇者幫狼唔佔坑", HK33.pitOf(g, G.player(g, 11)) === null);
+  g.s33.b4.revengeFaction = "good";
+  chk("H2 復仇者幫好人計神坑", HK33.pitOf(g, G.player(g, 11)) === "god");
+  // Q2b 焚狼唔投票 + 投票前死
+  g = mkGame({ 1: "狼人", 2: "狼人", 3: "夢魘", 4: "秦始皇", 5: "預言家",
+    6: "女巫", 7: "攝夢人", 8: "項少龍", 9: "平民", 10: "平民", 11: "平民",
+    12: "平民" }, "12-qin");
+  HK33.ensure(g);
+  g.s33.b3.qin.burnWolfDeath = { seat: 1, day: g.day };
+  chk("Q2b 焚狼唔投票", G.botVoteTarget(g, 1, rnd) === 0);
+  G.exileTally(g, { 5: 2, 6: 2, 8: 2, 9: 2 });
+  chk("Q2 焚狼投票前白天死", !G.player(g, 1).alive);
+  // N4 白貓自爆唔延遲 / N5 王子逆轉取消刺客
+  g = mkGame({ ...STD, 7: "熊貓" }, "12-narnia");
+  HK33.ensure(g);
+  g.s33.b3.gifts.holders[1] = [{ gift: "白貓", from: "白女巫", day: 1, used: false }];
+  G.resolveDeath(g, 1, "自爆", rnd);
+  chk("N4 白貓自爆唔延遲", !G.player(g, 1).alive);
+  g.s33.b3.gifts.holders[8] = [{ gift: "王子", from: "獅子", day: 1, used: false }];
+  g.s33.b3.princePrompt = { seat: 8, day: g.day };
+  g.s33.b3.assassinMarks = [{ holder: 2, target: 8, day: g.day,
+    dueNight: g.day + 1, source: "刺客" }];
+  HK33.b3Day.usePrince(g);
+  chk("N5 王子逆轉取消刺客標記", g.s33.b3.assassinMarks.length === 0);
+
   // 全部板子可開局+模擬完成
   let allOk = true;
   Object.keys(G.DECKS).forEach(board => {
