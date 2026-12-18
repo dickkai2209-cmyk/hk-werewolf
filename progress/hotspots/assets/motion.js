@@ -484,3 +484,6 @@ document.querySelectorAll('img:not([decoding])').forEach(function(i){i.decoding=
     }
   },true);
 })();
+
+/* ninefix7 perf: 隱藏時加 hk-hidden 暫停 CSS 動畫（motion.css），可見即移除。 */
+(function(){function sync(){document.documentElement.classList.toggle('hk-hidden',!!document.hidden);}document.addEventListener('visibilitychange',sync);sync();})();

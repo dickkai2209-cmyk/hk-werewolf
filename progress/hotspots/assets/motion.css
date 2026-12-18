@@ -161,6 +161,13 @@ a.bigbtn:active {
   }
 }
 
+/* ninefix7 perf: 頁面隱藏（切 app/分頁）暫停全部 CSS 動畫，返嚟自動續；
+   粒子 canvas 本來已有 visibilitychange 停，呢度補 CSS animation。
+   可見時零視覺變化。 */
+html.hk-hidden *, html.hk-hidden *::before, html.hk-hidden *::after {
+  animation-play-state: paused !important;
+}
+
 /* ---------- 9. 所有寵物動態（Leung 2026-12-12 19:19「所有寵物動態」） ----------
    覆蓋：萌寵小窩（大框＋格仔＋18 隻 strip）、寵物圖鑑格、寵物詳情大卡、
    萌寵突破、派遣任務、首頁出戰寵、扭蛋結果、更換人物場景寵、賽跑、

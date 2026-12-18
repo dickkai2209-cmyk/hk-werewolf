@@ -757,7 +757,7 @@ if (img.complete && img.naturalWidth === 0 && cands[1]) img.src = cands[1];
     (petName ? '<div style="margin-top:7px"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:#e8d9ae"><span>出戰寵 ' + petName + ' 親密度 +' + intimGain + '</span><span>' + intimTotal + '/500</span></div>' +
     '<div style="height:9px;border:1px solid rgba(212,175,55,.6);border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(intimTotal / 5) + '%;background:linear-gradient(90deg,#b45a8c,#ffb3d1)"></i></div></div>'
     : '<div class="rnote">未設出戰寵：返主頁撳寵物「設為出戰」之後，對局會加親密度。</div>') +
-    '<div class="rnote">' + note + ' · 已同步主頁／個人檔案／我的任務</div>';
+    '<div class="rnote">' + note + ' · 已同步主頁／個人檔案／我的任務 · <a href="tasks.html" style="color:#ffe9a8;font-weight:900;white-space:nowrap">去領任務獎勵 ›</a></div>';
   panel.hidden = false;
 })();
 })();

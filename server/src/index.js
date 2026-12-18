@@ -32,7 +32,12 @@
           pretending to be a match); GET /api/matchmaking/queues
           returns real per-board queued counts.
         QUEUE_TIMEOUT_MS (default 300000), ROOM_INVITE_TTL_MS
-          (default 300000).
+          (default 300000). Batch 7A: registered-account queue
+          entries + room invites persist in the DB (db.js) and are
+          restored on startup — queue entries dormant until their
+          owner reconnects (never counted as online, never fill a
+          match); guest queue entries stay in-memory; room passwords
+          are never persisted (hasPassword hint only).
         SPECTATE_DELAY_MS (default 30000, 0 disables): batch 6C
           anti-peek delay — after a spectator joins, every further
           outbound game event/state is held this long (in order) in
@@ -479,7 +484,7 @@ function createServer(options) {
     return g ? { id: g.id, name: g.name } : null;
   };
   const rooms = new RoomManager({ phaseTimeoutMs: config.phaseTimeoutMs,
-    rnd: options.rnd, resolveUserId, resolveGuild, onGameOver,
+    rnd: options.rnd, resolveUserId, resolveGuild, onGameOver, db,
     queueTimeoutMs: config.queueTimeoutMs,
     roomInviteTtlMs: config.roomInviteTtlMs });
   /* Social router reads ctx.rooms lazily per request (friend
@@ -514,7 +519,9 @@ function createServer(options) {
         social: !!routers.social,
         matchmaking: { queue: true,
           queueTimeoutMs: config.queueTimeoutMs,
-          roomInviteTtlMs: config.roomInviteTtlMs },
+          roomInviteTtlMs: config.roomInviteTtlMs,
+          persisted: !!(db &&
+            typeof db.listQueueEntries === "function") },
         spectate: { delayMs: config.spectateDelayMs },
         ranking: { season: true, tiers: true },
         replay: { history: true },
@@ -526,7 +533,9 @@ function createServer(options) {
       if (req.method !== "GET") { sendJson(res, 405, { error: "method_not_allowed" }); return; }
       sendJson(res, 200, { ok: true, queues: rooms.queueCounts(),
         timeoutMs: config.queueTimeoutMs,
-        note: "真人排隊人數；湊齊板子人數先自動開房，唔用 Bot 湊數" });
+        note: "真人排隊人數（queued 只計在線連接；waitingReconnect " +
+          "係重啟後等重連認領，唔計入湊局）；湊齊板子人數先自動開房，" +
+          "唔用 Bot 湊數" });
       return;
     }
     if (url.pathname === "/api/reports") {

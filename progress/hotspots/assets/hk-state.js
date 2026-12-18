@@ -326,6 +326,8 @@
   }
 
 
+  /* ninefix7: 教學完成 key 跟模式分開（tutorial 寫 hk-tutorial-done[-tester]），
+     舊版呢度只讀正式 key，全開放完成教學任務鏈永遠唔計。 */
   /* ---------- 任務可領取數（首頁紅徽真數，唔再寫死 3） ----------
      同 tasks.html TASKS 定義一致：達標未領先計；簽到格可領計 1
      （每日簽到任務簽到時自動入帳，唔重複計）。冇可領 = 0，紅徽隱藏。 */
@@ -341,7 +343,7 @@
       var petN = tester() ? 18 : Math.min(18, (ls("hk-equipped-pet") ? 1 : 0) +
         (Array.isArray(load("hk-gachastar-owned", [])) ? load("hk-gachastar-owned", []).length : 0));
       var guide = 0;
-      if (ls("hk-tutorial-done")) guide++;
+      if (ls(skey("hk-tutorial-done"))) guide++;
       if (signin.claimed && signin.claimed.length) guide++;
       if (ls("hk-equipped-pet") || tester()) guide++;
       if (joined) guide++;
@@ -352,7 +354,7 @@
       var defs = [
         ["daily", today(), [null, [st.daily.games12,1], [st.daily.voteWolf||0,3], [st.daily.mvp,3]]],
         ["weekly", weekKey(), [[st.weekly.games12,10], [st.weekly.mvp,5], [st.weekly.guildGames||0,5], [st.weekly.dispatch,3]]],
-        ["newbie", "once", [[ls("hk-tutorial-done")?1:0,1],
+        ["newbie", "once", [[ls(skey("hk-tutorial-done"))?1:0,1],
           [(ls("hk-equipped-pet")||tester())?1:0,1],
           [joined ? Math.min(3,friendN) : Math.min(2,friendN),3], [guide,8]]],
         ["achieve", "once", [[st.seerWolf,20], [st.witchSavePoison,1], [st.advWins,50], [petN,18]]]

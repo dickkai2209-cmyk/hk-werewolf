@@ -277,24 +277,17 @@ function render(){
         entries.forEach(function(en){
           if(!en.isIntersecting) return;
           var i=parseInt(en.target.querySelector(".rthumb").getAttribute("data-i"),10);
-          var c=Math.floor(i/9); window.__hkLoadRoleHd(c); window.__hkLoadRoleHd(c+1);
+          var c=Math.floor(i/9); window.__hkLoadRoleHd(c);
+          var _conn=navigator.connection;
+          if(!(_conn&&(_conn.saveData||/2g/.test(_conn.effectiveType||"")))) window.__hkLoadRoleHd(c+1);
           io.unobserve(en.target);
         });
       },{root:document.getElementById("scroller"),rootMargin:"900px 0px"});
       hdCards.forEach(function(card){ io.observe(card); });
     } else { for(var c0=0;c0<17;c0++) window.__hkLoadRoleHd(c0); }
     window.__hkLoadRoleHd(0); window.__hkLoadRoleHd(1);
-    /* 閒置逐段預載其餘,捲落去即刻高清;省流量/2G唔預載 */
-    var conn=navigator.connection;
-    if(!(conn&&(conn.saveData||/2g/.test(conn.effectiveType||"")))){
-      var nextChunk=2;
-      (function idlePreload(){
-        if(nextChunk>16) return;
-        window.__hkLoadRoleHd(nextChunk++);
-        if(window.requestIdleCallback) requestIdleCallback(idlePreload,{timeout:2500});
-        else setTimeout(idlePreload,900);
-      })();
-    }
+    /* ninefix7 perf: 移除閒置逐段預載全部 chunk（入頁幾秒內自動載齊 ~5.3MB）；
+       IO 已預載下一段，捲落去仍即刻高清，省流量模式亦唔再被預載食頻寬。 */
   }
   var shown = 0;
   var cards = grid.querySelectorAll(".rcard");
@@ -305,7 +298,9 @@ function render(){
       ok = q.split(/\s+/).every(function(w){ return hay.indexOf(w) !== -1; });
     }
     cards[i].style.display = ok ? "" : "none";
-    if (ok && window.__hkLoadRoleHd) window.__hkLoadRoleHd(Math.floor(i/9));
+    /* ninefix7 perf: 舊版篩選 loop 對每張顯示卡都載 HD chunk，
+       「全部」一入頁即載齊 17 段 ~5.3MB，IO 懶載形同虛設。
+       改由 IO (rootMargin 900px) 捲到先載；篩選顯示返嘅卡 IO 會再觸發。 */
     if (ok) shown++;
   }
   var empty = document.getElementById("roleEmpty");

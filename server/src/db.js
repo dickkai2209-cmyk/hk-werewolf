@@ -65,6 +65,25 @@
  *           written by the server at game_over (rooms.js hook via
  *           index.js); unique(match_id,user_id) makes the hook
  *           idempotent. Guests/bots are never recorded.
+ *   match_queue(user_id PK, board, queue_key, name, avatar,
+ *           sheriff_opt, enqueued_at, expires_at)  -- batch 7A
+ *           quick-match queue persistence. One row per REGISTERED
+ *           account (user_id is the key, re-queue replaces). Guests /
+ *           no-userId entries are never written: after a restart
+ *           there is no verified identity to reclaim them, so they
+ *           stay in-memory only and are never counted as online.
+ *           enqueued_at/expires_at are epoch ms (rooms.js clock).
+ *   room_invites(id, from_id, from_name, to_id, to_name, code,
+ *           board, size, humans, status, created_at, expires_at,
+ *           responded_at, has_password)  -- batch 7A expiring room
+ *           invites. has_password is a hint flag ONLY: the room
+ *           password itself is never written here (batch 6C design:
+ *           social.js holds it in memory and reveals it to the
+ *           invitee only on accept; after a restart that copy is
+ *           gone, password=null on accept and the invitee is asked
+ *           for the password manually). Helpers whitelist fields,
+ *           so a password passed in by mistake is dropped, not
+ *           stored. Timestamps epoch ms.
  * Ranking (GET /api/ranking): season = HKT calendar month derived
  * from match_records.created_at (seasonOf/currentSeason); a season
  * ranking counts only that month's server records (no cloud-history
@@ -245,6 +264,38 @@ function displayName(name) {
   return typeof name === "string" && name.trim()
     ? name.trim().slice(0, 24) : "玩家";
 }
+/* ---- batch 7A queue / room-invite rows (shared whitelist) ----
+   Only the fields below ever reach storage. In particular a room
+   password, conn/bind closure or auth token handed in by a caller
+   is dropped here, so persistence can never leak it. */
+function queueEntryNorm(e) {
+  if (!e || !e.userId) return null; /* guest: in-memory only */
+  return { userId: String(e.userId),
+    board: String(e.board || ""),
+    key: String(e.key || e.board || ""),
+    name: String(e.name || "玩家").slice(0, 24),
+    avatar: e.avatar ? String(e.avatar).slice(0, 16) : null,
+    sheriffOpt: e.sheriffOpt === undefined ? null : e.sheriffOpt,
+    enqueuedAt: Number(e.enqueuedAt) || 0,
+    expiresAt: Number(e.expiresAt) || 0 };
+}
+function roomInviteNorm(inv) {
+  if (!inv || !inv.id) return null;
+  return { id: String(inv.id),
+    fromId: String(inv.fromId || ""),
+    fromName: String(inv.fromName || "玩家").slice(0, 24),
+    toId: String(inv.toId || ""),
+    toName: inv.toName ? String(inv.toName).slice(0, 24) : null,
+    code: String(inv.code || ""),
+    board: inv.board ? String(inv.board) : null,
+    size: Number.isInteger(inv.size) ? inv.size : null,
+    humans: Number.isInteger(inv.humans) ? inv.humans : null,
+    status: String(inv.status || "pending"),
+    createdAt: Number(inv.createdAt) || 0,
+    expiresAt: Number(inv.expiresAt) || 0,
+    respondedAt: inv.respondedAt ? Number(inv.respondedAt) : null,
+    hasPassword: !!inv.hasPassword };
+}
 function friendRow(r) {
   return { id: r.id, requesterId: r.requester_id,
     addresseeId: r.addressee_id, status: r.status,
@@ -357,7 +408,20 @@ function openSqlite(file) {
     " is_mvp INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL," +
     " UNIQUE(match_id,user_id));" +
     "CREATE INDEX IF NOT EXISTS match_records_user ON match_records(user_id);" +
-    "CREATE INDEX IF NOT EXISTS match_records_match ON match_records(match_id);"
+    "CREATE INDEX IF NOT EXISTS match_records_match ON match_records(match_id);" +
+    "CREATE TABLE IF NOT EXISTS match_queue(" +
+    " user_id TEXT PRIMARY KEY, board TEXT NOT NULL, queue_key TEXT NOT NULL," +
+    " name TEXT, avatar TEXT, sheriff_opt TEXT," +
+    " enqueued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL);" +
+    "CREATE INDEX IF NOT EXISTS match_queue_expires ON match_queue(expires_at);" +
+    "CREATE TABLE IF NOT EXISTS room_invites(" +
+    " id TEXT PRIMARY KEY, from_id TEXT NOT NULL, from_name TEXT," +
+    " to_id TEXT NOT NULL, to_name TEXT, code TEXT NOT NULL, board TEXT," +
+    " size INTEGER, humans INTEGER, status TEXT NOT NULL DEFAULT 'pending'," +
+    " created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL," +
+    " responded_at INTEGER, has_password INTEGER NOT NULL DEFAULT 0);" +
+    "CREATE INDEX IF NOT EXISTS room_invites_to ON room_invites(to_id,status);" +
+    "CREATE INDEX IF NOT EXISTS room_invites_from ON room_invites(from_id);"
   );
   /* Batch 5C migration: guilds tables created before description /
      announcement / join_approval existed gain the columns in place
@@ -455,6 +519,9 @@ function sqliteStore(db, file) {
         .run(uid, uid);
       db.prepare("DELETE FROM guild_applications WHERE user_id=?").run(uid);
       db.prepare("DELETE FROM match_records WHERE user_id=?").run(uid);
+      db.prepare("DELETE FROM match_queue WHERE user_id=?").run(uid);
+      db.prepare("DELETE FROM room_invites WHERE from_id=? OR to_id=?")
+        .run(uid, uid);
       db.prepare("DELETE FROM saves WHERE userId=?").run(uid);
       db.prepare("DELETE FROM purchases WHERE userId=?").run(uid);
       db.prepare("DELETE FROM users WHERE id=?").run(uid);
@@ -916,6 +983,84 @@ function sqliteStore(db, file) {
       return this.listMatchHistory(userId, null)
         .find((m) => m.matchId === String(matchId)) || null;
     },
+    /* ---- batch 7A: queue + room-invite persistence ---- */
+    saveQueueEntry(entry) {
+      const e = queueEntryNorm(entry);
+      if (!e) return null; /* guest/no userId: never persisted */
+      db.prepare("INSERT INTO match_queue(user_id,board,queue_key,name," +
+        "avatar,sheriff_opt,enqueued_at,expires_at) VALUES(?,?,?,?,?,?,?,?)" +
+        " ON CONFLICT(user_id) DO UPDATE SET board=excluded.board," +
+        " queue_key=excluded.queue_key, name=excluded.name," +
+        " avatar=excluded.avatar, sheriff_opt=excluded.sheriff_opt," +
+        " enqueued_at=excluded.enqueued_at, expires_at=excluded.expires_at")
+        .run(e.userId, e.board, e.key, e.name, e.avatar,
+             JSON.stringify(e.sheriffOpt), e.enqueuedAt, e.expiresAt);
+      return Object.assign({}, e);
+    },
+    removeQueueEntry(userId) {
+      if (!userId) return false;
+      return !!db.prepare("DELETE FROM match_queue WHERE user_id=?")
+        .run(String(userId)).changes;
+    },
+    listQueueEntries() {
+      return db.prepare("SELECT * FROM match_queue" +
+        " ORDER BY enqueued_at, user_id").all().map((r) => {
+        let sheriffOpt = null;
+        try { sheriffOpt = JSON.parse(r.sheriff_opt); } catch (_) {}
+        return { userId: r.user_id, board: r.board, key: r.queue_key,
+          name: r.name, avatar: r.avatar, sheriffOpt,
+          enqueuedAt: r.enqueued_at, expiresAt: r.expires_at };
+      });
+    },
+    pruneQueueEntries(nowMs) {
+      return db.prepare("DELETE FROM match_queue WHERE expires_at<=?")
+        .run(Number(nowMs) || Date.now()).changes;
+    },
+    saveRoomInvite(invite) {
+      const inv = roomInviteNorm(invite);
+      if (!inv) return null;
+      db.prepare("INSERT INTO room_invites(id,from_id,from_name,to_id," +
+        "to_name,code,board,size,humans,status,created_at,expires_at," +
+        "responded_at,has_password) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)" +
+        " ON CONFLICT(id) DO UPDATE SET from_id=excluded.from_id," +
+        " from_name=excluded.from_name, to_id=excluded.to_id," +
+        " to_name=excluded.to_name, code=excluded.code," +
+        " board=excluded.board, size=excluded.size," +
+        " humans=excluded.humans, status=excluded.status," +
+        " created_at=excluded.created_at, expires_at=excluded.expires_at," +
+        " responded_at=excluded.responded_at," +
+        " has_password=excluded.has_password")
+        .run(inv.id, inv.fromId, inv.fromName, inv.toId, inv.toName,
+             inv.code, inv.board, inv.size, inv.humans, inv.status,
+             inv.createdAt, inv.expiresAt, inv.respondedAt,
+             inv.hasPassword ? 1 : 0);
+      return Object.assign({}, inv);
+    },
+    removeRoomInvite(id) {
+      return !!db.prepare("DELETE FROM room_invites WHERE id=?")
+        .run(String(id)).changes;
+    },
+    listRoomInvites() {
+      return db.prepare("SELECT * FROM room_invites" +
+        " ORDER BY created_at, id").all().map((r) => ({
+        id: r.id, fromId: r.from_id, fromName: r.from_name,
+        toId: r.to_id, toName: r.to_name, code: r.code,
+        board: r.board, size: r.size, humans: r.humans,
+        status: r.status, createdAt: r.created_at,
+        expiresAt: r.expires_at, respondedAt: r.responded_at,
+        hasPassword: !!r.has_password }));
+    },
+    /* Pending past expiry -> expired (kept so accept can answer
+       invite_expired); rows created before deleteBeforeMs go. */
+    pruneRoomInvites(nowMs, deleteBeforeMs) {
+      const now = Number(nowMs) || Date.now();
+      const expired = db.prepare("UPDATE room_invites SET status='expired'" +
+        " WHERE status='pending' AND expires_at<?").run(now).changes;
+      const deleted = deleteBeforeMs
+        ? db.prepare("DELETE FROM room_invites WHERE created_at<?")
+            .run(Number(deleteBeforeMs)).changes : 0;
+      return { expired, deleted };
+    },
     health() { return { ok: true, backend: this.backend }; },
     close() { try { db.close(); } catch (_) {} },
   };
@@ -925,7 +1070,7 @@ function sqliteStore(db, file) {
 function jsonStore(file) {
   let state = { users: [], saves: {}, purchases: [], reports: [],
     friends: [], guilds: [], guildMembers: [], guildApplications: [],
-    matchRecords: [] };
+    matchRecords: [], matchQueue: [], roomInvites: [] };
   if (file && fs.existsSync(file)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -943,6 +1088,10 @@ function jsonStore(file) {
             ? parsed.guildApplications : [],
           matchRecords: Array.isArray(parsed.matchRecords)
             ? parsed.matchRecords : [],
+          matchQueue: (Array.isArray(parsed.matchQueue)
+            ? parsed.matchQueue : []).map(queueEntryNorm).filter(Boolean),
+          roomInvites: (Array.isArray(parsed.roomInvites)
+            ? parsed.roomInvites : []).map(roomInviteNorm).filter(Boolean),
         };
       }
     } catch (err) {
@@ -1027,6 +1176,10 @@ function jsonStore(file) {
         .filter((a) => a.userId !== uid);
       state.matchRecords = state.matchRecords
         .filter((m) => m.userId !== uid);
+      state.matchQueue = state.matchQueue
+        .filter((e) => e.userId !== uid);
+      state.roomInvites = state.roomInvites
+        .filter((i) => i.fromId !== uid && i.toId !== uid);
       state.users = state.users.filter((x) => x.id !== uid);
       delete state.saves[uid];
       state.purchases = state.purchases.filter((x) => x.userId !== uid);
@@ -1396,6 +1549,74 @@ function jsonStore(file) {
     getMatchDetail(userId, matchId) {
       return this.listMatchHistory(userId, null)
         .find((m) => m.matchId === String(matchId)) || null;
+    },
+    /* ---- batch 7A: queue + room-invite persistence ---- */
+    saveQueueEntry(entry) {
+      const e = queueEntryNorm(entry);
+      if (!e) return null; /* guest/no userId: never persisted */
+      const idx = state.matchQueue.findIndex((x) => x.userId === e.userId);
+      if (idx === -1) state.matchQueue.push(e);
+      else state.matchQueue[idx] = e;
+      persist();
+      return clone(e);
+    },
+    removeQueueEntry(userId) {
+      if (!userId) return false;
+      const before = state.matchQueue.length;
+      state.matchQueue = state.matchQueue
+        .filter((x) => x.userId !== String(userId));
+      if (state.matchQueue.length !== before) persist();
+      return state.matchQueue.length !== before;
+    },
+    listQueueEntries() {
+      return clone(state.matchQueue.slice().sort((a, b) =>
+        a.enqueuedAt - b.enqueuedAt ||
+        String(a.userId).localeCompare(String(b.userId))));
+    },
+    pruneQueueEntries(nowMs) {
+      const now = Number(nowMs) || Date.now();
+      const before = state.matchQueue.length;
+      state.matchQueue = state.matchQueue.filter((e) => e.expiresAt > now);
+      if (state.matchQueue.length !== before) persist();
+      return before - state.matchQueue.length;
+    },
+    saveRoomInvite(invite) {
+      const inv = roomInviteNorm(invite);
+      if (!inv) return null;
+      const idx = state.roomInvites.findIndex((x) => x.id === inv.id);
+      if (idx === -1) state.roomInvites.push(inv);
+      else state.roomInvites[idx] = inv;
+      persist();
+      return clone(inv);
+    },
+    removeRoomInvite(id) {
+      const before = state.roomInvites.length;
+      state.roomInvites = state.roomInvites
+        .filter((x) => x.id !== String(id));
+      if (state.roomInvites.length !== before) persist();
+      return state.roomInvites.length !== before;
+    },
+    listRoomInvites() {
+      return clone(state.roomInvites.slice().sort((a, b) =>
+        a.createdAt - b.createdAt ||
+        String(a.id).localeCompare(String(b.id))));
+    },
+    pruneRoomInvites(nowMs, deleteBeforeMs) {
+      const now = Number(nowMs) || Date.now();
+      let expired = 0;
+      for (const inv of state.roomInvites) {
+        if (inv.status === "pending" && inv.expiresAt < now) {
+          inv.status = "expired"; expired++;
+        }
+      }
+      const before = state.roomInvites.length;
+      if (deleteBeforeMs) {
+        state.roomInvites = state.roomInvites
+          .filter((i) => i.createdAt >= Number(deleteBeforeMs));
+      }
+      const deleted = before - state.roomInvites.length;
+      if (expired || deleted) persist();
+      return { expired, deleted };
     },
     health() { return { ok: true, backend: this.backend }; },
     close() {},

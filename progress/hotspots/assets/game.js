@@ -67,8 +67,39 @@
        唔受影響（騎士決鬥率除外，白狼王板有餘量）。 */
     guardClaimProtectProb: 0.4, dreamClaimProb: 0.2, magicianClaimSwapProb: 0.35,
     fakeGodClaimProb: 0.95, fakeGodTrust: 54, fakeGodTrustActive: 45, fakeGodClaimDay3Prob: 0.85, knifeBypassProtectProb: 0.45,
-    dayBoomProb: 0.4, villagerHuntProb: 0.85
+    dayBoomProb: 0.4, villagerHuntProb: 0.85,
+    /* 10標準/8標準平衡（2026-12-18 第七批）：改前 2000 局 seed=1
+       10標準狼勝 43.35%、8標準 35.3%。人少板無保護神職，預言家
+       查驗線太完整（8人放逐狼:好人 ≈1.32:0.71/局）、真預言家發言
+       可信度優勢太大，好人推理過準。只限「預女齊、無守衛/攝夢/
+       騎士/魔術師、狼全普通狼」嘅 8/10 人板（見 smallSeerWitchHunter）：
+       預言家有時苟一晚先跳、發言可信度差距收窄、悍跳更敢報查殺、
+       強集火跟票率略降、查驗目標噪聲加大。12 人守護板同 6 人新手
+       板唔入範圍，組成/鎖定規則唔郁。8 人強度高過 10 人。 */
+    small8SeerClaimProb: 0.74, small10SeerClaimProb: 0.95,
+    small8ClaimSpeechReal: 6, small10ClaimSpeechReal: 11,
+    small8FakeCheckProb: 0.65, small10FakeCheckProb: 0.75,
+    small8FocusFollowProb: 0.84, small10FocusFollowProb: 0.88,
+    small8SeerCheckNoise: 30, small10SeerCheckNoise: 24
   };
+  /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
+     中招板：8標準/8白癡、10標準/10丘比特；
+     8狼王守衛、10狼王守衛、10騎士攝夢、全部 12 人板、6 新手唔中。 */
+  function smallSeerWitchHunter(g) {
+    if (!g || (g.playerCount !== 8 && g.playerCount !== 10)) return false;
+    var roles = g.players.map(function (p) { return p.role; });
+    var has = function (r) { return roles.indexOf(r) !== -1; };
+    if (!has("預言家") || !has("女巫")) return false;
+    /* 混子板本身已入/近區間（8混血47.4%、10混血58.3%，1000局），唔加力 */
+    if (has("混子")) return false;
+    if (has("守衛") || has("攝夢人") || has("騎士") || has("魔術師") || has("通靈師")) return false;
+    return g.players.every(function (p) {
+      return p.faction !== "wolf" || p.role === "狼人"; });
+  }
+  function smallTuning(g, key8, key10, fallback) {
+    if (!smallSeerWitchHunter(g)) return fallback;
+    return g.playerCount === 8 ? TUNING[key8] : TUNING[key10];
+  }
 
   var DECKS = {
     "6-rookie": ["狼人", "狼人", "預言家", "獵人", "平民", "平民"],
@@ -767,8 +798,9 @@
       // 悍跳狼已死，唔再派新悍跳（避免全隊暴露）
       fake = null;
     }
-    var seerClaims = !!seer && (g.day > 1 ? claimedSeers(g).indexOf(seer.seat) !== -1 || rnd() < TUNING.seerClaimProb
-      : rnd() < TUNING.seerClaimProb);
+    var seerClaimP = smallTuning(g, "small8SeerClaimProb", "small10SeerClaimProb", TUNING.seerClaimProb);
+    var seerClaims = !!seer && (g.day > 1 ? claimedSeers(g).indexOf(seer.seat) !== -1 || rnd() < seerClaimP
+      : rnd() < seerClaimP);
     var deckHasSeer = g.players.some(function (p) { return p.role === "預言家"; });
     var deckHasPsychic = g.players.some(function (p) { return p.role === "通靈師"; });
     var wolfTotal = g.players.filter(function (p) { return p.faction === "wolf"; }).length;
@@ -790,7 +822,7 @@
       if (firstClaim && g.claimSpeech[seat] === undefined) {
         /* 發言可信度：真查驗視角令邏輯較完整，悍跳要編；帶噪聲重疊，
            好人只可以概率判斷，唔係一眼睇穿。 */
-        g.claimSpeech[seat] = (isReal ? TUNING.claimSpeechReal : 0) +
+        g.claimSpeech[seat] = (isReal ? smallTuning(g, "small8ClaimSpeechReal", "small10ClaimSpeechReal", TUNING.claimSpeechReal) : 0) +
           (rnd() - 0.5) * TUNING.claimSpeechNoise;
       }
       if (doubleClaim) {
@@ -832,7 +864,8 @@
       });
       var checkPool = goods.filter(function (s) { return !myGold[s] && !myCheck[s]; });
       /* 人少板狼少，假查殺穿煲代價高，悍跳多數報金水保身份 */
-      var fakeCheckP = g.playerCount >= 10 ? TUNING.fakeCheckProb : 0.45;
+      var fakeCheckP = smallTuning(g, "small8FakeCheckProb", "small10FakeCheckProb",
+        g.playerCount >= 10 ? TUNING.fakeCheckProb : 0.45);
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -1172,7 +1205,7 @@
         unknown.sort(function (x, y) {
           var score = function (s) {
             return netSuspicion(g, s) - (trustedNow[s] ? 60 : 0) -
-              (g.godClaims[s] && g.godClaims[s] !== "平民" ? 25 : 0) + rnd() * (g.playerCount >= 12 ? TUNING.seerCheckNoise : 18);
+              (g.godClaims[s] && g.godClaims[s] !== "平民" ? 25 : 0) + rnd() * smallTuning(g, "small8SeerCheckNoise", "small10SeerCheckNoise", g.playerCount >= 12 ? TUNING.seerCheckNoise : 18);
           };
           return score(y) - score(x);
         });
@@ -1827,7 +1860,8 @@
     var focus = focusTarget(g, voterSeat, rnd);
     /* 人少局分票平票代價大（無人出局狼白賺一晚），歸票跟隨率提高 */
     var followProb = (focus.strong || alive.length <= 5)
-      ? TUNING.focusFollowProb : TUNING.goodFollowProb;
+      ? smallTuning(g, "small8FocusFollowProb", "small10FocusFollowProb", TUNING.focusFollowProb)
+      : TUNING.goodFollowProb;
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;
     var pool = alive.filter(function (s) { return !trusted[s] && !ownGold[s]; });
     if (!pool.length) pool = alive.filter(function (s) { return !ownGold[s]; });

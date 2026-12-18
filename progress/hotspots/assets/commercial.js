@@ -623,7 +623,7 @@
       var hist = taskLoad("hk-game-result-history", []) || [];
       var prog = [
         ((signin.claimed && signin.claimed.length) || signin.last) ? 1 : 0,
-        ls("hk-tutorial-done") ? 1 : 0,
+        ls(taskSkey("hk-tutorial-done")) ? 1 : 0,
         (ls("hk-equipped-pet") || taskTester()) ? 1 : 0,
         friendN >= 1 ? 1 : 0,
         guildJoined ? 1 : 0,
@@ -658,7 +658,7 @@
       var mails = taskLoad(taskSkey("hk-mail"), []) || [];
       var prof = taskLoad("hk-profile", {}) || {};
       var guide = 0;
-      if (ls("hk-tutorial-done")) guide++;
+      if (ls(taskSkey("hk-tutorial-done"))) guide++;
       if (signin.claimed && signin.claimed.length) guide++;
       if (ls("hk-equipped-pet") || taskTester()) guide++;
       if (joined) guide++;
@@ -676,7 +676,7 @@
         ["daily", taskToday(), [null, [daily.games12 || 0, 1], [daily.voteWolf || 0, 3], [daily.mvp || 0, 3]]],
         ["weekly", taskWeekKey(), [[weekly.games12 || 0, 10], [weekly.mvp || 0, 5],
           [weekly.guildGames || 0, 5], [weekly.dispatch || 0, 3]]],
-        ["newbie", "once", [[ls("hk-tutorial-done") ? 1 : 0, 1],
+        ["newbie", "once", [[ls(taskSkey("hk-tutorial-done")) ? 1 : 0, 1],
           [(ls("hk-equipped-pet") || taskTester()) ? 1 : 0, 1],
           [joined ? Math.min(3, friendN) : Math.min(2, friendN), 3], [guide, 8]]],
         ["achieve", "once", [[st.seerWolf || 0, 20], [st.witchSavePoison || 0, 1],

@@ -219,7 +219,7 @@ function petCount() {
 }
 function guideSteps() {
   var steps = 0;
-  try { if (localStorage.getItem('hk-tutorial-done')) steps++; } catch (e) {}
+  try { if (localStorage.getItem(H.skey('hk-tutorial-done'))) steps++; } catch (e) {}
   if (signinState().claimed.length) steps++;
   try { if (localStorage.getItem('hk-equipped-pet') || H.tester()) steps++; } catch (e) {}
   if (guildJoined()) steps++;
@@ -252,7 +252,7 @@ var TASKS = {
   ]],
   newbie: ['完成新人目標領限定造型', [
     { name:'完成 1 場新手教學對局', target:1, rw:'500 金幣 + <img loading="eager" decoding="async" class="ric" src="' + IC.exp + '" alt="">雙倍經驗卡', icon:IC.coin, bar:0, go:'tutorial.html', reward:{coins:500, items:{'雙倍經驗卡':1}},
-      prog:function(){ try { return localStorage.getItem('hk-tutorial-done') ? 1 : 0; } catch (e) { return 0; } } },
+      prog:function(){ try { return localStorage.getItem(H.skey('hk-tutorial-done')) ? 1 : 0; } catch (e) { return 0; } } },
     { name:'首次裝備 1 隻出戰萌寵', target:1, rw:'200 水晶 + 寵物糧食 ×5', icon:IC.crystal, bar:0, go:'pet-nest.html', reward:{crystals:200, items:{'寵物糧食':5}},
       prog:function(){ try { return (localStorage.getItem('hk-equipped-pet') || H.tester()) ? 1 : 0; } catch (e) { return 0; } } },
     { name:'加入公會並添加 3 位好友', target:3, rw:'身份迴避卡 ×2 + 300 幣', icon:IC.escape, bar:1, go:'guild-search.html', reward:{dodge:2, coins:300},
@@ -265,7 +265,7 @@ var TASKS = {
     { name:'新手鏈 1/7 · 首次簽到', target:1, rw:'100 金幣', icon:IC.coin, bar:0, chain:0, reward:{coins:100},
       prog:function(){ return signinState().claimed.length || signinState().last ? 1 : 0; } },
     { name:'新手鏈 2/7 · 完成教學', target:1, rw:'30 水晶', icon:IC.crystal, bar:0, chain:1, go:'tutorial.html', reward:{crystals:30},
-      prog:function(){ try { return localStorage.getItem('hk-tutorial-done') ? 1 : 0; } catch (e) { return 0; } } },
+      prog:function(){ try { return localStorage.getItem(H.skey('hk-tutorial-done')) ? 1 : 0; } catch (e) { return 0; } } },
     { name:'新手鏈 3/7 · 裝備萌寵', target:1, rw:'100 金幣', icon:IC.coin, bar:0, chain:2, go:'pet-nest.html', reward:{coins:100},
       prog:function(){ try { return (localStorage.getItem('hk-equipped-pet') || H.tester()) ? 1 : 0; } catch (e) { return 0; } } },
     { name:'新手鏈 4/7 · 加 1 位好友', target:1, rw:'身份迴避卡 ×1', icon:IC.escape, bar:0, chain:3, go:'friends.html', reward:{dodge:1},

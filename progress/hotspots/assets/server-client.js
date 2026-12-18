@@ -77,7 +77,8 @@
         try { ws && ws.close(); } catch (e) {}
         emit({ type: "status", status: state });
         resolve(false);
-      }, timeoutMs || 2500);
+      }, timeoutMs || 8000); /* ninefix7: 同 real-room/invite-presence 嘅 8000 一致；
+         舊 2500 喺 Render 冷啟動/慢網絡會過早判 offline 顯示本機 Bot 房 */
       try { ws = new WebSocket(target); } catch (e) {
         clearTimeout(timer); state = "offline"; resolve(false); return;
       }

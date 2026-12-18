@@ -41,6 +41,7 @@
   var magicianFirst = 0, giftItemSel = "查驗"; /* 第四批夜晚面板暫存 */
   var multiPicks = [], maskCheckSel = 0; /* 第五批：舞池/詭術多揀、假面兩段 */
   var mech2Sel = { identityIdx: null, form: "guard" }; /* 第六批：覺醒身份/幻影形態 */
+  var isSpectator = false, spectateDelayMs = null; /* 第七批：觀戰延遲提示 */
   var phantomForm = "guard", monkShieldPicks = null; /* 第六批：幻影形態、聖僧兩段 */
 
   function $(id) { return document.getElementById(id); }
@@ -65,6 +66,40 @@
     if (t) { t.textContent = msg; t.classList.add("show"); t.style.display = "block";
       clearTimeout(t._h); t._h = setTimeout(function () {
         t.classList.remove("show"); t.style.display = ""; }, 2600); }
+  }
+  /* 第七批觀戰延遲提示：server 延遲觀戰事件防窺（spectate_delay /
+     room_joined.spectateDelayMs / room_state.spectateDelayMs），
+     誠實顯示俾觀戰者知畫面慢過真實對局；玩家永遠唔顯示。 */
+  function showSpectateDelay(ms) {
+    isSpectator = true;
+    if (ms !== undefined && ms !== null && isFinite(Number(ms)))
+      spectateDelayMs = Math.max(0, Math.floor(Number(ms)));
+    var phone = $("phone") || document.body;
+    var el = $("rrSpectateDelay");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "rrSpectateDelay";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      phone.appendChild(el);
+    }
+    var delay = spectateDelayMs;
+    if (delay === null) {
+      el.innerHTML = "<strong>👁 觀戰中</strong>唔會見到任何人身份";
+    } else if (delay > 0) {
+      var secs = delay >= 1000 ? Math.round(delay / 1000) : delay / 1000;
+      el.innerHTML = "<strong>👁 觀戰延遲 " + secs + " 秒</strong>" +
+        "慢過真實對局（防窺）· 唔見身份";
+    } else {
+      el.innerHTML = "<strong>👁 觀戰中</strong>無延遲，唔會見到身份";
+    }
+    el.style.display = "block";
+  }
+  function hideSpectateDelay() {
+    isSpectator = false;
+    spectateDelayMs = null;
+    var el = $("rrSpectateDelay");
+    if (el) el.style.display = "none";
   }
   /* 靜音實際過濾（2026-12-17 第二批）：局內 chat/wolf_chat 來自
      hk-muted-players [{id,name,ts}] 嘅玩家唔出 toast，狼隊頻道摺疊。 */
@@ -146,7 +181,9 @@
     ".seat .rr-badge{position:absolute;top:-2px;right:2px;z-index:6;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#c9a227 72%);border:1.5px solid #8a6d1f;color:#241a05;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-sizing:border-box}" +
     "#rrBoomBtn{position:absolute;right:10px;top:156px;z-index:61;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(255,150,150,.9);background:linear-gradient(180deg,rgba(120,20,20,.95),rgba(60,8,8,.95));color:#ffe1e1;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:13px;font-weight:900}" +
     "#rrPanel button.rr-danger{background:linear-gradient(180deg,#e5484d,#8f1d22);color:#fff;border-color:#ffb3b3}" +
-    "#rrPanel button[disabled]{opacity:.45;cursor:default}";
+    "#rrPanel button[disabled]{opacity:.45;cursor:default}" +
+    "#rrSpectateDelay{position:absolute;left:10px;top:108px;z-index:61;max-width:min(64%,248px);box-sizing:border-box;padding:7px 10px;border-radius:10px;border:1px solid rgba(212,175,55,.85);background:linear-gradient(180deg,rgba(46,26,74,.94),rgba(16,8,26,.94));color:#f3e9c8;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:12px;line-height:1.4;text-align:left;pointer-events:none;overflow-wrap:break-word}" +
+    "#rrSpectateDelay strong{display:block;font-size:14px;color:#f5d76e;line-height:1.3}";
   document.head.appendChild(css);
 
   /* ---------- 座位渲染（lobby / night / day 共用 stage） ---------- */
@@ -1263,6 +1300,8 @@
   function onEvent(ev) {
     if (ev.type === "room_state") {
       state = ev;
+      if (ev.spectator) showSpectateDelay(ev.spectateDelayMs);
+      else if (ev.you && ev.you.seat) hideSpectateDelay();
       syncSheriffFromState(ev);
       var qqWait = $("rrPanel");
       if (qqWait && qqWait.querySelector("[data-qq-waiting]")) hidePanel();
@@ -1310,6 +1349,7 @@
     } else if (ev.type === "kicked") {
       /* 被房主踢出：停語音、清房間記錄、清楚提示後返首頁 */
       if (window.HKVoice) HKVoice.stop();
+      hideSpectateDelay();
       try { localStorage.removeItem("hk-server-room"); } catch (e) {}
       state = null;
       panel("<h3>已被踢出房間</h3><p>" + esc(ev.message || "房主已將你踢出呢間真人房。") +
@@ -1319,8 +1359,12 @@
       var homeBtn = $("rrPanel") && $("rrPanel").querySelector("[data-rr-home]");
       if (homeBtn) homeBtn.addEventListener("click", function () { location.href = "index.html"; });
       setTimeout(function () { location.href = "index.html"; }, 3000);
+    } else if (ev.type === "spectate_delay") {
+      showSpectateDelay(ev.delayMs);
     } else if (ev.type === "room_joined") {
       acceptIce(ev.iceServers);
+      if (ev.spectator) showSpectateDelay(ev.spectateDelayMs);
+      else hideSpectateDelay();
       if (window.HKDodge && ev.board) { var _dr = HKDodge.selectedRole(ev.board, ev.code) || ((HKDodge.selection() || {}).board === ev.board ? HKDodge.selection().role : ""); if (_dr) HKServer.dodgeRole(_dr); }
       if (ev.quickMatch) { markNewbie("quick"); toast(ev.matched
         ? "一鍵湊局成功：入咗真人房 " + ev.code + "（空位 Bot 補）。"
@@ -2027,6 +2071,8 @@
     _test: { setState: function (st) { state = st; syncSheriffFromState(st || {}); },
       onEvent: onEvent, renderSeats: renderSeats, updateBoomBtn: updateBoomBtn,
       setRole: function (r) { myRole = r; },
+      spectateDelay: function () { return { isSpectator: isSpectator,
+        delayMs: spectateDelayMs }; },
       sheriff: function () { return { sheriffSeat: sheriffSeat,
         badgeSwallowed: badgeSwallowed, sheriffCandidates: sheriffCandidates.slice() }; } } };
 })();

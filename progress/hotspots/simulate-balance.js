@@ -4,7 +4,12 @@
      node simulate-balance.js [局數=2000] [板子=12-standard] [起始seed=1]
      node simulate-balance.js --selftest        只跑引擎規則斷言
      node simulate-balance.js --all-boards 500  全部板子各跑 500 局
-   目標：各板狼人勝率 45%–58%（8-standard 結構問題除外）。
+   目標：各板狼人勝率 45%–58%。
+   第七批（2026-12-18）10標準/8標準小板微調後（2000 局）：
+   10標準 seed=1 狼勝 50.55%、seed=500001 50.85%（改前 43.35%/43.85%）；
+   8標準 seed=1 46.8%、seed=500001 46.95%（改前 35.3%/34.85%）。
+   微調只限預女獵無保護神職嘅 8/10 人板（game.js smallSeerWitchHunter），
+   12 人守護板同 6 新手唔受影響；唔改組成。
    必須載入 skills33 四批先準：夢魘恐懼/狼妃封鎖/熊/假面舞池/
    血月封神等技能經 HK33 hook 接入 game.js，唔載入嗰啲角色
    喺模擬入面只係白板，勝率會失真（2026-12-18 第六批確認，

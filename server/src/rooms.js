@@ -20,7 +20,9 @@
                                                  queue_matched + room_joined 入房。
                                                  逾時 queue_timeout，唔扮假人/Bot 湊數。
      {type:"queue_leave"}                    -> queue_left（取消排隊）
-     {type:"queue_status"}                   -> queue_state 或 queue_counts
+     {type:"queue_status", authToken?}       -> queue_state 或 queue_counts；
+                                                 帶 authToken 可認領重啟後
+                                                 恢復嘅排隊（batch 7A）
      {type:"room_invite_accept", inviteId}   -> invite_accepted {code,board,joinPath}
      {type:"room_invite_decline", inviteId}  -> invite_declined 通知邀請者
      {type:"host_mute", seat, muted}          host only: mute/unmute a player
@@ -113,23 +115,111 @@ class RoomManager {
     this.chatProfiles = new Map(); // playerId -> {name,avatar,lastSeen}
     this.connRoom = new Map(); // conn -> room
     this.joinFails = new Map(); // conn -> {count, until} 私房密碼連錯鎖定
-    /* Batch 5C: room invites (in-memory, expiring) + quick-match queue.
+    /* Batch 5C invites + queue; batch 7A persistence.
        Invites keyed by invite id; toId/fromId are verified account ids
        when presence carried a valid authToken, else legacy local
        playerIds. Queue entries hold the conn's bind closure so a
-       matched group can be seated without real-room changes. */
+       matched group can be seated without real-room changes.
+       When config.db provides the batch-7A helpers, queue entries for
+       REGISTERED accounts and all room invites are written through to
+       the DB (SQLite/JSON/memory, see db.js) and restored here on
+       startup: unexpired invites come back pending; unexpired queue
+       entries come back DORMANT (conn/bind null, restored:true).
+       A dormant entry is never counted as online, never appears in
+       queueCounts/presence, and never fills a match — it only
+       becomes live again when its owner reconnects and reclaims it
+       via presence_hello / queue_status with a valid authToken
+       (original enqueuedAt kept). Guest/no-userId queue entries are
+       never persisted (no verified identity to reclaim them after a
+       restart) and stay in-memory only, exactly as before. Room
+       passwords are never persisted: invites store hasPassword only;
+       the password copy in social.js stays in-memory and is revealed
+       to the invitee only on accept (after a restart it is gone, so
+       accept returns password=null and the invitee enters it
+       manually — the invite itself still survives). A client
+       disconnect still leaves the queue (existing behaviour, DB row
+       removed); persistence covers server restart, where the close
+       handler never runs and dispose() must not delete DB rows. */
     this.roomInvites = new Map(); // inviteId -> invite
-    this.matchQueue = []; // [{conn,bind,board,key,name,avatar,userId,sheriffOpt,enqueuedAt,expiresAt,timer}]
+    this.matchQueue = []; // [{conn,bind,board,key,name,avatar,userId,sheriffOpt,enqueuedAt,expiresAt,timer,restored?}]
     this.queueTimeoutMs = Number(this.config.queueTimeoutMs) > 0
       ? Number(this.config.queueTimeoutMs) : 5 * 60 * 1000;
     this.roomInviteTtlMs = Number(this.config.roomInviteTtlMs) > 0
       ? Number(this.config.roomInviteTtlMs) : 5 * 60 * 1000;
+    this.db = (this.config.db &&
+      typeof this.config.db.listQueueEntries === "function" &&
+      typeof this.config.db.listRoomInvites === "function")
+      ? this.config.db : null;
+    this.restorePersisted();
     this.sweep = setInterval(() => this.sweepRooms(), 60000);
     if (this.sweep.unref) this.sweep.unref();
+  }
+  /* ---- batch 7A persistence helpers (write-through, fail-soft) ---- */
+  persistQueueEntry(entry) {
+    if (!this.db || !entry.userId) return; /* guest: in-memory only */
+    try { this.db.saveQueueEntry(entry); }
+    catch (e) { console.error("[rooms] saveQueueEntry failed:", e.message); }
+  }
+  unpersistQueueEntry(userId) {
+    if (!this.db || !userId) return;
+    try { this.db.removeQueueEntry(userId); }
+    catch (e) { console.error("[rooms] removeQueueEntry failed:", e.message); }
+  }
+  persistInvite(inv) {
+    if (!this.db) return;
+    try { this.db.saveRoomInvite(inv); }
+    catch (e) { console.error("[rooms] saveRoomInvite failed:", e.message); }
+  }
+  unpersistInvite(id) {
+    if (!this.db) return;
+    try { this.db.removeRoomInvite(id); }
+    catch (e) { console.error("[rooms] removeRoomInvite failed:", e.message); }
+  }
+  armQueueTimer(entry) {
+    if (entry.timer) clearTimeout(entry.timer);
+    const wait = Math.max(0, entry.expiresAt - Date.now());
+    entry.timer = setTimeout(() => this.removeQueueEntry(entry, "expired"),
+      wait);
+    if (entry.timer.unref) entry.timer.unref();
+  }
+  /* Startup restore: prune expired in DB first, then load what is
+     still valid. Queue entries load dormant (no conn) — see header. */
+  restorePersisted() {
+    if (!this.db) return { queue: 0, invites: 0 };
+    const now = Date.now();
+    try {
+      this.db.pruneQueueEntries(now);
+      const keepMs = Math.max(this.roomInviteTtlMs * 3, 15 * 60 * 1000);
+      this.db.pruneRoomInvites(now, now - keepMs);
+      for (const inv of this.db.listRoomInvites()) {
+        this.roomInvites.set(inv.id, Object.assign({}, inv));
+      }
+      for (const e of this.db.listQueueEntries()) {
+        if (!DECKS[e.board] || !e.userId) {
+          this.unpersistQueueEntry(e.userId);
+          continue;
+        }
+        const entry = { conn: null, bind: null, board: e.board,
+          key: e.key || this.queueKey(e.board, e.sheriffOpt),
+          name: e.name || "玩家", avatar: e.avatar || null,
+          userId: e.userId,
+          sheriffOpt: e.sheriffOpt === undefined ? null : e.sheriffOpt,
+          enqueuedAt: e.enqueuedAt, expiresAt: e.expiresAt,
+          timer: null, restored: true };
+        this.armQueueTimer(entry);
+        this.matchQueue.push(entry);
+      }
+    } catch (e) {
+      console.error("[rooms] restorePersisted failed:", e.message);
+    }
+    return { queue: this.matchQueue.length,
+      invites: this.roomInvites.size };
   }
   dispose() {
     clearInterval(this.sweep);
     for (const e of this.matchQueue) if (e.timer) clearTimeout(e.timer);
+    /* DB rows deliberately kept: dispose = process going away, the
+       next RoomManager on the same DB restores queue/invites. */
     this.matchQueue = [];
     this.roomInvites.clear();
     for (const room of this.rooms.values()) if (room.game) room.game.dispose();
@@ -137,6 +227,9 @@ class RoomManager {
   }
   sweepRooms() {
     const now = Date.now();
+    /* Periodic expiry cleanup (also prunes the DB rows). */
+    this.pruneQueue();
+    this.pruneRoomInvites(now);
     for (const [code, room] of this.rooms) {
       const anyConnected = room.players.some((p) => !p.isBot && p.connected);
       if (!anyConnected && now - room.touchedAt > ROOM_TTL_MS) {
@@ -508,8 +601,11 @@ class RoomManager {
       }
     }
     for (const e of this.matchQueue) {
-      if (e.userId) put(e.userId, { status: "queued", board: e.board,
-        size: DECKS[e.board].length });
+      /* Dormant restored entries (no conn) are NOT online/queued. */
+      if (e.userId && e.conn && !e.conn.closed) {
+        put(e.userId, { status: "queued", board: e.board,
+          size: DECKS[e.board].length });
+      }
     }
     for (const [conn, pr] of this.presence) {
       if (!pr.userId) continue;
@@ -533,15 +629,19 @@ class RoomManager {
     return sent;
   }
 
-  /* ---- room invites (batch 5C, expiring, in-memory) ---- */
+  /* ---- room invites (batch 5C; batch 7A persisted, no password) ---- */
   pruneRoomInvites(now) {
     now = now || Date.now();
     const keepMs = Math.max(this.roomInviteTtlMs * 3, 15 * 60 * 1000);
     for (const [id, inv] of this.roomInvites) {
       if (inv.status === "pending" && now > inv.expiresAt) {
         inv.status = "expired";
+        this.persistInvite(inv);
       }
-      if (now - inv.createdAt > keepMs) this.roomInvites.delete(id);
+      if (now - inv.createdAt > keepMs) {
+        this.roomInvites.delete(id);
+        this.unpersistInvite(id);
+      }
     }
   }
   roomInviteView(inv) {
@@ -550,6 +650,7 @@ class RoomManager {
       fromPlayerId: inv.fromId, fromName: inv.fromName,
       toPlayerId: inv.toId, code: inv.code, board: inv.board,
       size: inv.size, humans: inv.humans, status: inv.status,
+      hasPassword: !!inv.hasPassword,
       createdAt: inv.createdAt, expiresAt: inv.expiresAt,
       joinPath: "lobby-12.html?srv=join&room=" +
         encodeURIComponent(inv.code) + "&view=player" };
@@ -563,14 +664,20 @@ class RoomManager {
       }
     }
     const now = Date.now();
+    /* hasPassword hint only — derived from the room hash / caller
+       flag; the password itself never enters rooms.js or the DB. */
+    const room = this.rooms.get(String(opts.code || "").toUpperCase());
     const inv = { id: "inv_" + crypto.randomBytes(9).toString("hex"),
       fromId: String(opts.fromId), fromName: String(opts.fromName || "玩家").slice(0, 24),
       toId: String(opts.toId), toName: opts.toName || null,
       code: String(opts.code), board: opts.board || null,
       size: opts.size || null, humans: opts.humans || null,
       status: "pending", createdAt: now,
-      expiresAt: now + this.roomInviteTtlMs };
+      expiresAt: now + this.roomInviteTtlMs, respondedAt: null,
+      hasPassword: opts.hasPassword !== undefined
+        ? !!opts.hasPassword : !!(room && room.pwHash) };
     this.roomInvites.set(inv.id, inv);
+    this.persistInvite(inv);
     this.notifyUser(inv.toId, Object.assign(
       { type: "room_invite" }, this.roomInviteView(inv)));
     return inv;
@@ -597,6 +704,7 @@ class RoomManager {
     if (inv.status !== "pending") return { error: "invite_not_pending", invite: inv };
     inv.status = accept ? "accepted" : "declined";
     inv.respondedAt = Date.now();
+    this.persistInvite(inv);
     this.notifyUser(inv.fromId, {
       type: accept ? "invite_accepted" : "invite_declined",
       inviteId: inv.id, code: inv.code, board: inv.board,
@@ -609,35 +717,47 @@ class RoomManager {
   queueKey(board, sheriffOpt) {
     return board + "|" + (sheriffEnabledFor(board, sheriffOpt) ? "sheriff" : "nosheriff");
   }
+  /* Live = has an open conn. Dormant restored entries are in
+     matchQueue but are not online and never fill a match. */
+  isLiveQueueEntry(e) { return !!(e && e.conn && !e.conn.closed); }
   queueCounts() {
     this.pruneQueue();
     return Object.keys(DECKS).map((board) => ({
       board, size: DECKS[board].length,
-      queued: this.matchQueue.filter((e) => e.board === board).length,
+      queued: this.matchQueue.filter((e) =>
+        e.board === board && this.isLiveQueueEntry(e)).length,
+      waitingReconnect: this.matchQueue.filter((e) =>
+        e.board === board && !this.isLiveQueueEntry(e)).length,
     }));
   }
   pruneQueue() {
     const now = Date.now();
     const dead = this.matchQueue.filter((e) =>
-      now > e.expiresAt || (e.conn && e.conn.closed));
+      now >= e.expiresAt || (e.conn && e.conn.closed));
     for (const e of dead) this.removeQueueEntry(e, "expired");
     return dead.length;
   }
   queueGroup(key) {
     return this.matchQueue.filter((e) => e.key === key);
   }
+  liveQueueGroup(key) {
+    return this.queueGroup(key).filter((e) => this.isLiveQueueEntry(e));
+  }
   queueStateFor(entry) {
-    const group = this.queueGroup(entry.key);
+    const group = this.liveQueueGroup(entry.key);
+    const idx = group.indexOf(entry);
     return { type: "queue_state", board: entry.board,
       size: DECKS[entry.board].length,
       queued: group.length,
       needed: Math.max(0, DECKS[entry.board].length - group.length),
-      position: group.indexOf(entry) + 1,
+      position: idx === -1 ? group.length + 1 : idx + 1,
+      waitingReconnect: this.queueGroup(entry.key).length - group.length,
+      restored: !!entry.restored,
       enqueuedAt: entry.enqueuedAt, expiresAt: entry.expiresAt,
       timeoutMs: this.queueTimeoutMs };
   }
   broadcastQueueStates(key) {
-    for (const e of this.queueGroup(key)) {
+    for (const e of this.liveQueueGroup(key)) {
       try { e.conn.send(this.queueStateFor(e)); } catch (err) {}
     }
   }
@@ -646,11 +766,12 @@ class RoomManager {
     if (idx === -1) return false;
     this.matchQueue.splice(idx, 1);
     if (entry.timer) { clearTimeout(entry.timer); entry.timer = null; }
-    if (reason === "expired") {
+    this.unpersistQueueEntry(entry.userId);
+    if (reason === "expired" && entry.conn) {
       try { entry.conn.send({ type: "queue_timeout", board: entry.board,
-        queued: this.queueGroup(entry.key).length,
+        queued: this.liveQueueGroup(entry.key).length,
         size: DECKS[entry.board].length }); } catch (e) {}
-    } else if (reason === "replaced") {
+    } else if (reason === "replaced" && entry.conn) {
       try { entry.conn.send({ type: "queue_cancelled", board: entry.board,
         reason: "replaced" }); } catch (e) {}
     }
@@ -660,6 +781,81 @@ class RoomManager {
   removeQueueForConn(conn, reason) {
     const entry = this.matchQueue.find((e) => e.conn === conn);
     return entry ? this.removeQueueEntry(entry, reason || "disconnect") : false;
+  }
+  removeQueueForUser(userId, reason) {
+    if (!userId) return false;
+    const entry = this.matchQueue.find((e) => e.userId === userId);
+    return entry ? this.removeQueueEntry(entry, reason || "cancel") : false;
+  }
+  /* 湊齊先開房：只計 live（有 conn）真人，dormant 恢復 entry 唔湊數、
+     唔會誤開房。Returns {matched:true,room} or null. */
+  tryMatchQueue(key) {
+    const group = this.liveQueueGroup(key);
+    if (!group.length) return null;
+    const board = group[0].board;
+    const size = DECKS[board].length;
+    if (group.length < size) return null;
+    const matched = group.slice(0, size);
+    for (const e of matched) {
+      const i = this.matchQueue.indexOf(e);
+      if (i !== -1) this.matchQueue.splice(i, 1);
+      if (e.timer) { clearTimeout(e.timer); e.timer = null; }
+      this.unpersistQueueEntry(e.userId);
+    }
+    const first = matched[0];
+    const created = this.createRoom(board, first.name, first.avatar,
+      true, null, first.sheriffOpt, first.userId);
+    if (created.error) {
+      for (const e of matched) {
+        try { e.conn.send({ type: "error", code: created.error }); }
+        catch (err) {}
+      }
+      this.broadcastQueueStates(key);
+      return { error: created.error };
+    }
+    const room = created.room;
+    const seats = [created.player];
+    for (const e of matched.slice(1)) {
+      seats.push(this.addHuman(room, e.name, false, e.avatar, e.userId));
+    }
+    seats.forEach((pl) => { pl.ready = true; });
+    matched.forEach((e, i) => {
+      try {
+        e.conn.send({ type: "queue_matched", code: room.code,
+          board, size, seat: seats[i].seat });
+        e.bind(room, seats[i],
+          { matched: true, quickMatch: true, queued: true });
+      } catch (err) { /* conn died mid-match: seat stays, reconnectable */ }
+    });
+    this.broadcastQueueStates(key);
+    return { matched: true, room };
+  }
+  /* Reclaim a dormant restored entry when its verified owner
+     reconnects (presence_hello / queue_status). Keeps the original
+     enqueuedAt; only then does the entry count / fill a match.
+     A live entry on another conn is never stolen. If the owner is
+     already seated in a room, the stale entry is cancelled. */
+  reclaimQueue(conn, bind, userId) {
+    if (!userId) return null;
+    this.pruneQueue();
+    const entry = this.matchQueue.find((e) => e.userId === userId);
+    if (!entry) return null;
+    if (this.isLiveQueueEntry(entry)) {
+      return { entry, matched: false, liveElsewhere: entry.conn !== conn };
+    }
+    for (const room of this.rooms.values()) {
+      if (room.players.some((pl) => !pl.isBot && pl.connected &&
+          pl.userId === userId)) {
+        this.removeQueueEntry(entry, "entered_room");
+        return null;
+      }
+    }
+    entry.conn = conn;
+    entry.bind = bind;
+    const m = this.tryMatchQueue(entry.key);
+    if (m && m.matched) return { entry, matched: true, room: m.room };
+    this.broadcastQueueStates(entry.key);
+    return { entry, matched: false };
   }
   joinQueue(conn, bind, msg) {
     const board = msg.board;
@@ -688,54 +884,20 @@ class RoomManager {
     const entry = { conn, bind, board,
       key: this.queueKey(board, msg.sheriff),
       name: String(msg.name || "玩家").slice(0, 24),
-      avatar: msg.avatar || null, userId,
+      avatar: msg.avatar ? String(msg.avatar).slice(0, 16) : null, userId,
       sheriffOpt: msg.sheriff === undefined ? null : msg.sheriff,
       enqueuedAt: now, expiresAt: now + this.queueTimeoutMs, timer: null };
-    entry.timer = setTimeout(() => this.removeQueueEntry(entry, "expired"),
-      this.queueTimeoutMs);
-    if (entry.timer.unref) entry.timer.unref();
+    this.armQueueTimer(entry);
     this.matchQueue.push(entry);
-    const size = DECKS[board].length;
-    const group = this.queueGroup(entry.key);
-    if (group.length < size) {
-      this.broadcastQueueStates(entry.key);
-      return { entry };
-    }
-    /* 湊齊：頭 size 個真人開一間公開房，全部入座（ready，房主可開局）。
-       唔夠人永遠唔會用 Bot 湊數扮配對成功。 */
-    const matched = group.slice(0, size);
-    for (const e of matched) {
-      const i = this.matchQueue.indexOf(e);
-      if (i !== -1) this.matchQueue.splice(i, 1);
-      if (e.timer) { clearTimeout(e.timer); e.timer = null; }
-    }
-    const first = matched[0];
-    const created = this.createRoom(board, first.name, first.avatar,
-      true, null, first.sheriffOpt, first.userId);
-    if (created.error) {
-      for (const e of matched) {
-        try { e.conn.send({ type: "error", code: created.error }); }
-        catch (err) {}
-      }
-      this.broadcastQueueStates(entry.key);
-      return { error: created.error };
-    }
-    const room = created.room;
-    const seats = [created.player];
-    for (const e of matched.slice(1)) {
-      seats.push(this.addHuman(room, e.name, false, e.avatar, e.userId));
-    }
-    seats.forEach((p) => { p.ready = true; });
-    matched.forEach((e, i) => {
-      try {
-        e.conn.send({ type: "queue_matched", code: room.code,
-          board, size, seat: seats[i].seat });
-        e.bind(room, seats[i],
-          { matched: true, quickMatch: true, queued: true });
-      } catch (err) { /* conn died mid-match: seat stays, reconnectable */ }
-    });
+    /* Registered: write through to DB (same account re-queue above
+       already removed the old row, so this replaces it). Guest
+       (userId null) stays in-memory only. If the group fills now,
+       tryMatchQueue removes the DB rows again. */
+    this.persistQueueEntry(entry);
+    const m = this.tryMatchQueue(entry.key);
+    if (m) return m.error ? { error: m.error } : m;
     this.broadcastQueueStates(entry.key);
-    return { matched: true, room };
+    return { entry };
   }
 
   /* ---- guild channel chat ---- */
@@ -868,6 +1030,10 @@ class RoomManager {
         counts: this.queueCounts() } });
 
     const bind = (r, p, extra) => {
+      /* Seated now: any queue entry for this account (incl. a dormant
+         restored one) is done. Queue-matched entries are already
+         removed before bind, so this is a no-op for them. */
+      if (p.userId) this.removeQueueForUser(p.userId, "entered_room");
       // A reconnect replaces any stale socket for the same seat.
       if (p.conn && p.conn !== conn) { try { p.conn.close(4000); } catch (e) {} }
       room = r; me = p;
@@ -1064,6 +1230,9 @@ class RoomManager {
         avatar: this.presence.get(conn).avatar, lastSeen: Date.now() });
       conn.send({ type: "presence_ok", playerId: pid,
         userId, verified: !!userId });
+      /* Batch 7A: reconnecting owner reclaims a dormant restored
+         queue entry — queue_state (or queue_matched) follows. */
+      if (userId && !ctx.me) this.reclaimQueue(conn, ctx.bind, userId);
       return;
     }
     if (msg.type === "invite_directory") {
@@ -1100,18 +1269,31 @@ class RoomManager {
       return;
     }
     if (msg.type === "queue_leave") {
-      const entry = this.matchQueue.find((e) => e.conn === conn);
+      const leaveUid = this.resolveUserId(msg.authToken);
+      const entry = this.matchQueue.find((e) => e.conn === conn) ||
+        (leaveUid
+          ? this.matchQueue.find((e) => e.userId === leaveUid) : null);
       if (!entry) return err("not_queued");
       const board = entry.board;
       this.removeQueueEntry(entry, "cancel");
       conn.send({ type: "queue_left", board,
-        queued: this.queueGroup(entry.key).length });
+        queued: this.liveQueueGroup(entry.key).length });
       return;
     }
     if (msg.type === "queue_status") {
       const entry = this.matchQueue.find((e) => e.conn === conn);
-      if (entry) conn.send(this.queueStateFor(entry));
-      else conn.send({ type: "queue_counts", counts: this.queueCounts() });
+      if (entry) { conn.send(this.queueStateFor(entry)); return; }
+      /* Batch 7A reclaim: verified owner sees / revives their
+         restored queue entry after a server restart. */
+      const uid = this.resolveUserId(msg.authToken);
+      const r = uid ? this.reclaimQueue(conn, ctx.bind, uid) : null;
+      if (r && !r.matched && r.liveElsewhere) {
+        conn.send(this.queueStateFor(r.entry));
+      } else if (!r) {
+        conn.send({ type: "queue_counts", counts: this.queueCounts() });
+      }
+      /* r.matched: queue_matched + room_joined already sent;
+         otherwise reclaim broadcast the queue_state. */
       return;
     }
     if (msg.type === "room_invite_accept" ||
@@ -1143,6 +1325,7 @@ class RoomManager {
                    this.presence.get(c).playerId ===
                      String(msg.toPlayerId || "")))) {
             inv.status = "declined"; inv.respondedAt = Date.now();
+            this.persistInvite(inv);
           }
         }
       }

@@ -31,7 +31,7 @@
     var uri = window.HKCARDBACK && HKCARDBACK[slug];
     if (uri && img.getAttribute('src') !== uri) img.src = uri;
   }
-  function ensure(img) {
+  function loadHd(img) {
     var slug = slugOf(img);
     if (!slug) return;
     img.classList.add('hk-cb-hd');
@@ -49,6 +49,25 @@
     };
     s.onerror = function () { delete loading[slug]; /* 保留線上緊裁圖兜底 */ };
     document.head.appendChild(s);
+  }
+  /* ninefix7 perf: HD 卡背每張 360-576KB，商城 13 張全在 DOM 時舊版一入頁
+     全載 (~5.6MB)。改 IntersectionObserver 近視窗 (600px) 先載該張，
+     未到嘅保留線上緊裁圖兜底，版式/美術不變；無 IO 嘅舊瀏覽器照舊即載。 */
+  var io = null;
+  if (window.IntersectionObserver) {
+    io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        io.unobserve(en.target);
+        loadHd(en.target);
+      });
+    }, { rootMargin: "600px 0px" });
+  }
+  function ensure(img) {
+    if (!slugOf(img)) return;
+    if (window.HKCARDBACK && HKCARDBACK[slugOf(img)]) { loadHd(img); return; }
+    if (io) { io.observe(img); return; }
+    loadHd(img);
   }
   function scan(root) {
     (root || document).querySelectorAll('img').forEach(ensure);
