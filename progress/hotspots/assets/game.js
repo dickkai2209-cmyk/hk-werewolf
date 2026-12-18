@@ -193,7 +193,19 @@
        狼父狼女：悍跳較少報查殺、好人跟票較齊（同詭術師同一
        類）。改後數字見 REPORT-balance.md。 */
     std8FakeCheckProb: 0.85, std8FollowPenalty: 0.08,
-    wolffamilyFakeCheckProb: 0.50, wolffamilyFollowBonus: 0.04
+    wolffamilyFakeCheckProb: 0.50, wolffamilyFollowBonus: 0.04,
+    /* 第十五批 A 路（2026-12-18）8白癡/狼王攝夢覆核：2000 局×
+       3 seed（1/500001/1234567）改前狼勝 8白癡 47.6/46.35/
+       47.85（合併 47.27）貼下限，狼王攝夢 55.65/54.0/54.85
+       （合併 54.83）貼上限，全部入 45–58% 但貼邊。只調 Bot
+       傾向，唔改組成/鎖定規則/64 條定案；專有 gate（兩板都係
+       全組成 exact-count，39 板中各唯一，見 isIdiot8Board /
+       isWolfkingDreamerBoard），只改機率值唔加 RNG，其他板
+       數字不變。8白癡：悍跳較敢報查殺、好人跟票較散（同
+       8標準同一類）；狼王攝夢：悍跳較少報查殺、好人跟票較齊
+       （同狼父狼女同一類）。改後數字見 REPORT-balance.md。 */
+    idiot8FakeCheckProb: 0.90, idiot8FollowPenalty: 0.08,
+    wkDreamerFakeCheckProb: 0.45, wkDreamerFollowBonus: 0.05
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -223,6 +235,30 @@
       return roles.filter(function (x) { return x === r; }).length; };
     return count("預言家") === 1 && count("女巫") === 1 &&
       count("獵人") === 1 && count("平民") === 3 && count("狼人") === 2;
+  }
+  /* 第十五批 A 路專有組合 gate（全組成 exact-count，唔加 RNG）：
+     8白癡 = 8人預女白癡+3平民+2普通狼（8標準有獵人無白癡、
+     8混血有獵人+混子得2民、8狼王守衛有狼王/守衛無女巫/白癡，
+     全部唔中）；狼王攝夢 = 12人3狼+狼王+預女獵攝夢+4平民
+     （百變狼王得2狼+熊+3民、10騎士攝夢10人無獵人、夢魘攝夢
+     無狼王、尋秦無狼王/獵人，全部唔中）。39 板中各唯一，
+     程式逐板驗證見 REPORT-balance.md。 */
+  function isIdiot8Board(g) {
+    if (!g || g.playerCount !== 8) return false;
+    var roles = g.players.map(function (p) { return p.role; });
+    var count = function (r) {
+      return roles.filter(function (x) { return x === r; }).length; };
+    return count("預言家") === 1 && count("女巫") === 1 &&
+      count("白癡") === 1 && count("平民") === 3 && count("狼人") === 2;
+  }
+  function isWolfkingDreamerBoard(g) {
+    if (!g || g.playerCount !== 12) return false;
+    var roles = g.players.map(function (p) { return p.role; });
+    var count = function (r) {
+      return roles.filter(function (x) { return x === r; }).length; };
+    return count("狼人") === 3 && count("狼王") === 1 &&
+      count("預言家") === 1 && count("女巫") === 1 &&
+      count("獵人") === 1 && count("攝夢人") === 1 && count("平民") === 4;
   }
 
   var DECKS = {
@@ -1093,6 +1129,13 @@
       if (g.players.some(function (x) { return x.role === "狼父"; }) &&
           g.players.some(function (x) { return x.role === "狼女"; }))
         fakeCheckP = TUNING.wolffamilyFakeCheckProb;
+      /* 第十五批 A 路：8白癡（專有組合）狼勝貼下限，悍跳較敢
+         報查殺；狼王攝夢（專有組合）狼勝貼上限，悍跳較少報
+         查殺。只改機率值唔加 RNG，其他板不變。 */
+      if (isIdiot8Board(g))
+        fakeCheckP = TUNING.idiot8FakeCheckProb;
+      if (isWolfkingDreamerBoard(g))
+        fakeCheckP = TUNING.wkDreamerFakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -2465,6 +2508,12 @@
     if (g.players.some(function (x) { return x.role === "狼父"; }) &&
         g.players.some(function (x) { return x.role === "狼女"; }))
       followProb = Math.min(0.97, followProb + TUNING.wolffamilyFollowBonus);
+    /* 第十五批 A 路：8白癡（專有組合）好人跟票較散；狼王攝夢
+       （專有組合）好人跟票較齊。只改機率值唔加 RNG。 */
+    if (isIdiot8Board(g))
+      followProb = Math.max(0.5, followProb - TUNING.idiot8FollowPenalty);
+    if (isWolfkingDreamerBoard(g))
+      followProb = Math.min(0.97, followProb + TUNING.wkDreamerFollowBonus);
     if (focus.seat && !ownGold[focus.seat] && rnd() < followProb) return focus.seat;
     var pool = alive.filter(function (s) { return !trusted[s] && !ownGold[s]; });
     if (!pool.length) pool = alive.filter(function (s) { return !ownGold[s]; });
