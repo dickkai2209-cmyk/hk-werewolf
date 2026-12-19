@@ -100,9 +100,11 @@
   function profile() {
     var p = load("hk-profile", {});
     /* ninefix27: 名/稱號錯型（物件/陣列）唔好全站顯示 [object Object] */
-    var nm = (typeof p.name === "string" && p.name) ? p.name
+    /* ninefix28: 讀取同 setProfile 同一上限（名12/稱號10字，雲同步/舊存檔超長
+       唔好撐爆個人檔案版面）；用 Array.from 截，唔切斷 emoji 代理對 */
+    var nm = (typeof p.name === "string" && p.name.trim()) ? Array.from(p.name.trim()).slice(0, 12).join("")
       : (typeof p.name === "number" && isFinite(p.name)) ? String(p.name) : "阿傑";
-    var ti = (typeof p.title === "string") ? p.title
+    var ti = (typeof p.title === "string") ? Array.from(p.title.trim()).slice(0, 10).join("")
       : (typeof p.title === "number" && isFinite(p.title)) ? String(p.title) : "";
     return { name: nm, title: ti, id: "882041" };
   }
@@ -422,14 +424,24 @@
     var w = wallet(), p = profile();
     document.documentElement.setAttribute("data-hk-compact-pills",
       (w.crystals >= 100 || w.coins >= 100 || w.dodge >= 10) ? "1" : "0");
+    /* ninefix28: 頂欄膠囊千萬級餘額縮寫（12,345,678 兩幣種已壓到設定圖示；
+       <1000萬顯示逐字不變，唔改餘額本身/其他位置 fmt） */
+    var fmtPill = function (n) {
+      n = Math.max(0, Number(n) || 0);
+      if (n < 10000000) return fmt(n);
+      var v = n >= 1000000000 ? (n / 1000000000) : (n / 1000000);
+      var s = (Math.floor(v * 10) / 10).toFixed(1).replace(/\.0$/, "");
+      return s + (n >= 1000000000 ? "B" : "M");
+    };
     document.querySelectorAll(".topbar .pill").forEach(function (pill) {
       var b = pill.querySelector("b"); if (!b) return;
       var t = pill.textContent || "";
-      if (t.indexOf("水晶") !== -1) b.textContent = fmt(w.crystals);
-      else if (t.indexOf("迴避卡") !== -1) b.textContent = fmt(w.dodge);
-      else if (t.indexOf("幣") !== -1) b.textContent = fmt(w.coins);
+      if (t.indexOf("水晶") !== -1) b.textContent = fmtPill(w.crystals);
+      else if (t.indexOf("迴避卡") !== -1) b.textContent = fmtPill(w.dodge);
+      else if (t.indexOf("幣") !== -1) b.textContent = fmtPill(w.coins);
     });
-    var _exp = parseInt(localStorage.getItem(skey("hk-exp")) || "0", 10) || 0;
+    /* ninefix28: 經驗負數（舊存檔/雲同步）唔好全站出 Lv.負數 */
+    var _exp = Math.max(0, parseInt(localStorage.getItem(skey("hk-exp")) || "0", 10) || 0);
     var _lv = Math.floor(_exp / 500) + 1;
     document.querySelectorAll(".topbar .lv i").forEach(function (el) { el.textContent = "Lv." + _lv; });
     document.querySelectorAll("[data-hk-rep]").forEach(function (el) { el.textContent = String(reputation()); });

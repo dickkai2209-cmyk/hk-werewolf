@@ -354,6 +354,51 @@ function detailRoleImg(r) {
   if (DETAIL_STANDEE_OK.indexOf(r.no) !== -1) return "assets/role-standee/" + no3 + ".webp";
   return roleImg(r);
 }
+/* ninefix28 boards 3破圖根源+fallback（唔造新美術、唔改版面）：
+   1) role-standee 成個目錄未上線（018白狼王/099-102/150 詳情圈 live 404，
+      本地檔存在）；2) 011惡靈騎士/051鳥鴉無 set-art/standee，
+      只靠 github.io 舊路徑遠端原卡，載唔到就空白/卡背。
+   修法：主圖不變，失敗逐級試另一現有來源（遠端原卡<->本地圖），
+   最後先用已上線嘅 roles-hd-*.js 原卡 data URI（288x432，同圖鑑同一份，
+   只喺前面全失敗先按需載入嗰段 chunk），再唔得先卡背/隱藏（舊行為）。 */
+var _hkHdQueue = {};
+function hkBoardHdArt(no, cb) {
+  var chunk = Math.floor((no - 1) / 9), k = (no - 1) % 9;
+  var hit = window.HK_ROLE_HD && window.HK_ROLE_HD[chunk] && window.HK_ROLE_HD[chunk][k];
+  if (hit) { cb(hit); return; }
+  if (_hkHdQueue[chunk]) { _hkHdQueue[chunk].push({ k: k, cb: cb }); return; }
+  _hkHdQueue[chunk] = [{ k: k, cb: cb }];
+  var done = function () {
+    var q = _hkHdQueue[chunk] || []; delete _hkHdQueue[chunk];
+    var arr = window.HK_ROLE_HD && window.HK_ROLE_HD[chunk];
+    q.forEach(function (it) { it.cb((arr && arr[it.k]) || null); });
+  };
+  var sc = document.createElement("script");
+  sc.src = "assets/roles-hd-" + chunk + ".js";
+  sc.onload = done; sc.onerror = done;
+  document.head.appendChild(sc);
+}
+function hkBoardImgFinal(img) {
+  img.onerror = null;
+  if (img.getAttribute("data-kind") === "illu") img.style.opacity = 0;
+  else img.src = "assets/crops/cardback-original.webp";
+}
+function hkBoardImgFallback(img) {
+  var cands = (img.getAttribute("data-fb") || "").split("|").filter(Boolean);
+  if (cands.length) {
+    img.setAttribute("data-fb", cands.slice(1).join("|"));
+    img.src = cands[0];
+    return;
+  }
+  if (!img.getAttribute("data-hd-tried")) {
+    img.setAttribute("data-hd-tried", "1");
+    hkBoardHdArt(parseInt(img.getAttribute("data-no"), 10), function (uri) {
+      if (uri) img.src = uri; else hkBoardImgFinal(img);
+    });
+    return;
+  }
+  hkBoardImgFinal(img);
+}
 const DISPLAY = { "守衞": "守衛", "白痴": "白癡", "邱比特": "丘比特", "鳥鴉": "烏鴉" };
 function displayName(r) { return DISPLAY[r.file] || r.file; }
 function withCount(r, count) { return { no: r.no, file: r.file, count: count }; }
@@ -608,7 +653,9 @@ function roleListHTML(title, list, cls) {
   if (!list.length) return "";
   return "<h3>" + title + "（" + sum(list) + "）</h3><div class=\"roles\">" +
     list.map(function (r) {
-      return "<div class=\"role " + cls + "\"><img src=\"" + detailRoleImg(r) + "\" alt=\"" + displayName(r) + "\" loading=\"lazy\" onerror=\"this.onerror=null;this.src=\'assets/crops/cardback-original.webp\'\"><div class=\"rn\">" + displayName(r) + "</div><div class=\"rc\">×" + (r.count || 1) + "</div></div>";
+      var primary = detailRoleImg(r), remote = roleImg(r);
+      var fb = remote !== primary ? remote : "";
+      return "<div class=\"role " + cls + "\"><img src=\"" + primary + "\" alt=\"" + displayName(r) + "\" loading=\"lazy\" data-no=\"" + r.no + "\" data-kind=\"detail\" data-fb=\"" + fb + "\" onerror=\"hkBoardImgFallback(this)\"><div class=\"rn\">" + displayName(r) + "</div><div class=\"rc\">×" + (r.count || 1) + "</div></div>";
     }).join("") + "</div>";
 }
 
@@ -719,13 +766,11 @@ function render() {
     }
     const illu = illuRoles.length
       ? illuRoles.map(function (r) {
-          /* ninefix9: 遠端原卡載唔到（離線/未上線）改用本地詳情圖，
-             唔好成格空白；本地都冇先隱藏。 */
-          var localArt = detailRoleImg(r);
-          var fb = localArt !== roleImg(r)
-            ? "this.onerror=function(){this.style.opacity=0};this.src='" + localArt + "'"
-            : "this.style.opacity=0";
-          return "<span class=\"crop\"><img src=\"" + roleImg(r) + "\" alt=\"\" loading=\"lazy\" onerror=\"" + fb + "\"></span>";
+          /* ninefix9+28: 遠端原卡載唔到改用本地詳情圖，本地都冇/404
+             （011/051、standee未上線）再用 roles-hd 原卡，最後先隱藏。 */
+          var primary = roleImg(r), localArt = detailRoleImg(r);
+          var fb = localArt !== primary ? localArt : "";
+          return "<span class=\"crop\"><img src=\"" + primary + "\" alt=\"\" loading=\"lazy\" data-no=\"" + r.no + "\" data-kind=\"illu\" data-fb=\"" + fb + "\" onerror=\"hkBoardImgFallback(this)\"></span>";
         }).join("")
       : "<span class=\"q\">配置待確認</span>";
     return "<article class=\"card\" data-id=\"" + b.id + "\" data-cat=\"" + b.cat + "\">" +

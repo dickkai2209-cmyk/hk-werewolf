@@ -709,14 +709,16 @@ if (img.complete && img.naturalWidth === 0 && cands[1]) img.src = cands[1];
   var petName = null; try { petName = localStorage.getItem("hk-equipped-pet"); } catch (e) {}
   var intimGain = petName ? (r.myWin ? 10 : 5) : 0;
   var intimTotal = 0;
-  try { intimTotal = Math.min(500, (JSON.parse(localStorage.getItem("hk-pet-intimacy") || "{}")[petName] | 0)); } catch (e) {}
+  /* ninefix28: 親密度夾 0–500（負數存檔唔好出 -989/500 同負闊度進度條） */
+  try { intimTotal = Math.max(0, Math.min(500, (JSON.parse(localStorage.getItem("hk-pet-intimacy") || "{}")[petName] | 0))); } catch (e) {}
   var rid = r.id || ((r.room || "") + "-" + (r.board || "") + "-" + (r.ts || ""));
   var H = window.HKState;
   var doneIds = [];
   try { doneIds = JSON.parse(localStorage.getItem("hk-settle-rewarded") || "[]"); if (!Array.isArray(doneIds)) doneIds = []; } catch (e) {}
   var already = doneIds.indexOf(rid) !== -1;
   var expKey = H ? H.skey("hk-exp") : "hk-exp";
-  var expTotal = parseInt(localStorage.getItem(expKey) || "0", 10) || 0;
+  /* ninefix28: 經驗負數夾 0（唔好出 Lv.-19 / -420/500，入帳後寫返非負） */
+  var expTotal = Math.max(0, parseInt(localStorage.getItem(expKey) || "0", 10) || 0);
   var note;
   if (already) {
     note = "獎勵已入帳（唔會重複派）· 累計經驗 " + expTotal;
@@ -726,7 +728,7 @@ if (img.complete && img.naturalWidth === 0 && cands[1]) img.src = cands[1];
     H.grant({ coins: coins, crystals: crystals });
     if (petName && intimGain) {
       try { var _im = JSON.parse(localStorage.getItem("hk-pet-intimacy") || "{}");
-        _im[petName] = Math.min(500, ((_im[petName] | 0) + intimGain)); intimTotal = _im[petName];
+        _im[petName] = Math.min(500, Math.max(0, (_im[petName] | 0)) + intimGain); intimTotal = _im[petName];
         localStorage.setItem("hk-pet-intimacy", JSON.stringify(_im)); } catch (e) {}
     }
     expTotal += exp;
@@ -746,6 +748,7 @@ if (img.complete && img.naturalWidth === 0 && cands[1]) img.src = cands[1];
     : "今日對局 " + (st ? st.daily.games : 0) + " 場";
   var lv = Math.floor(expTotal / 500) + 1, lvExp = expTotal % 500;
   window.__setReward = { coins: coins, crystals: crystals, exp: exp, lv: lv, petName: petName, intimGain: intimGain, intimTotal: intimTotal };
+  /* ninefix28: 出戰寵名來自存檔，入 innerHTML 前 esc，防注入（實測 payload 可執行） */
   panel.innerHTML = '<div class="rt">— 本局收益 —</div><div class="rrow">' +
     '<div class="rcell"><div class="rlb">金幣</div><div class="rvl">+' + coins + '</div></div>' +
     '<div class="rcell"><div class="rlb">水晶</div><div class="rvl">+' + crystals + '</div></div>' +
@@ -754,7 +757,7 @@ if (img.complete && img.naturalWidth === 0 && cands[1]) img.src = cands[1];
     '</div>' +
     '<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:#e8d9ae"><span>Lv.' + lv + ' 經驗</span><span>' + lvExp + '/500</span></div>' +
     '<div style="height:9px;border:1px solid rgba(212,175,55,.6);border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(lvExp / 5) + '%;background:linear-gradient(90deg,#c9a227,#ffe27a)"></i></div></div>' +
-    (petName ? '<div style="margin-top:7px"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:#e8d9ae"><span>出戰寵 ' + petName + ' 親密度 +' + intimGain + '</span><span>' + intimTotal + '/500</span></div>' +
+    (petName ? '<div style="margin-top:7px"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:#e8d9ae"><span>出戰寵 ' + String(petName).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }) + ' 親密度 +' + intimGain + '</span><span>' + intimTotal + '/500</span></div>' +
     '<div style="height:9px;border:1px solid rgba(212,175,55,.6);border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(intimTotal / 5) + '%;background:linear-gradient(90deg,#b45a8c,#ffb3d1)"></i></div></div>'
     : '<div class="rnote">未設出戰寵：返主頁撳寵物「設為出戰」之後，對局會加親密度。</div>') +
     '<div class="rnote">' + note + ' · 已同步主頁／個人檔案／我的任務 · <a href="tasks.html" style="color:#ffe9a8;font-weight:900;white-space:nowrap">去領任務獎勵 ›</a></div>';

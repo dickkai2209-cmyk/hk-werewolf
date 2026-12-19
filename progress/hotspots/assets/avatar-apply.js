@@ -178,7 +178,12 @@
        tester shows 99,999/99,999/99 (same as tester.js, applied last
        so order between the two DOMContentLoaded handlers cannot undo it). */
     function num(k) { var v = parseInt(localStorage.getItem(k) || "0", 10); return isNaN(v) || v < 0 ? 0 : v; }
-    function fmt(v) { return v.toLocaleString("en-US"); }
+    /* ninefix28: 千萬級餘額膠囊縮寫（同 hk-state fmtPill 一致；<1000萬逐字不變，
+       唔好壓到設定圖示）；本檔係多數頁最後畫頂欄嗰個，兩處要一致 */
+    function fmt(v) { v = Math.max(0, Number(v) || 0);
+      if (v < 10000000) return v.toLocaleString("en-US");
+      var u = v >= 1000000000 ? v / 1000000000 : v / 1000000;
+      return (Math.floor(u * 10) / 10).toFixed(1).replace(/\.0$/, "") + (v >= 1000000000 ? "B" : "M"); }
     var tester = !!window.HK_TESTER;
     /* Group B: tester balances are real too (hk-*-tester, default
        99,999/99,999/99) so task/mail grants and gacha spends show. */
@@ -194,7 +199,8 @@
       else if (t.indexOf("幣") !== -1) b.textContent = vals.coin;
     });
     /* lobby dodge-card plaques read the same balance */
-    var _exp = parseInt(localStorage.getItem(window.HK_TESTER ? "hk-exp-tester" : "hk-exp") || "0", 10) || 0;
+    /* ninefix28: 經驗負數夾 0，唔好出 Lv.負數（同 hk-state 一致） */
+    var _exp = Math.max(0, parseInt(localStorage.getItem(window.HK_TESTER ? "hk-exp-tester" : "hk-exp") || "0", 10) || 0);
     document.querySelectorAll(".topbar .lv i").forEach(function (el) { el.textContent = "Lv." + (Math.floor(_exp / 500) + 1); });
     document.querySelectorAll(".dodgeCount").forEach(function (el) { el.textContent = "\u00d7" + vals.dodge; el.style.display = ""; });
   }
