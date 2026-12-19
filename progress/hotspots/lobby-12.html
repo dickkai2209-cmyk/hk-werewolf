@@ -473,7 +473,7 @@ function botFor(s) {
 /* 出戰造型同 profile-change.html / shop.html 統一（2026-12-13）：阿傑預設＋char10 十造型，
    暗夜爵士已移除。裝備 key hk-equipped、擁有 key hk-owned-extra 同 profile-change 共用；
    換造型唔郁頭像（hk-avatar 獨立，預設造型座位顯示頭像）。 */
-function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }
+function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); if (v === null) return d; if (Array.isArray(d)) return Array.isArray(v) ? v : d; if (d && typeof d === "object") return (v && typeof v === "object" && !Array.isArray(v)) ? v : d; return v; } catch (e) { return d; } } /* ninefix25: 錯型 JSON 用返預設，唔好 extra.forEach 死頁 */
 var CHAR_IMG = { "預設造型": "assets/crops/ajie-hero-512.webp", "血月伯爵": "assets/crops/char10-01-512.webp", "星辰占卜師": "assets/crops/char10-02-512.webp", "霓虹夜行者": "assets/crops/char10-03-512.webp", "緋紅女武神": "assets/crops/char10-04-512.webp", "銀翼審判官": "assets/crops/char10-05-512.webp", "翡翠蝶姬": "assets/crops/char10-06-512.webp", "幽藍魔導士": "assets/crops/char10-07-512.webp", "黑玫瑰大小姐": "assets/crops/char10-08-512.webp", "機械狼獵手": "assets/crops/char10-09-512.webp", "月見巫女": "assets/crops/char10-10-512.webp" };
 var CHAR_STANDEE = { "血月伯爵": "assets/crops/char10-01-1024.webp", "星辰占卜師": "assets/crops/char10-02-1024.webp", "霓虹夜行者": "assets/crops/char10-03-1024.webp", "緋紅女武神": "assets/crops/char10-04-1024.webp", "銀翼審判官": "assets/crops/char10-05-1024.webp", "翡翠蝶姬": "assets/crops/char10-06-1024.webp", "幽藍魔導士": "assets/crops/char10-07-1024.webp", "黑玫瑰大小姐": "assets/crops/char10-08-1024.webp", "機械狼獵手": "assets/crops/char10-09-1024.webp", "月見巫女": "assets/crops/char10-10-1024.webp" };
 var CHARS = ["預設造型", "血月伯爵", "星辰占卜師", "霓虹夜行者", "緋紅女武神", "銀翼審判官", "翡翠蝶姬", "幽藍魔導士", "黑玫瑰大小姐", "機械狼獵手", "月見巫女"];

@@ -307,7 +307,7 @@ t.classList.add('show');
 clearTimeout(t._h);
 t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 3000);
 }
-function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }
+function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); if (v === null) return d; if (Array.isArray(d)) return Array.isArray(v) ? v : d; if (d && typeof d === "object") return (v && typeof v === "object" && !Array.isArray(v)) ? v : d; return v; } catch (e) { return d; } } /* ninefix25: 錯型 JSON 用返預設，唔好 extra.forEach 死頁 */
 
 /* unfinishedC 2026-12-13 本地經濟（誠實 localStorage，無伺服器）：
    水晶 hk-crystals／測試 hk-crystals-tester（同扭蛋共用，預設 0／99,999）；

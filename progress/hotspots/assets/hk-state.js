@@ -16,7 +16,11 @@
   "use strict";
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function setLs(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  function load(k, d) { try { var v = JSON.parse(ls(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
+  /* ninefix25: 錯型 JSON（舊版/雲同步寫壞型別）唔好令成頁死：預設係陣列要陣列、預設係物件要物件，唔啱型用返預設 */
+  function load(k, d) { try { var v = JSON.parse(ls(k)); if (v === null || v === undefined) return d;
+    if (Array.isArray(d)) return Array.isArray(v) ? v : d;
+    if (d && typeof d === "object") return (v && typeof v === "object" && !Array.isArray(v)) ? v : d;
+    return v; } catch (e) { return d; } }
   function save(k, v) { setLs(k, JSON.stringify(v)); }
   function tester() {
     /* tester() 喺呢度代表「全開放」，唔係指定身份/加速 tools。 */
@@ -233,7 +237,7 @@
   function mailKey() { return skey("hk-mail"); }
   function mails() {
     var list = load(mailKey(), null);
-    if (list === null) {
+    if (!Array.isArray(list)) { /* ninefix25: 郵箱存檔錯型當新郵箱重建，唔好 list.filter 死頁 */
       list = [
         { id: "welcome", from: "HK狼人殺系統", title: "歡迎來到維港狼夜",
           body: "歡迎加入 HK狼人殺！呢度係你嘅系統郵箱，活動獎勵同公告會寄到呢度。附件係新手見面禮，撳「領取附件」即入帳。",

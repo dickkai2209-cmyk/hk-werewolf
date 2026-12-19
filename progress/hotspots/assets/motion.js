@@ -532,3 +532,31 @@ document.querySelectorAll('img:not([decoding])').forEach(function(i){i.decoding=
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();
 })();
+
+
+/* ninefix25: 離線提示 — 斷網即出頂部橫額（唔阻撳掣），恢復短暫顯示已恢復先收起。
+   之前全站無離線提示，用戶斷網只見功能靜默失敗；server-client 嘅 online 重連照舊。 */
+(function(){
+  var bar=null,timer=null;
+  function ensure(){
+    if(bar)return bar;
+    bar=document.createElement('div');
+    bar.id='hkOfflineBanner';
+    bar.setAttribute('role','status');
+    bar.setAttribute('aria-live','polite');
+    bar.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99999;max-width:92vw;padding:8px 16px;border-radius:999px;background:rgba(20,12,28,.92);color:#ffe9a8;border:1px solid rgba(255,217,104,.55);font-size:14px;line-height:1.4;text-align:center;pointer-events:none;display:none;box-shadow:0 4px 18px rgba(0,0,0,.45)';
+    (document.body||document.documentElement).appendChild(bar);
+    return bar;
+  }
+  function show(msg,sticky){
+    var b=ensure();b.textContent=msg;b.style.display='block';
+    if(timer){clearTimeout(timer);timer=null;}
+    if(!sticky)timer=setTimeout(function(){b.style.display='none';},2600);
+  }
+  window.addEventListener('offline',function(){show('網絡中斷，連返自動恢復',true);});
+  window.addEventListener('online',function(){show('網絡已恢復',false);});
+  if(navigator.onLine===false){
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){show('網絡中斷，連返自動恢復',true);});
+    else show('網絡中斷，連返自動恢復',true);
+  }
+})();

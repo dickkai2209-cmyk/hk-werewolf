@@ -295,6 +295,7 @@ var SIGNIN_REWARDS = [
 ];
 function signinState() {
   var st = H.load(H.skey('hk-signin'), null);
+  if (!st || typeof st !== 'object' || Array.isArray(st) || !Array.isArray(st.claimed)) st = null; /* ninefix25: 簽到存檔錯型當未簽到重建 */
   if (!st) {
     st = { claimed: [], last: '' };
     /* 舊版 hk-signin1 遷移：已領第1天就唔好重複派 */
