@@ -164,7 +164,8 @@
   function mutedList() {
     var list = [];
     try { list = JSON.parse(ls("hk-muted-players") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
-    return list;
+    /* ninefix27: 錯型條目（null/數字）唔好令 muteEntryMatches 讀 .id 死 */
+    return list.filter(function (m) { return m && typeof m === "object" && !Array.isArray(m); });
   }
   /* 穩定 ID 優先（第三批）：條目有穩定 id（id≠name）而查詢帶 id 時，
      只認 id，唔用名匹配——同名唔同人唔誤傷。查詢冇 id（Bot 局只有名）
@@ -198,7 +199,8 @@
   function reportsList() {
     var list = [];
     try { list = JSON.parse(ls("hk-reports") || "[]"); if (!Array.isArray(list)) list = []; } catch (e) {}
-    return list;
+    /* ninefix27: 錯型條目（數字等）唔好令自動重試 patchReport 寫 .attempts 死頁 */
+    return list.filter(function (r) { return r && typeof r === "object" && !Array.isArray(r); });
   }
   function storeReports(list) { setLs("hk-reports", JSON.stringify(list.slice(0, 50))); }
   function reportKey(r) { return [r.ts, r.targetId || r.id || "", r.name || r.targetName || "", r.reason || ""].join("|"); }

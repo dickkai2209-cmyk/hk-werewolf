@@ -99,7 +99,12 @@
   }
   function profile() {
     var p = load("hk-profile", {});
-    return { name: (p.name || "阿傑"), title: (p.title || ""), id: "882041" };
+    /* ninefix27: 名/稱號錯型（物件/陣列）唔好全站顯示 [object Object] */
+    var nm = (typeof p.name === "string" && p.name) ? p.name
+      : (typeof p.name === "number" && isFinite(p.name)) ? String(p.name) : "阿傑";
+    var ti = (typeof p.title === "string") ? p.title
+      : (typeof p.title === "number" && isFinite(p.title)) ? String(p.title) : "";
+    return { name: nm, title: ti, id: "882041" };
   }
   function setProfile(name, title) {
     name = String(name || "").trim().slice(0, 12) || "阿傑";
@@ -109,8 +114,9 @@
     return profile();
   }
   function titles() {
-    var all = load("hk-titles", []);
-    if (tester()) load("hk-titles-tester", []).forEach(function (n) {
+    /* ninefix27: 稱號清單只留字串，錯型條目唔好出 [object Object] chip */
+    var all = load("hk-titles", []).filter(function (n) { return typeof n === "string"; });
+    if (tester()) load("hk-titles-tester", []).forEach(function (n) { if (typeof n !== "string") return;
       if (all.indexOf(n) === -1) all.push(n); });
     return all;
   }
@@ -248,7 +254,43 @@
       ];
       save(mailKey(), list);
     }
-    return list;
+    /* ninefix27: 郵件條目錯型（null/數字/缺欄，舊版/雲同步）唔好死頁/出 NaN 日期：
+       只留物件條目，欄位逐個正規化；附件只留物件（領取邏輯再逐幣種計） */
+    return list.filter(function (m) { return m && typeof m === "object" && !Array.isArray(m); })
+      .map(function (m, idx) {
+        var at = null;
+        if (m.attach && typeof m.attach === "object" && !Array.isArray(m.attach)) {
+          at = {};
+          ["crystals", "coins", "dodge"].forEach(function (c) {
+            var v = m.attach[c];
+            if (typeof v === "number" && isFinite(v) && v > 0) at[c] = Math.floor(v);
+          });
+          if (m.attach.items && typeof m.attach.items === "object" && !Array.isArray(m.attach.items)) {
+            at.items = {};
+            Object.keys(m.attach.items).forEach(function (n) {
+              var v = m.attach.items[n];
+              if (typeof v === "number" && isFinite(v) && v > 0) at.items[n] = Math.floor(v);
+            });
+            if (!Object.keys(at.items).length) delete at.items;
+          }
+          ["owned", "titles"].forEach(function (c) {
+            if (Array.isArray(m.attach[c])) {
+              var arr = m.attach[c].filter(function (n) { return typeof n === "string"; });
+              if (arr.length) at[c] = arr;
+            }
+          });
+          if (!Object.keys(at).length) at = null;
+        }
+        return {
+          id: (typeof m.id === "string" && m.id) ? m.id : "m-legacy-" + idx,
+          from: (typeof m.from === "string" && m.from) ? m.from : "HK狼人殺系統",
+          title: (typeof m.title === "string") ? m.title : "",
+          body: (typeof m.body === "string") ? m.body : "",
+          attach: at,
+          read: !!m.read, claimed: !!m.claimed,
+          ts: (typeof m.ts === "number" && isFinite(m.ts) && m.ts > 0) ? m.ts : Date.now()
+        };
+      });
   }
   function saveMails(list) { save(mailKey(), list); paint(); }
   function addMail(title, body, attach) {

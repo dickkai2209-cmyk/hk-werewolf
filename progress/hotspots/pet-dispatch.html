@@ -380,7 +380,17 @@ function toast(html, ms) {
   function load() { return HKPet.loadObj('hk-pet-dispatch', {}); }
   function save(st) { HKPet.saveObj('hk-pet-dispatch', st); }
   var st = load();
-  if (!st.missions) st.missions = {};
+  /* ninefix27: 派遣存檔錯型/未知寵名（舊版/雲同步）唔好 render 死頁：
+     只留目錄有嘅寵 + 有限時間嘅任務，壞條目清走並寫返 */
+  if (!st || typeof st !== 'object' || Array.isArray(st)) st = {};
+  if (!st.missions || typeof st.missions !== 'object' || Array.isArray(st.missions)) st.missions = {};
+  var _cleaned = false;
+  Object.keys(st.missions).forEach(function (id) {
+    var a = st.missions[id];
+    if (!a || typeof a !== 'object' || !HKPet.BY_NAME[a.pet] ||
+        !isFinite(a.startedAt) || !isFinite(a.endsAt)) { delete st.missions[id]; _cleaned = true; }
+  });
+  if (_cleaned) save(st);
   if (!st.idleLastClaim) { st.idleLastClaim = Date.now(); save(st); }
   var owned = HKPet.ownedNames();
   document.body.classList.toggle('has-pet', owned.length > 0);

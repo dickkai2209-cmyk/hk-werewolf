@@ -342,7 +342,8 @@ function balOf(base,def){try{var k=window.HK_TESTER?base+'-tester':base;var v=lo
 function dailyReward(){
 var today=new Date().toDateString(),d=null;
 try{d=JSON.parse(localStorage.getItem('hk-minigame-daily')||'null');}catch(e){}
-if(!d||d.date!==today)d={date:today,count:0};
+if(!d||typeof d!=='object'||d.date!==today)d={date:today,count:0};
+d.count=Math.min(5,Math.max(0,parseInt(d.count,10)||0)); /* ninefix27: count 錯型唔好 NaN/超領 */
 return d;
 }
 function renderTop(){
@@ -371,7 +372,7 @@ function roll5(){var a=[];for(var i=0;i<5;i++)a.push(1+Math.floor(Math.random()*
 function countFace(all,face){return all.filter(function(d){return d===face||(face!==1&&d===1);}).length;}
 function bidText(b){return b.qty+' 個 '+FACES[b.face-1];}
 function isHigher(q,f){if(!dice.bid)return q>=1;return q>dice.bid.qty||(q===dice.bid.qty&&f>dice.bid.face);}
-function diceStats(){try{return JSON.parse(localStorage.getItem('hk-dice-stats')||'{"w":0,"l":0}');}catch(e){return{w:0,l:0};}}
+function diceStats(){var s=null;try{s=JSON.parse(localStorage.getItem('hk-dice-stats')||'null');}catch(e){} /* ninefix27: 存檔 null/錯型唔好讀 .w 死頁 */ if(!s||typeof s!=='object')return{w:0,l:0}; return{w:Math.max(0,parseInt(s.w,10)||0),l:Math.max(0,parseInt(s.l,10)||0)};}
 function renderDice(reveal){
 document.getElementById('myDice').innerHTML=dice.my.map(function(d){
 var hit=reveal&&dice.bid&&(d===dice.bid.face||(dice.bid.face!==1&&d===1));

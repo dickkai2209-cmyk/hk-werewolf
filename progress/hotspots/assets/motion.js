@@ -15,14 +15,26 @@
   s.src = base + "voice-extras.js";
   (document.head || document.documentElement).appendChild(s);
 })();
-/* 顯示語言(繁/簡/英):經 motion.js 全站載入 i18n.js,唔使逐頁加 script */
+/* 顯示語言(繁/簡/英):經 motion.js 全站載入 i18n.js,唔使逐頁加 script
+   ninefix27 拆載入:繁中預設只載 core;簡/英先載對應字典檔再載 core
+   (async=false 保執行次序,入頁即譯唔閃中文);頁內切換由 core lazy load。 */
 (function () {
   if (window.HKI18n || document.querySelector('script[src*="i18n.js"]')) return;
   var cur = document.currentScript;
   var base = cur && cur.src ? cur.src.replace(/motion\.js.*$/, "") : "assets/";
+  var lang = "zh-HK";
+  try { lang = new URLSearchParams(location.search).get("uilang") || localStorage.getItem("hk-ui-lang") || "zh-HK"; } catch (e) {}
+  var head = document.head || document.documentElement;
+  if (lang === "en" || lang === "zh-CN") {
+    var d = document.createElement("script");
+    d.async = false;
+    d.src = base + (lang === "en" ? "i18n-en.js" : "i18n-sc.js");
+    head.appendChild(d);
+  }
   var s = document.createElement("script");
+  s.async = false;
   s.src = base + "i18n.js";
-  (document.head || document.documentElement).appendChild(s);
+  head.appendChild(s);
 })();
 (function () {
   "use strict";

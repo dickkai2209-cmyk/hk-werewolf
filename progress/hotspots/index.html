@@ -691,7 +691,7 @@ html body .mode::after{inset:4px 5px!important;border-radius:4px!important;z-ind
 /* 新手贈送基礎陪伴寵（Leung 2026-12-13 建議）:首次入主頁贈 R 招財柴犬並設為出戰,只贈一次;已有寵/出戰唔贈。 */
 (function(){try{
  if(window.HK_TESTER||localStorage.getItem("hk-starter-pet-gift"))return;
- var owned={};try{owned=JSON.parse(localStorage.getItem("hk-owned-pets")||"{}")}catch(e){}
+ var owned={};try{owned=JSON.parse(localStorage.getItem("hk-owned-pets")||"{}")}catch(e){} /* ninefix27: 存檔係 null/陣列等錯型唔好 Object.keys 死頁 */ if(!owned||typeof owned!=="object"||Array.isArray(owned))owned={};
  var has=Object.keys(owned).some(function(k){return owned[k]>0});
  localStorage.setItem("hk-starter-pet-gift","1");
  if(has||localStorage.getItem("hk-equipped-pet"))return;
@@ -859,7 +859,7 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
 (function(){
   var btn=document.getElementById("homePetSetBtn"),back=document.getElementById("petPickBack"),list=document.getElementById("petPickList");
   var phone=document.getElementById("phone");if(phone){phone.appendChild(btn);phone.appendChild(back)}
-  function owned(){var o={};try{o=JSON.parse(localStorage.getItem("hk-owned-pets")||"{}")}catch(e){}
+  function owned(){var o={};try{o=JSON.parse(localStorage.getItem("hk-owned-pets")||"{}")}catch(e){} if(!o||typeof o!=="object"||Array.isArray(o))o={}; /* ninefix27 同上 */
     if(window.HK_TESTER)return ["月影狼寶","血月狼皇","幻夜獨角","血月蝙仔","占星貓頭鷹","女巫黑貓","翡翠小鹿","黃金幼獅","幽靈小狐","機械狼崽","蜜絨絨","聖光白鴿","熊貓","企鵝","暗影烏鴉","月餅兔寶","熊啤啤","招財柴犬"];
     return Object.keys(o).filter(function(k){return o[k]>0})}
   function render(){
