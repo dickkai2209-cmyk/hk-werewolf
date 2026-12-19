@@ -311,6 +311,28 @@ return null;
 }
 /* fallback 候選鏈（{src, kind}；kind: standee=透明立繪 contain／card=原卡 cover+feather）。
    first 係原本首選（正常時畫面不變），之後逐層本地圖，最後卡背兜底。 */
+/* ninefix30 B standee fallback:主圖/後備全失敗先按需載已上線 roles-hd-*.js
+   原卡 data URI(288x432,同圖鑑/boards 第28批同一份),再唔得先卡背/舊行為。
+   chunk 每段約300KB,只喺失敗時載;queue 防同 chunk 重複載入。 */
+var _hkHdQ30 = {};
+function hkRoleHdArt30(no, cb) {
+  no = parseInt(no, 10);
+  if (!(no >= 1 && no <= 150)) { cb(null); return; }
+  var chunk = Math.floor((no - 1) / 9), k = (no - 1) % 9;
+  var hit = window.HK_ROLE_HD && window.HK_ROLE_HD[chunk] && window.HK_ROLE_HD[chunk][k];
+  if (hit) { cb(hit); return; }
+  if (_hkHdQ30[chunk]) { _hkHdQ30[chunk].push({ k: k, cb: cb }); return; }
+  _hkHdQ30[chunk] = [{ k: k, cb: cb }];
+  var done = function () {
+    var q = _hkHdQ30[chunk] || []; delete _hkHdQ30[chunk];
+    var arr = window.HK_ROLE_HD && window.HK_ROLE_HD[chunk];
+    q.forEach(function (it) { it.cb((arr && arr[it.k]) || null); });
+  };
+  var sc = document.createElement("script");
+  sc.src = "assets/roles-hd-" + chunk + ".js";
+  sc.onload = done; sc.onerror = done;
+  document.head.appendChild(sc);
+}
 function artCandidates(role, first, extra) {
 var list = [], seen = {};
 function add(src, kind) {
@@ -324,6 +346,8 @@ add(standeeArt(role), "standee");
 add(setArt(role), "card");
 add(localCardArt(role), "card");
 add(roleArt(role), "card");
+var _a30 = ART_FILE[role];
+if (_a30) list.push({hd: _a30[0], kind: "card"}); /* ninefix30: roles-hd 原卡,卡背之前 */
 add(FINAL_ART, "card");
 return list;
 }
@@ -344,6 +368,19 @@ function show() {
 var cand = candidates[idx];
 img.style.visibility = "";
 if (applyKind) applyKind(cand);
+if (cand.hd) {
+var myIdx = idx;
+if (idx < candidates.length - 1) timer = setTimeout(next, 900);
+hkRoleHdArt30(cand.hd, function (uri) {
+if (dead || idx !== myIdx) return;
+if (!uri) { next(); return; }
+img.onload = function () { clearTimer(); if (!(img.naturalWidth > 0)) next(); };
+img.onerror = function () { next(); };
+img.src = uri;
+if (img.complete && img.naturalWidth > 0) clearTimer();
+});
+return;
+}
 img.onload = function () { clearTimer(); if (!(img.naturalWidth > 0)) next(); };
 img.onerror = function () { next(); };
 img.src = cand.src;

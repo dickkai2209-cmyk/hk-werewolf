@@ -2,7 +2,7 @@
    繁體中文(預設)/簡體中文/English。字典按語言拆檔 lazy load:
    zh-HK 只載本 core;zh-CN 另載 i18n-sc.js;en 另載 i18n-en.js。
    存 hk-ui-lang: zh-HK(預設繁) / zh-CN(簡) / en(英)。
-   原文存 WeakMap,切換可即時來回唔使 reload;MutationObserver 跟動態內容。
+   原文存 WeakMap,切換可即時來回唔使 reload;MutationObserver 跟動態內容同動態屬性（aria-label/title/placeholder/alt，ninefix30）。
    字典未到之前 tr() 原文直出,到步自動 apply() 全頁+派 hk-lang-change。
    圖片內烘字(牌匾/卡圖)唔會變,屬素材限制。 */
 (function(){
@@ -134,14 +134,15 @@ function watch(){
   obs=new MutationObserver(function(muts){
     if(applying||lang==="zh-HK") return;
     muts.forEach(function(m){
-      if(m.type==="characterData") { applying=true; try{doText(m.target);}finally{applying=false;} }
+      if(m.type==="attributes") { applying=true; try{doAttrs(m.target);}finally{applying=false;} }
+      else if(m.type==="characterData") { applying=true; try{doText(m.target);}finally{applying=false;} }
       else m.addedNodes.forEach(function(nd){
         if(nd.nodeType===3){ applying=true; try{doText(nd);}finally{applying=false;} }
         else if(nd.nodeType===1) apply(nd);
       });
     });
   });
-  obs.observe(document.body,{childList:true,subtree:true,characterData:true});
+  obs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTRS});
 }
 function set(v){
   lang=norm(v);

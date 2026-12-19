@@ -464,6 +464,28 @@ const ROLE_ART = {
 const REMOTE = "https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/";
 var SET_ART = [1,2,3,4,5,6,7,8,9,10,12,13,14,15,17,19,20,21,22,31,32,40,41,42,48,58,59,83,86,87,88,93,103,104,105,106,110,111,112,113,114,115,132,133,134,135,136];
 var STANDEE = [1,2,3,4,5,6,7,8,9,10,12,13,14,15,17,18,19,20,21,22,31,32,40,41,42,48,58,59,83,86,87,88,93,99,100,101,102,103,104,105,106,110,111,112,113,114,115,122,132,133,134,135,136,150];
+/* ninefix30 B standee fallback:主圖/後備全失敗先按需載已上線 roles-hd-*.js
+   原卡 data URI(288x432,同圖鑑/boards 第28批同一份),再唔得先卡背/舊行為。
+   chunk 每段約300KB,只喺失敗時載;queue 防同 chunk 重複載入。 */
+var _hkHdQ30 = {};
+function hkRoleHdArt30(no, cb) {
+  no = parseInt(no, 10);
+  if (!(no >= 1 && no <= 150)) { cb(null); return; }
+  var chunk = Math.floor((no - 1) / 9), k = (no - 1) % 9;
+  var hit = window.HK_ROLE_HD && window.HK_ROLE_HD[chunk] && window.HK_ROLE_HD[chunk][k];
+  if (hit) { cb(hit); return; }
+  if (_hkHdQ30[chunk]) { _hkHdQ30[chunk].push({ k: k, cb: cb }); return; }
+  _hkHdQ30[chunk] = [{ k: k, cb: cb }];
+  var done = function () {
+    var q = _hkHdQ30[chunk] || []; delete _hkHdQ30[chunk];
+    var arr = window.HK_ROLE_HD && window.HK_ROLE_HD[chunk];
+    q.forEach(function (it) { it.cb((arr && arr[it.k]) || null); });
+  };
+  var sc = document.createElement("script");
+  sc.src = "assets/roles-hd-" + chunk + ".js";
+  sc.onload = done; sc.onerror = done;
+  document.head.appendChild(sc);
+}
 function roleArtCandidates(role) {
   var a = ROLE_ART[role] || [1, "狼人"], no = a[0], no3 = String(no).padStart(3, "0"), list = [];
   if (no <= 7) list.push("assets/roles/" + no3 + ".webp");           /* 本地 1664px 高清卡 */
@@ -481,12 +503,27 @@ function applyRoleArt(img, role) {
   var cands = roleArtCandidates(role), remote = cands.filter(function (u) { return u.indexOf("http") === 0; })[0];
   var local = cands.filter(function (u) { return u.indexOf("http") !== 0; });
   img.dataset.seg2Role = role;
+  var roleNo = (ROLE_ART[role] || [1])[0];
+  function tryHdThenCardback() {
+    if (img.dataset.hdTried30 === role) { img.src = CARD_BACK_SRC; return; }
+    img.dataset.hdTried30 = role;
+    hkRoleHdArt30(roleNo, function (uri) {
+      if (img.dataset.seg2Role !== role) return;
+      var cur = img.getAttribute("src") || "";
+      if (cur.indexOf("http") === 0) return; /* remote hi-res already won, do not downgrade */
+      img.src = uri || CARD_BACK_SRC;
+    });
+  }
   img.onerror = function () {
     var cur = img.getAttribute("src") || "", idx = cands.indexOf(cur);
-    var next = cands.slice(idx + 1).filter(function (u) { return u.indexOf("http") !== 0; })[0] || CARD_BACK_SRC;
-    if (cur !== next) img.src = next;
+    var next = cands.slice(idx + 1).filter(function (u) { return u.indexOf("http") !== 0 && u !== CARD_BACK_SRC; })[0];
+    if (next) { if (cur !== next) img.src = next; }
+    else if (cur !== CARD_BACK_SRC) tryHdThenCardback();
   };
-  img.src = local[0] || remote || CARD_BACK_SRC;
+  var firstLocal = local.filter(function (u) { return u !== CARD_BACK_SRC; })[0];
+  if (firstLocal) img.src = firstLocal;
+  else if (remote) { img.src = CARD_BACK_SRC; tryHdThenCardback(); }
+  else img.src = CARD_BACK_SRC;
   img.classList.add("loaded");
   if (remote && local[0] && local[0].indexOf("assets/roles/") !== 0) {
     var pre = new Image();

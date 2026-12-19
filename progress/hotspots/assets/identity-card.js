@@ -195,6 +195,28 @@
   var FINAL_ART = "assets/crops/cardback-original.webp";
   /* fallback 鏈：遠端原卡 → 本地原卡(001-007/150) → 本地 set-art → 本地立繪 → 卡背。
      每項 {src, contain}；立繪係透明圖，用 contain 唔裁切，其餘原卡 cover 照舊。 */
+  /* ninefix30 B standee fallback:主圖/後備全失敗先按需載已上線 roles-hd-*.js
+     原卡 data URI(288x432,同圖鑑/boards 第28批同一份),再唔得先卡背/舊行為。
+     chunk 每段約300KB,只喺失敗時載;queue 防同 chunk 重複載入。 */
+  var _hkHdQ30 = {};
+  function hkRoleHdArt30(no, cb) {
+    no = parseInt(no, 10);
+    if (!(no >= 1 && no <= 150)) { cb(null); return; }
+    var chunk = Math.floor((no - 1) / 9), k = (no - 1) % 9;
+    var hit = window.HK_ROLE_HD && window.HK_ROLE_HD[chunk] && window.HK_ROLE_HD[chunk][k];
+    if (hit) { cb(hit); return; }
+    if (_hkHdQ30[chunk]) { _hkHdQ30[chunk].push({ k: k, cb: cb }); return; }
+    _hkHdQ30[chunk] = [{ k: k, cb: cb }];
+    var done = function () {
+      var q = _hkHdQ30[chunk] || []; delete _hkHdQ30[chunk];
+      var arr = window.HK_ROLE_HD && window.HK_ROLE_HD[chunk];
+      q.forEach(function (it) { it.cb((arr && arr[it.k]) || null); });
+    };
+    var sc = document.createElement("script");
+    sc.src = "assets/roles-hd-" + chunk + ".js";
+    sc.onload = done; sc.onerror = done;
+    document.head.appendChild(sc);
+  }
   function artCandidates(info) {
     if (!info) return [{src: FINAL_ART, contain: false}];
     var no3 = String(info.no).padStart(3, "0"), list = [], seen = {};
@@ -210,6 +232,7 @@
     if (info.no >= 1 && info.no <= 7) add("assets/roles/" + no3 + ".webp", false);
     if (SET_ART_OK.indexOf(info.no) !== -1) add("assets/crops/set-art-" + no3 + ".webp", false);
     if (STANDEE_OK.indexOf(info.no) !== -1) add("assets/role-standee/" + no3 + ".webp", true);
+    list.push({hd: info.no, contain: false}); /* ninefix30: roles-hd 原卡,卡背之前 */
     add(FINAL_ART, false);
     return list;
   }
@@ -231,6 +254,24 @@
       var cand = candidates[idx];
       img.classList.remove("on");
       img.style.objectFit = cand.contain ? "contain" : "cover";
+      if (cand.hd) {
+        if (idx < candidates.length - 1) {
+          timer = setTimeout(function () { if (gen === artGen) next(); }, 2500);
+        }
+        hkRoleHdArt30(cand.hd, function (uri) {
+          if (gen !== artGen) return;
+          if (!uri) { next(); return; }
+          img.onload = function () {
+            if (gen !== artGen) return;
+            clearTimer();
+            if (img.naturalWidth > 0) img.classList.add("on"); else next();
+          };
+          img.onerror = function () { if (gen === artGen) next(); };
+          img.src = uri;
+          if (img.complete && img.naturalWidth > 0) { clearTimer(); img.classList.add("on"); }
+        });
+        return;
+      }
       img.onload = function () {
         if (gen !== artGen) return;
         clearTimer();
