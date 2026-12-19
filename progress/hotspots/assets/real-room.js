@@ -153,6 +153,11 @@
     ".seat.rr-seat .ring{position:absolute !important;left:0 !important;top:0 !important;width:67px !important;height:67px !important;margin:0 !important;pointer-events:none;z-index:2}" +
     ".seat.rr-seat .no{position:absolute;top:0;left:7px;width:21px;height:21px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a2a5e,#150b26 72%);border:2px solid #d4af37;color:#ffe9a8;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:4;box-sizing:border-box}" +
     ".seat.rr-seat .readypill{display:block;width:54px;height:16px;margin:-8px auto 0;position:relative;z-index:4}" +
+    ".readypill-wrap{position:relative;display:block;width:54px;height:16px;margin:-8px auto 0;z-index:4}" +
+    ".seat .readypill-wrap img.readypill{display:block;width:100%;height:100%;margin:0}" +
+    ".i18n-plate{display:none}" +
+    "html[lang=en] .i18n-plate{display:flex;align-items:center;justify-content:center;position:absolute;z-index:3;box-sizing:border-box;text-align:center;pointer-events:none;font-family:'Noto Serif TC','Noto Sans TC',serif;font-weight:900;line-height:1.05}" +
+    "html[lang=en] .plate-ready{left:12%;right:12%;top:9%;bottom:9%;border-radius:3px;z-index:5;background:linear-gradient(180deg,#2e7d32,#175c22 58%,#0f4a1a);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55);font-size:9.5px;letter-spacing:.2px}" +
     ".seat.rr-seat .hostplaque{display:block;width:40px;height:16px;margin:-7px auto 0;position:relative;z-index:4}" +
     ".seat.rr-seat .emptyimg{width:67px;height:67px;display:block}" +
     ".seat .rr-nm{display:block;margin-top:1px;font-size:10px;line-height:1.15;color:#f3e9c8;" +
@@ -225,7 +230,7 @@
         var under = "";
         if (p.host) under = '<img class="hostplaque" src="assets/crops/lobby139-host-plaque.png" alt="房主">';
         else if (!state.started && p.ready)
-          under = '<img class="readypill" src="assets/crops/lobby139-ready-pill.png" alt="已準備">';
+          under = '<span class="readypill-wrap"><img class="readypill" src="assets/crops/lobby139-ready-pill.png" alt="已準備"><span class="i18n-plate plate-ready" aria-hidden="true">已準備</span></span>';
         var tags = "";
         if (p.isBot) tags += '<span class="rr-tag">Bot</span> ';
         if (p.botTakeover) tags += '<span class="rr-tag">Bot代打</span> ';

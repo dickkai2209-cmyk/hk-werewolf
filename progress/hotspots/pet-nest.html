@@ -395,6 +395,7 @@ html.show-tester-badge #phone .tester-badge{display:block!important;left:10px!im
   if(window.HKPet&&HKPet.equipped){var n=HKPet.equipped();if(n&&HKPet.BY_NAME[n])slug=HKPet.BY_NAME[n].slug;}
   if(slug&&window.hkPetArt)hkPetArt(slug,function(){});
 }catch(e){}})();</script>
+<style>/* ninefix29 baked plates: 萌寵背包/商店/圖鑑 medal en-only,繁中零改 */.i18n-plate{display:none}html[lang="en"] .i18n-plate{display:flex;align-items:center;justify-content:center;position:absolute;z-index:3;box-sizing:border-box;text-align:center;pointer-events:none;white-space:normal;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;line-height:1.05}html[lang="en"] #view-room .plate-medal{left:50%;right:auto;bottom:0;transform:translateX(-50%);width:52px;height:24px;border-radius:999px;z-index:2;background:linear-gradient(180deg,rgba(46,26,84,.96),rgba(26,13,48,.97));border:1px solid rgba(232,194,90,.8);box-shadow:inset 0 0 0 2px rgba(26,13,48,.5),inset 0 0 0 3px rgba(212,175,55,.4),0 3px 8px rgba(0,0,0,.45);color:#f3e3ae;font-size:11px;letter-spacing:.3px;text-shadow:0 1px 2px rgba(0,0,0,.7)}</style>
 </head>
 <body>
 <div id="phone">
@@ -418,9 +419,9 @@ b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
     <a class="hot nest-pill-btn" href="index.html" aria-label="返回"><svg class="nest-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg><span>返回</span></a>
     <h1 class="std-title" style="position:absolute;left:50%;top:0.96%;transform:translateX(-50%)"><span>萌寵小窩</span></h1>
     <a class="hot nest-pill-btn nest-journal" href="pet-dispatch.html" aria-label="旅行手帳"><svg class="nest-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4c-6 0-12 5-13.5 12L5 20l1.5-1.5C13 17 20 11 20 4z"/><path d="M6.5 17.5C9 12 13 8 18 5.5"/></svg><span>旅行手帳</span></a>
-    <a class="hot" href="shop-items.html" aria-label="背包" style="left:82.29%;top:13.45%;width:16.67%;height:12%"><span class="medal-plate" aria-hidden="true"></span><img loading="lazy" decoding="async" src="assets/crops/petnest151-medal-bag-alpha.png" alt="背包"></a>
-    <a class="hot" href="shop.html" aria-label="商店" style="left:82.29%;top:26.41%;width:16.67%;height:11.76%"><span class="medal-plate" aria-hidden="true"></span><img loading="lazy" decoding="async" src="assets/crops/petnest151-medal-shop-alpha.png" alt="商店"></a>
-    <a class="hot" href="pet-codex.html" aria-label="圖鑑" style="left:82.29%;top:38.18%;width:16.67%;height:11.28%"><span class="medal-plate" aria-hidden="true"></span><img loading="lazy" decoding="async" src="assets/crops/petnest151-medal-codex-alpha.png" alt="圖鑑"></a>
+    <a class="hot" href="shop-items.html" aria-label="背包" style="left:82.29%;top:13.45%;width:16.67%;height:12%"><span class="medal-plate" aria-hidden="true"></span><img loading="lazy" decoding="async" src="assets/crops/petnest151-medal-bag-alpha.png" alt="背包"><span class="i18n-plate plate-medal plate-medal-bag" aria-hidden="true">小背包</span></a>
+    <a class="hot" href="shop.html" aria-label="商店" style="left:82.29%;top:26.41%;width:16.67%;height:11.76%"><span class="medal-plate" aria-hidden="true"></span><img loading="lazy" decoding="async" src="assets/crops/petnest151-medal-shop-alpha.png" alt="商店"><span class="i18n-plate plate-medal plate-medal-shop" aria-hidden="true">商店</span></a>
+    <a class="hot" href="pet-codex.html" aria-label="圖鑑" style="left:82.29%;top:38.18%;width:16.67%;height:11.28%"><span class="medal-plate" aria-hidden="true"></span><img loading="lazy" decoding="async" src="assets/crops/petnest151-medal-codex-alpha.png" alt="圖鑑"><span class="i18n-plate plate-medal plate-medal-codex" aria-hidden="true">圖鑑</span></a>
     <div class="nest-carpet" aria-hidden="true"></div>
     <!-- 地毯只企目前出戰嗰一隻，置中地毯中央；預設招財柴犬。
          之前寫死月影狼寶／貓頭鷹／蝙仔／黑貓四隻＋rig 用寫死 slug，

@@ -2,6 +2,7 @@
    首頁調整好嘅頂欄抽成共用組件：所有分頁用同一份 DOM + assets/topbar.css，
    位置/尺寸/間距/素材100%一致。任務/觀戰/訊息只喺首頁顯示；
    內頁保留頭像框+Lv牌、阿傑名牌、水晶/幣/寶箱膠囊、設定/信箱、金色分隔線，
+   ninefix29 IAP A路：水晶/幣膠囊只顯示餘額（span，唔連儲值、無+掣），幾何不變；
    橫線下方接返各頁自己嘅標題同篩選列。唔好喺個別頁再寫舊頂欄。 */
 (function () {
   "use strict";
@@ -36,8 +37,8 @@
       '<span class="lv"><i>Lv.' + lv + '</i></span></a>' +
     '<a class="who" href="profile.html" aria-label="阿傑，前往改名"><span class="nm">阿傑</span></a>' +
     '<div class="pills">' +
-      '<a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b id="crystals">' + fmt(vals[0]) + '</b></a>' +
-      '<a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/tasks144-ic-coin.png" alt=""> 幣 <b>' + fmt(vals[1]) + '</b></a>' +
+      '<span class="pill"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b id="crystals">' + fmt(vals[0]) + '</b></span>' +
+      '<span class="pill"><img loading="lazy" decoding="async" class="pic" src="assets/crops/tasks144-ic-coin.png" alt=""> 幣 <b>' + fmt(vals[1]) + '</b></span>' +
       '<a class="pill" href="shop-items.html" aria-label="迴避卡"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""><span class="pill-sr">迴避卡</span><b>' + fmt(vals[2]) + '</b></a>' +
     '</div>' +
     '<a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a>' +

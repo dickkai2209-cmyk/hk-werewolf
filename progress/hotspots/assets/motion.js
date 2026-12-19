@@ -474,7 +474,7 @@ document.querySelectorAll('img:not([decoding])').forEach(function(i){i.decoding=
     if(conn&&(conn.saveData||/(^|-)2g$/.test(conn.effectiveType||'')))return;
   }catch(e){}
   var cur=(location.pathname.split('/').pop()||'index.html').toLowerCase();
-  var queue=['shop.html','pet-nest.html','gacha.html','minigames.html','tasks.html','ranking.html','guild.html','hall-12.html','profile-change.html','settings.html','mail.html','topup.html'].filter(function(p){return p!==cur;});
+  var queue=['shop.html','pet-nest.html','gacha.html','minigames.html','tasks.html','ranking.html','guild.html','hall-12.html','profile-change.html','settings.html','mail.html'].filter(function(p){return p!==cur;});
   function next(){var p=queue.shift();if(!p)return;fetch(p,{credentials:'same-origin'}).catch(function(){}).then(function(){setTimeout(next,900);});}
   function start(){if(window.requestIdleCallback)requestIdleCallback(next,{timeout:4000});else setTimeout(next,2500);}
   if(document.readyState==='complete')start();else window.addEventListener('load',start);

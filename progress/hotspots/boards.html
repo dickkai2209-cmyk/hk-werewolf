@@ -260,6 +260,7 @@ h1,h2,h3,h4{font-weight:900 !important}
   border-radius:4px;background:rgba(0,0,0,.35)}
 #phone .modeinfo.bot{color:#d8c690}
 </style>
+<style>/* ninefix29 baked plates: 板子選擇 en-only,繁中零改 */.i18n-plate{display:none}html[lang="en"] .i18n-plate{display:flex;align-items:center;justify-content:center;position:absolute;z-index:3;box-sizing:border-box;text-align:center;pointer-events:none;white-space:normal;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;line-height:1.05}html[lang="en"] .choose .plate-choose{left:17%;right:17%;top:12%;bottom:12%;border-radius:4px;background:linear-gradient(180deg,#f7e39a,#eec971 45%,#e3b95c 78%,#d9a94e);color:#3a2205;font-size:10.5px;letter-spacing:.2px}</style>
 </head>
 <body>
 <div id="phone" class="hk-subpage">
@@ -780,7 +781,7 @@ function render() {
         "<div class=\"modeline\">" + modePillHTML(b) + "</div>" +
         "<div class=\"counts\">" + counts + "</div></div>" +
         "<div class=\"rowillu" + (illuRoles.length === 1 ? " single" : "") + "\">" + illu + "</div>" +
-        "<button class=\"choose\" type=\"button\" aria-label=\"選擇 " + b.name + "\"><img loading=\"lazy\" decoding=\"async\" src=\"assets/crops/boards200-choose.png\" alt=\"\"><span class=\"sr\">選擇</span></button>" +
+        "<button class=\"choose\" type=\"button\" aria-label=\"選擇 " + b.name + "\"><img loading=\"lazy\" decoding=\"async\" src=\"assets/crops/boards200-choose.png\" alt=\"\"><span class=\"i18n-plate plate-choose\" aria-hidden=\"true\">選擇</span><span class=\"sr\">選擇</span></button>" +
         "<button class=\"detailbtn\" type=\"button\" aria-expanded=\"false\" aria-label=\"睇 " + b.name + " 詳情\">詳情</button>" +
       "</div>" +
       "<div class=\"detail\">" +

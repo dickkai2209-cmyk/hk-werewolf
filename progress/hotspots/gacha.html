@@ -267,7 +267,7 @@ h1,h2,h3,h4{font-weight:900 !important}
 </head>
 <body>
 <div id="phone">
-  <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b id="crystals">0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+  <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><span class="pill"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b id="crystals">0</b></span><span class="pill"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></span><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
 <div class="topdiv"></div>
 <script>/* 資源同一份狀態（2026-12-15 首頁萌寵商城組，跟 roles/boards 同法）：
    同 hk-state／avatar-apply 同一組 key（全開放 -tester 後綴、預設 99999/99999/99；
@@ -440,7 +440,7 @@ function doPull(n) {
   if (bal < cost) {
     btn.classList.remove("denied"); void btn.offsetWidth; btn.classList.add("denied");
     setTimeout(function () { btn.classList.remove("denied"); }, 420);
-    showToast("水晶不足（水晶 " + bal.toLocaleString("en-US") + "）<br>請先去 <a href=\"topup.html\">水晶儲值</a>。", 4500);
+    showToast("水晶不足（水晶 " + bal.toLocaleString("en-US") + "）<br>首版未開放儲值。", 4500);
     return;
   }
   setBalance(bal - cost);
