@@ -320,11 +320,11 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 <div class="frame-side r" aria-hidden="true"></div>
 <div class="titlebar"><h1 class="std-title"><span>好友列表</span></h1></div>
 <div class="searchrow">
-  <label class="searchbox"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#a99bc4" stroke-width="2.4"/><path d="M15.5 15.5 L21 21" stroke="#a99bc4" stroke-width="2.4" stroke-linecap="round"/></svg><input type="search" id="fq" placeholder="搜尋玩家暱稱或ID..." aria-label="搜尋好友"></label>
+  <label class="searchbox"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#a99bc4" stroke-width="2.4"/><path d="M15.5 15.5 L21 21" stroke="#a99bc4" stroke-width="2.4" stroke-linecap="round"/></svg><input type="search" id="fq" maxlength="30" enterkeyhint="search" placeholder="搜尋玩家暱稱或ID..." aria-label="搜尋好友"></label>
   <button id="addBtn" type="button" aria-label="加好友"><span class="addtxt" aria-hidden="true">＋ 加好友</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-add.png" alt="" onerror="this.remove()"></button>
 </div>
 <div class="addform" id="addForm">
-  <input type="text" id="addName" placeholder="輸入玩家暱稱或 ID" aria-label="輸入玩家暱稱或 ID">
+  <input type="text" id="addName" maxlength="30" enterkeyhint="done" placeholder="輸入玩家暱稱或 ID" aria-label="輸入玩家暱稱或 ID">
   <div id="myIdNote" style="color:#b3a6cf;font-size:12px;line-height:1.6"></div>
   <div id="addCandidates"></div>
   <div class="btns">

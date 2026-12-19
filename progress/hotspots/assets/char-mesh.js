@@ -56,6 +56,7 @@
       '@keyframes hk-charfx-butterfly{0%,100%{opacity:.72;transform:translate(-82%,-34%) rotate(-8deg)}50%{opacity:1;transform:translate(-18%,-78%) rotate(10deg)}}' +
       '@keyframes hk-charfx-wing{from{scale:.55 1}to{scale:1 1}}' +
       '@media (prefers-reduced-motion:reduce){html body .charmesh.ready,' +
+      'html body #homeStage #homeChar .charmesh.ready,html body #homeStage #homeChar.char-loading-fallback>img,' +
       'html body .char-loading-fallback>img,.charfx{animation:none!important}.charfx-layer{display:none!important}}';
     document.head.appendChild(st);
   }

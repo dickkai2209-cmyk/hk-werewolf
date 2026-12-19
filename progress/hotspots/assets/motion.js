@@ -487,3 +487,11 @@ document.querySelectorAll('img:not([decoding])').forEach(function(i){i.decoding=
 
 /* ninefix7 perf: 隱藏時加 hk-hidden 暫停 CSS 動畫（motion.css），可見即移除。 */
 (function(){function sync(){document.documentElement.classList.toggle('hk-hidden',!!document.hidden);}document.addEventListener('visibilitychange',sync);sync();})();
+
+/* ninefix23: toast 讀屏播報 — 全站 #toast 補 role=status/aria-live（已有嘅唔覆寫） */
+(function(){
+  function fix(){var t=document.getElementById('toast');if(!t)return;
+    if(!t.getAttribute('role'))t.setAttribute('role','status');
+    if(!t.getAttribute('aria-live'))t.setAttribute('aria-live','polite');}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix();
+})();

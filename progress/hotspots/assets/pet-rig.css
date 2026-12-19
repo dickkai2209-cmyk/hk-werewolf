@@ -108,7 +108,9 @@ animation:hk-fb-breathe 3.6s ease-in-out infinite!important;
 }
 @media (prefers-reduced-motion:reduce){
 html body .petrig .petgpu,
+html body .petrig[data-motion] .petgpu,
 html body .pet-loading-fallback img,
+html body .pet-loading-fallback[data-pet-motion] img,
 .charmesh.fallback,.char-loading-fallback img,
 .petrig .pr-particle,.petrig .pr-heart{animation:none!important}
 }

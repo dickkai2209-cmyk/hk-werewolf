@@ -2575,6 +2575,10 @@
     ["quickRoom", "joinRoom"].forEach(function (id) {
       var inp = $(id);
       if (inp) { inp.maxLength = 6; inp.removeAttribute("inputmode");
+        /* ninefix23: 真人房號係英數，type=tel 喺 iPhone 得數字鍵盤打唔到字母 */
+        inp.type = "text"; inp.setAttribute("autocapitalize", "characters");
+        inp.setAttribute("autocorrect", "off"); inp.setAttribute("spellcheck", "false");
+        inp.setAttribute("enterkeyhint", "go");
         inp.placeholder = "輸入 6 位真人房號（或 4 位本機房號）"; }
     });
     [["quickJoin", "quickRoom"], ["joinBtn", "joinRoom"]].forEach(function (pair) {
@@ -2595,6 +2599,9 @@
       if (params.get("auto") === "1") { goJoin(preRoom); return; }
     }
     if (inp) { inp.maxLength = 6; inp.removeAttribute("inputmode");
+      inp.type = "text"; inp.setAttribute("autocapitalize", "characters");
+      inp.setAttribute("autocorrect", "off"); inp.setAttribute("spellcheck", "false");
+      inp.setAttribute("enterkeyhint", "go");
       inp.placeholder = "輸入 6 位真人房號（或 4 位本機房號）"; }
     var b = $("jgo");
     if (b) b.addEventListener("click", function (e) {

@@ -339,7 +339,22 @@
        幻影、10狼王守衛全組成 exact-count 唯一，程式逐板
        驗證見 REPORT-balance.md），只改機率值唔加 RNG，
        其他板數字不變。改後數字見 REPORT-balance.md。 */
-    wkGuard10FakeCheckProb: 0.76, wkGuard10FollowPenalty: 0.07
+    wkGuard10FakeCheckProb: 0.76, wkGuard10FollowPenalty: 0.07,
+    /* 第二十三批 A 路（2026-12-19）10混血邊界覆核 + 全 39 板
+       邊界再掃：22 批改後 seed=1 貼邊/出帶 12 板（<=49.5 或
+       >=52.5）全新 seed（141421356/173205080/316227766）2000
+       局x3。10混血新合併 51.95、調校集（seed=1+3 新 seed，
+       8000 局）52.23 入 49-53 帶零改（22 批新合併 52.53/
+       未見 52.05，貼邊解除）；狼王攝夢新合併 53.10 出帶但
+       調校集 52.99 入帶，watch 零改避免追噪聲；只有鬼魅新娘
+       新合併 53.53、調校集 53.31 同方向高過 53，先微調。只調
+       Bot 傾向，唔改組成/鎖定規則/64 條定案；鬼魅新娘只喺
+       鬼魅板（專有 gate，程式逐板驗證見 REPORT-balance.md），
+       只改機率值唔加 RNG，其他板數字不變。高板：悍跳較少報
+       查殺（通用 0.60->0.48）、好人跟票較齊（鬼魅板既有分票
+       罰 0.12->0.06，同狼父狼女/黑市商人同一類量級）。改後
+       數字見 REPORT-balance.md。 */
+    brideFakeCheckProb: 0.48, brideFollowPenalty: 0.06
   };
   /* 第七批小板範圍：8/10 人、預女齊、無保護/決鬥神職、無混子、狼全普通狼。
      中招板：8標準/8白癡、10標準/10丘比特；
@@ -1373,6 +1388,10 @@
          悍跳較敢報查殺。只改機率值唔加 RNG。 */
       if (isWkGuard10Board(g))
         fakeCheckP = TUNING.wkGuard10FakeCheckProb;
+      /* 第二十三批 A 路：鬼魅新娘（專有）狼勝貼上限，悍跳較少
+         報查殺。只改機率值唔加 RNG。 */
+      if (g.players.some(function (x) { return x.role === "鬼魅新娘"; }))
+        fakeCheckP = TUNING.brideFakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -2717,8 +2736,10 @@
        好人跟集火再齊少少。只限 6 人板。 */
     if (g.playerCount === 6)
       followProb = Math.min(0.99, followProb + TUNING.rookieFollowBonus);
+    /* 第二十三批 A 路：鬼魅板分票罰收窄（0.12->0.06），好人
+       跟票較齊。只改機率值唔加 RNG。 */
     if (g.players.some(function (x) { return x.role === "鬼魅新娘"; }))
-      followProb = Math.max(0.5, followProb - 0.12);
+      followProb = Math.max(0.5, followProb - TUNING.brideFollowPenalty);
     /* 第十批 A 路：真黑夜板（夜魘專有）隱狼多、好人跟票較散。 */
     if (g.players.some(function (x) { return x.role === "夜魘"; }))
       followProb = Math.max(0.5, followProb - TUNING.darknightFollowPenalty);
