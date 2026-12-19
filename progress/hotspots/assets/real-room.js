@@ -1501,12 +1501,14 @@
       window.open(wa, "_blank"); });
     el.querySelector("[data-rr-copy]").addEventListener("click", function () {
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () {
-        toast("邀請連結已複製。"); });
+        toast("邀請連結已複製。"); }).catch(function () { toast("複製唔到，請手動複製邀請連結。"); });
+      else toast("複製唔到，請手動複製邀請連結。");
     });
     el.querySelector("[data-rr-share]").addEventListener("click", function () {
       if (navigator.share) navigator.share({ title: "HK狼人殺", text: text }).catch(function () {});
       else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () {
-        toast("邀請連結已複製。"); });
+        toast("邀請連結已複製。"); }).catch(function () { toast("複製唔到，請手動複製邀請連結。"); });
+      else toast("複製唔到，請手動複製邀請連結。");
     });
     el.querySelector("[data-rr-close]").addEventListener("click", hidePanel);
   }

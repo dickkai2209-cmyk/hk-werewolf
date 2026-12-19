@@ -495,3 +495,40 @@ document.querySelectorAll('img:not([decoding])').forEach(function(i){i.decoding=
     if(!t.getAttribute('aria-live'))t.setAttribute('aria-live','polite');}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix();
 })();
+
+/* ninefix24: IME 組字期間 Enter 唔觸發送出/搜尋/入房（capture 攔截，普通 Enter 照舊） */
+(function(){
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&(e.isComposing||e.keyCode===229)){
+      var el=e.target;
+      if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'))e.stopPropagation();
+    }
+  },true);
+})();
+
+/* ninefix24: 房號框貼上自動清空格/連字號+轉大寫（貼「 A2B3C4 」唔再俾 maxlength 截尾） */
+(function(){
+  var IDS=['jr','quickRoom','joinRoom','spectateCode','invCode'];
+  function wire(){
+    IDS.forEach(function(id){
+      var el=document.getElementById(id);
+      if(!el||el.dataset.hkRoomNorm)return;
+      el.dataset.hkRoomNorm='1';
+      el.addEventListener('paste',function(e){
+        var txt=(e.clipboardData||window.clipboardData||{}).getData?((e.clipboardData||window.clipboardData).getData('text')||''):'';
+        if(!txt)return;
+        e.preventDefault();
+        var clean=txt.replace(/[\s\-]/g,'').toUpperCase();
+        var a=el.selectionStart==null?el.value.length:el.selectionStart;
+        var b=el.selectionEnd==null?a:el.selectionEnd;
+        el.value=(el.value.slice(0,a)+clean+el.value.slice(b)).slice(0,el.maxLength>0?el.maxLength:undefined);
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+      });
+      el.addEventListener('input',function(){
+        var v=el.value,nv=v.replace(/[\s\-]/g,'').toUpperCase();
+        if(nv!==v){el.value=nv;}
+      });
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();
+})();

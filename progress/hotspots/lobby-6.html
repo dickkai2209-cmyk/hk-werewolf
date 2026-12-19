@@ -489,7 +489,7 @@ function copyText(txt, msg) {
   else fallbackCopy(txt, msg);
 }
 function fallbackCopy(txt, msg) {
-  try { var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); showToast(msg); }
+  try { var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); var ok=document.execCommand("copy"); document.body.removeChild(ta); if(ok)showToast(msg); else showToast("複製唔到，請手動複製。"); }
   catch (e) { showToast("複製唔到，請手動複製。"); }
 }
 

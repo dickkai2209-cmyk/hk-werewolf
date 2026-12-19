@@ -64,10 +64,10 @@
           var room = params.get("room") || (document.getElementById("roomNo") || {}).textContent || "";
           var url = location.origin + location.pathname.replace(/[^/]*$/, "") +
             "index.html?join=" + encodeURIComponent(String(room).trim());
-          function done() { b.textContent = "已複製連結"; setTimeout(function () { b.textContent = "複製邀局連結"; }, 1800); }
+          function done() { b.textContent = "已複製連結"; setTimeout(function () { b.textContent = "複製邀局連結"; }, 1800); } function fail() { b.textContent = "複製失敗，請手動複製"; setTimeout(function () { b.textContent = "複製邀局連結"; }, 2200); }
           if (navigator.share) navigator.share({ title: "HK狼人殺邀局", text: "入嚟玩狼人殺！房號 " + room, url: url }).then(done, function () {});
-          else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, done);
-          else done();
+          else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, fail);
+          else fail();
         });
       }
     }

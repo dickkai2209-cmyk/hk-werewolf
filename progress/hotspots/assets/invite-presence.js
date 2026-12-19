@@ -246,14 +246,18 @@
     if (cp) cp.addEventListener("click", function () {
       var text = "HK狼人殺真人房 " + panelCtx.code + "：" + inviteLink(panelCtx.code);
       if (navigator.clipboard) navigator.clipboard.writeText(text)
-        .then(function () { toast("邀請連結已複製。"); });
+        .then(function () { toast("邀請連結已複製。"); })
+        .catch(function () { toast("複製唔到，請手動複製邀請連結。"); });
+      else toast("複製唔到，請手動複製邀請連結。");
     });
     var sh = el.querySelector("[data-hi-share]");
     if (sh) sh.addEventListener("click", function () {
       var text = "HK狼人殺真人房 " + panelCtx.code + "：" + inviteLink(panelCtx.code);
       if (navigator.share) navigator.share({ title: "HK狼人殺", text: text }).catch(function () {});
       else if (navigator.clipboard) navigator.clipboard.writeText(text)
-        .then(function () { toast("邀請連結已複製。"); });
+        .then(function () { toast("邀請連結已複製。"); })
+        .catch(function () { toast("複製唔到，請手動複製邀請連結。"); });
+      else toast("複製唔到，請手動複製邀請連結。");
     });
     el.querySelector("[data-hi-refresh]").addEventListener("click", function () {
       refreshDirectory().then(function () { renderPanel(tab); });

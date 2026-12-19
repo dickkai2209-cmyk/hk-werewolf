@@ -351,8 +351,8 @@ return lines.join("\n");
 function copyShare(text){
 function fallback(){
   try { var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-    document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
-    toast("已複製結算摘要。"); }
+    document.body.appendChild(ta); ta.select(); var ok=document.execCommand("copy"); document.body.removeChild(ta);
+    toast(ok?"已複製結算摘要。":"複製唔到，請手動複製。"); }
   catch (e) { toast("複製唔到，請手動複製。"); }
 }
 if (navigator.clipboard && navigator.clipboard.writeText) {

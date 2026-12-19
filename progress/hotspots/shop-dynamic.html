@@ -13,6 +13,7 @@ var tab = q.get('tab') || 'char';
 var out = new URLSearchParams();
 out.set('tab', tab);
 if (q.get('tester') !== null) out.set('tester', q.get('tester'));
+if (q.get('uilang') !== null) out.set('uilang', q.get('uilang'));
 location.replace('shop.html?' + out.toString() + location.hash);
 })();
 </script>
