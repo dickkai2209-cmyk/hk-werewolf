@@ -217,7 +217,8 @@ function paintProfile() {
       document.querySelectorAll('[data-title]').forEach(function (x) {
         x.classList.toggle('on', x === b);
       });
-      toast('已揀稱號「' + b.getAttribute('data-title') + '」，撳儲存先正式生效。');
+      /* ninefix26: 稱號來自存檔/雲同步，入 innerHTML toast 前要 esc（同儲存 toast 一致），防注入 */
+      toast('已揀稱號「' + H.esc(b.getAttribute('data-title')) + '」，撳儲存先正式生效。');
     });
   });
   document.getElementById('statGames').textContent = s.games;

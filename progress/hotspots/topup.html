@@ -163,8 +163,9 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 </div>
 <script>
 function toast(html, ms) {
+/* ninefix26: 本頁 toast 無刻意 HTML，含伺服器錯誤訊息；改 textContent 防注入 */
 var t = document.getElementById('toast');
-t.innerHTML = html;
+t.textContent = html;
 t.classList.add('show');
 clearTimeout(t._h);
 t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 3000);

@@ -431,4 +431,8 @@
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", paint);
   else paint();
+  /* ninefix26: 另一分頁改名/錢包/郵件，本頁頂欄即時重繪（之前名字要 reload 先更新） */
+  window.addEventListener("storage", function (e) {
+    if (!e.key || /^(hk-profile|hk-crystals|hk-coins|hk-dodge-cards|hk-exp|hk-reputation|hk-mail|hk-settings)/.test(e.key)) paint();
+  });
 })();
