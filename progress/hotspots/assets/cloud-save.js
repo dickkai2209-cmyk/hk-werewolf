@@ -24,7 +24,10 @@
  * debounced push (2s); a flush is attempted on page hide (keepalive).
  *
  * Never synced: hk-tester, hk-tester-optout, *-tester (tester state),
- * tester backups, hk-auth-token, hk-cloud-* (sync metadata:
+ * tester backups, hk-auth-token, hk-admin-key (admin credential),
+ * hk-guest-queue-token (guest queue credential),
+ * hk-room-join-pw (room password; sessionStorage today, excluded as
+ * defence-in-depth), hk-cloud-* (sync metadata:
  * hk-cloud-meta {version,lastSyncAt}). While the test build is open to
  * everyone, collect() sends the pre-tester backups for owned items and
  * titles instead of the seeded all-owned lists, so test access does not
@@ -64,6 +67,7 @@
   function isSyncableKey(key) {
     if (!/^hk-[a-z0-9][a-z0-9-]*$/i.test(key)) return false;
     if (key === "hk-tester" || key === "hk-tester-optout" || key === TOKEN_KEY) return false;
+    if (key === "hk-admin-key" || key === "hk-guest-queue-token" || key === "hk-room-join-pw") return false;
     if (key === "hk-owned-extra-backup" || key === "hk-titles-backup") return false;
     if (/-tester$/i.test(key)) return false;
     if (/^hk-cloud-/i.test(key)) return false;
