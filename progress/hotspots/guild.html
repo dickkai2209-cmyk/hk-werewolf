@@ -320,6 +320,10 @@ var confirmDissolve = false;
 /* ninefix50-B: server 欄位防禦（owner/user 可 null、人數可錯型）+ 管理動作 single-flight + refresh race guard */
 function ownerName(x){ return (x && x.owner && x.owner.name) || "—"; }
 function numN(v){ var n = Math.floor(Number(v)); if (!isFinite(n)) n = parseInt(v, 10); return isFinite(n) && n > 0 ? n : 0; }
+/* ninefix54-B: server 回應錯型唔好成頁死 */
+function objArr(v){ return Array.isArray(v) ? v.filter(function(x){
+  return x && typeof x === "object" && !Array.isArray(x); }) : []; }
+function objOrNull(v){ return (v && typeof v === "object" && !Array.isArray(v)) ? v : null; }
 var guildRefreshSeq = 0, guildBusy = {};
 function guildOnce(key, btn, fn){
   if (guildBusy[key]) return;
@@ -328,36 +332,43 @@ function guildOnce(key, btn, fn){
   try { var p = fn(); if (p && p.then) p.then(done, done); else done(); }
   catch (e) { done(); }
 }
-function refreshServerGuild(){
+function refreshServerGuild(quiet){
   if (!formalGuildMode()) return Promise.resolve();
   var seq = ++guildRefreshSeq;
-  serverGuildState = "loading"; render();
+  /* ninefix54-B: polling/WS quiet refresh 唔閃「載入緊」、打緊字唔重繪食輸入 */
+  var editingNow = function(){ var a = document.activeElement;
+    return a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName); };
+  var maybeRender = function(){ if (!(quiet && editingNow())) render(); };
+  if (!quiet) { serverGuildState = "loading"; render(); }
   return HKSocial.guilds("").then(function(d){
     if (seq !== guildRefreshSeq) return null;
-    serverGuildList = d.guilds || [];
-    serverMine = d.mine || null;
-    serverMe = d.me || null;
+    serverGuildList = objArr(d && d.guilds);
+    serverMine = objOrNull(d && d.mine);
+    serverMe = objOrNull(d && d.me);
     if (!serverMine) {
-      serverMembers = []; serverGuildState = "ok"; render();
+      serverMembers = []; serverApplications = [];
+      serverGuildState = "ok"; maybeRender();
       return null;
     }
     return HKSocial.guild(serverMine.id).then(function(detail){
       if (seq !== guildRefreshSeq) return null;
-      serverMembers = detail.members || [];
-      serverMe = detail.me || serverMe;
-      if (detail.guild) serverMine = detail.guild;
-      serverGuildState = "ok"; render();
+      serverMembers = objArr(detail && detail.members);
+      serverMe = objOrNull(detail && detail.me) || serverMe;
+      if (objOrNull(detail && detail.guild)) serverMine = detail.guild;
+      serverGuildState = "ok"; maybeRender();
       if (serverMine && serverMine.myRole === "owner") {
         return HKSocial.guildApplications(serverMine.id).then(function(d){
           if (seq !== guildRefreshSeq) return;
-          serverApplications = d.applications || []; render();
-        }).catch(function(){ if (seq === guildRefreshSeq) serverApplications = []; });
+          serverApplications = objArr(d && d.applications); maybeRender();
+        }).catch(function(){ if (seq === guildRefreshSeq) { serverApplications = []; maybeRender(); } });
       }
       serverApplications = [];
       return null;
     });
   }).catch(function(){
     if (seq !== guildRefreshSeq) return;
+    /* quiet refresh 失敗唔好洗走而家畫面變 error 頁 */
+    if (quiet && serverGuildState === "ok") return;
     serverGuildState = "error"; render();
   });
 }
@@ -421,14 +432,19 @@ function serverGuildManageHtml(){
 }
 function bindServerGuildManage(el){
   var saveBtn = el.querySelector("#guildProfileSave");
-  if (saveBtn) saveBtn.addEventListener("click", function(){ guildOnce('save', saveBtn, function(){
+  if (saveBtn) saveBtn.addEventListener("click", function(){
+    /* ninefix54-B: 成員上限只准 0（不限）或 2–200，唔好送 1/201 俾 server 先知錯 */
+    var lim = Math.floor(Number(el.querySelector("#guildLimitInput").value) || 0);
+    if (lim !== 0 && (lim < 2 || lim > 200)) {
+      toast("成員上限要填 0（不限）或者 2–200。"); return;
+    }
+    guildOnce('save', saveBtn, function(){
     return HKSocial.updateGuild(serverMine.id, {
       description: el.querySelector("#guildDescInput").value,
       announcement: el.querySelector("#guildAnnounceInput").value,
       joinApproval: el.querySelector("#guildApprovalInput").checked,
       announcementPinned: el.querySelector("#guildPinInput").checked,
-      memberLimit: Math.max(0, Math.floor(
-        Number(el.querySelector("#guildLimitInput").value) || 0)),
+      memberLimit: lim,
     }).then(function(){
       toast("公會簡介／公告已儲存。");
       refreshServerGuild();
@@ -454,6 +470,12 @@ function bindServerGuildManage(el){
   if (tb) tb.addEventListener("click", function(){
     var sel = el.querySelector("#transferSel");
     if (!sel || !sel.value) return;
+    /* ninefix54-B: 轉讓會長唔可逆，要確認一次（同退出/解散一致） */
+    if (!tb._confirmTransfer || tb._confirmFor !== sel.value) {
+      tb._confirmTransfer = true; tb._confirmFor = sel.value;
+      tb.textContent = "確認轉讓？";
+      toast("轉讓後你會變返普通會員，再撳一次確認。"); return;
+    }
     guildOnce('transfer', tb, function(){ return HKSocial.transferGuild(serverMine.id, sel.value).then(function(){
       confirmLeave = false; confirmDissolve = false;
       toast("已轉讓會長。");
@@ -678,7 +700,7 @@ function render(){
             : '<button class="goldbtn" type="button" data-nj-join="' + H.esc(x.id) + '">' + (x.mode === "join" ? "加入" : "申請") + '</button>';
           return '<div class="card roomrow recrow"><img loading="lazy" decoding="async" class="reccrest" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
             '<div class="recinfo"><div class="recname">' + H.esc(x.name) + '</div>' +
-            '<div class="recsub">LV.' + x.lv + ' · ' + x.members + '/' + x.cap + ' 人 · ' + H.esc(x.note) + ' · 活躍 ' + H.fmt(x.activity) + '</div></div>' + btn + '</div>';
+            '<div class="recsub">LV.' + numN(x.lv) + ' · ' + numN(x.members) + '/' + numN(x.cap) + ' 人 · ' + H.esc(x.note) + ' · 活躍 ' + H.fmt(x.activity) + '</div></div>' + btn + '</div>';
         }).join("") : '<div class="card panelcard"><div class="pline">未連伺服器，暫無推薦公會。你可以撳下面「建立新公會」建立自己嘅公會。</div></div>') +
         (formalGuild ? '' : '<div class="nj-more"><a class="goldbtn" href="guild-search.html">查看全部公會 →</a></div>');
       el.querySelectorAll("[data-nj-join]").forEach(function(b){
@@ -705,7 +727,8 @@ function render(){
       });
       return;
     }
-    var claimed = g.taskClaimed[H.today()] || [];
+    var claimed = (g.taskClaimed && typeof g.taskClaimed === "object" &&
+      Array.isArray(g.taskClaimed[H.today()])) ? g.taskClaimed[H.today()] : [];
     var tasksHtml = guildTasks(g).map(function(t){
       var done = claimed.indexOf(t.id) !== -1;
       var can = !done && t.prog >= t.target;
@@ -737,10 +760,14 @@ function render(){
       '';
     el.querySelectorAll("[data-donate]").forEach(function(b){
       b.addEventListener("click", function(){
+        /* ninefix54-B: 誤連撳唔好捐兩次；貢獻/捐獻數字消毒 */
+        if (b.disabled) return; b.disabled = true;
+        setTimeout(function(){ b.disabled = false; }, 800);
         var n = parseInt(b.getAttribute("data-donate"), 10);
         if (!H.spend({coins:n})) { toast("金幣不足（而家 " + H.fmt(H.wallet().coins) + " 幣）。做任務/領郵件附件可以賺金幣。"); return; }
         var g2 = H.guildState();
-        g2.contribution += Math.floor(n/10); g2.donated += n; H.saveGuild(g2);
+        g2.contribution = numN(g2.contribution) + Math.floor(n/10);
+        g2.donated = numN(g2.donated) + n; H.saveGuild(g2);
         H.bump("donate");
         render();
         toast("已捐獻 " + H.fmt(n) + " 幣，貢獻 +" + Math.floor(n/10) + "（現有貢獻 " + H.fmt(g2.contribution) + "）。");
@@ -752,12 +779,17 @@ function render(){
         var t = guildTasks(g2).filter(function(x){ return x.id === id; })[0];
         if (!t || t.prog < t.target) return;
         var day = H.today();
-        g2.taskClaimed[day] = g2.taskClaimed[day] || [];
+        if (!g2.taskClaimed || typeof g2.taskClaimed !== "object" || Array.isArray(g2.taskClaimed))
+          g2.taskClaimed = {};
+        if (!Array.isArray(g2.taskClaimed[day])) g2.taskClaimed[day] = [];
         if (g2.taskClaimed[day].indexOf(id) !== -1) return;
+        /* ninefix54-B: 先派獎成功先標已領 */
+        var got;
+        try { got = H.grant(t.reward); }
+        catch (e) { toast("領取失敗，未標記已領，請再試。"); return; }
         g2.taskClaimed[day].push(id);
-        if (t.contrib) g2.contribution += t.contrib;
+        if (t.contrib) g2.contribution = numN(g2.contribution) + t.contrib;
         H.saveGuild(g2);
-        var got = H.grant(t.reward);
         render();
         toast("公會任務「" + t.name + "」已領取：" + got + (t.contrib ? "、貢獻 +" + t.contrib : "") + "。");
       });
@@ -776,7 +808,7 @@ function render(){
       rows += '<div class="pline" style="color:#8f83ad">其餘成員係本機演示資料，未逐一列出。</div>';
     }
     el.innerHTML = '<div class="card panelcard"><div class="ptitle">' +
-      ((formalGuildMode() && !mine.custom) ? '成員名單' : '成員 ' + mine.members + '/' + mine.cap) + '</div>' + rows + '</div>' +
+      ((formalGuildMode() && !mine.custom) ? '成員名單' : '成員 ' + numN(mine.members) + '/' + numN(mine.cap)) + '</div>' + rows + '</div>' +
       '<div style="text-align:center;margin:14px 0 4px">' +
       (confirmLeave
         ? '<div style="color:#ffb9a6;font-size:13.5px;line-height:1.7;margin-bottom:8px">確認退出「' + H.esc(mine.name) + '」？<br>退出後你嘅公會貢獻會清零。</div>' +
@@ -808,7 +840,7 @@ function render(){
       list.map(function(x, i){
         var isMine = mine && x.id === mine.id;
         return '<div class="pline"' + (isMine ? ' style="color:#ffe9a8;font-weight:900"' : '') + '>第 ' + (i+1) + ' 名 · ' + H.esc(x.name) +
-          ' · LV.' + x.lv + ' · 成員 ' + x.members + '/' + x.cap + ' · 活躍 ' + H.fmt(x.activity) + (isMine ? '（你嘅公會）' : '') + '</div>';
+          ' · LV.' + numN(x.lv) + ' · 成員 ' + numN(x.members) + '/' + numN(x.cap) + ' · 活躍 ' + H.fmt(x.activity) + (isMine ? '（你嘅公會）' : '') + '</div>';
       }).join("") + '</div>';
   } else {
     el.innerHTML = '<div class="card panelcard"><div class="ptitle">公會戰 · 賽季獎勵規則（預告）</div>' +
@@ -821,7 +853,8 @@ function render(){
 document.getElementById("gtabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-t]"); if(!b) return;
   curT = b.getAttribute("data-t"); confirmLeave = false; confirmDissolve = false;
-  document.querySelectorAll("#gtabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
+  document.querySelectorAll("#gtabs button").forEach(function(x){ x.classList.toggle("on", x === b);
+    x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
   render();
 });
 document.getElementById("checkin").addEventListener("click", function(){
@@ -852,7 +885,7 @@ if (formalGuildMode()) refreshServerGuild();
     var a = document.activeElement;
     return a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName);
   }
-  function refreshQuiet(){ if (formalGuildMode() && !editing()) refreshServerGuild(); }
+  function refreshQuiet(){ if (formalGuildMode() && !editing()) refreshServerGuild(true); }
   /* server-client.js 喺本頁主 script 之後先載入，等佢出現先接。 */
   var wsTries = 0;
   var wsTimer = setInterval(function(){

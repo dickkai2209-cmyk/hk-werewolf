@@ -264,8 +264,12 @@ function refreshServerGuilds(){
   var mySeq = ++refreshGuildsSeq;
   return HKSocial.guilds(q).then(function(d){
     if (mySeq !== refreshGuildsSeq) return;
-    serverGuilds = d.guilds || []; serverMine = d.mine || null;
-    serverMyApplications = d.myApplications || [];
+    /* ninefix54-C: server 錯型消毒（null 行/非 array 唔好 throw 誤報斷網） */
+    var rows = function(v){ return Array.isArray(v) ? v.filter(function(x){ return x && typeof x === "object" && !Array.isArray(x); }) : []; };
+    var num = function(v){ var n = Math.floor(Number(v)); return isFinite(n) && n > 0 ? Math.min(n, 999999) : 0; };
+    serverGuilds = rows(d && d.guilds).map(function(x){ x.memberCount = num(x.memberCount); x.memberLimit = num(x.memberLimit); return x; });
+    serverMine = (d && d.mine && typeof d.mine === "object" && !Array.isArray(d.mine)) ? d.mine : null;
+    serverMyApplications = rows(d && d.myApplications);
     serverGuildState = "ok"; render();
   }).catch(function(){
     if (mySeq !== refreshGuildsSeq) return;
@@ -355,7 +359,7 @@ function render(){
       else btn = '<button class="goldbtn" type="button" data-apply="' + H.esc(x.id) + '">申請</button>';
       return '<div class="gcard"><img loading="lazy" decoding="async" decoding="async" class="gcrest" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
         '<div class="ginfo"><div class="gname">' + H.esc(x.name) + '</div>' +
-        '<div class="gsub">LV.' + x.lv + ' · ' + x.members + '/' + x.cap + ' 人 · ' + H.esc(x.note) + ' · 活躍 ' + H.fmt(x.activity) + (x.custom ? ' · 你建立' : (IS_TESTER1 ? ' · 本機演示' : '')) + '</div></div>' + btn + '</div>';
+        '<div class="gsub">LV.' + Math.max(0, Math.min(999, Math.floor(Number(x.lv)) || 0)) + ' · ' + Math.max(0, Math.floor(Number(x.members)) || 0) + '/' + Math.max(0, Math.floor(Number(x.cap)) || 0) + ' 人 · ' + H.esc(x.note) + ' · 活躍 ' + H.fmt(Math.max(0, Math.floor(Number(x.activity)) || 0)) + (x.custom ? ' · 你建立' : (IS_TESTER1 ? ' · 本機演示' : '')) + '</div></div>' + btn + '</div>'; /* ninefix54-C: 本機公會數字欄消毒 */
     }).join("") || '<div class="empty">搵唔到符合嘅公會。</div>');
   el.querySelectorAll("[data-join]").forEach(function(b){
     b.addEventListener("click", function(){
@@ -385,7 +389,7 @@ function render(){
 document.getElementById("gtabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-t]"); if(!b) return;
   curT = b.getAttribute("data-t");
-  document.querySelectorAll("#gtabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
+  document.querySelectorAll("#gtabs button").forEach(function(x){ x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); /* ninefix54-C */
   render();
 });
 var gqTimer = null;

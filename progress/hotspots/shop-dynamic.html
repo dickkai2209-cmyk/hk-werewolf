@@ -33,12 +33,15 @@
    本頁保留舊連結跳轉，tab 同 tester 參數照傳。 */
 (function () {
 var q = new URLSearchParams(location.search);
+/* ninefix54-B: tab 白名單，亂 tab 返本頁原本嘅 char，唔好跌去 shop 預設 featured */
 var tab = q.get('tab') || 'char';
+if (['featured','char','frame','back','scene','effect','items'].indexOf(tab) === -1) tab = 'char';
 var out = new URLSearchParams();
 out.set('tab', tab);
 if (q.get('tester') !== null) out.set('tester', q.get('tester'));
 if (q.get('uilang') !== null) out.set('uilang', q.get('uilang'));
-location.replace('shop.html?' + out.toString() + location.hash);
+var hash = (location.hash === '#sec-featured' && tab !== 'featured') ? '' : location.hash;
+location.replace('shop.html?' + out.toString() + hash);
 })();
 </script>
 <!-- ninefix46-B: fonts.css 補齊 48/48 -->

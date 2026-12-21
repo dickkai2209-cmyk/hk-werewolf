@@ -232,13 +232,19 @@ var IC = { crystal:'assets/crops/tasks144-ic-crystal.png', coin:'assets/crops/ta
 function friendCount() { var f = H.load(H.skey('hk-friends'), null);
   /* 全開放種子好友喺好友頁先寫入；未入過好友頁唔可以當0卡住新人任務（同好友頁種6位一致） */
   if (!f && H.tester()) return 6;
-  return f && f.friends ? f.friends.length : 0; }
+  /* ninefix54-C: friends 只認物件陣列（字串長度唔當好友數領獎） */
+  return (f && Array.isArray(f.friends)) ? f.friends.filter(function(x){ return x && typeof x === "object"; }).length : 0; }
 function guildJoined() { var g = H.guildState ? H.guildState() : H.load(H.skey('hk-guild'), null);
   return !!(g && g.joinedId); }
 function petCount() {
   if (H.tester()) return 18;
   var n = 0; try { if (localStorage.getItem('hk-equipped-pet')) n = 1; } catch (e) {}
-  var owned = H.load('hk-gachastar-owned', []); if (Array.isArray(owned)) n += owned.length;
+  var owned = H.load('hk-gachastar-owned', []);
+  /* ninefix54-B: 重複/錯型條目唔好刷滿收藏成就 */
+  if (Array.isArray(owned)) {
+    var seen = {};
+    owned.forEach(function(x){ if (typeof x === 'string' && x && !seen[x]) { seen[x] = 1; n++; } });
+  }
   return Math.min(18, n);
 }
 function guideSteps() {
@@ -361,9 +367,7 @@ document.querySelectorAll('[data-signin]').forEach(function (el) {
     var st = signinState(), next = signinNext(st);
     if (next === -1) { toast('今日已簽到，聽日再嚟領下一格。'); return; }
     if (d !== next) { toast('第 ' + (d + 1) + ' 天未到領取日，先領第 ' + (next + 1) + ' 天。'); return; }
-    if (st.claimed.length >= 7) st.claimed = [];
-    st.claimed.push(d); st.last = H.today();
-    H.save(H.skey('hk-signin'), st);
+    /* ninefix54-B: 先派獎成功先標已簽，grant 出錯唔好食咗嗰日獎勵 */
     var got;
     if (d === 6) {
       var ssrPets = ['月影狼寶','血月狼皇','幻夜獨角'];
@@ -371,14 +375,24 @@ document.querySelectorAll('[data-signin]').forEach(function (el) {
       var pet = ssrPets[Math.floor(Math.random() * ssrPets.length)];
       var frame = frames[Math.floor(Math.random() * frames.length)];
       var pk = H.skey('hk-owned-pets'), ownedPets = H.load(pk, {}) || {};
-      ownedPets[pet] = (ownedPets[pet] || 0) + 1; H.save(pk, ownedPets);
-      got = '隨機SSR萌寵「' + pet + '」、' + H.grant({ owned: [frame] }).replace('造型','頭像框');
-    } else got = H.grant(SIGNIN_REWARDS[d]);
+      var prevPet = ownedPets[pet];
+      ownedPets[pet] = Math.min(9999, Math.max(0, Math.floor(Number(prevPet)) || 0)) + 1 /* ninefix54-C cap */; H.save(pk, ownedPets);
+      try { got = '隨機SSR萌寵「' + pet + '」、' + H.grant({ owned: [frame] }).replace('造型','頭像框'); }
+      catch (e) { ownedPets[pet] = prevPet; H.save(pk, ownedPets);
+        toast('簽到領取失敗，未標記已簽，請再試。'); return; }
+    } else {
+      try { got = H.grant(SIGNIN_REWARDS[d]); }
+      catch (e) { toast('簽到領取失敗，未標記已簽，請再試。'); return; }
+    }
+    if (st.claimed.length >= 7) st.claimed = [];
+    st.claimed.push(d); st.last = H.today();
+    H.save(H.skey('hk-signin'), st);
     /* fix4: 簽到即時領取 — 每日上線簽到任務 100 金幣同步入帳，唔使再撳多下 */
     var cm = claimedMap();
     if (cm['daily-0'] !== periodOf('daily')) {
-      cm['daily-0'] = periodOf('daily'); H.save(H.skey('hk-tasks-claimed'), cm);
-      got += '、' + H.grant({ coins: 100 }) + '（每日簽到任務）';
+      try { got += '、' + H.grant({ coins: 100 }) + '（每日簽到任務）';
+        cm['daily-0'] = periodOf('daily'); H.save(H.skey('hk-tasks-claimed'), cm); }
+      catch (e) { /* 簽到獎已入帳，每日任務留返手動領 */ }
     }
     paintSignin(); renderTasks();
     toast('簽到第 ' + (d + 1) + ' 天：' + got + '，已入帳。');
@@ -463,9 +477,14 @@ function renderTasks() {
       var t = TASKS[tab][1][idx];
       var m = claimedMap();
       if (m[id] === periodOf(tab)) { toast('呢個任務今期已經領取咗。'); return; }
+      if ((t.prog() || 0) < t.target) { toast('任務未完成，唔可以領取。'); renderTasks(); return; } /* ninefix54-C: 領取時再驗進度，唔好用舊掣領 */
       if (chainLocked(tab, idx, m)) { toast('新手鏈要順序完成：領咗上一步獎勵，先會解鎖呢一步。'); return; }
+      /* ninefix54-B: 撳嗰刻再驗進度（跨日/跨週頁面未刷新唔好白領新一期） */
+      if (!((t.prog() || 0) >= t.target)) { toast('任務未完成，進度未達標。'); renderTasks(); return; }
+      var got;
+      try { got = H.grant(t.reward); }
+      catch (e) { toast('領取失敗，未標記已領，請再試。'); return; }
       m[id] = periodOf(tab); H.save(H.skey('hk-tasks-claimed'), m);
-      var got = H.grant(t.reward);
       renderTasks();
       toast('已領取「' + t.name + '」：' + got + '，已入帳。');
     });
@@ -485,7 +504,8 @@ function renderTasks() {
 document.querySelectorAll('[data-ttab]').forEach(function (btn) {
   btn.addEventListener('click', function () {
     current = btn.getAttribute('data-ttab');
-    document.querySelectorAll('[data-ttab]').forEach(function (b) { b.classList.toggle('on', b === btn); });
+    document.querySelectorAll('[data-ttab]').forEach(function (b) { b.classList.toggle('on', b === btn);
+      b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
     renderTasks();
   });
 });

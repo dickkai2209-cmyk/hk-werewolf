@@ -574,11 +574,18 @@
   if (page === "settlement.html") {
     var r = null;
     try { r = JSON.parse(sessionStorage.getItem("hk-game-result") || "null"); } catch (e) {}
-    if (r && r.players) {
-      if (r.mvpSeat === r.mySeat) setTimeout(function () { SFX.horn(); highlight("全場 MVP", r.myRole + " · 評分 +" + r.myScore); }, 450);
+    /* ninefix54-C: 同 settlement 一致消毒 players/timeline（null 行唔好復盤段死） */
+    if (r && Array.isArray(r.players)) r.players = r.players.filter(function (x) { return x && typeof x === "object" && !Array.isArray(x); });
+    if (r && !Array.isArray(r.timeline)) r.timeline = [];
+    if (r) r.timeline = (r.timeline || []).filter(function (x) { return x && typeof x === "object" && !Array.isArray(x); });
+    if (r && Array.isArray(r.players) && r.players.length) {
+      if (Math.floor(Number(r.mvpSeat)) > 0 && Math.floor(Number(r.mvpSeat)) === Math.floor(Number(r.mySeat))) setTimeout(function () { SFX.horn(); highlight("全場 MVP", r.myRole + " · 評分 +" + r.myScore); }, 450);
+      /* ninefix54-B/C 合併: commercial 重讀 sessionStorage，seat 要數字化先入 innerHTML（同 settlement 主段一致，唔好 XSS） */
+      var seatNo54 = function (v) { var n = Math.floor(Number(v)); return (isFinite(n) && n >= 1 && n <= 99) ? n : 0; };
       var seatName = function (s) {
-        var p = r.players.filter(function (x) { return x.seat === s; })[0];
-        return p ? s + "號" + p.name + "（" + p.role + "）" : s + "號";
+        var sn = seatNo54(s);
+        var p = sn ? r.players.filter(function (x) { return seatNo54(x.seat) === sn; })[0] : null;
+        return p ? sn + "號" + p.name + "（" + p.role + "）" : sn + "號";
       };
       var lines = [];
       (r.timeline || []).forEach(function (ev) {
@@ -590,19 +597,24 @@
           if (ev.witchPoison) bits.push("女巫毒 " + seatName(ev.witchPoison));
           if (ev.seerTarget) bits.push("預言家驗 " + seatName(ev.seerTarget));
           if (ev.psychicTarget) bits.push("通靈師驗 " + seatName(ev.psychicTarget));
-          if (ev.guardProtect) bits.push("守衛守 " + ev.guardProtect + "號");
-          if (ev.deaths && ev.deaths.length) bits.push("死者：" + ev.deaths.map(seatName).join("、"));
+          if (ev.guardProtect) bits.push("守衛守 " + seatNo54(ev.guardProtect) + "號");
+          if (Array.isArray(ev.deaths) && ev.deaths.length) bits.push("死者：" + ev.deaths.map(seatName).join("、")); /* ninefix54-B/C 合併同步 settlement 硬化 */
           else bits.push("平安夜");
           lines.push(["第 " + ev.day + " 夜", bits.join("；")]);
         } else if (ev.kind === "sheriff") {
           lines.push(["第 " + ev.day + " 日 · 警長競選",
-            ev.winner ? seatName(ev.winner) + " 當選（" + (ev.tally[ev.winner] || 0) + "票）" : "無人當選"]);
+            ev.winner ? seatName(ev.winner) + " 當選（" + (Math.floor(Number((ev.tally && typeof ev.tally === "object" && !Array.isArray(ev.tally)) ? ev.tally[ev.winner] : 0)) || 0) + "票）" : "無人當選"]);
         } else if (ev.kind === "shot") {
           lines.push(["第 " + ev.day + " 天 · 開槍",
             seatName(ev.shooter) + " 開槍帶走 " + seatName(ev.target)]);
         } else if (ev.kind === "exile") {
-          var tally = Object.keys(ev.tally || {}).map(function (s) {
-            return s + "號 " + ev.tally[s] + "票（" + (ev.voters[s] || []).join("、") + "）";
+          var tallyObj54 = (ev.tally && typeof ev.tally === "object" && !Array.isArray(ev.tally)) ? ev.tally : {};
+          var votersObj54 = (ev.voters && typeof ev.voters === "object" && !Array.isArray(ev.voters)) ? ev.voters : {};
+          var tally = Object.keys(tallyObj54).map(function (s) {
+            var vs54 = Array.isArray(votersObj54[s]) ? votersObj54[s] : [];
+            var seat54 = Math.floor(Number(s)); seat54 = (isFinite(seat54) && seat54 >= 1 && seat54 <= 99) ? seat54 : 0;
+            return seat54 + "號 " + (Math.floor(Number(tallyObj54[s])) || 0) + "票（" +
+              vs54.map(function (v) { var n = Math.floor(Number(v)); return (isFinite(n) && n >= 1 && n <= 99) ? n : 0; }).filter(Boolean).join("、") + "）";
           }).join("；");
           lines.push(["第 " + ev.day + " 日 · 放逐投票",
             (tally || "無票") + (ev.exiled ? " → 放逐 " + seatName(ev.exiled) : " → 無人放逐")]);
@@ -614,8 +626,8 @@
         "background:rgba(23,13,51,.88);color:#f3e9c8;font-family:'Noto Serif TC',serif";
       sec.innerHTML = '<h3 style="margin:0 0 8px;font-size:16px;color:#ffe9a8;text-align:center">上帝視角復盤</h3>' +
         '<p style="font-size:12.5px;line-height:1.7;margin:0 0 10px">' +
-        r.players.slice().sort(function (a, b) { return a.seat - b.seat; })
-          .map(function (p) { return p.seat + "號" + esc(p.name) + "＝" + esc(p.role); }).join("、") + "</p>" +
+        r.players.slice().sort(function (a, b) { return seatNo54(a.seat) - seatNo54(b.seat); })
+          .map(function (p) { return seatNo54(p.seat) + "號" + esc(p.name) + "＝" + esc(p.role); }).join("、") + "</p>" +
         (lines.length ? lines.map(function (l) {
           return '<div style="padding:7px 0;border-top:1px solid rgba(201,162,39,.35)">' +
             '<b style="color:#f5d76e;font-size:13px">' + esc(l[0]) + '</b>' +

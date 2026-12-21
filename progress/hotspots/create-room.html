@@ -251,7 +251,8 @@ document.getElementById("backBtn").addEventListener("click", function (e) {
 var BOARDS = {"6-rookie": {"name": "新手局", "cat": "6"}, "8-standard": {"name": "預女獵（標準）", "cat": "8"}, "8-wolfking-guard": {"name": "狼王守衛", "cat": "8"}, "8-fool": {"name": "混血兒娛樂", "cat": "8"}, "8-idiot-fun": {"name": "白痴歡樂局", "cat": "8"}, "10-standard": {"name": "預女獵白（標準）", "cat": "10"}, "10-wolfking-guard": {"name": "狼王守衛", "cat": "10"}, "10-knight-dreamer": {"name": "騎士攝夢人", "cat": "10"}, "10-cupids": {"name": "丘比特情侶", "cat": "10"}, "10-fool": {"name": "混血兒局", "cat": "10"}, "12-standard": {"name": "標準場", "cat": "12-adv"}, "12-fool": {"name": "混子", "cat": "12-adv"}, "12-wolfking-guard": {"name": "狼王守衛", "cat": "12-adv"}, "12-wolfking-dreamer": {"name": "狼王攝夢人", "cat": "12-adv"}, "12-gargoyle": {"name": "石像鬼守墓人", "cat": "12-adv"}, "12-wolfbeauty": {"name": "狼美人騎士", "cat": "12-adv"}, "12-bloodmoon": {"name": "血月獵魔人", "cat": "12-adv"}, "12-nightmare": {"name": "夢魘攝夢", "cat": "12-adv"}, "12-mechwolf": {"name": "單機械狼", "cat": "12-adv"}, "12-wolflady": {"name": "狼妃王子", "cat": "12-adv"}, "12-narnia": {"name": "納尼亞傳奇", "cat": "12-special"}, "12-oz": {"name": "綠野仙蹤", "cat": "12-special"}, "12-doublemech": {"name": "雙機械狼", "cat": "12-special"}, "12-phantom": {"name": "雙重幻影", "cat": "12-special"}, "12-supertrader": {"name": "超級黑商", "cat": "12-special"}, "12-qin": {"name": "尋秦記", "cat": "12-special"}, "12-bearking": {"name": "百變狼王", "cat": "12-special"}, "12-trickster": {"name": "詭術師", "cat": "12-special"}, "12-darknight": {"name": "真黑夜傳說", "cat": "12-special"}, "12-masquerade": {"name": "假面舞會", "cat": "12-special"}, "12-wolffamily": {"name": "狼父狼女", "cat": "12-special"}, "12-bride": {"name": "鬼魅新娘", "cat": "12-third"}, "12-shadow": {"name": "影子復仇者", "cat": "12-third"}, "12-zombie": {"name": "殭屍", "cat": "12-third"}, "12-nightmare-knight": {"name": "惡靈騎士", "cat": "12-adv"}, "12-white-wolf-king": {"name": "白狼王", "cat": "12-adv"}, "12-crow": {"name": "烏鴉", "cat": "12-adv"}, "12-black-market": {"name": "黑市商人", "cat": "12-adv"}, "12-magician": {"name": "魔術師", "cat": "12-adv"}};
 var params = new URLSearchParams(location.search);
 var boardId = params.get("board") || "12-wolfking-guard";
-if (!BOARDS[boardId]) boardId = "12-wolfking-guard"; /* ninefix46-C: invalid deep-link board falls back fully (label/register/lobby), not display-only */
+/* ninefix54-B/C: board=toString/constructor 等原型名唔係真板，hasOwnProperty 先算 */
+if (!Object.prototype.hasOwnProperty.call(BOARDS, boardId)) boardId = "12-wolfking-guard"; /* ninefix46-C: invalid deep-link board falls back fully (label/register/lobby), not display-only */
 var board = BOARDS[boardId];
 var players = board.cat === "6" ? "6人" : (board.cat === "8" ? "8人" : (board.cat === "10" ? "10人" : "12人"));
 document.getElementById("boardLine").innerHTML = players + "　<span class=\"bshield\"></span>" + board.name;
@@ -265,7 +266,9 @@ document.getElementById("boardLine").innerHTML = players + "　<span class=\"bsh
     : "<span class=\"modepill bot\">Bot練習</span><span>真人即將開放 · 本機房唔係真人房</span>";
   document.getElementById("boardLine").after(ml);
 })();
+/* ninefix54-B: sheriff 只認 none/optional，唔好原樣砌入 URL 注入其他參數 */
 var sheriff = params.get("sheriff");
+if (sheriff !== "none" && sheriff !== "optional") sheriff = ""; /* ninefix54-B/C: sheriff 白名單 */
 var SHERIFF_TEXT = { none: "警長規則：預設不設警長，屠邊勝利。", optional: "警長規則：可選開警長，警長 1.5 票。" };
 if (sheriff && SHERIFF_TEXT[sheriff]) {
   var sn = document.createElement("div");
@@ -294,11 +297,15 @@ function lobbyFor(cat){
   if (cat === "8" || cat === "10") return "lobby-fun.html";
   return "lobby-12.html";
 }
+var _goBusy = false; /* ninefix54-B: 連撳唔好重複登記/兩個 timer 搶跳轉 */
 function goRoom(room){
+  if (_goBusy) return;
   if (!/^\d{4}$/.test(room)) { toast("請輸入 4 位數字房號"); return; }
+  _goBusy = true;
   /* 本機房號流程：入過嘅房號跟返登記板子，否則用而家揀嘅板開 Bot 房 */
   var stored = window.HKLocalRoom ? HKLocalRoom.load() : null;
-  var useBoard = (stored && stored.code === room && BOARDS[stored.board]) ? stored.board : boardId;
+  var useBoard = (stored && stored.code === room &&
+    Object.prototype.hasOwnProperty.call(BOARDS, stored.board)) ? stored.board : boardId;
   var rec = window.HKLocalRoom ? HKLocalRoom.register(useBoard, "player", "join", room) : null;
   toast("加入本機 Bot 房 #" + room + "（唔係真人房）");
   setTimeout(function(){
@@ -318,12 +325,14 @@ document.getElementById("joinBtn").addEventListener("click", function(){
   goRoom((document.getElementById("joinRoom").value || "").trim());
 });
 document.getElementById("createBtn").addEventListener("click", function(){
+  if (_goBusy) return;
   /* 本機 Bot 房路徑（未支援真人房嘅板子）：密碼先驗證、只放 session，
      唔入 URL；私房唔會因為密碼唔啱而變公開房照開。 */
   var pw = perm === "private" ? (document.getElementById("pw").value || "").trim() : "";
   if (perm === "private" && !/^\d{4}$/.test(pw)) { toast("請輸入 4 位數字房間密碼"); return; }
   if (window.HKLocalRoom) HKLocalRoom.saveCreate({ board: boardId, perm: perm, pw: pw,
     speak: speak, sheriff: sheriff || "" });
+  _goBusy = true; /* ninefix54-B: 連撳唔好開兩間房 */
   var rec = window.HKLocalRoom ? HKLocalRoom.register(boardId, "host", "create") : null;
   var room = rec ? rec.code : String(Math.floor(1000 + Math.random() * 9000));
   location.href = lobbyFor(board.cat) + "?room=" + room + "&board=" + encodeURIComponent(boardId) +
@@ -333,7 +342,8 @@ document.getElementById("ctabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-t]"); if(!b) return;
   var t = b.getAttribute("data-t");
   document.getElementById("ctabs").classList.toggle("join-on", t === "join");
-  document.querySelectorAll("#ctabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
+  document.querySelectorAll("#ctabs button").forEach(function(x){ x.classList.toggle("on", x === b);
+    x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
   document.getElementById("panel-create").style.display = (t === "create") ? "flex" : "none";
   document.getElementById("panel-join").style.display = (t === "join") ? "flex" : "none";
   document.getElementById("createBtn").style.display = (t === "create") ? "block" : "none";

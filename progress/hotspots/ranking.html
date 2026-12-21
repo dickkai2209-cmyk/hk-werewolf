@@ -244,7 +244,10 @@ function ladderList(){
   return bots.concat([selfRow()]).sort(function(a,b){ return b.score - a.score; });
 }
 function rowHTML(r, rank, scoreText){
-  var av = r.me ? (window.HKAvatar ? HKAvatar.src() : "assets/crops/ajie-avatar-256.webp") : (CANON_AV[r.name] || r.av);
+  /* ninefix54-B: 名係 toString 等原型名唔好拎到 function 做頭像；av 只准本站/data */
+  var av = r.me ? (window.HKAvatar ? HKAvatar.src() : "assets/crops/ajie-avatar-256.webp")
+    : ((Object.prototype.hasOwnProperty.call(CANON_AV, r.name) && CANON_AV[r.name]) ||
+       (/^(assets\/|data:)/.test(String(r.av || "")) ? r.av : "assets/crops/ajie-avatar-256.webp"));
   return '<div class="hrow"' + (r.me ? ' style="outline:1px solid #ffe9a3;outline-offset:-1px"' : '') + '>' +
     '<div class="rno">' + rank + '</div>' +
     '<img loading="lazy" decoding="async" class="rav" src="' + H.esc(av) + '" alt="' + H.esc(r.name) + '">' +
@@ -289,7 +292,7 @@ function paintMe(){
     if (mine) {
       var guilds = H.allGuilds().slice().sort(function(a,b){ return b.activity - a.activity; });
       var gi = guilds.findIndex(function(x){ return x.id === mine.id; });
-      mn.textContent = "第 " + (gi + 1) + " 名 | " + mine.name + " (LV." + mine.lv + ")";
+      mn.textContent = (gi >= 0 ? "第 " + (gi + 1) + " 名 | " : "") + mine.name + " (LV." + numN(mine.lv) + ")";
       ms.textContent = "活躍 " + H.fmt(mine.activity);
     } else { mn.textContent = "未加入公會"; ms.textContent = "活躍 0"; }
     return;
@@ -307,7 +310,7 @@ function paintMe(){
   }
   if (curT === "friend") {
     var stF = H.load(H.skey("hk-friends"), { friends: [] });
-    var fr = (stF.friends || []).map(function(f){ return { name:f.name, score:f.score || 0 }; });
+    var fr = objArr(stF.friends).map(function(f){ return { name:f.name, score:numN(f.score) }; });
     if (!fr.length) { mn.textContent = "未上榜"; ms.textContent = "0 分"; return; }
     var meF = selfRow();
     var allF = fr.concat([{ name: meF.name, score: meF.score, me:true }])
@@ -348,14 +351,18 @@ function rankingApiBase(){
 }
 /* ninefix50-B: 數字欄位消毒（錯型唔好入 innerHTML）+ owner null + 賽季 race + 錯誤重試 */
 function numN(v){ var n = Math.floor(Number(v)); if (!isFinite(n)) n = parseInt(v, 10); return isFinite(n) && n > 0 ? n : 0; }
+/* ninefix54-B: server 回應錯型（非陣列/null 條目）唔好成頁死；勝率夾 0–100 */
+function objArr(v){ return Array.isArray(v) ? v.filter(function(x){
+  return x && typeof x === "object" && !Array.isArray(x); }) : []; }
+function winPct(v){ return Math.min(100, numN(v)); }
 var rankSeq = 0;
 function fetchGuildRanking(){
   if (serverGuildState === "loading" || serverGuildState === "ok") return;
   if (!window.HKSocial) { serverGuildState = "error"; return; }
   serverGuildState = "loading";
   HKSocial.guilds("").then(function(d){
-    serverGuilds = (d && d.guilds) || [];
-    serverGuildMine = (d && d.mine) || null;
+    serverGuilds = objArr(d && d.guilds);
+    serverGuildMine = (d && d.mine && typeof d.mine === "object" && !Array.isArray(d.mine)) ? d.mine : null;
     serverGuildState = "ok"; render();
   }).catch(function(){ serverGuildState = "error"; render(); });
 }
@@ -368,18 +375,23 @@ function fetchRanking(){
     var rankToken = localStorage.getItem("hk-auth-token");
     if (rankToken) rankHeaders.Authorization = "Bearer " + rankToken;
   } catch(e){}
+  /* ninefix54-B: 8 秒 timeout，唔好永遠「載入緊」冇重試掣 */
+  var rankAbort = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var rankTimer = rankAbort ? setTimeout(function(){ rankAbort.abort(); }, 8000) : 0;
   fetch(rankingApiBase() + "/api/ranking?limit=50&season=" +
     encodeURIComponent(rankSeason),
-    { headers: rankHeaders }).then(function(r){
+    { headers: rankHeaders, signal: rankAbort ? rankAbort.signal : undefined }).then(function(r){
+    clearTimeout(rankTimer);
     if (!r.ok) throw new Error("http " + r.status);
     return r.json();
   }).then(function(d){
     if (seq !== rankSeq || seasonAtStart !== rankSeason) return;
-    serverRank = (d && d.ranking) || [];
-    serverMe = (d && d.me) || null;
+    serverRank = objArr(d && d.ranking);
+    serverMe = (d && d.me && typeof d.me === "object" && !Array.isArray(d.me)) ? d.me : null;
     rankSeasonLabel = (d && d.season) || rankSeason;
     serverRankState = "ok"; render();
   }).catch(function(){
+    clearTimeout(rankTimer);
     if (seq !== rankSeq || seasonAtStart !== rankSeason) return;
     serverRankState = "error"; render();
   });
@@ -387,7 +399,8 @@ function fetchRanking(){
 function sortedServerRank(tab){
   var rows = (serverRank || []).slice();
   if (tab === "win") rows.sort(function(a,b){
-    return b.winRate - a.winRate || b.games - a.games || b.wins - a.wins; });
+    return winPct(b.winRate) - winPct(a.winRate) || numN(b.games) - numN(a.games) ||
+      numN(b.wins) - numN(a.wins); });
   return rows;
 }
 /* 公開榜無 ID：只有名+場次+勝場唯一吻合自己本機數據先認係自己，
@@ -478,13 +491,14 @@ function render(){
         var row = { name: r.name, score: r.score, games: r.games,
           winRate: r.winRate,
           guild: r.tier ? "段位 " + r.tier +
-            (r.nextTier ? "（差 " + Math.max(0, r.nextAt - r.score) +
+            (r.nextTier && isFinite(Number(r.nextAt)) && isFinite(Number(r.score))
+              ? "（差 " + Math.max(0, Math.floor(Number(r.nextAt) - Number(r.score))) +
               " 分升" + r.nextTier + "）" : "") : "",
           source: r.source,
           av: "assets/crops/ajie-avatar-256.webp",
           me: myRank === i + 1 };
         return rowHTML(row, i + 1, curT === "win"
-          ? numN(r.winRate) + "% · " + numN(r.games) + " 場"
+          ? winPct(r.winRate) + "% · " + numN(r.games) + " 場"
           : H.fmt(r.score) + " 分");
       }).join("");
     paintMe(); return;
@@ -497,7 +511,10 @@ function render(){
     rows = rows.filter(function(r){ return !r.me || r.score > 0; });
     if (list.some(function(r){ return r.me && r.score > 0; }) && !rows.some(function(r){ return r.me; }))
       rows = rows.concat([list.filter(function(r){ return r.me; })[0]]);
-    el.innerHTML = note + '<div class="ladder"><div class="podium">' +
+    var selfRank = list.findIndex(function(r){ return r.me; }) + 1;
+    el.innerHTML = note + (selfRank >= 1 && selfRank <= 3 && list[selfRank-1].score > 0
+      ? '<p class="note">你而家排第 ' + selfRank + ' 名（頒獎台圖係本機演示三甲，你嗰行喺下面標示）。</p>' : '') +
+      '<div class="ladder"><div class="podium">' +
       '<img loading="lazy" decoding="async" class="pod2" src="assets/crops/ranking196-pod2.png" alt="第2名 小琳 2,810 分（本機演示）">' +
       '<img loading="lazy" decoding="async" class="pod1" src="assets/crops/ranking196-pod1.png" alt="第1名 夜神K 2,980 分（本機演示）">' +
       '<img loading="lazy" decoding="async" class="pod3" src="assets/crops/ranking196-pod3.png" alt="第3名 大雄 2,690 分（本機演示）">' +
@@ -523,13 +540,15 @@ function render(){
         '<div class="rno">' + (i+1) + '</div>' +
         '<img loading="lazy" decoding="async" class="rav" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
         '<div class="rinfo"><div class="rname"><span class="gname">' + H.esc(x.name) + '</span>' + (isMine ? '<span class="minecapsule">我嘅公會</span>' : '') + '</div>' +
-        '<div class="rguild">LV.' + x.lv + ' · 成員 ' + x.members + '/' + x.cap + '</div></div>' +
+        '<div class="rguild">LV.' + numN(x.lv) + ' · 成員 ' + numN(x.members) + '/' + numN(x.cap) + '</div></div>' +
         '<div class="rscore">活躍 ' + H.fmt(x.activity) + '</div></div>';
     }).join("");
   } else {
     var st = H.load(H.skey("hk-friends"), { friends: [] });
-    var friends = (st.friends || []).map(function(f){
-      return { name:f.name, score:f.score || 0, games:f.games || 0, winRate:f.winRate, guild:f.guild || "", av:f.av, demo:!!f.demo };
+    var friends = objArr(st.friends).map(function(f){
+      return { name:typeof f.name === "string" ? f.name : "玩家", score:numN(f.score),
+        games:numN(f.games), winRate:f.winRate,
+        guild:typeof f.guild === "string" ? f.guild : "", av:f.av, demo:!!f.demo };
     });
     if (!friends.length) {
       el.innerHTML = note + '<div class="empty">暫時未有好友。<br>去好友頁加好友，呢度會即時排行。</div>'; /* fix4: 0分唔扮好友榜第1 */
@@ -546,14 +565,16 @@ document.getElementById("seasonBar").addEventListener("click", function(e){
   var b = e.target.closest("button[data-season]"); if (!b) return;
   rankSeason = b.getAttribute("data-season");
   document.querySelectorAll("#seasonBar .seasonbtn").forEach(function(x){
-    x.classList.toggle("on", x === b); });
+    x.classList.toggle("on", x === b);
+    x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
   serverRank = null; serverMe = null; serverRankState = "idle"; rankSeq++;
   render();
 });
 document.getElementById("rtabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-t]"); if(!b) return;
   curT = b.getAttribute("data-t");
-  document.querySelectorAll("#rtabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
+  document.querySelectorAll("#rtabs button").forEach(function(x){ x.classList.toggle("on", x === b);
+    x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
   render();
 });
 render(); H.paint();

@@ -197,12 +197,15 @@ function attachText(a){
   if(a.crystals) parts.push("水晶 ×"+a.crystals);
   if(a.coins) parts.push("金幣 ×"+a.coins);
   if(a.dodge) parts.push("迴避卡 ×"+a.dodge);
-  if(a.items) Object.keys(a.items).forEach(function(n){parts.push(n+" ×"+a.items[n]);});
-  if(a.owned) a.owned.forEach(function(n){parts.push("造型「"+n+"」");});
-  if(a.titles) a.titles.forEach(function(n){parts.push("稱號「"+n+"」");});
+  /* ninefix54-B: 附件錯型唔好 crash（items 陣列/owned 字串等） */
+  if(a.items && typeof a.items === "object" && !Array.isArray(a.items))
+    Object.keys(a.items).forEach(function(n){parts.push(n+" ×"+a.items[n]);});
+  if(Array.isArray(a.owned)) a.owned.forEach(function(n){parts.push("造型「"+n+"」");});
+  if(Array.isArray(a.titles)) a.titles.forEach(function(n){parts.push("稱號「"+n+"」");});
   return parts.join("、");
 }
-function dateText(ts){var d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function dateText(ts){var d=new Date(ts);if(isNaN(d))return "—"; /* ninefix54-B: 壞 ts 唔出 NaN 日期 */
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 var openId = null;
 function paintMailBadge(list){
   var b=document.getElementById("mailUnread"); if(!b) return;
@@ -228,11 +231,20 @@ function render(){
     if (cb) cb.addEventListener("click", function(){
       var l = H.mails(), mm = l.filter(function(x){return x.id===openId;})[0];
       if (!mm || mm.claimed) return;
+      /* ninefix54-B: 先派獎成功先標已領，grant 出錯唔好食咗附件 */
+      var got;
+      try { got = H.grant(mm.attach); }
+      catch (e) { toast("領取失敗，附件未領取，請再試。"); return; }
       mm.claimed = true; mm.read = true; H.saveMails(l);
-      var got = H.grant(mm.attach);
       toast("已領取附件："+got+"，已入帳。"); render();
     });
     document.getElementById("delBtn").addEventListener("click", function(){
+      /* ninefix54-B: 未領附件刪信要確認一次，唔好誤撳冇咗獎勵 */
+      var cur = H.mails().filter(function(x){return x.id===openId;})[0];
+      if (cur && cur.attach && !cur.claimed && !this._confirmDel) {
+        this._confirmDel = true; this.textContent = "附件未領，確認刪除？";
+        toast("呢封信附件未領取，再撳一次先刪除。"); return;
+      }
       H.saveMails(H.mails().filter(function(x){return x.id!==openId;}));
       openId = null; toast("信件已刪除。"); render();
     });
@@ -266,17 +278,22 @@ function render(){
   });
   var ca = document.getElementById("claimAll");
   if (ca) ca.addEventListener("click", function(){
-    var l = H.mails(), total = {};
+    var l = H.mails(), total = {}, claimList = [];
     l.forEach(function(m){
       if (m.attach && !m.claimed) {
-        m.claimed = true; m.read = true;
+        claimList.push(m);
         ["crystals","coins","dodge"].forEach(function(c){ if(m.attach[c]) total[c]=(total[c]||0)+m.attach[c]; });
-        if (m.attach.items) { total.items = total.items || {}; Object.keys(m.attach.items).forEach(function(n){ total.items[n]=(total.items[n]||0)+m.attach.items[n]; }); }
-        ["owned","titles"].forEach(function(c){ if (m.attach[c]) { total[c]=total[c]||[]; m.attach[c].forEach(function(n){ if (total[c].indexOf(n)===-1) total[c].push(n); }); } });
+        if (m.attach.items && typeof m.attach.items === "object" && !Array.isArray(m.attach.items)) { total.items = total.items || {}; Object.keys(m.attach.items).forEach(function(n){ var v = Math.floor(Number(m.attach.items[n])); if (isFinite(v) && v > 0) total.items[n]=(total.items[n]||0)+v; }); }
+        ["owned","titles"].forEach(function(c){ if (Array.isArray(m.attach[c])) { total[c]=total[c]||[]; m.attach[c].forEach(function(n){ if (total[c].indexOf(n)===-1) total[c].push(n); }); } });
       }
     });
+    if (!claimList.length) { toast("未有可領取附件。"); return; }
+    /* ninefix54-B: 先派獎成功先標已領 */
+    var got;
+    try { got = H.grant(total); }
+    catch (e) { toast("領取失敗，附件未領取，請再試。"); return; }
+    claimList.forEach(function(m){ m.claimed = true; m.read = true; });
     H.saveMails(l);
-    var got = H.grant(total);
     toast(got ? "已一鍵領取："+got+"，已入帳。" : "未有可領取附件。");
     render();
   });

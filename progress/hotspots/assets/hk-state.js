@@ -69,9 +69,11 @@
       var amt = Math.round(Number(r[cur]));
       if (isFinite(amt) && amt > 0) { setBal(cur, bal(cur) + amt); parts.push(WALLET[cur].label + " +" + fmt(amt)); }
     });
-    if (r.items) {
+    if (r.items && typeof r.items === "object" && !Array.isArray(r.items)) {
       var it = items();
       Object.keys(r.items).forEach(function (name) {
+        /* ninefix54-B: __proto__ 等 key 寫唔入又扮派咗，跳過 */
+        if (name === "__proto__" || name === "constructor" || name === "prototype") return;
         var cnt = Math.round(Number(r.items[name]));
         if (!isFinite(cnt) || cnt <= 0) return;
         it[name] = Math.min(9999, Math.max(0, Math.round(Number(it[name]) || 0)) + Math.min(9999, cnt)); /* ninefix53-B */
@@ -79,14 +81,14 @@
       });
       save(skey("hk-items"), it);
     }
-    if (r.owned && r.owned.length) {
+    if (Array.isArray(r.owned) && r.owned.length) { /* ninefix54-C: 只收字串陣列 */
       var owned = load(skey("hk-owned-extra"), []);
-      r.owned.forEach(function (n) { if (owned.indexOf(n) === -1) owned.push(n); parts.push("造型「" + n + "」"); });
+      r.owned.forEach(function (n) { if (typeof n !== "string" || !n) return; if (owned.indexOf(n) === -1) owned.push(n); parts.push("造型「" + n + "」"); });
       save(skey("hk-owned-extra"), owned);
     }
-    if (r.titles && r.titles.length) {
+    if (Array.isArray(r.titles) && r.titles.length) { /* ninefix54-C */
       var t = titles();
-      r.titles.forEach(function (n) { if (t.indexOf(n) === -1) t.push(n); parts.push("稱號「" + n + "」"); });
+      r.titles.forEach(function (n) { if (typeof n !== "string" || !n) return; if (t.indexOf(n) === -1) t.push(n); parts.push("稱號「" + n + "」"); });
       save(skey("hk-titles"), t);
     }
     paint();
@@ -224,6 +226,9 @@
       dispatch: s.dispatch || 0, daily: s.daily, weekly: s.weekly });
   }
   function bump(counter, n) {
+    /* ninefix54-B: counter 白名單，原型名唔好入計數器 */
+    if (["games","games12","voteWolf","mvp","dispatch","donate","guildGames",
+         "seerWolf","witchSavePoison"].indexOf(counter) === -1) return stats();
     n = Math.floor(Number(n)); if (!isFinite(n) || n === 0) n = 1; /* ninefix53-B: NaN/巨額增量消毒 */
     n = Math.max(-9999, Math.min(9999, n));
     var s = stats();
@@ -324,7 +329,7 @@
     }
     /* ninefix27: 郵件條目錯型（null/數字/缺欄，舊版/雲同步）唔好死頁/出 NaN 日期：
        只留物件條目，欄位逐個正規化；附件只留物件（領取邏輯再逐幣種計） */
-    var seenIds = {};
+    var seenIds = Object.create(null); /* ninefix54-B: id=__proto__ 都要去重 */
     return list.filter(function (m) { return m && typeof m === "object" && !Array.isArray(m); })
       .map(function (m, idx) {
         var at = null;
@@ -398,12 +403,42 @@
   /* ---------- 公會（本機） ---------- */
   function guildState() {
     var g = load(skey("hk-guild"), null);
+    /* ninefix54-B/C: 公會存檔（B版較嚴：name/note/desc 截長、joined 時 role 回落會員）錯型（字串/陣列/欄位錯型）正規化，唔好 guild/ranking 成頁死 */
+    if (g && (typeof g !== "object" || Array.isArray(g))) g = null;
+    if (g) {
+      var num = function (v) { var n = Math.floor(Number(v));
+        return isFinite(n) && n > 0 ? Math.min(999999, n) : 0; };
+      if (typeof g.joinedId !== "string") g.joinedId = "";
+      if (!Array.isArray(g.applied)) g.applied = [];
+      g.applied = g.applied.filter(function (x) { return typeof x === "string"; });
+      if (!Array.isArray(g.custom)) g.custom = [];
+      g.custom = g.custom.filter(function (x) {
+        return x && typeof x === "object" && !Array.isArray(x) &&
+          typeof x.id === "string" && typeof x.name === "string"; })
+        .map(function (x) {
+          return { id: x.id, name: x.name.slice(0, 30), lv: Math.max(1, num(x.lv) || 1),
+            members: num(x.members) || 1, cap: num(x.cap) || 40,
+            note: typeof x.note === "string" ? x.note.slice(0, 60) : "新公會",
+            mode: x.mode === "join" ? "join" : "apply", activity: num(x.activity),
+            custom: true,
+            crest: (typeof x.crest === "string" && /^assets\//.test(x.crest))
+              ? x.crest : "assets/crops/qaE-guild-crest-1.png",
+            desc: typeof x.desc === "string" ? x.desc.slice(0, 120) : "" };
+        });
+      g.contribution = num(g.contribution);
+      g.donated = num(g.donated);
+      if (typeof g.checkin !== "string") g.checkin = "";
+      if (!g.taskClaimed || typeof g.taskClaimed !== "object" || Array.isArray(g.taskClaimed))
+        g.taskClaimed = {};
+      if (typeof g.role !== "string") g.role = g.joinedId ? "會員" : "";
+    }
     if (!g) {
       g = { joinedId: tester() ? "g-victoria" : "", contribution: 0, donated: 0,
         applied: [], custom: [], checkin: "", taskClaimed: {}, role: tester() ? "會員" : "" };
       /* 舊版 hk_custom_guilds 遷移 */
       var old = load("hk_custom_guilds", []);
       if (Array.isArray(old)) old.forEach(function (c) {
+        if (!c || typeof c !== "object" || Array.isArray(c) || typeof c.name !== "string") return;
         g.custom.push({ id: "g-custom-" + c.name, name: c.name, lv: c.lv || 1,
           members: parseInt(c.members, 10) || 1, cap: 40, note: c.note || "新公會",
           mode: "apply", activity: 0, crest: c.crest || "assets/crops/qaE-guild-crest-1.png", desc: c.note || "" });

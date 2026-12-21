@@ -5,8 +5,14 @@
 (function () {
   var KEY = "hk-game-result-history";
   function load() {
-    try { var v = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(v) ? v : []; }
-    catch (e) { return []; }
+    try { var v = JSON.parse(localStorage.getItem(KEY) || "[]");
+      /* ninefix54-B: 歷史條目/players 錯型過濾，唔好 replay/profile 死頁 */
+      return Array.isArray(v) ? v.filter(function (r) {
+        return r && typeof r === "object" && !Array.isArray(r) &&
+          Array.isArray(r.players) && r.players.some(function (x) {
+            return x && typeof x === "object" && !Array.isArray(x); });
+      }) : [];
+    } catch (e) { return []; }
   }
   function sameMatch(a, b) {
     if (!a || !b) return false;
@@ -28,7 +34,11 @@
     }
   }
   function record(res) {
-    if (!res || !res.players || !res.players.length) return load();
+    if (!res || typeof res !== "object" || Array.isArray(res) ||
+        !Array.isArray(res.players)) return load();
+    res.players = res.players.filter(function (x) {
+      return x && typeof x === "object" && !Array.isArray(x); });
+    if (!res.players.length) return load();
     if (!res.ts) res.ts = Date.now();
     if (!res.id) res.id = (res.room || "") + "-" + (res.board || "") + "-" + res.ts;
     var list = load().filter(function (r) { return r && !sameMatch(r, res); });
@@ -42,7 +52,8 @@
       var raw = sessionStorage.getItem("hk-game-result");
       if (raw) {
         var cur = JSON.parse(raw);
-        if (cur && cur.players && cur.players.length &&
+        if (cur && typeof cur === "object" && !Array.isArray(cur) &&
+            Array.isArray(cur.players) && cur.players.length &&
             !list.some(function (r) { return sameMatch(r, cur); })) list = [cur].concat(list);
       }
     } catch (e) {}

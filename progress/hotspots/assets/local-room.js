@@ -57,24 +57,36 @@
   var KEY = "hk-local-room";
   function save(rec) { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) {} return rec; }
   function load() {
-    try { var v = JSON.parse(localStorage.getItem(KEY) || "null"); return v && v.code ? v : null; }
-    catch (e) { return null; }
+    /* ninefix54-B: 存檔錯型正規化，code/board/view 只認字串 */
+    try { var v = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+      if (typeof v.code !== "string" || !v.code) return null;
+      return { code: v.code, board: typeof v.board === "string" ? v.board : "",
+        view: typeof v.view === "string" ? v.view : "host",
+        source: typeof v.source === "string" ? v.source : "local",
+        local: true, ts: typeof v.ts === "number" ? v.ts : 0 };
+    } catch (e) { return null; }
   }
   function newCode() { return String(Math.floor(1000 + Math.random() * 9000)); }
   /* 登記一間本機 Bot 房；code 唔畀就隨機 4 位 */
   function register(board, view, source, code) {
-    return save({ code: code || newCode(), board: board || "", view: view || "host",
-      source: source || "local", local: true, ts: Date.now() });
+    return save({ code: (typeof code === "string" && code) ? code : newCode(),
+      board: typeof board === "string" ? board : "",
+      view: typeof view === "string" && view ? view : "host",
+      source: typeof source === "string" && source ? source : "local",
+      local: true, ts: Date.now() });
   }
   function lobbyFor(board) {
-    if (!board) return "lobby-12.html";
+    if (!board || typeof board !== "string") return "lobby-12.html";
     if (board.indexOf("6-") === 0) return "lobby-6.html";
     if (board.indexOf("8-") === 0 || board.indexOf("10-") === 0) return "lobby-fun.html";
     return "lobby-12.html";
   }
   function url(rec, extra) {
-    var u = lobbyFor(rec.board) + "?room=" + encodeURIComponent(rec.code) +
-      "&board=" + encodeURIComponent(rec.board) + "&view=" + encodeURIComponent(rec.view) + "&local=1";
+    rec = (rec && typeof rec === "object" && !Array.isArray(rec)) ? rec : {};
+    var u = lobbyFor(rec.board) + "?room=" + encodeURIComponent(rec.code || "") +
+      "&board=" + encodeURIComponent(rec.board || "") +
+      "&view=" + encodeURIComponent(rec.view || "host") + "&local=1";
     if (extra) u += extra;
     return u;
   }
@@ -87,7 +99,11 @@
   function loadRoster(board, room) {
     try {
       var r = JSON.parse(sessionStorage.getItem(ROSTER_KEY) || "null");
-      if (!r || !Array.isArray(r.players) || !r.players.length) return null;
+      if (!r || typeof r !== "object" || Array.isArray(r) ||
+          !Array.isArray(r.players) || !r.players.length) return null;
+      r.players = r.players.filter(function (x) {
+        return x && typeof x === "object" && !Array.isArray(x); });
+      if (!r.players.length) return null;
       if (board && r.board !== board) return null;
       if (room && String(r.room) !== String(room)) return null;
       return r;
@@ -104,7 +120,9 @@
   function loadCreate(board) {
     try {
       var r = JSON.parse(sessionStorage.getItem(CREATE_KEY) || "null");
-      if (!r || Date.now() - (r.ts || 0) > 30 * 60 * 1000) return null;
+      if (!r || typeof r !== "object" || Array.isArray(r)) return null;
+      if (typeof r.ts !== "number" || !isFinite(r.ts) ||
+          Date.now() - r.ts > 30 * 60 * 1000) return null;
       if (board && r.board && r.board !== board) return null;
       return r;
     } catch (e) { return null; }
