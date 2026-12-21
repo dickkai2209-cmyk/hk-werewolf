@@ -378,7 +378,7 @@ else if(t.indexOf('幣')!==-1)b.textContent=fmt(getCoins());});
 var rw=document.querySelector('.rw-n');if(rw)rw.textContent=dailyReward().count+'/5';
 document.querySelectorAll('.spy-reward-n').forEach(function(e){e.textContent=dailyReward().count+'/5';});
 var nm=document.querySelector('.who .nm');
-try{var prof=JSON.parse(localStorage.getItem('hk-profile')||'{}');var an=prof.name||localStorage.getItem('hk-account-name');if(nm&&an)nm.textContent=an;}catch(e){}
+try{var prof=JSON.parse(localStorage.getItem('hk-profile')||'{}');var an=String(prof.name||localStorage.getItem('hk-account-name')||'').replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g,'');if(nm&&an)nm.textContent=an;}catch(e){}
 }
 document.addEventListener('DOMContentLoaded',renderTop);renderTop();
 Array.prototype.slice.call(document.querySelectorAll('button.gbtn')).forEach(function (btn) {

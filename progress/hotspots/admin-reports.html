@@ -100,8 +100,16 @@ button:disabled{opacity:.5;cursor:default}
 
   function apiBase() {
     if (location.protocol === "http:" || location.protocol === "https:") return location.origin;
-    try { return (localStorage.getItem("hk-server-url") || "").replace(/\/$/, ""); }
-    catch (e) { return ""; }
+    /* ninefix47-B: 舊存檔 http/超長唔用（admin key 唔好經 http 出）。 */
+    try {
+      var v = localStorage.getItem("hk-server-url") || "";
+      if (!v || v.length > 512 || /[\s\u0000-\u001F\u007F]/.test(v)) return "";
+      var u = new URL(v.trim());
+      var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);
+      if ((u.protocol !== "https:" && !(u.protocol === "http:" && local)) ||
+          u.username || u.password || u.search || u.hash) return "";
+      return u.origin + u.pathname.replace(/[/]+$/, "");
+    } catch (e) { return ""; }
   }
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {

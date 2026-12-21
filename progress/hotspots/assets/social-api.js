@@ -8,16 +8,28 @@
   "use strict";
   if (window.HKSocial) return;
 
-  function apiBase() {
-    var v = null;
+  /* ninefix47-B: server origin 安全閘（https/wss 照用、http/ws 只准本機、
+     >512/帳密/query/hash 唔用，跌返預設；唔帶 token 去 http 位址）。 */
+  function safeServerOrigin(v) {
+    if (!v || typeof v !== "string") return null;
+    v = v.trim();
+    if (!v || v.length > 512 || /[\s\u0000-\u001F\u007F]/.test(v)) return null;
     try {
-      v = new URLSearchParams(location.search).get("server") ||
-        localStorage.getItem("hk-server-url");
+      var u = new URL(v);
+      var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);
+      if (u.username || u.password || u.search || u.hash) return null;
+      if (u.protocol === "https:" || u.protocol === "wss:") return "https://" + u.host;
+      if ((u.protocol === "http:" || u.protocol === "ws:") && local) return "http://" + u.host;
+      return null;
+    } catch (e) { return null; }
+  }
+  function apiBase() {
+    try {
+      var q = safeServerOrigin(new URLSearchParams(location.search).get("server"));
+      if (q) return q;
+      var saved = safeServerOrigin(localStorage.getItem("hk-server-url"));
+      if (saved) return saved;
     } catch (e) {}
-    if (v) {
-      var m = /^(?:https?|wss?):\/\/([^\/]+)/.exec(String(v).trim());
-      if (m) return (/^https:|^wss:/.test(v) ? "https://" : "http://") + m[1];
-    }
     if (/^https?:$/.test(location.protocol) &&
         /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
       return location.origin;

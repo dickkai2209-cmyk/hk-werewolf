@@ -187,14 +187,25 @@
      http origin）> 預設 Render。成功標 sent:true+serverId；失敗標
      sent:false「未送出，稍後重試」，入頁／開舉報記錄時自動重試，
      每宗最多試 5 次，唔無限重試。唔扮有審核結果。 */
+  /* ninefix47-B: server origin 安全閘（https/wss 照用、http/ws 只准本機、
+     >512/帳密/query/hash 唔用，跌返預設；唔帶 token 去 http 位址）。 */
+  function safeServerOrigin(v) {
+    if (!v || typeof v !== "string") return null;
+    v = v.trim();
+    if (!v || v.length > 512 || /[\s\u0000-\u001F\u007F]/.test(v)) return null;
+    try {
+      var u = new URL(v);
+      var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);
+      if (u.username || u.password || u.search || u.hash) return null;
+      if (u.protocol === "https:" || u.protocol === "wss:") return "https://" + u.host;
+      if ((u.protocol === "http:" || u.protocol === "ws:") && local) return "http://" + u.host;
+      return null;
+    } catch (e) { return null; }
+  }
   function reportServerBase() {
-    var v = params.get("server");
-    if (!v) v = ls("hk-server-url");
-    if (v) {
-      var m = /^(?:https?|wss?):\/\/([^\/]+)/.exec(String(v).trim());
-      if (m) return (/^https:|^wss:/.test(v) ? "https://" : "http://") + m[1];
-    }
-    return "https://hk-werewolf-server.onrender.com";
+    return safeServerOrigin(params.get("server")) ||
+      safeServerOrigin(ls("hk-server-url")) ||
+      "https://hk-werewolf-server.onrender.com";
   }
   function reportsList() {
     var list = [];

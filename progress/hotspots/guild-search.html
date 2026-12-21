@@ -409,13 +409,13 @@ document.getElementById("ngCancel").addEventListener("click", function(){
   document.getElementById("newForm").classList.remove("open");
 });
 document.getElementById("ngCreate").addEventListener("click", function(){
-  var name = (document.getElementById("ngName").value || "").trim();
+  var name = H.cleanName(document.getElementById("ngName").value || "").trim();
   if (formalGuildSearch()) {
     if (name.length < 2 || name.length > 16) {
       toast("公會名要 2–16 個字。"); return;
     }
     HKSocial.createGuild(name, {
-      description: (document.getElementById("ngDesc").value || "").trim(),
+      description: H.cleanName(document.getElementById("ngDesc").value || "").trim(),
       joinApproval: document.getElementById("ngApproval").checked,
     }).then(function(d){
       document.getElementById("ngName").value = "";
@@ -431,7 +431,7 @@ document.getElementById("ngCreate").addEventListener("click", function(){
     });
     return;
   }
-  var desc = (document.getElementById("ngDesc").value || "").trim();
+  var desc = H.cleanName(document.getElementById("ngDesc").value || "").trim();
   if (!name) { toast("請輸入公會名稱"); return; }
   if (H.allGuilds().some(function(x){ return x.name === name; })) { toast("已有同名公會"); return; }
   var guild = H.createGuild(name, desc);

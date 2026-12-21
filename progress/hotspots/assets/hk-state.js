@@ -34,7 +34,9 @@
     } catch (e) { return true; }
   }
   function skey(base) { return tester() ? base + "-tester" : base; }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  /* ninefix47-B: 剝走 bidi/RTL 控制字元（U+061C、U+200E/200F、U+202A-202E、U+2066-2069），防名字/稱號顯示混淆；ZWJ/ZWNJ 唔剝（emoji 家庭圖/正常文字要用）。esc() 一併剝，其他玩家名經 innerHTML 顯示都唔帶控制字元。 */
+  function cleanName(s) { return String(s == null ? "" : s).replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, ""); }
+  function esc(s) { return cleanName(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function fmt(n) { return Number(n || 0).toLocaleString("en-US"); }
   function today() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function weekKey() {
@@ -102,15 +104,16 @@
     /* ninefix27: 名/稱號錯型（物件/陣列）唔好全站顯示 [object Object] */
     /* ninefix28: 讀取同 setProfile 同一上限（名12/稱號10字，雲同步/舊存檔超長
        唔好撐爆個人檔案版面）；用 Array.from 截，唔切斷 emoji 代理對 */
-    var nm = (typeof p.name === "string" && p.name.trim()) ? Array.from(p.name.trim()).slice(0, 12).join("")
+    var rawName = (typeof p.name === "string") ? cleanName(p.name).trim() : "";
+    var nm = rawName ? Array.from(rawName).slice(0, 12).join("")
       : (typeof p.name === "number" && isFinite(p.name)) ? String(p.name) : "阿傑";
-    var ti = (typeof p.title === "string") ? Array.from(p.title.trim()).slice(0, 10).join("")
+    var ti = (typeof p.title === "string") ? Array.from(cleanName(p.title).trim()).slice(0, 10).join("")
       : (typeof p.title === "number" && isFinite(p.title)) ? String(p.title) : "";
     return { name: nm, title: ti, id: "882041" };
   }
   function setProfile(name, title) {
-    name = String(name || "").trim().slice(0, 12) || "阿傑";
-    title = String(title || "").trim().slice(0, 10);
+    name = cleanName(name).trim().slice(0, 12) || "阿傑";
+    title = cleanName(title).trim().slice(0, 10);
     save("hk-profile", { name: name, title: title });
     paint();
     return profile();
@@ -365,6 +368,7 @@
     saveGuild(g); return g;
   }
   function createGuild(name, desc) {
+    name = cleanName(name).trim(); desc = cleanName(desc || "");
     var g = guildState();
     var guild = { id: "g-custom-" + Date.now(), name: name, lv: 1, members: 1, cap: 40,
       note: desc || "新公會", mode: "apply", activity: 0, custom: true,
@@ -475,7 +479,7 @@
     load: load, save: save, skey: skey, tester: tester, esc: esc, fmt: fmt,
     today: today, weekKey: weekKey,
     wallet: wallet, bal: bal, grant: grant, spend: spend, items: items,
-    profile: profile, setProfile: setProfile, titles: titles, reputation: reputation,
+    profile: profile, setProfile: setProfile, cleanName: cleanName, titles: titles, reputation: reputation,
     stats: stats, bump: bump, taskClaimable: taskClaimable, recordGame: recordGame,
     settings: settings, setSetting: setSetting, applySettings: applySettings, vibrate: vibrate,
     mails: mails, saveMails: saveMails, addMail: addMail, unreadMail: unreadMail,

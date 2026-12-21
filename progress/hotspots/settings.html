@@ -139,8 +139,8 @@ input[type=range]::-moz-range-thumb{width:19px;height:19px;border:0;background:u
 #serverSave{flex:none;height:32px;padding:0 12px;border:1px solid #8a6d1f;border-radius:4px;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:1px;cursor:pointer;box-shadow:none;text-shadow:none}
 .row button.val:disabled{opacity:.45;cursor:not-allowed}
 </style>
-<script>/* serverD: cloud-save.js 讀 window.HK_API_BASE，跟 hk-server-url/?server= 對齊 */
-try{var _q=new URLSearchParams(location.search).get("server");var _s=_q||localStorage.getItem("hk-server-url");if(_s)window.HK_API_BASE=_s.replace(/\/+$/,"");}catch(e){}</script>
+<script>/* serverD: cloud-save.js 讀 window.HK_API_BASE，跟 hk-server-url/?server= 對齊。ninefix47-B: 同 HKNet.safeServerBase 同一安全閘（https 照用、http 只准本機、>512/帳密/query/hash 唔用），唔合規唔 set，cloud-save 行同源。 */
+try{var _sb=function(v){if(!v||typeof v!=="string")return "";v=v.trim();if(!v||v.length>512||/[\s\u0000-\u001F\u007F]/.test(v))return "";try{var u=new URL(v);var local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);if(u.protocol!=="https:"&&!(u.protocol==="http:"&&local))return "";if(u.username||u.password||u.search||u.hash)return "";return u.origin+u.pathname.replace(/\/+$/,"");}catch(e){return "";}};var _q=new URLSearchParams(location.search).get("server");var _s=_sb(_q)||_sb(localStorage.getItem("hk-server-url"));if(_s)window.HK_API_BASE=_s;}catch(e){}</script>
 <style>/* uxF-2026-12-13 hit-area>=44 (invisible, visual unchanged) + focus + reduced-motion */
 button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-within{outline:2px solid #ffe9a8;outline-offset:2px}.switch::after{content:'';position:absolute;inset:-13px -4px}input[type=range]{height:44px}button[data-jlang]{position:relative}button[data-jlang]::after{content:'';position:absolute;inset:-7px 0}.row{min-height:40px}
 </style>
@@ -433,12 +433,27 @@ vol.addEventListener("change", function () { showToast("背景音樂音量：" +
    token 存 hk-auth-token；雲端存檔經 window.HKCloud（cloud-save.js）push/pull，
    模組未載入／未登入／連唔到伺服器一律誠實講明缺邊樣，唔扮已同步。 */
 var HKNet = (function () {
+  /* ninefix47-B: 伺服器位址安全閘。https 自訂照用（host/port/path）；
+     http 只准本機（localhost/127.0.0.1/[::1]，開發用）；超長 >512、
+     含帳密/query/hash/空白控制字元一律唔用（唔截斷，截斷會指去另一度）。
+     ?server=/舊存檔 http 值唔再帶 token fetch。 */
+  function safeServerBase(v) {
+    if (!v || typeof v !== "string") return "";
+    v = v.trim();
+    if (!v || v.length > 512 || /[\s\u0000-\u001F\u007F]/.test(v)) return "";
+    try {
+      var u = new URL(v);
+      var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);
+      if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) return "";
+      if (u.username || u.password || u.search || u.hash) return "";
+      return u.origin + u.pathname.replace(/\/+$/, "");
+    } catch (e) { return ""; }
+  }
   function base() {
     try {
-      var q = new URLSearchParams(location.search).get("server");
-      if (q) return q.replace(/\/+$/, "");
-      var s = localStorage.getItem("hk-server-url");
-      if (s) return s.replace(/\/+$/, "");
+      var q = safeServerBase(new URLSearchParams(location.search).get("server"));
+      if (q) return q;
+      return safeServerBase(localStorage.getItem("hk-server-url"));
     } catch (e) {}
     return "";
   }
@@ -459,7 +474,7 @@ var HKNet = (function () {
       });
     }, function (err) { if (timer) clearTimeout(timer); throw { unreachable: true, err: err }; });
   }
-  return { base: base, req: req };
+  return { base: base, req: req, safeBase: safeServerBase };
 })();
 function loadAcct() {
   try { return JSON.parse(localStorage.getItem("hk-account") || "null"); } catch (e) { return null; }
@@ -562,8 +577,17 @@ function paintServerStatus() {
   try { input.value = localStorage.getItem("hk-server-url") || ""; } catch (e) {}
   if (document.body.classList.contains("show-server")) paintServerStatus();
   document.getElementById("serverSave").addEventListener("click", function () {
-    var v = input.value.trim().replace(/\/+$/, "");
-    if (v && !/^https?:\/\/[^\s]+$/.test(v)) { showToast("伺服器位址格式唔啱，要以 http:// 或 https:// 開頭。", 3600); return; }
+    var raw = input.value.trim();
+    /* ninefix47-B: 超長/http 非本機/帳密/query/hash 一律唔儲存（唔截斷）；
+       正常 https 自訂（host/port/path）照存，尾斜線正規化。 */
+    if (raw.length > 512) { showToast("伺服器位址太長（最多 512 字），唔儲存。", 3600); return; }
+    var v = raw ? HKNet.safeBase(raw) : "";
+    if (raw && !v) {
+      showToast(/^http:\/\//i.test(raw)
+        ? "伺服器位址要用 https://（本機 localhost 除外），http 唔安全唔儲存。"
+        : "伺服器位址格式唔啱，要以 http:// 或 https:// 開頭。", 3600);
+      return;
+    }
     try {
       if (v) localStorage.setItem("hk-server-url", v);
       else localStorage.removeItem("hk-server-url");

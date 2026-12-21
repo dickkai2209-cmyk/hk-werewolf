@@ -333,7 +333,17 @@ var rankSeason = "all", rankSeasonLabel = "all"; /* 第六批 C 賽季/段位 */
 var serverGuilds = null, serverGuildMine = null, serverGuildState = "idle";
 function rankingApiBase(){
   if (window.HKSocial) return HKSocial.apiBase();
-  try { var v = localStorage.getItem("hk-server-url"); if (v) return v.replace(/\/$/, ""); } catch(e){}
+  /* ninefix47-B: 舊存檔 http/超長唔帶 token fetch，唔合規行同源。 */
+  try {
+    var v = localStorage.getItem("hk-server-url");
+    if (v && v.length <= 512 && !/[\s\u0000-\u001F\u007F]/.test(v)) {
+      var u = new URL(v.trim());
+      var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);
+      if ((u.protocol === "https:" || (u.protocol === "http:" && local)) &&
+          !u.username && !u.password && !u.search && !u.hash)
+        return u.origin + u.pathname.replace(/[/]+$/, "");
+    }
+  } catch(e){}
   return (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
 }
 function fetchGuildRanking(){

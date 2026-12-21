@@ -19,6 +19,7 @@
   var analyser = null, rafId = null, lastSpeaking = false;
   var started = false;
   var startPromise = null; // B6: start 並發鎖
+  var startGen = 0; // ninefix47: stop() 令進行中嘅 start 失效，唔好復活
   var pendingSignals = []; // B1: 未 start 前到嘅 offer/ready/ice 唔掉棄，start 後重播
   var pendingIce = {};
   /* ICE（入房後接收）：iceServers=null 代表未收到 server 派嘅清單，
@@ -166,6 +167,19 @@
       return;
     }
     if (ev.type === "room_state") { applyRemoteMute(); return; }
+    if (ev.type === "reconnected") {
+      /* ninefix47: WS 重連後語音要重新報到，唔係 peer 全部以為你仲喺度；
+         已 failed/closed/disconnected 嘅 peer 清走，等對方 ready/offer 重建。 */
+      if (started) {
+        Object.keys(peers).forEach(function (seat) {
+          var st = peers[seat] && peers[seat].connectionState;
+          if (st === "failed" || st === "closed" || st === "disconnected") closePeer(seat);
+        });
+        HKServer.voiceSignal("ready", null, null, { muted: muted || !micAllowed });
+        HKServer.voiceSignal("mute", null, null, { muted: muted || !micAllowed });
+      }
+      return;
+    }
     if (ev.type !== "voice") return;
     if (!started && ev.kind !== "mute" && ev.kind !== "speaking") {
       /* B1: 跳頁後語音未重連好，offer/ready/ice 先排隊唔掉棄 */
@@ -253,6 +267,7 @@
       return startPromise;
     },
     _startOnce: function () {
+      var myGen = ++startGen;
       if (!window.HKServer || !HKServer.isOnline() || !HKServer.room()) {
         return Promise.resolve({ ok: false, reason: "no_server_room",
           message: "語音未接通：未入伺服器房間（本機 Bot 房無真人語音）。" });
@@ -273,6 +288,12 @@
         audio: { echoCancellation: true, noiseSuppression: denoise, autoGainControl: true },
         video: false })
         .then(function (s) {
+          if (myGen !== startGen) {
+            /* ninefix47: start 期間已經 stop（離房/被踢），唔好復活語音 */
+            try { s.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+            return { ok: false, reason: "stopped",
+              message: "語音未接通：已離開房間。" };
+          }
           stream = s;
           started = true;
           muted = true;
@@ -299,6 +320,7 @@
       });
     },
     stop: function () {
+      startGen++; /* ninefix47: 進行中嘅 start（等 ICE/麥克風權限）即刻失效 */
       /* B8: stop 前通知 speaking=false，唔留假發言燈 */
       if (lastSpeaking) {
         lastSpeaking = false;

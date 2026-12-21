@@ -43,22 +43,31 @@
   var wasQueued = false;          // 本頁排緊隊（queue_state 未完結）
   var pendingQueueReclaim = false; // 重連後等緊 queue_status 認領結果
 
+  /* ninefix47-B: WS 位址安全閘。https/wss 自訂照用；http/ws 只准本機；
+     超長 >512、帳密、query/hash、空白控制字元、其他 scheme 一律唔用，
+     跌返預設 server（唔好連去 ?server= 塞入嚟嘅 http 位址）。 */
   function normalizeWs(u) {
-    if (!u) return u;
+    if (!u || typeof u !== "string") return null;
+    u = u.trim();
+    if (!u || u.length > 512 || /[\s\u0000-\u001F\u007F]/.test(u)) return null;
     try {
       var url = new URL(u, location.href);
-      if (url.protocol === "http:") url.protocol = "ws:";
-      else if (url.protocol === "https:") url.protocol = "wss:";
+      var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname);
+      if (url.protocol === "https:") url.protocol = "wss:";
+      else if (url.protocol === "http:" && local) url.protocol = "ws:";
+      else if (url.protocol === "ws:" && !local) return null;
+      else if (url.protocol !== "wss:" && url.protocol !== "ws:") return null;
+      if (url.username || url.password || url.search || url.hash) return null;
       if (!url.pathname || url.pathname === "/") url.pathname = "/ws";
       return url.toString();
-    } catch (e) { return u; }
+    } catch (e) { return null; }
   }
   function serverUrl() {
     try {
-      var q = new URLSearchParams(location.search).get("server");
-      if (q) return normalizeWs(q);
-      var saved = localStorage.getItem("hk-server-url");
-      if (saved) return normalizeWs(saved);
+      var q = normalizeWs(new URLSearchParams(location.search).get("server"));
+      if (q) return q;
+      var saved = normalizeWs(localStorage.getItem("hk-server-url"));
+      if (saved) return saved;
     } catch (e) {}
     if (/^https?:$/.test(location.protocol) &&
         /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
@@ -84,6 +93,12 @@
   }
   function send(obj) {
     if (!ws || ws.readyState !== 1) return false;
+    /* ninefix47-B: 出站名字/公會名剝走 bidi 控制字元（舊存檔/legacy key 都覆蓋）。 */
+    if (obj && (typeof obj.name === "string" || typeof obj.guildName === "string")) {
+      obj = Object.assign({}, obj);
+      if (typeof obj.name === "string") obj.name = obj.name.replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "");
+      if (typeof obj.guildName === "string") obj.guildName = obj.guildName.replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "");
+    }
     /* Guest 隊列 token 自動帶返（頁面唔使逐個改）；已帶就唔覆蓋。 */
     if (obj && !obj.guestQueueToken &&
         (obj.type === "queue_join" || obj.type === "queue_status" ||
@@ -130,11 +145,11 @@
       return send({ type: "spectate_room", code: desiredSpectate.code,
         name: desiredSpectate.name, password: desiredSpectate.password || null });
     }
+    /* ninefix47: 只 rejoin 本頁明確入過／reconnect() 過嘅房。
+       以前 fallback 用 localStorage 舊房記錄：開新房／跟房未入到就斷線，
+       或者喺好友／公會等 presence 頁斷線重連，都會靜靜雞入返舊房。
+       明確 rejoin 唔受影響（reconnect() 會 set desiredRoom）。 */
     var target = desiredRoom;
-    if (!target || !target.code || !target.token) {
-      var s = savedRoom();
-      if (s && s.code && s.token) target = { code: s.code, token: s.token };
-    }
     if (target && target.code && target.token) {
       desiredRoom = target;
       return send({ type: "reconnect", code: target.code, token: target.token,
@@ -151,7 +166,7 @@
   function connectInternal(url, timeoutMs, isRetry) {
     if (state === "online" && ws && ws.readyState === 1) return Promise.resolve(true);
     if ((state === "connecting" || state === "reconnecting") && connectPromise) return connectPromise;
-    var target = normalizeWs(url || serverUrl());
+    var target = normalizeWs(url) || serverUrl();
     if (!target || typeof WebSocket === "undefined") {
       state = "offline";
       emit({ type: "status", status: state });
@@ -214,6 +229,7 @@
       sock.onmessage = function (m) {
         var ev;
         try { ev = JSON.parse(m.data); } catch (e) { return; }
+        if (!ev || typeof ev !== "object") return; /* ninefix47: null/數字等壞訊息唔好 pageerror */
         if (ev.type === "welcome") { if (ev.iceServers) iceServers = ev.iceServers; if (ev.boards) boards = ev.boards; }
         if ((ev.type === "room_joined" || ev.type === "ice_servers") && ev.iceServers) iceServers = ev.iceServers;
         if (ev.type === "room_joined") {

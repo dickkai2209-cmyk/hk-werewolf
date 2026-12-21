@@ -269,8 +269,8 @@ function paintProfile() {
   H.paint();
 }
 document.getElementById('saveProfile').addEventListener('click', function () {
-  var name = document.getElementById('editName').value.trim();
-  var title = document.getElementById('editTitle').value.trim();
+  var name = H.cleanName(document.getElementById('editName').value).trim();
+  var title = H.cleanName(document.getElementById('editTitle').value).trim();
   if (!name) { toast('名字唔可以空白。'); return; }
   var p = H.setProfile(name, title);
   paintProfile();

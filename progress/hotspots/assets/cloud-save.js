@@ -44,7 +44,21 @@
   var timer = null;
   var lastError = null;
 
-  function apiBase() { return window.HK_API_BASE || ""; }
+  /* ninefix47-B: HK_API_BASE 再過安全閘（https 照用、http 只准本機、>512/帳密/
+     query/hash 唔用行同源），就算其他頁 set 咗唔合規值都唔帶 token 出去。 */
+  function apiBase() {
+    var v = window.HK_API_BASE;
+    if (!v || typeof v !== "string") return "";
+    v = v.trim();
+    if (!v || v.length > 512 || /[\s\u0000-\u001F\u007F]/.test(v)) return "";
+    try {
+      var u = new URL(v);
+      var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);
+      if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) return "";
+      if (u.username || u.password || u.search || u.hash) return "";
+      return u.origin + u.pathname.replace(/[/]+$/, "");
+    } catch (e) { return ""; }
+  }
   function getToken() {
     try { return localStorage.getItem(TOKEN_KEY) || null; } catch (e) { return null; }
   }

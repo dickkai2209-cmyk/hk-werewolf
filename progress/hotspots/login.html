@@ -89,8 +89,8 @@ body{background:#000;overflow:hidden;font-family:"Noto Serif TC","Noto Sans TC",
 #guestSheet .mailacts .reg{background:transparent;border:1px solid #c9a227;color:#f0d98c}
 #guestSheet button:disabled{opacity:.45;cursor:not-allowed}
 </style>
-<script>/* serverD: cloud-save.js 讀 window.HK_API_BASE，跟 hk-server-url/?server= 對齊 */
-try{var _q=new URLSearchParams(location.search).get("server");var _s=_q||localStorage.getItem("hk-server-url");if(_s)window.HK_API_BASE=_s.replace(/\/+$/,"");}catch(e){}</script>
+<script>/* serverD: cloud-save.js 讀 window.HK_API_BASE，跟 hk-server-url/?server= 對齊。ninefix47-B: 同 HKNet.safeServerBase 同一安全閘（https 照用、http 只准本機、>512/帳密/query/hash 唔用），唔合規唔 set，cloud-save 行同源。 */
+try{var _sb=function(v){if(!v||typeof v!=="string")return "";v=v.trim();if(!v||v.length>512||/[\s\u0000-\u001F\u007F]/.test(v))return "";try{var u=new URL(v);var local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);if(u.protocol!=="https:"&&!(u.protocol==="http:"&&local))return "";if(u.username||u.password||u.search||u.hash)return "";return u.origin+u.pathname.replace(/\/+$/,"");}catch(e){return "";}};var _q=new URLSearchParams(location.search).get("server");var _s=_sb(_q)||_sb(localStorage.getItem("hk-server-url"));if(_s)window.HK_API_BASE=_s;}catch(e){}</script>
 <style>/* uxF-2026-12-13 hit-area>=44 (invisible, visual unchanged) + focus + reduced-motion */
 button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-within{outline:2px solid #ffe9a8;outline-offset:2px}#appleBtn{top:64.5%;height:6.4%}#googleBtn{top:71.7%;height:6.4%}#guestBtn{top:81.6%;height:6.4%}#consentChk{left:16.5%;width:9%;top:93%;height:6.4%}#consentChk .box{inset:auto;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}#termsLink,#privacyLink{top:93%;height:6.4%}
 </style>
@@ -141,13 +141,15 @@ function needConsent() {
 /* unfinishedC 2026-12-13：遊客帳號本地持久化。
    hk-account {type,id,name,createdAt,lastLoginAt} + hk-account-name + hk-guest-id + hk-guest。
    Apple/Google 未接後端，誠實提示，唔建立假帳號。 */
+/* ninefix47-B: 名字剝走 bidi/RTL 控制字元（同 hk-state cleanName 同一組），ZWJ 唔剝。 */
+function hkCleanName(s) { return String(s == null ? "" : s).replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, ""); }
 function loadAccount() {
   try { var v = JSON.parse(localStorage.getItem("hk-account") || "null"); if (v && v.type === "guest" && v.id) return v; } catch (e) {}
   return null;
 }
 function renderGuestChip() {
   var acc = loadAccount(), chip = document.getElementById("guestChip");
-  if (acc) { chip.textContent = "遊客帳號：" + acc.name + " · 已保存"; chip.classList.add("show"); }
+  if (acc) { chip.textContent = "遊客帳號：" + hkCleanName(acc.name) + " · 已保存"; chip.classList.add("show"); }
 }
 renderGuestChip();
 /* serverD 2026-12-13：伺服器接線（合約：base = ?server= 或 localStorage hk-server-url，
@@ -155,12 +157,27 @@ renderGuestChip();
    POST /api/auth/register|login|guest -> {token,user}）。伺服器未起／未設定一律誠實提示，
    唔建立假帳號。window.HKCloud（cloud-save.js）存在就用佢 pull，冇就跳過。 */
 var HKNet = (function () {
+  /* ninefix47-B: 伺服器位址安全閘。https 自訂照用（host/port/path）；
+     http 只准本機（localhost/127.0.0.1/[::1]，開發用）；超長 >512、
+     含帳密/query/hash/空白控制字元一律唔用（唔截斷，截斷會指去另一度）。
+     ?server=/舊存檔 http 值唔再帶 token fetch。 */
+  function safeServerBase(v) {
+    if (!v || typeof v !== "string") return "";
+    v = v.trim();
+    if (!v || v.length > 512 || /[\s\u0000-\u001F\u007F]/.test(v)) return "";
+    try {
+      var u = new URL(v);
+      var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);
+      if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) return "";
+      if (u.username || u.password || u.search || u.hash) return "";
+      return u.origin + u.pathname.replace(/\/+$/, "");
+    } catch (e) { return ""; }
+  }
   function base() {
     try {
-      var q = new URLSearchParams(location.search).get("server");
-      if (q) return q.replace(/\/+$/, "");
-      var s = localStorage.getItem("hk-server-url");
-      if (s) return s.replace(/\/+$/, "");
+      var q = safeServerBase(new URLSearchParams(location.search).get("server"));
+      if (q) return q;
+      return safeServerBase(localStorage.getItem("hk-server-url"));
     } catch (e) {}
     return "";
   }
@@ -181,14 +198,14 @@ var HKNet = (function () {
       });
     }, function (err) { if (timer) clearTimeout(timer); throw { unreachable: true, err: err }; });
   }
-  return { base: base, req: req };
+  return { base: base, req: req, safeBase: safeServerBase };
 })();
 function serverMissing(what) {
   return "連唔到伺服器（" + (HKNet.base() ? HKNet.base() : "未設定伺服器位址") + "），" + what + "未接通，唔會建立假帳號。可以先用遊客體驗，或喺設定填伺服器位址。";
 }
 function saveServerAccount(data, fallbackName, fallbackType) {
   var user = (data && data.user) || {};
-  var name = String(user.name || fallbackName || "阿傑").slice(0, 12);
+  var name = hkCleanName(user.name || fallbackName || "").trim().slice(0, 12) || "阿傑";
   var type = user.provider || fallbackType || "email";
   try {
     if (data && data.token) localStorage.setItem("hk-auth-token", data.token);
@@ -264,7 +281,7 @@ function mailAuth(mode) {
   if (needConsent()) return;
   var email = document.getElementById("mailEmail").value.trim();
   var pass = document.getElementById("mailPass").value;
-  var name = document.getElementById("guestName").value.trim().slice(0, 12) || "阿傑";
+  var name = hkCleanName(document.getElementById("guestName").value).trim().slice(0, 12) || "阿傑";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { showToast("請填正確電郵地址。"); return; }
   if (mode === "register" && pass.length < 6) { showToast("密碼至少 6 位。"); return; }
   if (!pass) { showToast("請填密碼。"); return; }
@@ -310,8 +327,8 @@ document.getElementById("guestBtn").addEventListener("click", function () {
   if (needConsent()) return;
   var acc = loadAccount();
   var name = "";
-  try { name = localStorage.getItem("hk-account-name") || ""; } catch (e) {}
-  document.getElementById("guestName").value = (acc && acc.name) || name || "阿傑";
+  try { name = hkCleanName(localStorage.getItem("hk-account-name") || ""); } catch (e) {}
+  document.getElementById("guestName").value = hkCleanName((acc && acc.name) || name || "") || "阿傑";
   document.getElementById("guestTitle").textContent = acc ? "繼續遊客帳號" : "遊客快速體驗";
   document.getElementById("guestConfirm").textContent = acc ? "繼續遊戲" : "開始遊戲";
   if (acc) document.getElementById("guestSub").textContent = "已保存嘅遊客帳號（本機編號 " + acc.id + "，唔係玩家 ID）。可以改名，或者直接繼續，進度保存喺呢部裝置。";
@@ -327,7 +344,7 @@ document.getElementById("guestSheet").addEventListener("click", function (e) {
   if (e.target === this) this.classList.remove("show");
 });
 document.getElementById("guestConfirm").addEventListener("click", function () {
-  var name = document.getElementById("guestName").value.trim().slice(0, 12) || "阿傑";
+  var name = hkCleanName(document.getElementById("guestName").value).trim().slice(0, 12) || "阿傑";
   var acc = loadAccount(), now = new Date().toISOString();
   if (!acc) {
     var id = "HK" + Math.floor(100000 + Math.random() * 900000);

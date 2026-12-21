@@ -84,8 +84,8 @@ footer{background:rgba(16,8,24,.78);border-top:1px solid rgba(212,175,55,.4);col
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
 
-<script>/* serverD: cloud-save.js 讀 window.HK_API_BASE，跟 hk-server-url/?server= 對齊 */
-try{var _q=new URLSearchParams(location.search).get("server");var _s=_q||localStorage.getItem("hk-server-url");if(_s)window.HK_API_BASE=_s.replace(/\/+$/,"");}catch(e){}</script>
+<script>/* serverD: cloud-save.js 讀 window.HK_API_BASE，跟 hk-server-url/?server= 對齊。ninefix47-B: 同 HKNet.safeServerBase 同一安全閘（https 照用、http 只准本機、>512/帳密/query/hash 唔用），唔合規唔 set，cloud-save 行同源。 */
+try{var _sb=function(v){if(!v||typeof v!=="string")return "";v=v.trim();if(!v||v.length>512||/[\s\u0000-\u001F\u007F]/.test(v))return "";try{var u=new URL(v);var local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);if(u.protocol!=="https:"&&!(u.protocol==="http:"&&local))return "";if(u.username||u.password||u.search||u.hash)return "";return u.origin+u.pathname.replace(/\/+$/,"");}catch(e){return "";}};var _q=new URLSearchParams(location.search).get("server");var _s=_sb(_q)||_sb(localStorage.getItem("hk-server-url"));if(_s)window.HK_API_BASE=_s;}catch(e){}</script>
 <style>/* uxC 2026-12-13: 觸控區擴至約44px（隱形::after，視覺尺寸/版式不變）+ focus可見 */
 .pill{position:relative}.pill::after{content:"";position:absolute;inset:-10px -2px}
 .ic{position:relative}.ic::after{content:"";position:absolute;inset:-10px -8px}
@@ -139,7 +139,7 @@ if(t.indexOf('水晶')!==-1)b.textContent=fmt(balOf('hk-crystals',99999));
 else if(t.indexOf('迴避卡')!==-1)b.textContent=fmt(balOf('hk-dodge-cards',99));
 else if(t.indexOf('幣')!==-1)b.textContent=fmt(balOf('hk-coins',99999));});
 var nm=document.querySelector('.who .nm');
-try{var prof=JSON.parse(localStorage.getItem('hk-profile')||'{}');var an=prof.name||localStorage.getItem('hk-account-name');if(nm&&an)nm.textContent=an;}catch(e){}
+try{var prof=JSON.parse(localStorage.getItem('hk-profile')||'{}');var an=String(prof.name||localStorage.getItem('hk-account-name')||'').replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g,'');if(nm&&an)nm.textContent=an;}catch(e){}
 }
 document.addEventListener('DOMContentLoaded',renderPills);renderPills();
 </script>

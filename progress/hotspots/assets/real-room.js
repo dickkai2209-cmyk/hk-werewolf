@@ -51,7 +51,7 @@
   var pendingEnter = null, pendingEnterDone = false; /* 斷線重連後補入房動作 */
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+  function esc(s) { return String(s == null ? "" : s).replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "").replace(/[&<>"']/g, function (c) {
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function myName() {
     try { return localStorage.getItem("hk-player-name") || "阿傑"; } catch (e) { return "阿傑"; }
@@ -1915,6 +1915,21 @@
       toast(ev.autoRejoined ? "已重連並返入房間，恢復狀態中…"
                              : "已重連伺服器。");
       runPendingEnter();
+    } else if (ev.type === "queue_left" || ev.type === "queue_timeout" ||
+        ev.type === "queue_cancelled") {
+      /* ninefix47: 配對已完結（斷線認領唔到/逾時/取消）唔好再顯示「配對中」 */
+      var qq = $("rrPanel");
+      if (qq && qq.querySelector("[data-qq-waiting]")) {
+        panel("<h3>一鍵湊局已取消</h3><p>" +
+          (ev.type === "queue_timeout" ? "等太耐未湊夠人，配對已逾時。"
+            : "配對已中斷（可能係斷線），未入到真人房。") +
+          "可以再試一鍵湊局，或者開房邀請朋友。</p>" +
+          '<div class="rr-btns"><button type="button" data-qq-back="1">返大廳</button></div>');
+        var qb = $("rrPanel").querySelector("[data-qq-back]");
+        if (qb) qb.addEventListener("click", function () {
+          location.href = hallFor(params.get("board") || "12-wolfking-guard");
+        });
+      }
     } else if (ev.type === "room_state") {
       hideReconnectBanner();
       state = ev;
@@ -2441,15 +2456,27 @@
      真人房全線連唔到。呢度將 http(s) base 轉做 ws(s)://host/ws 先 connect，
      唔改 localStorage（login/settings/topup 仲要用 http base）。 */
   function wsUrl() {
-    var v = params.get("server");
-    if (!v) { try { v = localStorage.getItem("hk-server-url"); } catch (e) {} }
-    if (!v) return null;
-    if (/^wss?:\/\//.test(v)) return v;
-    var m = /^(https?):\/\/([^\/]+)(\/.*)?$/.exec(v.replace(/\/+$/, ""));
-    if (!m) return null;
-    var path = m[3] || "";
-    if (!/\/ws$/.test(path)) path += "/ws";
-    return (m[1] === "https" ? "wss://" : "ws://") + m[2] + path;
+    /* ninefix47-B: 同 server-client 同一安全閘（https/wss 照用、http/ws 只准本機、
+       >512/帳密/query/hash 唔用）；唔合規 return null，HKServer 跌返預設。 */
+    var cand = [params.get("server")];
+    try { cand.push(localStorage.getItem("hk-server-url")); } catch (e) {}
+    for (var i = 0; i < cand.length; i++) {
+      var v = cand[i];
+      if (!v || typeof v !== "string" || v.length > 512 || /[\s\u0000-\u001F\u007F]/.test(v)) continue;
+      try {
+        var u = new URL(v.trim());
+        var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);
+        if (u.protocol === "https:") u.protocol = "wss:";
+        else if (u.protocol === "http:" && local) u.protocol = "ws:";
+        else if (u.protocol === "ws:" && !local) continue;
+        else if (u.protocol !== "wss:" && u.protocol !== "ws:") continue;
+        if (u.username || u.password || u.search || u.hash) continue;
+        var path = u.pathname.replace(/\/+$/, "");
+        if (!/\/ws$/.test(path)) path += "/ws";
+        return u.protocol + "//" + u.host + path;
+      } catch (e) {}
+    }
+    return null;
   }
   window.HKWsUrl = wsUrl;
 

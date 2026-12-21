@@ -352,7 +352,7 @@ if(t.indexOf('水晶')!==-1)b.textContent=fmt(bal('crystal'));
 else if(t.indexOf('迴避卡')!==-1)b.textContent=fmt(bal('dodge'));
 else if(t.indexOf('幣')!==-1)b.textContent=fmt(bal('coin'));});
 var nm=document.querySelector('.who .nm');
-try{var prof=JSON.parse(localStorage.getItem('hk-profile')||'{}');var an=prof.name||localStorage.getItem('hk-account-name');if(nm&&an)nm.textContent=an;}catch(e){}
+try{var prof=JSON.parse(localStorage.getItem('hk-profile')||'{}');var an=String(prof.name||localStorage.getItem('hk-account-name')||'').replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g,'');if(nm&&an)nm.textContent=an;}catch(e){}
 }
 document.addEventListener('DOMContentLoaded',renderPills);
 var PERSONS=['血月伯爵','星辰占卜師','霓虹夜行者','緋紅女武神','銀翼審判官','翡翠蝶姬','幽藍魔導士','黑玫瑰大小姐','機械狼獵手','月見巫女'];
