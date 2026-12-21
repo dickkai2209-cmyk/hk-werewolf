@@ -12,7 +12,10 @@ var KEY="hk-ui-lang";
 function norm(v){ return v==="zh-CN"||v==="en" ? v : "zh-HK"; }
 var lang="zh-HK";
 try{ lang=norm(localStorage.getItem(KEY)); }catch(e){}
-try{ var q=new URLSearchParams(location.search).get("uilang"); if(q){ lang=norm(q); localStorage.setItem(KEY,lang); } }catch(e){}
+/* ninefix48-B: 無效 uilang（例 ?uilang=fr 嘅分享連結）唔可以洗走已存語言偏好；
+   之前 norm() 跌返 zh-HK 仲寫入 localStorage，EN 用戶撳錯連結即刻變繁中。 */
+try{ var q=new URLSearchParams(location.search).get("uilang");
+  if(q==="zh-HK"||q==="zh-CN"||q==="en"){ lang=q; localStorage.setItem(KEY,lang); } }catch(e){}
 /* ninefix44: html lang 即時同步(en/zh-CN/zh-HK),唔等apply;繁中值同靜態attr一致 */
 function syncLang(){ try{ document.documentElement.lang=lang; }catch(e){} }
 syncLang();
@@ -52,7 +55,15 @@ function loadDict(v,cb){
   sc.src=BASE+(v==="en"?"i18n-en.js":"i18n-sc.js");
   sc.onload=function(){ var q=loading[v]; delete loading[v]; adopt(); apply(); watch(); unhide(); dispatch();
     q.forEach(function(f){ if(f)f(dictReady(v)); }); };
-  sc.onerror=function(){ var q=loading[v]; delete loading[v];
+  sc.onerror=function(){
+    /* ninefix48-B: 字典載入失敗自動重試一次（弱網/SW 暖 cache 未到），
+       唔好成頁留繁中但 seg 顯示已揀 EN/簡中。 */
+    if(!sc._retried){ sc._retried=true;
+      setTimeout(function(){ var s2=document.createElement("script");
+        s2.src=sc.src; s2.onload=sc.onload; s2.onerror=sc.onerror; s2._retried=true;
+        (document.head||document.documentElement).appendChild(s2); },800);
+      return; }
+    var q=loading[v]; delete loading[v];
     q.forEach(function(f){ if(f)f(false); }); };
   (document.head||document.documentElement).appendChild(sc);
 }
@@ -163,7 +174,8 @@ function apply(root){
     if(document.title){
       if(!apply._t){ apply._t=document.title; apply._last=document.title; }
       else if(document.title!==apply._last) apply._t=document.title;
-      apply._last=tr(apply._t); document.title=apply._last;
+      apply._last=tr(apply._t);
+      if(document.title!==apply._last) document.title=apply._last;
     }
     root=root||document.body; if(!root){ return; }
     var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
@@ -174,8 +186,20 @@ function apply(root){
     if(root.nodeType===1) doAttrs(root);
   }finally{ applying=false; }
 }
-var obs=null;
+var obs=null,titleObs=null;
+function watchTitle(){
+  /* ninefix48-B: 動態改 title（例入房後改房號）之前無人觀察，
+     EN/簡中頁會留繁中 title 直到下次切語言。 */
+  if(titleObs||!window.MutationObserver) return;
+  var t=document.querySelector("title"); if(!t) return;
+  titleObs=new MutationObserver(function(){
+    if(applying||lang==="zh-HK") return;
+    if(document.title&&document.title!==apply._last) apply();
+  });
+  titleObs.observe(t,{childList:true,characterData:true,subtree:true});
+}
 function watch(){
+  watchTitle();
   if(obs||!window.MutationObserver||!document.body) return;
   obs=new MutationObserver(function(muts){
     if(applying||lang==="zh-HK") return;
@@ -202,5 +226,10 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
 function init(){ if(!dictReady(lang)) loadDict(lang); apply(); watch(); unhide(); dispatch(); }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init);
 else init();
-window.addEventListener("storage",function(e){ if(e.key===KEY){ lang=norm(e.newValue); syncLang(); if(!dictReady(lang)) loadDict(lang); apply(); watch(); } });
+window.addEventListener("storage",function(e){ if(e.key===KEY){ lang=norm(e.newValue); syncLang();
+  /* ninefix48-B: 跨 tab 切語言要派 hk-lang-change，唔係 settings 嗰頁
+     seg 選中狀態會留舊語言（字典已載入時之前完全無事件）。字典未到
+     就等 loadDict onload 派，唔重複。 */
+  if(!dictReady(lang)) loadDict(lang); apply(); watch();
+  if(dictReady(lang)) dispatch(); } });
 })();

@@ -61,13 +61,16 @@
   function grant(r) {
     r = r || {}; var parts = [];
     ["crystals", "coins", "dodge"].forEach(function (cur) {
-      if (r[cur]) { setBal(cur, bal(cur) + r[cur]); parts.push(WALLET[cur].label + " +" + fmt(r[cur])); }
+      var amt = Math.round(Number(r[cur]));
+      if (isFinite(amt) && amt > 0) { setBal(cur, bal(cur) + amt); parts.push(WALLET[cur].label + " +" + fmt(amt)); }
     });
     if (r.items) {
       var it = items();
       Object.keys(r.items).forEach(function (name) {
-        it[name] = (it[name] || 0) + r.items[name];
-        parts.push(name + " ×" + r.items[name]);
+        var cnt = Math.round(Number(r.items[name]));
+        if (!isFinite(cnt) || cnt <= 0) return;
+        it[name] = Math.max(0, Math.round(Number(it[name]) || 0)) + cnt;
+        parts.push(name + " ×" + cnt);
       });
       save(skey("hk-items"), it);
     }
@@ -86,8 +89,14 @@
   }
   function spend(cost) {
     cost = cost || {};
-    for (var cur in cost) if (bal(cur) < cost[cur]) return false;
-    for (var c2 in cost) setBal(c2, bal(c2) - cost[c2]);
+    var clean = {};
+    for (var cur in cost) {
+      var amt = Math.round(Number(cost[cur]));
+      if (!WALLET[cur] || !isFinite(amt) || amt < 0) return false;
+      if (amt > 0) clean[cur] = amt;
+    }
+    for (var c1 in clean) if (bal(c1) < clean[c1]) return false;
+    for (var c2 in clean) setBal(c2, bal(c2) - clean[c2]);
     paint(); return true;
   }
 

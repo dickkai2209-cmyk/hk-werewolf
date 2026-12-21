@@ -409,6 +409,8 @@ function renderBalance() {
 document.addEventListener("DOMContentLoaded", renderBalance);
 let pity = 0; /* 保底進度：已抽 0 / 20 */
 try { const s = localStorage.getItem("hk-gacha-pet-pity"); if (s !== null) pity = parseInt(s, 10); } catch (e) {}
+/* ninefix48: 保底存檔錯值（NaN/負數/超20）夾返 0–20，唔好顯示 NaN/25 */
+if (!isFinite(pity)) pity = 0; pity = Math.min(20, Math.max(0, Math.floor(pity)));
 function savePity() { try { localStorage.setItem("hk-gacha-pet-pity", String(pity)); } catch (e) {} }
 function renderPity() {
   document.getElementById("pityText").textContent = pity + " / 20 抽";

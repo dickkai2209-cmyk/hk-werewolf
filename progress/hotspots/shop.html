@@ -494,6 +494,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet()
 function doPurchase(){
 if(!pendingBuy)return;
 var name=pendingBuy.name,price=pendingBuy.price,cur=pendingBuy.cur,btn=pendingBuy.btn;
+/* ninefix48: 確認嗰刻重查擁有（另一分頁已買咗就唔好重複扣款） */
+if(categoryOf(name,btn)!=='item'&&isOwned(name)){closeSheet();paintOwned();toast('「'+name+'」已經擁有，唔會重複扣除。');return;}
 if(bal(cur)<price){closeSheet();toast(CUR[cur].label+'不足，購買已取消。');return;}
 setBal(cur,bal(cur)-price);
 var cat=categoryOf(name,btn),grantText='';

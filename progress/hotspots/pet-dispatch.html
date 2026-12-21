@@ -416,6 +416,19 @@ function toast(html, ms) {
   });
   if (_cleaned) save(st);
   if (!st.idleLastClaim) { st.idleLastClaim = Date.now(); save(st); }
+  /* ninefix48: 領獎/派遣/召回/掛機前重讀存檔，另一分頁已領/已派就唔好重複派獎或覆寫 */
+  function refreshSt() {
+    var fresh = load();
+    if (!fresh || typeof fresh !== 'object' || Array.isArray(fresh)) fresh = {};
+    if (!fresh.missions || typeof fresh.missions !== 'object' || Array.isArray(fresh.missions)) fresh.missions = {};
+    Object.keys(fresh.missions).forEach(function (id) {
+      var a = fresh.missions[id];
+      if (!a || typeof a !== 'object' || !HKPet.BY_NAME[a.pet] ||
+          !isFinite(a.startedAt) || !isFinite(a.endsAt)) delete fresh.missions[id];
+    });
+    if (!fresh.idleLastClaim) fresh.idleLastClaim = Date.now();
+    st = fresh; render._sig = null;
+  }
   var owned = HKPet.ownedNames();
   document.body.classList.toggle('has-pet', owned.length > 0);
   /* 收尾B：預載任務圖＋空閒萌寵卡圖，入頁即暖快取，唔偶發空白 */
@@ -452,6 +465,7 @@ function toast(html, ms) {
     return Math.floor(hours * IDLE_PER_HOUR);
   }
   function claimIdle() {
+    refreshSt();
     var n = idleAccrued();
     if (n > 0) { HKPet.addCoins(n); st.idleLastClaim = Date.now(); save(st); }
     return n;
@@ -517,6 +531,8 @@ function toast(html, ms) {
   /* 派遣揀寵 */
   var pickMission = null;
   function openPicker(m) {
+    refreshSt();
+    if (st.missions[m.id]) { render(); toast('呢個任務已經派遣緊，唔使重複派遣。'); return; }
     var busy = busyPets();
     var idle = HKPet.ownedNames().filter(function (n) { return !busy[n]; });
     if (!idle.length) { toast('全部萌寵都派遣緊，召回或者等任務完成先。'); return; }
@@ -531,6 +547,10 @@ function toast(html, ms) {
   }
   function closePicker() { document.getElementById('picker').classList.remove('show'); pickMission = null; }
   function assign(m, pet) {
+    refreshSt();
+    if (st.missions[m.id] || busyPets()[pet]) {
+      render(); toast(pet + ' 已經派遣緊，或者呢個任務已經有人去緊。'); return;
+    }
     var now = Date.now();
     st.missions[m.id] = { pet: pet, startedAt: now, endsAt: now + m.mins * 60000 };
     save(st); render();
@@ -540,15 +560,18 @@ function toast(html, ms) {
     var dep = e.target.closest('[data-deploy]'), cl = e.target.closest('[data-claim]'), rc = e.target.closest('[data-recall]');
     if (dep) openPicker(MISSIONS.filter(function (m) { return m.id === dep.getAttribute('data-deploy'); })[0]);
     else if (cl) {
+      refreshSt();
       var m = MISSIONS.filter(function (x) { return x.id === cl.getAttribute('data-claim'); })[0];
       var a = st.missions[m.id];
-      if (!a || Date.now() < a.endsAt) return;
+      if (!a || Date.now() < a.endsAt) { render(); toast('呢個任務獎勵已經領取咗。'); return; }
       var got = grant(m);
       delete st.missions[m.id]; save(st); render();
       toast('「' + m.name + '」完成，' + a.pet + ' 帶返：' + got + '（已入帳）');
     } else if (rc) {
+      refreshSt();
       var m2 = MISSIONS.filter(function (x) { return x.id === rc.getAttribute('data-recall'); })[0];
       var a2 = st.missions[m2.id];
+      if (!a2) { render(); toast('呢個任務已經唔喺派遣中。'); return; }
       delete st.missions[m2.id]; save(st); render();
       toast('已召回 ' + (a2 ? a2.pet : '') + '，今次任務無獎勵。');
     }
@@ -564,6 +587,7 @@ function toast(html, ms) {
   document.getElementById('picker').addEventListener('click', function (e) { if (e.target === this) closePicker(); });
 
   document.getElementById('claimAllBtn').addEventListener('click', function () {
+    refreshSt();
     var now = Date.now(), claimed = [], renewed = [];
     MISSIONS.forEach(function (m) {
       var a = st.missions[m.id];
@@ -573,8 +597,9 @@ function toast(html, ms) {
         renewed.push(a.pet + '→' + m.name);
       }
     });
+    save(st);
     var idleCoins = claimIdle();
-    save(st); render();
+    render();
     if (!claimed.length && !idleCoins) { toast('暫時未有完成任務可以領取。'); return; }
     toast('已領取：' + claimed.join('；') + (idleCoins ? '；掛機收益 幣+' + idleCoins : '') +
       (renewed.length ? '<br>已自動續派：' + renewed.join('、') : ''), 5500);
@@ -582,9 +607,10 @@ function toast(html, ms) {
   document.getElementById('idleIncomeBtn').addEventListener('click', function () {
     var eq = HKPet.equipped();
     if (!eq) { toast('暫未有出戰萌寵，抽到第一隻之後就有掛機收益。<br><a href="gacha.html">去扭蛋 &rarr;</a>'); return; }
+    refreshSt();
     var n = idleAccrued();
     if (n <= 0) { toast(eq + ' 掛機中：每小時 幣+' + IDLE_PER_HOUR + '（上限 ' + IDLE_CAP_HOURS + ' 小時），暫時未夠 1 幣。'); return; }
-    claimIdle(); render();
+    n = claimIdle(); render();
     toast('領取掛機收益：幣+' + n + '（' + eq + '，已入帳）');
   });
 

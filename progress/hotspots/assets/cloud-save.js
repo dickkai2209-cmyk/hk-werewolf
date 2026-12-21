@@ -27,7 +27,12 @@
  * tester backups, hk-auth-token, hk-admin-key (admin credential),
  * hk-guest-queue-token (guest queue credential),
  * hk-room-join-pw (room password; sessionStorage today, excluded as
- * defence-in-depth), hk-cloud-* (sync metadata:
+ * defence-in-depth), hk-server-room (room rejoin token — credential),
+ * hk-account / hk-account-name / hk-guest / hk-guest-id (identity of
+ * whoever is logged in on THIS device; syncing it contaminates the
+ * next account), hk-server-url / hk-ui-lang / hk-judge-lang /
+ * hk-settings / hk-terms-agreed (device preferences, same keep-list
+ * as delete-account in settings.html), hk-cloud-* (sync metadata:
  * hk-cloud-meta {version,lastSyncAt}). While the test build is open to
  * everyone, collect() sends the pre-tester backups for owned items and
  * titles instead of the seeded all-owned lists, so test access does not
@@ -82,6 +87,14 @@
     if (!/^hk-[a-z0-9][a-z0-9-]*$/i.test(key)) return false;
     if (key === "hk-tester" || key === "hk-tester-optout" || key === TOKEN_KEY) return false;
     if (key === "hk-admin-key" || key === "hk-guest-queue-token" || key === "hk-room-join-pw") return false;
+    /* ninefix48-B: 房間重連 token／帳號身份／裝置偏好唔上雲（見檔頭）。
+       hk-server-room 含 {code,seat,token}，之前會俾 collect() 帶上雲、
+       apply() 喺另一部機／另一個帳號覆寫；hk-server-url 上雲更會令
+       另一部機下次開頁將 auth token 送去嗰個位址。 */
+    if (key === "hk-server-room" || key === "hk-account" || key === "hk-account-name" ||
+        key === "hk-guest" || key === "hk-guest-id" || key === "hk-server-url" ||
+        key === "hk-ui-lang" || key === "hk-judge-lang" || key === "hk-settings" ||
+        key === "hk-terms-agreed") return false;
     if (key === "hk-owned-extra-backup" || key === "hk-titles-backup") return false;
     if (/-tester$/i.test(key)) return false;
     if (/^hk-cloud-/i.test(key)) return false;
@@ -104,43 +117,80 @@
     return out;
   }
   function apply(data) {
-    if (!data || typeof data !== "object") return;
+    /* ninefix48-B: 壞／空存檔唔可以清走本機進度。之前 apply({})／apply([])
+       會刪晒所有 syncable key，null 值會存成字串 "null" 污染 profile。
+       只接受 plain object 入面嘅字串值；無有效值就成個 no-op；
+       寫入中途 throw（quota 等）就 rollback 返 apply 前快照。 */
+    if (!data || typeof data !== "object" || Array.isArray(data)) return false;
+    var clean = {}, invalid = {};
+    Object.keys(data).forEach(function (k) {
+      var v = data[k];
+      if (!isSyncableKey(k)) return;
+      if (typeof v === "string" && v.length <= 1000000) clean[k] = v;
+      else invalid[k] = 1; /* 值壞咗嘅 key 保留本機值，唔當刪除 */
+    });
+    if (!Object.keys(clean).length) return false;
     applying = true;
+    var snapshot = null;
     try {
       var testerOwned = window.HK_TESTER ? localStorage.getItem("hk-owned-extra") : null;
       var testerTitles = window.HK_TESTER ? localStorage.getItem("hk-titles") : null;
       var local = collect();
+      snapshot = { local: local, owned: testerOwned, titles: testerTitles };
       Object.keys(local).forEach(function (k) {
-        if (!(k in data)) localStorage.removeItem(k);
+        if (!(k in clean) && !(k in invalid)) localStorage.removeItem(k);
       });
-      Object.keys(data).forEach(function (k) {
-        if (!isSyncableKey(k)) return;
-        var v = data[k];
-        localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
-      });
+      Object.keys(clean).forEach(function (k) { localStorage.setItem(k, clean[k]); });
       if (testerOwned !== null) localStorage.setItem("hk-owned-extra", testerOwned);
       if (testerTitles !== null) localStorage.setItem("hk-titles", testerTitles);
-    } catch (e) {} finally { applying = false; }
+    } catch (e) {
+      try {
+        if (snapshot) {
+          Object.keys(collect()).forEach(function (k) { localStorage.removeItem(k); });
+          Object.keys(snapshot.local).forEach(function (k) {
+            localStorage.setItem(k, snapshot.local[k]);
+          });
+          if (snapshot.owned !== null) localStorage.setItem("hk-owned-extra", snapshot.owned);
+          if (snapshot.titles !== null) localStorage.setItem("hk-titles", snapshot.titles);
+        }
+      } catch (e2) {}
+      applying = false;
+      return false;
+    }
+    applying = false;
     try {
       if (window.HKAvatar && HKAvatar.paintBalances) HKAvatar.paintBalances();
       if (window.HKAvatar && HKAvatar.apply) HKAvatar.apply();
       if (window.HKState && HKState.paint) HKState.paint();
     } catch (e) {}
     try {
-      document.dispatchEvent(new CustomEvent("hk-cloud-applied", { detail: { data: data } }));
+      document.dispatchEvent(new CustomEvent("hk-cloud-applied", { detail: { data: clean } }));
     } catch (e) {}
+    return true;
   }
 
   function request(method, path, body, opts) {
     var headers = { "Content-Type": "application/json" };
     var token = getToken();
     if (token) headers.Authorization = "Bearer " + token;
-    return fetch(apiBase() + path, {
+    /* ninefix48-B: 15 秒 timeout。之前 fetch 掛住就 syncing 永遠 true，
+       之後所有 push 只會 queued 唔會再送，成個 session 同步靜靜雞死。 */
+    var ctrl = null, killTimer = null;
+    try {
+      if (window.AbortController) {
+        ctrl = new AbortController();
+        killTimer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 15000);
+      }
+    } catch (e) { ctrl = null; }
+    var init = {
       method: method,
       headers: headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       keepalive: !!(opts && opts.keepalive),
-    }).then(function (res) {
+    };
+    if (ctrl) init.signal = ctrl.signal;
+    return fetch(apiBase() + path, init).then(function (res) {
+      if (killTimer) clearTimeout(killTimer);
       return res.json().catch(function () { return {}; }).then(function (json) {
         if (!res.ok) {
           var err = new Error(json.message || ("HTTP " + res.status));
@@ -149,6 +199,9 @@
         }
         return json;
       });
+    }, function (err) {
+      if (killTimer) clearTimeout(killTimer);
+      throw err;
     });
   }
 
@@ -160,13 +213,19 @@
       lastSyncAt: m.lastSyncAt || null,
       syncing: syncing,
       pending: pending,
+      dirty: !!m.dirty,
       lastError: lastError,
     };
   }
   function noteError(err) {
     lastError = err ? (err.code || err.message || String(err)) : null;
-    if (err && err.status === 401) { setToken(null); setMeta({ version: 0 }); }
+    if (err && err.status === 401) {
+      setToken(null); setMeta({ version: 0 });
+      if (timer) { clearTimeout(timer); timer = null; }
+      pending = false; /* dirty 保留：重新登入 merge 嗰陣要知本機有未同步寫入 */
+    }
   }
+  function clearDirtyIfIdle() { if (!pending) setMeta({ dirty: false }); }
 
   function push(opts) {
     if (!getToken()) return Promise.resolve({ skipped: "logged-out" });
@@ -177,6 +236,7 @@
       { data: collect(), baseVersion: m.version || 0 }, opts)
       .then(function (r) {
         setMeta({ version: r.version, lastSyncAt: r.updatedAt || new Date().toISOString() });
+        clearDirtyIfIdle();
         lastError = null;
         return r;
       })
@@ -196,17 +256,20 @@
     return request("GET", "/api/save").then(function (r) {
       lastError = null;
       if (!r.data) return { empty: true, version: 0 };
-      apply(r.data);
-      setMeta({ version: r.version, lastSyncAt: r.updatedAt });
+      if (apply(r.data)) {
+        setMeta({ version: r.version, lastSyncAt: r.updatedAt });
+        clearDirtyIfIdle();
+      }
       return r;
     }).catch(function (err) { noteError(err); throw err; });
   }
   function merge() {
     if (!getToken()) return Promise.resolve({ skipped: "logged-out" });
+    if (syncing) { pending = true; return Promise.resolve({ queued: true }); }
     return request("POST", "/api/save/merge", { data: collect() })
       .then(function (r) {
-        apply(r.data);
-        setMeta({ version: r.version, lastSyncAt: r.updatedAt });
+        if (apply(r.data)) setMeta({ version: r.version, lastSyncAt: r.updatedAt });
+        clearDirtyIfIdle();
         lastError = null;
         return r;
       })
@@ -218,8 +281,12 @@
       var m = meta();
       if (!r.data) return merge();           /* first sync: upload local */
       if ((r.version || 0) > (m.version || 0)) {
-        apply(r.data);
-        setMeta({ version: r.version, lastSyncAt: r.updatedAt });
+        /* ninefix48-B: 本機有未同步寫入（dirty/pending，例：離線玩完
+           reload、登入 merge 失敗後繼續玩）就唔可以直接 apply 覆蓋，
+           要行 merge 等 server 做 union/max。之前 dirty 寫入會俾
+           server 新版靜靜雞冚走。 */
+        if (m.dirty || pending) return merge();
+        if (apply(r.data)) setMeta({ version: r.version, lastSyncAt: r.updatedAt });
         return r;
       }
       return push();
@@ -231,6 +298,7 @@
   function schedule(ms) {
     if (!getToken() || applying) return;
     pending = true;
+    setMeta({ dirty: true }); /* 跨 reload 記住有未同步寫入 */
     if (timer) clearTimeout(timer);
     timer = setTimeout(function () {
       timer = null;
@@ -242,7 +310,8 @@
     if (result && result.token) setToken(result.token);
     setMeta({ version: 0 });
     return merge().then(function () { return result; },
-      function () { return result; }); /* auth succeeded even if sync failed */
+      function () { setMeta({ dirty: true }); return result; });
+      /* auth succeeded even if sync failed; dirty 令下次 syncNow 行 merge 唔覆蓋 */
   }
   function register(email, password, name) {
     return request("POST", "/api/auth/register",
@@ -265,14 +334,26 @@
   function me() { return request("GET", "/api/auth/me"); }
   function logout() {
     var done = function () {
-      setToken(null); setMeta({ version: 0, lastSyncAt: null });
+      if (timer) { clearTimeout(timer); timer = null; }
+      pending = false;
+      setToken(null); setMeta({ version: 0, lastSyncAt: null, dirty: false });
       return { ok: true };
     };
-    return request("POST", "/api/auth/logout", {}).then(done, done);
+    /* ninefix48-B: 登出前 flush 未同步寫入（最多等 3 秒），唔好等
+       2 秒 debounce 未到就清 token，令最後一手進度無上雲。 */
+    var flush = (pending || meta().dirty)
+      ? Promise.race([push().catch(function () {}),
+          new Promise(function (res) { setTimeout(res, 3000); })])
+      : Promise.resolve();
+    return flush.then(function () {
+      return request("POST", "/api/auth/logout", {}).then(done, done);
+    });
   }
   function deleteAccount() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    pending = false;
     return request("DELETE", "/api/auth/account").then(function (r) {
-      setToken(null); setMeta({ version: 0, lastSyncAt: null });
+      setToken(null); setMeta({ version: 0, lastSyncAt: null, dirty: false });
       return r;
     });
   }

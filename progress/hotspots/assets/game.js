@@ -178,7 +178,14 @@
        全部入區兼離邊界遠咗；納尼亞/綠野同 seed 重跑兩次
        逐數一致。詳報告 REPORT-balance.md。 */
     bearFakeCheckProb: 0.70, bearFollowPenalty: 0.03,
-    doubleMechFakeCheckProb: 0.72,
+    /* 第四十八批 A 路（2026-12-22）雙機械邊界再掃：全新 seed
+       1715/1735/17551236789 新合併6000狼勝48.50、調校集8000
+       48.74，同方向出49-53低邊，觸發判準最小調校一版：只改
+       大機+小機專有 gate 悍跳報查殺率0.72->0.80（按第十二批
+       三參數合併效應+1.63及歷批 fakeCheck 敏感度插值，預期
+       約+0.8至+1.2），唔加 RNG、唔改組成/鎖定規則/64定案，
+       其他板數字不變。改後數字見 REPORT-balance.md。 */
+    doubleMechFakeCheckProb: 0.80,
     doubleMechGuardClaimProtectProb: 0.22,
     doubleMechFollowPenalty: 0.04,
     tricksterFakeCheckProb: 0.32, tricksterFollowBonus: 0.09,
