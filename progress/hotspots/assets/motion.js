@@ -591,3 +591,32 @@ document.querySelectorAll('img:not([decoding])').forEach(function(i){i.decoding=
     else show('網絡中斷，連返自動恢復',true);
   }
 })();
+
+/* ninefix45: keyboard access for non-native [role=button] (e.g. roles.html .rcard divs had role=button but no tabindex/key handler).
+   Keyboard-only: make them tabbable and let Enter/Space activate via click(); no visual/layout change for touch/mouse. */
+(function(){
+  function upgrade(root){
+    var els=(root&&root.querySelectorAll)?root.querySelectorAll('[role="button"]'):[];
+    els.forEach(function(el){
+      if(/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName))return;
+      if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','0');
+    });
+  }
+  function init(){
+    upgrade(document);
+    if(window.MutationObserver){
+      var mo=new MutationObserver(function(muts){
+        muts.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1)upgrade(n.parentNode||document);});});
+      });
+      mo.observe(document.documentElement,{childList:true,subtree:true});
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    var el=e.target;
+    if(!el||el.getAttribute&&el.getAttribute('role')!=='button')return;
+    if(/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName))return;
+    e.preventDefault();el.click();
+  });
+})();

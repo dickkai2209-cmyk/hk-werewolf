@@ -556,3 +556,6 @@ html body #phone .stage .panel{width:300px !important;max-height:460px !importan
 html body #phone .seat .no{width:36px !important;height:36px !important;font-size:18px !important}
 #phone input::placeholder{font-size:20px !important}
 }
+
+/* ninefix45: keyboard focus indicator for text inputs that reset outline (friends #fq, guild-search #gq, profile #editName/#editTitle) */
+input:focus-visible,[role="button"]:focus-visible{outline:2px solid #ffe9a8!important;outline-offset:1px}
