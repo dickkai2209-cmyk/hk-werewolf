@@ -51,7 +51,7 @@
       serverGuildFetched = true;
       return serverGuild;
     }).catch(function () {
-      serverGuildFetched = true;
+      /* ninefix50-B: 一次網絡失敗唔好成個 session 當未入公會，下次開面板再試 */
       return null;
     });
   }
@@ -79,6 +79,7 @@
   var expandedMuted = {};
   function timeText(ts) {
     var d = new Date(ts);
+    if (isNaN(d.getTime())) return ""; /* ninefix50-B */
     return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   }
 
@@ -202,8 +203,10 @@
     list.scrollTop = list.scrollHeight;
   }
   function addMsg(m) {
-    if (!m || seen[m.id]) return;
-    seen[m.id] = 1; msgs.push(m);
+    if (!m || typeof m !== "object") return;
+    if (m.id && seen[m.id]) return;
+    if (m.id) seen[m.id] = 1;
+    msgs.push(m);
     if (msgs.length > 80) msgs = msgs.slice(-80);
     if (open) renderList();
   }
@@ -268,15 +271,20 @@
     if (ev.type === "guild_chat_history") {
       var g = myGuild();
       if (!g || ev.guildId !== g.id) return;
-      connected = true; online = ev.online || 0;
+      connected = true;
+      online = Math.max(0, Math.floor(Number(ev.online)) || 0);
       msgs = []; seen = {};
-      (ev.messages || []).forEach(function (m) { seen[m.id] = 1; msgs.push(m); });
+      (Array.isArray(ev.messages) ? ev.messages : []).forEach(function (m) {
+        if (!m || typeof m !== "object") return;
+        if (m.id) { if (seen[m.id]) return; seen[m.id] = 1; }
+        msgs.push(m);
+      });
       setStatus("在線成員 " + online + " 人");
       if (open) renderList();
     } else if (ev.type === "guild_chat") {
       var g2 = myGuild();
       if (!g2 || ev.guildId !== g2.id) return;
-      online = ev.online || online;
+      online = Math.max(0, Math.floor(Number(ev.online)) || 0) || online;
       setStatus("在線成員 " + online + " 人");
       addMsg(ev.message);
     } else if (ev.type === "error" && open &&
@@ -322,6 +330,6 @@
     if (e.key === "hk-muted-players" && open) renderList();
   });
   window.HKGuildChat = { open: openPanel, close: closePanel, isMuted: isMuted,
-    _test: { setMsgs: function (list) { msgs = list || []; seen = {};
-      msgs.forEach(function (m) { seen[m.id] = 1; }); open = true; panel().classList.add("on"); renderList(); } } };
+    _test: { setMsgs: function (list) { msgs = (list || []).filter(function (m) { return m && typeof m === "object"; }); seen = {};
+      msgs.forEach(function (m) { if (m.id) seen[m.id] = 1; }); open = true; panel().classList.add("on"); renderList(); } } };
 })();

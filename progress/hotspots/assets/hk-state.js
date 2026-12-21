@@ -277,6 +277,7 @@
     }
     /* ninefix27: 郵件條目錯型（null/數字/缺欄，舊版/雲同步）唔好死頁/出 NaN 日期：
        只留物件條目，欄位逐個正規化；附件只留物件（領取邏輯再逐幣種計） */
+    var seenIds = {};
     return list.filter(function (m) { return m && typeof m === "object" && !Array.isArray(m); })
       .map(function (m, idx) {
         var at = null;
@@ -284,13 +285,13 @@
           at = {};
           ["crystals", "coins", "dodge"].forEach(function (c) {
             var v = m.attach[c];
-            if (typeof v === "number" && isFinite(v) && v > 0) at[c] = Math.floor(v);
+            if (typeof v === "number" && isFinite(v) && v > 0) at[c] = Math.min(999999, Math.floor(v)); /* ninefix50-C: 附件金額 cap，防錯檔巨額入帳 */
           });
           if (m.attach.items && typeof m.attach.items === "object" && !Array.isArray(m.attach.items)) {
             at.items = {};
             Object.keys(m.attach.items).forEach(function (n) {
               var v = m.attach.items[n];
-              if (typeof v === "number" && isFinite(v) && v > 0) at.items[n] = Math.floor(v);
+              if (typeof v === "number" && isFinite(v) && v > 0) at.items[n] = Math.min(999999, Math.floor(v));
             });
             if (!Object.keys(at.items).length) delete at.items;
           }
@@ -303,7 +304,12 @@
           if (!Object.keys(at).length) at = null;
         }
         return {
-          id: (typeof m.id === "string" && m.id) ? m.id : "m-legacy-" + idx,
+          id: (function () { /* ninefix50-C: 重複 id 加後綴，唔好開錯信/刪晒兩封 */
+            var base = (typeof m.id === "string" && m.id) ? m.id : "m-legacy-" + idx;
+            var id = base, k = 2;
+            while (seenIds[id]) { id = base + "-" + k; k++; }
+            seenIds[id] = 1; return id;
+          })(),
           from: (typeof m.from === "string" && m.from) ? m.from : "HK狼人殺系統",
           title: (typeof m.title === "string") ? m.title : "",
           body: (typeof m.body === "string") ? m.body : "",

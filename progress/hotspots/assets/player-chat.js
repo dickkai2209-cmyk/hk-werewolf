@@ -33,6 +33,7 @@
   }
   function timeText(ts) {
     var d = new Date(ts), now = new Date();
+    if (isNaN(d.getTime())) return ""; /* ninefix50-B */
     var hm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
     return d.toDateString() === now.toDateString() ? hm
       : (d.getMonth() + 1) + "/" + d.getDate() + " " + hm;
@@ -135,7 +136,7 @@
     });
   }
   function unreadTotal() {
-    return conversations.reduce(function (n, c) { return n + (c.unread || 0); }, 0);
+    return conversations.reduce(function (n, c) { var u = Math.floor(Number(c && c.unread)); return n + (isFinite(u) && u > 0 ? u : 0); }, 0);
   }
   function paintBadge() {
     var b = document.getElementById("chatUnread");
@@ -158,7 +159,7 @@
       '<img src="' + avatarSrc(p.avatar) + '" alt="">' +
       '<span class="pc-tx"><span class="pc-nm">' + esc(p.name) + '</span>' +
       '<span class="pc-sub" style="display:block">' + esc(sub) + "</span></span>" +
-      (unread ? '<span class="pc-unread">' + (unread > 9 ? "9+" : unread) + "</span>" : "") +
+      (unread ? '<span class="pc-unread">' + (unread > 9 ? "9+" : Math.floor(Number(unread)) || 0) + "</span>" : "") +
       '<span class="' + (on ? "pc-on" : "pc-off") + '">' + st + "</span></button>";
   }
   function renderList() {
@@ -169,8 +170,9 @@
       'placeholder="搜尋玩家名，或貼上玩家 ID" value="' + esc(searchText) + '">' +
       '<button type="button" id="pcGo">聊天</button></div>';
     var convs = conversations.filter(function (c) {
+      if (!c || !c.peer || !c.peer.playerId) return false; /* ninefix50-B */
       convIds[c.peer.playerId] = 1;
-      return !q || c.peer.name.toLowerCase().indexOf(q) !== -1;
+      return !q || String(c.peer.name || "").toLowerCase().indexOf(q) !== -1;
     });
     if (convs.length) {
       html += '<div class="pc-sec">最近對話</div><div class="pc-list" id="pcList">' +
@@ -183,7 +185,8 @@
       html += '<div class="pc-list" id="pcList">';
     }
     var online = players.filter(function (p) {
-      return !convIds[p.playerId] && (!q || p.name.toLowerCase().indexOf(q) !== -1);
+      return p && p.playerId && !convIds[p.playerId] &&
+        (!q || String(p.name || "").toLowerCase().indexOf(q) !== -1);
     });
     if (online.length) {
       html += '<div class="pc-sec">在線玩家（' + online.length + '）</div>' +
@@ -191,7 +194,7 @@
     }
     if (!convs.length && !online.length) {
       html += '<div class="pc-empty">' + (connected
-        ? "而家未有其他玩家在線。<br>叫朋友開遊戲入嚟，或者貼上佢嘅玩家 ID 直接留言，佢上線就睇到。<br>我嘅玩家 ID：882041"
+        ? "而家未有其他玩家在線。<br>叫朋友開遊戲入嚟，或者貼上佢嘅玩家 ID 直接留言，佢上線就睇到。<br>我嘅玩家 ID：" + esc(ME)
         : "連接伺服器後，呢度會列出在線玩家。") + "</div>";
     }
     html += "</div>";
@@ -212,8 +215,8 @@
     var go = document.getElementById("pcGo");
     if (go) go.addEventListener("click", function () {
       var v = searchText.trim();
-      var hit = players.concat(conversations.map(function (c) { return c.peer; }))
-        .filter(function (p) { return p.playerId === v || p.name === v; })[0];
+      var hit = players.concat(conversations.map(function (c) { return c && c.peer; }))
+        .filter(function (p) { return p && (p.playerId === v || p.name === v); })[0];
       if (hit) { openPeer(hit); return; }
       if (/^[A-Za-z0-9_-]{6,64}$/.test(v) && v !== ME) {
         openPeer({ playerId: v, name: "玩家", avatar: null, online: false, status: "offline" });
@@ -224,8 +227,8 @@
     root.querySelectorAll("[data-pc-peer]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-pc-peer");
-        var p = players.concat(conversations.map(function (c) { return c.peer; }))
-          .filter(function (x) { return x.playerId === id; })[0];
+        var p = players.concat(conversations.map(function (c) { return c && c.peer; }))
+          .filter(function (x) { return x && x.playerId === id; })[0];
         if (p) openPeer(p);
       });
     });
@@ -279,7 +282,21 @@
   }
   function render() {
     paintBadge();
+    /* ninefix50-B: 重畫唔好清走打緊嘅訊息草稿同 focus */
+    var old = document.getElementById("pcText");
+    var draft = old ? old.value : null;
+    var hadFocus = !!(old && document.activeElement === old);
+    var sel = null;
+    try { sel = old ? old.selectionStart : null; } catch (e) {}
     if (peer) renderThread(); else renderList();
+    if (draft) {
+      var again = document.getElementById("pcText");
+      if (again && !again.value) {
+        again.value = draft;
+        if (hadFocus) { again.focus();
+          try { again.setSelectionRange(sel, sel); } catch (e) {} }
+      }
+    }
   }
   function openPeer(p) {
     peer = p; messages = []; render();
@@ -294,18 +311,21 @@
       if (connected) { hello(); setTimeout(refresh, 250); }
       render();
     } else if (ev.type === "chat_directory") {
-      players = ev.players || []; conversations = ev.conversations || [];
+      players = Array.isArray(ev.players) ? ev.players : [];
+      conversations = Array.isArray(ev.conversations) ? ev.conversations : [];
       if (peer) {
-        var fresh = players.concat(conversations.map(function (c) { return c.peer; }))
-          .filter(function (p) { return p.playerId === peer.playerId; })[0];
+        var fresh = players.concat(conversations.map(function (c) { return c && c.peer; }))
+          .filter(function (p) { return p && p.playerId === peer.playerId; })[0];
         if (fresh) peer = fresh;
       }
       render();
     } else if (ev.type === "chat_history") {
       if (peer && ev.peer && ev.peer.playerId === peer.playerId) {
-        peer = ev.peer; messages = ev.messages || [];
+        peer = ev.peer;
+        messages = (Array.isArray(ev.messages) ? ev.messages : [])
+          .filter(function (m) { return m && typeof m === "object"; });
         conversations.forEach(function (c) {
-          if (c.peer.playerId === peer.playerId) c.unread = 0;
+          if (c && c.peer && c.peer.playerId === peer.playerId) c.unread = 0;
         });
         render();
       }
@@ -313,7 +333,7 @@
       var m = ev.message;
       if (!m) return;
       if (peer && (m.from === peer.playerId || m.to === peer.playerId)) {
-        if (!messages.some(function (x) { return x.id === m.id; })) messages.push(m);
+        if (!m.id || !messages.some(function (x) { return x.id === m.id; })) messages.push(m);
         if (ev.peer) peer = ev.peer;
         render();
         if (m.from === peer.playerId) HKServer.chatHistory(peer.playerId);

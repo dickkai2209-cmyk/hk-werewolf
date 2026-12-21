@@ -187,7 +187,16 @@
        其他板數字不變。改後數字見 REPORT-balance.md。 */
     doubleMechFakeCheckProb: 0.80,
     doubleMechGuardClaimProtectProb: 0.22,
-    doubleMechFollowPenalty: 0.04,
+    /* 第五十批 A 路（2026-12-22）雙機械第一優先覆核：全新 seed
+       1875/1895/19151236789 新合併6000狼勝47.62、調校集8000
+       48.16，同方向出49-53低邊，觸發判準最小調校一版。第48批
+       fakeCheck 0.72->0.80 實測效應只+0.28，今批改用第十二批
+       已建立嘅另一專有 lever：大機+小機專有 gate 好人跟票
+       penalty 0.04->0.08（同原引入幅度+0.04，仍低過單機械
+       0.14/幻影0.09），唔加 RNG、唔改組成/鎖定規則/64定案，
+       其他板數字不變。改後用未見對1835/18551236789驗證，
+       唔回頭再調。改後數字見 REPORT-balance.md。 */
+    doubleMechFollowPenalty: 0.08,
     tricksterFakeCheckProb: 0.32, tricksterFollowBonus: 0.09,
     /* 第十三批 A 路（2026-12-18）雙重幻影/血月覆核：2000 局×
        3 seed（1/500001/1234567）改前狼勝雙重幻影 45.75/

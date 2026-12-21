@@ -198,6 +198,8 @@ function attachText(a){
   if(a.coins) parts.push("金幣 ×"+a.coins);
   if(a.dodge) parts.push("迴避卡 ×"+a.dodge);
   if(a.items) Object.keys(a.items).forEach(function(n){parts.push(n+" ×"+a.items[n]);});
+  if(a.owned) a.owned.forEach(function(n){parts.push("造型「"+n+"」");});
+  if(a.titles) a.titles.forEach(function(n){parts.push("稱號「"+n+"」");});
   return parts.join("、");
 }
 function dateText(ts){var d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -270,6 +272,7 @@ function render(){
         m.claimed = true; m.read = true;
         ["crystals","coins","dodge"].forEach(function(c){ if(m.attach[c]) total[c]=(total[c]||0)+m.attach[c]; });
         if (m.attach.items) { total.items = total.items || {}; Object.keys(m.attach.items).forEach(function(n){ total.items[n]=(total.items[n]||0)+m.attach.items[n]; }); }
+        ["owned","titles"].forEach(function(c){ if (m.attach[c]) { total[c]=total[c]||[]; m.attach[c].forEach(function(n){ if (total[c].indexOf(n)===-1) total[c].push(n); }); } });
       }
     });
     H.saveMails(l);

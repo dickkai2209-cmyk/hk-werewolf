@@ -267,7 +267,7 @@ function paintMe(){
     if (curT === "guild") {
       var mine0 = serverGuildMine;
       mn.textContent = mine0 ? mine0.name : "未加入公會";
-      ms.textContent = mine0 ? "成員 " + mine0.memberCount + " 人" : "未加入公會";
+      ms.textContent = mine0 ? "成員 " + numN(mine0.memberCount) + " 人" : "未加入公會";
     } else if (curT === "friend") {
       mn.textContent = "未上榜";
       ms.textContent = "好友排行未連伺服器";
@@ -346,18 +346,22 @@ function rankingApiBase(){
   } catch(e){}
   return (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
 }
+/* ninefix50-B: 數字欄位消毒（錯型唔好入 innerHTML）+ owner null + 賽季 race + 錯誤重試 */
+function numN(v){ var n = Math.floor(Number(v)); if (!isFinite(n)) n = parseInt(v, 10); return isFinite(n) && n > 0 ? n : 0; }
+var rankSeq = 0;
 function fetchGuildRanking(){
   if (serverGuildState === "loading" || serverGuildState === "ok") return;
   if (!window.HKSocial) { serverGuildState = "error"; return; }
   serverGuildState = "loading";
   HKSocial.guilds("").then(function(d){
-    serverGuilds = d.guilds || [];
-    serverGuildMine = d.mine || null;
+    serverGuilds = (d && d.guilds) || [];
+    serverGuildMine = (d && d.mine) || null;
     serverGuildState = "ok"; render();
   }).catch(function(){ serverGuildState = "error"; render(); });
 }
 function fetchRanking(){
   if (serverRankState === "loading" || serverRankState === "ok") return;
+  var seq = ++rankSeq, seasonAtStart = rankSeason;
   serverRankState = "loading";
   var rankHeaders = {};
   try {
@@ -370,11 +374,15 @@ function fetchRanking(){
     if (!r.ok) throw new Error("http " + r.status);
     return r.json();
   }).then(function(d){
+    if (seq !== rankSeq || seasonAtStart !== rankSeason) return;
     serverRank = (d && d.ranking) || [];
     serverMe = (d && d.me) || null;
     rankSeasonLabel = (d && d.season) || rankSeason;
     serverRankState = "ok"; render();
-  }).catch(function(){ serverRankState = "error"; render(); });
+  }).catch(function(){
+    if (seq !== rankSeq || seasonAtStart !== rankSeason) return;
+    serverRankState = "error"; render();
+  });
 }
 function sortedServerRank(tab){
   var rows = (serverRank || []).slice();
@@ -409,7 +417,7 @@ function render(){
   if (formalRank) {
     var me0 = selfRow();
     var localLine = '<div class="empty">你嘅本機天梯分：' + H.fmt(me0.score) + ' 分' +
-      (me0.games ? ' · ' + me0.games + ' 場' : ' · 未上榜') + '</div>';
+      (me0.games ? ' · ' + numN(me0.games) + ' 場' : ' · 未上榜') + '</div>';
     if (curT === "friend") {
       el.innerHTML = '<p class="note">好友排行暫未開通，敬請期待。</p>' + localLine;
       paintMe(); return;
@@ -421,7 +429,11 @@ function render(){
         paintMe(); return;
       }
       if (serverGuildState === "error") {
-        el.innerHTML = '<p class="note">未連到伺服器，暫時顯示唔到公會排行。</p>' + localLine;
+        el.innerHTML = '<p class="note">未連到伺服器，暫時顯示唔到公會排行。</p>' +
+          '<div class="empty"><button class="goldbtn" type="button" id="guildRankRetry">重試</button></div>' + localLine;
+        var grb = document.getElementById("guildRankRetry");
+        if (grb) grb.addEventListener("click", function(){
+          serverGuildState = "idle"; render(); });
         paintMe(); return;
       }
       el.innerHTML = '<p class="note">公會排行 · 成員數（伺服器記錄）</p>' +
@@ -432,8 +444,8 @@ function render(){
             '<img loading="lazy" decoding="async" class="rav" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
             '<div class="rinfo"><div class="rname"><span class="gname">' + H.esc(x.name) + '</span>' +
             (isMine ? '<span class="minecapsule">我嘅公會</span>' : '') + '</div>' +
-            '<div class="rguild">會長 ' + H.esc(x.owner.name) + ' · 伺服器記錄</div></div>' +
-            '<div class="rscore">成員 ' + x.memberCount + ' 人</div></div>';
+            '<div class="rguild">會長 ' + H.esc((x.owner && x.owner.name) || "—") + ' · 伺服器記錄</div></div>' +
+            '<div class="rscore">成員 ' + numN(x.memberCount) + ' 人</div></div>';
         }).join("") : '<div class="empty">暫時未有公會。</div>');
       paintMe(); return;
     }
@@ -443,7 +455,11 @@ function render(){
       paintMe(); return;
     }
     if (serverRankState === "error") {
-      el.innerHTML = '<p class="note">未連到伺服器，暫時顯示唔到真人排行。</p>' + localLine;
+      el.innerHTML = '<p class="note">未連到伺服器，暫時顯示唔到真人排行。</p>' +
+        '<div class="empty"><button class="goldbtn" type="button" id="rankRetry">重試</button></div>' + localLine;
+      var rrb = document.getElementById("rankRetry");
+      if (rrb) rrb.addEventListener("click", function(){
+        serverRankState = "idle"; render(); });
       paintMe(); return;
     }
     var srows = sortedServerRank(curT);
@@ -468,7 +484,7 @@ function render(){
           av: "assets/crops/ajie-avatar-256.webp",
           me: myRank === i + 1 };
         return rowHTML(row, i + 1, curT === "win"
-          ? r.winRate + "% · " + r.games + " 場"
+          ? numN(r.winRate) + "% · " + numN(r.games) + " 場"
           : H.fmt(r.score) + " 分");
       }).join("");
     paintMe(); return;
@@ -531,7 +547,7 @@ document.getElementById("seasonBar").addEventListener("click", function(e){
   rankSeason = b.getAttribute("data-season");
   document.querySelectorAll("#seasonBar .seasonbtn").forEach(function(x){
     x.classList.toggle("on", x === b); });
-  serverRank = null; serverMe = null; serverRankState = "idle";
+  serverRank = null; serverMe = null; serverRankState = "idle"; rankSeq++;
   render();
 });
 document.getElementById("rtabs").addEventListener("click", function(e){
