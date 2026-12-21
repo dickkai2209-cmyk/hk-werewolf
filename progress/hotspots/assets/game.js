@@ -123,7 +123,19 @@
        53.55–55、12混子 51.1–51.45、狼王攝夢 54–55.65、真黑夜
        48.85–49.4、假面 48.25–50.35，全部入 45–58%；守護板
        逐 seed 同第九批完全一致。 */
-    fool10GoodModelProb: 0.62, fool12GoodModelProb: 0.65,
+    /* 第卅九批 A 路（2026-12-21）丘比特 watch＋邊界 8 板全新
+       seed（11351236789/11551236789/11751236789）2000 局x3
+       再掃：丘比特新合併 52.35/調校集 52.42 入帶，watch
+       解除；烏鴉 52.63/52.69 貼邊 watch 零改；只有 10混血
+       新合併 53.18、調校集（seed=1+3 新 seed，8000 局）
+       53.15 同方向高過 53，先微調。只調 Bot 傾向，唔改
+       組成/鎖定規則/64 條定案；fool10 參數只中 10 人混子
+       無影子板（專有 gate，程式逐板驗證見 REPORT），只改
+       機率值唔加 RNG，其他板數字不變。按第十七批同參數
+       效應插值（0.45->0.62 效應 -1.78）：混子認好人榜樣
+       0.62->0.73，預期約 -1.15 個百分點入帶近中心，
+       一版定案唔追噪聲。改後數字見 REPORT-balance.md。 */
+    fool10GoodModelProb: 0.73, fool12GoodModelProb: 0.65,
     wolfkingDreamClaimProb: 0.6,
     priestHoldProb: 0.5, demonPossessClaimProb: 0.5,
     darknightFakeCheckProb: 0.85, darknightFollowPenalty: 0.12,
