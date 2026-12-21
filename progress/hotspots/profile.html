@@ -221,7 +221,11 @@ function toast(html, ms) {
   t.innerHTML = html; t.classList.add('show');
   clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 3000);
 }
-function pct(w, g) { return g ? Math.round(w / g * 100) : 0; }
+function pct(w, g) { /* ninefix53-B: 勝率夾 0–100，錯型計數唔好出 >100%/NaN */
+  w = Number(w); g = Number(g);
+  if (!isFinite(w) || !isFinite(g) || g <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round(w / g * 100)));
+}
 function paintProfile() {
   var p = H.profile(), s = H.stats();
   document.getElementById('profileId').textContent = p.id;

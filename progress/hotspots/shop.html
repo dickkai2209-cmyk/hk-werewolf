@@ -343,8 +343,9 @@ coin: {label:'幣', key:function(){return window.HK_TESTER?'hk-coins-tester':'hk
 dodge: {label:'迴避卡', key:function(){return window.HK_TESTER?'hk-dodge-cards-tester':'hk-dodge-cards';}, def:function(){return window.HK_TESTER?99:0;}},
 exp: {label:'雙倍經驗卡', key:function(){return window.HK_TESTER?'hk-exp-cards-tester':'hk-exp-cards';}, def:function(){return window.HK_TESTER?99:0;}}
 };
-function bal(cur){try{var v=localStorage.getItem(CUR[cur].key());if(v!==null)return Math.max(0,parseInt(v,10)||0);}catch(e){}return CUR[cur].def();}
-function setBal(cur,v){try{localStorage.setItem(CUR[cur].key(),String(Math.max(0,v)));}catch(e){}renderPills();}
+function balCap(cur){return (cur==='dodge'||cur==='exp')?9999:999999;} /* ninefix53-B: 餘額/入帳 cap，同其他頁一致 */
+function bal(cur){try{var v=localStorage.getItem(CUR[cur].key());if(v!==null)return Math.min(balCap(cur),Math.max(0,parseInt(v,10)||0));}catch(e){}return CUR[cur].def();}
+function setBal(cur,v){v=Math.min(balCap(cur),Math.max(0,Math.floor(Number(v)||0)));try{localStorage.setItem(CUR[cur].key(),String(v));}catch(e){}renderPills();}
 function fmt(n){return Number(n).toLocaleString('en-US');}
 function renderPills(){
 document.querySelectorAll('.pill').forEach(function(p){var b=p.querySelector('b');if(!b)return;var t=p.textContent;
@@ -419,8 +420,31 @@ return ownedList().indexOf(name) !== -1;
 function equippedBack() {
 try { return localStorage.getItem('hk-equipped-cardback') || 'original'; } catch (e) { return 'original'; }
 }
+function cleanUnownedEquipped() {
+if (window.HK_TESTER) return; /* ninefix53-B: 正式模式未擁有嘅裝備（舊 tester 漏入）還原預設，唔好顯示「使用中」又撳唔到購買 */
+try {
+var person = localStorage.getItem('hk-equipped');
+if (person && person !== '預設造型' && person !== '阿傑' && !isOwned(person)) localStorage.removeItem('hk-equipped');
+var shopFrame = localStorage.getItem('hk-equipped-shop-frame');
+if (shopFrame && !isOwned(shopFrame)) { localStorage.removeItem('hk-equipped-shop-frame');
+  if (FRAME_PROFILE[shopFrame] && localStorage.getItem('hk-equipped-frame') === FRAME_PROFILE[shopFrame]) localStorage.removeItem('hk-equipped-frame'); }
+var scene = localStorage.getItem('hk-equipped-scene');
+if (scene && scene !== '維多利亞港' && !isOwned(scene)) localStorage.setItem('hk-equipped-scene', '維多利亞港');
+var effect = localStorage.getItem('hk-equipped-effect');
+if (effect && !isOwned(effect)) localStorage.removeItem('hk-equipped-effect');
+var back = localStorage.getItem('hk-equipped-cardback');
+if (back && back !== 'original') {
+  var backBtn = document.querySelector('[data-cardback="' + back + '"]');
+  var backName = backBtn ? backBtn.getAttribute('data-buy') : '';
+  if (!backName || !isOwned(backName)) localStorage.setItem('hk-equipped-cardback', 'original');
+}
+} catch (e) {}
+}
+var __shopSceneBound = false;
 function paintOwned() {
+cleanUnownedEquipped();
 var scenePreview = document.getElementById('scenePreview');
+if (!__shopSceneBound) { __shopSceneBound = true; /* ninefix53-B: 場景預覽 listener 只綁一次，paintOwned 重覆呼叫唔好疊加（日/夜掣撳一次跳兩次等於冇反應） */
 document.querySelectorAll('.item.scene .art').forEach(function (art) {
 art.addEventListener('click', function (e) {
 if (e.target.closest('.dntoggle')) return;
@@ -444,6 +468,7 @@ thumb.src = next;
 scenePreview.querySelector('img').src = next;
 });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') scenePreview.classList.remove('show'); });
+} /* __shopSceneBound */
 document.querySelectorAll('[data-buy]').forEach(function (btn) {
 var name = btn.getAttribute('data-buy');
 var cb = btn.getAttribute('data-cardback');
@@ -494,6 +519,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet()
 function doPurchase(){
 if(!pendingBuy)return;
 var name=pendingBuy.name,price=pendingBuy.price,cur=pendingBuy.cur,btn=pendingBuy.btn;
+pendingBuy=null; /* ninefix53-B: 確認即清 pending，防重入/連撳重複扣款 */
 /* ninefix48: 確認嗰刻重查擁有（另一分頁已買咗就唔好重複扣款） */
 if(categoryOf(name,btn)!=='item'&&isOwned(name)){closeSheet();paintOwned();toast('「'+name+'」已經擁有，唔會重複扣除。');return;}
 if(bal(cur)<price){closeSheet();toast(CUR[cur].label+'不足，購買已取消。');return;}
@@ -510,7 +536,6 @@ acts.push({text:'立即裝備',cls:'confirm',id:'bsEquip',fn:function(){equip(na
 }
 acts.push({text:'收好',cls:acts.length?'cancel':'confirm',id:'bsDone',fn:closeSheet});
 openSheet('購買成功',rows,cat==='item'?'道具已入帳到本地背包。':'已擁有並保存喺呢部裝置。',acts);
-pendingBuy=null;
 }
 document.querySelectorAll('[data-buy]').forEach(function (btn) {
 btn.addEventListener('click', function () {
@@ -550,6 +575,7 @@ document.querySelectorAll('[data-tab]').forEach(function (b) {
 var k = b.getAttribute('data-tab');
 var on = k === tab;
 b.classList.toggle('on', on);
+b.setAttribute('aria-pressed', on ? 'true' : 'false'); /* ninefix53-B */
 var img = b.querySelector('img');
 if (img) img.src = 'assets/crops/shop142-tab-' + k + ((on || k === 'char') ? '-on.png' : '-off.png'); /* char 無 -off 檔(線上404)，未選靠 CSS 濾鏡壓暗成深紫 */ /* audit2C: 六分頁統一 142 版 188x88，208 featured/back 裁圖較高會拉歪、back 有紫色碎片 */
 });
@@ -559,7 +585,8 @@ document.querySelector('main').scrollTop = 0;
 document.querySelectorAll('[data-tab]').forEach(function (btn) {
 btn.addEventListener('click', function () {
 activateTab(btn.getAttribute('data-tab'));
-try { history.replaceState(null, '', '?tab=' + btn.getAttribute('data-tab')); } catch (e) {}
+try { var q = new URLSearchParams(location.search); q.set('tab', btn.getAttribute('data-tab'));
+  history.replaceState(null, '', '?' + q.toString()); } catch (e) {} /* ninefix53-B: 切 tab 唔好洗走 tester/uilang 參數 */
 });
 });
 activateTab(new URLSearchParams(location.search).get('tab') || 'featured');

@@ -390,9 +390,18 @@ if (IS_TESTER1) { var _in = document.getElementById("invNote"); if (_in) _in.tex
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},3000);}
 /* 好友存 hk-friends(-tester)：新號 0 好友；tester 種本機演示好友/申請。
    演示玩家（HKState.DEMO_PLAYERS）誠實標示，唔扮真人/伺服器。 */
+/* ninefix53-C: 本機/伺服器名單消毒——null 行/錯型唔好成頁 throw 或誤報斷網 */
+function cleanRows(v){ return (Array.isArray(v) ? v : []).filter(function(x){ return x && typeof x === "object"; }); }
+function cleanStore(st){
+  st = (st && typeof st === "object" && !Array.isArray(st)) ? st : {};
+  return { friends:cleanRows(st.friends), incoming:cleanRows(st.incoming),
+    outgoing:cleanRows(st.outgoing), blacklist:cleanRows(st.blacklist),
+    roomInvites: st.roomInvites };
+}
 function store(){
   if (formalFriends()) return serverStore();
   var st = H.load(H.skey("hk-friends"), null);
+  if (st) st = cleanStore(st);
   if (!st) {
     st = { friends: [], incoming: [], outgoing: [], blacklist: [] };
     if (H.tester()) {
@@ -411,7 +420,7 @@ var refreshFriendsSeq = 0; /* ninefix49-B: 舊 refresh 遲到唔可以冚新名�
 var serverFriendsState = "idle"; /* idle|loading|ok|login|error */
 function localBlacklist(){
   var st = H.load(H.skey("hk-friends"), null);
-  return st && Array.isArray(st.blacklist) ? st.blacklist : [];
+  return cleanRows(st && st.blacklist);
 }
 function refreshServerFriends(){
   if (!formalFriends()) return Promise.resolve();
@@ -423,10 +432,12 @@ function refreshServerFriends(){
   var mySeq = ++refreshFriendsSeq;
   return HKSocial.friends().then(function(d){
     if (mySeq !== refreshFriendsSeq) return;
+    d = (d && typeof d === "object") ? d : {};
+    var _ri = (d.roomInvites && typeof d.roomInvites === "object") ? d.roomInvites : {};
     serverFriends = {
-      me: d.me,
-      roomInvites: d.roomInvites || { incoming:[], outgoing:[] },
-      friends: (d.friends || []).map(function(f){
+      me: (d.me && typeof d.me === "object") ? d.me : null,
+      roomInvites: { incoming:cleanRows(_ri.incoming), outgoing:cleanRows(_ri.outgoing) },
+      friends: cleanRows(d.friends).map(function(f){
         /* 第五批 C：伺服器驗證 presence（帳號綁定 WS），唔扮在線 */
         var map = { online:["online","大廳閒置"],
           in_room:["ready","組局中" + (f.roomCode ? " · 房 " + f.roomCode : "") +
@@ -439,11 +450,11 @@ function refreshServerFriends(){
           lv:1, status:m[0], statusText:m[1], server:true,
           presence:f.status, roomCode:f.roomCode || null, board:f.board || null };
       }),
-      incoming: (d.incoming || []).map(function(r){
+      incoming: cleanRows(d.incoming).filter(function(r){ return r.from && typeof r.from === "object"; }).map(function(r){
         return { id:r.from.id, name:r.from.name, requestId:r.requestId,
           av:"assets/crops/avatar10-01.webp", lv:1, server:true };
       }),
-      outgoing: (d.outgoing || []).map(function(r){
+      outgoing: cleanRows(d.outgoing).filter(function(r){ return r.to && typeof r.to === "object"; }).map(function(r){
         return { id:r.to.id, name:r.to.name, requestId:r.requestId, server:true };
       })
     };
@@ -476,14 +487,13 @@ var queueBoard = "12-wolfking-guard", queueState = null, queueCounts = null;
 function queuePanelHtml(){
   if (!formalFriends()) return "";
   var counts = {};
-  (queueCounts || []).forEach(function(q){ counts[q.board] = q; });
+  cleanRows(queueCounts).forEach(function(q){ if (QUEUE_BOARDS.indexOf(q.board) !== -1) counts[q.board] = q; });
   var cur = counts[queueBoard];
-  var boardList = queueCounts && queueCounts.length
-    ? queueCounts.map(function(q){ return q.board; }) : QUEUE_BOARDS;
+  var boardList = Object.keys(counts).length ? QUEUE_BOARDS.filter(function(b){ return counts[b]; }) : QUEUE_BOARDS;
   var opts = boardList.map(function(b){
     var q = counts[b];
-    return '<option value="' + b + '"' + (b === queueBoard ? " selected" : "") +
-      '>' + b + (q ? "（排隊 " + q.queued + "/" + q.size + "）" : "") + '</option>';
+    return '<option value="' + H.esc(b) + '"' + (b === queueBoard ? " selected" : "") +
+      '>' + H.esc(b) + (q ? "（排隊 " + (parseInt(q.queued,10)||0) + "/" + (parseInt(q.size,10)||0) + "）" : "") + '</option>';
   }).join("");
   var waitedSec = queueState && queueState.enqueuedAt
     ? Math.max(0, Math.floor((Date.now() - queueState.enqueuedAt) / 1000)) : 0;
@@ -507,7 +517,7 @@ function queuePanelHtml(){
 function refreshQueueCounts(){
   if (!window.HKSocial || !formalFriends()) return Promise.resolve();
   return HKSocial.matchmakingQueues().then(function(d){
-    queueCounts = d.queues || []; render();
+    queueCounts = cleanRows(d && d.queues); render();
   }).catch(function(){});
 }
 function bindQueuePanel(list){
@@ -582,12 +592,12 @@ function saveReport(target, source, reason){
   return rec;
 }
 function reportList(){
-  try { var l = JSON.parse(localStorage.getItem("hk-reports") || "[]"); return Array.isArray(l) ? l : []; }
+  try { var l = JSON.parse(localStorage.getItem("hk-reports") || "[]"); return cleanRows(l); }
   catch (e) { return []; }
 }
 /* 靜音名單 hk-muted-players（同局內玩家檔案共用；對局語音／聊天過濾要對局層讀名單） */
 function mutedList(){
-  try { var l = JSON.parse(localStorage.getItem("hk-muted-players") || "[]"); return Array.isArray(l) ? l : []; }
+  try { var l = JSON.parse(localStorage.getItem("hk-muted-players") || "[]"); return cleanRows(l); }
   catch (e) { return []; }
 }
 function isMuted(f){ return mutedList().some(function(m){ return m.id === f.id || m.name === f.name; }); }
@@ -629,20 +639,20 @@ function roomStatusText(f){
 function friendRow(f){
   var btn = "";
   if (f.server && f.presence === "in_room" && f.roomCode)
-    btn = '<a class="fbtn" href="lobby-12.html?srv=join&room=' + H.esc(f.roomCode) + '&view=player" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
+    btn = '<a class="fbtn" href="lobby-12.html?srv=join&room=' + encodeURIComponent(f.roomCode) + '&view=player" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
   else if (f.server && f.presence === "online")
     btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '"><span class="fbtntxt" aria-hidden="true">邀局</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-btn-invite.png" alt="" onerror="this.remove()"></button>';
   else if (formalFriends() && f.demo) btn = "";
   else if (f.room && (f.status === "gaming" || f.status === "ready"))
-    btn = '<a class="fbtn" href="join-room.html?room=' + H.esc(f.room) + '" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
+    btn = '<a class="fbtn" href="join-room.html?room=' + encodeURIComponent(f.room) + '" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
   else if (f.status !== "off")
     btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '"><span class="fbtntxt" aria-hidden="true">邀局</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-btn-invite.png" alt="" onerror="this.remove()"></button>';
   var html = '<div class="frow-card"><div class="frow">' +
     '<div class="fav"><img loading="lazy" decoding="async" src="' + H.esc(f.av || "assets/crops/avatar10-01.webp") + '" alt="' + H.esc(f.name) + '" onerror="this.onerror=null;this.src=\'assets/crops/avatar10-01.webp\'"></div>' +
     '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div>' +
-    '<div class="fsub">LV.' + (f.lv || 1) + ' · ID ' + H.esc(f.id) + (isMuted(f) ? ' · 已靜音' : '') + '</div>' +
+    '<div class="fsub">LV.' + (parseInt(f.lv,10) || 1) + ' · ID ' + H.esc(f.id) + (isMuted(f) ? ' · 已靜音' : '') + '</div>' +
     '<div class="dot ' + H.esc(f.status || "online") + '">● ' + H.esc(roomStatusText(f)) + '</div></div>' +
-    btn + (f.server ? "" : '<a class="nestbtn" href="pet-nest.html?view=visit&friend=' + H.esc(f.id) + '" aria-label="探訪 ' + H.esc(f.name) + ' 嘅萌寵小窩">小窩</a>') +
+    btn + (f.server ? "" : '<a class="nestbtn" href="pet-nest.html?view=visit&friend=' + encodeURIComponent(f.id) + '" aria-label="探訪 ' + H.esc(f.name) + ' 嘅萌寵小窩">小窩</a>') +
     '<button class="morebtn" data-more="' + H.esc(f.id) + '" aria-label="' + H.esc(f.name) + ' 更多操作（聊天／靜音／封鎖／舉報）" aria-expanded="' + (openAct === f.id ? "true" : "false") + '">⋯</button></div></div>';
   if (openAct === f.id) {
     html += '<div class="actbar">' +
@@ -682,7 +692,7 @@ function render(){
     html += st.incoming.map(function(r){
       return '<div class="frow-card reqcard"><div class="frow"><div class="fav"><img loading="lazy" decoding="async" src="'+H.esc(r.av||"assets/crops/avatar10-01.webp")+'" alt=""></div>' +
         '<div class="finfo"><div class="fname">' + H.esc(r.name) + '</div>' +
-        '<div class="fsub">LV.' + (r.lv||1) + ' · ID ' + H.esc(r.id) + (r.demo ? ' · 演示申請' : '') + '</div></div>' +
+        '<div class="fsub">LV.' + (parseInt(r.lv,10)||1) + ' · ID ' + H.esc(r.id) + (r.demo ? ' · 演示申請' : '') + '</div></div>' +
         '<button class="reqbtn" data-accept="' + H.esc(r.id) + '">接受</button>' +
         '<button class="reqbtn ghost" data-reject="' + H.esc(r.id) + '">拒絕</button></div></div>' +
         '<div class="actbar reqact"><button type="button" class="danger" data-reqreport="' + H.esc(r.id) + '">舉報</button>' +
@@ -737,7 +747,7 @@ function render(){
         return '<div class="frow-card reqcard"><div class="frow">' +
           '<div class="finfo"><div class="fname">' + H.esc(inv.fromName) + ' 邀請你入房</div>' +
           '<div class="fsub">房 ' + H.esc(inv.code) + ' · ' + H.esc(inv.board || "") +
-          ' · ' + H.esc(inv.humans) + '/' + H.esc(inv.size) + ' 人 · 約 ' + mins + ' 分鐘內有效' +
+          ' · ' + (parseInt(inv.humans,10)||0) + '/' + (parseInt(inv.size,10)||0) + ' 人 · 約 ' + mins + ' 分鐘內有效' +
           (inv.hasPassword ? ' · 密碼私房（接受後自動填密碼）' : '') + '</div></div>' +
           '<button class="reqbtn" data-rinv-accept="' + H.esc(inv.inviteId) + '">入房</button>' +
           '<button class="reqbtn ghost" data-rinv-decline="' + H.esc(inv.inviteId) + '">拒絕</button></div></div>';

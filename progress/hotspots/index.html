@@ -712,6 +712,11 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
 (function(){
   var CHARS={"預設造型":"assets/crops/ajie-fullbody-1024.webp","阿傑":"assets/crops/ajie-fullbody-1024.webp","血月伯爵":"assets/crops/char10-01-1024.webp","星辰占卜師":"assets/crops/char10-02-1024.webp","霓虹夜行者":"assets/crops/char10-03-1024.webp","緋紅女武神":"assets/crops/char10-04-1024.webp","銀翼審判官":"assets/crops/char10-05-1024.webp","翡翠蝶姬":"assets/crops/char10-06-1024.webp","幽藍魔導士":"assets/crops/char10-07-1024.webp","黑玫瑰大小姐":"assets/crops/char10-08-1024.webp","機械狼獵手":"assets/crops/char10-09-1024.webp","月見巫女":"assets/crops/char10-10-1024.webp"};
   var name=null,pet=null; try{name=localStorage.getItem("hk-equipped");pet=localStorage.getItem("hk-equipped-pet");}catch(e){}
+  /* ninefix53-B: 正式模式未擁有嘅造型（舊 tester 漏入）主頁唔好顯示，fallback 預設（唔刪存檔，等雲同步） */
+  if(!window.HK_TESTER&&name&&name!=="預設造型"&&name!=="阿傑"){
+    var ownedExtra=[];try{ownedExtra=JSON.parse(localStorage.getItem("hk-owned-extra")||"[]")}catch(e){}
+    if(!Array.isArray(ownedExtra)||ownedExtra.indexOf(name)===-1)name="預設造型";
+  }
   if(!name||!CHARS[name]) name="預設造型";
   if(!pet&&window.HK_TESTER) pet="月影狼寶";
   var stage=document.getElementById("homeStage"),btn=document.getElementById("homeChar"),img=document.getElementById("homeCharImg");
@@ -745,6 +750,11 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
   var name = null;
   try { name = localStorage.getItem("hk-equipped-pet"); } catch (e) {}
   if (!name && window.HK_TESTER) name = "月影狼寶";
+  /* ninefix53-B: 正式模式未擁有嘅出戰寵主頁唔好顯示（唔刪存檔） */
+  if (!window.HK_TESTER && name && PETS[name]) {
+    var ownedPets = {}; try { ownedPets = JSON.parse(localStorage.getItem("hk-owned-pets") || "{}"); } catch (e) {}
+    if (!ownedPets || typeof ownedPets !== "object" || Array.isArray(ownedPets) || !(ownedPets[name] > 0)) return;
+  }
   if (!name || !PETS[name]) return;
   var el = document.getElementById("homePet");
   if (!el) return;
@@ -803,6 +813,11 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
     if (!name && window.HK_TESTER) name = '月影狼寶';
     var icon = document.getElementById('pcPetIcon');
     var txt = document.getElementById('pcPetText');
+    /* ninefix53-B: 名片同主頁一致，正式未擁有寵顯示未攜帶 */
+    if (!window.HK_TESTER && name && PETS[name]) {
+      var op = {}; try { op = JSON.parse(localStorage.getItem('hk-owned-pets') || '{}'); } catch (e) {}
+      if (!op || typeof op !== 'object' || Array.isArray(op) || !(op[name] > 0)) name = null;
+    }
     if (name && PETS[name]) {
       /* 月影狼寶新全卡 194（2026-12-12，18/18 齊）：行內細圖用新卡頭像裁圖，唔再用舊 sprite；
          其他寵維持透明 sprite。首頁出戰寵大圖唔喺名片範圍，未郁。 */
@@ -865,11 +880,14 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
 (function(){
   var btn=document.getElementById("homePetSetBtn"),back=document.getElementById("petPickBack"),list=document.getElementById("petPickList");
   var phone=document.getElementById("phone");if(phone){phone.appendChild(btn);phone.appendChild(back)}
+  var KNOWN_PETS=["月影狼寶","血月狼皇","幻夜獨角","血月蝙仔","占星貓頭鷹","女巫黑貓","翡翠小鹿","黃金幼獅","幽靈小狐","機械狼崽","蜜絨絨","聖光白鴿","熊貓","企鵝","暗影烏鴉","月餅兔寶","熊啤啤","招財柴犬"];
   function owned(){var o={};try{o=JSON.parse(localStorage.getItem("hk-owned-pets")||"{}")}catch(e){} if(!o||typeof o!=="object"||Array.isArray(o))o={}; /* ninefix27 同上 */
-    if(window.HK_TESTER)return ["月影狼寶","血月狼皇","幻夜獨角","血月蝙仔","占星貓頭鷹","女巫黑貓","翡翠小鹿","黃金幼獅","幽靈小狐","機械狼崽","蜜絨絨","聖光白鴿","熊貓","企鵝","暗影烏鴉","月餅兔寶","熊啤啤","招財柴犬"];
-    return Object.keys(o).filter(function(k){return o[k]>0})}
+    if(window.HK_TESTER)return KNOWN_PETS.slice();
+    /* ninefix53-B: 只列已知 18 隻，存檔入面 toString/亂名唔好變出戰選項 */
+    return KNOWN_PETS.filter(function(k){return o[k]>0})}
   function render(){
     var cur=null;try{cur=localStorage.getItem("hk-equipped-pet")}catch(e){}
+    if(cur&&owned().indexOf(cur)===-1)cur=null; /* ninefix53-B: 未擁有/未知出戰寵唔好寫出戰中 */
     btn.textContent=cur?("🐾 出戰："+cur):"🐾 設為出戰";
     list.innerHTML="";
     var names=owned();
@@ -909,7 +927,7 @@ html body #phone .topbar .spectatebtn-hp:active{transform:scale(.96)}
   function open(){err.textContent="";back.classList.add("on");setTimeout(function(){input.focus()},60)}
   function close(){back.classList.remove("on")}
   function go(){
-    var code=(input.value||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+    var code=(input.value||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,32); /* ninefix53-B: 房號長度上限 */
     if(code.length<4){err.textContent="房號唔啱，入返朋友俾你嗰個房號。";input.focus();return}
     location.href="night.html?srv=spectate&room="+encodeURIComponent(code);
   }

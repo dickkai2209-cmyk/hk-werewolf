@@ -477,7 +477,14 @@ var HKNet = (function () {
   return { base: base, req: req, safeBase: safeServerBase };
 })();
 function loadAcct() {
-  try { return JSON.parse(localStorage.getItem("hk-account") || "null"); } catch (e) { return null; }
+  try { var a = JSON.parse(localStorage.getItem("hk-account") || "null");
+    return (a && typeof a === "object" && !Array.isArray(a)) ? a : null; /* ninefix53-B: 錯型帳號存檔當未綁定 */ }
+  catch (e) { return null; }
+}
+function acctLabel(a) { /* ninefix53-B: email/name 只顯示字串並截長，唔好 [object Object] 撐爆版面 */
+  var v = (a && typeof a.email === "string" && a.email) ? a.email
+        : (a && typeof a.name === "string" && a.name) ? a.name : "";
+  return v ? "（" + v.slice(0, 48) + "）" : "";
 }
 function authToken() { try { return localStorage.getItem("hk-auth-token") || ""; } catch (e) { return ""; } }
 function acctKind() {
@@ -492,7 +499,7 @@ function paintAccount() {
   var a = acctKind(), el = document.getElementById("acctStatus"), bind = document.getElementById("bindBtn");
   var labels = { apple: "Apple 帳號", google: "Google 帳號", email: "電郵帳號" };
   if (labels[a.kind]) {
-    el.textContent = labels[a.kind] + (a.acc && a.acc.email ? "（" + a.acc.email + "）" : (a.acc && a.acc.name ? "（" + a.acc.name + "）" : ""));
+    el.textContent = labels[a.kind] + acctLabel(a.acc);
     bind.textContent = "已綁定 ›";
   } else if (a.kind === "server") {
     el.textContent = "伺服器帳號（已登入）";
@@ -522,7 +529,7 @@ if (window.HKTester && HKTester.isToolsOn()) document.body.classList.add("show-s
 document.getElementById("bindBtn").addEventListener("click", function () {
   var a = acctKind();
   if (a.kind === "apple" || a.kind === "google" || a.kind === "email" || a.kind === "server") {
-    showToast("已綁定正式帳號" + (a.acc && a.acc.email ? "（" + a.acc.email + "）" : "") + "，進度可雲端同步。", 3600);
+    showToast("已綁定正式帳號" + acctLabel(a.acc) + "，進度可雲端同步。", 3600);
   } else {
     location.href = "login.html";
   }
@@ -536,7 +543,9 @@ function paintCloudLast() {
   if (!ts) { try { ts = localStorage.getItem("hk-cloud-last-sync"); } catch (e) {} }
   if (ts) {
     var d = new Date(isNaN(Number(ts)) ? ts : Number(ts));
-    el.textContent = isNaN(d.getTime()) ? "未同步" : d.toLocaleString("zh-HK", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    /* ninefix53-B: 錯型/未來時間唔好扮已同步 */
+    el.textContent = (isNaN(d.getTime()) || d.getTime() > Date.now() + 86400000) ? "未同步"
+      : d.toLocaleString("zh-HK", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
   } else el.textContent = "未同步";
 }
 paintCloudLast();
@@ -555,7 +564,8 @@ document.getElementById("cloudBtn").addEventListener("click", function () {
     ? Promise.resolve().then(function () { return window.HKCloud.syncNow(); })
     : Promise.resolve().then(function () { return window.HKCloud.push(); })
         .then(function () { if (typeof window.HKCloud.pull === "function") return window.HKCloud.pull(); });
-  job.then(function () {
+  job.then(function (res) {
+    if (res === false || (res && res.ok === false)) throw new Error((res && res.message) || "伺服器未確認同步"); /* ninefix53-B: 模組回 false 唔好扮已同步 */
     try { localStorage.setItem("hk-cloud-last-sync", new Date().toISOString()); } catch (e) {}
     paintCloudLast();
     showToast("雲端存檔已同步。", 3200);
@@ -641,9 +651,10 @@ document.getElementById("supportNo").addEventListener("click", function () {
       var key = window.HKState && HKState.skey ? HKState.skey("hk-friends") : "hk-friends";
       st = JSON.parse(localStorage.getItem(key) || "{}") || {};
     } catch (e) {}
-    var blocked = Array.isArray(st.blacklist) ? st.blacklist.length : 0;
-    var muted = loadArr("hk-muted-players").length;
-    var reports = loadArr("hk-reports");
+    var blocked = (st && Array.isArray(st.blacklist)) ? st.blacklist.filter(function (x) { return x != null; }).length : 0;
+    var muted = loadArr("hk-muted-players").filter(function (x) { return x != null; }).length;
+    /* ninefix53-B: 舉報記錄 null/錯型條目唔好令安全中心死 modal */
+    var reports = loadArr("hk-reports").filter(function (r) { return r && typeof r === "object"; });
     var unsent = reports.filter(function (r) { return !r.sent; }).length;
     document.getElementById("safetySummary").textContent =
       "已封鎖 " + blocked + " 人 · 已靜音 " + muted + " 人 · 舉報記錄 " +
@@ -680,6 +691,9 @@ document.getElementById("supportNo").addEventListener("click", function () {
   });
   function clearLocalAccount() {
     var keep = { "hk-settings": 1, "hk-ui-lang": 1, "hk-judge-lang": 1, "hk-server-url": 1 };
+    /* ninefix53-B: tester 虛擬層會攔截 removeItem，正式擁有/稱號/裝備清唔到會喺刪除後復活；
+       經 tester.js raw purge 先清得晒正式存檔+backup+虛擬標記 */
+    if (window.HKTester && typeof HKTester.purgeAccountData === "function") { HKTester.purgeAccountData(keep); return; }
     try {
       var keys = [];
       for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));

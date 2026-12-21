@@ -401,34 +401,28 @@ function toast(html, ms) {
                 { kind: 'essence', n: 5, icon: 'assets/crops/petcodex152-brk-mat-bottle.png', label: '月華精華×5' }] }
   ];
   var IDLE_PER_HOUR = 10, IDLE_CAP_HOURS = 24;
-  function load() { return HKPet.loadObj('hk-pet-dispatch', {}); }
-  function save(st) { HKPet.saveObj('hk-pet-dispatch', st); }
-  var st = load();
-  /* ninefix27: 派遣存檔錯型/未知寵名（舊版/雲同步）唔好 render 死頁：
-     只留目錄有嘅寵 + 有限時間嘅任務，壞條目清走並寫返 */
-  if (!st || typeof st !== 'object' || Array.isArray(st)) st = {};
-  if (!st.missions || typeof st.missions !== 'object' || Array.isArray(st.missions)) st.missions = {};
-  var _cleaned = false;
-  Object.keys(st.missions).forEach(function (id) {
-    var a = st.missions[id];
-    if (!a || typeof a !== 'object' || !HKPet.BY_NAME[a.pet] ||
-        !isFinite(a.startedAt) || !isFinite(a.endsAt)) { delete st.missions[id]; _cleaned = true; }
-  });
-  if (_cleaned) save(st);
-  if (!st.idleLastClaim) { st.idleLastClaim = Date.now(); save(st); }
-  /* ninefix48: 領獎/派遣/召回/掛機前重讀存檔，另一分頁已領/已派就唔好重複派獎或覆寫 */
-  function refreshSt() {
-    var fresh = load();
-    if (!fresh || typeof fresh !== 'object' || Array.isArray(fresh)) fresh = {};
-    if (!fresh.missions || typeof fresh.missions !== 'object' || Array.isArray(fresh.missions)) fresh.missions = {};
-    Object.keys(fresh.missions).forEach(function (id) {
-      var a = fresh.missions[id];
-      if (!a || typeof a !== 'object' || !HKPet.BY_NAME[a.pet] ||
-          !isFinite(a.startedAt) || !isFinite(a.endsAt)) delete fresh.missions[id];
+  /* ninefix53-C: tester 派遣/掛機時間唔好污染正式存檔（同 gacha-star 保底分 key） */
+  function dispatchKey() { return HKPet.tester() ? 'hk-pet-dispatch-tester' : 'hk-pet-dispatch'; }
+  function load() { return HKPet.loadObj(dispatchKey(), {}); }
+  function save(st) { HKPet.saveObj(dispatchKey(), st); }
+  /* ninefix53-C: 存檔消毒——只留 m1-m3、同一隻寵唔可以同時做多個任務、
+     時間要合理、idleLastClaim 錯型/未來時間重置（之前 NaN 掛機收益永久壞） */
+  function sanitize(st) {
+    if (!st || typeof st !== 'object' || Array.isArray(st)) st = {};
+    if (!st.missions || typeof st.missions !== 'object' || Array.isArray(st.missions)) st.missions = {};
+    var seenPet = {}, validId = { m1: 1, m2: 1, m3: 1 };
+    Object.keys(st.missions).forEach(function (id) {
+      var a = st.missions[id];
+      if (!validId[id] || !a || typeof a !== 'object' || !HKPet.BY_NAME[a.pet] || seenPet[a.pet] ||
+          !isFinite(a.startedAt) || !isFinite(a.endsAt) || a.endsAt <= a.startedAt) { delete st.missions[id]; return; }
+      seenPet[a.pet] = 1;
     });
-    if (!fresh.idleLastClaim) fresh.idleLastClaim = Date.now();
-    st = fresh; render._sig = null;
+    if (!isFinite(st.idleLastClaim) || st.idleLastClaim <= 0 || st.idleLastClaim > Date.now()) st.idleLastClaim = Date.now();
+    return st;
   }
+  var st = sanitize(load()); save(st);
+  /* ninefix48: 領獎/派遣/召回/掛機前重讀存檔，另一分頁已領/已派就唔好重複派獎或覆寫 */
+  function refreshSt() { st = sanitize(load()); render._sig = null; }
   var owned = HKPet.ownedNames();
   document.body.classList.toggle('has-pet', owned.length > 0);
   /* 收尾B：預載任務圖＋空閒萌寵卡圖，入頁即暖快取，唔偶發空白 */
@@ -461,8 +455,9 @@ function toast(html, ms) {
   }
   function idleAccrued() {
     if (!HKPet.equipped()) return 0;
-    var hours = Math.min(IDLE_CAP_HOURS, (Date.now() - st.idleLastClaim) / 3600000);
-    return Math.floor(hours * IDLE_PER_HOUR);
+    var hours = Math.min(IDLE_CAP_HOURS, Math.max(0, (Date.now() - st.idleLastClaim) / 3600000));
+    var n = Math.floor(hours * IDLE_PER_HOUR);
+    return isFinite(n) && n > 0 ? n : 0; /* ninefix53-C: NaN 唔好出 toast/入帳 */
   }
   function claimIdle() {
     refreshSt();
@@ -549,11 +544,11 @@ function toast(html, ms) {
   function assign(m, pet) {
     refreshSt();
     if (st.missions[m.id] || busyPets()[pet]) {
-      render(); toast(pet + ' 已經派遣緊，或者呢個任務已經有人去緊。'); return;
+      render(); toast(pet + ' 已經派遣緊，或者呢個任務已經有人去緊。'); return false;
     }
     var now = Date.now();
     st.missions[m.id] = { pet: pet, startedAt: now, endsAt: now + m.mins * 60000 };
-    save(st); render();
+    save(st); render(); return true;
   }
 
   document.getElementById('missions').addEventListener('click', function (e) {
@@ -580,8 +575,8 @@ function toast(html, ms) {
     var b = e.target.closest('[data-pet]');
     if (!b || !pickMission) return;
     var pet = b.getAttribute('data-pet'), m = pickMission;
-    closePicker(); assign(m, pet);
-    toast('已派遣 ' + pet + ' 去「' + m.name + '」，' + durLabel(m.mins) + '後完成。');
+    closePicker();
+    if (assign(m, pet)) toast('已派遣 ' + pet + ' 去「' + m.name + '」，' + durLabel(m.mins) + '後完成。');
   });
   document.getElementById('pickClose').addEventListener('click', closePicker);
   document.getElementById('picker').addEventListener('click', function (e) { if (e.target === this) closePicker(); });

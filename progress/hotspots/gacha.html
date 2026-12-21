@@ -393,12 +393,13 @@ function balanceKey() { return window.HK_TESTER ? "hk-crystals-tester" : "hk-cry
 function getBalance() {
   try {
     const s = localStorage.getItem(balanceKey());
-    if (s !== null) return Math.max(0, parseInt(s, 10) || 0);
+    if (s !== null) return Math.min(999999, Math.max(0, parseInt(s, 10) || 0)); /* ninefix53-B: 巨額存檔 cap，同 gacha-star 一致 */
   } catch (e) {}
   return window.HK_TESTER ? 99999 : 0;
 }
 function setBalance(v) {
-  try { localStorage.setItem(balanceKey(), String(Math.max(0, v))); } catch (e) {}
+  v = Math.min(999999, Math.max(0, Math.floor(Number(v) || 0)));
+  try { localStorage.setItem(balanceKey(), String(v)); } catch (e) {}
   renderBalance();
 }
 function renderBalance() {
@@ -408,17 +409,19 @@ function renderBalance() {
 /* tester.js DOMContentLoaded 會將頂欄寫死 99,999；我哋 listener 後註冊，覆寫返真餘額 */
 document.addEventListener("DOMContentLoaded", renderBalance);
 let pity = 0; /* 保底進度：已抽 0 / 20 */
-try { const s = localStorage.getItem("hk-gacha-pet-pity"); if (s !== null) pity = parseInt(s, 10); } catch (e) {}
+/* ninefix53-B: tester 保底分開 key（正式沿用舊 key，tester 由 0 起，唔污染正式保底，同 gacha-star ninefix52 一致） */
+function pityKey() { return window.HK_TESTER ? "hk-gacha-pet-pity-tester" : "hk-gacha-pet-pity"; }
+try { const s = localStorage.getItem(pityKey()); if (s !== null) pity = parseInt(s, 10); } catch (e) {}
 /* ninefix48: 保底存檔錯值（NaN/負數/超20）夾返 0–20，唔好顯示 NaN/25 */
 if (!isFinite(pity)) pity = 0; pity = Math.min(20, Math.max(0, Math.floor(pity)));
-function savePity() { try { localStorage.setItem("hk-gacha-pet-pity", String(pity)); } catch (e) {} }
+function savePity() { try { localStorage.setItem(pityKey(), String(pity)); } catch (e) {} }
 function renderPity() {
   document.getElementById("pityText").textContent = pity + " / 20 抽";
   document.getElementById("pityFill").style.width = (pity / 20 * 270) + "px";
   document.getElementById("ratesPity").textContent = pity + " / 20";
   document.getElementById("pityBtn").setAttribute("aria-label", "保底進度 " + pity + " / 20 抽");
 }
-function pickPet() {
+function pickPet(silent) {
   /* 指令書正式機率：SSR 3% / SR 15% / R 82%。保底：pity 到 20 必出 SR 以上。 */
   let pool;
   if (pity >= 20) { pool = PETS.filter(function (p) { return p.rarity !== "R"; }); }
@@ -429,7 +432,7 @@ function pickPet() {
   }
   const pet = pool[Math.floor(Math.random() * pool.length)];
   if (pet.rarity === "R") { pity = Math.min(20, pity + 1); } else { pity = 0; }
-  savePity(); renderPity();
+  savePity(); if (!silent) renderPity(); /* ninefix53-B: 扣費即抽入帳，保底數字等揭曉先 render，唔跳數劇透 */
   return pet;
 }
 function showToast(html, ms) {
@@ -457,9 +460,11 @@ function showSkip(v) { document.getElementById("skipBtn").hidden = !v; }
 document.getElementById("skipBtn").addEventListener("click", function () {
   if (pullState === "charging" && pullFinish) pullFinish();
   document.getElementById("resultModal").classList.add("skip-anim");
-  clearTimeout(skipHideTimer); showSkip(false); pullState = "idle";
+  clearTimeout(skipHideTimer); showSkip(false);
+  /* ninefix53-B: 結果 modal 開住唔放行再抽，撳「收好」先 idle（同 gacha-star 一致） */
 });
 function doPull(n) {
+  if (pullState !== "idle") return; /* ninefix53-B: 動畫／結果 modal 期間唔可以重入抽獎 */
   const cost = n === 1 ? 60 : 540;
   const btn = document.getElementById(n === 1 ? "singleBtn" : "tenBtn");
   const bal = getBalance();
@@ -470,6 +475,28 @@ function doPull(n) {
     return;
   }
   setBalance(bal - cost);
+  /* ninefix53-B: 扣費即刻同步抽＋派寵入帳，動畫只係揭曉；動畫中離頁唔會扣咗水晶冇寵冇保底（同 gacha-star ninefix52 一致） */
+  const results = [];
+  for (let i = 0; i < n; i++) results.push(pickPet(true));
+  if (n === 10 && !results.some(function (p) { return p.rarity !== "R"; })) {
+    const sr = PETS.filter(function (p) { return p.rarity === "SR"; });
+    results[results.length - 1] = sr[Math.floor(Math.random() * sr.length)];
+    pity = 0; savePity(); /* ninefix53-B: 十連保 SR 換入嚟嗰隻都係 SR，保底要歸零，唔好留 10/20 */
+  }
+  const seenInBatch = {};
+  const isNewArr = results.map(function (p) {
+    const fresh = (HKPet.ownedCount(p.name) === 0 || (window.HK_TESTER && p.rarity !== "R")) && !seenInBatch[p.name];
+    seenInBatch[p.name] = 1;
+    return fresh;
+  });
+  var freshPets = HKPet.addOwned(results.map(function (p) { return p.name; }));
+  var autoEq = "";
+  try {
+    if (!localStorage.getItem("hk-equipped-pet") && results.length) {
+      localStorage.setItem("hk-equipped-pet", results[0].name);
+      autoEq = "，已將「" + results[0].name + "」設為出戰寵物";
+    }
+  } catch (e) {}
   const machine = document.getElementById("machine");
   machine.classList.remove("pulling"); void machine.offsetWidth; machine.classList.add("pulling");
   burstSparkles();
@@ -480,21 +507,9 @@ function doPull(n) {
   pullFinish = function () {
     if (finished) return; finished = true;
     clearTimeout(pullTimer); pullTimer = null; pullState = "reveal";
-    const results = [];
-    for (let i = 0; i < n; i++) results.push(pickPet());
-    if (n === 10 && !results.some(function (p) { return p.rarity !== "R"; })) {
-      const sr = PETS.filter(function (p) { return p.rarity === "SR"; });
-      results[results.length - 1] = sr[Math.floor(Math.random() * sr.length)];
-    }
+    renderPity(); /* 揭曉先顯示新保底 */
     document.getElementById("resultTitle").textContent = n === 1 ? "單抽結果" : "十連抽結果";
     document.getElementById("resultSub").textContent = n === 1 ? "恭喜獲得：" : "恭喜獲得以下 10 隻萌寵：";
-    /* NEW! 按入帳前實際 owned 判斷；同批重複只第一隻算首次獲得 */
-    const seenInBatch = {};
-    const isNewArr = results.map(function (p) {
-      const fresh = (HKPet.ownedCount(p.name) === 0 || (window.HK_TESTER && p.rarity !== "R")) && !seenInBatch[p.name];
-      seenInBatch[p.name] = 1;
-      return fresh;
-    });
     const resultsEl = document.getElementById("results");
     resultsEl.classList.toggle("ten", n === 10);
     document.getElementById("resultModal").classList.toggle("ten", n === 10);
@@ -506,15 +521,6 @@ function doPull(n) {
       }
       return "<div class=\"res " + p.rarity + "\">" + tag + "<div class=\"ch\"><img loading=\"lazy\" decoding=\"async\" src=\"assets/crops/pet-" + p.slug + ".png\" alt=\"" + p.name + "\"></div><div class=\"nm\">" + p.name + "</div><div class=\"rt\">" + p.rarity + "</div></div>";
     }).join("");
-    /* 真入帳：抽到嘅寵寫入擁有（重複留作突破材料）；第一隻自動出戰 */
-    var freshPets = HKPet.addOwned(results.map(function (p) { return p.name; }));
-    var autoEq = "";
-    try {
-      if (!localStorage.getItem("hk-equipped-pet") && results.length) {
-        localStorage.setItem("hk-equipped-pet", results[0].name);
-        autoEq = "，已將「" + results[0].name + "」設為出戰寵物";
-      }
-    } catch (e) {}
     document.getElementById("resultNote").textContent = "機率：SSR 3.0% / SR 15.0% / R 82.0%。已加入萌寵圖鑑" +
       (freshPets.length ? "（新收集 " + freshPets.join("、") + "）" : "（重複可作突破材料）") + autoEq + "。";
     document.getElementById("resultModal").classList.add("show");
@@ -523,7 +529,7 @@ function doPull(n) {
     document.getElementById("tenBtn").disabled = false;
     /* 結果逐格彈出期間跳過掣仍可用，彈完自動收起 */
     clearTimeout(skipHideTimer);
-    skipHideTimer = setTimeout(function () { showSkip(false); if (pullState === "reveal") pullState = "idle"; }, reducedMotion ? 60 : 1100);
+    skipHideTimer = setTimeout(function () { showSkip(false); }, reducedMotion ? 60 : 1100); /* modal 開住保持 reveal，收好先放行 */
   };
   pullTimer = setTimeout(pullFinish, reducedMotion ? 160 : 980);
 }
@@ -562,6 +568,8 @@ document.getElementById("titleBtn").addEventListener("click", function () {
   star.classList.remove("shoot-now"); void star.offsetWidth; star.classList.add("shoot-now");
   setTimeout(function () { star.classList.remove("shoot-now"); }, 1450);
 });
+try { var _storedBal = parseInt(localStorage.getItem(balanceKey()), 10);
+  if (_storedBal > 999999) localStorage.setItem(balanceKey(), "999999"); } catch (e) {} /* ninefix53-B: 巨額存檔入頁寫回 cap */
 renderBalance();
 renderPity();
 </script>

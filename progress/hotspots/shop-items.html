@@ -35,6 +35,7 @@ var q = new URLSearchParams(location.search);
 var out = new URLSearchParams();
 out.set('tab', 'items');
 if (q.get('tester') !== null) out.set('tester', q.get('tester'));
+if (q.get('uilang') !== null) out.set('uilang', q.get('uilang')); /* ninefix53-C */
 location.replace('shop.html?' + out.toString());
 })();
 </script>

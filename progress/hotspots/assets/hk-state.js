@@ -50,12 +50,17 @@
     coins: { key: function () { return skey("hk-coins"); }, def: function () { return tester() ? 99999 : 0; }, label: "幣" },
     dodge: { key: function () { return skey("hk-dodge-cards"); }, def: function () { return tester() ? 99 : 0; }, label: "迴避卡" }
   };
+  function balCap(cur) { return cur === "dodge" ? 9999 : 999999; } /* ninefix53-B: 錢包 cap 同其他頁一致 */
   function bal(cur) {
     var w = WALLET[cur]; if (!w) return 0;
     var v = ls(w.key()); if (v === null) return w.def();
-    var n = parseInt(v, 10); return isNaN(n) ? w.def() : Math.max(0, n);
+    var n = parseInt(v, 10); return isNaN(n) ? w.def() : Math.min(balCap(cur), Math.max(0, n));
   }
-  function setBal(cur, n) { setLs(WALLET[cur].key(), String(Math.max(0, Math.round(n)))); }
+  function setBal(cur, n) {
+    if (!WALLET[cur]) return;
+    n = Math.round(Number(n)); if (!isFinite(n)) n = 0;
+    setLs(WALLET[cur].key(), String(Math.min(balCap(cur), Math.max(0, n))));
+  }
   function wallet() { return { crystals: bal("crystals"), coins: bal("coins"), dodge: bal("dodge") }; }
   function items() { return load(skey("hk-items"), {}); }
   function grant(r) {
@@ -69,7 +74,7 @@
       Object.keys(r.items).forEach(function (name) {
         var cnt = Math.round(Number(r.items[name]));
         if (!isFinite(cnt) || cnt <= 0) return;
-        it[name] = Math.max(0, Math.round(Number(it[name]) || 0)) + cnt;
+        it[name] = Math.min(9999, Math.max(0, Math.round(Number(it[name]) || 0)) + Math.min(9999, cnt)); /* ninefix53-B */
         parts.push(name + " ×" + cnt);
       });
       save(skey("hk-items"), it);
@@ -121,17 +126,22 @@
     return { name: nm, title: ti, id: "882041" };
   }
   function setProfile(name, title) {
-    name = cleanName(name).trim().slice(0, 12) || "阿傑";
-    title = cleanName(title).trim().slice(0, 10);
+    /* ninefix53-B: 用 Array.from 截，同 profile() 讀取一致，唔切斷 emoji 代理對 */
+    name = Array.from(cleanName(name).trim()).slice(0, 12).join("") || "阿傑";
+    title = Array.from(cleanName(title).trim()).slice(0, 10).join("");
     save("hk-profile", { name: name, title: title });
     paint();
     return profile();
   }
   function titles() {
     /* ninefix27: 稱號清單只留字串，錯型條目唔好出 [object Object] chip */
-    var all = load("hk-titles", []).filter(function (n) { return typeof n === "string"; });
-    if (tester()) load("hk-titles-tester", []).forEach(function (n) { if (typeof n !== "string") return;
-      if (all.indexOf(n) === -1) all.push(n); });
+    /* ninefix53-B: 去重+去空+上限，唔好重複 chip 撐爆個人檔案頁 */
+    var all = [];
+    load("hk-titles", []).forEach(function (n) {
+      if (typeof n === "string" && n && all.indexOf(n) === -1 && all.length < 100) all.push(n);
+    });
+    if (tester()) load("hk-titles-tester", []).forEach(function (n) { if (typeof n !== "string" || !n) return;
+      if (all.indexOf(n) === -1 && all.length < 100) all.push(n); });
     return all;
   }
 
@@ -142,7 +152,23 @@
   }
   function gameHistory() {
     var list = load("hk-game-result-history", []);
-    return Array.isArray(list) ? list.filter(function (r) { return r && r.players && r.players.length; }) : [];
+    if (!Array.isArray(list)) return [];
+    /* ninefix53-B: players 要真 array、條目要物件，null/字串 players 唔好令 profile 成頁死 */
+    return list.filter(function (r) { return r && typeof r === "object" && !Array.isArray(r) && Array.isArray(r.players); })
+      .map(function (r) {
+        var copy = {}; for (var k in r) copy[k] = r[k];
+        copy.players = r.players.filter(function (x) { return x && typeof x === "object" && !Array.isArray(x); });
+        return copy;
+      }).filter(function (r) { return r.players.length; });
+  }
+  function isMvp(r) { /* ninefix53-B: 兩邊都要有座位先計 MVP，唔好 undefined===undefined 誤計 */
+    return r.mvpSeat != null && r.mvpSeat !== "" && r.mySeat != null && r.mySeat !== "" &&
+      String(r.mvpSeat) === String(r.mySeat);
+  }
+  function histText(v, dflt) {
+    if (typeof v === "string" && v) return v.slice(0, 40);
+    if (typeof v === "number" && isFinite(v)) return String(v);
+    return dflt || "";
   }
   function stats() {
     var s = load("hk-stats", {});
@@ -169,7 +195,7 @@
     chrono.forEach(function (r) {
       var me = r.players.filter(function (x) { return x.isMe; })[0] || {};
       var wolf = me.faction === "wolf";
-      var mvp = r.mvpSeat === r.mySeat;
+      var mvp = isMvp(r);
       if (r.myWin) s.wins++;
       if (mvp) s.mvp++;
       if (wolf) { s.wolfGames++; if (r.myWin) s.wolfWins++; }
@@ -181,10 +207,14 @@
     });
     s.history = hist.map(function (r) {
       var me = r.players.filter(function (x) { return x.isMe; })[0] || {};
-      var d = new Date(r.ts || Date.now());
-      return { date: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"),
-        board: r.boardName || r.board || "對局", role: r.myRole || me.role || "",
-        win: !!r.myWin, mvp: r.mvpSeat === r.mySeat, faction: me.faction || "good" };
+      var ts = (typeof r.ts === "number" && isFinite(r.ts) && r.ts > 0) ? r.ts : null;
+      var d = ts ? new Date(ts) : null;
+      return { date: (d && !isNaN(d.getTime()))
+          ? d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")
+          : "—", /* ninefix53-B: 壞 ts 唔好出 NaN-NaN-NaN */
+        board: histText(r.boardName, "") || histText(r.board, "") || "對局",
+        role: histText(r.myRole, "") || histText(me.role, ""),
+        win: !!r.myWin, mvp: isMvp(r), faction: me.faction || "good" };
     });
     return s;
   }
@@ -194,7 +224,9 @@
       dispatch: s.dispatch || 0, daily: s.daily, weekly: s.weekly });
   }
   function bump(counter, n) {
-    n = n || 1; var s = stats();
+    n = Math.floor(Number(n)); if (!isFinite(n) || n === 0) n = 1; /* ninefix53-B: NaN/巨額增量消毒 */
+    n = Math.max(-9999, Math.min(9999, n));
+    var s = stats();
     if (s.daily[counter] !== undefined) s.daily[counter] += n;
     if (s.weekly[counter] !== undefined) s.weekly[counter] += n;
     if (counter === "dispatch") s.dispatch += n;
@@ -205,7 +237,8 @@
   function recordGame(rec) {
     rec = rec || {};
     var players = [];
-    var n = rec.players || 12;
+    var n = Math.floor(Number(rec.players)); /* ninefix53-B: 人數夾 1–12，巨額唔好 loop 死頁 */
+    if (!isFinite(n) || n < 1) n = 12; n = Math.min(12, n);
     for (var i = 1; i <= n; i++) players.push({ seat: i, name: i === 1 ? profile().name : "玩家" + i,
       role: i === 1 ? (rec.role || "") : "", faction: i === 1 ? (rec.faction || "good") : "good",
       alive: true, isMe: i === 1 });
@@ -227,11 +260,25 @@
   var SET_DEF = { music: true, sfx: true, judgeVoice: true, vibrate: true, denoise: true, peek: true, stt: true, notify: true, musicVol: 70 };
   function settings() {
     var s = load("hk-settings", {}), out = {};
-    for (var k in SET_DEF) out[k] = s[k] === undefined ? SET_DEF[k] : s[k];
+    /* ninefix53-B: 設定錯型消毒——布林只收 boolean（字串 "false" 唔好當開）、
+       音量夾 0–100 整數（巨額唔好入 CSS var/滑桿） */
+    for (var k in SET_DEF) {
+      if (k === "musicVol") {
+        var vn = Number(s[k]);
+        var v = (s[k] !== undefined && s[k] !== null && s[k] !== "" && isFinite(vn)) ? Math.round(vn) : SET_DEF[k];
+        out[k] = Math.max(0, Math.min(100, v));
+      } else if (typeof s[k] === "boolean") out[k] = s[k];
+      else if (s[k] === "false" || s[k] === 0) out[k] = false; /* 字串/數字型保留用戶意圖 */
+      else if (s[k] === "true" || s[k] === 1) out[k] = true;
+      else out[k] = SET_DEF[k];
+    }
     return out;
   }
   function setSetting(k, v) {
-    var s = settings(); s[k] = v; save("hk-settings", s); applySettings(); return s;
+    var s = settings();
+    if (!(k in SET_DEF)) return s; /* ninefix53-B: 未知設定 key 唔好寫入存檔 */
+    s[k] = v; s = (function () { var t = {}; for (var kk in SET_DEF) t[kk] = s[kk]; return t; })();
+    save("hk-settings", s); applySettings(); return settings();
   }
   function applySettings() {
     var s = settings(), h = document.documentElement;

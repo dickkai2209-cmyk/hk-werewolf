@@ -37,6 +37,7 @@
   var out = new URLSearchParams();
   out.set("card", "1");
   if (q.get("tester") !== null) out.set("tester", q.get("tester"));
+  if (q.get("uilang") !== null) out.set("uilang", q.get("uilang")); /* ninefix53-C */
   location.replace("index.html?" + out.toString() + location.hash);
 })();
 </script>

@@ -123,7 +123,8 @@
     /* 虛擬覆蓋層：tester 讀寫以下 key 全部去 session，唔掂正常存檔 */
     var VIRTUAL = {};
     [OWNED_KEY, TITLES_KEY, PET_KEY, "hk-equipped", "hk-equipped-frame",
-     "hk-equipped-scene", "hk-equipped-effect", "hk-equipped-cardback"] /* ninefix52-B: 場景／特效／卡背裝備唔好漏入正式存檔 */
+     "hk-equipped-scene", "hk-equipped-effect", "hk-equipped-cardback",
+     "hk-equipped-shop-frame"] /* ninefix52-B 場景/特效/卡背 + ninefix53-B 商城框名裝備唔好漏入正式存檔 */
       .forEach(function (k) { VIRTUAL[k] = "hk-tester-virtual:" + k; });
     function virtualGet(k) {
       var raw = ss(VIRTUAL[k]);
@@ -177,6 +178,28 @@
       delSs(SESSION_KEY); delSs("hk-speed");
       var u = new URL(location.href); u.searchParams.delete("tester");
       location.href = u.toString();
+    },
+    /* ninefix53-B: 刪除帳號專用 raw purge。虛擬層開住時普通 removeItem 只寫 session 標記，
+       正式 hk-owned-extra/hk-titles/裝備+backup 會留低並喺刪除後復活；呢度用 raw 方法
+       清晒 hk-*（keep 除外，含 backup 同虛擬標記），唔經虛擬層。 */
+    purgeAccountData: function (keep) {
+      keep = keep || {};
+      var removed = 0;
+      try {
+        var keys = [];
+        for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+        keys.forEach(function (k) {
+          if (k && k.indexOf("hk-") === 0 && !keep[k]) { delLs(k); removed++; }
+        });
+      } catch (e) {}
+      try {
+        var skeys = [];
+        for (var j = 0; j < sessionStorage.length; j++) skeys.push(sessionStorage.key(j));
+        skeys.forEach(function (k) {
+          if (k && k.indexOf("hk-") === 0) { delSs(k); removed++; }
+        });
+      } catch (e) {}
+      return removed;
     }
   };
   /* DOM 覆寫（全開放）：頂欄 99,999／迴避卡 99、圖鑑 18/18。
