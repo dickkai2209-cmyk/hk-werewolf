@@ -257,6 +257,10 @@ function save() { try { g._savedAt = Date.now(); if (!g.roomId) g.roomId = g.roo
   if (g.roomId) { sessionStorage.setItem(stateKey(g.roomId), s);
     localStorage.setItem(stateKey(g.roomId), s); } } catch (e) {}}
 var g = load();
+/* ninefix55-B: 錯型存檔（字串/players 錯型/null 行）當無舊局，唔入 ensureState 死頁 */
+if (g && (typeof g !== "object" || Array.isArray(g) || !Array.isArray(g.players) ||
+    g.players.length < 6 || g.players.length > 12 ||
+    g.players.some(function (p) { return !p || typeof p !== "object"; }))) g = null;
 /* 房間參數權威（2026-12-13 動態引擎）：帶 board/room/role/fresh 入嚟即係新局入口
    （lobby→抽牌→夜晚），唔可以俾舊 session 蓋過——舊局房號/人數/夜數殘留就係
    「寫死 1024／6人／第3夜」嘅成因。規則：
@@ -337,7 +341,7 @@ if (pBoard || pRoom || pFresh || pRole || pNight === 1) {
 } else if (!g) {
   var _lr = null;
   try { _lr = JSON.parse(localStorage.getItem("hk-local-room") || "null"); } catch (e) {}
-  if (_lr && _lr.board && G.DECKS[_lr.board]) {
+  if (_lr && _lr.board && Object.prototype.hasOwnProperty.call(G.DECKS, _lr.board)) { /* ninefix55-B: 原型名唔當真板 */
     g = newGame(_lr.board, _lr.code || "", "");
     save();
   } else {
@@ -388,6 +392,7 @@ return Promise.race([Promise.resolve(p).catch(function () { return false;}),
 new Promise(function (res) { setTimeout(function () { res(false);}, 8000);})]);
 }
 
+function escHtml55B(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); } /* ninefix55-B */
 function toast(msg) { var t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show");}, 2200);}
 /* 身份卡改撳開彈窗睇身份＋技能描述（assets/identity-card.js），唔再長按偷窺。 */
 /* 技能掣按身份：標籤跟角色夜技能，撳落講明而家狀態（輪到你／未輪到／藥水剩餘） */
@@ -436,7 +441,7 @@ var rib = "";
 if (!p.alive) rib = "已出局";
 else if (p.seat === g.sheriffSeat) rib = "警長";
 else if (checkedSeat === p.seat && seatLabel.seat !== p.seat) rib = "查驗中";
-var tlabel = (seatLabel.seat === p.seat)? "<span class=\"tlabel" + (seatLabel.red? " red": "") + "\">" + seatLabel.text + "</span>": "";
+var tlabel = (seatLabel.seat === p.seat)? "<span class=\"tlabel" + (seatLabel.red? " red": "") + "\">" + escHtml55B(seatLabel.text) + "</span>": ""; /* ninefix55-B */
 var isMate = (currentStep === "wolf" && G.isWolf(me.role) && !(window.HK33 && HK33.isHiddenWolf(g, me)) && p.faction === "wolf" && !(window.HK33 && HK33.isHiddenWolf(g, p)));
 var badgeKind = (isMate || selSeat === p.seat) ? "red" : ((p.isMe || checkedSeat === p.seat) ? "gold" : "silver");
 var ring = "";
@@ -444,14 +449,14 @@ if (selSeat === p.seat && currentStep === "wolf") ring = "<img loading=\"lazy\" 
 else if (checkedSeat === p.seat) ring = "<img loading=\"lazy\" decoding=\"async\" class=\"ringimg seer\" src=\"assets/crops/night174-ring-seer.png\" alt=\"\">";
 else if (isMate) ring = "<img loading=\"lazy\" decoding=\"async\" class=\"ringimg wolf\" src=\"assets/crops/night213-ring-wolf.png\" alt=\"\">";
 var AVSHIFT = {};
-var avKey = (p.avatar.match(/avatar-\d+/) || [""])[0];
-var avSrc = p.avatar;
+var avKey = (String(p.avatar || "").match(/avatar-\d+/) || [""])[0]; /* ninefix55-B: 非字串 avatar 唔 crash */
+var avSrc = String(p.avatar || "");
 var avStyle = AVSHIFT[avKey] ? " style=\"transform:scale(1.42) translate(" + AVSHIFT[avKey] + "%,9%)\"" : "";
-var html = ring + "<div class=\"av\"><img loading=\"lazy\" decoding=\"async\" src=\"" + avSrc + "\" alt=\"" + p.name + "\"" + avStyle + "></div>" +
+var html = ring + "<div class=\"av\"><img loading=\"lazy\" decoding=\"async\" src=\"" + escHtml55B(avSrc) + "\" alt=\"" + escHtml55B(p.name) + "\"" + avStyle + "></div>" + /* ninefix55-B: 名/頭像唔入 innerHTML 原樣 */
 "<span class=\"badge " + badgeKind + "\"><b>" + p.seat + "</b></span>" +
 (rib? "<span class=\"rib" + (p.seat === g.sheriffSeat? " sheriff": "") + "\">" + rib + "</span>": "") +
 tlabel +
-"<div class=\"nm\">" + p.seat + "號 · " + p.name + "</div>";
+"<div class=\"nm\">" + p.seat + "號 · " + escHtml55B(p.name) + "</div>"; /* ninefix55-B */
 if (d._sig !== html) { d._sig = html; d.innerHTML = html; }
 if (!d._bound) { d._bound = true;
   d.addEventListener("click", function () { if (window.__onSeat) window.__onSeat(p.seat);}); }
@@ -817,7 +822,7 @@ if (myRole === "女巫" && me.alive) {
 var victim = redirSeat(G.isWolf(me.role) && me.role !== "石像鬼" ? (myChoices.wolfEmpty ? 0 : (myChoices.wolfVictim || botCh.wolfVictim || 0)) : (botCh.wolfVictim || 0));
 var vp = victim? G.player(g, victim): null;
 setPhase("女巫行動"); renderSeats(victim || 0, 0);
-var html = "<p>[系統] 今晚倒牌嘅係 " + (vp? "<span class=\"gold\">" + vp.seat + "號 " + vp.name + "</span>": "無人") + "。</p>" +
+var html = "<p>[系統] 今晚倒牌嘅係 " + (vp? "<span class=\"gold\">" + vp.seat + "號 " + escHtml55B(vp.name) + "</span>": "無人") /* ninefix55-B */ + "。</p>" +
 (g.witchSaveUsed? "<p>解藥已經用咗。</p>": "<p>你有一瓶解藥，可以救返佢。</p>") +
 (g.witchPoisonUsed? "<p>毒藥已經用咗。</p>": "<p>你有一瓶毒藥，可以毒死一個玩家（撳座位再撳毒殺）。</p>");
 var btns = [];

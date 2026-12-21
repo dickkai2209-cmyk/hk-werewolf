@@ -696,8 +696,9 @@
   function createGame(boardId, room, myRole, opts) {
     opts = opts || {};
     var rnd = opts.rnd || Math.random;
-    if (!opts.deck && !DECKS[boardId]) boardId = "12-wolfking-guard";
-    var deck = (opts.deck || DECKS[boardId]).slice();
+    /* ninefix55-B: 原型名（toString/__proto__/constructor）唔當真板；錯型 deck 回落預設板 */
+    if (!Object.prototype.hasOwnProperty.call(DECKS, boardId) || !Array.isArray(DECKS[boardId])) boardId = "12-wolfking-guard";
+    var deck = (Array.isArray(opts.deck) && opts.deck.length ? opts.deck : DECKS[boardId]).slice();
     var n = deck.length;
     var mySeat = opts.mySeat || 4;
     if (opts.roster) { var _me = opts.roster.filter(function (p) { return p && p.isMe; })[0];
@@ -734,8 +735,9 @@
       if (!me && botAv === selfAvatar())
         botAv = "assets/crops/avatar10-" + String(((seat + 2) % 10) + 1).padStart(2, "0") + ".webp";
       players.push({ seat: seat,
-        name: (r && r.name) || (me ? "阿傑" : BOT_NAMES[(seat - 1) % BOT_NAMES.length]),
-        avatar: (r && r.avatar) || (me ? selfAvatar() : botAv),
+        /* ninefix55-B: 名冊名/頭像消毒——名剝 <> -/bidi，頭像只收 assets/ 相對路徑 */
+        name: cleanPlayerName(r && r.name) || (me ? "阿傑" : BOT_NAMES[(seat - 1) % BOT_NAMES.length]),
+        avatar: cleanAvatar(r && r.avatar) || (me ? selfAvatar() : botAv),
         role: roles[seat], faction: factionOf(roles[seat]), alive: true, isMe: me,
         deathReason: "", idiotFlipped: false, likes: 0, score: 0 });
     }
@@ -752,8 +754,26 @@
     ensureState(g, rnd);
     return g;
   }
+  /* ninefix55-B: 玩家名/頭像消毒（名冊、舊存檔、錯型 server 行共用） */
+  function cleanPlayerName(v) {
+    if (typeof v !== "string") return "";
+    return v.replace(/[<> -؜‎‏‪-‮⁦-⁩]/g, "").trim().slice(0, 24);
+  }
+  function cleanAvatar(v) {
+    return (typeof v === "string" && /^assets\/[A-Za-z0-9._\/-]+$/.test(v)) ? v : "";
+  }
   // 舊 session（v1）補齊引擎欄位；新局亦經呢度初始化
   function ensureState(g, rnd) {
+    /* ninefix55-B: 錯型存檔唔死頁——非物件直接回傳俾頁面判 invalid；
+       players 非陣列/null 行過濾，名/頭像/座位號消毒 */
+    if (!g || typeof g !== "object" || Array.isArray(g)) return g;
+    if (!Array.isArray(g.players)) g.players = [];
+    g.players = g.players.filter(function (p) { return p && typeof p === "object" && !Array.isArray(p); });
+    g.players.forEach(function (p, i) {
+      if (!(+p.seat >= 1)) p.seat = i + 1; else p.seat = Math.floor(+p.seat);
+      p.name = cleanPlayerName(p.name) || ("玩家" + p.seat);
+      p.avatar = cleanAvatar(p.avatar) || "assets/crops/avatar10-01.webp";
+    });
     /* 單一對局狀態：roomId 唯一 key；seats[1..n] 同 players 同一份物件
        （getter，唔入 JSON，唔會序列化出第二份分叉） */
     if (g && g.players) {

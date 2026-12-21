@@ -10,9 +10,9 @@
   function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
   function tester(){return !!root.HK_TESTER}
   function countKey(){return tester()?"hk-dodge-cards-tester":"hk-dodge-cards"}
-  function count(){var raw=ls(countKey());if(raw===null)return tester()?99:0;var v=parseInt(raw,10);return isNaN(v)||v<0?0:v}
-  function setCount(n){try{localStorage.setItem(countKey(),String(Math.max(0,n)))}catch(e){}}
-  function deck(board){return (DECKS[board]||[]).slice()}
+  function count(){var raw=ls(countKey());if(raw===null)return tester()?99:0;var v=parseInt(raw,10);return isNaN(v)||v<0?0:Math.min(v,9999)} /* ninefix55-C cap */
+  function setCount(n){try{localStorage.setItem(countKey(),String(Math.min(9999,Math.max(0,Math.floor(Number(n))||0))))}catch(e){}}
+  function deck(board){return (Object.prototype.hasOwnProperty.call(DECKS,board)?DECKS[board]:[]).slice()} /* ninefix55-C 原型板 */
   function roles(board){
     var out=[],seen={};
     deck(board).forEach(function(r){if(!seen[r]){seen[r]={role:r,count:0};out.push(seen[r])}seen[r].count++});
@@ -91,7 +91,7 @@
   }
   function consumeForServer(board){
     var sel=selection(); if(!sel||sel.board!==board)return "";
-    clear(); if(count()<1)return ""; setCount(count()-1); return sel.role;
+    clear(); if(count()<1||deck(board).indexOf(sel.role)===-1)return ""; setCount(count()-1); return sel.role; /* ninefix55-C: 假身份唔扣卡 */
   }
   function notifyServer(role){try{if(root.HKServer&&HKServer.isOnline()&&HKServer.dodgeRole)HKServer.dodgeRole(role||null)}catch(e){}}
   if(typeof document!=="undefined"&&!root.__hkDodgeBound){

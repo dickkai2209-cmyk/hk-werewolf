@@ -65,16 +65,22 @@
     } catch (e) { return ""; }
   }
   function getToken() {
-    try { return localStorage.getItem(TOKEN_KEY) || null; } catch (e) { return null; }
+    try { var v = localStorage.getItem(TOKEN_KEY);
+      /* ninefix55-B: 舊錯型毒值（[object Object]/undefined/null 字串）當無 token 並清走 */
+      if (!v || v === "[object Object]" || v === "undefined" || v === "null") {
+        if (v) localStorage.removeItem(TOKEN_KEY); return null; }
+      return v; } catch (e) { return null; }
   }
   function setToken(t) {
     try {
-      if (t) localStorage.setItem(TOKEN_KEY, t);
+      /* ninefix55-B: 只收非空字串 token；錯型清走，唔存 [object Object] 亦唔留舊帳號 token */
+      if (typeof t === "string" && t) localStorage.setItem(TOKEN_KEY, t);
       else localStorage.removeItem(TOKEN_KEY);
     } catch (e) {}
   }
   function meta() {
-    try { return JSON.parse(localStorage.getItem(META_KEY) || "{}") || {}; }
+    try { var m = JSON.parse(localStorage.getItem(META_KEY) || "{}");
+      return (m && typeof m === "object" && !Array.isArray(m)) ? m : {}; } /* ninefix55-B */
     catch (e) { return {}; }
   }
   function setMeta(patch) {

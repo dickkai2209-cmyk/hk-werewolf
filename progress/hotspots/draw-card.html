@@ -561,8 +561,8 @@ function lobbyFor(boardId, count) {
   return "lobby-12.html";
 }
 const params = new URLSearchParams(location.search);
-const boardId = params.get("board") || "12-wolfking-guard";
-const boardKnown = !!DECKS[boardId];
+const boardId = (function(){var b=params.get("board")||"12-wolfking-guard";return Object.prototype.hasOwnProperty.call(DECKS,b)?b:"12-wolfking-guard";})(); /* ninefix55-C: 原型名板子唔當真板 */
+const boardKnown = Object.prototype.hasOwnProperty.call(DECKS,params.get("board")||"12-wolfking-guard");
 const deck = (DECKS[boardId] || DECKS["12-wolfking-guard"]).slice();
 /* 人數跟牌堆走，唔再寫死 12 人；板名同大廳/game.js 統一 */
 const BOARD_NAMES = {"6-rookie":"新手局","8-standard":"預女獵（標準）","8-wolfking-guard":"狼王守衛",
@@ -577,7 +577,7 @@ const BOARD_NAMES = {"6-rookie":"新手局","8-standard":"預女獵（標準）"
 "12-wolffamily":"狼父狼女","12-bride":"鬼魅新娘","12-shadow":"影子復仇者","12-zombie":"殭屍",
 "12-nightmare-knight":"惡靈騎士","12-white-wolf-king":"白狼王","12-crow":"烏鴉",
 "12-black-market":"黑市商人","12-magician":"魔術師"};
-const boardLabel = deck.length + "人 · " + (BOARD_NAMES[boardId] || "香港狼人殺");
+const boardLabel = deck.length + "人 · " + (Object.prototype.hasOwnProperty.call(BOARD_NAMES,boardId) ? BOARD_NAMES[boardId] : "香港狼人殺");
 document.getElementById("modeLabel").textContent = boardLabel;
 /* 房號同大廳一致：URL 無房號就用登記咗嘅本機房（板子對得上先用），唔顯示「—」入夜變無房 */
 const roomCode = params.get("room") || (function () {
@@ -744,7 +744,7 @@ function goNight() {
   document.getElementById("cineGo").disabled = true;
   var room = roomCode;
   /* 抽完底牌入黑夜（night.html），帶埋阿傑抽到嘅角色；警長規則跟 ?sheriff= */
-  var sheriff = params.get("sheriff") || (deck.length === 8 ? "none" : deck.length === 10 ? "optional" : "");
+  var sheriff = (function(){var s=params.get("sheriff");return (s==="none"||s==="optional")?s:(deck.length === 8 ? "none" : deck.length === 10 ? "optional" : "");})(); /* ninefix55-C: sheriff 白名單 */
   /* 新局：清走舊局 session + 派 fresh token，夜晚必由第1夜起，唔殘留舊房/舊夜數 */
   try { sessionStorage.removeItem("hk-game-v1"); sessionStorage.removeItem("hk-game-result");
     localStorage.removeItem("hk-game-v1"); localStorage.removeItem("hk-draw-pending");
@@ -772,7 +772,7 @@ persistDraw(drawnRole, drawDeadline);
   var role = drawnRole;
   var art = ROLE_ART[role] || [1, "狼人"];
   var artUrl = roleArtUrl(role);
-  document.getElementById("cineRoom").innerHTML = "房號 " + (roomCode || "—") + "<br>" + boardLabel;
+  document.getElementById("cineRoom").textContent = ""; document.getElementById("cineRoom").appendChild(document.createTextNode("房號 " + (roomCode || "—"))); document.getElementById("cineRoom").appendChild(document.createElement("br")); document.getElementById("cineRoom").appendChild(document.createTextNode(boardLabel)); /* ninefix55-C: 房號唔入 innerHTML */
   document.getElementById("cinePlaque").textContent = "等待開局 " + deck.length + "/" + deck.length;
   /* 技能描述翻卡後先填入 DOM，翻卡前唔洩露身份 */
   document.getElementById("cineSkill").innerHTML = "";
@@ -876,7 +876,7 @@ persistDraw(drawnRole, drawDeadline);
   /* 除錯截圖：?drawstage=fan|centre|spiral|rune|reveal 凍結喺嗰一幕 */
   var stage = params.get("drawstage");
   var stageTimes = { fan: "0.78s", centre: "1.72s", spiral: "2.65s", rune: "4.25s", reveal: "5.6s" };
-  if (stage && stageTimes[stage]) {
+  if (stage && Object.prototype.hasOwnProperty.call(stageTimes, stage)) { /* ninefix55-B: drawstage=toString 唔凍結死頁 */
     cine.style.setProperty("--frozent", stageTimes[stage]);
     cine.classList.add("frozen");
     if (stage === "reveal") onReveal();

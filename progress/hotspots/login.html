@@ -204,18 +204,19 @@ function serverMissing(what) {
   return "連唔到伺服器（" + (HKNet.base() ? HKNet.base() : "未設定伺服器位址") + "），" + what + "未接通，唔會建立假帳號。可以先用遊客體驗，或喺設定填伺服器位址。";
 }
 function saveServerAccount(data, fallbackName, fallbackType) {
-  var user = (data && data.user) || {};
-  var name = hkCleanName(user.name || fallbackName || "").trim().slice(0, 12) || "阿傑";
-  var type = user.provider || fallbackType || "email";
+  /* ninefix55-B: server 錯型回應唔入帳——user 只收物件、名/provider 只收字串 */
+  var user = (data && data.user && typeof data.user === "object" && !Array.isArray(data.user)) ? data.user : {};
+  var name = hkCleanName(typeof user.name === "string" ? user.name : (fallbackName || "")).trim().slice(0, 12) || "阿傑";
+  var type = (typeof user.provider === "string" && user.provider) ? user.provider : (fallbackType || "email");
   try {
-    if (data && data.token) localStorage.setItem("hk-auth-token", data.token);
+    if (data && typeof data.token === "string" && data.token) localStorage.setItem("hk-auth-token", data.token); /* ninefix55-B */
     localStorage.setItem("hk-account", JSON.stringify({
-      type: type, id: user.id || user.email || "", name: name,
-      email: user.email || "", provider: user.provider || type,
+      type: type, id: (typeof user.id === "string" || typeof user.id === "number") ? String(user.id) : (typeof user.email === "string" ? user.email : ""), name: name,
+      email: typeof user.email === "string" ? user.email : "", provider: type, /* ninefix55-B */
       createdAt: user.createdAt || new Date().toISOString(), lastLoginAt: new Date().toISOString()
     }));
     localStorage.setItem("hk-account-name", name);
-    var prof = {}; try { prof = JSON.parse(localStorage.getItem("hk-profile") || "{}"); } catch (e2) {}
+    var prof = {}; try { prof = JSON.parse(localStorage.getItem("hk-profile") || "{}"); if (!prof || typeof prof !== "object" || Array.isArray(prof)) prof = {}; } catch (e2) { prof = {}; } /* ninefix55-C */
     prof.name = name; localStorage.setItem("hk-profile", JSON.stringify(prof));
     localStorage.setItem("hk-terms-agreed", "1");
     if (type !== "guest") localStorage.removeItem("hk-guest");
@@ -245,6 +246,7 @@ function finishLogin(data, fallbackName, fallbackType) {
     var h = new URLSearchParams((location.hash || "").replace(/^#/, ""));
     var tk = q.get("token") || h.get("token");
     var err = q.get("auth_error") || h.get("auth_error");
+    if (tk || err) { try { var _cu = new URL(location.href); _cu.searchParams.delete("token"); _cu.searchParams.delete("auth_error"); var _ch = new URLSearchParams((_cu.hash || "").replace(/^#/, "")); _ch.delete("token"); _ch.delete("auth_error"); _cu.hash = _ch.toString(); history.replaceState(null, "", _cu.toString()); } catch (e2) {} } /* ninefix55-C: token 唔留 URL/history */
     if (err) showToast("登入失敗：" + err + "。唔會建立假帳號，可以先用遊客體驗。", 4600);
     if (tk) {
       try { localStorage.setItem("hk-auth-token", tk); localStorage.setItem("hk-terms-agreed", "1"); } catch (e) {}
@@ -310,7 +312,7 @@ function mailAuth(mode) {
   }
   job.then(function (r) {
     btns.forEach(function (b) { b.disabled = false; });
-    if (r.ok && r.data && r.data.token) {
+    if (r.ok && r.data && typeof r.data.token === "string" && r.data.token) { /* ninefix55-B: 非字串 token 當登入失敗，唔入 [object Object] */
       showToast((mode === "register" ? "註冊成功" : "登入成功") + "，入緊遊戲…", 2000);
       finishLogin(r.data, name, "email");
     } else if (r.unreachable) {
@@ -344,6 +346,7 @@ document.getElementById("guestSheet").addEventListener("click", function (e) {
   if (e.target === this) this.classList.remove("show");
 });
 document.getElementById("guestConfirm").addEventListener("click", function () {
+  if (this.disabled) return; this.disabled = true; /* ninefix55-C: 防連撳雙開遊客 */
   var name = hkCleanName(document.getElementById("guestName").value).trim().slice(0, 12) || "阿傑";
   var acc = loadAccount(), now = new Date().toISOString();
   if (!acc) {
@@ -353,7 +356,7 @@ document.getElementById("guestConfirm").addEventListener("click", function () {
   try {
     localStorage.setItem("hk-account", JSON.stringify(acc));
     localStorage.setItem("hk-account-name", name);
-    var prof = {}; try { prof = JSON.parse(localStorage.getItem("hk-profile") || "{}"); } catch (e2) {}
+    var prof = {}; try { prof = JSON.parse(localStorage.getItem("hk-profile") || "{}"); if (!prof || typeof prof !== "object" || Array.isArray(prof)) prof = {}; } catch (e2) { prof = {}; } /* ninefix55-C */
     prof.name = name; localStorage.setItem("hk-profile", JSON.stringify(prof));
     localStorage.setItem("hk-guest-id", acc.id);
     localStorage.setItem("hk-guest", "1");
@@ -368,7 +371,7 @@ document.getElementById("guestConfirm").addEventListener("click", function () {
     ? Promise.resolve(window.HKCloud.guest(name)).then(function (d) { return { ok: true, data: d }; }, function () { return { ok: false }; })
     : HKNet.req("POST", "/api/auth/guest", { name: name }, 1400);
   job.then(function (r) {
-    if (r.ok && r.data && r.data.token) {
+    if (r.ok && r.data && typeof r.data.token === "string" && r.data.token) { /* ninefix55-B */
       try { localStorage.setItem("hk-auth-token", r.data.token); } catch (e) {}
     }
     go();

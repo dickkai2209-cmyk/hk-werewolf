@@ -361,6 +361,10 @@ function save() { try { g._savedAt = Date.now(); if (!g.roomId) g.roomId = g.roo
 function roomQuery() { return "?room=" + encodeURIComponent(g.roomId || g.room || "") +
   "&board=" + encodeURIComponent(g.board || ""); }
 var g = load();
+/* ninefix55-B: 錯型存檔當無舊局（下面 !g 優雅跳首頁/夜晚），唔入 ensureState 死頁 */
+if (g && (typeof g !== "object" || Array.isArray(g) || !Array.isArray(g.players) ||
+    g.players.length < 6 || g.players.length > 12 ||
+    g.players.some(function (p) { return !p || typeof p !== "object"; }))) g = null;
 var _params = new URLSearchParams(location.search);
 var _pBoard = _params.get("board") || "", _pRoom = _params.get("room") || "";
 if ((_pBoard && (!g || _pBoard !== g.board)) || (_pRoom && (!g || _pRoom !== String(g.room)))) {
@@ -570,7 +574,7 @@ function interruptBoom() {
       var r = G.whiteWolfBoom(g, g.mySeat, s, Math.random); save(); renderSeats({});
       var done = false;
       function go() { if (done) return; done = true; stopTimer(); if (checkWin()) return; sheriffPassStep(nextNight); }
-      setPanel("白狼王自爆", "<p>[MC系統] 你自爆帶走 " + s + "號 " + G.player(g, s).name +
+      setPanel("白狼王自爆", "<p>[MC系統] 你自爆帶走 " + s + "號 " + escHtml(G.player(g, s).name) +
         "！自爆遺言30秒，講完撳進入黑夜。</p>",
         [{ label: "進入黑夜", cls: "goldbtn", onClick: go }], "");
       startTimer(HKTime.boomLastWords, go);
@@ -746,7 +750,7 @@ function renderSeats(opts) {
     if (opts.sel === p.seat) focus = '<img loading="lazy" decoding="async" class="target" src="assets/crops/lobby139-ring-silver.png" alt="">';
     else if (opts.selGold === p.seat) focus = '<img loading="lazy" decoding="async" class="target" src="assets/crops/lobby139-ring-gold.png" alt="">';
     var ringSrc = (isRaised || speakingSeat === p.seat || isSheriff || p.isMe) ? "assets/crops/qaB-ring-gold.png" : "assets/crops/qaB-ring-silver.png";
-    var avHtml = (p.alive || hideDeath) ? '<img loading="lazy" decoding="async" src="' + p.avatar + '" alt="' + p.name + '">' : '<span class="skull" role="img" aria-label="已出局">☠️</span>'; /* 死人骷髏頭交叉唔係貓 */
+    var avHtml = (p.alive || hideDeath) ? '<img loading="lazy" decoding="async" src="' + escHtml(p.avatar) + '" alt="' + escHtml(p.name) + '">' : '<span class="skull" role="img" aria-label="已出局">☠️</span>'; /* 死人骷髏頭交叉唔係貓；ninefix55-B 名/頭像 escape */
     var html = focus + '<span class="no">' + p.seat + '</span><div class="av">' + avHtml + '</div><img loading="lazy" decoding="async" class="ring" src="' + ringSrc + '" alt="">' + icons + ribHtml;
     if (d._sig !== html) { d._sig = html; d.innerHTML = html; }
     if (!d._bound) { d._bound = true;
@@ -1313,7 +1317,7 @@ save();
 var pend = flow.pending;
 if (pend.boom) { boom(); return;}
 setPanel(seat + "號 " + (pk? "PK發言": "警上發言"),
-"<p>[系統] " + seat + "號 " + p.name + " 發言中（開咪講嘢）。</p>" +
+"<p>[系統] " + seat + "號 " + escHtml(p.name) + " 發言中（開咪講嘢）。</p>" +
 botSpeechHtml(seat, pend.withdraw ? "我退水，警下投票。" : pend.line),
 [], "", ICON_MIC);
 botCaption(seat, pend.withdraw ? "我退水，警下投票。" : pend.line);
@@ -1422,7 +1426,7 @@ setStandee("法官 · 主持中", "");
 selSeat = 0;
 setPanel(pk? "警長PK投票": "警長投票",
 "<p>[MC系統] 請警下玩家投票選警長（15秒）。警下包括未上警同退水玩家。</p>" +
-"<p>候選人：" + cands.map(function (s) { return s + "號 " + G.player(g, s).name;}).join("、") + "</p>" +
+"<p>候選人：" + cands.map(function (s) { return s + "號 " + escHtml(G.player(g, s).name);}).join("、") + "</p>" +
 (iAmCand? "<p>你係候選人，無票權，等警下投票。</p>": "<p>撳候選人頭像，再確認投票。</p>"),
 [], "", ICON_STAR);
 setVotePlaques([
@@ -1476,7 +1480,7 @@ targetSeat: el.winner, visibility: "public", actorSeat: el.winner});
 var goD = false;
 function goDeath() { if (goD) return; goD = true; stopTimer(); phaseDeath();}
 setPanel(pk? "警長PK投票": "警長投票",
-"<p>[MC系統] " + el.winner + "號 " + G.player(g, el.winner).name + " 當選警長（" +
+"<p>[MC系統] " + el.winner + "號 " + escHtml(G.player(g, el.winner).name) + " 當選警長（" +
 (el.tally[el.winner] || 0) + "票）。現公布昨夜死訊。</p><p>" + tallyTxt + "</p>",
 [{ label: "繼續", onClick: goDeath}], "", ICON_STAR);
 if (window.HKJudge) HKJudge.say("sheriff_elected");
@@ -1522,7 +1526,7 @@ targetSeat: winner, visibility: "public", actorSeat: winner});
 var goD = false;
 function goDeath() { if (goD) return; goD = true; stopTimer(); phaseDeath();}
 setPanel("警長競選",
-"<p>[MC系統] 只剩 " + winner + "號 " + G.player(g, winner).name +
+"<p>[MC系統] 只剩 " + winner + "號 " + escHtml(G.player(g, winner).name) +
 " 一位候選人，直接當選警長。現公布昨夜死訊。</p>",
 [{ label: "繼續", onClick: goDeath}], "", ICON_STAR);
 if (window.HKJudge) HKJudge.say("sheriff_elected");
@@ -1582,9 +1586,9 @@ phaseDeath({ afterBoom: true, boomCount: boomCount});
 }
 setPanel(second? "狼人自爆 · 雙爆吞警徽": "狼人自爆 · 第一爆",
 second
-? "<p>[MC系統] " + seat + "號 " + G.player(g, seat).name + " 狼人自爆，呢個係第二爆，警徽被吞、流失，本局無警長。</p>" +
+? "<p>[MC系統] " + seat + "號 " + escHtml(G.player(g, seat).name) + " 狼人自爆，呢個係第二爆，警徽被吞、流失，本局無警長。</p>" +
   "<p>自爆遺言 30 秒，其後公布昨夜死訊，直接進入黑夜（跳過放逐發言投票）。</p>"
-: "<p>[MC系統] " + seat + "號 " + G.player(g, seat).name + " 狼人自爆，呢個係第一爆，警徽未流失。</p>" +
+: "<p>[MC系統] " + seat + "號 " + escHtml(G.player(g, seat).name) + " 狼人自爆，呢個係第一爆，警徽未流失。</p>" +
   "<p>自爆遺言 30 秒，其後公布昨夜死訊並進入黑夜；明日天亮先進行退水環節續選警長，若再有狼人自爆，先至雙爆吞警徽。</p>",
 [{ label: seat === g.mySeat? "過麥": "繼續", onClick: finishBoom}], "", ICON_SPK);
 currentPassAction = finishBoom;
@@ -1621,7 +1625,7 @@ function gunPicker(role, done) {
   function paint() {
     setPanel(role + " · 開槍帶走",
       "<p>[MC系統] 你係" + role + "，出局時可以開槍帶走一位存活玩家。撳座位揀目標，再撳確認開槍；或者唔開槍。</p>" +
-      (selSeat ? "<p>已揀：<span class=\"gold\">" + selSeat + "號 " + G.player(g, selSeat).name + "</span></p>" : "<p>未揀目標。</p>"),
+      (selSeat ? "<p>已揀：<span class=\"gold\">" + selSeat + "號 " + escHtml(G.player(g, selSeat).name) + "</span></p>" : "<p>未揀目標。</p>"),
       [{ label: selSeat ? "確認開槍（" + selSeat + "號）" : "確認開槍", cls: "goldbtn", onClick: function () {
           if (!selSeat) { toast("請先撳一個座位揀開槍目標。"); return false; }
           doneOnce(selSeat);
@@ -1831,7 +1835,7 @@ function phaseDeath(opts) {
       function paint() {
         setPanel("警徽移交",
           "<p>[MC系統] 你當選警長但首夜倒牌。撳一位存活玩家移交警徽，或者撕毀警徽（15秒，逾時自動移交）。</p>" +
-          (selSeat ? "<p>已揀：<span class=\"gold\">" + selSeat + "號 " + G.player(g, selSeat).name + "</span></p>" : "<p>未揀移交對象。</p>"),
+          (selSeat ? "<p>已揀：<span class=\"gold\">" + selSeat + "號 " + escHtml(G.player(g, selSeat).name) + "</span></p>" : "<p>未揀移交對象。</p>"),
           [{ label: selSeat ? "移交俾" + selSeat + "號" : "移交警徽", onClick: function () {
                if (!selSeat) { toast("請先撳一位存活玩家。"); return false; }
                if (done) return; done = true; stopTimer(); window.__onSeat = null;
@@ -1875,7 +1879,7 @@ function phaseDeath(opts) {
     deadTxt = "<p>[MC系統] 昨晚係平安夜，無人倒牌。</p>";
   } else {
     deadTxt = "<p>[MC系統] 昨晚 " + deaths.map(function (s) {
-      return s + "號 " + G.player(g, s).name; }).join("、") + "倒牌" +
+      return s + "號 " + escHtml(G.player(g, s).name); }).join("、") + "倒牌" +
       (g.day === 1 ? "，首夜死者有遺言（" + HKTime.lastWords(g.playerCount) + "秒）" : "，第二晚起夜裡死亡無遺言") + "。</p>";
     deaths.forEach(function (ds) { var dp2 = G.player(g, ds);
       if (dp2 && dp2.deathReason && dp2.deathReason.indexOf("槍殺") !== -1)
@@ -2068,7 +2072,7 @@ function nextSpeaker() {
     var line = myClaim ? ("我跳" + (myClaim.kind === "god" ? myClaim.role : myClaim.kind === "psychic" ? "通靈師" : "預言家") +
       (myClaim.check ? "，報 " + myClaim.check + "號查殺，今日出佢！" : myClaim.gold ? "，報 " + myClaim.gold + "號金水。" : "。"))
       : G.botSpeakLine(g, Math.random, seat);
-    setPanel(seat + "號 正在發言", "<p>[系統] " + seat + "號 " + p.name +
+    setPanel(seat + "號 正在發言", "<p>[系統] " + seat + "號 " + escHtml(p.name) +
       " 發言中（開咪講嘢）。</p>" + botSpeechHtml(seat, line),
       [], "", ICON_MIC);
     botCaption(seat, line);
@@ -2255,14 +2259,14 @@ function phaseTally() {
   var resultHtml;
   if (t.idiotFlipped) {
     skillFx({role:"白癡",module:"flip",skill:"翻牌出局",targetSeat:t.idiotFlipped,visibility:"public",actorSeat:t.idiotFlipped});
-    resultHtml = "<p>[MC系統] <span class=\"gold\">" + exiled + "號 " + G.player(g, exiled).name +
+    resultHtml = "<p>[MC系統] <span class=\"gold\">" + exiled + "號 " + escHtml(G.player(g, exiled).name) +
       " 係白癡，翻牌出局</span>（當死亡計，失去投票權），發表遺言（" + HKTime.lastWords(g.playerCount) +
       "秒）；之後每輪發言階段仍可發言。</p>";
     setStandee(exiled + "號 · 遺言中", "assets/crops/pet-crow.png", exiled);
   } else if (t.giftSaved) {
     resultHtml = "<p>[MC系統] 最高票玩家用咗黑市商人嘅免放逐道具，平安日，無人出局。</p>";
   } else if (exiled) {
-    resultHtml = "<p>[MC系統] <span class=\"gold\">" + exiled + "號 " + G.player(g, exiled).name + " 放逐出局</span>，發表遺言（" + HKTime.lastWords(g.playerCount) + "秒，見上方計時器）。</p><p>「我係 " + exiled + "號 " + G.player(g, exiled).name + "，遺言就係咁多……」</p>";
+    resultHtml = "<p>[MC系統] <span class=\"gold\">" + exiled + "號 " + escHtml(G.player(g, exiled).name) + " 放逐出局</span>，發表遺言（" + HKTime.lastWords(g.playerCount) + "秒，見上方計時器）。</p><p>「我係 " + exiled + "號 " + escHtml(G.player(g, exiled).name) + "，遺言就係咁多……」</p>";
     setStandee(exiled + "號 · 遺言中", "assets/crops/pet-crow.png", exiled);
   } else {
     resultHtml = "<p>[MC系統] 平票，平安日，無人出局。</p>";
@@ -2420,14 +2424,15 @@ else phaseDeath();
     _room=(_g&&(_g.roomId||_g.room))||""}catch(e){}}
   var KEY="hk-seat-notes"+(_room?":"+_room:""); var notes={};
   try{notes=JSON.parse(localStorage.getItem(KEY)||sessionStorage.getItem(KEY)||"{}")}catch(e){}
+  if(!notes||typeof notes!=="object"||Array.isArray(notes))notes={}; /* ninefix55-B: 筆記錯型存檔唔 crash */
   var TAGS=["金水","查殺","銀水","退水","猜身份：好人","猜身份：狼","猜身份：神職","警長","悍跳","倒鉤","表水差"];
   var cur=1;
   function saveN(){try{localStorage.setItem(KEY,JSON.stringify(notes));
     sessionStorage.setItem(KEY,JSON.stringify(notes))}catch(e){} paint();}
   window.__paintNotes=function(){
     document.querySelectorAll(".seat").forEach(function(el){
-      var n=notes[el.dataset.seat];
-      var t=n?((n.tags||[]).join("·")||(n.text?"筆記":"")):"";
+      var n=notes[el.dataset.seat]; if(!n||typeof n!=="object")n=null;
+      var t=n?(((Array.isArray(n.tags)?n.tags:[]).join("·"))||(n.text?"筆記":"")):""; /* ninefix55-B */
       var old=el.querySelector(".notebadge");
       if(old&&old.textContent===t)return;
       if(old)old.remove();
@@ -2442,6 +2447,8 @@ else phaseDeath();
     for(var i=1;i<=count;i++){(function(i){var b=document.createElement("button");b.type="button";b.textContent=i+"號";b.className=i===cur?"on":"";
       b.onclick=function(){cur=i;render()};seats.appendChild(b)})(i)}
     var tags=document.getElementById("noteTags");tags.innerHTML="";
+    if(notes[cur]&&typeof notes[cur]!=="object")delete notes[cur];
+    if(notes[cur]&&!Array.isArray(notes[cur].tags))notes[cur].tags=[]; /* ninefix55-B */
     var mine=(notes[cur]&&notes[cur].tags)||[];
     TAGS.forEach(function(t){var b=document.createElement("button");b.type="button";b.textContent=t;b.className=mine.indexOf(t)>=0?"on":"";
       b.onclick=function(){notes[cur]=notes[cur]||{tags:[],text:""};var ix=notes[cur].tags.indexOf(t);
