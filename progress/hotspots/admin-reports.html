@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<script>/* ninefix44: EN/簡體字典提早載入(唔等motion defer排隊)+html lang即時同步;字典到步core套用後顯示,3秒保險。繁中預設零下載、唔隱藏、輸出不變。 */try{var _hkL=new URLSearchParams(location.search).get("uilang")||localStorage.getItem("hk-ui-lang");if(_hkL==="en"||_hkL==="zh-CN"){document.documentElement.lang=_hkL;document.documentElement.style.visibility="hidden";setTimeout(function(){document.documentElement.style.visibility="";},3000);var _hkH=document.head||document.documentElement;var _hkD=document.createElement("script");_hkD.async=false;try{_hkD.fetchPriority="high";}catch(e){}_hkD.src="assets/"+(_hkL==="en"?"i18n-en.js":"i18n-sc.js");_hkH.appendChild(_hkD);var _hkC=document.createElement("script");_hkC.async=false;try{_hkC.fetchPriority="high";}catch(e){}_hkC.src="assets/i18n.js";_hkH.appendChild(_hkC);}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>舉報後台（管理員）</title>

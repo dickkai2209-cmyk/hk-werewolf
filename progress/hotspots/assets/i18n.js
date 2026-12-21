@@ -13,6 +13,9 @@ function norm(v){ return v==="zh-CN"||v==="en" ? v : "zh-HK"; }
 var lang="zh-HK";
 try{ lang=norm(localStorage.getItem(KEY)); }catch(e){}
 try{ var q=new URLSearchParams(location.search).get("uilang"); if(q){ lang=norm(q); localStorage.setItem(KEY,lang); } }catch(e){}
+/* ninefix44: html lang 即時同步(en/zh-CN/zh-HK),唔等apply;繁中值同靜態attr一致 */
+function syncLang(){ try{ document.documentElement.lang=lang; }catch(e){} }
+syncLang();
 var SC=null,SC_PHRASE=null,EN=null,EN_KEYS=[],EN_BY_FIRST={},EN_CACHE=new Map();
 var BASE=(function(){var c=document.currentScript;return c&&c.src?c.src.replace(/i18n\.js.*$/,""):"assets/";})();
 function adopt(){
@@ -31,12 +34,16 @@ function loadDict(v,cb){
   loading[v]=[cb];
   var sc=document.createElement("script");
   sc.src=BASE+(v==="en"?"i18n-en.js":"i18n-sc.js");
-  sc.onload=function(){ var q=loading[v]; delete loading[v]; adopt(); apply(); watch(); dispatch();
+  sc.onload=function(){ var q=loading[v]; delete loading[v]; adopt(); apply(); watch(); unhide(); dispatch();
     q.forEach(function(f){ if(f)f(dictReady(v)); }); };
   sc.onerror=function(){ var q=loading[v]; delete loading[v];
     q.forEach(function(f){ if(f)f(false); }); };
   (document.head||document.documentElement).appendChild(sc);
 }
+/* ninefix44: EN/簡體字典到步套用後即顯示(配合head提早載入隱藏;3秒保險仍在)。
+   繁中從不隱藏,呢度唔郁。 */
+function unhide(){ if(lang!=="zh-HK"&&dictReady(lang)&&document.documentElement.style.visibility==="hidden")
+  document.documentElement.style.visibility=""; }
 function dispatch(){ try{ window.dispatchEvent(new CustomEvent("hk-lang-change",{detail:{lang:lang}})); }catch(e){} }
 function toSC(s){
   if(!SC) return s;
@@ -136,7 +143,7 @@ function doAttrs(el){
 function apply(root){
   if(applying) return; applying=true;
   try{
-    document.documentElement.lang = lang==="en"?"en":lang;
+    syncLang();
     if(document.title){
       if(!apply._t){ apply._t=document.title; apply._last=document.title; }
       else if(document.title!==apply._last) apply._t=document.title;
@@ -168,7 +175,7 @@ function watch(){
   obs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTRS});
 }
 function set(v){
-  lang=norm(v);
+  lang=norm(v); syncLang();
   try{ localStorage.setItem(KEY,lang); }catch(e){}
   if(!dictReady(lang)) loadDict(lang);
   apply(); watch(); dispatch();
@@ -176,8 +183,8 @@ function set(v){
 }
 window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:function(cb){ loadDict(lang,cb); },dictReady:function(){ return dictReady(lang); },
   names:{"zh-HK":"繁體中文","zh-CN":"简体中文",en:"English"}};
-function init(){ if(!dictReady(lang)) loadDict(lang); apply(); watch(); dispatch(); }
+function init(){ if(!dictReady(lang)) loadDict(lang); apply(); watch(); unhide(); dispatch(); }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init);
 else init();
-window.addEventListener("storage",function(e){ if(e.key===KEY){ lang=norm(e.newValue); if(!dictReady(lang)) loadDict(lang); apply(); watch(); } });
+window.addEventListener("storage",function(e){ if(e.key===KEY){ lang=norm(e.newValue); syncLang(); if(!dictReady(lang)) loadDict(lang); apply(); watch(); } });
 })();

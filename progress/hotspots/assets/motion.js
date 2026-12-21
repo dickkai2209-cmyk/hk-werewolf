@@ -29,6 +29,8 @@
      字典到步套用後即顯示,3秒保險自動顯示(字典失敗唔會白屏)。繁中預設唔隱藏。 */
   if (lang === "en" || lang === "zh-CN") {
     try {
+      /* ninefix44: html lang 即時跟語言,唔等字典到步先由core apply改 */
+      document.documentElement.lang = lang;
       document.documentElement.style.visibility = "hidden";
       var _t0 = Date.now();
       var _iv = setInterval(function () {
@@ -43,11 +45,13 @@
   if (lang === "en" || lang === "zh-CN") {
     var d = document.createElement("script");
     d.async = false;
+    try { d.fetchPriority = "high"; } catch (e) {}
     d.src = base + (lang === "en" ? "i18n-en.js" : "i18n-sc.js");
     head.appendChild(d);
   }
   var s = document.createElement("script");
   s.async = false;
+  try { s.fetchPriority = "high"; } catch (e) {}
   s.src = base + "i18n.js";
   head.appendChild(s);
 })();
