@@ -13,12 +13,15 @@ function norm(v){ return v==="zh-CN"||v==="en" ? v : "zh-HK"; }
 var lang="zh-HK";
 try{ lang=norm(localStorage.getItem(KEY)); }catch(e){}
 try{ var q=new URLSearchParams(location.search).get("uilang"); if(q){ lang=norm(q); localStorage.setItem(KEY,lang); } }catch(e){}
-var SC=null,SC_PHRASE=null,EN=null,EN_KEYS=[];
+var SC=null,SC_PHRASE=null,EN=null,EN_KEYS=[],EN_BY_FIRST={},EN_CACHE=new Map();
 var BASE=(function(){var c=document.currentScript;return c&&c.src?c.src.replace(/i18n\.js.*$/,""):"assets/";})();
 function adopt(){
   var D=window.__HKI18nDicts||{};
   if(D["zh-CN"]&&!SC){ SC=D["zh-CN"].SC; SC_PHRASE=D["zh-CN"].SC_PHRASE; }
-  if(D["en"]&&!EN){ EN=D["en"].EN; EN_KEYS=Object.keys(EN).sort(function(a,b){return b.length-a.length;}); }
+  if(D["en"]&&!EN){ EN=D["en"].EN; EN_KEYS=Object.keys(EN).sort(function(a,b){return b.length-a.length;});
+    /* ninefix43: index keys by first code unit so toEN only tests keys that can
+       possibly match; rank keeps the original longest-first order exactly. */
+    EN_BY_FIRST={}; EN_KEYS.forEach(function(k,i){ var f=k[0]; (EN_BY_FIRST[f]||(EN_BY_FIRST[f]=[])).push([i,k]); }); }
 }
 function dictReady(v){ adopt(); return v==="zh-HK"||(v==="zh-CN"?!!SC:!!EN); }
 var loading={};
@@ -44,6 +47,12 @@ function toSC(s){
 }
 function toEN(s){
   if(!EN) return s;
+  var hit=EN_CACHE.get(s); if(hit!==undefined) return hit;
+  var out=toENRaw(s);
+  if(EN_CACHE.size>=8000) EN_CACHE.clear();
+  EN_CACHE.set(s,out); return out;
+}
+function toENRaw(s){
   if(s.indexOf("\n")>=0) return s.split("\n").map(function(line){return toEN(line);}).join("\n");
   var lead=/^\s/.test(s)?" ":"", trail=/\s$/.test(s)?" ":"";
   var _t=s.trim(), _b=/^▪/.test(_t), _k=_t.replace(/^▪️?\s*/,"");
@@ -65,7 +74,21 @@ function toEN(s){
      .replace(/(^|[^\d.])(\d+)票/g,"$1 $2 votes ").replace(/(^|[^\d.])(\d+)次/g,"$1 $2 times ")
      .replace(/(^|[^\d.])(\d+)場(?!景|次|外)/g,"$1 $2 games ")
      .replace(/人物(\d+)/g," Character $1 ").replace(/(\d{4})年(\d{1,2})月/g," $1-$2 ");
-  for(var i=0;i<EN_KEYS.length;i++){ var k=EN_KEYS[i]; if(s.indexOf(k)>=0) s=s.split(k).join(" "+EN[k]+" "); }
+  /* ninefix43: candidate keys = groups whose first code unit occurs in s,
+     processed in original rank order; chars introduced by a replacement add
+     their groups (only ranks after the current key, as in the original scan,
+     where earlier keys were already passed). Output is identical to scanning
+     all EN_KEYS; verified by corpus diff in B/bench2.js. */
+  var present=new Set(), cand=[];
+  for(var j=0;j<s.length;j++){ var ch=s[j]; if(!present.has(ch)){ present.add(ch);
+    var g=EN_BY_FIRST[ch]; if(g) for(var gi=0;gi<g.length;gi++) cand.push(g[gi]); } }
+  cand.sort(function(a,b){return a[0]-b[0];});
+  for(var i=0;i<cand.length;i++){ var rank=cand[i][0], k=cand[i][1];
+    if(s.indexOf(k)>=0){ var ins=" "+EN[k]+" "; s=s.split(k).join(ins); var added=false;
+      for(var j2=0;j2<ins.length;j2++){ var ch2=ins[j2]; if(!present.has(ch2)){ present.add(ch2);
+        var g2=EN_BY_FIRST[ch2]; if(g2) for(var gi2=0;gi2<g2.length;gi2++) if(g2[gi2][0]>rank){ cand.push(g2[gi2]); added=true; } } }
+      if(added){ var rest=cand.splice(i+1).sort(function(a,b){return a[0]-b[0];});
+        for(var ri=0;ri<rest.length;ri++) cand.push(rest[ri]); } } }
   s=s.replace(/[ ]+/g," ")
      .replace(/ ([,.!?;:%）】」』])/g,"$1").replace(/([（【「『]) /g,"$1")
      .replace(/ ([，。：；！？、])/g,"$1").replace(/([，。：；！？、]) /g,"$1 ")

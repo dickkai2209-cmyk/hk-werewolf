@@ -1533,6 +1533,10 @@
     $("rrPanel").querySelector("[data-rr-close]").addEventListener("click", hidePanel);
   }
   function shareImage() {
+    /* ninefix43: canvas share image follows UI language (EN branch only;
+       zh-HK/zh-CN keep the original strings/layout exactly). */
+    var _en = !!(window.HKI18n && HKI18n.get() === "en");
+    var T = function (t) { return window.HKI18n ? HKI18n.t(t) : t; };
     var c = document.createElement("canvas"); c.width = 720; c.height = 960;
     var x = c.getContext("2d");
     var g = x.createLinearGradient(0, 0, 0, 960);
@@ -1541,28 +1545,34 @@
     x.strokeStyle = "#d4af37"; x.lineWidth = 6; x.strokeRect(24, 24, 672, 912);
     x.textAlign = "center"; x.fillStyle = "#f5d76e";
     x.font = "900 54px 'Noto Serif TC',serif";
-    x.fillText("HK狼人殺", 360, 120);
+    x.fillText(_en ? T("HK狼人殺") : "HK狼人殺", 360, 120);
     x.font = "900 64px 'Noto Serif TC',serif"; x.fillStyle = "#fff3c4";
-    x.fillText(state && state.winner === "wolf" ? "狼人勝" : "好人勝", 360, 220);
+    x.fillText(_en ? T(state && state.winner === "wolf" ? "狼人勝" : "好人勝") : (state && state.winner === "wolf" ? "狼人勝" : "好人勝"), 360, 220);
     if (state && state.mvp) {
       x.font = "700 36px 'Noto Serif TC',serif"; x.fillStyle = "#f5d76e";
-      x.fillText("🏆 MVP " + state.mvp.seat + "號 " + state.mvp.name +
-        "（" + state.mvp.score + "分）", 360, 300);
+      x.fillText(_en ? ("🏆 MVP No. " + state.mvp.seat + " " + state.mvp.name +
+        " (" + state.mvp.score + " pts)") : ("🏆 MVP " + state.mvp.seat + "號 " + state.mvp.name +
+        "（" + state.mvp.score + "分）"), 360, 300);
     }
     x.font = "28px 'Noto Serif TC',serif"; x.fillStyle = "#f3e9c8";
     ((state && state.roles) || []).slice(0, 12).forEach(function (r, i) {
-      x.fillText(r.seat + "號 " + r.name + "「" + r.role + "」", 360, 380 + i * 42);
+      var line = _en ? ("No. " + r.seat + " " + r.name + " \u201C" + T(r.role) + "\u201D")
+                     : (r.seat + "號 " + r.name + "「" + r.role + "」");
+      if (_en) { var fs = 28; x.font = fs + "px 'Noto Serif TC',serif";
+        while (x.measureText(line).width > 640 && fs > 16) { fs -= 2; x.font = fs + "px 'Noto Serif TC',serif"; } }
+      x.fillText(line, 360, 380 + i * 42);
+      if (_en) x.font = "28px 'Noto Serif TC',serif";
     });
     x.font = "24px 'Noto Serif TC',serif"; x.fillStyle = "#b9a86a";
-    x.fillText("香港廣東話狼人殺 · 一齊湊局", 360, 900);
+    x.fillText(_en ? T("香港廣東話狼人殺 · 一齊湊局") : "香港廣東話狼人殺 · 一齊湊局", 360, 900);
     c.toBlob(function (blob) {
       var file = new File([blob], "hk-werewolf-result.png", { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: "HK狼人殺戰績" }).catch(function () {});
+        navigator.share({ files: [file], title: _en ? T("HK狼人殺戰績") : "HK狼人殺戰績" }).catch(function () {});
       } else {
         var a = document.createElement("a");
         a.href = URL.createObjectURL(blob); a.download = "hk-werewolf-result.png";
-        a.click(); toast("分享圖已下載。");
+        a.click(); toast(_en ? T("分享圖已下載。") : "分享圖已下載。");
       }
     }, "image/png");
   }

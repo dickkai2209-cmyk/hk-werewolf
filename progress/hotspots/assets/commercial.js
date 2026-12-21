@@ -629,6 +629,9 @@
       : Promise.resolve(null);
     var me = r.players.filter(function (p) { return p.isMe; })[0] || {};
     Promise.all([loadImg("assets/crops/qaB-cine-bg.webp"), loadImg(me.avatar), petP]).then(function (imgs) {
+      /* ninefix43: canvas share image follows UI language (EN branch only). */
+      var _en = !!(window.HKI18n && HKI18n.get() === "en");
+      var T = function (t) { return window.HKI18n ? HKI18n.t(t) : t; };
       var c = document.createElement("canvas"); c.width = 1080; c.height = 1920;
       var x = c.getContext("2d");
       var g = x.createLinearGradient(0, 0, 0, 1920);
@@ -638,9 +641,9 @@
       x.strokeStyle = "#c9a227"; x.lineWidth = 6; x.strokeRect(36, 36, 1008, 1848);
       x.textAlign = "center";
       x.fillStyle = "#ffe9a3"; x.font = "900 84px 'Noto Serif TC',serif";
-      x.fillText("HK狼人殺", 540, 190);
+      x.fillText(_en ? T("HK狼人殺") : "HK狼人殺", 540, 190);
       x.font = "700 40px 'Noto Serif TC',serif"; x.fillStyle = "#d8c690";
-      x.fillText("HK狼人殺・狼王文化 · 戰績戰報", 540, 258);
+      x.fillText(_en ? T("HK狼人殺・狼王文化 · 戰績戰報") : "HK狼人殺・狼王文化 · 戰績戰報", 540, 258);
       if (imgs[1]) {
         x.save(); x.beginPath(); x.arc(540, 470, 130, 0, 7); x.clip();
         x.drawImage(imgs[1], 410, 340, 260, 260); x.restore();
@@ -648,33 +651,41 @@
         x.beginPath(); x.arc(540, 470, 130, 0, 7); x.stroke();
       }
       if (imgs[2]) x.drawImage(imgs[2], 700, 560, 300, 300);
-      var win = r.myWin ? "勝利" : "雖敗猶榮";
+      var win = _en ? T(r.myWin ? "勝利" : "雖敗猶榮") : (r.myWin ? "勝利" : "雖敗猶榮");
       x.fillStyle = r.myWin ? "#ffe9a8" : "#f3e9c8";
       x.font = "900 96px 'Noto Serif TC',serif"; x.fillText(win, 540, 820);
       if (r.mvpSeat === r.mySeat) {
         x.fillStyle = "#f5d76e"; x.font = "900 54px 'Noto Serif TC',serif";
-        x.fillText("◆ 全場 MVP ◆", 540, 910);
+        x.fillText(_en ? T("◆ 全場 MVP ◆") : "◆ 全場 MVP ◆", 540, 910);
       }
       x.fillStyle = "#f3e9c8"; x.font = "700 44px 'Noto Serif TC',serif";
-      x.fillText((r.boardName || "") + "板 · 我係 " + r.mySeat + "號 " + r.myRole, 540, 1010);
-      x.fillText("評分 +" + r.myScore + " · 共 " + (r.days || "-") + " 日", 540, 1085);
+      x.fillText(_en ? (T((r.boardName || "") + "板") + " · I am No. " + r.mySeat + " " + T(r.myRole))
+                     : ((r.boardName || "") + "板 · 我係 " + r.mySeat + "號 " + r.myRole), 540, 1010);
+      x.fillText(_en ? ("Rating +" + r.myScore + " · " + (r.days || "-") + " days total")
+                     : ("評分 +" + r.myScore + " · 共 " + (r.days || "-") + " 日"), 540, 1085);
       var info = rankOf(ladder());
       x.fillStyle = info.rank.color; x.font = "900 44px 'Noto Serif TC',serif";
-      x.fillText("段位：" + info.rank.name, 540, 1170);
+      x.fillText(_en ? ("Rank: " + T(info.rank.name)) : ("段位：" + info.rank.name), 540, 1170);
       x.textAlign = "left"; x.font = "700 36px 'Noto Serif TC',serif"; x.fillStyle = "#e8dcc0";
       var y = 1290;
       r.players.slice().sort(function (a, b) { return a.seat - b.seat; }).forEach(function (p) {
         x.fillStyle = p.isMe ? "#ffe9a3" : "#e8dcc0";
-        x.fillText(p.seat + "號 " + p.role + " · " + (p.name || "") + (p.alive ? " · 存活" : " · " + (p.deathReason || "出局")), 130, y);
+        var _line = _en ? ("No. " + p.seat + " " + T(p.role) + " · " + (p.name || "") +
+            (p.alive ? " · " + T("存活") : " · " + T(p.deathReason || "出局")))
+          : (p.seat + "號 " + p.role + " · " + (p.name || "") + (p.alive ? " · 存活" : " · " + (p.deathReason || "出局")));
+        if (_en) { var _fs = 36; x.font = "700 " + _fs + "px 'Noto Serif TC',serif";
+          while (x.measureText(_line).width > 820 && _fs > 20) { _fs -= 2; x.font = "700 " + _fs + "px 'Noto Serif TC',serif"; } }
+        x.fillText(_line, 130, y);
+        if (_en) x.font = "700 36px 'Noto Serif TC',serif";
         y += 52;
       });
       x.textAlign = "center"; x.fillStyle = "#cbbd8f"; x.font = "700 34px 'Noto Serif TC',serif";
-      x.fillText("香港狼人殺 · 一齊嚟維港捉狼", 540, 1820);
+      x.fillText(_en ? T("香港狼人殺 · 一齊嚟維港捉狼") : "香港狼人殺 · 一齊嚟維港捉狼", 540, 1820);
       c.toBlob(function (blob) {
         if (!blob) return;
         var file = new File([blob], "hk-werewolf-916.png", { type: "image/png" });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          navigator.share({ title: "HK狼人殺戰績", files: [file] }).catch(function () {});
+          navigator.share({ title: _en ? T("HK狼人殺戰績") : "HK狼人殺戰績", files: [file] }).catch(function () {});
         } else {
           var a = document.createElement("a");
           a.href = URL.createObjectURL(blob); a.download = "hk-werewolf-916.png";
