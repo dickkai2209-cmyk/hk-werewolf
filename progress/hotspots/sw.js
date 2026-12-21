@@ -14,7 +14,7 @@
    - 圖片 cache-first:同名換圖要改檔名或清快取先見新圖。 */
 var V="hk-v20261214-brokenimg1-petfix1-guildnotjoined1-yueonly1-cardbackhd2-homeedges1-cardbackuhd1-groundpurple1-navseam1-topgold1-roledetailsharp1-spectate1-pushtotalk1-stdtime3x1-invitefix1-day1sheriff1-dodgecard1-nightowl1-cardbackuhd2-panelcollapse1-sherifflabel1-sheriffgroups1-identitycard1-daybg1-dayvictoria1-panelcollapse2-panelshrink1-nospeakrecord1-daytopbar1-playerprofile1-panelrecord1-equippedcardback1-homebtns1-msgbtn1-guildchat1-playerchat1-voicefix1-trilang1-i18n1-board12p1-skills33-1-skillanim33-1-drawsharp1-idcardfix1-nojudgewin1-settings-trilang1-voiceextras1-stt1-bgm1-dynvoice1-turnurls1-polish2-mustfix1-openall1-polish-pages1-game-polish1-rolesboards1-launchfix1-video5fix1-fullcheck1-nohomecards1-rightcol1-topbar1-refprop1-topprecise1-home6fix1-profilepetnest1-roles3fix1-metalsvg1-geminimall1-hksprite2-gemininew1-revert2steps1-modeframefull1-topbarassets1-topbar3fix1-modeshimmerin1-topdivfix1-badge1-toprefine4-topscale12-topbalance1-topnopurple1-badgesm1-topbarshared1-modeup1-rolesframe1-subpagelayout1-spectateflash1-rename1-searchup1-revert2steps2-gachafix1-flowfix1-ninefix1-ninefix2-ninefix3-ninefix4-ninefix5-ninefix6-ninefix7-ninefix9-ninefix11-ninefix12-ninefix14-ninefix15-ninefix16-ninefix17-ninefix19-ninefix23-ninefix24-ninefix26-ninefix27-ninefix28-ninefix29-ninefix32-ninefix36-ninefix37-ninefix38-ninefix39-ninefix40-ninefix41-ninefix42-ninefix43-ninefix44-ninefix45-ninefix46-ninefix47-ninefix48";
 var CACHE="hk-cache-stable";
-var CORE=["day.html", "night.html", "index.html", "roles.html", "boards.html", "friends.html", "profile.html", "assets/avatar-apply.js", "assets/bg-motion.css", "assets/bg-motion.js", "assets/char-mesh.js", "assets/char-solid.js", "assets/cloud-save.js", "assets/commercial.js", "assets/panel-collapse.js", "assets/player-chat.js", "assets/identity-card.js", "assets/i18n.js", "assets/i18n-sc.js", "assets/voice-extras.js", "settings.html", "settlement.html", "assets/player-profile.js", "assets/dodge-card.js", "manifest.json", "assets/fonts.css", "assets/game-dynamics.js", "assets/game.js", "assets/skills33.js", "assets/skills33-b2.js", "assets/skills33-b3.js", "assets/skills33-b4.js", "assets/game-settings-overlay.js", "assets/hk-state.js", "assets/invite-presence.js", "assets/judge-lines.js", "assets/layout-guard.css", "assets/topbar.css", "assets/topbar.js", "assets/subpage-layout.css", "assets/subpage-layout.js", "assets/local-room.js", "assets/mesh-gl.js", "assets/mobile-375-430.css", "assets/motion.css", "assets/motion.js", "assets/pet-art.js", "assets/pet-rig.css", "assets/pet-rig.js", "assets/pet-state.js", "assets/real-room.js", "assets/result-history.js", "assets/scene-apply.js", "assets/scene-fx.js", "assets/server-client.js", "assets/skill-fx.css", "assets/skill-fx.js", "assets/tester.js", "assets/title-standard.css", "assets/voice.js", "assets/crops/ajie-avatar-256.webp"];
+var CORE=["day.html", "night.html", "index.html", "roles.html", "boards.html", "friends.html", "profile.html", "assets/avatar-apply.js", "assets/bg-motion.css", "assets/bg-motion.js", "assets/char-mesh.js", "assets/char-solid.js", "assets/cloud-save.js", "assets/commercial.js", "assets/panel-collapse.js", "assets/player-chat.js", "assets/identity-card.js", "assets/i18n.js", "assets/i18n-sc.js", "assets/voice-extras.js", "settings.html", "settlement.html", "assets/player-profile.js", "assets/dodge-card.js", "manifest.json", "assets/fonts.css", "assets/game-dynamics.js", "assets/game.js", "assets/skills33.js", "assets/skills33-b2.js", "assets/skills33-b3.js", "assets/skills33-b4.js", "assets/game-settings-overlay.js", "assets/hk-state.js", "assets/invite-presence.js", "assets/judge-lines.js", "assets/layout-guard.css", "assets/topbar.css", "assets/topbar.js", "assets/subpage-layout.css", "assets/subpage-layout.js", "assets/local-room.js", "assets/mesh-gl.js", "assets/mobile-375-430.css", "assets/motion.css", "assets/motion.js", "assets/pet-art.js", "assets/pet-rig.css", "assets/pet-rig.js", "assets/pet-state.js", "assets/real-room.js", "assets/result-history.js", "assets/social-api.js", "assets/guild-chat.js", "guild.html", "guild-search.html", "replay.html", "assets/scene-apply.js", "assets/scene-fx.js", "assets/server-client.js", "assets/skill-fx.css", "assets/skill-fx.js", "assets/tester.js", "assets/title-standard.css", "assets/voice.js", "assets/crops/ajie-avatar-256.webp"];
 /* imgfast 2026-12-14: 共用重圖輕量版 (Leung: 去其他頁面load圖很慢)
    每頁共用背景/底欄/頂欄圖原檔合共約1.4MB,首次入每頁都要等;
    SW直接供應WebP輕量版(合共約220KB,已內嵌),零網絡即刻顯示。
@@ -98,6 +98,10 @@ self.addEventListener("fetch",function(e){
   var req=e.request; if(req.method!=="GET")return;
   var url=new URL(req.url);
   if(url.origin!==location.origin)return; /* 遠端原卡交瀏覽器 HTTP 快取 */
+  /* ninefix49-B: API 唔入快取（同源部署時唔好回 stale 好友/公會數據）；
+     Range 請求（音訊/影片）交瀏覽器，cache.put 206 會 throw。 */
+  if(url.pathname.indexOf("/api/")!==-1)return;
+  try{ if(req.headers&&req.headers.get&&req.headers.get("range"))return; }catch(err){}
   var isPage=req.mode==="navigate"||/\.html$/.test(url.pathname);
   var logoMatch=url.pathname.match(/\/assets\/(favicon-32|apple-touch-icon|app-logo-192|app-logo-512|app-logo-maskable-512|app-logo-1024)\.png$/);
   if(logoMatch&&LOGO[logoMatch[1]+".png"]){e.respondWith(Promise.resolve(logoResponse(logoMatch[1]+".png")));return;}
@@ -108,7 +112,9 @@ self.addEventListener("fetch",function(e){
       if(hit){
         /* 頁面/重數據檔:每 SW 生命週期背景延遲驗證一次,唔阻顯示唔搶頻寬;
            今次即刻顯示快取版,下次入就係新版 */
-        if((isPage||isHeavy(url))&&!revalidated[url.pathname]){
+        /* ninefix49-B: JS/CSS/JSON 都背景延遲驗證一次。之前非 CORE 嘅
+           JS（例 social-api.js）cache-first 永遠唔更新，推版都用舊碼。 */
+        if((isPage||isHeavy(url)||/\.(js|css|json)$/.test(url.pathname))&&!revalidated[url.pathname]){
           revalidated[url.pathname]=1;
           e.waitUntil(new Promise(function(res){setTimeout(res,4000);}).then(function(){
             return fetch(req,{cache:"no-cache"}).then(function(r){
@@ -119,8 +125,18 @@ self.addEventListener("fetch",function(e){
         return hit;
       }
       return fetch(req).then(function(r){
-        if(r&&r.ok)c.put(req,r.clone());
+        if(r&&r.ok){ try{ c.put(req,r.clone()).catch(function(){}); }catch(err){} }
         return r;
+      }).catch(function(err){
+        /* ninefix49-B: 離線入未快取頁，之前直接瀏覽器錯誤頁；
+           PWA 應該回已快取首頁，唔好死喺度。 */
+        if(req.mode==="navigate"){
+          return c.match("index.html",{ignoreSearch:true}).then(function(home){
+            if(home)return home;
+            throw err;
+          });
+        }
+        throw err;
       });
     });
   }));

@@ -150,8 +150,15 @@
       wolfGames: 0, wolfWins: 0, advGames: 0, advWins: 0, seerWolf: 0, witchSavePoison: 0,
       dispatch: 0, ladder: 0, history: [] };
     for (var k in base) if (s[k] === undefined) s[k] = base[k];
-    if (!s.daily || s.daily.date !== today()) s.daily = blankPeriod("date", today());
-    if (!s.weekly || s.weekly.week !== weekKey()) s.weekly = blankPeriod("week", weekKey());
+    if (!s.daily || typeof s.daily !== "object" || Array.isArray(s.daily) || s.daily.date !== today()) s.daily = blankPeriod("date", today());
+    if (!s.weekly || typeof s.weekly !== "object" || Array.isArray(s.weekly) || s.weekly.week !== weekKey()) s.weekly = blankPeriod("week", weekKey());
+    /* ninefix49-C: 計數器錯型/負數/超大值消毒做非負整數，唔好字串 "999" 當達標、
+       bump 亦唔會字串串接（"999"+1） */
+    var cleanCount = function (v) { var n = (typeof v === "number") ? Math.floor(v) : 0; return isFinite(n) && n > 0 ? Math.min(n, 999999) : 0; };
+    ["games","games12","voteWolf","mvp","dispatch","donate","guildGames"].forEach(function (k) {
+      s.daily[k] = cleanCount(s.daily[k]); s.weekly[k] = cleanCount(s.weekly[k]); });
+    s.seerWolf = cleanCount(s.seerWolf); s.witchSavePoison = cleanCount(s.witchSavePoison);
+    s.dispatch = cleanCount(s.dispatch);
     /* 總戰績由真對局歷史 hk-game-result-history（Group D 結算寫入）推導，
        同 profile-change 一致；無歷史就全 0。 */
     var hist = gameHistory();
@@ -397,7 +404,11 @@
     try {
       var claimed = load(skey("hk-tasks-claimed"), {}) || {};
       var st = stats();
-      var signin = load(skey("hk-signin"), null) || { claimed: [], last: "" };
+      var signin = load(skey("hk-signin"), null);
+      if (!signin || typeof signin !== "object" || Array.isArray(signin) || !Array.isArray(signin.claimed))
+        signin = { claimed: [], last: "" }; /* ninefix49-C: 簽到錯型唔好令紅徽計錯/死 */
+      if (typeof signin.last !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(signin.last)) signin.last = "";
+      else if (signin.last > today()) signin.last = today();
       var friends = load(skey("hk-friends"), null);
       var friendN = friends && friends.friends ? friends.friends.length : 0;
       var guild = load(skey("hk-guild"), null);

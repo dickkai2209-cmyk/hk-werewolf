@@ -256,15 +256,19 @@ var curT = "rec";
 function formalGuildSearch(){ return !(window.HKTester && HKTester.isOn()); }
 var serverGuilds = null, serverMine = null, serverGuildState = "idle";
 var serverMyApplications = [];
+var refreshGuildsSeq = 0; /* ninefix49-B: 搜尋 race，舊 q 遲到唔冚新 q */
 function refreshServerGuilds(){
   if (!formalGuildSearch()) return Promise.resolve();
   var q = (document.getElementById("gq").value || "").trim();
   serverGuildState = "loading"; render();
+  var mySeq = ++refreshGuildsSeq;
   return HKSocial.guilds(q).then(function(d){
+    if (mySeq !== refreshGuildsSeq) return;
     serverGuilds = d.guilds || []; serverMine = d.mine || null;
     serverMyApplications = d.myApplications || [];
     serverGuildState = "ok"; render();
   }).catch(function(){
+    if (mySeq !== refreshGuildsSeq) return;
     serverGuildState = "error"; render();
   });
 }
@@ -304,9 +308,9 @@ function renderServerGuilds(){
                 (x.joinApproval ? "申請加入" : "加入") + '</button>')));
       return '<div class="gcard"><img loading="lazy" decoding="async" decoding="async" class="gcrest" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
         '<div class="ginfo"><div class="gname">' + H.esc(x.name) + '</div>' +
-        '<div class="gsub">成員 ' + x.memberCount +
-        (x.memberLimit ? '/' + x.memberLimit : '') +
-        ' 人 · 會長 ' + H.esc(x.owner.name) +
+        '<div class="gsub">成員 ' + H.esc(x.memberCount) +
+        (x.memberLimit ? '/' + H.esc(x.memberLimit) : '') +
+        ' 人 · 會長 ' + H.esc((x.owner && x.owner.name) || "—") +
         (x.joinApproval ? ' · 要審核' : ' · 自由加入') +
         (x.description ? '<br>' + H.esc(x.description) : '') + '</div></div>' + btn + '</div>';
     }).join("") || '<div class="empty">' + (q
@@ -314,12 +318,16 @@ function renderServerGuilds(){
       : '暫時未有公會。撳下面「建立新公會」建立第一個啦。') + '</div>');
   el.querySelectorAll("[data-sjoin]").forEach(function(b){
     b.addEventListener("click", function(){
+      if (b.disabled) return; /* ninefix49-B: 雙撳唔好申請/加入兩次 */
+      b.disabled = true;
       HKSocial.joinGuild(b.getAttribute("data-sjoin")).then(function(d){
+        var gname = (d && d.guild && d.guild.name) || "";
         toast(d.status === "pending"
-          ? "申請已送出，等「" + d.guild.name + "」會長審核。"
-          : "已加入「" + d.guild.name + "」。");
+          ? "申請已送出，等「" + gname + "」會長審核。"
+          : "已加入「" + gname + "」。");
         refreshServerGuilds();
       }).catch(function(err){
+        b.disabled = false;
         toast(HKSocial.errorText(err));
         if (err && (err.status === 401 || err.status === 403))
           setTimeout(function(){ location.href = "login.html"; }, 900);
@@ -414,10 +422,14 @@ document.getElementById("ngCreate").addEventListener("click", function(){
     if (name.length < 2 || name.length > 16) {
       toast("公會名要 2–16 個字。"); return;
     }
+    var createBtn = document.getElementById("ngCreate");
+    if (createBtn.disabled) return;
+    createBtn.disabled = true;
     HKSocial.createGuild(name, {
       description: H.cleanName(document.getElementById("ngDesc").value || "").trim(),
       joinApproval: document.getElementById("ngApproval").checked,
     }).then(function(d){
+      createBtn.disabled = false;
       document.getElementById("ngName").value = "";
       document.getElementById("ngDesc").value = "";
       document.getElementById("ngApproval").checked = false;
@@ -425,6 +437,7 @@ document.getElementById("ngCreate").addEventListener("click", function(){
       toast("已建立公會「" + d.guild.name + "」，你係會長。");
       refreshServerGuilds();
     }).catch(function(err){
+      createBtn.disabled = false;
       toast(HKSocial.errorText(err));
       if (err && (err.status === 401 || err.status === 403))
         setTimeout(function(){ location.href = "login.html"; }, 900);

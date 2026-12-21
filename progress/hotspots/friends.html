@@ -407,6 +407,7 @@ function saveStore(st){ H.save(H.skey("hk-friends"), st); }
 /* 第四批 B：正式模式好友以伺服器為準（friends 表）；本機 hk-friends
    只保留黑名單，舊本機/演示好友唔再扮真。tester 維持本機演示。 */
 var serverFriends = null; /* {me,friends,incoming,outgoing} */
+var refreshFriendsSeq = 0; /* ninefix49-B: 舊 refresh 遲到唔可以冚新名單/邀請 */
 var serverFriendsState = "idle"; /* idle|loading|ok|login|error */
 function localBlacklist(){
   var st = H.load(H.skey("hk-friends"), null);
@@ -419,7 +420,9 @@ function refreshServerFriends(){
     return Promise.resolve();
   }
   serverFriendsState = "loading";
+  var mySeq = ++refreshFriendsSeq;
   return HKSocial.friends().then(function(d){
+    if (mySeq !== refreshFriendsSeq) return;
     serverFriends = {
       me: d.me,
       roomInvites: d.roomInvites || { incoming:[], outgoing:[] },
@@ -449,6 +452,7 @@ function refreshServerFriends(){
     if (note && d.me) note.textContent = "我嘅玩家 ID：" + d.me.id + "（俾朋友用呢個 ID 加你）";
     render();
   }).catch(function(err){
+    if (mySeq !== refreshFriendsSeq) return;
     serverFriends = null;
     serverFriendsState = (err && (err.status === 401 || err.status === 403))
       ? "login" : "error";
@@ -725,12 +729,15 @@ function render(){
     });
     var inviteCards = "";
     if (formalFriends() && st.roomInvites) {
-      inviteCards = (st.roomInvites.incoming || []).map(function(inv){
+      inviteCards = (st.roomInvites.incoming || []).filter(function(inv){
+        /* ninefix49-B: 過期邀請唔再出卡（之前留喺度撳入房先知過期） */
+        return !(inv && isFinite(inv.expiresAt) && inv.expiresAt <= Date.now());
+      }).map(function(inv){
         var mins = Math.max(0, Math.ceil((inv.expiresAt - Date.now()) / 60000));
         return '<div class="frow-card reqcard"><div class="frow">' +
           '<div class="finfo"><div class="fname">' + H.esc(inv.fromName) + ' 邀請你入房</div>' +
           '<div class="fsub">房 ' + H.esc(inv.code) + ' · ' + H.esc(inv.board || "") +
-          ' · ' + inv.humans + '/' + inv.size + ' 人 · 約 ' + mins + ' 分鐘內有效' +
+          ' · ' + H.esc(inv.humans) + '/' + H.esc(inv.size) + ' 人 · 約 ' + mins + ' 分鐘內有效' +
           (inv.hasPassword ? ' · 密碼私房（接受後自動填密碼）' : '') + '</div></div>' +
           '<button class="reqbtn" data-rinv-accept="' + H.esc(inv.inviteId) + '">入房</button>' +
           '<button class="reqbtn ghost" data-rinv-decline="' + H.esc(inv.inviteId) + '">拒絕</button></div></div>';
@@ -755,6 +762,11 @@ function bindList(){
   bindQueuePanel(list);
   list.querySelectorAll("[data-rinv-accept]").forEach(function(b){
     b.addEventListener("click", function(){
+      if (b.disabled) return;
+      /* ninefix49-B: 入房/拒絕只送一次，唔好雙撳 accept+decline 打架 */
+      var card = b.closest ? b.closest(".frow-card") : null;
+      if (card) card.querySelectorAll("button").forEach(function(x){ x.disabled = true; });
+      else b.disabled = true;
       HKSocial.acceptRoomInvite(b.getAttribute("data-rinv-accept"))
         .then(function(d){
           /* 密碼只喺接受後由伺服器俾受邀者；存 session 交俾入房頁
@@ -763,13 +775,20 @@ function bindList(){
             if (d.password) sessionStorage.setItem("hk-room-join-pw", d.password);
             else sessionStorage.removeItem("hk-room-join-pw");
           } catch (e) {}
-          location.href = d.joinPath;
+          /* ninefix49-B: joinPath 只准本站相對 .html，唔跟絕對/外站 URL 跳 */
+          var jp = d && typeof d.joinPath === "string" ? d.joinPath : "";
+          if (/^[a-z0-9-]+\.html(\?[^#]*)?$/i.test(jp)) location.href = jp;
+          else { toast("邀請連結唔正確，請重新整理再試。"); refreshServerFriends(); }
         })
         .catch(function(err){ toast(HKSocial.errorText(err)); refreshServerFriends(); });
     });
   });
   list.querySelectorAll("[data-rinv-decline]").forEach(function(b){
     b.addEventListener("click", function(){
+      if (b.disabled) return;
+      var card2 = b.closest ? b.closest(".frow-card") : null;
+      if (card2) card2.querySelectorAll("button").forEach(function(x){ x.disabled = true; });
+      else b.disabled = true;
       HKSocial.declineRoomInvite(b.getAttribute("data-rinv-decline"))
         .then(function(){ toast("已拒絕邀請。"); refreshServerFriends(); })
         .catch(function(err){ toast(HKSocial.errorText(err)); refreshServerFriends(); });
@@ -960,6 +979,9 @@ var invTarget = null;
 function openInvite(id){
   var st = store(), f = st.friends.filter(function(x){return x.id===id;})[0];
   invTarget = f || { id:id, name:id };
+  /* ninefix49-B: 上一個好友/上一間房嘅密碼唔可以留低俾下一個邀請誤送 */
+  document.getElementById("invPw").value = "";
+  document.getElementById("invSend").disabled = false;
   document.getElementById("invTitle").textContent = "邀請「" + invTarget.name + "」入房";
   if (formalFriends() && invTarget.server) {
     var saved = null;
@@ -979,20 +1001,28 @@ function syncInvGo(){
   document.getElementById("invGo").href = "create-room.html";
 }
 document.getElementById("invCode").addEventListener("input", syncInvGo);
-document.getElementById("invCancel").addEventListener("click", function(){ document.getElementById("invBack").classList.remove("on"); });
+document.getElementById("invCancel").addEventListener("click", function(){
+  document.getElementById("invPw").value = "";
+  document.getElementById("invBack").classList.remove("on");
+});
 document.getElementById("invSend").addEventListener("click", function(){
+  var sendBtn = document.getElementById("invSend");
+  if (sendBtn.disabled) return; /* ninefix49-B: 雙撳唔好送兩次邀請 */
   var code = (document.getElementById("invCode").value || "").trim().toUpperCase();
   if (formalFriends() && invTarget && invTarget.server) {
     if (!/^[A-Z2-9]{6}$/.test(code)) { toast("要填 6 位真人房號；未開房就先去開房。"); return; }
     var invPw = (document.getElementById("invPw").value || "").trim();
     if (invPw && !/^\d{4}$/.test(invPw)) { toast("房間密碼要 4 位數字。"); return; }
+    sendBtn.disabled = true;
     HKSocial.inviteFriendToRoom(invTarget.id, code, invPw || null).then(function(d){
+      document.getElementById("invPw").value = "";
+      sendBtn.disabled = false;
       document.getElementById("invBack").classList.remove("on");
       toast(d.delivered
         ? "邀請已送俾「" + invTarget.name + "」（房 " + code + "，5 分鐘內有效）。"
         : "好友未在線，邀請已存伺服器，5 分鐘內上線會收到。");
       refreshServerFriends();
-    }).catch(function(err){ toast(HKSocial.errorText(err)); });
+    }).catch(function(err){ sendBtn.disabled = false; toast(HKSocial.errorText(err)); });
     return;
   }
   if (!/^\d{4,6}$/.test(code)) { toast("房號要 4–6 位數字。"); return; }

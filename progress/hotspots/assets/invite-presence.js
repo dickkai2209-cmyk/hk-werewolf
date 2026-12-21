@@ -12,6 +12,7 @@
   var PRESET_GUILD_NAMES = { "g-victoria": "維港狼影會", "g-moon": "月夜獵手團",
     "g-tst": "尖沙咀狼人殺", "g-lion": "獅山守護者" };
   var directory = null, directoryWaiters = [], invited = {}, panelCtx = null;
+  var serverFriendsList = null, pendingInviteId = null; /* ninefix49-B */
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -57,6 +58,30 @@
   function localFriends() {
     var st = load(skey("hk-friends"), null);
     return st && Array.isArray(st.friends) ? st.friends : [];
+  }
+  /* ninefix49-B: 正式模式好友喺 server（hk-friends 本機只剩黑名單），
+     之前面板只讀本機名單，正式用戶永遠見「未有遊戲好友」、directory
+     亦送空 id list。撈 server 好友合併（同 id 以 server 為準）。 */
+  function allFriends() {
+    var seen = {}, merged = [];
+    (serverFriendsList || []).concat(localFriends()).forEach(function (f) {
+      if (!f || f.id == null || seen[String(f.id)]) return;
+      seen[String(f.id)] = 1; merged.push(f);
+    });
+    return merged;
+  }
+  function refreshServerFriendsList() {
+    if (!window.HKSocial || !HKSocial.hasToken || !HKSocial.hasToken())
+      return Promise.resolve(null);
+    return Promise.race([
+      HKSocial.friends().then(function (d) {
+        serverFriendsList = (d && d.friends || []).map(function (f) {
+          return { id: f.id, name: f.name, server: true };
+        });
+        return serverFriendsList;
+      }).catch(function () { return null; }),
+      new Promise(function (res) { setTimeout(function () { res(null); }, 3000); })
+    ]);
   }
   function toast(msg) {
     var t = $("toast");
@@ -141,14 +166,16 @@
     });
   }
   function refreshDirectory() {
-    return ensurePresence().then(function (ok) {
+    return refreshServerFriendsList().then(function () {
+      return ensurePresence();
+    }).then(function (ok) {
       if (!ok) return null;
       return new Promise(function (resolve) {
         var done = false;
         directoryWaiters.push(function (d) { if (!done) { done = true; resolve(d); } });
         var g = myGuild();
         HKServer.inviteDirectory(
-          localFriends().map(function (f) { return String(f.id); }),
+          allFriends().map(function (f) { return String(f.id); }),
           g ? g.id : null);
         setTimeout(function () { if (!done) { done = true; resolve(directory); } }, 3000);
       });
@@ -157,14 +184,37 @@
 
   /* ---------- 邀請面板 ---------- */
   function inviteLink(code) {
-    return location.origin + location.pathname.replace(/[^/]*$/, "") +
-      "join-room.html?room=" + encodeURIComponent(code) + "&auto=1";
+    /* ninefix49-B: file:// origin 係 "null"，唔好砌出 null/join-room 連結 */
+    var base = /^https?:$/.test(location.protocol)
+      ? location.origin + location.pathname.replace(/[^/]*$/, "")
+      : "https://hkwerewolf.com/progress/hotspots/";
+    return base + "join-room.html?room=" + encodeURIComponent(code) + "&auto=1";
+  }
+  function invitedKey(id) { return (panelCtx && panelCtx.code || "") + ":" + id; }
+  function copyText(text) {
+    function fallback() {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand("copy"); ta.remove();
+        toast(ok ? "邀請連結已複製。" : "複製唔到，請手動複製邀請連結。");
+      } catch (e) { toast("複製唔到，請手動複製邀請連結。"); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text)
+        .then(function () { toast("邀請連結已複製。"); }, fallback);
+    else fallback();
   }
   var STATUS = { online: "在線", in_room: "喺其他房間", gaming: "遊戲中" };
   function inviteBtn(p) {
     if (panelCtx.local) return '<button type="button" disabled>真人房先邀請到</button>';
     if (p.status === "gaming") return '<button type="button" disabled>遊戲中</button>';
-    if (invited[p.playerId]) return '<button type="button" disabled>已邀請</button>';
+    /* ninefix49-B: 已邀請跟房號+5分鐘過期，唔好新房都永遠 disabled */
+    var ik = invitedKey(p.playerId);
+    if (invited[ik] && Date.now() - invited[ik] < 300000)
+      return '<button type="button" disabled>已邀請</button>';
+    if (invited[ik]) delete invited[ik];
     return '<button type="button" class="hi-gold" data-hi-invite="' +
       esc(p.playerId) + '">邀請入房</button>';
   }
@@ -176,7 +226,7 @@
   function friendsHtml() {
     var online = {};
     (directory && directory.friends || []).forEach(function (p) { online[p.playerId] = p; });
-    var friends = localFriends();
+    var friends = allFriends();
     if (!friends.length)
       return '<div class="hi-note">未有遊戲好友。去「好友」頁用朋友嘅邀請 ID 加好友，' +
         "對方在線就會喺度出現。<br>我嘅邀請 ID：" + esc(playerId()) + "</div>";
@@ -232,32 +282,32 @@
     el.querySelectorAll("button[data-hi-invite]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-hi-invite");
-        if (HKServer.roomInvite(id)) { b.disabled = true; b.textContent = "邀請中…"; }
-        else toast("未連接伺服器，邀請未傳出。");
+        if (HKServer.roomInvite(id)) {
+          pendingInviteId = id;
+          b.disabled = true; b.textContent = "邀請中…";
+        } else toast("未連接伺服器，邀請未傳出。");
       });
     });
     var wa = el.querySelector("[data-hi-wa]");
     if (wa) wa.addEventListener("click", function () {
       var text = "HK狼人殺真人房 " + panelCtx.code +
         "，撳連結即入房一齊玩（唔夠人 Bot 補位）：" + inviteLink(panelCtx.code);
-      window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+      var w = window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+      if (!w) copyText(text); /* popup 被擋就複製連結，唔好靜靜雞冇反應 */
     });
     var cp = el.querySelector("[data-hi-copy]");
     if (cp) cp.addEventListener("click", function () {
       var text = "HK狼人殺真人房 " + panelCtx.code + "：" + inviteLink(panelCtx.code);
-      if (navigator.clipboard) navigator.clipboard.writeText(text)
-        .then(function () { toast("邀請連結已複製。"); })
-        .catch(function () { toast("複製唔到，請手動複製邀請連結。"); });
-      else toast("複製唔到，請手動複製邀請連結。");
+      copyText(text);
     });
     var sh = el.querySelector("[data-hi-share]");
     if (sh) sh.addEventListener("click", function () {
       var text = "HK狼人殺真人房 " + panelCtx.code + "：" + inviteLink(panelCtx.code);
-      if (navigator.share) navigator.share({ title: "HK狼人殺", text: text }).catch(function () {});
-      else if (navigator.clipboard) navigator.clipboard.writeText(text)
-        .then(function () { toast("邀請連結已複製。"); })
-        .catch(function () { toast("複製唔到，請手動複製邀請連結。"); });
-      else toast("複製唔到，請手動複製邀請連結。");
+      if (navigator.share) navigator.share({ title: "HK狼人殺", text: text })
+        .catch(function (err) {
+          if (!err || err.name !== "AbortError") copyText(text);
+        });
+      else copyText(text);
     });
     el.querySelector("[data-hi-refresh]").addEventListener("click", function () {
       refreshDirectory().then(function () { renderPanel(tab); });
@@ -283,8 +333,8 @@
       ($("phone") || document.body).appendChild(el); }
     el.style.display = "block";
     el.innerHTML = "<h3>🎉 好友邀請你入房</h3><p>" + esc(ev.fromName) +
-      " 邀請你入真人房 <b>" + esc(ev.code) + "</b>（" + ev.size + "人局，真人 " +
-      ev.humans + " 人，唔夠 Bot 補位）。</p>" +
+      " 邀請你入真人房 <b>" + esc(ev.code) + "</b>（" + esc(ev.size) + "人局，真人 " +
+      esc(ev.humans) + " 人，唔夠 Bot 補位）。</p>" +
       '<div class="hi-btns"><button type="button" class="hi-gold" data-hi-accept="1">入房</button>' +
       '<button type="button" data-hi-decline="1">唔去</button></div>';
     el.querySelector("[data-hi-accept]").addEventListener("click", function () {
@@ -307,7 +357,8 @@
       if (!params.get("srv") || page.indexOf("lobby") !== 0) showInvitePop(ev);
       else toast(ev.fromName + " 邀請你入房 " + ev.code + "（你已喺房入面）。");
     } else if (ev.type === "invite_sent") {
-      invited[ev.toPlayerId] = true;
+      invited[invitedKey(ev.toPlayerId)] = Date.now();
+      if (pendingInviteId === ev.toPlayerId) pendingInviteId = null;
       toast("邀請已傳送，等對方入房。");
       if (panelCtx && $("hkInvitePanel") && $("hkInvitePanel").style.display !== "none") {
         var on = $("hkInvitePanel").querySelector(".hi-tabs button.on");
@@ -320,6 +371,12 @@
       toast({ invite_offline: "對方已離線，邀請傳唔到。",
         invite_rate_limited: "邀請太頻密，等一陣再試。",
         no_presence: "未登記在線，重新整理再試。" }[ev.code]);
+      /* ninefix49-B: 邀請失敗要還原掣，之前永遠停喺「邀請中…」disabled */
+      pendingInviteId = null;
+      if (panelCtx && $("hkInvitePanel") && $("hkInvitePanel").style.display !== "none") {
+        var on2 = $("hkInvitePanel").querySelector(".hi-tabs button.on");
+        renderPanel(on2 ? on2.getAttribute("data-hi-tab") : "friends");
+      }
     } else if (ev.type === "status" && ev.status === "online") {
       hello();
     }

@@ -371,13 +371,13 @@ var T = function (t) { return window.HKI18n ? HKI18n.t(t) : t; };
 if (_en) {
   var winEn = T(r.winner === "good" ? "神民陣營勝利" : (r.winner === "third" ? "情侶第三方勝利" : "狼人陣營勝利"));
   return ["[HK Werewolf · Match Review] " + T((r.boardName || "") + "板") + " · " + winEn,
-    "I am No. " + r.mySeat + " " + T(r.myRole) + " (" + T(r.myWin ? "勝利" : "失敗") + ", Rating " + (r.myScore >= 0 ? "+" : "") + r.myScore + ")",
+    "I am No. " + r.mySeat + " " + T(r.myRole) + " (" + T(r.myWin ? "勝利" : "失敗") + ", Rating " + ((Number(r.myScore)||0) >= 0 ? "+" : "") + (Number(r.myScore)||0) + ")",
     "MVP: No. " + r.mvpSeat + " " + T(r.mvpRole) + " " + r.mvpName + " (+" + r.mvpScore + ")",
     r.players.slice().sort(function(a,b){return a.seat-b.seat}).map(function(pl){ return "No. " + pl.seat + " " + T(pl.role); }).join(", ")].join("\n");
 }
 var winName = r.winner === "good" ? "神民陣營勝利" : (r.winner === "third" ? "情侶第三方勝利" : "狼人陣營勝利");
 var lines = ["【HK狼人殺 · 覆盤結算】" + (r.boardName || "") + "板 · " + winName,
-  "我係 " + r.mySeat + "號 " + r.myRole + "（" + (r.myWin ? "勝利" : "失敗") + "，評分 " + (r.myScore >= 0 ? "+" : "") + r.myScore + "）",
+  "我係 " + r.mySeat + "號 " + r.myRole + "（" + (r.myWin ? "勝利" : "失敗") + "，評分 " + ((Number(r.myScore)||0) >= 0 ? "+" : "") + (Number(r.myScore)||0) + "）",
   "MVP：" + r.mvpSeat + "號 " + r.mvpRole + " " + r.mvpName + "（+" + r.mvpScore + "）",
   r.players.slice().sort(function(a,b){return a.seat-b.seat}).map(function(pl){ return pl.seat + "號" + pl.role; }).join("、")];
 return lines.join("\n");
@@ -446,7 +446,9 @@ function avatarSrc2(pl){
 var a=String(pl.avatar||"");
 if(a==="ajie")return "assets/crops/ajie-avatar-256.webp";
 if(/^a(0[1-9]|10)$/.test(a))return "assets/crops/avatar10-"+a.slice(1)+".webp";
-if(/^(assets\/|https?:|data:)/.test(a))return a;
+/* ninefix49-B: 外站頭像入 canvas 會 taint，toBlob 直接 throw，分享圖出唔到；
+   只准本站 assets/ 同 data:，其他用座位後備頭像。 */
+if(/^(assets\/|data:)/.test(a))return a;
 var fb=["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp","assets/crops/avatar10-03.webp","assets/crops/avatar10-04.webp","assets/crops/avatar10-05.webp","assets/crops/avatar10-06.webp","assets/crops/avatar10-07.webp","assets/crops/avatar10-08.webp","assets/crops/avatar10-09.webp","assets/crops/avatar10-10.webp"];
 return fb[(Math.max(1,pl.seat||1)-1)%fb.length];
 }
@@ -473,26 +475,31 @@ x.fillStyle=grd;x.fillRect(0,0,W,H);
 x.strokeStyle="#c9a227";x.lineWidth=4;x.strokeRect(18,18,W-36,H-36);
 x.strokeStyle="rgba(212,175,55,.45)";x.lineWidth=1.5;x.strokeRect(30,30,W-60,H-60);
 function fit(text, weight, size, maxW){
+text = String(text == null ? "" : text);
 var sz = size;
 x.font = weight + " " + sz + "px 'Noto Serif TC',serif";
 while (x.measureText(text).width > maxW && sz > 12) { sz -= 1; x.font = weight + " " + sz + "px 'Noto Serif TC',serif";}
+/* ninefix49-B: 長名縮到 12px 都超框就省略號截斷，唔好畫出分享圖邊框 */
+while (text.length > 1 && x.measureText(text).width > maxW) {
+  text = text.slice(0, -2) + "…";
+}
 return text;
 }
 x.textAlign="center";x.fillStyle="#ffe9a3";
-var _ttl=_en?T("HK狼人殺 · 覆盤結算"):"HK狼人殺 · 覆盤結算";fit(_ttl,900,44*S,W-120);x.fillText(_ttl,W/2,92*S);
+var _ttl=_en?T("HK狼人殺 · 覆盤結算"):"HK狼人殺 · 覆盤結算";_ttl=fit(_ttl,900,44*S,W-120);x.fillText(_ttl,W/2,92*S);
 var winName=r.winner==="good"?"神民陣營勝利":(r.winner==="third"?"情侶第三方勝利":"狼人陣營勝利");
 x.fillStyle="#f5d76e";
 var winLine=_en?(T((r.boardName||"")+"板")+" · "+T(winName)):((r.boardName||"")+"板 · "+winName);
-fit(winLine,900,34*S,W-110);x.fillText(winLine,W/2,142*S);
+winLine=fit(winLine,900,34*S,W-110);x.fillText(winLine,W/2,142*S);
 x.fillStyle="#e8d9ae";
-var myLine=_en?("I am No. "+r.mySeat+" "+T(r.myRole)+" ("+T(r.myWin?"勝利":"失敗")+", Rating "+(r.myScore>=0?"+":"")+r.myScore+")"):("我係 "+r.mySeat+"號 "+r.myRole+"（"+(r.myWin?"勝利":"失敗")+"，評分 "+(r.myScore>=0?"+":"")+r.myScore+"）");
-fit(myLine,700,24*S,W-110);x.fillText(myLine,W/2,184*S);
-var mvpLine=_en?("MVP: No. "+r.mvpSeat+" "+T(r.mvpRole)+" "+(r.mvpName||"")+" (+"+r.mvpScore+") · "+(r.days||"-")+" days total"):("MVP："+r.mvpSeat+"號 "+r.mvpRole+" "+(r.mvpName||"")+"（+"+r.mvpScore+"）· 共 "+(r.days||"-")+" 日");
-fit(mvpLine,700,24*S,W-110);x.fillText(mvpLine,W/2,220*S);
+var myLine=_en?("I am No. "+r.mySeat+" "+T(r.myRole)+" ("+T(r.myWin?"勝利":"失敗")+", Rating "+((Number(r.myScore)||0)>=0?"+":"")+(Number(r.myScore)||0)+")"):("我係 "+r.mySeat+"號 "+r.myRole+"（"+(r.myWin?"勝利":"失敗")+"，評分 "+((Number(r.myScore)||0)>=0?"+":"")+(Number(r.myScore)||0)+"）");
+myLine=fit(myLine,700,24*S,W-110);x.fillText(myLine,W/2,184*S);
+var mvpLine=_en?("MVP: No. "+r.mvpSeat+" "+T(r.mvpRole)+" "+(r.mvpName||"")+" (+"+(Number(r.mvpScore)||0)+") · "+(r.days||"-")+" days total"):("MVP："+r.mvpSeat+"號 "+r.mvpRole+" "+(r.mvpName||"")+"（+"+(Number(r.mvpScore)||0)+"）· 共 "+(r.days||"-")+" 日");
+mvpLine=fit(mvpLine,700,24*S,W-110);x.fillText(mvpLine,W/2,220*S);
 x.strokeStyle="#c9a227";x.beginPath();x.moveTo(70,244*S);x.lineTo(W-70,244*S);x.stroke();
 if(window.__setReward){var rw=window.__setReward;x.fillStyle="#ffe9a3";
 var rwLine=_en?("Rewards: Coins +"+rw.coins+" · Crystals +"+rw.crystals+" · EXP +"+rw.exp+(rw.petName?" · "+T(rw.petName)+" Intimacy +"+rw.intimGain:"")):("本局收益：金幣+"+rw.coins+" · 水晶+"+rw.crystals+" · 經驗+"+rw.exp+(rw.petName?" · "+rw.petName+"親密度+"+rw.intimGain:""));
-fit(rwLine,700,23*S,W-110);x.fillText(rwLine,W/2,278*S);}
+rwLine=fit(rwLine,700,23*S,W-110);x.fillText(rwLine,W/2,278*S);}
 var y=330*S, rowH=Math.min(46*S,(H-150*S-y)/Math.max(1,players.length));
 players.forEach(function(pl,i){
 var isMvp = pl.seat === r.mvpSeat;
@@ -528,30 +535,46 @@ else { x.fillStyle=pl.faction==="wolf"?"#571420":"#1a2348"; x.fillRect(thX,y-thh
 x.strokeStyle="rgba(212,175,55,.8)";x.lineWidth=1;x.strokeRect(thX,y-thh+8,tw,thh);
 x.textAlign="left";
 x.fillStyle=pl.isMe?"#ffe9a3":(pl.alive?"#f3e9c8":"#cbbd8f");
-var line=_en?("No. "+pl.seat+" "+T(pl.role)+" · "+(pl.name||"")+(pl.isMe?" (You)":"")+(isMvp?" · MVP":"")+" · "+(pl.score>=0?"+":"")+pl.score+" pts · "+(pl.alive?T("存活"):T(pl.deathReason||"出局"))):(pl.seat+"號 "+pl.role+" · "+(pl.name||"")+(pl.isMe?"（你）":"")+(isMvp?" · MVP":"")+" · "+(pl.score>=0?"+":"")+pl.score+"分 · "+(pl.alive?"存活":(pl.deathReason||"出局")));
-fit(line,900,23*S,W-164-52);x.fillText(line,164,y);
+var line=_en?("No. "+pl.seat+" "+T(pl.role)+" · "+(pl.name||"")+(pl.isMe?" (You)":"")+(isMvp?" · MVP":"")+" · "+((Number(pl.score)||0)>=0?"+":"")+(Number(pl.score)||0)+" pts · "+(pl.alive?T("存活"):T(pl.deathReason||"出局"))):(pl.seat+"號 "+pl.role+" · "+(pl.name||"")+(pl.isMe?"（你）":"")+(isMvp?" · MVP":"")+" · "+((Number(pl.score)||0)>=0?"+":"")+(Number(pl.score)||0)+"分 · "+(pl.alive?"存活":(pl.deathReason||"出局")));
+line=fit(line,900,23*S,W-164-52);x.fillText(line,164,y);
 y+=rowH;
 });
 x.textAlign="center";x.fillStyle="#cbbd8f";
-var _foot=_en?T("HK狼人殺・狼王文化"):"HK狼人殺・狼王文化";fit(_foot,900,24*S,W-110);x.fillText(_foot,W/2,H-52*S);
-return new Promise(function(res){c.toBlob(function(b){res(b)},"image/png")});
+var _foot=_en?T("HK狼人殺・狼王文化"):"HK狼人殺・狼王文化";_foot=fit(_foot,900,24*S,W-110);x.fillText(_foot,W/2,H-52*S);
+return new Promise(function(res){
+try { c.toBlob(function(b){res(b||null)},"image/png"); }
+catch (e) { res(null); } /* taint/舊瀏覽器：交返 null 行下載/複製後備 */
+});
 });
 }
 function shareCanvas(r, W, H, filename){
+/* ninefix49-B: 分享進行中雙撳唔好出兩次分享/下載 */
+if (window.__hkShareBusy) return;
+window.__hkShareBusy = true;
 var text = shareText(r);
-shareImage(r, W, H).then(function(blob){
-var file=blob?new File([blob],filename,{type:"image/png"}):null;
-if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-navigator.share({title:"HK狼人殺 · 覆盤結算",text:text,files:[file]}).then(
-function(){toast("已分享結算明細圖。")},
-function(err){if(!err||err.name!=="AbortError")copyShare(text)});
-}else if(blob){
+function downloadBlob(blob){
 var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;
 document.body.appendChild(a);a.click();a.remove();
 setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
 toast("已下載結算明細圖。");copyShare(text);
+}
+shareImage(r, W, H).then(function(blob){
+var file=blob?new File([blob],filename,{type:"image/png"}):null;
+var canFiles=false;
+try { canFiles=!!(file&&navigator.canShare&&navigator.canShare({files:[file]})); } catch(e){}
+if(canFiles){
+navigator.share({title:"HK狼人殺 · 覆盤結算",text:text,files:[file]}).then(
+function(){toast("已分享結算明細圖。")},
+function(err){
+  /* ninefix49-B: 畫圖耐咗 user activation 過期（Safari NotAllowedError）
+     之前只複製文字、張圖唔見咗；而家改下載 PNG + 複製摘要。 */
+  if(!err||err.name!=="AbortError")downloadBlob(blob);
+});
+}else if(blob){
+downloadBlob(blob);
 }else copyShare(text);
-}).catch(function(){copyShare(text)});
+}).catch(function(){copyShare(text)})
+.then(function(){ window.__hkShareBusy = false; });
 }
 document.getElementById("shareBtn").addEventListener("click", function(){
 var r = window.__setResult;

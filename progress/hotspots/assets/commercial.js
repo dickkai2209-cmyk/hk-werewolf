@@ -49,7 +49,10 @@
   (function deepLink() {
     var join = params.get("join");
     if (join && page === "index.html") {
-      location.replace("lobby-12.html?room=" + encodeURIComponent(join) + "&view=player");
+      /* ninefix49-B: 之前跳 lobby-12 無 srv=join，入咗本機 Bot 房唔係真人房；
+         跟 invite-presence 一致行 join-room auto 入房，房號格式唔啱唔跳。 */
+      if (/^[A-Za-z0-9]{4,8}$/.test(join))
+        location.replace("join-room.html?room=" + encodeURIComponent(join) + "&auto=1");
       return;
     }
     if (/^lobby-/.test(page)) {
@@ -62,10 +65,17 @@
         invite.parentNode.insertBefore(b, invite.nextSibling);
         b.addEventListener("click", function () {
           var room = params.get("room") || (document.getElementById("roomNo") || {}).textContent || "";
-          var url = location.origin + location.pathname.replace(/[^/]*$/, "") +
-            "index.html?join=" + encodeURIComponent(String(room).trim());
+          var url = (/^https?:$/.test(location.protocol)
+              ? location.origin + location.pathname.replace(/[^/]*$/, "")
+              : "https://hkwerewolf.com/progress/hotspots/") +
+            "join-room.html?room=" + encodeURIComponent(String(room).trim()) + "&auto=1";
           function done() { b.textContent = "已複製連結"; setTimeout(function () { b.textContent = "複製邀局連結"; }, 1800); } function fail() { b.textContent = "複製失敗，請手動複製"; setTimeout(function () { b.textContent = "複製邀局連結"; }, 2200); }
-          if (navigator.share) navigator.share({ title: "HK狼人殺邀局", text: "入嚟玩狼人殺！房號 " + room, url: url }).then(done, function () {});
+          if (navigator.share) navigator.share({ title: "HK狼人殺邀局", text: "入嚟玩狼人殺！房號 " + room, url: url }).then(done, function (err) {
+            /* ninefix49-B: 分享失敗（非取消）改複製，唔好靜靜雞冇反應 */
+            if (err && err.name === "AbortError") return;
+            if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, fail);
+            else fail();
+          });
           else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, fail);
           else fail();
         });

@@ -8,15 +8,32 @@
     try { var v = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(v) ? v : []; }
     catch (e) { return []; }
   }
+  function sameMatch(a, b) {
+    if (!a || !b) return false;
+    if (a.id && b.id) return a.id === b.id;
+    /* ninefix49-B: session 結算未有 id、歷史已有生成 id，之前 all()
+       當兩局重複顯示；用 room+board+ts 認返同一局。 */
+    return !!(a.ts && b.ts && a.ts === b.ts &&
+      (a.room || "") === (b.room || "") && (a.board || "") === (b.board || ""));
+  }
+  function save(list) {
+    /* ninefix49-B: quota 爆就逐半縮短重試，唔好成份歷史靜靜雞寫唔入 */
+    var cur = list.slice(0, 20);
+    while (true) {
+      try { localStorage.setItem(KEY, JSON.stringify(cur)); return cur; }
+      catch (e) {
+        if (cur.length <= 1) return cur;
+        cur = cur.slice(0, Math.max(1, Math.floor(cur.length / 2)));
+      }
+    }
+  }
   function record(res) {
     if (!res || !res.players || !res.players.length) return load();
-    if (!res.id) res.id = (res.room || "") + "-" + (res.board || "") + "-" + (res.ts || Date.now());
     if (!res.ts) res.ts = Date.now();
-    var list = load().filter(function (r) { return r && r.id !== res.id; });
+    if (!res.id) res.id = (res.room || "") + "-" + (res.board || "") + "-" + res.ts;
+    var list = load().filter(function (r) { return r && !sameMatch(r, res); });
     list.unshift(res);
-    list = list.slice(0, 20);
-    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
-    return list;
+    return save(list);
   }
   /* 歷史 + 今局 session 結算（未入歷史都顯示到） */
   function all() {
@@ -26,7 +43,7 @@
       if (raw) {
         var cur = JSON.parse(raw);
         if (cur && cur.players && cur.players.length &&
-            !list.some(function (r) { return r.id && cur.id && r.id === cur.id; })) list = [cur].concat(list);
+            !list.some(function (r) { return sameMatch(r, cur); })) list = [cur].concat(list);
       }
     } catch (e) {}
     return list;

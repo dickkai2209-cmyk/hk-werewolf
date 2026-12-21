@@ -320,6 +320,14 @@ var SIGNIN_REWARDS = [
 function signinState() {
   var st = H.load(H.skey('hk-signin'), null);
   if (!st || typeof st !== 'object' || Array.isArray(st) || !Array.isArray(st.claimed)) st = null; /* ninefix25: 簽到存檔錯型當未簽到重建 */
+  if (st) { /* ninefix49-C: claimed 只認由 0 開始嘅連續前綴（重複/越界/錯型唔可以跳去 Day7 隨機SSR）；
+               last 未來日期（時區/改鐘）當今日已領，唔可以同日再領；last 錯型清走 */
+    var prefix = [];
+    while (prefix.length < 7 && st.claimed.indexOf(prefix.length) !== -1) prefix.push(prefix.length);
+    var last = (typeof st.last === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(st.last)) ? st.last : '';
+    if (last > H.today()) last = H.today();
+    if (prefix.length !== st.claimed.length || last !== st.last) { st = { claimed: prefix, last: last }; H.save(H.skey('hk-signin'), st); }
+  }
   if (!st) {
     st = { claimed: [], last: '' };
     /* 舊版 hk-signin1 遷移：已領第1天就唔好重複派 */
@@ -379,6 +387,9 @@ document.querySelectorAll('[data-signin]').forEach(function (el) {
 /* 領取記錄：hk-tasks-claimed(-tester) {id: 期數}，到期自動可再領 */
 function claimedMap() {
   var m = H.load(H.skey('hk-tasks-claimed'), null);
+  /* ninefix49-C: 錯型（array/string/number/bool）唔係 plain object 就重建，
+     否則 m[id]=期數 寫唔入存檔，每撳一次領取都重複派獎 */
+  if (!m || typeof m !== 'object' || Array.isArray(m)) m = null;
   if (m === null) {
     m = {};
     if (!H.tester()) { var old = H.load('hk-tasks-claimed', {}); Object.keys(old).forEach(function (id) { m[id] = periodOf(id.split('-')[0]); }); }
