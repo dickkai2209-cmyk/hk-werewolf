@@ -592,21 +592,72 @@ document.querySelectorAll('img:not([decoding])').forEach(function(i){i.decoding=
   }
 })();
 
-/* ninefix45: keyboard access for non-native [role=button] (e.g. roles.html .rcard divs had role=button but no tabindex/key handler).
-   Keyboard-only: make them tabbable and let Enter/Space activate via click(); no visual/layout change for touch/mouse. */
+/* ninefix45+46: keyboard access for non-native clicky elements.
+   45: [role=button] divs (roles .rcard) had no tabindex/key handler.
+   46: also no-role clicky elements found by full scan (boards article.card,
+   lobby .seat / p.tappable / .room, draw-card #cine, shop .item.scene .art,
+   lobby sheet .item[data-kind], petstage-class cursor:pointer outermost, ...).
+   Detection: explicit selectors from scan + outermost computed cursor:pointer.
+   Excluded: native a/button/input/select/textarea/label, aria-hidden,
+   aria-disabled="true" (e.g. join-room span.goldbtn 遊戲中), descendants of
+   an already-interactive ancestor, canvas/svg, pointer-events:none.
+   Keyboard-only change: role=button + tabindex=0 + Enter/Space click();
+   no visual/layout/text change for touch/mouse. Focus outline: layout-guard.css
+   [role="button"]:focus-visible (tutorial has its own equivalent). */
 (function(){
-  function upgrade(root){
-    var els=(root&&root.querySelectorAll)?root.querySelectorAll('[role="button"]'):[];
+  var NATIVE=/^(A|BUTTON|INPUT|SELECT|TEXTAREA|LABEL|SUMMARY)$/;
+  var EXPLICIT='.item.scene .art,.item[data-kind],#stage .seat';
+  function insideInteractive(el){
+    var a=el.parentElement;
+    while(a&&a!==document.body){
+      if(NATIVE.test(a.tagName))return true;
+      if(a.getAttribute&&(a.getAttribute('role')==='button'||a.hasAttribute('tabindex')))return true;
+      a=a.parentElement;
+    }
+    return false;
+  }
+  function upgradeEl(el){
+    if(!el||el.nodeType!==1||NATIVE.test(el.tagName))return;
+    if(el.hasAttribute('tabindex'))return;
+    if(el.getAttribute('aria-hidden')==='true')return;
+    if(el.getAttribute('aria-disabled')==='true')return;
+    if(!el.getAttribute('role'))el.setAttribute('role','button');
+    el.setAttribute('tabindex','0');
+    el.setAttribute('data-hk-kb','1');
+    if(!el.getAttribute('aria-label')&&!(el.textContent||'').trim()){
+      var img=el.querySelector&&el.querySelector('img[alt]');
+      var name=(el.title||(img&&img.getAttribute('alt'))||'').trim();
+      if(name)el.setAttribute('aria-label',name);
+    }
+  }
+  function scan(root){
+    if(!root||!root.querySelectorAll)return;
+    root.querySelectorAll('[role="button"]').forEach(function(el){
+      if(!NATIVE.test(el.tagName))upgradeEl(el);
+    });
+    root.querySelectorAll(EXPLICIT).forEach(function(el){
+      if(!insideInteractive(el))upgradeEl(el);
+    });
+    var els=root.querySelectorAll('div,span,article,section,li,p,img,figure,header,footer,nav,aside,h1,h2,h3,h4,td');
     els.forEach(function(el){
-      if(/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName))return;
-      if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','0');
+      if(el.hasAttribute('tabindex')||el.getAttribute('role'))return;
+      if(el.getAttribute('aria-hidden')==='true'||el.getAttribute('aria-disabled')==='true')return;
+      if(insideInteractive(el))return;
+      var s;
+      try{s=getComputedStyle(el);}catch(e){return;}
+      if(s.cursor!=='pointer'||s.pointerEvents==='none')return;
+      var r=el.getBoundingClientRect();
+      if(s.display!=='none'&&s.visibility!=='hidden'&&(r.width<12||r.height<12))return;
+      upgradeEl(el);
     });
   }
   function init(){
-    upgrade(document);
+    scan(document);
     if(window.MutationObserver){
       var mo=new MutationObserver(function(muts){
-        muts.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1)upgrade(n.parentNode||document);});});
+        muts.forEach(function(m){m.addedNodes.forEach(function(n){
+          if(n.nodeType===1)scan(n.parentNode&&n.parentNode!==document.body?n:document);
+        });});
       });
       mo.observe(document.documentElement,{childList:true,subtree:true});
     }
@@ -615,8 +666,8 @@ document.querySelectorAll('img:not([decoding])').forEach(function(i){i.decoding=
   document.addEventListener('keydown',function(e){
     if(e.key!=='Enter'&&e.key!==' ')return;
     var el=e.target;
-    if(!el||el.getAttribute&&el.getAttribute('role')!=='button')return;
-    if(/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName))return;
+    if(!el||!el.getAttribute||el.getAttribute('role')!=='button')return;
+    if(NATIVE.test(el.tagName))return;
     e.preventDefault();el.click();
   });
 })();

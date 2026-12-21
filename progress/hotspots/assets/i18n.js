@@ -18,13 +18,29 @@ function syncLang(){ try{ document.documentElement.lang=lang; }catch(e){} }
 syncLang();
 var SC=null,SC_PHRASE=null,EN=null,EN_KEYS=[],EN_BY_FIRST={},EN_CACHE=new Map();
 var BASE=(function(){var c=document.currentScript;return c&&c.src?c.src.replace(/i18n\.js.*$/,""):"assets/";})();
+/* ninefix46-B: SW CORE no longer preloads i18n-en.js (420KB) for zh users.
+   EN users: once dictionary is adopted, warm the stable cache if missing so
+   offline EN still works even when the first visit was not SW-controlled
+   (runtime cache alone would miss that first fetch). HTTP cache makes the
+   possible second fetch cheap; failures are silent. */
+var _enWarmed=false;
+function warmEnCache(){
+  if(_enWarmed)return; _enWarmed=true;
+  try{
+    if(!window.caches||!/^https?:$/.test(location.protocol))return;
+    var url=BASE+"i18n-en.js";
+    caches.open("hk-cache-stable").then(function(c){
+      return c.match(url).then(function(hit){ if(!hit)return c.add(url); });
+    }).catch(function(){});
+  }catch(e){}
+}
 function adopt(){
   var D=window.__HKI18nDicts||{};
   if(D["zh-CN"]&&!SC){ SC=D["zh-CN"].SC; SC_PHRASE=D["zh-CN"].SC_PHRASE; }
   if(D["en"]&&!EN){ EN=D["en"].EN; EN_KEYS=Object.keys(EN).sort(function(a,b){return b.length-a.length;});
     /* ninefix43: index keys by first code unit so toEN only tests keys that can
        possibly match; rank keeps the original longest-first order exactly. */
-    EN_BY_FIRST={}; EN_KEYS.forEach(function(k,i){ var f=k[0]; (EN_BY_FIRST[f]||(EN_BY_FIRST[f]=[])).push([i,k]); }); }
+    EN_BY_FIRST={}; EN_KEYS.forEach(function(k,i){ var f=k[0]; (EN_BY_FIRST[f]||(EN_BY_FIRST[f]=[])).push([i,k]); }); warmEnCache(); }
 }
 function dictReady(v){ adopt(); return v==="zh-HK"||(v==="zh-CN"?!!SC:!!EN); }
 var loading={};

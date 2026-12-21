@@ -159,11 +159,12 @@ font-size:10px;letter-spacing:0;text-indent:0;color:#8a6d1f;text-shadow:0 1px 0 
 .intro-title{background:none !important;box-shadow:none !important}
 </style>
 <script src="assets/i18n.js" defer></script>
+<style>[role="button"]:focus-visible{outline:2px solid #ffe9a8;outline-offset:1px}</style>
 </head>
 <body>
 <div id="phone">
 <div class="cardart">
-<div class="artload" id="artload" aria-hidden="true"></div>
+<div class="artload" id="artload" role="button" tabindex="0"></div>
 <img loading="eager" fetchpriority="high" decoding="async" id="art" alt="角色卡">
 </div>
 <script>/* 本地圖鑑HD即時墊底:開窗第一幀就有卡,唔閃「載入角色卡…」;
@@ -480,7 +481,7 @@ document.getElementById("doc").innerHTML = "<p>" + descHtml + "</p>";
 }
 /* 確認掣（2026-12-14 11:38 全螢幕版明示保留，取代較早移除指示）：撳即返角色圖鑑。 */
 document.getElementById("okBtn").addEventListener("click", function () { location.href = "roles.html"; });
-loadEl.addEventListener("click", function(){ var info=_byNo ? _byNo.info : resolveRole(roleName); if(info){ showArt(artURL(info), roleName, info); } else { location.href = "roles.html"; } });
+loadEl.addEventListener("click", function(){ var info=_byNo ? _byNo.info : resolveRole(roleName); if(info){ showArt(artURL(info), roleName, info); } else { location.href = "roles.html"; } }); loadEl.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); loadEl.click(); } });
 render(roleName, _byNo ? _byNo.info : resolveRole(roleName));
 /* 索引已內嵌喺上面 ROLE_MAP，唔再 fetch（免二次 render／雙重前綴 404）。 */
 </script>

@@ -30,7 +30,7 @@
       var param = new URLSearchParams(location.search).get("tester");
       if (param === "1") return true;
       if (param === "0") return false;
-      return localStorage.getItem("hk-tester-optout") !== "1";
+      try { return localStorage.getItem("hk-tester-optout") !== "1"; } catch (e) { return true; }
     } catch (e) { return true; }
   }
   function skey(base) { return tester() ? base + "-tester" : base; }
@@ -441,7 +441,7 @@
       else if (t.indexOf("幣") !== -1) b.textContent = fmtPill(w.coins);
     });
     /* ninefix28: 經驗負數（舊存檔/雲同步）唔好全站出 Lv.負數 */
-    var _exp = Math.max(0, parseInt(localStorage.getItem(skey("hk-exp")) || "0", 10) || 0);
+    var _exp = 0; try { _exp = Math.max(0, parseInt(localStorage.getItem(skey("hk-exp")) || "0", 10) || 0); } catch (e) {}
     var _lv = Math.floor(_exp / 500) + 1;
     document.querySelectorAll(".topbar .lv i").forEach(function (el) { el.textContent = "Lv." + _lv; });
     document.querySelectorAll("[data-hk-rep]").forEach(function (el) { el.textContent = String(reputation()); });

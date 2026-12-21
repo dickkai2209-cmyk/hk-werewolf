@@ -36,7 +36,10 @@
  .pet-card-stage{height:150px;border-bottom:1px dashed rgba(245,215,110,.55)}
  .char-card-stage{height:200px;border-bottom:1px dashed rgba(245,215,110,.55)}
  .pet-card-name,.char-card-name{font-size:13px;font-weight:700;color:#ffe9a3;background:rgba(16,8,24,.92);border-radius:0 0 8px 8px}
-</style></head><body>
+</style><!-- ninefix46-B: fonts.css 補齊 48/48 -->
+<link rel="stylesheet" href="assets/fonts.css">
+<style>[role="button"]:focus-visible{outline:2px solid #ffe9a8;outline-offset:1px}</style>
+</head><body>
 <h1>動態測試：寵物 GPU 整圖（停用 Mesh）</h1>
 <p>格仔上下分欄：上舞台（虛線下邊）／下 24px 名稱欄。主體佔舞台中央 76%，rig 四邊 15% 安全邊距，置中；寵物單張原圖 GPU 整圖呼吸，零網格扭曲、五官唔崩，外圍柔光粒子。重點睇 bat 翼、bloodmoon-king／mechwolf／moonrabbit／moonwolf／unicorn 唔踩字。</p>
 <div class="grid" id="pets"></div>
@@ -63,4 +66,5 @@ requestAnimationFrame(function(){
   });
 });
 </script><script src="assets/i18n.js" defer></script>
+<script>/* ninefix46-B: keyboard for clicky stages (no motion.js on this page) */(function(){function up(){document.querySelectorAll(".pet-card-stage,.char-card-stage").forEach(function(el){if(el.hasAttribute("tabindex"))return;el.setAttribute("role","button");el.setAttribute("tabindex","0");var n=el.parentNode&&el.parentNode.querySelector(".pet-card-name,.char-card-name");if(n&&n.textContent.trim())el.setAttribute("aria-label",n.textContent.trim());});}up();setTimeout(up,600);setTimeout(up,2000);document.addEventListener("keydown",function(e){if(e.key!=="Enter"&&e.key!==" ")return;var el=e.target;if(!el||!el.classList||!(el.classList.contains("pet-card-stage")||el.classList.contains("char-card-stage")))return;e.preventDefault();el.click();});})();</script>
 </body></html>
