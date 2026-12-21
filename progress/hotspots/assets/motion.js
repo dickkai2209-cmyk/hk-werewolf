@@ -25,6 +25,21 @@
   var lang = "zh-HK";
   try { lang = new URLSearchParams(location.search).get("uilang") || localStorage.getItem("hk-ui-lang") || "zh-HK"; } catch (e) {}
   var head = document.head || document.documentElement;
+  /* ninefix37: EN/簡體字典未到前先隱藏頁面,避免登入跳轉後瞬態繁中閃爍;
+     字典到步套用後即顯示,3秒保險自動顯示(字典失敗唔會白屏)。繁中預設唔隱藏。 */
+  if (lang === "en" || lang === "zh-CN") {
+    try {
+      document.documentElement.style.visibility = "hidden";
+      var _t0 = Date.now();
+      var _iv = setInterval(function () {
+        if ((window.HKI18n && HKI18n.dictReady()) || Date.now() - _t0 > 3000) {
+          clearInterval(_iv);
+          if (window.HKI18n) HKI18n.apply();
+          document.documentElement.style.visibility = "";
+        }
+      }, 30);
+    } catch (e) {}
+  }
   if (lang === "en" || lang === "zh-CN") {
     var d = document.createElement("script");
     d.async = false;

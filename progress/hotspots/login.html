@@ -181,9 +181,17 @@ function saveServerAccount(data, fallbackName, fallbackType) {
   } catch (e) {}
   return name;
 }
+/* ninefix37: 登入跳轉保留顯示語言，index 即刻知 uilang，唔使等 localStorage/字典先套用（修 EN 瞬態繁中）。只帶已驗證語言值。 */
+function hkHomeUrl() {
+  var lang = "";
+  try { lang = new URLSearchParams(location.search).get("uilang") || localStorage.getItem("hk-ui-lang") || ""; } catch (e) {}
+  if (lang !== "en" && lang !== "zh-CN" && lang !== "zh-HK") lang = "";
+  try { if (lang) localStorage.setItem("hk-ui-lang", lang); } catch (e) {}
+  return lang ? "index.html?uilang=" + lang : "index.html";
+}
 function finishLogin(data, fallbackName, fallbackType) {
   saveServerAccount(data, fallbackName, fallbackType);
-  var go = function () { location.href = "index.html"; };
+  var go = function () { location.href = hkHomeUrl(); };
   if (window.HKCloud && typeof window.HKCloud.pull === "function") {
     Promise.resolve().then(function () { return window.HKCloud.pull(); }).then(go, go);
     setTimeout(go, 2500);
@@ -200,7 +208,7 @@ function finishLogin(data, fallbackName, fallbackType) {
     if (tk) {
       try { localStorage.setItem("hk-auth-token", tk); localStorage.setItem("hk-terms-agreed", "1"); } catch (e) {}
       showToast("登入成功，入緊遊戲…", 2000);
-      setTimeout(function () { location.href = "index.html"; }, 600);
+      setTimeout(function () { location.href = hkHomeUrl(); }, 600);
     }
   } catch (e) {}
 })();
@@ -312,7 +320,7 @@ document.getElementById("guestConfirm").addEventListener("click", function () {
   } catch (e) {}
   /* serverD：試下伺服器遊客帳號（POST /api/auth/guest），最多等 1.5 秒；
      伺服器未起就照入本機遊客，唔阻礙、唔扮已連伺服器。 */
-  var went = false, go = function () { if (!went) { went = true; location.href = "index.html"; } };
+  var went = false, go = function () { if (!went) { went = true; location.href = hkHomeUrl(); } };
   if (!HKNet.base()) { go(); return; }
   setTimeout(go, 1500);
   var job = (window.HKCloud && typeof window.HKCloud.guest === "function")
