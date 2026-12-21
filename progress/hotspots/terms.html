@@ -197,16 +197,19 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 </div>
 <script>
 function showTab(tab) {
+  if (tab !== "privacy") tab = "terms"; /* ninefix52-B: 錯 tab 唔好兩份文件一齊消失 */
   document.getElementById("termsDoc").style.display = tab === "terms" ? "flex" : "none";
   document.getElementById("privacyDoc").style.display = tab === "privacy" ? "flex" : "none";
   document.querySelectorAll("#tabs button").forEach(function (b, i) {
     var on = b.getAttribute("data-tab") === tab;
     b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false"); /* ninefix52-B */
     /* 金牌裁圖尖端向左、暗牌尖端向右；右邊分頁金牌要鏡像，左邊分頁暗牌要鏡像 */
     var img = b.querySelector("img");
     img.src = on ? "assets/crops/settings163-tab-gold.png" : "assets/crops/settings163-tab-dark.png";
     img.classList.toggle("flip", (i === 1 && on) || (i === 0 && !on));
   });
+  var sc = document.getElementById("scroll"); if (sc) sc.scrollTop = 0; /* ninefix52-C: 切分頁捲回頂 */
 }
 document.getElementById("tabs").addEventListener("click", function (e) {
   const btn = e.target.closest("button[data-tab]");
@@ -219,7 +222,7 @@ document.getElementById("agreeBtn").addEventListener("click", function () {
   location.href = fromLogin ? "index.html" : "settings.html";
 });
 /* 支援 terms.html?tab=privacy（登入頁「私隱政策」連結） */
-if (new URLSearchParams(location.search).get("tab") === "privacy") showTab("privacy");
+showTab(new URLSearchParams(location.search).get("tab") === "privacy" ? "privacy" : "terms"); /* ninefix52-B: 初載同步 aria */
 </script>
 <script src="assets/avatar-apply.js"></script>
 <style id="font-audit-d-20261213">

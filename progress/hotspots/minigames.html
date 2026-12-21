@@ -363,9 +363,10 @@ function coinKey(){return window.HK_TESTER?'hk-coins-tester':'hk-coins';}
 function getCoins(){try{var v=localStorage.getItem(coinKey());if(v!==null)return Math.min(999999,Math.max(0,parseInt(v,10)||0));}catch(e){}return window.HK_TESTER?99999:0;} /* ninefix51-B: 錯檔巨額 cap */
 function setCoins(v){v=Math.floor(Number(v));if(!isFinite(v))v=getCoins();try{localStorage.setItem(coinKey(),String(Math.min(999999,Math.max(0,v))));}catch(e){}renderTop();}
 function balOf(base,def){try{var k=window.HK_TESTER?base+'-tester':base;var v=localStorage.getItem(k);if(v!==null)return Math.min(999999,Math.max(0,parseInt(v,10)||0));}catch(e){}return window.HK_TESTER?def:0;}
+function dailyKey(){return window.HK_TESTER?'hk-minigame-daily-tester':'hk-minigame-daily';} /* ninefix52-B: tester 獎勵次數唔好食正式每日上限 */
 function dailyReward(){
 var today=new Date().toDateString(),d=null;
-try{d=JSON.parse(localStorage.getItem('hk-minigame-daily')||'null');}catch(e){}
+try{d=JSON.parse(localStorage.getItem(dailyKey())||'null');}catch(e){}
 if(!d||typeof d!=='object'||d.date!==today)d={date:today,count:0};
 d.count=Math.min(5,Math.max(0,parseInt(d.count,10)||0)); /* ninefix27: count 錯型唔好 NaN/超領 */
 return d;
@@ -397,7 +398,8 @@ function roll5(){var a=[];for(var i=0;i<5;i++)a.push(1+Math.floor(Math.random()*
 function countFace(all,face){return all.filter(function(d){return d===face||(face!==1&&d===1);}).length;}
 function bidText(b){return b.qty+' 個 '+FACES[b.face-1];}
 function isHigher(q,f){if(!dice.bid)return q>=1;return q>dice.bid.qty||(q===dice.bid.qty&&f>dice.bid.face);}
-function diceStats(){var s=null;try{s=JSON.parse(localStorage.getItem('hk-dice-stats')||'null');}catch(e){} /* ninefix27: 存檔 null/錯型唔好讀 .w 死頁 */ if(!s||typeof s!=='object')return{w:0,l:0}; return{w:Math.max(0,parseInt(s.w,10)||0),l:Math.max(0,parseInt(s.l,10)||0)};}
+function diceStatsKey(){return window.HK_TESTER?'hk-dice-stats-tester':'hk-dice-stats';} /* ninefix52-B: tester 戰績分開 */
+function diceStats(){var s=null;try{s=JSON.parse(localStorage.getItem(diceStatsKey())||'null');}catch(e){} /* ninefix27: 存檔 null/錯型唔好讀 .w 死頁 */ if(!s||typeof s!=='object')return{w:0,l:0}; return{w:Math.min(999999,Math.max(0,parseInt(s.w,10)||0)),l:Math.min(999999,Math.max(0,parseInt(s.l,10)||0))}; /* ninefix52-B: 巨額 cap */}
 function renderDice(reveal){
 document.getElementById('myDice').innerHTML=dice.my.map(function(d){
 var hit=reveal&&dice.bid&&(d===dice.bid.face||(dice.bid.face!==1&&d===1));
@@ -409,6 +411,9 @@ document.getElementById('bidVal').innerHTML='叫 '+dice.qty+' 個 <span class="b
 document.querySelectorAll('#faceBtns button').forEach(function(b,i){b.classList.toggle('on',i+1===dice.face);});
 var myTurn=!dice.over&&dice.turn==='me';
 document.getElementById('diceBid').disabled=!(myTurn&&isHigher(dice.qty,dice.face));
+/* ninefix52-B: bot 諗緊／已完局唔好改到叫價選擇（改完俾 bot 冚走，似撳咗無反應） */
+document.getElementById('qtyMinus').disabled=!myTurn;document.getElementById('qtyPlus').disabled=!myTurn;
+document.querySelectorAll('#faceBtns button').forEach(function(b){b.disabled=!myTurn;});
 document.getElementById('diceChallenge').disabled=!(myTurn&&dice.bid&&dice.bid.by==='bot');
 var st=diceStats();
 document.getElementById('diceStats').textContent='戰績：勝 '+st.w+' · 負 '+st.l+' · 今日獎勵 '+dailyReward().count+'/5 · 幣 '+fmt(getCoins());
@@ -425,11 +430,11 @@ function endDice(playerWon,reason){
 dice.over=true;
 var all=dice.my.concat(dice.bot),actual=dice.bid?countFace(all,dice.bid.face):0;
 var st=diceStats();if(playerWon)st.w++;else st.l++;
-try{localStorage.setItem('hk-dice-stats',JSON.stringify(st));}catch(e){}
+try{localStorage.setItem(diceStatsKey(),JSON.stringify(st));}catch(e){}
 var reward='';
 if(playerWon){
 var d=dailyReward();
-if(d.count<5){d.count++;try{localStorage.setItem('hk-minigame-daily',JSON.stringify(d));}catch(e){}
+if(d.count<5){d.count++;try{localStorage.setItem(dailyKey(),JSON.stringify(d));}catch(e){}
 setCoins(getCoins()+50);reward='<br>獎勵 +50 幣（今日 '+d.count+'/5）';}
 else reward='<br>今日獎勵已領滿 5/5，今局無幣獎勵。';
 }
@@ -483,7 +488,7 @@ endDice(actual<dice.bid.qty,'你開電腦！');
 renderDice(false);
 
 /* ---- 塔羅記憶翻牌 + 誰是臥底（真玩法 2026-12-13） ---- */
-function mgReward(){var d=dailyReward();if(d.count<5){d.count++;try{localStorage.setItem('hk-minigame-daily',JSON.stringify(d));}catch(e){}setCoins(getCoins()+50);return '獎勵 +50 幣（今日 '+d.count+'/5）';}return '今日獎勵已領滿 5/5。';}
+function mgReward(){var d=dailyReward();if(d.count<5){d.count++;try{localStorage.setItem(dailyKey(),JSON.stringify(d));}catch(e){}setCoins(getCoins()+50);return '獎勵 +50 幣（今日 '+d.count+'/5）';}return '今日獎勵已領滿 5/5。';}
 var tarot={open:[],done:0,moves:0,lock:false};
 var tarotGen=0; /* ninefix51-B: 舊局翻牌 timer 唔好解開新局嘅 lock（會開到第 3 張卡死） */
 function startTarot(){tarotGen++;var syms=['🌙','⭐','🔮','🗝️','🌹','🐺'];var deck=syms.concat(syms);
@@ -512,7 +517,7 @@ var names=['小琳','阿Ken','Mandy'];var lines=names.map(function(n,i){var clue
 document.getElementById('spyLog').innerHTML=lines.join('<br>')+'<br><b>邊個係臥底？</b>';
 var vote=document.getElementById('spyVote');vote.innerHTML='';
 names.forEach(function(n,i){var b=document.createElement('button');b.type='button';b.textContent='投 '+n;
-b.addEventListener('click',function(){if(spy.over)return;spy.over=true;
+b.addEventListener('click',function(){if(spy.over)return;spy.over=true;vote.querySelectorAll('button').forEach(function(x){x.disabled=true;}); /* ninefix52-B: 投完鎖掣，唔好似仲投得 */
 document.getElementById('spyLog').innerHTML=(i===spy.under?('捉到臥底 '+n+'！佢嘅詞係「'+pair.s+'」。<br><b>'+mgReward()+'</b>'):('投錯咗，臥底係 '+names[spy.under]+'，佢嘅詞係「'+pair.s+'」。'));renderTop();});
 vote.appendChild(b);});}
 document.getElementById('spyStart').addEventListener('click',startSpy);

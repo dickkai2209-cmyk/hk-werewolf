@@ -510,9 +510,12 @@ var FRAMES = [
 {name:'皇冠頭像框', img:'assets/crops/shop208-frame-1.png'}
 ];
 function frameOwned(name) { return !!window.HK_TESTER || ownedList().indexOf(name) !== -1; }
+function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});} /* ninefix52-B */
 function equippedFrame() { try { return localStorage.getItem('hk-equipped-frame') || ''; } catch (e) { return ''; } }
 function paintFrames() {
 var eq = equippedFrame();
+/* ninefix52-B: 正式模式裝備咗未擁有框（舊 tester 污染／錯檔）即刻清走，唔好照套用 */
+if (eq && !frameOwned(eq)) { eq = ''; try { localStorage.removeItem('hk-equipped-frame'); } catch (e) {} if (window.HKApplyFrame) HKApplyFrame(); }
 document.querySelectorAll('#frameGrid .item').forEach(function (el) {
 var name = el.getAttribute('data-frame');
 el.classList.toggle('equipped', name === eq);
@@ -596,6 +599,9 @@ document.getElementById('equipWrap').style.display='';
 document.getElementById('equipBox').style.display='block';
 document.getElementById('equipNote').textContent=cfg.label+'要去商城購買，買咗之後喺呢度裝備。';
 var cur=''; try{cur=localStorage.getItem(cfg.key)||cfg.def;}catch(e){cur=cfg.def;}
+/* ninefix52-B: 正式模式未擁有嘅場景／特效／卡背唔可以係「使用中」（舊 tester 污染即刻還原預設） */
+(function(){var it=cfg.items.filter(function(x){return (x[2]||x[0])===cur;})[0];
+if(cur&&cur!==cfg.def&&(!it||!equipOwned(it[0]))){cur=cfg.def;try{localStorage.setItem(cfg.key,cfg.def);}catch(e){}}})();
 var g=document.getElementById('equipGrid'); g.innerHTML='';
 cfg.items.forEach(function(it){
 var name=it[0],val=it[2]||name,own=equipOwned(name),on=(cur===val);
@@ -638,14 +644,17 @@ function renderMatches(list) {
 var el = document.getElementById('recList');
 if (!list || !list.length) { el.innerHTML = '<div class="rec-empty">暫無對局紀錄</div>'; return; }
 el.innerHTML = list.map(function (m, idx) {
+if (!m || typeof m !== 'object') m = {}; /* ninefix52-B: 錯型條目唔好成頁死 */
 var win = !!m.win;
+var seatN = Math.min(99, Math.max(0, parseInt(m.seat, 10) || 0));
+var scoreN = Math.min(999999, Math.max(-999999, parseInt(m.score, 10) || 0));
 var l2 = (m.mvp ? '<img loading="lazy" decoding="async" class="mvp" src="assets/crops/lobby-medallion.png" alt="MVP獎章">' : '') +
 '<span class="' + (win ? 'win' : 'lose') + '">' + (win ? '勝利' : '失敗') + '</span>' +
 (m.mvp ? '<span class="mvp">' + REC_STAR + ' MVP</span>' : '') +
 '<span class="sep">|</span>' +
-'<span class="' + (win ? 'sc-g' : 'sc-r') + '">' + (m.score >= 0 ? '+' : '') + m.score + '分</span>';
-return '<div class="rec-row"><img loading="lazy" decoding="async" class="rec-medal" src="' + recMedal(m.role, m.faction) + '" alt="' + m.role + '">' +
-'<div class="rec-tx"><div class="l1">' + m.board + ' · ' + m.role + ' (' + m.seat + '號) ·</div>' +
+'<span class="' + (win ? 'sc-g' : 'sc-r') + '">' + (scoreN >= 0 ? '+' : '') + scoreN + '分</span>'; /* ninefix52-B: 數字消毒，唔入 innerHTML 原值 */
+return '<div class="rec-row"><img loading="lazy" decoding="async" class="rec-medal" src="' + recMedal(m.role, m.faction) + '" alt="' + escHtml(String(m.role || '').slice(0, 40)) + '">' +
+'<div class="rec-tx"><div class="l1">' + escHtml(String(m.board || '').slice(0, 80)) + ' · ' + escHtml(String(m.role || '').slice(0, 40)) + ' (' + seatN + '號) ·</div>' +
 '<div class="l2">' + l2 + '</div></div>' +
 '<button class="rec-review" data-review="' + idx + '" aria-label="查看覆盤"><span class="vh">查看覆盤</span></button></div>';
 }).join('');
@@ -659,6 +668,7 @@ b.addEventListener('click', function () {
 });
 }
 function renderWinbar(god, wolf) {
+god = Math.min(999999, Math.max(0, parseInt(god, 10) || 0)); wolf = Math.min(999999, Math.max(0, parseInt(wolf, 10) || 0)); /* ninefix52-B */
 var el = document.getElementById('recWinbar');
 var tot = (god || 0) + (wolf || 0);
 if (!tot) { el.innerHTML = ''; return; }
@@ -668,11 +678,16 @@ el.innerHTML = '<div class="wb" style="flex:' + god + '"></div><div class="wg"><
    新號無紀錄保持 0／空狀態，tester 進度同樣唔造假。 */
 (function loadRecords() {
   var results = window.HKResultHistory ? HKResultHistory.all() : [];
-  var matches = results.map(function (r) {
-    var me = (r.players || []).filter(function (pl) { return pl.isMe; })[0] || {};
+  if (!Array.isArray(results)) results = [];
+  /* ninefix52-B: 歷史有 null／錯型條目之前成個戰績頁 throw 死；MVP 兩邊都無座位唔當 MVP */
+  var matches = results.filter(function (r) { return r && typeof r === 'object' && !Array.isArray(r); }).map(function (r) {
+    var players = Array.isArray(r.players) ? r.players : [];
+    var me = players.filter(function (pl) { return pl && typeof pl === 'object' && pl.isMe; })[0] || {};
+    var mySeat = r.mySeat != null ? r.mySeat : me.seat;
     return { board: r.boardName || r.board || '', role: r.myRole || me.role || '',
-      seat: r.mySeat || me.seat || 0, faction: me.faction || '',
-      win: !!r.myWin, mvp: r.mvpSeat === r.mySeat, score: r.myScore || 0, result: r };
+      seat: mySeat || 0, faction: me.faction || '',
+      win: !!r.myWin, mvp: r.mvpSeat != null && mySeat != null && String(r.mvpSeat) === String(mySeat),
+      score: r.myScore || 0, result: r };
   });
   renderMatches(matches);
   var total = matches.length;

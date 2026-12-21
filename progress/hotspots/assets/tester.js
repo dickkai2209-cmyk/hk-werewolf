@@ -10,7 +10,8 @@
    唔污染正常存檔：全擁有／稱號／出戰寵／造型／頭像框喺全開放期間
    經 session 虛擬覆蓋層（virtual overlay）讀寫，正常 key
    hk-owned-extra / hk-titles / hk-equipped-pet / hk-equipped /
-   hk-equipped-frame 永遠唔會被全開放寫入；錢包等沿用 -tester 後綴 key。
+   hk-equipped-frame / hk-equipped-scene / hk-equipped-effect /
+   hk-equipped-cardback 永遠唔會被全開放寫入；錢包等沿用 -tester 後綴 key。
    hk-owned-extra-backup / hk-titles-backup 只喺全開放期間留低正常值
    畀 cloud-save 識別「唔好同步測試擁有」，熄全開放即還原＋刪除。
    載入方式：同步 <script>，放喺 <head>（各頁 inline script 讀擁有之前）。
@@ -121,7 +122,8 @@
     if (ls(TITLES_BACKUP_KEY) === null) setLs(TITLES_BACKUP_KEY, JSON.stringify(loadArrRaw(TITLES_KEY)));
     /* 虛擬覆蓋層：tester 讀寫以下 key 全部去 session，唔掂正常存檔 */
     var VIRTUAL = {};
-    [OWNED_KEY, TITLES_KEY, PET_KEY, "hk-equipped", "hk-equipped-frame"]
+    [OWNED_KEY, TITLES_KEY, PET_KEY, "hk-equipped", "hk-equipped-frame",
+     "hk-equipped-scene", "hk-equipped-effect", "hk-equipped-cardback"] /* ninefix52-B: 場景／特效／卡背裝備唔好漏入正式存檔 */
       .forEach(function (k) { VIRTUAL[k] = "hk-tester-virtual:" + k; });
     function virtualGet(k) {
       var raw = ss(VIRTUAL[k]);

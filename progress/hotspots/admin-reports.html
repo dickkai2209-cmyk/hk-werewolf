@@ -93,6 +93,7 @@ button:disabled{opacity:.5;cursor:default}
   var KEY_NAME = "hk-admin-key";
   var STATUSES = ["received", "reviewing", "resolved", "dismissed"];
   var reports = [];
+  var loadSeq = 0; /* ninefix52-B: clear/新載入要令在途舊回應失效 */
   var keyInput = document.getElementById("key");
   var statusEl = document.getElementById("status");
   var listEl = document.getElementById("list");
@@ -122,6 +123,14 @@ button:disabled{opacity:.5;cursor:default}
   }
   function currentKey() { return keyInput.value.trim(); }
 
+  function cap(v, n) { v = String(v == null ? "" : v); return v.length > n ? v.slice(0, n) + "…" : v; }
+  function normalizeReports(data) {
+    /* ninefix52-B: reports 非 array／條目 null 之前會 throw，仲誤報「連唔到伺服器」 */
+    var list = data && Array.isArray(data.reports) ? data.reports : [];
+    return list.filter(function (r) { return r && typeof r === "object" && !Array.isArray(r); })
+      .map(function (r) { return Object.assign({}, r, { id: String(r.id == null ? "" : r.id),
+        status: STATUSES.indexOf(r.status) !== -1 ? r.status : "received" }); }); /* ninefix52-C: 未知 status 歸 received，唔好靜靜改狀態 */
+  }
   function render() {
     var f = filterEl.value;
     var rows = reports.filter(function (r) { return !f || r.status === f; });
@@ -135,16 +144,16 @@ button:disabled{opacity:.5;cursor:default}
         return '<option value="' + s + '"' + (s === r.status ? " selected" : "") + ">" + s + "</option>";
       }).join("");
       return '<article class="card report" data-id="' + esc(r.id) + '">' +
-        "<h2>" + esc(r.reason || "舉報") + '<span class="pill">' + esc(r.status) + "</span></h2>" +
+        "<h2>" + esc(cap(r.reason || "舉報", 200)) + '<span class="pill">' + esc(r.status) + "</span></h2>" +
         '<div class="meta">' +
-        "<b>時間：</b>" + esc(r.ts || "—") + "<br>" +
-        "<b>被舉報：</b>" + esc(r.targetName || "—") +
-          (r.targetId ? "（ID " + esc(r.targetId) + "）" : "") + "<br>" +
-        "<b>舉報者：</b>" + esc(r.reporterName || "—") +
-          (r.reporterId ? "（ID " + esc(r.reporterId) + "）" : "") + "<br>" +
-        "<b>房間：</b>" + esc(r.roomCode || "—") + "<br>" +
-        "<b>詳情：</b>" + esc(r.detail || "—") + "<br>" +
-        "<b>編號：</b>" + esc(r.id) +
+        "<b>時間：</b>" + esc(cap(r.ts || "—", 80)) + "<br>" +
+        "<b>被舉報：</b>" + esc(cap(r.targetName || "—", 200)) +
+          (r.targetId ? "（ID " + esc(cap(r.targetId, 80)) + "）" : "") + "<br>" +
+        "<b>舉報者：</b>" + esc(cap(r.reporterName || "—", 200)) +
+          (r.reporterId ? "（ID " + esc(cap(r.reporterId, 80)) + "）" : "") + "<br>" +
+        "<b>房間：</b>" + esc(cap(r.roomCode || "—", 80)) + "<br>" +
+        "<b>詳情：</b>" + esc(cap(r.detail || "—", 2000)) + "<br>" +
+        "<b>編號：</b>" + esc(cap(r.id, 80)) +
         "</div>" +
         '<div class="row"><select aria-label="新狀態">' + opts + "</select>" +
         '<button type="button" data-save>更新狀態</button></div>' +
@@ -158,25 +167,36 @@ button:disabled{opacity:.5;cursor:default}
     } else if (res.status === 401) {
       setStatus("Admin key 唔正確（401）。請檢查後再試。", "err");
     } else {
-      setStatus("請求失敗（" + res.status + "）：" + ((data && data.error) || "未知錯誤"), "err");
+      setStatus("請求失敗（" + res.status + "）：" + cap((data && typeof data.error === "string" && data.error) || "未知錯誤", 200), "err");
     }
   }
 
   function load() {
     var key = currentKey();
     if (!key) { setStatus("請先輸入 admin key。", "err"); return; }
-    try { sessionStorage.setItem(KEY_NAME, key); } catch (e) {}
+    /* ninefix52-B: single-flight＋seq guard（慢舊回應唔冚新、clear 後唔翻生）；
+       key 成功先存 session，401 即清走錯 key，唔好每次開頁自動再試錯 key */
+    var seq = ++loadSeq, loadBtn = document.getElementById("load");
+    loadBtn.disabled = true;
     setStatus("載入中…");
     fetch(apiBase() + "/api/admin/reports?limit=100", {
       headers: { "x-admin-key": key }
     }).then(function (res) {
       return res.json().catch(function () { return null; }).then(function (data) {
-        if (!res.ok) { handleError(res, data); return; }
-        reports = (data && data.reports) || [];
+        if (seq !== loadSeq) return;
+        loadBtn.disabled = false;
+        if (!res.ok) {
+          if (res.status === 401) { try { sessionStorage.removeItem(KEY_NAME); } catch (e) {} }
+          handleError(res, data); return;
+        }
+        try { sessionStorage.setItem(KEY_NAME, key); } catch (e) {}
+        reports = normalizeReports(data);
         setStatus("已載入 " + reports.length + " 宗舉報。", "ok");
         render();
       });
     }).catch(function () {
+      if (seq !== loadSeq) return;
+      loadBtn.disabled = false;
       setStatus("連唔到伺服器，請檢查網絡後再試。", "err");
     });
   }
@@ -187,6 +207,7 @@ button:disabled{opacity:.5;cursor:default}
     var card = btn.closest(".report");
     var id = card.getAttribute("data-id");
     var next = card.querySelector("select").value;
+    var seq = loadSeq; /* ninefix52-B: clear／重新載入後，舊 PATCH 回應唔好寫返入嚟 */
     btn.disabled = true;
     fetch(apiBase() + "/api/admin/reports/" + encodeURIComponent(id), {
       method: "PATCH",
@@ -195,21 +216,28 @@ button:disabled{opacity:.5;cursor:default}
     }).then(function (res) {
       return res.json().catch(function () { return null; }).then(function (data) {
         btn.disabled = false;
+        if (seq !== loadSeq) return;
         if (!res.ok) { handleError(res, data); return; }
+        /* ninefix52-B: 回應無 report 物件之前會 throw 誤報斷網；數字 id 要同 data-id 字串比 */
+        var rep = data && data.report && typeof data.report === "object" ? data.report : null;
+        var st = rep && STATUSES.indexOf(rep.status) !== -1 ? rep.status : next; /* ninefix52-C: PATCH 回應 status 驗證 */
         reports = reports.map(function (r) {
-          return r.id === id ? Object.assign({}, r, { status: data.report.status }) : r;
+          return String(r.id) === id ? Object.assign({}, r, { status: st }) : r;
         });
-        setStatus("已更新編號 " + id + " 狀態為 " + data.report.status + "。", "ok");
+        setStatus("已更新編號 " + id + " 狀態為 " + st + "。", "ok");
         render();
       });
     }).catch(function () {
       btn.disabled = false;
+      if (seq !== loadSeq) return;
       setStatus("連唔到伺服器，狀態未更新。", "err");
     });
   });
 
   document.getElementById("load").addEventListener("click", load);
   document.getElementById("clear").addEventListener("click", function () {
+    loadSeq++; /* ninefix52-B: 在途載入／更新即刻作廢，清除後唔會俾舊回應翻生 */
+    document.getElementById("load").disabled = false;
     keyInput.value = "";
     try { sessionStorage.removeItem(KEY_NAME); } catch (e) {}
     reports = [];
