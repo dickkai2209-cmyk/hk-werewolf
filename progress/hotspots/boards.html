@@ -750,9 +750,9 @@ const fromCreate = new URLSearchParams(location.search).get("from") === "create"
 const fromLobby = new URLSearchParams(location.search).get("from") === "lobby";
 
 function boardMatches(b, q) {
-  const norm = function (t) { return String(t || "").replace(/衞/g, "衛").replace(/痴/g, "癡").replace(/邱比特/g, "丘比特"); };
+  const norm = function (t) { return String(t || "").replace(/衞/g, "衛").replace(/痴/g, "癡").replace(/邱比特/g, "丘比特").toLowerCase(); }; /* ninefix51-B */
   const roles = b.wolves.concat(b.gods, b.civs, b.third).map(function (r) { return displayName(r) + " " + r.file; }).join(" ");
-  const hay = norm([b.name, b.short, b.desc, b.tag, b.cat + "人", roles].join(" "));
+  const hay = norm([b.id, b.name, b.short, b.desc, b.tag, b.cat + "人", roles].join(" "));
   return norm(q).split(/\s+/).every(function (w) { return hay.indexOf(w) !== -1; });
 }
 function render() {
@@ -874,6 +874,7 @@ function render() {
 document.getElementById("tabs").addEventListener("click", function (e) {
   const btn = e.target.closest("button[data-cat]");
   if (!btn) return;
+  if (window.__hkClearBoardSearch) window.__hkClearBoardSearch(); /* ninefix51-B: 搜尋中撳 tab 要退出搜尋，唔好 tab 亮咗但列表唔跟 */
   currentCat = btn.getAttribute("data-cat");
   document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.toggle("on", x === btn); });
   document.getElementById("subtabs12").classList.toggle("show", currentCat === "12");
@@ -882,6 +883,7 @@ document.getElementById("tabs").addEventListener("click", function (e) {
 document.getElementById("subtabs12").addEventListener("click", function (e) {
   const btn = e.target.closest("button[data-sub]");
   if (!btn) return;
+  if (window.__hkClearBoardSearch) window.__hkClearBoardSearch();
   currentSub = btn.getAttribute("data-sub");
   document.querySelectorAll("#subtabs12 button").forEach(function (x) { x.classList.toggle("on", x === btn); });
   render();
@@ -899,10 +901,14 @@ document.getElementById("subtabs12").addEventListener("click", function (e) {
   btn.addEventListener("click", function () {
     const open = !row.classList.contains("open");
     setOpen(open);
-    if (!open && boardQuery) { boardQuery = ""; input.value = ""; render(); }
+    if (!open && boardQuery) { boardQuery = ""; input.value = ""; syncClear(); render(); }
   });
+  window.__hkClearBoardSearch = function () {
+    if (!boardQuery && !input.value) return;
+    boardQuery = ""; input.value = ""; syncClear(); setOpen(false);
+  };
   input.addEventListener("input", function () { boardQuery = input.value.trim(); render(); });
-  input.addEventListener("keydown", function (e) { if (e.key === "Escape") { boardQuery = ""; input.value = ""; setOpen(false); render(); } });
+  input.addEventListener("keydown", function (e) { if (e.key === "Escape") { boardQuery = ""; input.value = ""; syncClear(); setOpen(false); render(); } });
   function syncClear() { clear.style.visibility = input.value ? "visible" : "hidden"; }
   input.addEventListener("input", syncClear); syncClear();
   clear.addEventListener("click", function () { boardQuery = ""; input.value = ""; syncClear(); render(); input.focus(); });

@@ -624,7 +624,11 @@ function toast(html, ms) {
       if (done || img.getAttribute("data-pet") !== name) return;
       done = true;
       img.classList.add("fading");
-      setTimeout(function () { img.src = src; img.classList.remove("fading"); }, 60);
+      /* ninefix51-B: 60ms 內再切寵，舊 timer 唔好將圖換返舊寵（名/圖唔一致） */
+      setTimeout(function () {
+        if (img.getAttribute("data-pet") !== name) return;
+        img.src = src; img.classList.remove("fading");
+      }, 60);
     }
     pre.onload = apply; pre.onerror = apply;
     pre.src = src;
@@ -757,11 +761,13 @@ function toast(html, ms) {
       toast("幣不足：餵食要 幣" + FEED_COST + "（現有 " + HKPet.coins().toLocaleString('en-US') + "）。<br>可以去<a href=\"pet-dispatch.html\">派遣任務</a>／<a href=\"pet-race.html\">維港賽跑</a>賺幣。", 5200);
       return;
     }
+    var before = HKPet.intimacy(target);
     HKPet.addCoins(-FEED_COST);
     var now = HKPet.addIntimacy(target, FEED_GAIN);
     showPet(target); renderNameplate();
     burstHearts(document.getElementById("carpetPet"), 6);
-    toast(target + " 食飽飽！幣-" + FEED_COST + "，親密度 +" + FEED_GAIN + "（" + now + "/" + HKPet.MAX_INTIMACY + "）");
+    /* ninefix51-B: 接近滿時顯示實際加咗幾多，唔好寫 +10 但只入 +5 */
+    toast(target + " 食飽飽！幣-" + FEED_COST + "，親密度 +" + (now - before) + "（" + now + "/" + HKPet.MAX_INTIMACY + "）");
   }
   document.getElementById("feedBtn").addEventListener("click", function () { feedPet(preview || deployed); });
   /* 快捷餵食：餵目前出戰寵，同詳情餵食同一機制（幣-50、親密度+10、
@@ -786,7 +792,12 @@ function toast(html, ms) {
     var v = HKPet.loadObj('hk-pet-visit', {});
     var today = new Date().toDateString();
     if (v.day !== today) { v.day = today; v.patToday = 0; v.blessToday = 0; }
-    v.pop = v.pop | 0; v.pats = v.pats | 0; v.blessings = v.blessings | 0;
+    /* ninefix51-B: 次數錯型（字串/NaN/負數）之前會繞過每日上限無限刷親密度 */
+    function vc(x, cap) { var n = parseInt(x, 10); return isNaN(n) ? 0 : Math.min(cap, Math.max(0, n)); }
+    v.pop = vc(v.pop, 999999); v.pats = vc(v.pats, 999999); v.blessings = vc(v.blessings, 999999);
+    v.patToday = vc(v.patToday, 10); v.blessToday = vc(v.blessToday, 3);
+    if (typeof v.lastBless !== "string") v.lastBless = "";
+    v.lastBless = v.lastBless.slice(0, 16);
     return v;
   }
   function renderVisit() {

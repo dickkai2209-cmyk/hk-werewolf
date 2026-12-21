@@ -260,7 +260,7 @@ function hkRoleImgFallback(img){
 }
 var gridBuilt = false;
 function render(){
-  var q = roleQuery.normalize("NFKC").replace(/衞/g,"衛").replace(/痴/g,"癡").replace(/^(?:no\.?|#)\s*/i,"").toLowerCase();
+  var q = roleQuery.normalize("NFKC").replace(/衞/g,"衛").replace(/痴/g,"癡").replace(/邱比特/g,"丘比特").replace(/^(?:no\.?|#)\s*/i,"").toLowerCase(); /* ninefix51-B */
   /* proactive-verify-2026-12-13: 150張卡只起一次DOM,篩選/搜尋只切顯示,
      唔再每次撳tab重起innerHTML+重解碼(首次撳tab曾量到134-168ms同步阻塞) */
   if (!gridBuilt) {
@@ -271,7 +271,7 @@ function render(){
        舊版每張卡 inline style 複製成串 1.2MB data URI x150 = ~180MB 字串,
        本地量度 DCL ~5 秒,係切入圖鑑 delay 主因。 */
     grid.innerHTML = ROLES.map(function(r, i){
-      return '<div class="rcard" data-no="' + r.no + '" data-f="' + r.f + '" data-name="' + r.name + '" role="button" aria-label="No.' + r.no + ' ' + r.name + '">' +
+      return '<div class="rcard" data-no="' + r.no + '" data-f="' + r.f + '" data-name="' + r.name + '" role="button" tabindex="0" aria-label="No.' + r.no + ' ' + r.name + '">' +
         '<span class="no ' + r.f + (r.no >= 100 ? ' no3' : '') + '">No.' + r.no + '</span>' +
         '<span class="rph" aria-hidden="true">No.' + r.no + ' ' + r.name + '<small>' + FNAME[r.f] + '陣營</small></span>' +
         '<span class="rthumb" data-i="' + i + '" role="img" aria-label="' + r.name + '"></span>' +
@@ -318,7 +318,7 @@ function render(){
   for (var i = 0; i < cards.length; i++) {
     var r = ROLES[i], ok = (!!q || curF === "all" || r.f === curF); /* 搜尋跨陣營即時篩選 */
     if (ok && q) {
-      var hay = (r.name + " " + r.file + " no." + r.no + " " + r.no + " " + FNAME[r.f]).replace(/衞/g,"衛").replace(/痴/g,"癡").toLowerCase();
+      var hay = (r.name + " " + r.file + " no." + r.no + " " + r.no + " " + FNAME[r.f]).replace(/衞/g,"衛").replace(/痴/g,"癡").replace(/邱比特/g,"丘比特").toLowerCase();
       ok = q.split(/\s+/).every(function(w){ return hay.indexOf(w) !== -1; });
     }
     cards[i].style.display = ok ? "" : "none";
@@ -347,6 +347,11 @@ function hkRoleFromEvent(e){
 }
 grid.addEventListener("pointerdown", function(e){ hkPreloadRole(hkRoleFromEvent(e)); }, {passive:true});
 grid.addEventListener("touchstart", function(e){ hkPreloadRole(hkRoleFromEvent(e)); }, {passive:true});
+grid.addEventListener("keydown", function(e){ /* ninefix51-B: role=button 要食鍵盤 */
+  if(e.key!=="Enter"&&e.key!==" ")return;
+  var card=e.target.closest(".rcard"); if(!card)return;
+  e.preventDefault(); card.click();
+});
 grid.addEventListener("click", function(e){
   var r = hkRoleFromEvent(e);
   if(!r) return;
@@ -361,6 +366,7 @@ grid.addEventListener("click", function(e){
 });
 document.getElementById("ftabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-f]"); if(!b) return;
+  if (window.__hkClearRoleSearch) window.__hkClearRoleSearch(); /* ninefix51-B: 同 boards，搜尋中撳陣營要退出搜尋 */
   curF = b.getAttribute("data-f");
   document.querySelectorAll("#ftabs button").forEach(function(x){
     x.classList.toggle("on", x === b);
@@ -381,12 +387,16 @@ document.getElementById("ftabs").addEventListener("click", function(e){
   btn.addEventListener("click", function () {
     var open = !row.classList.contains("open");
     setOpen(open);
-    if (!open && roleQuery) { roleQuery = ""; input.value = ""; render(); }
+    if (!open && roleQuery) { roleQuery = ""; input.value = ""; syncClear(); render(); }
   });
+  window.__hkClearRoleSearch = function () {
+    if (!roleQuery && !input.value) return;
+    roleQuery = ""; input.value = ""; syncClear(); setOpen(false);
+  };
   function syncClear() { clear.style.visibility = input.value ? "visible" : "hidden"; }
   input.addEventListener("input", function () { roleQuery = input.value.trim(); syncClear(); document.getElementById("scroller").scrollTop = 0; render(); });
   syncClear();
-  input.addEventListener("keydown", function (e) { if (e.key === "Escape") { roleQuery = ""; input.value = ""; setOpen(false); render(); } });
+  input.addEventListener("keydown", function (e) { if (e.key === "Escape") { roleQuery = ""; input.value = ""; syncClear(); setOpen(false); render(); } });
   clear.addEventListener("click", function () { roleQuery = ""; input.value = ""; syncClear(); render(); input.focus(); });
 })();
 render();

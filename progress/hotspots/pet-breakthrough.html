@@ -229,7 +229,7 @@ t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 4000);
   var matPet = document.getElementById("matPet");
   var matEmpty = document.getElementById("matEmpty");
   var matName = document.getElementById("matPetName");
-  var armed = false, armTimer = null;
+  var armed = false, armTimer = null, armedSig = ""; /* ninefix51-B: 確認後成本/材料變咗要重新確認 */
 
   function cost() {
     var next = HKPet.stars(name) + 1;
@@ -266,6 +266,7 @@ t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 4000);
       svg.classList.toggle('on', i < star);
     });
     var mats = HKPet.materials(), dup = Math.max(0, HKPet.ownedCount(name) - 1);
+    HKPet.paintTopbar();
     if (star >= HKPet.MAX_STAR) {
       document.getElementById('matDup').textContent = dup + '/—';
       document.getElementById('matShard').textContent = mats.shard + '/—';
@@ -298,15 +299,19 @@ t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 4000);
       toast('材料不足：' + missing.join('、') + '<br>材料可以去<a href="pet-dispatch.html">派遣任務</a>／<a href="pet-race.html">維港賽跑</a>賺。', 5200);
       return;
     }
-    if (!armed) {
-      armed = true;
-      clearTimeout(armTimer); armTimer = setTimeout(function () { armed = false; }, 6000);
+    var sig = [star, dup, mats.shard, mats.essence, HKPet.coins()].join("|");
+    if (!armed || sig !== armedSig) {
+      armed = true; armedSig = sig;
+      clearTimeout(armTimer); armTimer = setTimeout(function () { armed = false; armedSig = ""; }, 6000);
       toast('確認突破？將消耗 ' + (dup >= 1 ? '重複' + name + '×1' : '幣 ' + c.coinsAlt.toLocaleString('en-US')) +
         '＋紫晶碎×' + c.shard + '＋月華精華×' + c.essence + '，再撳一次「突破」執行。', 6000);
       return;
     }
-    armed = false; clearTimeout(armTimer);
-    if (dup >= 1) HKPet.consumeDuplicate(name); else HKPet.addCoins(-c.coinsAlt);
+    armed = false; armedSig = ""; clearTimeout(armTimer);
+    /* ninefix51-B: 消耗唔成功（另一分頁用咗重複寵）唔好照扣材料升星 */
+    if (dup >= 1) {
+      if (!HKPet.consumeDuplicate(name)) { toast('重複' + name + '已經唔夠，突破取消，材料無扣。'); render(); return; }
+    } else HKPet.addCoins(-c.coinsAlt);
     HKPet.matAdd('shard', -c.shard);
     HKPet.matAdd('essence', -c.essence);
     HKPet.setStars(name, c.next);

@@ -34,6 +34,8 @@
 <link rel="preconnect" href="https://dickkai2209-cmyk.github.io" crossorigin>
 <script>/* 撳卡初期唔矇: head階段即預載原卡,唔等成頁parse完先開始下載 */
 (function(){try{var q=new URLSearchParams(location.search),no=parseInt(q.get("no"),10),role=q.get("role");
+/* ninefix51-B: role 係顯示名（守衛/白癡/丘比特/烏鴉）時預載要用部署檔名，唔好 preload 一張 404 */
+role={"守衛":"守衞","白癡":"白痴","丘比特":"邱比特","烏鴉":"鳥鴉"}[role]||role;
 if(role&&no>=1&&no<=149){var l=document.createElement("link");l.rel="preload";l.as="image";
 try{l.fetchPriority="high";}catch(e){}
 l.href="https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/"+encodeURIComponent(String(no).padStart(3,"0")+"_"+role+".webp");
@@ -395,7 +397,10 @@ function artCandidates(info) {
   if (info.no !== 150) { list.push(remote); list.push(remote + "?retry=1"); list.push(remote + "?retry=2"); list.push(remote + "?retry=3"); }
   return list.filter(function (v, i) { return list.indexOf(v) === i; });
 }
+var _hkArtGen = 0;
 function showArt(src, alt, info) {
+  /* ninefix51-B: 重試/慢載 race——舊一輪 probe 遲到唔好覆寫新一輪、唔好用而家嘅 idx 砌錯圖 */
+  var gen = ++_hkArtGen;
   var list = info ? artCandidates(info) : [src], idx = 0, timer = null, done = false;
   artEl.alt = alt;
   /* 288高清即時墊底(圖鑑交嚟),原卡載入後自動換全高清;144縮圖只做遲到後備 */
@@ -411,12 +416,12 @@ function showArt(src, alt, info) {
     cv.getContext("2d").drawImage(spr0,(i%10)*144,Math.floor(i/10)*216,144,216,0,0,144,216);
     if(!done){ artEl.src=cv.toDataURL("image/webp"); artEl.style.display="block"; loadEl.style.display="none"; showArt._thumbShown=true; } }catch(e){} }; spr0.src=window.HK_ROLE_THUMBS; }
   /* 原卡2.5秒都未到先載144縮圖墊底,唔同原卡搶頻寬 */
-  setTimeout(function(){ if(done || showArt._thumbShown) return;
+  setTimeout(function(){ if(gen !== _hkArtGen || done || showArt._thumbShown) return;
     if (window.HK_ROLE_THUMBS) tryThumb();
     else { document.addEventListener("hk-thumbs-ready", tryThumb, { once: true }); window.__hkLoadRoleThumbs(); }
   }, 2500);
   function fail() {
-    if (done) return;
+    if (gen !== _hkArtGen || done) return;
     idx++;
     if (idx < list.length) { tryLoad(); return; }
     if (info && !window.HK_ROLE_THUMBS && !showArt._thumbTried) { showArt._thumbTried = true;
@@ -433,20 +438,22 @@ function showArt(src, alt, info) {
     artEl.style.display = "none"; loadEl.style.display = "flex";
   }
   function tryLoad() {
+    if (gen !== _hkArtGen) return;
     clearTimeout(timer);
     if (!showArt._thumbShown) { loadEl.style.display = "flex"; }
     timer = setTimeout(fail, 7000);
     var probe = new Image(); probe.decoding = "async";
     try { probe.fetchPriority = "high"; } catch(e) {}
+    var cand = list[idx];
     probe.onload = function () {
-      if (done) return;
-      artEl.src = list[idx];
-      var show = function () { if (done) return; done = true; clearTimeout(timer);
+      if (gen !== _hkArtGen || done) return;
+      artEl.src = cand;
+      var show = function () { if (gen !== _hkArtGen || done) return; done = true; clearTimeout(timer);
         artEl.style.display = "block"; loadEl.style.display = "none"; };
       if (artEl.decode) artEl.decode().then(show, show); else show();
     };
     probe.onerror = fail;
-    probe.src = list[idx];
+    probe.src = cand;
   }
   tryLoad();
 }

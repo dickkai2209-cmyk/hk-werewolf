@@ -264,6 +264,11 @@ function render(name, pet) {
   }
   document.getElementById("petName").textContent = pet.name;
   var ownedN = HKPet.ownedCount(pet.name);
+  /* ninefix51-B: 入頁即顯示真狀態，唔好已出戰仲寫「設為出戰」要撳一次先知 */
+  var _eb = document.getElementById("equipBtn");
+  if (ownedN > 0 && HKPet.equipped() === pet.name) { _eb.textContent = "出戰中 ✓"; _eb.disabled = true; }
+  else if (!ownedN) { _eb.textContent = "未收集（抽到先可以出戰）"; _eb.disabled = false; }
+  else { _eb.textContent = "設為出戰寵物"; _eb.disabled = false; }
   document.getElementById("petSub").textContent = pet.rarity + " · 寵物" +
     (HKPet.stars(pet.name) ? " · " + HKPet.starText(pet.name) : "") +
     (ownedN ? " · 已擁有×" + ownedN + " · 親密度 " + HKPet.intimacy(pet.name) + "/" + HKPet.MAX_INTIMACY : " · 未收集");

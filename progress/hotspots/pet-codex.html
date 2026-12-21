@@ -268,6 +268,9 @@ function render() {
   }).join("");
   document.getElementById("collectNum").textContent = HKPet.ownedNames().length + "/18";
   grid.querySelectorAll(".pet").forEach(function (el) {
+    el.addEventListener("keydown", function (e) { /* ninefix51-B: role=button 食鍵盤 */
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); }
+    });
     el.addEventListener("click", function () {
       if (!(HKPet.ownedCount(el.getAttribute("data-name")) > 0)) {
         toast("「" + el.getAttribute("data-name") + "」未收集，去扭蛋抽萌寵。<br><a href=\"gacha.html\">去扭蛋 &rarr;</a>");
@@ -281,7 +284,10 @@ document.getElementById("tabs").addEventListener("click", function (e) {
   const btn = e.target.closest("button[data-r]");
   if (!btn) return;
   filter = btn.getAttribute("data-r");
-  document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.toggle("on", x === btn); });
+  document.querySelectorAll("#tabs button").forEach(function (x) {
+    x.classList.toggle("on", x === btn); x.setAttribute("aria-pressed", x === btn ? "true" : "false");
+  });
+  var g = document.getElementById("grid"); if (g) g.scrollTop = 0;
   render();
 });
 render();

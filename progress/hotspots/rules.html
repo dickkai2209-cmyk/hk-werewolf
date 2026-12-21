@@ -179,13 +179,20 @@ var PAGES = {
   gloss: "<div class=\"card\"><div class=\"gloss\"><div class=\"gt\">金水</div><div class=\"gd\">預言家查驗出嚟係好人嘅玩家。</div></div><div class=\"gloss\"><div class=\"gt\">查殺</div><div class=\"gd\">預言家查驗出嚟係狼人嘅玩家。</div></div><div class=\"gloss\"><div class=\"gt\">警徽流</div><div class=\"gd\">預言家預先講定每晚查驗邊個，萬一出局，後面嘅玩家可以跟住個順序繼續驗。</div></div><div class=\"gloss\"><div class=\"gt\">遺言</div><div class=\"gd\">出局玩家最後一次發言，講完就離場。</div></div><div class=\"gloss\"><div class=\"gt\">放逐</div><div class=\"gd\">白天投票，票數最高嘅玩家出局。</div></div><div class=\"gloss\"><div class=\"gt\">自爆</div><div class=\"gd\">狼人喺白天主動認狼出局，跳過投票直接入夜。</div></div><div class=\"gloss\"><div class=\"gt\">屠邊</div><div class=\"gd\">狼人殺晒某一邊（神職或者平民），就算贏。</div></div><div class=\"gloss\"><div class=\"gt\">屠城</div><div class=\"gd\">狼人殺晒所有好人，就算贏。</div></div><div class=\"gloss\"><div class=\"gt\">白癡翻牌</div><div class=\"gd\">被放逐翻牌即出局、無投票權，但每輪仍可發言。</div></div><div class=\"gloss\"><div class=\"gt\">退水</div><div class=\"gd\">警長競選期間退出，唔再爭警長。</div></div><div class=\"gloss\"><div class=\"gt\">上警</div><div class=\"gd\">舉手參加警長競選。</div></div><div class=\"gloss\"><div class=\"gt\">警下</div><div class=\"gd\">冇參加警長競選嘅玩家。</div></div></div>"
 };
 var curT = "flow";
+/* ninefix51-B: ?tab= 深連結（由其他頁跳入指定分頁） */
+try { var _t = new URLSearchParams(location.search).get("tab"); if (_t && PAGES[_t]) curT = _t; } catch (e) {}
 function render(){
-  document.getElementById("rbody").innerHTML = PAGES[curT];
+  var body = document.getElementById("rbody");
+  body.innerHTML = PAGES[curT];
+  body.scrollTop = 0; /* ninefix51-B: 長分頁碌到底再切頁，唔好停喺新頁底部/空白 */
+  document.querySelectorAll("#rtabs button").forEach(function(x){
+    var on = x.getAttribute("data-t") === curT;
+    x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false");
+  });
 }
 document.getElementById("rtabs").addEventListener("click", function(e){
   var b = e.target.closest("button[data-t]"); if(!b) return;
   curT = b.getAttribute("data-t");
-  document.querySelectorAll("#rtabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
   render();
 });
 render();

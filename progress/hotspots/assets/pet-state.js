@@ -44,15 +44,20 @@
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function setLs(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function loadObj(k, dflt) {
-    try { var v = JSON.parse(ls(k) || "null"); return (v && typeof v === "object") ? v : (dflt || {}); }
+    /* ninefix51-B: array 都係 typeof object，之前 owned/materials 存成 [] 時
+       加嘅名屬性會俾 JSON.stringify 掉走（派寵/材料靜靜消失）；只收 plain object。 */
+    try { var v = JSON.parse(ls(k) || "null");
+      return (v && typeof v === "object" && !Array.isArray(v)) ? v : (dflt || {}); }
     catch (e) { return dflt || {}; }
   }
+  function cnt(v, cap) { var n = parseInt(v, 10); return isNaN(n) ? 0 : Math.min(cap, Math.max(0, n)); }
+  function known(n) { return Object.prototype.hasOwnProperty.call(BY_NAME, n); }
   function saveObj(k, v) { setLs(k, JSON.stringify(v)); }
   function intOf(k, dflt) {
     var s = ls(k);
     if (s === null) return dflt;
     var n = parseInt(s, 10);
-    return isNaN(n) ? dflt : Math.max(0, n);
+    return isNaN(n) ? dflt : Math.min(999999, Math.max(0, n)); /* ninefix51-B: 錯檔巨額 cap */
   }
 
   /* ---------- 擁有（數量含重複） ---------- */
@@ -67,43 +72,43 @@
     /* 出戰寵必然已擁有（舊存檔兼容）；新號無出戰寵，唔會因此有寵 */
     if (!tester()) {
       var eq = ls("hk-equipped-pet");
-      if (eq && BY_NAME[eq] && !(m[eq] > 0)) { m[eq] = 1; saveObj(ownedKey(), m); }
+      if (eq && known(eq) && !(cnt(m[eq], 9999) > 0)) { m[eq] = 1; saveObj(ownedKey(), m); }
       /* fix-audit-2026-12-14-b starter柴犬同步：首頁贈咗/出戰係柴犬，
          小窩同圖鑑都要有；邊頁先入都補齊並寫返存檔 */
-      if (!Object.keys(m).some(function (k) { return m[k] > 0; }) && !eq && !ls("hk-starter-pet-gift")) {
+      if (!Object.keys(m).some(function (k) { return cnt(m[k], 9999) > 0; }) && !eq && !ls("hk-starter-pet-gift")) {
         m["招財柴犬"] = 1; saveObj(ownedKey(), m);
         setLs("hk-equipped-pet", "招財柴犬"); setLs("hk-starter-pet-gift", "1");
-      } else if (ls("hk-starter-pet-gift") && eq === "招財柴犬" && !(m["招財柴犬"] > 0)) {
+      } else if (ls("hk-starter-pet-gift") && eq === "招財柴犬" && !(cnt(m["招財柴犬"], 9999) > 0)) {
         m["招財柴犬"] = 1; saveObj(ownedKey(), m);
       }
     }
     return m;
   }
-  function ownedCount(name) { return Math.max(0, ownedMap()[name] | 0); }
+  function ownedCount(name) { return known(name) ? cnt(ownedMap()[name], 9999) : 0; } /* ninefix51-B: |0 會俾 2^31 溢出變負 */
   function ownedNames() {
     var m = ownedMap();
-    return PETS.filter(function (p) { return m[p.name] > 0; }).map(function (p) { return p.name; });
+    return PETS.filter(function (p) { return cnt(m[p.name], 9999) > 0; }).map(function (p) { return p.name; });
   }
   function addOwned(names) {
     var m = ownedMap(), fresh = [];
     names.forEach(function (n) {
-      if (!BY_NAME[n]) return;
-      if (!(m[n] > 0)) fresh.push(n);
-      m[n] = (m[n] | 0) + 1;
+      if (!known(n)) return; /* ninefix51-B: "toString" 等原型名唔係寵 */
+      if (!(cnt(m[n], 9999) > 0)) fresh.push(n);
+      m[n] = Math.min(9999, cnt(m[n], 9999) + 1);
     });
     saveObj(ownedKey(), m);
     return fresh;
   }
   function consumeDuplicate(name) {
     var m = ownedMap();
-    if (!((m[name] | 0) >= 2)) return false;
-    m[name] = (m[name] | 0) - 1;
+    if (!known(name) || cnt(m[name], 9999) < 2) return false;
+    m[name] = cnt(m[name], 9999) - 1;
     saveObj(ownedKey(), m);
     return true;
   }
   function equipped() {
     var eq = ls("hk-equipped-pet");
-    if (eq && BY_NAME[eq] && ownedCount(eq) > 0) return eq;
+    if (eq && known(eq) && ownedCount(eq) > 0) return eq;
     if (tester()) return "月影狼寶";
     var names = ownedNames();
     return names.length ? names[0] : null;
@@ -121,7 +126,8 @@
   }
   function resAdd(kind, delta) {
     var r = RES[kind];
-    var v = Math.max(0, resGet(kind) + delta);
+    delta = Math.floor(Number(delta)); if (!isFinite(delta)) delta = 0; /* ninefix51-B: NaN 唔好寫入餘額 */
+    var v = Math.min(999999, Math.max(0, resGet(kind) + delta));
     setLs(tester() ? r.tkey : r.key, String(v));
     paintTopbar();
     return v;
@@ -145,21 +151,24 @@
   function materials() {
     var m = loadObj(matKey());
     if (tester() && ls(matKey()) === null) { m = { shard: 99, essence: 99 }; saveObj(matKey(), m); }
-    return { shard: Math.max(0, m.shard | 0), essence: Math.max(0, m.essence | 0) };
+    return { shard: cnt(m.shard, 99999), essence: cnt(m.essence, 99999) };
   }
   function matAdd(kind, delta) {
     var m = materials();
-    m[kind] = Math.max(0, m[kind] + delta);
+    if (kind !== "shard" && kind !== "essence") return 0;
+    delta = Math.floor(Number(delta)); if (!isFinite(delta)) delta = 0;
+    m[kind] = Math.min(99999, Math.max(0, m[kind] + delta));
     saveObj(matKey(), m);
     return m[kind];
   }
 
   /* ---------- 星級／親密度 ---------- */
   var MAX_STAR = 4, MAX_INTIMACY = 500;
-  function stars(name) { return Math.min(MAX_STAR, Math.max(0, loadObj("hk-pet-stars")[name] | 0)); }
+  function stars(name) { return known(name) ? cnt(loadObj("hk-pet-stars")[name], MAX_STAR) : 0; }
   function setStars(name, n) {
     var m = loadObj("hk-pet-stars");
-    m[name] = Math.min(MAX_STAR, Math.max(0, n | 0));
+    if (!known(name)) return 0;
+    m[name] = cnt(n, MAX_STAR);
     saveObj("hk-pet-stars", m);
     return m[name];
   }
@@ -168,11 +177,12 @@
     for (var i = 0; i < MAX_STAR; i++) out += i < s ? "★" : "☆";
     return out;
   }
-  function intimacy(name) { return Math.min(MAX_INTIMACY, Math.max(0, loadObj("hk-pet-intimacy")[name] | 0)); }
+  function intimacy(name) { return known(name) ? cnt(loadObj("hk-pet-intimacy")[name], MAX_INTIMACY) : 0; }
   function addIntimacy(name, delta) {
-    if (!name || !BY_NAME[name]) return 0;
+    if (!name || !known(name)) return 0;
+    delta = Math.floor(Number(delta)); if (!isFinite(delta)) delta = 0;
     var m = loadObj("hk-pet-intimacy");
-    m[name] = Math.min(MAX_INTIMACY, Math.max(0, (m[name] | 0) + delta));
+    m[name] = Math.min(MAX_INTIMACY, Math.max(0, cnt(m[name], MAX_INTIMACY) + delta));
     saveObj("hk-pet-intimacy", m);
     return m[name];
   }

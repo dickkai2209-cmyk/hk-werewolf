@@ -199,11 +199,12 @@ function setActions(list) {
   });
 }
 var phase = "draw";
+function judgeSay(k, o) { try { if (window.HKJudge && HKJudge.say) HKJudge.say(k, o); } catch (e) {} } /* ninefix51-B: 法官檔載唔到唔好成個教學死頁 */
 function onSeat(seat) {
   if (phase === "night1-check") {
     if (seat !== 5) { toast("教學提示：今晚查驗 5 號玩家，撳有金圈嗰個座位。"); return; }
     guide(0); phase = "night1-result";
-    HKJudge.say("seer_wolf");
+    judgeSay("seer_wolf");
     setBubble("<h2>查驗結果</h2><p>5 號玩家係<span class=\"bad\">狼人（查殺）</span>！<br>記住呢個情報，天光之後要話俾全場知，帶大家投走佢。</p>");
     setActions([{ label: "天光啦 ›", id: "btnDawn", onClick: stepDawn }]);
   } else if (phase === "vote") {
@@ -228,7 +229,7 @@ function onSeat(seat) {
 /* 第1步：抽底牌 */
 function stepDraw() {
   phase = "draw"; setStep(1); phone.classList.remove("day"); guide(0);
-  HKJudge.say("deal_cards", { voice: false }); /* 未有用戶手勢，字幕先行，唔自動出聲 */
+  judgeSay("deal_cards", { voice: false }); /* 未有用戶手勢，字幕先行，唔自動出聲 */
   setBubble("<h2>抽取底牌</h2>" +
     '<button type="button" class="drawcard" id="drawCard" aria-label="翻開底牌"><span class="tap">撳呢度</span><img loading="lazy" decoding="async" src="assets/crops/cardback-original.webp" alt="身份底牌"></button>' +
     "<p>6 人新手板：<b>預言家＋獵人＋2 平民</b>對 <b>2 狼人</b>，無女巫、無警長。<br>你坐 <b>3 號位</b>，撳底牌翻開身份，唔好俾人偷睇。</p>");
@@ -244,8 +245,8 @@ function stepDraw() {
 /* 第2步：第1夜驗人 */
 function stepNight1() {
   phase = "night1-check"; setStep(2); phone.classList.remove("day");
-  HKJudge.say("night_falls");
-  setTimeout(function () { if (phase === "night1-check") HKJudge.say("seer_open"); }, 1600);
+  judgeSay("night_falls");
+  setTimeout(function () { if (phase === "night1-check") judgeSay("seer_open"); }, 1600);
   setBubble("<h2>第 1 夜 · 查驗</h2><p>天黑啦，狼人已經落刀（呢個板無女巫）。而家輪到你：<b>撳 5 號玩家</b>查驗佢嘅身份。</p>");
   setActions([]);
   guide(5);
@@ -253,7 +254,7 @@ function stepNight1() {
 /* 第3步：天光（2號被刀倒牌）+ 發言報查殺。6 人板無女巫救人、無警長。 */
 function stepDawn() {
   phase = "dawn"; setStep(3); phone.classList.add("day"); guide(0);
-  HKJudge.say("dawn");
+  judgeSay("dawn");
   killSeat(2);
   setBubble("<h2>天光啦 · 2 號倒牌</h2><p>昨晚狼人刀咗 <b>2 號</b>。6 人新手板<b>無女巫</b>，無解藥救人，2 號倒牌出局（平民）。<br>而家輪流發言，呢個板亦<b>無警長</b>，唔使上警。</p>");
   setActions([{ label: "發言報查殺", id: "btnSpeech", onClick: stepSpeech }]);
@@ -275,7 +276,7 @@ function speechDone() {
 /* 第4步：放逐投票 */
 function stepVote() {
   phase = "vote"; setStep(4);
-  HKJudge.say("vote_start");
+  judgeSay("vote_start");
   setBubble("<h2>放逐投票</h2><p>歸票目標係查殺 <b>5 號</b>（無警長，人人一票）。<br>撳 5 號玩家投佢出局。</p>");
   setActions([]);
   guide(5);
@@ -283,11 +284,11 @@ function stepVote() {
 /* 第5步：第2夜獵人開槍 */
 function stepNight2() {
   phase = "night2"; setStep(5); phone.classList.remove("day"); guide(0);
-  HKJudge.say("night_falls");
+  judgeSay("night_falls");
   setBubble("<h2>第 2 夜</h2><p>最後一隻狼孤注一擲，刀咗 <b>4 號</b>——原來 4 號係<b>獵人</b>！獵人被狼刀出局時可以開槍帶走一個人。</p>");
   setActions([{ label: "獵人開槍", id: "btnHunter", onClick: function () {
     phase = "hunter-shot";
-    HKJudge.say("hunter_shot");
+    judgeSay("hunter_shot");
     setBubble("<h2>獵人開槍</h2><p>獵人瞄準最後一隻狼——<b>撳 1 號玩家</b>完成教學最後一步。</p>");
     setActions([]);
     guide(1);
@@ -302,6 +303,8 @@ function grantPet() {
   try {
     if (localStorage.getItem(tkey("hk-tutorial-pet-gift")) === "1") { petGiftMsg = "R寵物・招財柴犬（已領取）"; return; }
     var owned = {}; try { owned = JSON.parse(localStorage.getItem(tkey("hk-owned-pets")) || "{}"); } catch (e) {}
+    /* ninefix51-B: owned 存成 null/array/字串時，之前會派唔到寵但照 set 已領 flag */
+    if (!owned || typeof owned !== "object" || Array.isArray(owned)) owned = {};
     if (!owned["招財柴犬"]) owned["招財柴犬"] = 1;
     localStorage.setItem(tkey("hk-owned-pets"), JSON.stringify(owned));
     localStorage.setItem(tkey("hk-starter-pet-gift"), "1");
@@ -314,17 +317,17 @@ function grantReward() {
   grantPet();
   try {
     if (localStorage.getItem(tkey("hk-tutorial-done")) === "1") return false;
-    var coins = parseInt(localStorage.getItem(tkey("hk-coins")) || "0", 10) || 0;
-    var dodge = parseInt(localStorage.getItem(tkey("hk-dodge-cards")) || "0", 10) || 0;
-    localStorage.setItem(tkey("hk-coins"), String(coins + 200));
-    localStorage.setItem(tkey("hk-dodge-cards"), String(dodge + 1));
+    var coins = Math.min(999999, Math.max(0, parseInt(localStorage.getItem(tkey("hk-coins")) || "0", 10) || 0));
+    var dodge = Math.min(9999, Math.max(0, parseInt(localStorage.getItem(tkey("hk-dodge-cards")) || "0", 10) || 0));
+    localStorage.setItem(tkey("hk-coins"), String(Math.min(999999, coins + 200)));
+    localStorage.setItem(tkey("hk-dodge-cards"), String(Math.min(9999, dodge + 1)));
     localStorage.setItem(tkey("hk-tutorial-done"), "1");
     return true;
   } catch (e) { return false; }
 }
 function stepWin() {
   phase = "win"; setStep(6); phone.classList.add("day"); guide(0);
-  HKJudge.say("good_win");
+  judgeSay("good_win");
   SEATS.forEach(function (s) { revealRole(s.seat); });
   killSeat(4);
   var fresh = grantReward();
