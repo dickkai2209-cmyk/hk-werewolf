@@ -30,9 +30,11 @@
     }
     return id;
   }
+  function cleanStr(v, cap) { /* ninefix58-C: 錯型字串唔好出 [object Object]/送上 server */
+    return (typeof v === "string" && v.trim()) ? v.trim().slice(0, cap) : ""; }
   function myName() {
     var p = load("hk-profile", {});
-    return p.name || ls("hk-player-name") || "阿傑";
+    return cleanStr(p && p.name, 64) || cleanStr(ls("hk-player-name"), 64) || "阿傑";
   }
   function myAvatarKey() {
     var v = ls("hk-avatar");
@@ -47,17 +49,17 @@
   function myGuild() {
     if (window.HKState && HKState.myGuild) {
       var g = HKState.myGuild();
-      if (g) return { id: g.id, name: g.name };
+      if (g && cleanStr(g.id, 128)) return { id: cleanStr(g.id, 128), name: cleanStr(g.name, 64) }; /* ninefix58-C */
     }
     var st = load(skey("hk-guild"), null);
-    if (!st || !st.joinedId) return null;
+    if (!st || !cleanStr(st.joinedId, 128)) return null; /* ninefix58-C */
     /* ninefix57-B: custom 錯型/null 行 + 原型公會名守衛 */
     var custom = (Array.isArray(st.custom) ? st.custom : []).filter(function (x) {
       return x && typeof x === "object" && x.id === st.joinedId; })[0];
-    return { id: st.joinedId,
-      name: (custom && typeof custom.name === "string" && custom.name) ||
+    return { id: cleanStr(st.joinedId, 128), /* ninefix58-C */
+      name: cleanStr(custom && custom.name, 64) ||
         (Object.prototype.hasOwnProperty.call(PRESET_GUILD_NAMES, st.joinedId)
-          ? PRESET_GUILD_NAMES[st.joinedId] : st.joinedId) };
+          ? PRESET_GUILD_NAMES[st.joinedId] : cleanStr(st.joinedId, 128)) };
   }
   function localFriends() {
     var st = load(skey("hk-friends"), null);
@@ -181,8 +183,8 @@
         var done = false;
         directoryWaiters.push(function (d) { if (!done) { done = true; resolve(d); } });
         var g = myGuild();
-        HKServer.inviteDirectory(
-          allFriends().map(function (f) { return String(f.id); }),
+        HKServer.inviteDirectory( /* ninefix58-C: id 清單封頂，唔好一次送幾千個 */
+          allFriends().slice(0, 500).map(function (f) { return String(f.id).slice(0, 128); }),
           g ? g.id : null);
         setTimeout(function () { if (!done) { done = true; resolve(directory); } }, 3000);
       });
@@ -227,7 +229,7 @@
   }
   function rowHtml(p, note) {
     return '<div class="hi-row"><img src="' + avatarSrc(p.avatar) + '" alt="">' +
-      '<span class="hi-nm">' + esc(p.name) +
+      '<span class="hi-nm">' + esc(cleanStr(p.name, 64) || "玩家") + /* ninefix58-C */
       '<span class="hi-st">' + esc(note) + "</span></span>" + inviteBtn(p) + "</div>";
   }
   function friendsHtml() { /* ninefix57-B: directory 錯型唔好死面板（實證 pageerror） */
@@ -239,12 +241,12 @@
     if (!friends.length)
       return '<div class="hi-note">未有遊戲好友。去「好友」頁用朋友嘅邀請 ID 加好友，' +
         "對方在線就會喺度出現。<br>我嘅邀請 ID：" + esc(playerId()) + "</div>";
-    var rows = friends.map(function (f) {
+    var rows = friends.slice(0, 200).map(function (f) { /* ninefix58-C: 渲染封頂200防凍結 */
       var on = online[String(f.id)];
       if (on) return rowHtml(on, (Object.prototype.hasOwnProperty.call(STATUS, on.status) ? STATUS[on.status] : "在線")); /* ninefix57-B: status 原型名唔好出 function */
       var note = f.demo ? "本機演示玩家，未連伺服器" : "未在線";
       return '<div class="hi-row"><img src="' + esc(/^(assets\/|data:)/.test(String(f.av || "")) ? f.av : avatarSrc(null)) + '" alt="">' + /* ninefix57-B: av 只准本站/data */
-        '<span class="hi-nm">' + esc(f.name) + '<span class="hi-st">' + note + "</span></span>" +
+        '<span class="hi-nm">' + esc(cleanStr(f.name, 64) || "玩家") + '<span class="hi-st">' + note + "</span></span>" + /* ninefix58-C */
         '<button type="button" disabled>邀請入房</button></div>';
     }).join("");
     return '<div class="hi-list">' + rows + "</div>" +
@@ -259,7 +261,7 @@
     if (!members.length)
       return '<div class="hi-note">「' + esc(g.name) + "」而家無其他成員在線。" +
         "成員開住遊戲（首頁／大堂／房間）就會出現喺度。</div>";
-    return '<div class="hi-list">' + members.map(function (p) {
+    return '<div class="hi-list">' + members.slice(0, 200).map(function (p) { /* ninefix58-C */
       return rowHtml(p, "「" + g.name + "」· " + (Object.prototype.hasOwnProperty.call(STATUS, p.status) ? STATUS[p.status] : "在線")); /* ninefix57-B */
     }).join("") + "</div>";
   }
@@ -325,7 +327,7 @@
     el.querySelector("[data-hi-close]").addEventListener("click", hidePanel);
   }
   function showPanel(ctx) {
-    panelCtx = ctx || {};
+    panelCtx = { local: !!(ctx && ctx.local), code: cleanStr(ctx && ctx.code, 32) }; /* ninefix58-C */
     try { localStorage.setItem("hk-newbie-invite", "1"); } catch (e) {}
     renderPanel("friends");
     refreshDirectory().then(function () {
@@ -337,7 +339,13 @@
   }
 
   /* ---------- 收到邀請 ---------- */
-  function showInvitePop(ev) {
+  function showInvitePop(rawEv) { /* ninefix58-C: 邀請 payload 型別消毒，錯型房號唔彈窗 */
+    var code = cleanStr(rawEv && rawEv.code, 32);
+    if (!/^[A-Za-z0-9-]{4,32}$/.test(code)) return;
+    var ev = { fromName: cleanStr(rawEv.fromName, 64) || "好友", code: code,
+      size: Math.min(12, Math.max(1, Math.floor(Number(rawEv.size)) || 12)),
+      humans: Math.min(12, Math.max(0, Math.floor(Number(rawEv.humans)) || 0)),
+      fromPlayerId: cleanStr(rawEv.fromPlayerId, 128) };
     var el = $("hkInvitePop");
     if (!el) { el = document.createElement("div"); el.id = "hkInvitePop";
       ($("phone") || document.body).appendChild(el); }
@@ -365,7 +373,7 @@
       w.forEach(function (fn) { fn(ev); });
     } else if (ev.type === "room_invite") {
       if (!params.get("srv") || page.indexOf("lobby") !== 0) showInvitePop(ev);
-      else toast(ev.fromName + " 邀請你入房 " + ev.code + "（你已喺房入面）。");
+      else toast((cleanStr(ev.fromName, 64) || "好友") + " 邀請你入房 " + cleanStr(ev.code, 32) + "（你已喺房入面）。"); /* ninefix58-C */
     } else if (ev.type === "invite_sent") {
       invited[invitedKey(ev.toPlayerId)] = Date.now();
       if (pendingInviteId === ev.toPlayerId) pendingInviteId = null;
@@ -375,7 +383,7 @@
         renderPanel(on ? on.getAttribute("data-hi-tab") : "friends");
       }
     } else if (ev.type === "invite_declined") {
-      toast(ev.fromName + " 婉拒咗邀請。");
+      toast((cleanStr(ev.fromName, 64) || "好友") + " 婉拒咗邀請。"); /* ninefix58-C */
     } else if (ev.type === "error" &&
         ["invite_offline", "invite_rate_limited", "no_presence"].indexOf(ev.code) !== -1) {
       toast({ invite_offline: "對方已離線，邀請傳唔到。",

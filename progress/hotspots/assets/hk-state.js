@@ -554,7 +554,7 @@
     });
     /* ninefix28: 經驗負數（舊存檔/雲同步）唔好全站出 Lv.負數 */
     var _exp = 0; try { _exp = Math.max(0, parseInt(localStorage.getItem(skey("hk-exp")) || "0", 10) || 0); } catch (e) {}
-    var _lv = Math.floor(_exp / 500) + 1;
+    var _lv = Math.min(999, Math.floor(_exp / 500) + 1); /* ninefix58-B: 巨額 exp 顯示 cap，唔好 Lv.2000000000 撐爆頂欄（exp 本身不變） */
     document.querySelectorAll(".topbar .lv i").forEach(function (el) { el.textContent = "Lv." + _lv; });
     document.querySelectorAll("[data-hk-rep]").forEach(function (el) { el.textContent = String(reputation()); });
     document.querySelectorAll(".topbar .who .nm, [data-hk-name]").forEach(function (el) { el.textContent = p.name; });

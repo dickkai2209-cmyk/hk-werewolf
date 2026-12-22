@@ -385,7 +385,7 @@
   function equippedCardbackSlug() {
     try {
       var slug = localStorage.getItem("hk-equipped-cardback");
-      return CARD_BACKS[slug] ? slug : "original";
+      return Object.prototype.hasOwnProperty.call(CARD_BACKS, slug) ? slug : "original"; /* ninefix58-B: 原型卡背 slug 唔好拎 function 當圖 */
     } catch (e) { return "original"; }
   }
   function applyEquippedCardback(card) {

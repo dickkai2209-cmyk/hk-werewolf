@@ -24,12 +24,16 @@
       return isNaN(x) || x < 0 ? d : x;
     } catch (e) { return d; }
   }
-  function fmt(v) { return v.toLocaleString("en-US"); }
+  function fmt(v) { /* ninefix58-B: 同 hk-state fmtPill 一致，千萬級縮寫唔好撐爆膠囊 */
+    if (v < 10000000) return v.toLocaleString("en-US");
+    var x = v >= 1000000000 ? v / 1000000000 : v / 1000000;
+    return (Math.floor(x * 10) / 10).toFixed(1).replace(/\.0$/, "") + (v >= 1000000000 ? "B" : "M");
+  }
   var tester = !!window.HK_TESTER;
   var vals = tester
     ? [num("hk-crystals-tester", 99999), num("hk-coins-tester", 99999), num("hk-dodge-cards-tester", 99)]
     : [num("hk-crystals", 0), num("hk-coins", 0), num("hk-dodge-cards", 0)];
-  var lv = Math.floor(num(tester ? "hk-exp-tester" : "hk-exp", 0) / 500) + 1;
+  var lv = Math.min(999, Math.floor(num(tester ? "hk-exp-tester" : "hk-exp", 0) / 500) + 1); /* ninefix58-B: Lv 顯示 cap */
 
   bar.innerHTML =
     '<a class="avatar" href="profile.html" aria-label="玩家頭像／阿傑">' +

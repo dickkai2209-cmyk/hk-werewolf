@@ -717,7 +717,7 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
     var ownedExtra=[];try{ownedExtra=JSON.parse(localStorage.getItem("hk-owned-extra")||"[]")}catch(e){}
     if(!Array.isArray(ownedExtra)||ownedExtra.indexOf(name)===-1)name="預設造型";
   }
-  if(!name||!CHARS[name]) name="預設造型";
+  if(!name||!Object.prototype.hasOwnProperty.call(CHARS,name)) name="預設造型"; /* ninefix58-B: 原型造型名（toString 等）唔好拎 function 當圖 crash＋人物掣死 */
   if(!pet&&window.HK_TESTER) pet="月影狼寶";
   var stage=document.getElementById("homeStage"),btn=document.getElementById("homeChar"),img=document.getElementById("homeCharImg");
   if(!pet) stage.classList.add("solo");
@@ -751,11 +751,11 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
   try { name = localStorage.getItem("hk-equipped-pet"); } catch (e) {}
   if (!name && window.HK_TESTER) name = "月影狼寶";
   /* ninefix53-B: 正式模式未擁有嘅出戰寵主頁唔好顯示（唔刪存檔） */
-  if (!window.HK_TESTER && name && PETS[name]) {
+  if (!window.HK_TESTER && name && Object.prototype.hasOwnProperty.call(PETS,name)) { /* ninefix58-B: 原型寵名唔係寵 */
     var ownedPets = {}; try { ownedPets = JSON.parse(localStorage.getItem("hk-owned-pets") || "{}"); } catch (e) {}
     if (!ownedPets || typeof ownedPets !== "object" || Array.isArray(ownedPets) || !(ownedPets[name] > 0)) return;
   }
-  if (!name || !PETS[name]) return;
+  if (!name || !Object.prototype.hasOwnProperty.call(PETS,name)) return; /* ninefix58-B */
   var el = document.getElementById("homePet");
   if (!el) return;
   var img = document.getElementById("homePetImg");
@@ -814,11 +814,11 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
     var icon = document.getElementById('pcPetIcon');
     var txt = document.getElementById('pcPetText');
     /* ninefix53-B: 名片同主頁一致，正式未擁有寵顯示未攜帶 */
-    if (!window.HK_TESTER && name && PETS[name]) {
+    if (!window.HK_TESTER && name && Object.prototype.hasOwnProperty.call(PETS,name)) { /* ninefix58-B: 名片原型寵名 */
       var op = {}; try { op = JSON.parse(localStorage.getItem('hk-owned-pets') || '{}'); } catch (e) {}
       if (!op || typeof op !== 'object' || Array.isArray(op) || !(op[name] > 0)) name = null;
     }
-    if (name && PETS[name]) {
+    if (name && Object.prototype.hasOwnProperty.call(PETS,name)) { /* ninefix58-B */
       /* 月影狼寶新全卡 194（2026-12-12，18/18 齊）：行內細圖用新卡頭像裁圖，唔再用舊 sprite；
          其他寵維持透明 sprite。首頁出戰寵大圖唔喺名片範圍，未郁。 */
       icon.src = 'assets/crops/pet-card-' + PETS[name] + '.jpg';

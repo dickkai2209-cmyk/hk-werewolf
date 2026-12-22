@@ -201,7 +201,7 @@
     /* lobby dodge-card plaques read the same balance */
     /* ninefix28: 經驗負數夾 0，唔好出 Lv.負數（同 hk-state 一致） */
     var _exp = 0; try { _exp = Math.max(0, parseInt(localStorage.getItem(window.HK_TESTER ? "hk-exp-tester" : "hk-exp") || "0", 10) || 0); } catch (e) {}
-    document.querySelectorAll(".topbar .lv i").forEach(function (el) { el.textContent = "Lv." + (Math.floor(_exp / 500) + 1); });
+    document.querySelectorAll(".topbar .lv i").forEach(function (el) { el.textContent = "Lv." + Math.min(999, Math.floor(_exp / 500) + 1); }); /* ninefix58-B: Lv 顯示 cap 同 hk-state/topbar 一致 */
     document.querySelectorAll(".dodgeCount").forEach(function (el) { el.textContent = "\u00d7" + vals.dodge; el.style.display = ""; });
   }
 
@@ -260,8 +260,10 @@
   };
   function frameNo() {
     try {
-      return FRAME_MAP[localStorage.getItem("hk-equipped-frame")] ||
-             FRAME_MAP[localStorage.getItem("hk-equipped-shop-frame")] || 0;
+      /* ninefix58-B: 原型框名（toString 等）唔好拎 function 當框號，data-hk-frame 毒化＋框頁 crash */
+      var a = localStorage.getItem("hk-equipped-frame"), b = localStorage.getItem("hk-equipped-shop-frame");
+      return (Object.prototype.hasOwnProperty.call(FRAME_MAP, a) ? FRAME_MAP[a] : 0) ||
+             (Object.prototype.hasOwnProperty.call(FRAME_MAP, b) ? FRAME_MAP[b] : 0) || 0;
     } catch (e) { return 0; }
   }
   var frameBusy = false;

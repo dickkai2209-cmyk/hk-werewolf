@@ -25,9 +25,11 @@
     }
     return id;
   }
+  function cleanStr(v, cap) { /* ninefix58-C: 錯型字串唔好出 [object Object]/送上 server */
+    return (typeof v === "string" && v.trim()) ? v.trim().slice(0, cap) : ""; }
   function myName() {
     var p = load("hk-profile", {});
-    return p.name || ls("hk-player-name") || "阿傑";
+    return cleanStr(p && p.name, 64) || cleanStr(ls("hk-player-name"), 64) || "阿傑";
   }
   function myAvatarKey() {
     var v = ls("hk-avatar");
@@ -48,8 +50,8 @@
     }
     return HKSocial.guilds("").then(function (d) { /* ninefix57-B: 回應錯型唔好 throw */
       var mine = (d && d.mine && typeof d.mine === "object" && !Array.isArray(d.mine)) ? d.mine : null;
-      serverGuild = mine && mine.id ? { id: mine.id,
-        name: typeof mine.name === "string" ? mine.name : "" } : null;
+      serverGuild = mine && cleanStr(mine.id, 128) ? { id: cleanStr(mine.id, 128), /* ninefix58-C */
+        name: cleanStr(mine.name, 64) } : null;
       serverGuildFetched = true;
       return serverGuild;
     }).catch(function () {
@@ -65,12 +67,12 @@
       return null;
     }
     var st = load(skey("hk-guild"), null);
-    if (!st || !st.joinedId) return null;
+    if (!st || !cleanStr(st.joinedId, 128)) return null; /* ninefix58-C */
     /* ninefix57-B: custom 錯型/null 行唔好死頁（實證 pageerror）；PRESET 原型名唔好出 function */
     var custom = (Array.isArray(st.custom) ? st.custom : []).filter(function (x) {
       return x && typeof x === "object" && x.id === st.joinedId; })[0];
-    return { id: st.joinedId, name: (custom && typeof custom.name === "string" && custom.name) ||
-      (Object.prototype.hasOwnProperty.call(PRESET, st.joinedId) ? PRESET[st.joinedId] : st.joinedId) };
+    return { id: cleanStr(st.joinedId, 128), name: cleanStr(custom && custom.name, 64) || /* ninefix58-C */
+      (Object.prototype.hasOwnProperty.call(PRESET, st.joinedId) ? PRESET[st.joinedId] : cleanStr(st.joinedId, 128)) };
   }
   /* 靜音實際過濾（2026-12-17 第二批）：hk-muted-players [{id,name,ts}]，
      id（playerId）或 name 匹配即摺疊，撳先展開；名單變更即時重畫。 */
@@ -171,6 +173,15 @@
     return el;
   }
   function setStatus(t) { var s = $("gcStatus"); if (s) s.textContent = t; }
+  function cleanMsg(m) { /* ninefix58-C: 歷史/即時訊息型別+長度消毒，巨型 text 唔好凍結 DOM */
+    if (!m || typeof m !== "object" || Array.isArray(m)) return null;
+    return { id: cleanStr(m.id, 128) || (typeof m.id === "number" && isFinite(m.id) ? String(m.id) : ""),
+      playerId: cleanStr(m.playerId, 128), name: cleanStr(m.name, 64) || "玩家",
+      text: typeof m.text === "string" ? m.text.slice(0, 500) : "",
+      ts: (typeof m.ts === "number" && isFinite(m.ts)) ? m.ts : 0,
+      avatar: cleanStr(m.avatar, 16) };
+  }
+  function cleanOnline(v) { return Math.min(99999, Math.max(0, Math.floor(Number(v)) || 0)); } /* ninefix58-C */
   function renderList() {
     var list = $("gcList"); if (!list) return;
     var g = myGuild();
@@ -208,12 +219,14 @@
     });
     list.scrollTop = list.scrollHeight;
   }
-  function addMsg(m) {
-    if (!m || typeof m !== "object") return;
+  function addMsg(raw) {
+    var m = cleanMsg(raw); /* ninefix58-C */
+    if (!m) return;
     if (m.id && seen[m.id]) return;
     if (m.id) seen[m.id] = 1;
     msgs.push(m);
-    if (msgs.length > 80) msgs = msgs.slice(-80);
+    if (msgs.length > 80) { msgs = msgs.slice(-80);
+      seen = Object.create(null); msgs.forEach(function (x) { if (x.id) seen[x.id] = 1; }); }
     if (open) renderList();
   }
   function hello() {
@@ -278,10 +291,10 @@
       var g = myGuild();
       if (!g || ev.guildId !== g.id) return;
       connected = true;
-      online = Math.max(0, Math.floor(Number(ev.online)) || 0);
+      online = cleanOnline(ev.online); /* ninefix58-C */
       msgs = []; seen = Object.create(null); /* ninefix57-B */
-      (Array.isArray(ev.messages) ? ev.messages : []).forEach(function (m) {
-        if (!m || typeof m !== "object" || Array.isArray(m)) return;
+      (Array.isArray(ev.messages) ? ev.messages : []).slice(-80).forEach(function (raw) {
+        var m = cleanMsg(raw); if (!m) return; /* ninefix58-C */
         if (m.id) { if (seen[m.id]) return; seen[m.id] = 1; }
         msgs.push(m);
       });
@@ -291,7 +304,7 @@
     } else if (ev.type === "guild_chat") {
       var g2 = myGuild();
       if (!g2 || ev.guildId !== g2.id) return;
-      online = Math.max(0, Math.floor(Number(ev.online)) || 0) || online;
+      online = cleanOnline(ev.online) || online; /* ninefix58-C */
       setStatus("在線成員 " + online + " 人");
       addMsg(ev.message);
     } else if (ev.type === "error" && open &&
@@ -337,6 +350,6 @@
     if (e.key === "hk-muted-players" && open) renderList();
   });
   window.HKGuildChat = { open: openPanel, close: closePanel, isMuted: isMuted,
-    _test: { setMsgs: function (list) { msgs = (list || []).filter(function (m) { return m && typeof m === "object"; }); seen = Object.create(null); /* ninefix57-B */
+    _test: { setMsgs: function (list) { msgs = (Array.isArray(list) ? list : []).map(cleanMsg).filter(Boolean).slice(-80); seen = Object.create(null); /* ninefix58-C */
       msgs.forEach(function (m) { if (m.id) seen[m.id] = 1; }); open = true; panel().classList.add("on"); renderList(); } } };
 })();
