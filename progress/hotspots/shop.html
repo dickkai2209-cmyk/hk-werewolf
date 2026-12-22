@@ -374,7 +374,7 @@ if(PERSONS.indexOf(name)!==-1)return 'person';
 if(FRAMES.indexOf(name)!==-1)return 'frame';
 if(SCENES.indexOf(name)!==-1)return 'scene';
 if(EFFECTS.indexOf(name)!==-1)return 'effect';
-if(CONSUMABLES[name])return 'item';
+if(Object.prototype.hasOwnProperty.call(CONSUMABLES,name))return 'item'; /* ninefix61-C: 原型商品名唔當消耗品扣費後 throw */
 return 'other';
 }
 function equippedName(cat){
@@ -391,7 +391,7 @@ var cat=categoryOf(name,btn);
 try{
 if(cat==='cardback')localStorage.setItem('hk-equipped-cardback',btn.getAttribute('data-cardback'));
 else if(cat==='person')localStorage.setItem('hk-equipped',name);
-else if(cat==='frame'){localStorage.setItem('hk-equipped-shop-frame',name);if(FRAME_PROFILE[name])localStorage.setItem('hk-equipped-frame',FRAME_PROFILE[name]);if(window.HKApplyFrame)HKApplyFrame();}
+else if(cat==='frame'){localStorage.setItem('hk-equipped-shop-frame',name);if(Object.prototype.hasOwnProperty.call(FRAME_PROFILE,name))localStorage.setItem('hk-equipped-frame',FRAME_PROFILE[name]);if(window.HKApplyFrame)HKApplyFrame();}
 else if(cat==='scene')localStorage.setItem('hk-equipped-scene',name);
 else if(cat==='effect')localStorage.setItem('hk-equipped-effect',name);
 }catch(e){}
@@ -399,20 +399,23 @@ paintOwned();
 return cat;
 }
 function persistOwned(name){
-var extra=loadJSON('hk-owned-extra',[]);
+/* ninefix61-C: 寫入前消毒封頂，毒值 owned 唔好越積越大 */
+var extra=loadJSON('hk-owned-extra',[]).filter(function(n,i,a){return typeof n==='string'&&n.length<=64&&a.indexOf(n)===i;}).slice(0,199);
 if(extra.indexOf(name)===-1){extra.push(name);try{localStorage.setItem('hk-owned-extra',JSON.stringify(extra));}catch(e){}}
 }
 
 var DEFAULT_OWNED = ['維多利亞港', '原始卡背'];
 function ownedList() {
+/* ninefix61-C: owned 巨量/錯型消毒封頂，Set 去重唔好 O(n^2) 凍頁（8k 條曾凍 ~31 秒） */
 var extra = loadJSON('hk-owned-extra', []);
-var all = DEFAULT_OWNED.slice();
-extra.forEach(function (n) { if (all.indexOf(n) === -1) all.push(n); });
+var all = DEFAULT_OWNED.slice(); var seen = new Set(all);
+for (var i = 0; i < extra.length && all.length < 200; i++) { var n = extra[i];
+  if (typeof n === 'string' && n.length <= 64 && !seen.has(n)) { seen.add(n); all.push(n); } }
 return all;
 }
 var NAME_ALIAS = {'香港・山頂景':'香港・山頂夜景','日本・富士山月':'日本・富士山月夜'};
 function isOwned(name) {
-if (NAME_ALIAS[name] && ownedList().indexOf(NAME_ALIAS[name]) !== -1) return true;
+if (Object.prototype.hasOwnProperty.call(NAME_ALIAS,name) && ownedList().indexOf(NAME_ALIAS[name]) !== -1) return true;
 /* 測試模式：全商城已擁有（新商品名唔喺 tester.js 舊名單入面，喺本頁補齊；唔改共用 tester.js） */
 if (window.HK_TESTER) return true;
 return ownedList().indexOf(name) !== -1;
@@ -427,14 +430,15 @@ var person = localStorage.getItem('hk-equipped');
 if (person && person !== '預設造型' && person !== '阿傑' && !isOwned(person)) localStorage.removeItem('hk-equipped');
 var shopFrame = localStorage.getItem('hk-equipped-shop-frame');
 if (shopFrame && !isOwned(shopFrame)) { localStorage.removeItem('hk-equipped-shop-frame');
-  if (FRAME_PROFILE[shopFrame] && localStorage.getItem('hk-equipped-frame') === FRAME_PROFILE[shopFrame]) localStorage.removeItem('hk-equipped-frame'); }
+  if (Object.prototype.hasOwnProperty.call(FRAME_PROFILE,shopFrame) && localStorage.getItem('hk-equipped-frame') === FRAME_PROFILE[shopFrame]) localStorage.removeItem('hk-equipped-frame'); }
 var scene = localStorage.getItem('hk-equipped-scene');
 if (scene && scene !== '維多利亞港' && !isOwned(scene)) localStorage.setItem('hk-equipped-scene', '維多利亞港');
 var effect = localStorage.getItem('hk-equipped-effect');
 if (effect && !isOwned(effect)) localStorage.removeItem('hk-equipped-effect');
 var back = localStorage.getItem('hk-equipped-cardback');
 if (back && back !== 'original') {
-  var backBtn = document.querySelector('[data-cardback="' + back + '"]');
+  /* ninefix61-C: 唔好將存檔值拼入 selector（毒值 throw 後永遠清唔走）；逐個掣比對 */
+  var backBtn = null; document.querySelectorAll('[data-cardback]').forEach(function(b){ if (b.getAttribute('data-cardback') === back) backBtn = b; });
   var backName = backBtn ? backBtn.getAttribute('data-buy') : '';
   if (!backName || !isOwned(backName)) localStorage.setItem('hk-equipped-cardback', 'original');
 }
@@ -519,14 +523,17 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet()
 function doPurchase(){
 if(!pendingBuy)return;
 var name=pendingBuy.name,price=pendingBuy.price,cur=pendingBuy.cur,btn=pendingBuy.btn;
-pendingBuy=null; /* ninefix53-B: 確認即清 pending，防重入/連撳重複扣款 */
+pendingBuy=null;
+/* ninefix61-C: 確認前再驗貨幣/價格，錯型唔扣 */
+if(!Object.prototype.hasOwnProperty.call(CUR,cur)||!isFinite(price)||price<=0||price>999999){closeSheet();toast('商品資料異常，購買已取消。');return;} /* ninefix53-B: 確認即清 pending，防重入/連撳重複扣款 */
 /* ninefix48: 確認嗰刻重查擁有（另一分頁已買咗就唔好重複扣款） */
 if(categoryOf(name,btn)!=='item'&&isOwned(name)){closeSheet();paintOwned();toast('「'+name+'」已經擁有，唔會重複扣除。');return;}
 if(bal(cur)<price){closeSheet();toast(CUR[cur].label+'不足，購買已取消。');return;}
 setBal(cur,bal(cur)-price);
 var cat=categoryOf(name,btn),grantText='';
-if(cat==='item'){grantText=CONSUMABLES[name].grant();}
-else{persistOwned(name);}
+/* ninefix61-C: 派獎 throw 要退款，唔好扣咗錢冇貨 */
+try{ if(cat==='item'){grantText=CONSUMABLES[name].grant();} else{persistOwned(name);} }
+catch(e){ setBal(cur,bal(cur)+price); closeSheet(); paintOwned(); toast('購買失敗，已退回'+fmt(price)+' '+CUR[cur].label+'，請再試。'); return; }
 paintOwned();
 var rows=[['商品',name],['已扣除',fmt(price)+' '+CUR[cur].label],[CUR[cur].label+'餘額',fmt(bal(cur))]];
 if(grantText)rows.push(['已入帳',grantText]);

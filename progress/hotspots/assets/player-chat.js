@@ -100,11 +100,12 @@
     ".pc-msgs{flex:1;overflow-y:auto;min-height:0;padding:4px 2px 10px;-webkit-overflow-scrolling:touch}" +
     ".pc-msg{display:flex;margin:7px 0}" +
     ".pc-msg.me{justify-content:flex-end}" +
-    ".pc-bubble{max-width:78%;padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.55;" +
-    "word-break:break-word;text-align:left}" +
+    ".pc-wrap{max-width:78%;min-width:0}" + /* ninefix61-D bubble: 寬度上限放wrapper,唔再同bubble %循環縮到Hi直排 */
+    ".pc-bubble{min-width:44px;max-width:100%;padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.55;" +
+    "word-break:normal;overflow-wrap:anywhere;text-align:left}" +
     ".pc-msg.them .pc-bubble{background:rgba(46,26,74,.96);border:1px solid rgba(212,175,55,.55);color:#f3e9c8;border-bottom-left-radius:5px}" +
     ".pc-msg.me .pc-bubble{background:linear-gradient(180deg,#bfe6f7,#5aa7d6);color:#0b2a3d;font-weight:700;border-bottom-right-radius:5px}" +
-    ".pc-time{font-size:10px;color:#a99bc4;margin-top:3px;text-align:right}" +
+    ".pc-time{font-size:10px;color:#a99bc4;margin-top:3px;text-align:right;white-space:nowrap;padding:0 2px}" + /* ninefix61-D time唔切 */
     ".pc-msg.them .pc-time{text-align:left}" +
     ".pc-compose{display:flex;gap:7px;padding-top:8px}" +
     ".pc-compose input{flex:1;min-width:0;height:44px;border-radius:999px;border:1px solid rgba(127,196,232,.85);" +
@@ -256,12 +257,12 @@
       .slice(-300).map(function (m) { /* ninefix57-C: null 行過濾＋只渲染最近 300 條 */
       var mine = m.from === ME;
       if (!mine && isMuted(m.from, peer.name) && !expandedMuted[m.id]) {
-        return '<div class="pc-msg them"><div style="max-width:78%">' +
+        return '<div class="pc-msg them"><div class="pc-wrap">' +
           '<button type="button" class="pc-muted" data-pc-expand="' + esc(m.id) + '">' +
           "已靜音玩家訊息（撳展開）</button>" +
           '<div class="pc-time">' + timeText(m.ts) + "</div></div></div>";
       }
-      return '<div class="pc-msg ' + (mine ? "me" : "them") + '"><div>' +
+      return '<div class="pc-msg ' + (mine ? "me" : "them") + '"><div class="pc-wrap">' +
         '<div class="pc-bubble">' + esc(m.text) + "</div>" +
         '<div class="pc-time">' + timeText(m.ts) + "</div></div></div>";
     }).join("") + "</div>";

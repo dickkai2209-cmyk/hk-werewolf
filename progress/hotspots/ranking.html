@@ -247,13 +247,13 @@ function rowHTML(r, rank, scoreText){
   /* ninefix54-B: 名係 toString 等原型名唔好拎到 function 做頭像；av 只准本站/data */
   var av = r.me ? (window.HKAvatar ? HKAvatar.src() : "assets/crops/ajie-avatar-256.webp")
     : ((Object.prototype.hasOwnProperty.call(CANON_AV, r.name) && CANON_AV[r.name]) ||
-       (/^(assets\/|data:)/.test(String(r.av || "")) ? r.av : "assets/crops/ajie-avatar-256.webp"));
+       (/^(assets\/|data:image\/)/.test(String(r.av || "")) && String(r.av).length <= 2048 ? r.av : "assets/crops/ajie-avatar-256.webp")); /* ninefix61-B: 巨量data頭像封頂 */
   return '<div class="hrow"' + (r.me ? ' style="outline:1px solid #ffe9a3;outline-offset:-1px"' : '') + '>' +
     '<div class="rno">' + rank + '</div>' +
-    '<img loading="lazy" decoding="async" class="rav" src="' + H.esc(av) + '" alt="' + H.esc(r.name) + '">' +
-    '<div class="rinfo"><div class="rname">' + H.esc(r.name) + (r.me && r.title ? '「' + H.esc(r.title) + '」' : '') + (r.me ? '（你）' : '') + '</div>' +
+    '<img loading="lazy" decoding="async" class="rav" src="' + H.esc(av) + '" alt="' + escCap61(r.name) + '">' + /* ninefix61-B */
+    '<div class="rinfo"><div class="rname">' + escCap61(r.name) + (r.me && r.title ? '「' + escCap61(r.title, 30) + '」' : '') + (r.me ? '（你）' : '') + '</div>' +
     ((r.guild || r.source) ? '<div class="rguild">' +
-      [r.guild, r.source === "server" ? "伺服器記錄"
+      [(typeof r.guild === "string" ? r.guild.slice(0, 80) : ""), r.source === "server" ? "伺服器記錄" /* ninefix61-B */
         : r.source === "cloud-save-history" ? "舊歷史（雲存檔）" : ""]
         .filter(Boolean).map(function(x){ return H.esc(x); }).join(" · ") +
       '</div>' : '') + '</div>' +
@@ -352,8 +352,9 @@ function rankingApiBase(){
 /* ninefix50-B: 數字欄位消毒（錯型唔好入 innerHTML）+ owner null + 賽季 race + 錯誤重試 */
 function numN(v){ var n = Math.floor(Number(v)); if (!isFinite(n)) n = parseInt(v, 10); return isFinite(n) && n > 0 ? n : 0; }
 /* ninefix54-B: server 回應錯型（非陣列/null 條目）唔好成頁死；勝率夾 0–100 */
-function objArr(v){ return Array.isArray(v) ? v.filter(function(x){
+function objArr(v){ return Array.isArray(v) ? v.slice(0, 100).filter(function(x){ /* ninefix61-B: server巨量清單封頂100行 */
   return x && typeof x === "object" && !Array.isArray(x); }) : []; }
+function escCap61(v, n){ return H.esc(typeof v === "string" ? v.slice(0, n || 60) : (typeof v === "number" && isFinite(v) ? String(v) : "")); } /* ninefix61-B: 巨長/錯型顯示欄封頂 */
 function winPct(v){ return Math.min(100, numN(v)); }
 var rankSeq = 0;
 function fetchGuildRanking(){
@@ -388,7 +389,7 @@ function fetchRanking(){
     if (seq !== rankSeq || seasonAtStart !== rankSeason) return;
     serverRank = objArr(d && d.ranking);
     serverMe = (d && d.me && typeof d.me === "object" && !Array.isArray(d.me)) ? d.me : null;
-    rankSeasonLabel = (d && typeof d.season === "string" && d.season) || rankSeason; /* ninefix57-B */
+    rankSeasonLabel = (d && typeof d.season === "string" && d.season) ? d.season.slice(0, 40) : rankSeason; /* ninefix57-B + ninefix61-B */
     serverRankState = "ok"; render();
   }).catch(function(){
     clearTimeout(rankTimer);
@@ -454,10 +455,10 @@ function render(){
           var isMine = serverGuildMine && x.id === serverGuildMine.id;
           return '<div class="hrow guildrow"' + (isMine ? ' style="outline:1px solid #ffe9a3;outline-offset:-1px"' : '') + '>' +
             '<div class="rno">' + (i+1) + '</div>' +
-            '<img loading="lazy" decoding="async" class="rav" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
-            '<div class="rinfo"><div class="rname"><span class="gname">' + H.esc(x.name) + '</span>' +
+            '<img loading="lazy" decoding="async" class="rav" src="assets/crops/qaE-guild-crest-big.png" alt="' + escCap61(x.name) + '會徽">' + /* ninefix61-B */
+            '<div class="rinfo"><div class="rname"><span class="gname">' + escCap61(x.name) + '</span>' +
             (isMine ? '<span class="minecapsule">我嘅公會</span>' : '') + '</div>' +
-            '<div class="rguild">會長 ' + H.esc((x.owner && x.owner.name) || "—") + ' · 伺服器記錄</div></div>' +
+            '<div class="rguild">會長 ' + escCap61((x.owner && x.owner.name) || "—") + ' · 伺服器記錄</div></div>' + /* ninefix61-B */
             '<div class="rscore">成員 ' + numN(x.memberCount) + ' 人</div></div>';
         }).join("") : '<div class="empty">暫時未有公會。</div>');
       paintMe(); return;
@@ -490,10 +491,10 @@ function render(){
       srows.map(function(r, i){
         var row = { name: r.name, score: r.score, games: r.games,
           winRate: r.winRate,
-          guild: r.tier ? "段位 " + r.tier +
-            (r.nextTier && isFinite(Number(r.nextAt)) && isFinite(Number(r.score))
+          guild: (typeof r.tier === "string" && r.tier) ? "段位 " + r.tier.slice(0, 30) + /* ninefix61-B */
+            ((typeof r.nextTier === "string" && r.nextTier) && isFinite(Number(r.nextAt)) && isFinite(Number(r.score))
               ? "（差 " + Math.max(0, Math.floor(Number(r.nextAt) - Number(r.score))) +
-              " 分升" + r.nextTier + "）" : "") : "",
+              " 分升" + r.nextTier.slice(0, 30) + "）" : "") : "",
           source: r.source,
           av: "assets/crops/ajie-avatar-256.webp",
           me: myRank === i + 1 };

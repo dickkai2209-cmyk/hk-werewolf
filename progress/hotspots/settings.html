@@ -175,6 +175,10 @@ body.show-server .row.server-only{display:flex !important}
 .sheet .mbtn{border:1.5px solid rgba(212,175,55,.7)!important;border-image:none!important;border-radius:7px;padding:12px 10px!important;margin-top:10px}
 .sheet .mbtn:not(.ghost){border-color:#c96a5a!important}
 </style>
+<style>/* ninefix61-D toggle: 圖本身頂邊裁平,加圓角底軌+圖內縮contain,ON/OFF四角完整唔切;幾何不變 */
+#phone .switch{border-radius:999px;background:linear-gradient(180deg,#8a6a2a,#5e4515);box-shadow:inset 0 1px 2px rgba(0,0,0,.55),inset 0 -1px 1px rgba(255,233,168,.35);overflow:visible;box-sizing:border-box}
+#phone .switch .tr{inset:1px!important;width:calc(100% - 2px)!important;height:calc(100% - 2px)!important;object-fit:contain;border-radius:999px;box-sizing:border-box}
+</style>
 </head>
 <body>
 <div id="phone">

@@ -474,9 +474,15 @@ function doPull(n) {
     showToast("水晶不足（水晶 " + bal.toLocaleString("en-US") + "）<br>首版未開放儲值。", 4500);
     return;
   }
+  /* ninefix61-C: pet-state 載入失敗（HKPet 缺席）唔可以扣費先 throw 食水晶 */
+  if (typeof HKPet === "undefined" || !HKPet || typeof HKPet.ownedCount !== "function" || typeof HKPet.addOwned !== "function") {
+    showToast("寵物資料未載入完成，未扣除水晶，請重新整理再試。", 4500); return; }
+  const pityBefore = pity;
   setBalance(bal - cost);
   /* ninefix53-B: 扣費即刻同步抽＋派寵入帳，動畫只係揭曉；動畫中離頁唔會扣咗水晶冇寵冇保底（同 gacha-star ninefix52 一致） */
-  const results = [];
+  let results = [], freshPets = [], autoEq = "", isNewArr = [];
+  try {
+  results = [];
   for (let i = 0; i < n; i++) results.push(pickPet(true));
   if (n === 10 && !results.some(function (p) { return p.rarity !== "R"; })) {
     const sr = PETS.filter(function (p) { return p.rarity === "SR"; });
@@ -484,19 +490,22 @@ function doPull(n) {
     pity = 0; savePity(); /* ninefix53-B: 十連保 SR 換入嚟嗰隻都係 SR，保底要歸零，唔好留 10/20 */
   }
   const seenInBatch = {};
-  const isNewArr = results.map(function (p) {
+  isNewArr = results.map(function (p) {
     const fresh = (HKPet.ownedCount(p.name) === 0 || (window.HK_TESTER && p.rarity !== "R")) && !seenInBatch[p.name];
     seenInBatch[p.name] = 1;
     return fresh;
   });
-  var freshPets = HKPet.addOwned(results.map(function (p) { return p.name; }));
-  var autoEq = "";
+  freshPets = HKPet.addOwned(results.map(function (p) { return p.name; }));
+  autoEq = "";
   try {
     if (!localStorage.getItem("hk-equipped-pet") && results.length) {
       localStorage.setItem("hk-equipped-pet", results[0].name);
       autoEq = "，已將「" + results[0].name + "」設為出戰寵物";
     }
   } catch (e) {}
+  } catch (e) { /* ninefix61-C: 派獎 throw 全額退款＋還原保底 */
+    pity = pityBefore; savePity(); renderPity(); setBalance(bal);
+    showToast("抽獎失敗，已退回 " + cost + " 水晶，請再試。", 4500); return; }
   const machine = document.getElementById("machine");
   machine.classList.remove("pulling"); void machine.offsetWidth; machine.classList.add("pulling");
   burstSparkles();

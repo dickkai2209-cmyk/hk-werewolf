@@ -35,7 +35,8 @@
 <script>/* 撳卡初期唔矇: head階段即預載原卡,唔等成頁parse完先開始下載 */
 (function(){try{var q=new URLSearchParams(location.search),no=parseInt(q.get("no"),10),role=q.get("role");
 /* ninefix51-B: role 係顯示名（守衛/白癡/丘比特/烏鴉）時預載要用部署檔名，唔好 preload 一張 404 */
-role={"守衛":"守衞","白癡":"白痴","丘比特":"邱比特","烏鴉":"鳥鴉"}[role]||role;
+var _rm61={"守衛":"守衞","白癡":"白痴","丘比特":"邱比特","烏鴉":"鳥鴉"}; /* ninefix61-B: 原型role唔好拎function拼preload路徑、巨長role唔預載 */
+role=(role&&Object.prototype.hasOwnProperty.call(_rm61,role))?_rm61[role]:(role&&/^[一-鿿]{1,12}$/.test(role)?role:null);
 if(role&&no>=1&&no<=149){var l=document.createElement("link");l.rel="preload";l.as="image";
 try{l.fetchPriority="high";}catch(e){}
 l.href="https://dickkai2209-cmyk.github.io/hk-werewolf/progress/assets/assets/layers/roles/official/"+encodeURIComponent(String(no).padStart(3,"0")+"_"+role+".webp");

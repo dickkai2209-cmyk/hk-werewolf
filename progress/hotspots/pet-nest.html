@@ -420,6 +420,14 @@ html.show-tester-badge #phone .tester-badge{display:block!important;left:10px!im
   if(slug&&window.hkPetArt)hkPetArt(slug,function(){});
 }catch(e){}})();</script>
 <style>/* ninefix29 baked plates: 萌寵背包/商店/圖鑑 medal en-only,繁中零改 */.i18n-plate{display:none}html[lang="en"] .i18n-plate{display:flex;align-items:center;justify-content:center;position:absolute;z-index:3;box-sizing:border-box;text-align:center;pointer-events:none;white-space:normal;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;line-height:1.05}html[lang="en"] #view-room .plate-medal{left:50%;right:auto;bottom:0;transform:translateX(-50%);width:52px;height:24px;border-radius:999px;z-index:2;background:linear-gradient(180deg,rgba(46,26,84,.96),rgba(26,13,48,.97));border:1px solid rgba(232,194,90,.8);box-shadow:inset 0 0 0 2px rgba(26,13,48,.5),inset 0 0 0 3px rgba(212,175,55,.4),0 3px 8px rgba(0,0,0,.45);color:#f3e3ae;font-size:11px;letter-spacing:.3px;text-shadow:0 1px 2px rgba(0,0,0,.7)}</style>
+<style>/* ninefix61-D pet-nest三修: (3)名牌+餵食改bottom錨定喺底三掣上方86px,矮屏唔再疊掣;(6)頂部暖色漸變延伸同房間match,TopBar幾何/貨幣/頭像不變;(7)詳情深色遮罩下移+羽化+透,唔遮卡底/親密度 */
+#view-room .pet-nameplate{top:auto!important;bottom:86px!important;z-index:7!important}
+html body #phone{background:linear-gradient(180deg,#2b1830 0%,#3a2018 18%,#160b28 42%)!important}
+html body #phone .topbar{background:linear-gradient(180deg,rgba(43,24,48,.96),rgba(58,32,24,.88) 72%,rgba(58,32,24,.55))!important}
+#view-room::before,#view-detail::before{content:"";position:absolute;left:0;right:0;top:0;height:120px;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(58,32,24,.72),rgba(58,32,24,.28) 55%,rgba(58,32,24,0))}
+html body #phone #view-detail .detail-under-mask{top:58.6%!important;height:29.4%!important;opacity:.97;background:linear-gradient(180deg,rgba(30,41,89,0),rgba(26,36,80,.92) 22%,rgba(21,30,68,.96) 68%,rgba(16,23,54,.98))!important}
+#view-detail .stage{z-index:3!important}html body #phone #view-detail::after{left:14%!important;width:72%!important;top:52.4%!important;height:8.6%!important;z-index:1!important; -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);background:linear-gradient(180deg,rgba(23,16,54,0),#171036 14%,#171036 86%,rgba(23,16,54,0))!important}
+</style>
 </head>
 <body>
 <div id="phone">

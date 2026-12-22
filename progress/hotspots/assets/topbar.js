@@ -1,3 +1,4 @@
+/* ninefix61-D load: 圖示保留舊PNG(binary webp推唔到) */
 /* HK狼人殺共用頂欄 TopBar（2026-12-16 Leung）
    首頁調整好嘅頂欄抽成共用組件：所有分頁用同一份 DOM + assets/topbar.css，
    位置/尺寸/間距/素材100%一致。任務/觀戰/訊息只喺首頁顯示；

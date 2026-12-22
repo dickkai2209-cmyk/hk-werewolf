@@ -248,6 +248,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 <script>
 var H = window.HKState;
 var IS_TESTER1 = false; try { IS_TESTER1 = new URLSearchParams(location.search).get("tester") === "1"; } catch (e) {}
+function escCap61(v, n){ return H.esc(typeof v === "string" ? v.slice(0, n || 60) : (typeof v === "number" && isFinite(v) ? String(v) : "")); } /* ninefix61-B */
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},3200);}
 var curT = "rec";
 /* 第四批 B：正式模式公會列表/搜尋/加入/建立全行伺服器 API；
@@ -265,7 +266,7 @@ function refreshServerGuilds(){
   return HKSocial.guilds(q).then(function(d){
     if (mySeq !== refreshGuildsSeq) return;
     /* ninefix54-C: server 錯型消毒（null 行/非 array 唔好 throw 誤報斷網） */
-    var rows = function(v){ return Array.isArray(v) ? v.filter(function(x){ return x && typeof x === "object" && !Array.isArray(x); }) : []; };
+    var rows = function(v){ return Array.isArray(v) ? v.slice(0, 100).filter(function(x){ return x && typeof x === "object" && !Array.isArray(x); }) : []; }; /* ninefix61-B: server巨量公會封頂100 */
     var num = function(v){ var n = Math.floor(Number(v)); return isFinite(n) && n > 0 ? Math.min(n, 999999) : 0; };
     serverGuilds = rows(d && d.guilds).map(function(x){ x.memberCount = num(x.memberCount); x.memberLimit = num(x.memberLimit); return x; });
     serverMine = (d && d.mine && typeof d.mine === "object" && !Array.isArray(d.mine)) ? d.mine : null;
@@ -293,8 +294,8 @@ function renderServerGuilds(){
   var list = (serverGuilds || []).slice();
   if (curT === "active") list.sort(function(a,b){ return b.memberCount - a.memberCount; });
   el.innerHTML =
-    (serverMine ? '<div class="empty" style="min-height:0;padding:10px">你而家喺「' +
-      H.esc(serverMine.name) + '」（一人一會，要先退出先可以加入其他公會）。</div>' : '') +
+    (serverMine ? '<div class="empty" style="min-height:0;padding:10px">你而家喺「' + /* ninefix61-B */
+      escCap61(serverMine.name) + '」（一人一會，要先退出先可以加入其他公會）。</div>' : '') +
     '<div class="empty" style="min-height:0;padding:8px">伺服器公會 · 一人一會 · 標明「要審核」嘅要等會長批准</div>' +
     (list.map(function(x){
       var isMine = serverMine && serverMine.id === x.id;
@@ -308,15 +309,15 @@ function renderServerGuilds(){
             ? '<button class="goldbtn" type="button" disabled>已申請</button>'
             : (full
               ? '<button class="goldbtn" type="button" disabled>已滿人</button>'
-              : '<button class="goldbtn" type="button" data-sjoin="' + H.esc(x.id) + '">' +
+              : '<button class="goldbtn" type="button" data-sjoin="' + escCap61(x.id, 128) + '">' + /* ninefix61-B */
                 (x.joinApproval ? "申請加入" : "加入") + '</button>')));
-      return '<div class="gcard"><img loading="lazy" decoding="async" decoding="async" class="gcrest" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
-        '<div class="ginfo"><div class="gname">' + H.esc(x.name) + '</div>' +
+      return '<div class="gcard"><img loading="lazy" decoding="async" decoding="async" class="gcrest" src="assets/crops/qaE-guild-crest-big.png" alt="' + escCap61(x.name) + '會徽">' + /* ninefix61-B */
+        '<div class="ginfo"><div class="gname">' + escCap61(x.name) + '</div>' +
         '<div class="gsub">成員 ' + H.esc(x.memberCount) +
         (x.memberLimit ? '/' + H.esc(x.memberLimit) : '') +
-        ' 人 · 會長 ' + H.esc((x.owner && x.owner.name) || "—") +
+        ' 人 · 會長 ' + escCap61((x.owner && x.owner.name) || "—") + /* ninefix61-B */
         (x.joinApproval ? ' · 要審核' : ' · 自由加入') +
-        (x.description ? '<br>' + H.esc(x.description) : '') + '</div></div>' + btn + '</div>';
+        (x.description ? '<br>' + escCap61(x.description, 120) : '') + '</div></div>' + btn + '</div>';
     }).join("") || '<div class="empty">' + (q
       ? '搵唔到符合嘅公會。'
       : '暫時未有公會。撳下面「建立新公會」建立第一個啦。') + '</div>');

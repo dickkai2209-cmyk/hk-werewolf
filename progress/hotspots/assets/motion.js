@@ -455,7 +455,7 @@ document.querySelectorAll('img:not([decoding])').forEach(function(i){i.decoding=
     var p=queue.shift(); if(!p)return;
     fetch(p,{credentials:'same-origin'}).catch(function(){}).then(function(){setTimeout(next,500);});
   }
-  function start(){ if(window.requestIdleCallback)requestIdleCallback(next,{timeout:3000}); else setTimeout(next,1200); }
+  function start(){/* ninefix61-D load: 底欄預載延至idle 12秒後,唔同當前頁圖片搶頻寬(撳掣pointerdown預載不變) */setTimeout(function(){if(window.requestIdleCallback)requestIdleCallback(next,{timeout:5000});else next();},12000);}
   if(document.readyState==='complete')start();
   else window.addEventListener('load',start);
 })();
@@ -496,7 +496,7 @@ document.querySelectorAll('img:not([decoding])').forEach(function(i){i.decoding=
   var cur=(location.pathname.split('/').pop()||'index.html').toLowerCase();
   var queue=['shop.html','pet-nest.html','gacha.html','minigames.html','tasks.html','ranking.html','guild.html','hall-12.html','profile-change.html','settings.html','mail.html'].filter(function(p){return p!==cur;});
   function next(){var p=queue.shift();if(!p)return;fetch(p,{credentials:'same-origin'}).catch(function(){}).then(function(){setTimeout(next,900);});}
-  function start(){if(window.requestIdleCallback)requestIdleCallback(next,{timeout:4000});else setTimeout(next,2500);}
+  function start(){/* ninefix61-D load: 11頁HTML預載延至idle 20秒後+慢網唔預載 */try{var c=navigator.connection;if(c&&((c.downlink&&c.downlink<2)||/2g|3g/.test(c.effectiveType||'')))return;}catch(e){}setTimeout(function(){if(window.requestIdleCallback)requestIdleCallback(next,{timeout:5000});else next();},20000);}
   if(document.readyState==='complete')start();else window.addEventListener('load',start);
 })();
 

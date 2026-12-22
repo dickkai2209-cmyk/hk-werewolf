@@ -1,3 +1,4 @@
+/* ninefix61-D load: 角花保留舊PNG(binary webp推唔到) */
 /* HK狼人殺共用內頁外框 SubPageLayout（2026-12-16 Leung）
    角色圖鑑／板子配置／好友列表／我的戰績紀錄共用同一外框組件：
    注入同一組金色捲草角（板子配置頁素材 boards200-corner-*）＋左右直通金線，

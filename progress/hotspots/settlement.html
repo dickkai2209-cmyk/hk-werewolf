@@ -1088,9 +1088,9 @@ body[data-tab="chat"] #hkChat{display:flex;flex-direction:column;flex:1 1 auto;m
 #hkChatMsgs::-webkit-scrollbar{display:none}
 .hkchat-row{display:flex;margin:7px 0}
 .hkchat-row.me{justify-content:flex-end}
-.hkchat-bubble{max-width:80%;padding:8px 12px;border-radius:14px;border-bottom-right-radius:4px;
+.hkchat-bubble{min-width:56px;max-width:80%;padding:8px 12px;border-radius:14px;border-bottom-right-radius:4px; /* ninefix61-D bubble */
   background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font-size:14.5px;line-height:1.55;
-  word-break:break-word;text-align:left}
+  word-break:normal;overflow-wrap:anywhere;text-align:left}
 .hkchat-who{display:block;font-size:10.5px;font-weight:900;color:#6b4d08;margin-bottom:2px}
 .hkchat-empty{text-align:center;color:#cbbd92;font-size:13px;line-height:1.9;padding:26px 14px}
 #hkChatForm{flex:none;display:flex;gap:8px;padding-top:8px;border-top:1px solid rgba(201,162,39,.4)}

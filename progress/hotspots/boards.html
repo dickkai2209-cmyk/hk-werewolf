@@ -31,6 +31,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="HK狼人殺">
 <link rel="manifest" href="manifest.json">
+<!-- ninefix61-D load: illu主圖改本地set-art+avatar defer+async decode;圖示保留舊PNG(binary webp推唔到,唔等手動upload) -->
+<!-- (preload實測拖慢FCP,唔加) -->
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
@@ -680,7 +682,7 @@ function roleListHTML(title, list, cls) {
     list.map(function (r) {
       var primary = detailRoleImg(r), remote = roleImg(r);
       var fb = remote !== primary ? remote : "";
-      return "<div class=\"role " + cls + "\"><img src=\"" + primary + "\" alt=\"" + displayName(r) + "\" loading=\"lazy\" data-no=\"" + r.no + "\" data-kind=\"detail\" data-fb=\"" + fb + "\" onerror=\"hkBoardImgFallback(this)\"><div class=\"rn\">" + displayName(r) + "</div><div class=\"rc\">×" + (r.count || 1) + "</div></div>";
+      return "<div class=\"role " + cls + "\"><img src=\"" + primary + "\" alt=\"" + displayName(r) + "\" loading=\"lazy\" decoding=\"async\" data-no=\"" + r.no + "\" data-kind=\"detail\" data-fb=\"" + fb + "\" onerror=\"hkBoardImgFallback(this)\"><div class=\"rn\">" + displayName(r) + "</div><div class=\"rc\">×" + (r.count || 1) + "</div></div>";
     }).join("") + "</div>";
 }
 
@@ -793,9 +795,10 @@ function render() {
       ? illuRoles.map(function (r) {
           /* ninefix9+28: 遠端原卡載唔到改用本地詳情圖，本地都冇/404
              （011/051、standee未上線）再用 roles-hd 原卡，最後先隱藏。 */
-          var primary = roleImg(r), localArt = detailRoleImg(r);
-          var fb = localArt !== primary ? localArt : "";
-          return "<span class=\"crop\"><img src=\"" + primary + "\" alt=\"\" loading=\"lazy\" data-no=\"" + r.no + "\" data-kind=\"illu\" data-fb=\"" + fb + "\" onerror=\"hkBoardImgFallback(this)\"></span>";
+          var remoteArt = roleImg(r); /* ninefix61-D load: illu主圖改本地set-art,遠端原卡做fallback */
+          var primary = DETAIL_ART_OK.indexOf(r.no) !== -1 ? detailRoleImg(r) : remoteArt;
+          var fb = remoteArt !== primary ? remoteArt : "";
+          return "<span class=\"crop\"><img src=\"" + primary + "\" alt=\"\" loading=\"lazy\" decoding=\"async\" data-no=\"" + r.no + "\" data-kind=\"illu\" data-fb=\"" + fb + "\" onerror=\"hkBoardImgFallback(this)\"></span>";
         }).join("")
       : "<span class=\"q\">配置待確認</span>";
     return "<article class=\"card\" data-id=\"" + b.id + "\" data-cat=\"" + b.cat + "\">" +
@@ -915,7 +918,7 @@ document.getElementById("subtabs12").addEventListener("click", function (e) {
 })();
 render();
 </script>
-<script src="assets/avatar-apply.js"></script>
+<script defer src="assets/avatar-apply.js"></script><!-- ninefix61-D: defer唔阻DCL,執行序仍喺inline render之後 -->
 <style>/* mustfix 2026-12-15: 板子列表底卡俾底欄硬切半截,捲動底淡出 */
 #phone #list{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%)}
 </style>

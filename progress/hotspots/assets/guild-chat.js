@@ -112,10 +112,11 @@
     "#hkGuildChat .gc-row.me{flex-direction:row-reverse}" +
     "#hkGuildChat .gc-row img{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none;" +
     "border:2px solid rgba(212,175,55,.8)}" +
-    "#hkGuildChat .gc-bub{max-width:72%;padding:7px 11px 8px;border-radius:12px;font-size:14px;line-height:1.55;" +
-    "background:rgba(46,26,74,.95);border:1px solid rgba(212,175,55,.45);word-break:break-word;text-align:left}" +
+    "#hkGuildChat .gc-wrap{max-width:72%;min-width:0}" + /* ninefix61-D bubble同player-chat修法 */
+    "#hkGuildChat .gc-bub{min-width:44px;max-width:100%;padding:7px 11px 8px;border-radius:12px;font-size:14px;line-height:1.55;" +
+    "background:rgba(46,26,74,.95);border:1px solid rgba(212,175,55,.45);word-break:normal;overflow-wrap:anywhere;text-align:left}" +
     "#hkGuildChat .gc-row.me .gc-bub{background:linear-gradient(180deg,#f7dc8f,#d9ae35);color:#2a1c04;border-color:#8a6d1f}" +
-    "#hkGuildChat .gc-meta{font-size:11px;color:#cbbd92;margin:0 2px 3px}" +
+    "#hkGuildChat .gc-meta{font-size:11px;color:#cbbd92;margin:0 2px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" + /* ninefix61-D meta/time唔切 */
     "#hkGuildChat .gc-row.me .gc-meta{text-align:right}" +
     "#hkGuildChat .gc-foot{flex:none;display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));" +
     "border-top:1px solid rgba(212,175,55,.55)}" +
@@ -203,13 +204,13 @@
       if (!mine && isMuted(m.playerId, m.name) && !expandedMuted[m.id]) {
         return '<div class="gc-row">' +
           '<img src="' + avatarSrc(m.avatar) + '" alt="">' +
-          '<div><div class="gc-meta">' + esc(m.name) + " · " + timeText(m.ts) + " · 已靜音</div>" +
+          '<div class="gc-wrap"><div class="gc-meta">' + esc(m.name) + " · " + timeText(m.ts) + " · 已靜音</div>" +
           '<button type="button" class="gc-muted" data-gc-expand="' + esc(m.id) + '">' +
           "已靜音玩家訊息（撳展開）</button></div></div>";
       }
       return '<div class="gc-row' + (mine ? " me" : "") + '">' +
         '<img src="' + avatarSrc(m.avatar) + '" alt="">' +
-        '<div><div class="gc-meta">' + esc(mine ? "我" : m.name) + " · " + timeText(m.ts) + "</div>" +
+        '<div class="gc-wrap"><div class="gc-meta">' + esc(mine ? "我" : m.name) + " · " + timeText(m.ts) + "</div>" +
         '<div class="gc-bub">' + esc(m.text) + "</div></div></div>";
     }).join("");
     list.querySelectorAll("[data-gc-expand]").forEach(function (b) {

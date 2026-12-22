@@ -251,7 +251,7 @@
   /* ninefix9 拆句懶載：舊版入頁 idle 即全載 judge-audio-yue.js 936KB（49 句）。
      改為播邊句先載邊句 assets/judge-audio/yue-<id>.js（每句 6–50KB，載過入快取）。
      拆句檔載唔到（例如未推齊）先 fallback 舊全檔，行為同舊版一致。 */
-  var clipLoading = {};
+  var clipLoading = Object.create(null); /* ninefix61-B: 原型檔名唔好撞快取 */
   function assetBase() {
     var cur = document.querySelector('script[src*="judge-lines"]');
     var src = cur ? cur.getAttribute("src") : "assets/judge-lines.js";
@@ -323,7 +323,7 @@
       if (!isCurrentPlay(session) || i >= keys.length) { playing = false; return Promise.resolve(); }
       var k = keys[i];
       var src = (map || window.HK_JUDGE_YUE_AUDIO || {})[k];
-      if (!src) return next(i + 1);
+      if (typeof src !== "string" || !src) return next(i + 1); /* ninefix61-B: 原型/錯型片段唔好當音源 */
       /* 多段拼接逐段等晒；只有最後一段失敗先 fallback TTS（同舊行為一致） */
       return playSrc(src, i === keys.length - 1 ? fallbackText : "", session)
         .then(function () { return next(i + 1); });
@@ -382,8 +382,8 @@
         else if (/平安日|平安夜/.test(text)) { dkeys = ["peace_day"]; t = lang === "en" ? "Last night was peaceful. No one died." : "昨晚是平安夜，无人倒牌。"; }
         else if (/平票.*無人當選|平票.*冇人當選/.test(text)) { dkeys = ["sheriff_tie"]; t = lang === "en" ? "Tie vote. No sheriff is elected." : "平票，无人当选警长。"; }
         else if (/正在行動|行動緊/.test(text)) { dkeys = ["role_acting"]; t = lang === "en" ? "Please wait. A role is taking action." : "请等待，角色正在行动。"; }
-        else if ((mm = text.match(/(獵人|狼王)開槍帶走\s*(\d+)號/))) { dkeys = [(mm[1] === "獵人" ? "hunter_shot_prefix" : "wolfking_shot_prefix"), "seat" + mm[2]]; t = lang === "en" ? "The " + (mm[1] === "獵人" ? "Hunter" : "Wolf King") + " shoots player " + mm[2] + "." : (mm[1] === "獵人" ? "猎人" : "狼王") + "开枪带走" + mm[2] + "号。"; }
-        else if ((mm = text.match(/(\d+)號放逐出局/))) { dkeys = ["seat" + mm[1], "exile_suffix"]; t = lang === "en" ? "Player " + mm[1] + " is exiled." : mm[1] + "号被放逐出局。"; }
+        else if ((mm = text.match(/(獵人|狼王)開槍帶走\s*(\d+)號/)) && +mm[2] >= 1 && +mm[2] <= 12) { dkeys = [(mm[1] === "獵人" ? "hunter_shot_prefix" : "wolfking_shot_prefix"), "seat" + (+mm[2])]; /* ninefix61-B: 座位只准1-12，唔好載 seat999999 碎片+全檔fallback */ t = lang === "en" ? "The " + (mm[1] === "獵人" ? "Hunter" : "Wolf King") + " shoots player " + mm[2] + "." : (mm[1] === "獵人" ? "猎人" : "狼王") + "开枪带走" + mm[2] + "号。"; }
+        else if ((mm = text.match(/(\d+)號放逐出局/)) && +mm[1] >= 1 && +mm[1] <= 12) { dkeys = ["seat" + (+mm[1]), "exile_suffix"]; /* ninefix61-B */ t = lang === "en" ? "Player " + mm[1] + " is exiled." : mm[1] + "号被放逐出局。"; }
         if (!t) return Promise.resolve();
         var sess2 = startPlay();
         var dwork = loadDynKeys(lang, dkeys).then(function (map) {
@@ -399,8 +399,8 @@
       else if (/平安日/.test(text)) keys = ["peace_day"];
       else if (/平票.*無人當選|平票.*冇人當選/.test(text)) keys = ["sheriff_tie"];
       else if (/正在行動|行動緊/.test(text)) keys = ["role_acting"];
-      else if ((m = text.match(/(獵人|狼王)開槍帶走\s*(\d+)號/))) keys = [(m[1] === "獵人" ? "hunter_shot_prefix" : "wolfking_shot_prefix"), "seat" + m[2]];
-      else if ((m = text.match(/(\d+)號放逐出局/))) keys = ["seat" + m[1], "exile_suffix"];
+      else if ((m = text.match(/(獵人|狼王)開槍帶走\s*(\d+)號/)) && +m[2] >= 1 && +m[2] <= 12) keys = [(m[1] === "獵人" ? "hunter_shot_prefix" : "wolfking_shot_prefix"), "seat" + (+m[2])]; /* ninefix61-B */
+      else if ((m = text.match(/(\d+)號放逐出局/)) && +m[1] >= 1 && +m[1] <= 12) keys = ["seat" + (+m[1]), "exile_suffix"]; /* ninefix61-B */
       if (!keys) return Promise.resolve(); /* 粵語模式冇錄音嘅動態句唔出聲 */
       var session = startPlay();
       var work = loadYueKeys(keys).then(function (a) {

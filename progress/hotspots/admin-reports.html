@@ -127,9 +127,13 @@ button:disabled{opacity:.5;cursor:default}
   function normalizeReports(data) {
     /* ninefix52-B: reports 非 array／條目 null 之前會 throw，仲誤報「連唔到伺服器」 */
     var list = data && Array.isArray(data.reports) ? data.reports : [];
-    return list.filter(function (r) { return r && typeof r === "object" && !Array.isArray(r); })
-      .map(function (r) { return Object.assign({}, r, { id: String(r.id == null ? "" : r.id),
-        status: STATUSES.indexOf(r.status) !== -1 ? r.status : "received" }); }); /* ninefix52-C: 未知 status 歸 received，唔好靜靜改狀態 */
+    return list.slice(0, 200).filter(function (r) { return r && typeof r === "object" && !Array.isArray(r); }) /* ninefix61-B: 巨量舉報封頂200（請求本身limit=100） */
+      .map(function (r) { return { /* ninefix61-B: 只留已知欄位，__proto__等key唔入物件、id封128 */
+        id: String(r.id == null ? "" : r.id).slice(0, 128),
+        status: STATUSES.indexOf(r.status) !== -1 ? r.status : "received", /* ninefix52-C */
+        reason: r.reason, ts: r.ts, targetName: r.targetName, targetId: r.targetId,
+        reporterName: r.reporterName, reporterId: r.reporterId,
+        roomCode: r.roomCode, detail: r.detail }; });
   }
   function render() {
     var f = filterEl.value;
@@ -221,8 +225,9 @@ button:disabled{opacity:.5;cursor:default}
         /* ninefix52-B: 回應無 report 物件之前會 throw 誤報斷網；數字 id 要同 data-id 字串比 */
         var rep = data && data.report && typeof data.report === "object" ? data.report : null;
         var st = rep && STATUSES.indexOf(rep.status) !== -1 ? rep.status : next; /* ninefix52-C: PATCH 回應 status 驗證 */
-        reports = reports.map(function (r) {
-          return String(r.id) === id ? Object.assign({}, r, { status: st }) : r;
+        reports = reports.map(function (r) { /* ninefix61-B */
+          if (String(r.id) !== id) return r;
+          var nr = {}; for (var k in r) nr[k] = r[k]; nr.status = st; return nr;
         });
         setStatus("已更新編號 " + id + " 狀態為 " + st + "。", "ok");
         render();

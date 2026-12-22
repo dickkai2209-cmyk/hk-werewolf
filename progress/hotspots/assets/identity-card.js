@@ -173,17 +173,17 @@
   function myRole() {
     try {
       var srv = JSON.parse(sessionStorage.getItem("hk-server-role") || "null");
-      if (srv && srv.role) return srv.role;
+      if (srv && typeof srv.role === "string" && srv.role) return srv.role.slice(0, 30); /* ninefix61-B: 錯型角色唔好出 [object Object] */
     } catch (e) {}
     try {
       var raw = sessionStorage.getItem("hk-game-v1") || localStorage.getItem("hk-game-v1");
       var g = JSON.parse(raw || "null");
       if (!g) return "";
-      if (g.myRole) return g.myRole;
-      var players = g.players || [];
-      var me = players.filter(function (p) { return p.isMe || p.seat === g.mySeat; })[0]
+      if (typeof g.myRole === "string" && g.myRole) return g.myRole.slice(0, 30); /* ninefix61-B */
+      var players = Array.isArray(g.players) ? g.players.slice(0, 24) : [];
+      var me = players.filter(function (p) { return p && typeof p === "object" && (p.isMe || p.seat === g.mySeat); })[0]
         || players[(g.mySeat || 4) - 1];
-      return me && me.role || "";
+      return (me && typeof me.role === "string") ? me.role.slice(0, 30) : "";
     } catch (e) { return ""; }
   }
   /* 本地實有圖清單（2026-12-18 ninefix10 逐檔核實存在先入表，唔引用唔存在嘅檔）：
@@ -217,8 +217,9 @@
     sc.onload = done; sc.onerror = done;
     document.head.appendChild(sc);
   }
-  function artCandidates(info) {
-    if (!info) return [{src: FINAL_ART, contain: false}];
+  function artCandidates(info) { /* ninefix61-B: 錯型 info 唔好拼 undefined 圖路徑 */
+    if (!info || typeof info !== "object" || !(info.no >= 1 && info.no <= 150) || typeof info.file !== "string")
+      return [{src: FINAL_ART, contain: false}];
     var no3 = String(info.no).padStart(3, "0"), list = [], seen = {};
     function add(src, contain) {
       if (!src || seen[src]) return;
@@ -342,7 +343,7 @@
   }
   function open() {
     var role = myRole();
-    var info = ROLE_MAP[role] || null;
+    var info = Object.prototype.hasOwnProperty.call(ROLE_MAP, role) ? ROLE_MAP[role] : null; /* ninefix61-B: 原型角色唔好拎 function 出 undefined 陣營/No. */
     var box = ensureOverlay();
     lastFocus = document.activeElement;
     box.querySelector("#hkIdentityTitle").textContent = role ? "我的身份 · " + role : "我的身份";

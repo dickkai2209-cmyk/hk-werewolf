@@ -37,7 +37,10 @@
   /* ninefix47-B: 剝走 bidi/RTL 控制字元（U+061C、U+200E/200F、U+202A-202E、U+2066-2069），防名字/稱號顯示混淆；ZWJ/ZWNJ 唔剝（emoji 家庭圖/正常文字要用）。esc() 一併剝，其他玩家名經 innerHTML 顯示都唔帶控制字元。 */
   function cleanName(s) { return String(s == null ? "" : s).replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, ""); }
   function esc(s) { return cleanName(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function fmt(n) { return Number(n || 0).toLocaleString("en-US"); }
+  function fmt(n) { /* ninefix61-B: Infinity/巨額唔好出 ∞/31位數撐爆版面（顯示封頂，餘額本身不變） */
+    var v = Number(n || 0); if (!isFinite(v)) v = v > 0 ? 999999999 : 0;
+    v = Math.max(-999999999, Math.min(999999999, v));
+    return v.toLocaleString("en-US"); }
   function today() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function weekKey() {
     var d = new Date(); var day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day);
@@ -52,12 +55,13 @@
   };
   function balCap(cur) { return cur === "dodge" ? 9999 : 999999; } /* ninefix53-B: 錢包 cap 同其他頁一致 */
   function bal(cur) {
-    var w = WALLET[cur]; if (!w) return 0;
+    var w = Object.prototype.hasOwnProperty.call(WALLET, cur) ? WALLET[cur] : null; /* ninefix61-B: 原型幣種唔好拎 function throw */
+    if (!w) return 0;
     var v = ls(w.key()); if (v === null) return w.def();
     var n = parseInt(v, 10); return isNaN(n) ? w.def() : Math.min(balCap(cur), Math.max(0, n));
   }
   function setBal(cur, n) {
-    if (!WALLET[cur]) return;
+    if (!Object.prototype.hasOwnProperty.call(WALLET, cur)) return; /* ninefix61-B */
     n = Math.round(Number(n)); if (!isFinite(n)) n = 0;
     setLs(WALLET[cur].key(), String(Math.min(balCap(cur), Math.max(0, n))));
   }
@@ -71,7 +75,8 @@
     });
     if (r.items && typeof r.items === "object" && !Array.isArray(r.items)) {
       var it = items();
-      Object.keys(r.items).forEach(function (name) {
+      Object.keys(r.items).slice(0, 50).forEach(function (name) { /* ninefix61-B: 巨量物品名封頂 */
+        name = String(name).slice(0, 60);
         /* ninefix54-B: __proto__ 等 key 寫唔入又扮派咗，跳過 */
         if (name === "__proto__" || name === "constructor" || name === "prototype") return;
         var cnt = Math.round(Number(r.items[name]));
@@ -83,12 +88,12 @@
     }
     if (Array.isArray(r.owned) && r.owned.length) { /* ninefix54-C: 只收字串陣列 */
       var owned = load(skey("hk-owned-extra"), []);
-      r.owned.forEach(function (n) { if (typeof n !== "string" || !n) return; if (owned.indexOf(n) === -1) owned.push(n); parts.push("造型「" + n + "」"); });
+      r.owned.slice(0, 100).forEach(function (n) { if (typeof n !== "string" || !n) return; n = n.slice(0, 60); /* ninefix61-B */ if (owned.indexOf(n) === -1) owned.push(n); parts.push("造型「" + n + "」"); });
       save(skey("hk-owned-extra"), owned);
     }
     if (Array.isArray(r.titles) && r.titles.length) { /* ninefix54-C */
       var t = titles();
-      r.titles.forEach(function (n) { if (typeof n !== "string" || !n) return; if (t.indexOf(n) === -1) t.push(n); parts.push("稱號「" + n + "」"); });
+      r.titles.slice(0, 100).forEach(function (n) { if (typeof n !== "string" || !n) return; n = n.slice(0, 60); /* ninefix61-B */ if (t.indexOf(n) === -1) t.push(n); parts.push("稱號「" + n + "」"); });
       save(skey("hk-titles"), t);
     }
     paint();
@@ -99,7 +104,7 @@
     var clean = {};
     for (var cur in cost) {
       var amt = Math.round(Number(cost[cur]));
-      if (!WALLET[cur] || !isFinite(amt) || amt < 0) return false;
+      if (!Object.prototype.hasOwnProperty.call(WALLET, cur) || !isFinite(amt) || amt < 0) return false; /* ninefix61-B: spend 原型幣種唔好 throw */
       if (amt > 0) clean[cur] = amt;
     }
     for (var c1 in clean) if (bal(c1) < clean[c1]) return false;
@@ -140,9 +145,10 @@
     /* ninefix53-B: 去重+去空+上限，唔好重複 chip 撐爆個人檔案頁 */
     var all = [];
     load("hk-titles", []).forEach(function (n) {
+      if (typeof n === "string" && n) n = n.slice(0, 30); /* ninefix61-B: 巨長稱號唔好撐爆檔案頁 */
       if (typeof n === "string" && n && all.indexOf(n) === -1 && all.length < 100) all.push(n);
     });
-    if (tester()) load("hk-titles-tester", []).forEach(function (n) { if (typeof n !== "string" || !n) return;
+    if (tester()) load("hk-titles-tester", []).forEach(function (n) { if (typeof n !== "string" || !n) return; n = n.slice(0, 30); /* ninefix61-B */
       if (all.indexOf(n) === -1 && all.length < 100) all.push(n); });
     return all;
   }
@@ -156,10 +162,10 @@
     var list = load("hk-game-result-history", []);
     if (!Array.isArray(list)) return [];
     /* ninefix53-B: players 要真 array、條目要物件，null/字串 players 唔好令 profile 成頁死 */
-    return list.filter(function (r) { return r && typeof r === "object" && !Array.isArray(r) && Array.isArray(r.players); })
+    return list.slice(0, 100).filter(function (r) { return r && typeof r === "object" && !Array.isArray(r) && Array.isArray(r.players); }) /* ninefix61-B: 巨量歷史封頂（真記錄本身封20局） */
       .map(function (r) {
         var copy = {}; for (var k in r) copy[k] = r[k];
-        copy.players = r.players.filter(function (x) { return x && typeof x === "object" && !Array.isArray(x); });
+        copy.players = r.players.slice(0, 24).filter(function (x) { return x && typeof x === "object" && !Array.isArray(x); }); /* ninefix61-B */
         return copy;
       }).filter(function (r) { return r.players.length; });
   }
@@ -330,7 +336,7 @@
     /* ninefix27: 郵件條目錯型（null/數字/缺欄，舊版/雲同步）唔好死頁/出 NaN 日期：
        只留物件條目，欄位逐個正規化；附件只留物件（領取邏輯再逐幣種計） */
     var seenIds = Object.create(null); /* ninefix54-B: id=__proto__ 都要去重 */
-    return list.filter(function (m) { return m && typeof m === "object" && !Array.isArray(m); })
+    return list.slice(0, 200).filter(function (m) { return m && typeof m === "object" && !Array.isArray(m); }) /* ninefix61-B: 巨量郵箱封頂，唔好成頁凍 */
       .map(function (m, idx) {
         var at = null;
         if (m.attach && typeof m.attach === "object" && !Array.isArray(m.attach)) {
@@ -341,15 +347,15 @@
           });
           if (m.attach.items && typeof m.attach.items === "object" && !Array.isArray(m.attach.items)) {
             at.items = {};
-            Object.keys(m.attach.items).forEach(function (n) {
+            Object.keys(m.attach.items).slice(0, 20).forEach(function (n) { /* ninefix61-B */
               var v = m.attach.items[n];
-              if (typeof v === "number" && isFinite(v) && v > 0) at.items[n] = Math.min(999999, Math.floor(v));
+              if (typeof v === "number" && isFinite(v) && v > 0) at.items[String(n).slice(0, 60)] = Math.min(999999, Math.floor(v)); /* ninefix61-B */
             });
             if (!Object.keys(at.items).length) delete at.items;
           }
           ["owned", "titles"].forEach(function (c) {
             if (Array.isArray(m.attach[c])) {
-              var arr = m.attach[c].filter(function (n) { return typeof n === "string"; });
+              var arr = m.attach[c].slice(0, 20).filter(function (n) { return typeof n === "string"; }).map(function (n) { return n.slice(0, 60); }); /* ninefix61-B */
               if (arr.length) at[c] = arr;
             }
           });
@@ -357,25 +363,27 @@
         }
         return {
           id: (function () { /* ninefix50-C: 重複 id 加後綴，唔好開錯信/刪晒兩封 */
-            var base = (typeof m.id === "string" && m.id) ? m.id : "m-legacy-" + idx;
+            var base = (typeof m.id === "string" && m.id) ? m.id.slice(0, 128) : "m-legacy-" + idx; /* ninefix61-B */
             var id = base, k = 2;
             while (seenIds[id]) { id = base + "-" + k; k++; }
             seenIds[id] = 1; return id;
           })(),
-          from: (typeof m.from === "string" && m.from) ? m.from : "HK狼人殺系統",
-          title: (typeof m.title === "string") ? m.title : "",
-          body: (typeof m.body === "string") ? m.body : "",
+          from: (typeof m.from === "string" && m.from) ? m.from.slice(0, 60) : "HK狼人殺系統", /* ninefix61-B: 巨長欄位封頂 */
+          title: (typeof m.title === "string") ? m.title.slice(0, 120) : "",
+          body: (typeof m.body === "string") ? m.body.slice(0, 2000) : "",
           attach: at,
           read: !!m.read, claimed: !!m.claimed,
           ts: (typeof m.ts === "number" && isFinite(m.ts) && m.ts > 0) ? m.ts : Date.now()
         };
       });
   }
-  function saveMails(list) { save(mailKey(), list); paint(); }
+  function saveMails(list) { save(mailKey(), Array.isArray(list) ? list.slice(0, 200) : list); paint(); } /* ninefix61-B */
   function addMail(title, body, attach) {
     var list = mails();
-    list.unshift({ id: "m" + Date.now() + Math.floor(Math.random() * 999), from: "HK狼人殺系統",
-      title: title, body: body, attach: attach || null, read: false, claimed: false, ts: Date.now() });
+    list.unshift({ id: "m" + Date.now() + Math.floor(Math.random() * 999), from: "HK狼人殺系統", /* ninefix61-B: addMail 錯型/巨長消毒 */
+      title: (typeof title === "string" ? title.slice(0, 120) : ""),
+      body: (typeof body === "string" ? body.slice(0, 2000) : ""),
+      attach: (attach && typeof attach === "object" && !Array.isArray(attach)) ? attach : null, read: false, claimed: false, ts: Date.now() });
     saveMails(list);
   }
   function unreadMail() { return mails().filter(function (m) { return !m.read; }).length; }
@@ -410,13 +418,13 @@
         return isFinite(n) && n > 0 ? Math.min(999999, n) : 0; };
       if (typeof g.joinedId !== "string") g.joinedId = "";
       if (!Array.isArray(g.applied)) g.applied = [];
-      g.applied = g.applied.filter(function (x) { return typeof x === "string"; });
+      g.applied = g.applied.slice(0, 100).filter(function (x) { return typeof x === "string"; }).map(function (x) { return x.slice(0, 128); }); /* ninefix61-B: 巨量申請封頂 */
       if (!Array.isArray(g.custom)) g.custom = [];
-      g.custom = g.custom.filter(function (x) {
+      g.custom = g.custom.slice(0, 50).filter(function (x) { /* ninefix61-B: 巨量自建公會封頂 */
         return x && typeof x === "object" && !Array.isArray(x) &&
           typeof x.id === "string" && typeof x.name === "string"; })
         .map(function (x) {
-          return { id: x.id, name: x.name.slice(0, 30), lv: Math.max(1, num(x.lv) || 1),
+          return { id: x.id.slice(0, 128), name: x.name.slice(0, 30), /* ninefix61-B */ lv: Math.max(1, num(x.lv) || 1),
             members: num(x.members) || 1, cap: num(x.cap) || 40,
             note: typeof x.note === "string" ? x.note.slice(0, 60) : "新公會",
             mode: x.mode === "join" ? "join" : "apply", activity: num(x.activity),
@@ -460,9 +468,10 @@
     var g = guildState(); if (!g.joinedId) return null;
     return allGuilds().filter(function (x) { return x.id === g.joinedId; })[0] || null;
   }
-  function joinGuild(id, role) {
+  function joinGuild(id, role) { /* ninefix61-B: 錯型 id/role 唔好寫入存檔 */
     var g = guildState();
-    g.joinedId = id; g.role = role || "會員"; g.contribution = 0;
+    g.joinedId = (typeof id === "string" ? id.slice(0, 128) : "");
+    g.role = (typeof role === "string" && role ? role.slice(0, 30) : "會員"); g.contribution = 0;
     g.applied = g.applied.filter(function (x) { return x !== id; });
     saveGuild(g); return g;
   }
@@ -472,7 +481,7 @@
     saveGuild(g); return g;
   }
   function createGuild(name, desc) {
-    name = cleanName(name).trim(); desc = cleanName(desc || "");
+    name = cleanName(name).trim().slice(0, 30); desc = cleanName(desc || "").slice(0, 120); /* ninefix61-B: 同 guildState 正規化上限一致 */
     var g = guildState();
     var guild = { id: "g-custom-" + Date.now(), name: name, lv: 1, members: 1, cap: 40,
       note: desc || "新公會", mode: "apply", activity: 0, custom: true,
