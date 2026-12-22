@@ -769,11 +769,86 @@
     if (!g || typeof g !== "object" || Array.isArray(g)) return g;
     if (!Array.isArray(g.players)) g.players = [];
     g.players = g.players.filter(function (p) { return p && typeof p === "object" && !Array.isArray(p); });
+    var _seenSeat56 = {};
     g.players.forEach(function (p, i) {
-      if (!(+p.seat >= 1)) p.seat = i + 1; else p.seat = Math.floor(+p.seat);
+      /* ninefix56-B: 座位號重複/超範圍（99999）重編，唔整爆 seats 陣列/座位圈 */
+      var _s56 = Math.floor(+p.seat);
+      if (!(_s56 >= 1 && _s56 <= 24) || _seenSeat56[_s56]) {
+        _s56 = i + 1;
+        while (_seenSeat56[_s56]) _s56++;
+      }
+      p.seat = _s56; _seenSeat56[_s56] = 1;
+      if (typeof p.role !== "string" || !p.role) p.role = "平民"; /* ninefix56-B */
       p.name = cleanPlayerName(p.name) || ("玩家" + p.seat);
       p.avatar = cleanAvatar(p.avatar) || "assets/crops/avatar10-01.webp";
     });
+    /* ninefix56-B: 深層錯型存檔正規化（字串/陣列冒充物件會令 ensureState 同
+       之後每個入口 throw 死頁；正常局欄位型別啱，完全唔受影響） */
+    var _obj56 = function (v) { return v && typeof v === "object" && !Array.isArray(v); };
+    var _arr56 = function (v) { return Array.isArray(v) ? v : null; };
+    if (g.election && !_obj56(g.election)) g.election = {}; /* null 係正常未競選，唔變 {} */
+    if (g.election && !_arr56(g.election.boomSeats)) delete g.election.boomSeats;
+    if (g.election && _arr56(g.election.candidates))
+      g.election.candidates = g.election.candidates.filter(function (x) { return +x >= 1; });
+    if (!_obj56(g.sheriffBoom)) {
+      var _sw56 = !!(g.election && g.election.swallowed);
+      g.sheriffBoom = { count: _sw56 ? 2 : 0,
+        boomSeats: (g.election && _arr56(g.election.boomSeats)) ? g.election.boomSeats.slice()
+          : ((g.election && g.election.boomSeat) ? [g.election.boomSeat] : []),
+        swallowed: _sw56, pendingWithdraw: false };
+    }
+    if (!_arr56(g.sheriffBoom.boomSeats)) g.sheriffBoom.boomSeats = [];
+    if (!(+g.sheriffBoom.count >= 0)) g.sheriffBoom.count = g.sheriffBoom.boomSeats.length;
+    if (!_obj56(g.claimSpeech)) g.claimSpeech = {};
+    if (!_arr56(g.silverWater)) g.silverWater = [];
+    if (!_obj56(g._flipLearned)) g._flipLearned = {};
+    if (!_obj56(g.suspicionScore)) g.suspicionScore = {};
+    if (!_obj56(g.trustScore)) g.trustScore = {};
+    Object.keys(g.suspicionScore).forEach(function (k) {
+      if (!isFinite(+g.suspicionScore[k])) g.suspicionScore[k] = 0; });
+    Object.keys(g.trustScore).forEach(function (k) {
+      if (!isFinite(+g.trustScore[k])) g.trustScore[k] = 0; });
+    if (!_arr56(g.claims)) g.claims = [];
+    g.claims = g.claims.filter(function (c) { return _obj56(c) && +c.seat >= 1; });
+    if (!_arr56(g.timeline)) g.timeline = [];
+    g.timeline = g.timeline.filter(function (x) { return _obj56(x); });
+    if (!_arr56(g.events)) g.events = [];
+    if (!_arr56(g.lovers)) g.lovers = [];
+    g.lovers = g.lovers.filter(function (x) { return +x >= 1; }).slice(0, 2);
+    if (!_arr56(g.mechChecks)) g.mechChecks = [];
+    if (!_arr56(g.gargoyleChecks)) g.gargoyleChecks = [];
+    if (!_arr56(g.psychicChecks)) g.psychicChecks = [];
+    if (!_obj56(g.psychicKnown)) g.psychicKnown = {};
+    if (!_arr56(g.gravekeeperInfo)) g.gravekeeperInfo = [];
+    if (!_arr56(g.magicianSwapped)) g.magicianSwapped = [];
+    if (!_obj56(g.wolfKnownGods)) g.wolfKnownGods = {};
+    if (!_obj56(g.reportedChecks)) g.reportedChecks = {};
+    if (!_obj56(g.godClaims)) g.godClaims = {};
+    if (g.blackMarketGift !== null && g.blackMarketGift !== undefined &&
+        !_obj56(g.blackMarketGift)) g.blackMarketGift = null;
+    if (!(+g.day >= 1)) g.day = 1; else g.day = Math.min(99, Math.floor(+g.day));
+    /* ninefix56-B: 缺欄/錯型補預設（seerKnown 缺失令 botNightChoices throw） */
+    if (!_obj56(g.seerKnown)) g.seerKnown = {};
+    if (!_arr56(g.seerChecks)) g.seerChecks = [];
+    if (!_arr56(g.log)) g.log = [];
+    if (!_arr56(g.speakLines)) g.speakLines = [];
+    if (!(+g.playerCount >= 1)) g.playerCount = g.players.length;
+    if (!(+g.sheriffSeat >= 0)) g.sheriffSeat = 0;
+    ["knightUsed", "witchSaveUsed", "witchPoisonUsed"].forEach(function (k) {
+      if (typeof g[k] !== "boolean") g[k] = !!g[k] && g[k] !== "false";
+    });
+    if (g.lastTally !== null && g.lastTally !== undefined && !_obj56(g.lastTally))
+      g.lastTally = null;
+    if (_obj56(g.lastTally)) {
+      if (!_obj56(g.lastTally.tally)) g.lastTally.tally = {};
+      if (!_obj56(g.lastTally.voters)) g.lastTally.voters = {};
+      if (!_arr56(g.lastTally.ranked)) g.lastTally.ranked = [];
+      if (!_arr56(g.lastTally.abstain)) g.lastTally.abstain = [];
+    }
+    if (g.lastNight !== null && g.lastNight !== undefined && !_obj56(g.lastNight))
+      g.lastNight = null;
+    if (_obj56(g.lastNight) && !_arr56(g.lastNight.deaths)) g.lastNight.deaths = [];
+    if (g._ensured && (!g.claims || !g.suspicionScore)) g._ensured = 0;
     /* 單一對局狀態：roomId 唯一 key；seats[1..n] 同 players 同一份物件
        （getter，唔入 JSON，唔會序列化出第二份分叉） */
     if (g && g.players) {
@@ -805,7 +880,7 @@
     if (!g.sheriffBoom) {
       var _legacySwallowed = !!(g.election && g.election.swallowed);
       g.sheriffBoom = { count: _legacySwallowed ? 2 : 0,
-        boomSeats: (g.election && g.election.boomSeats) ? g.election.boomSeats.slice()
+        boomSeats: (g.election && Array.isArray(g.election.boomSeats)) ? g.election.boomSeats.slice() /* ninefix56-B */
           : ((g.election && g.election.boomSeat) ? [g.election.boomSeat] : []),
         swallowed: _legacySwallowed, pendingWithdraw: false };
     }
@@ -2930,6 +3005,8 @@
      RNG 呼叫，hook 唔用 rnd 嘅板 RNG 流同數字不變。 */
   function exileTally(g, votes, rnd) {
     ensureState(g);
+    /* ninefix56-B: votes 錯型（null/字串/陣列）當全員棄票，唔 throw */
+    if (!votes || typeof votes !== "object" || Array.isArray(votes)) votes = {};
     rnd = rnd || Math.random;
     /* Idempotent：同一日已開票唔重算（王子逆轉重投會先清 lastTally）。 */
     if (g._tallyDay === g.day && g.lastTally) return g.lastTally;
@@ -2947,7 +3024,7 @@
     if (root.HK33 && root.HK33.exile) root.HK33.exile(g, votes, rnd);
     var tally = {}, voters = {};
     Object.keys(votes).forEach(function (v) {
-      var vs = +v, t = votes[v];
+      var vs = +v, t = Math.floor(+votes[v]) || 0; /* ninefix56-B: 目標只認數字座位，原型名當棄票 */
       /* 死者唔投票、唔做放逐目標；白癡翻牌無投票權 */
       var vp = player(g, vs);
       if (!vp || !vp.alive || vp.idiotFlipped) return;
@@ -2958,7 +3035,7 @@
       (voters[t] = voters[t] || []).push(vs);
     });
     // 烏鴉誹謗：次日放逐投票額外 +1 票
-    if (g.crowVoteTarget && player(g, g.crowVoteTarget).alive) {
+    if (g.crowVoteTarget && player(g, g.crowVoteTarget) && player(g, g.crowVoteTarget).alive) { /* ninefix56-B */
       tally[g.crowVoteTarget] = (tally[g.crowVoteTarget] || 0) + 1;
       (voters[g.crowVoteTarget] = voters[g.crowVoteTarget] || []).push("烏鴉");
     }

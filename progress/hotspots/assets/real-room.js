@@ -53,6 +53,97 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "").replace(/[&<>"']/g, function (c) {
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  /* ninefix56-B: server 事件中央消毒——數字欄只認有限整數（座位/日數等
+     直入 panel innerHTML，字串 payload 會 XSS）、陣列欄只認陣列、
+     step 只認 [a-z0-9_]。正常 server 數字/陣列完全唔受影響。 */
+  function num56(v) { var n = Math.floor(+v); return isFinite(n) ? n : 0; }
+  function arr56(v) { return Array.isArray(v) ? v : []; }
+  /* ninefix56-C: players 防線——state 未經 normalize（錯型/null 行）都唔死渲染 */
+  function rrPlayers() { return arr56(state && state.players).filter(function (p) {
+    return p && typeof p === "object" && !Array.isArray(p); }); }
+  function seatList56(v) {
+    return arr56(v).map(function (x) { return num56(x && typeof x === "object" ? x.seat : x); })
+      .filter(function (x) { return x >= 1 && x <= 24; });
+  }
+  var NUM_KEYS56 = ["seat", "target", "day", "exiled", "fromSeat", "toSeat",
+    "sheriffSeat", "currentSpeaker", "wolfTarget", "lastDreamTarget",
+    "lastCrowTarget", "lastCharmTarget", "lastFearTarget", "lastMaskCheck",
+    "lastMechGuardTarget", "guardLast", "familyMate", "lastTarget",
+    "lastSanction", "modelSeat", "burnedSeat", "whiteCatDelayed",
+    "princeReversed", "princeImmune", "princeDeclined", "idiotFlipped",
+    "giftSaved", "linkedExile", "trickSwappedFrom", "crowBonus",
+    "loversDeath", "shooter", "fromSeat", "badgeFromSeat", "seconds",
+    "attempt", "maxAttempts", "livesLeft", "size", "score"];
+  var ARR_KEYS56 = ["deaths", "candidates", "seats", "roles", "wolfTeammates",
+    "order", "swappedSeats", "learned", "gaze", "targets", "robotBlast",
+    "checkedSeats", "usedSeats", "sheriffCandidates", "whiteSeats",
+    "results", "log", "gifts", "items", "giftStock", "giftOptions"];
+  function sanitizeEvent56(ev) {
+    if (!ev || typeof ev !== "object" || Array.isArray(ev)) return null;
+    NUM_KEYS56.forEach(function (k) {
+      if (ev[k] !== undefined && ev[k] !== null) ev[k] = num56(ev[k]);
+    });
+    ARR_KEYS56.forEach(function (k) {
+      if (ev[k] !== undefined && ev[k] !== null && !Array.isArray(ev[k])) ev[k] = [];
+    });
+    if (ev.step !== undefined)
+      ev.step = /^[a-z0-9_]+$/.test(String(ev.step)) ? String(ev.step) : "unknown";
+    if (ev.kind !== undefined && typeof ev.kind !== "string") ev.kind = "";
+    if (ev.mvp !== undefined) { /* ninefix56-merge: mvp nested 消毒（C endPanel 守衛之外） */
+      if (ev.mvp && typeof ev.mvp === "object" && !Array.isArray(ev.mvp)) {
+        ev.mvp.seat = num56(ev.mvp.seat); ev.mvp.score = num56(ev.mvp.score);
+        ev.mvp.name = typeof ev.mvp.name === "string" ? ev.mvp.name.slice(0, 40) : "";
+      } else ev.mvp = null;
+    }
+    if (ev.type === "room_state") normalizeState56(ev);
+    return ev;
+  }
+  function normalizeState56(st) {
+    /* ninefix56-B: room_state 錯型（players 字串/null 行、size 2000）
+       唔死座位圈、唔整 2000 個 DOM 凍結頁面 */
+    var seen = {};
+    st.players = arr56(st.players).filter(function (p) {
+      return p && typeof p === "object" && !Array.isArray(p);
+    }).filter(function (p) {
+      p.seat = num56(p.seat);
+      if (p.seat < 1 || p.seat > 24 || seen[p.seat]) return false;
+      seen[p.seat] = 1;
+      p.name = typeof p.name === "string" ? p.name.slice(0, 40) : ("玩家" + p.seat);
+      if (typeof p.avatar !== "string") p.avatar = "";
+      return true;
+    });
+    var sz = num56(st.size);
+    st.size = (sz === 6 || sz === 8 || sz === 10 || sz === 12) ? sz
+      : (st.players.length >= 6 && st.players.length <= 12 ? st.players.length : 12);
+    if (!st.you || typeof st.you !== "object" || Array.isArray(st.you)) st.you = {};
+    if (st.you.seat !== undefined) st.you.seat = num56(st.you.seat);
+    st.day = Math.max(0, Math.min(99, num56(st.day)));
+    st.code = typeof st.code === "string" ? st.code.slice(0, 16) : "";
+    st.phase = typeof st.phase === "string" ? st.phase : "";
+    st.board = typeof st.board === "string" ? st.board : "";
+    st.roles = arr56(st.roles).filter(function (r) {
+      return r && typeof r === "object" && !Array.isArray(r);
+    }).map(function (r) {
+      r.seat = num56(r.seat);
+      r.name = typeof r.name === "string" ? r.name.slice(0, 40) : "";
+      r.role = typeof r.role === "string" ? r.role.slice(0, 24) : "";
+      return r;
+    });
+    st.log = arr56(st.log).filter(function (l) {
+      return l && typeof l === "object" && !Array.isArray(l);
+    }).map(function (l) {
+      l.text = typeof l.text === "string" ? l.text.slice(0, 300) : "";
+      return l;
+    });
+    if (st.mvp && typeof st.mvp === "object" && !Array.isArray(st.mvp)) {
+      st.mvp.seat = num56(st.mvp.seat);
+      st.mvp.score = num56(st.mvp.score);
+      st.mvp.name = typeof st.mvp.name === "string" ? st.mvp.name.slice(0, 40) : "";
+    } else if (st.mvp !== undefined) st.mvp = null;
+    st.sheriffCandidates = seatList56(st.sheriffCandidates);
+    if (st.currentSpeaker !== undefined) st.currentSpeaker = num56(st.currentSpeaker);
+    return st;
+  }
   function myName() {
     try { return localStorage.getItem("hk-player-name") || "阿傑"; } catch (e) { return "阿傑"; }
   }
@@ -65,7 +156,7 @@
     if (p.avatar === "ajie") return "assets/crops/ajie-avatar-256.webp";
     if (p.avatar && /^a(0[1-9]|10)$/.test(p.avatar))
       return "assets/crops/avatar10-" + p.avatar.slice(1) + ".webp";
-    return AVS[(p.seat - 1) % 12];
+    return AVS[((num56(p.seat) - 1) % 12 + 12) % 12]; /* ninefix56-B */
   }
   function toast(msg) {
     var t = $("toast");
@@ -113,7 +204,7 @@
     try {
       var list = JSON.parse(localStorage.getItem("hk-muted-players") || "[]");
       if (!Array.isArray(list)) return false;
-      return list.some(function (m) {
+      return list.some(function (m) { if (!m || typeof m !== "object") return false; /* ninefix56-B */
         if (id && m.id === id) return true;
         if (id && m.id && m.id !== m.name) return false; /* 穩定ID優先，同名唔誤傷 */
         return !!(name && (m.name === name || m.id === name));
@@ -206,8 +297,8 @@
     var stage = $("stage");
     if (!stage || !state) return;
     stage.querySelectorAll(".seat").forEach(function (el) { el.remove(); });
-    var n = state.size, bySeat = {};
-    state.players.forEach(function (p) { bySeat[p.seat] = p; });
+    var n = Math.max(1, Math.min(12, num56(state.size) || 12)), bySeat = {}; /* ninefix56-C size clamp */
+    rrPlayers().forEach(function (p) { bySeat[p.seat] = p; });
     var mySeat = state.you && state.you.seat;
     for (var s = 1; s <= n; s++) {
       /* 6人房：六角形上三下三（-150 起順時針等距60°）；其他人數維持原角度 */
@@ -264,7 +355,7 @@
     if (window.__paintNotes) window.__paintNotes();
     var occ = $("occCount");
     if (occ) occ.textContent = (state.started ? "遊戲中 " : "等待開局 ") +
-      state.players.length + "/" + state.size;
+      rrPlayers().length + "/" + num56(state.size); /* ninefix56-C */
     var rn = $("roomNo"); if (rn) rn.textContent = state.code;
     updateBoomBtn(); updateDuelBtn();
   }
@@ -338,7 +429,7 @@
   function hidePanel() { var el = $("rrPanel"); if (el) el.style.display = "none"; }
   function aliveOthers() {
     if (!state) return [];
-    return state.players.filter(function (p) { return p.alive !== false; });
+    return rrPlayers().filter(function (p) { return p.alive !== false; }); /* ninefix56-C */
   }
   function targetButtons(kind, label, allowSelf, excludeSeats) {
     var mySeat = state.you.seat;
@@ -401,10 +492,13 @@
     "mech_skill", "dancer", "mask", "trickster", "bloodmoon_return",
     "mech2_learn", "mech2_skill", "phantom", "wolf_father", "wolf_daughter",
     "saint", "monk", "priest", "demon"].concat(B8_STEPS);
-  function b8Canon(step) { return B8_ALIAS[step] || step; }
+  function b8Canon(step) { /* ninefix56-B: 原型名唔當 alias */
+    return (typeof step === "string" &&
+      Object.prototype.hasOwnProperty.call(B8_ALIAS, step)) ? B8_ALIAS[step] : step; }
   function b8IsB8(step) { return B8_STEPS.indexOf(b8Canon(step)) !== -1; }
   function b8GiftList(ev, fallback) {
     var raw = ev.giftStock || ev.gifts || ev.items || ev.giftOptions || fallback || [];
+    if (!Array.isArray(raw)) raw = []; /* ninefix56-B */
     return raw.map(function (g) {
       return (g && typeof g === "object")
         ? { id: String(g.id || g.name || ""), name: String(g.name || g.id || "") }
@@ -750,7 +844,7 @@
       avenger_assassinate: "復仇者刺殺", zombie_infect: "殭屍感染"
       }[b8Canon(ev.step)] || ev.step;
     if (ev.step === "mech_skill" && ev.learnedRole)
-      stepName = "機械狼 · 模仿" + ev.learnedRole;
+      stepName = "機械狼 · 模仿" + esc(ev.learnedRole); /* ninefix56-B */
     var extra = "";
     if (ev.step === "witch") {
       extra = "<p>今晚被刀：" + (ev.wolfTarget ? ev.wolfTarget + "號" : "無") +
@@ -773,8 +867,8 @@
       '<button type="button" data-rr-act="hybrid-pass">唔認榜樣</button></div>';
     if (ev.step === "magician") extra = "<p>揀兩位玩家交換：今晚所有夜行動目標會喺佢哋之間轉嫁。" +
       "每人每局最多被換一次" +
-      ((ev.swappedSeats && ev.swappedSeats.length)
-        ? "（已換過：" + ev.swappedSeats.join("、") + "號，唔可以再換）" : "") +
+      (seatList56(ev.swappedSeats).length
+        ? "（已換過：" + seatList56(ev.swappedSeats).join("、") + "號，唔可以再換）" : "") + /* ninefix56-B */
       '。</p><p id="rrMagFirst">先揀第一位…</p><div class="rr-btns">' +
       '<button type="button" data-rr-act="magician-pass">唔交換</button></div>';
     if (ev.step === "black_market") extra = "<p>贈一件道具俾一位玩家（成局一次）：贈中狼人你會出局。" +
@@ -1450,13 +1544,13 @@
   }
   function showMicPanel() {
     if (!state || !state.you || !state.you.host) return;
-    var rows = state.players.filter(function (p) { return !p.isBot; }).map(function (p) {
+    var rows = rrPlayers().filter(function (p) { return !p.isBot; }).map(function (p) { /* ninefix56-C */
       var me = p.seat === state.you.seat;
       var st = p.hostMuted ? "房主靜音中" : (p.micAllowed === false ? "控麥靜音" :
         (p.muted ? "已靜音" : "開麥中"));
-      return '<div class="rr-row"><span>' + p.seat + "號 " + esc(p.name) +
+      return '<div class="rr-row"><span>' + num56(p.seat) + "號 " + esc(p.name) + /* ninefix56-C */
         (me ? "（我）" : "") + " · " + st + "</span>" +
-        (me ? "" : '<button type="button" data-rr-mute="' + p.seat + '" data-on="' +
+        (me ? "" : '<button type="button" data-rr-mute="' + num56(p.seat) + '" data-on="' + /* ninefix56-merge */
           (p.hostMuted ? "0" : "1") + '">' + (p.hostMuted ? "解除靜音" : "靜音") + "</button>") +
         "</div>";
     }).join("");
@@ -1523,9 +1617,12 @@
   var PHRASES = ["我係好人，唔好投我。", "我有身份，今晚會自證。",
     "跟住預言家查殺走。", "呢個發言好狼，重點聽。", "過咪，聽埋其他人先。"];
   function showReplay() {
-    var log = (state && state.log) || [];
-    var roles = state && state.roles ? state.roles.map(function (r) {
-      return r.seat + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>") : "";
+    var log = arr56(state && state.log).filter(function (l) {
+      return l && typeof l === "object"; }); /* ninefix56-B */
+    var roles = arr56(state && state.roles).filter(function (r) {
+      return r && typeof r === "object";
+    }).map(function (r) {
+      return num56(r.seat) + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>");
     panel("<h3>📜 覆盤</h3><p style='text-align:left'>" +
       (log.length ? log.map(function (l) { return "· " + esc(l.text); }).join("<br>")
         : "未有記錄。") + (roles ? "<br><br>" + roles : "") + "</p>" +
@@ -1555,7 +1652,7 @@
         "（" + state.mvp.score + "分）"), 360, 300);
     }
     x.font = "28px 'Noto Serif TC',serif"; x.fillStyle = "#f3e9c8";
-    ((state && state.roles) || []).slice(0, 12).forEach(function (r, i) {
+    arr56(state && state.roles).filter(function (r) { return r && typeof r === "object"; }).slice(0, 12).forEach(function (r, i) { /* ninefix56-merge */
       var line = _en ? ("No. " + r.seat + " " + r.name + " \u201C" + T(r.role) + "\u201D")
                      : (r.seat + "號 " + r.name + "「" + r.role + "」");
       if (_en) { var fs = 28; x.font = fs + "px 'Noto Serif TC',serif";
@@ -1577,9 +1674,9 @@
     }, "image/png");
   }
   function endPanel(winner, rolesHtml) {
-    var mvp = state && state.mvp
-      ? "<p>🏆 MVP：" + state.mvp.seat + "號 " + esc(state.mvp.name) +
-        "（" + state.mvp.score + "分）</p>" : "";
+    var mvp = state && state.mvp && typeof state.mvp === "object"
+      ? "<p>🏆 MVP：" + num56(state.mvp.seat) + "號 " + esc(state.mvp.name) +
+        "（" + num56(state.mvp.score) + "分）</p>" : ""; /* ninefix56-C */
     panel("<h3>" + (winner === "wolf" ? "狼人勝" : "好人勝") + "</h3>" + mvp +
       "<p>" + rolesHtml + "</p>" +
       '<div class="rr-btns"><button type="button" data-rr-replay="1">📜 覆盤</button>' +
@@ -1603,7 +1700,7 @@
   }
   function myPlayer() {
     if (!state || !state.you) return null;
-    return state.players.filter(function (p) { return p.seat === state.you.seat; })[0] || null;
+    return rrPlayers().filter(function (p) { return p.seat === state.you.seat; })[0] || null; /* ninefix56-C */
   }
   function amAlive() { var me = myPlayer(); return !!(me && me.alive !== false); }
   var WOLF_ROLES = ["狼人", "狼王", "白狼王", "惡靈騎士", "石像鬼", "狼美人",
@@ -1618,10 +1715,11 @@
     return ok;
   }
   function seatName(seat) {
-    var p = state && state.players.filter(function (x) { return x.seat === seat; })[0];
+    seat = num56(seat); /* ninefix56-B: seat 字串 payload 唔入 panel */
+    var p = state && rrPlayers().filter(function (x) { return x.seat === seat; })[0]; /* ninefix56-B+C */
     return seat + "號" + (p ? " " + esc(p.name) : "");
   }
-  function secsText(sec) { return sec ? "（" + sec + "秒）" : ""; }
+  function secsText(sec) { sec = num56(sec); return sec ? "（" + sec + "秒）" : ""; } /* ninefix56-B */
   function boomEligible() {
     if (!hasSheriff() || !state || !state.started) return false;
     if (page !== "day.html" && page !== "night.html") return false;
@@ -1719,7 +1817,7 @@
   }
   function showSheriffVote(candidates, seconds, pk) {
     if (!hasSheriff()) return;
-    sheriffCandidates = (candidates || sheriffCandidates || []).slice();
+    sheriffCandidates = seatList56(candidates && candidates.length ? candidates : sheriffCandidates); /* ninefix56-B */
     sheriffVoted = false;
     var me = myPlayer();
     var iAmCandidate = state && state.you &&
@@ -1746,11 +1844,15 @@
     wirePanelButtons();
   }
   function votesText(votes) {
-    if (!votes) return "";
-    if (Array.isArray(votes)) return votes.map(function (v) {
-      return (v.seat || v.target) + "號 " + (v.count != null ? v.count : v.votes) + "票";
+    if (!votes || typeof votes !== "object") return ""; /* ninefix56-B */
+    if (Array.isArray(votes)) return votes.filter(function (v) {
+      return v && typeof v === "object";
+    }).map(function (v) {
+      return num56(v.seat || v.target) + "號 " +
+        num56(v.count != null ? v.count : v.votes) + "票";
     }).join("；");
-    return Object.keys(votes).map(function (k) { return k + "號 " + votes[k] + "票"; }).join("；");
+    return Object.keys(votes).filter(function (k) { return num56(k) >= 1; })
+      .map(function (k) { return num56(k) + "號 " + num56(votes[k]) + "票"; }).join("；");
   }
   function showBadgeTransfer(fromSeat, seconds) {
     if (!hasSheriff()) return;
@@ -1897,6 +1999,8 @@
 
   /* ---------- server 事件 ---------- */
   function onEvent(ev) {
+    ev = sanitizeEvent56(ev); /* ninefix56-B */
+    if (!ev) return;
     if (ev.type === "status") {
       if (ev.status === "reconnecting") {
         showReconnectBanner("⚠ 斷線，自動重連中（第 " + (ev.attempt || 1) +
@@ -1943,7 +2047,7 @@
       if (page === "night.html" || page === "day.html") ensureVoice();
       if (page === "night.html" || page === "day.html") {
         var ph = $("phaseName");
-        var phaseText = { night: "第" + ev.day + "夜", day: "第" + ev.day + "日",
+        var phaseMap56 = { night: "第" + ev.day + "夜", day: "第" + ev.day + "日",
           speech: "第" + ev.day + "日 · 發言", vote: "第" + ev.day + "日 · 放逐投票",
           sheriff_signup: "第" + ev.day + "日 · 警長上警",
           sheriff_speech: "第" + ev.day + "日 · 警上發言",
@@ -1956,21 +2060,26 @@
           prince_choice: "第" + ev.day + "日 · 王子逆轉選擇",
           badge_transfer: "第" + ev.day + "日 · 警徽移交",
           boom_last_words: "第" + ev.day + "日 · 自爆遺言",
-          ended: "遊戲結束", lobby: "等待開局" }[ev.phase] || ev.phase;
+          ended: "遊戲結束", lobby: "等待開局" };
+        var phaseText = Object.prototype.hasOwnProperty.call(phaseMap56, ev.phase)
+          ? phaseMap56[ev.phase] : ev.phase; /* ninefix56-merge 原型 phase 唔拎函數 */
         if (ph) ph.textContent = phaseText;
         if (window.__dayTopbar && page === "day.html") __dayTopbar(ev.day,
           ev.phase === "speech" ? ((state.currentSpeaker || currentSpeechSeat) ? (state.currentSpeaker || currentSpeechSeat) + "號發言中" : "發言")
-          : ({ day: "公佈死訊", vote: "放逐投票", ended: "遊戲結束", lobby: "等待開局" }[ev.phase] || ev.phase));
+          : (Object.prototype.hasOwnProperty.call({ day: 1, vote: 1, ended: 1, lobby: 1 }, ev.phase)
+            ? { day: "公佈死訊", vote: "放逐投票", ended: "遊戲結束", lobby: "等待開局" }[ev.phase]
+            : ev.phase)); /* ninefix56-merge */
         var ml = $("modeLabel"); if (ml) ml.textContent = ev.size + "人真人房";
         var el = $("rrPanel");
         if (ev.phase === "ended") {
           /* game_over 可能喺跳頁期間錯過（重連只收到 room_state）：
              用 state.winner/roles 補返結算面板，唔好卡「等法官指示」。 */
-          var roles = (ev.roles || []).map(function (r) {
-            return r.seat + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>");
+          var roles = arr56(ev.roles).filter(function (r) {
+            return r && typeof r === "object"; }).map(function (r) {
+            return num56(r.seat) + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>"); /* ninefix56-B */
           endPanel(ev.winner, roles);
         } else if (el && el.innerText.indexOf("連接伺服器中") !== -1)
-          panel("<h3>真人局</h3><p>" + phaseText + "，等法官指示…" +
+          panel("<h3>真人局</h3><p>" + esc(phaseText) + "，等法官指示…" + /* ninefix56-C phase payload 唔入 innerHTML */
             (myRole ? "你係「" + esc(myRole) + "」。" : "") + "</p>");
         /* 警長 phase 變化先補面板（重連/跳頁），同 phase 唔重畫免洗走選擇 */
         if (ev.phase !== lastPhase) sheriffPhasePanel(ev);
@@ -2013,7 +2122,7 @@
       myRole = ev.role;
       try { sessionStorage.setItem("hk-server-role", JSON.stringify(ev)); } catch (e) {}
       toast("你嘅身份係「" + ev.role + "」" +
-        (ev.wolfTeammates ? "，狼隊友：" + ev.wolfTeammates.join("、") + "號" : "") +
+        (seatList56(ev.wolfTeammates).length ? "，狼隊友：" + seatList56(ev.wolfTeammates).join("、") + "號" : "") + /* ninefix56-B */
         (ev.familyMate ? "，家人喺 " + ev.familyMate + "號" : ""));
     } else if (ev.type === "game_started") {
       if (window.HKDodge) HKDodge.consumeForServer(ev.board || (state && state.board) || "");
@@ -2120,8 +2229,8 @@
       panel("<h3>熊咆哮</h3><p>" + esc(ev.text || (ev.roar ? "熊咆哮了！" : "熊沒有咆哮。")) +
         "</p><p>熊左右鄰座有存活狼人先會咆哮。</p>");
     } else if (ev.type === "shot_prompt") {
-      var cands = (ev.candidates || []).map(function (s) {
-        var pp = state && state.players.filter(function (p) { return p.seat === s; })[0];
+      var cands = seatList56(ev.candidates).map(function (s) { /* ninefix56-B */
+        var pp = state && rrPlayers().filter(function (p) { return p.seat === s; })[0]; /* ninefix56-C */
         return '<button type="button" data-rr-act="shot" data-seat="' + s + '">' +
           s + "號" + (pp ? " " + esc(pp.name) : "") + "</button>"; }).join("");
       panel("<h3>開槍</h3><p>你係「" + esc(ev.role || "") + "」，出局可以開槍帶走一位玩家，或者壓槍。</p>" +
@@ -2140,7 +2249,7 @@
     } else if (ev.type === "wolf_vote") {
       toast("狼隊友 " + ev.fromSeat + "號想刀 " + ev.target + "號");
     } else if (ev.type === "day_announce") {
-      var deaths = (ev.deaths && ev.deaths.length ? ev.deaths.map(function (d) { return d.seat || d; }).join("、") + "號出局" : "平安夜，無人出局") +
+      var deaths = (seatList56(ev.deaths).length ? seatList56(ev.deaths).join("、") + "號出局" : "平安夜，無人出局") + /* ninefix56-B */
         (ev.bearRoar === true ? "。熊咆哮了！" : ev.bearRoar === false ? "。熊沒有咆哮。" : "") +
         (ev.burnedSeat ? "。" + ev.burnedSeat + "號被焚書焚中，今日可發言唔可投票" : "") +
         (ev.whiteCatDelayed ? "。" + ev.whiteCatDelayed + "號白貓延遲死亡，今日投票後出局" : "");
@@ -2174,7 +2283,7 @@
         })();
       } else panel("<h3>" + ev.seat + "號發言中</h3><p>聽緊…</p>");
     } else if (ev.type === "vote_begin") {
-      var meP = state && state.players.filter(function (p) {
+      var meP = state && rrPlayers().filter(function (p) { /* ninefix56-C */
         return state.you && p.seat === state.you.seat; })[0];
       if (meP && meP.idiotFlipped) {
         panel("<h3>放逐投票</h3><p>你已翻牌出局，失去投票權（發言階段仍可發言），觀戰等結果…</p>"); return;
@@ -2215,8 +2324,9 @@
         (ev.loversDeath ? "<br>情侶殉情：" + ev.loversDeath + "號出局。" : "") +
         (ev.assassinMark ? "<br>刺客單票已標記，目標翌晚出局。" : "") + "</p>");
     } else if (ev.type === "game_over") {
-      var roles = (ev.roles || []).map(function (r) {
-        return r.seat + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>");
+      var roles = arr56(ev.roles).filter(function (r) {
+        return r && typeof r === "object"; }).map(function (r) {
+        return num56(r.seat) + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>"); /* ninefix56-B */
       markNewbie("finished");
       if (ev.mvp && state) state.mvp = ev.mvp;
       if (ev.log && state) state.log = ev.log;
@@ -2226,7 +2336,7 @@
     } else if (ev.type === "sheriff_signup_begin") {
       mySignup = null; showSheriffSignup(ev);
     } else if (ev.type === "sheriff_candidates") {
-      sheriffCandidates = (ev.seats || ev.candidates || []).slice();
+      sheriffCandidates = seatList56(ev.seats && ev.seats.length ? ev.seats : ev.candidates); /* ninefix56-B */
       renderSeats();
       panel("<h3>警上名單</h3><p>" + (sheriffCandidates.length
         ? sheriffCandidates.map(function (x) { return seatName(x); }).join("、")
@@ -2281,8 +2391,8 @@
         (ev.direction === "reverse" ? "逆序" : "順序") + "發言，警長最後歸票。");
       panel("<h3>發言方向</h3><p>" + seatName(ev.sheriffSeat) + " 警長揀咗" +
         (ev.direction === "reverse" ? "逆序" : "順序") + "發言" +
-        (ev.order && ev.order.length
-          ? "，順序：" + ev.order.map(function (x) { return x + "號"; }).join(" → ") : "") +
+        (seatList56(ev.order).length
+          ? "，順序：" + seatList56(ev.order).map(function (x) { return x + "號"; }).join(" → ") : "") + /* ninefix56-B */
         "。</p>");
     } else if (ev.type === "last_words_begin") {
       showLastWords(ev.seat, ev.seconds, ev.kind || "");
@@ -2293,7 +2403,7 @@
       var wolfMuted = isMutedPlayer(ev.playerId || ev.id, ev.name);
       if (!wolfMuted) toast("🐺狼隊 " + ev.seat + "號：" + ev.text);
       var wl = $("rrWolfLog");
-      if (wl) wl.innerHTML += "<br>" + ev.seat + "號：" +
+      if (wl) wl.innerHTML += "<br>" + num56(ev.seat) + "號：" + /* ninefix56-C */
         (wolfMuted ? "已靜音玩家訊息" : esc(ev.text));
     } else if (ev.type === "presence") {
       toast(ev.seat + "號" + (ev.connected ? "已連接" : "斷線（Bot代打）"));
@@ -2346,7 +2456,8 @@
         bad_mode: "揀返技能先。",
         infect_limit: "最多感染 2 人。",
         cannot_vote: "你今日唔可以投票（可以發言）。" };
-      toast(ev.message || msgs[ev.code] || ("伺服器錯誤：" + ev.code));
+      toast(ev.message || (Object.prototype.hasOwnProperty.call(msgs, ev.code)
+        ? msgs[ev.code] : ("伺服器錯誤：" + ev.code))); /* ninefix56-B: code=toString 唔出 function */
       /* 密碼私房：彈窗入密碼再重試入房／觀戰，密碼唔入 URL */
       if ((ev.code === "password_required" || ev.code === "wrong_password") &&
           (params.get("srv") === "join" || params.get("srv") === "spectate")) {
@@ -2392,12 +2503,12 @@
   function updateLobbyChrome() {
     if (!state || page.indexOf("lobby") !== 0) return;
     var st = $("statusText");
-    var humans = state.players.filter(function (p) { return !p.isBot; });
+    var humans = rrPlayers().filter(function (p) { return !p.isBot; }); /* ninefix56-C */
     var ready = humans.filter(function (p) { return p.ready; }).length;
     if (st) st.textContent = (state.hasPassword ? "密碼私房 " :
       state.public ? "公開真人房 " : "真人房 ") + state.code + " · 真人 " + humans.length +
       " 人，已準備 " + ready + "/" + humans.length +
-      (state.players.length < state.size ? "，空位開局時 Bot 填補" : "");
+      (rrPlayers().length < num56(state.size) ? "，空位開局時 Bot 填補" : ""); /* ninefix56-C */
     var btn = $("mainBtn");
     if (btn && state.you) {
       btn.textContent = state.you.host ? "開始遊戲"
@@ -2408,7 +2519,7 @@
     if (r2 && params.get("view") !== "player")
       r2.textContent = (state.hasPassword ? "密碼私房" : state.public ? "公開房" : "真人房") +
         " · " + (params.get("speak") === "free" ? "自由麥" : "輪流發言");
-    var host = state.players.filter(function (p) { return p.host; })[0];
+    var host = rrPlayers().filter(function (p) { return p.host; })[0]; /* ninefix56-C */
     var r1 = $("row1Text");
     if (r1 && host && params.get("view") === "player")
       r1.textContent = host.name + " · 真人房";
@@ -2774,7 +2885,7 @@
     showInvitePanel: showInvitePanel, showMicPanel: showMicPanel,
     showReplay: showReplay, shareImage: shareImage, phrases: PHRASES.slice(),
     /* headless 測試注入（唔影響正常流程） */
-    _test: { setState: function (st) { state = st; syncSheriffFromState(st || {}); },
+    _test: { setState: function (st) { state = st && typeof st === "object" ? normalizeState56(st) : st; syncSheriffFromState(st || {}); },
       onEvent: onEvent, renderSeats: renderSeats, updateBoomBtn: updateBoomBtn,
       setRole: function (r) { myRole = r; },
       showPrompt: showPrompt, showDayChoice: showDayChoice,

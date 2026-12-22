@@ -17,9 +17,16 @@
   /* 註：詭術師每晚先行動再會合狼隊（可刀）；壞女巫帶刀順序最後；
      兩者預設隱藏，條件達成由各批 set knifeUnlocked。 */
   function ensure(g, rnd) {
-    if (!g.s33) g.s33 = { notes: [], knifeUnlocked: {}, pendingChoice: null, pendingGun: null };
-    if (!g.s33.notes) g.s33.notes = [];
-    if (!g.s33.knifeUnlocked) g.s33.knifeUnlocked = {};
+    /* ninefix56-B: s33 深層錯型（字串/陣列、notes/knifeUnlocked/b2/b3/b4 錯型）
+       正規化，唔喺每個技能入口 throw；正常局唔受影響 */
+    var _o56 = function (v) { return v && typeof v === "object" && !Array.isArray(v); };
+    if (!_o56(g.s33)) g.s33 = { notes: [], knifeUnlocked: {}, pendingChoice: null, pendingGun: null };
+    if (!Array.isArray(g.s33.notes)) g.s33.notes = [];
+    g.s33.notes = g.s33.notes.filter(function (x) { return _o56(x); });
+    if (!_o56(g.s33.knifeUnlocked)) g.s33.knifeUnlocked = {};
+    ["b2", "b3", "b4"].forEach(function (k) {
+      if (g.s33[k] !== undefined && !_o56(g.s33[k])) { delete g.s33[k]; g.s33._initedFor = -1; }
+    });
     if (g.s33._ensuring) return g.s33;
     if (g.s33._initedFor === handlers.length) return g.s33;
     g.s33._ensuring = true;

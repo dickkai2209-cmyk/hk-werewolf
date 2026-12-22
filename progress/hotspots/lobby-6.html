@@ -380,16 +380,21 @@ var params = new URLSearchParams(location.search);
 var view = params.get("view") === "player" ? "player" : "host";
 var _localRoom = null;
 try { _localRoom = JSON.parse(localStorage.getItem("hk-local-room") || "null"); } catch (e) {}
-var room = params.get("room") || (_localRoom && _localRoom.code) ||
+/* ninefix56-B: 原型板名（toString/__proto__）唔當真板；本機房 code 只收字串/數字 */
+var _hasBoard56 = function (b) { return typeof b === "string" &&
+  Object.prototype.hasOwnProperty.call(BOARDS, b); };
+var _localCode56 = (_localRoom && (typeof _localRoom.code === "string" ||
+  typeof _localRoom.code === "number")) ? String(_localRoom.code) : "";
+var room = params.get("room") || _localCode56 ||
   String(Math.floor(1000 + Math.random() * 9000));
 var boardId = params.get("board") ||
-  ((_localRoom && BOARDS[_localRoom.board]) ? _localRoom.board : DEFAULT_BOARD);
-if (!BOARDS[boardId]) {
+  ((_localRoom && _hasBoard56(_localRoom.board)) ? _localRoom.board : DEFAULT_BOARD);
+if (!_hasBoard56(boardId)) {
   /* 板子唔屬於呢個大廳（例如 8/10 人板入咗 lobby-12）：按人數轉去啱嘅大廳，
      保留全部房間參數，唔靜靜雞換成預設板顯示錯人數 */
   var _lobby = boardId.indexOf("6-") === 0 ? "lobby-6.html"
     : (boardId.indexOf("8-") === 0 || boardId.indexOf("10-") === 0) ? "lobby-fun.html" : "lobby-12.html";
-  if (_lobby !== location.pathname.split("/").pop()) {
+  if (/^(6|8|10|12)-/.test(boardId) && _lobby !== location.pathname.split("/").pop()) { /* ninefix56-C 垃圾/原型板本廳回落，唔跨廳 */
     location.replace(_lobby + location.search);
     throw new Error("redirect lobby for board " + boardId);
   }
@@ -402,8 +407,8 @@ var sheriff = params.get("sheriff") || "";
 /* 密碼只經 session 交接（開房頁寫入），唔入 URL；舊連結帶 pw 即刻抹走 */
 var _createSet = null;
 try { _createSet = JSON.parse(sessionStorage.getItem("hk-room-create") || "null"); } catch (e) {}
-var pw = (_createSet && _createSet.board === boardId && _createSet.perm === "private")
-  ? (_createSet.pw || "") : "";
+var pw = (view === "host" && _createSet && typeof _createSet === "object" && _createSet.board === boardId && _createSet.perm === "private" && Date.now() - (_createSet.ts || 0) < 30 * 60 * 1000 && typeof _createSet.pw === "string")
+  ? _createSet.pw : ""; /* ninefix56-B+C: 密碼只俾房主自己睇（30分鐘內、字串先算） */
 var permPrivate = params.get("perm") === "private" || !!pw;
 if (params.get("pw") || params.get("role")) {
   try { var _u = new URL(location.href); _u.searchParams.delete("pw");

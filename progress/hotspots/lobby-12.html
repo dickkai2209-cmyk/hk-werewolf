@@ -424,6 +424,9 @@ try { _localRoom = JSON.parse(localStorage.getItem("hk-local-room") || "null"); 
    - 真人房（srv）未派號前顯示「—」，唔隨機作一個 4 位房號扮真房（refresh 又變）。
    - 本機房：房號一經定落就寫入 URL + localStorage，顯示／複製／分享／refresh
      全部同一個號；舊登記板子同今次房號唔對應就唔借用，唔顯示錯板。 */
+/* ninefix56-B: 原型板名（toString/__proto__）唔當真板，唔寫入本機房登記毒化下次入嚟 */
+var _hasBoard56 = function (b) { return typeof b === "string" &&
+  Object.prototype.hasOwnProperty.call(BOARDS, b); };
 var _srvMode = !!params.get("srv");
 var _pRoom = (params.get("room") || "").trim().toUpperCase();
 var room, boardId;
@@ -432,13 +435,14 @@ if (_srvMode) {
   boardId = params.get("board") || DEFAULT_BOARD;
 } else {
   boardId = params.get("board") ||
-    ((_localRoom && (!_pRoom || String(_localRoom.code) === _pRoom) && BOARDS[_localRoom.board])
+    ((_localRoom && (!_pRoom || String(_localRoom.code) === _pRoom) && _hasBoard56(_localRoom.board))
       ? _localRoom.board : DEFAULT_BOARD);
   room = _pRoom ||
-    ((_localRoom && _localRoom.board === boardId && _localRoom.code)
+    ((_localRoom && _localRoom.board === boardId &&
+      (typeof _localRoom.code === "string" || typeof _localRoom.code === "number") && _localRoom.code)
       ? String(_localRoom.code)
       : String(Math.floor(1000 + Math.random() * 9000)));
-  try { localStorage.setItem("hk-local-room", JSON.stringify(
+  try { if (_hasBoard56(boardId)) localStorage.setItem("hk-local-room", JSON.stringify(
     { code: room, board: boardId, view: view, source: "lobby", local: true, ts: Date.now() })); } catch (e) {}
   try { var _ru = new URL(location.href);
     if (_ru.searchParams.get("room") !== room || _ru.searchParams.get("board") !== boardId) {
@@ -446,12 +450,12 @@ if (_srvMode) {
       history.replaceState(null, "", _ru.toString());
     } } catch (e) {}
 }
-if (!BOARDS[boardId]) {
+if (!_hasBoard56(boardId)) {
   /* 板子唔屬於呢個大廳（例如 8/10 人板入咗 lobby-12）：按人數轉去啱嘅大廳，
      保留全部房間參數，唔靜靜雞換成預設板顯示錯人數 */
   var _lobby = boardId.indexOf("6-") === 0 ? "lobby-6.html"
     : (boardId.indexOf("8-") === 0 || boardId.indexOf("10-") === 0) ? "lobby-fun.html" : "lobby-12.html";
-  if (_lobby !== location.pathname.split("/").pop()) {
+  if (/^(6|8|10|12)-/.test(boardId) && _lobby !== location.pathname.split("/").pop()) { /* ninefix56-C 垃圾/原型板本廳回落，唔跨廳 */
     location.replace(_lobby + location.search);
     throw new Error("redirect lobby for board " + boardId);
   }
@@ -465,9 +469,8 @@ var sheriff = params.get("sheriff") || "";
 var _createSet = null;
 try { _createSet = JSON.parse(sessionStorage.getItem("hk-room-create") || "null"); } catch (e) {}
 /* 密碼只俾開房房主自己睇（player 視角／過期交接唔顯示，唔漏舊房密碼） */
-var pw = (view === "host" && _createSet && _createSet.board === boardId &&
-    _createSet.perm === "private" && Date.now() - (_createSet.ts || 0) < 30 * 60 * 1000)
-  ? (_createSet.pw || "") : "";
+var pw = (view === "host" && _createSet && typeof _createSet === "object" && _createSet.board === boardId && _createSet.perm === "private" && Date.now() - (_createSet.ts || 0) < 30 * 60 * 1000 && typeof _createSet.pw === "string")
+  ? _createSet.pw : ""; /* ninefix56-B+C: 密碼只俾房主自己睇（30分鐘內、字串先算） */
 var permPrivate = params.get("perm") === "private" || !!pw;
 if (params.get("pw") || params.get("role")) {
   try { var _u = new URL(location.href); _u.searchParams.delete("pw");

@@ -628,7 +628,7 @@ if (cfg.showRole) {
 var pick0 = picks[0];
 fx.then(function () {
 var t = G.player(g, redirSeat(pick0));
-setPanel(cfg.title + "結果", "<p>[系統] " + pick0 + "號玩家嘅身份係 <span class=\"gold\">【" + t.role + "】</span>。</p>", [
+setPanel(cfg.title + "結果", "<p>[系統] " + pick0 + "號玩家嘅身份係 <span class=\"gold\">【" + escHtml55B(t.role) + "】</span>。</p>", [ /* ninefix56-B: role escape */
 { label: "確認", onClick: advance}
 ], "", "查驗完成");
 startTimer(HKTime.night(step), advance);

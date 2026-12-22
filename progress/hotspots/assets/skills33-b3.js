@@ -1167,8 +1167,9 @@
   /* ---------- 白天：exile / exileResult ---------- */
   function voteCounts(votes) {
     var counts = {}, voters = {};
-    Object.keys(votes || {}).forEach(function (v) {
-      var t = votes[v];
+    Object.keys(votes && typeof votes === "object" && !Array.isArray(votes) ? votes : {})
+      .forEach(function (v) {
+      var t = Math.floor(+votes[v]) || 0; /* ninefix56-B: 原型名目標唔入 voters[t].push crash */
       if (!t) return;
       counts[t] = (counts[t] || 0) + 1;
       if (!voters[t]) voters[t] = [];
