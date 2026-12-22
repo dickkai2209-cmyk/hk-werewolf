@@ -1068,24 +1068,31 @@ document.getElementById("sendReq").addEventListener("click", function(){
     if (localBlacklist().some(function(f){ return f.id === v || f.name === v; })) {
       toast("對方喺你黑名單入面，先解除拉黑。"); return;
     }
+    var sendBtn57 = document.getElementById("sendReq");
+    if (sendBtn57.disabled) return; /* ninefix57-B: 連撳唔好送兩次申請 */
+    sendBtn57.disabled = true;
     HKSocial.sendFriendRequest(v).then(function(d){
+      sendBtn57.disabled = false;
       document.getElementById("addName").value = "";
       document.getElementById("addCandidates").innerHTML = "";
       document.getElementById("addForm").classList.remove("open");
-      toast(d.status === "accepted"
+      toast(d && d.status === "accepted"
         ? "對方之前已申請加你，現已成為好友。"
-        : "已送出好友申請畀「" + (d.to ? d.to.name : v) + "」，待對方接受。");
+        : "已送出好友申請畀「" + (d && d.to && typeof d.to.name === "string" ? d.to.name : v) + "」，待對方接受。"); /* ninefix57-B */
       curT = "req";
       document.querySelectorAll("#ftabs button").forEach(function(x){
         x.classList.toggle("on", x.getAttribute("data-t") === "req");
       });
       refreshServerFriends();
     }).catch(function(err){
+      document.getElementById("sendReq").disabled = false; /* ninefix57-B */
       if (err && err.code === "ambiguous_name" && err.body &&
-          err.body.candidates) {
+          Array.isArray(err.body.candidates)) { /* ninefix57-B: candidates 錯型唔好 .map 死 */
         var box = document.getElementById("addCandidates");
         box.innerHTML = '<div style="color:#ffb9a6;font-size:12.5px;line-height:1.6">有幾位玩家同名，揀啱玩家 ID：</div>' +
-          err.body.candidates.map(function(c){
+          err.body.candidates.filter(function(c){
+            return c && typeof c === "object" && c.id != null;
+          }).map(function(c){
             return '<button type="button" class="reqbtn" data-cand="' +
               H.esc(c.id) + '">' + H.esc(c.name) + ' · ' + H.esc(c.id) + '</button>';
           }).join(" ");

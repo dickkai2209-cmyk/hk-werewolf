@@ -8,7 +8,7 @@
   var page = (location.pathname.split("/").pop() || "").toLowerCase();
   var PRESET = { "g-victoria": "維港狼影會", "g-moon": "月夜獵手團",
     "g-tst": "尖沙咀狼人殺", "g-lion": "獅山守護者" };
-  var open = false, connected = false, msgs = [], seen = {}, online = 0;
+  var open = false, connected = false, msgs = [], seen = Object.create(null), online = 0; /* ninefix57-B: 原型 id 訊息唔好當重複掉走 */
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>\"']/g, function (c) {
@@ -46,8 +46,10 @@
     if (tester() || serverGuildFetched || !window.HKSocial) {
       return Promise.resolve(serverGuild);
     }
-    return HKSocial.guilds("").then(function (d) {
-      serverGuild = d.mine ? { id: d.mine.id, name: d.mine.name } : null;
+    return HKSocial.guilds("").then(function (d) { /* ninefix57-B: 回應錯型唔好 throw */
+      var mine = (d && d.mine && typeof d.mine === "object" && !Array.isArray(d.mine)) ? d.mine : null;
+      serverGuild = mine && mine.id ? { id: mine.id,
+        name: typeof mine.name === "string" ? mine.name : "" } : null;
       serverGuildFetched = true;
       return serverGuild;
     }).catch(function () {
@@ -64,19 +66,23 @@
     }
     var st = load(skey("hk-guild"), null);
     if (!st || !st.joinedId) return null;
-    var custom = (st.custom || []).filter(function (x) { return x.id === st.joinedId; })[0];
-    return { id: st.joinedId, name: custom ? custom.name : (PRESET[st.joinedId] || st.joinedId) };
+    /* ninefix57-B: custom 錯型/null 行唔好死頁（實證 pageerror）；PRESET 原型名唔好出 function */
+    var custom = (Array.isArray(st.custom) ? st.custom : []).filter(function (x) {
+      return x && typeof x === "object" && x.id === st.joinedId; })[0];
+    return { id: st.joinedId, name: (custom && typeof custom.name === "string" && custom.name) ||
+      (Object.prototype.hasOwnProperty.call(PRESET, st.joinedId) ? PRESET[st.joinedId] : st.joinedId) };
   }
   /* 靜音實際過濾（2026-12-17 第二批）：hk-muted-players [{id,name,ts}]，
      id（playerId）或 name 匹配即摺疊，撳先展開；名單變更即時重畫。 */
   function isMuted(id, name) {
     var list = load("hk-muted-players", []);
     if (!Array.isArray(list)) return false;
-    return list.some(function (m) {
-      return (id && m.id === id) || (name && (m.name === name || m.id === name));
+    return list.some(function (m) { /* ninefix57-B: null 行守衛 */
+      return m && typeof m === "object" &&
+        ((id && m.id === id) || (name && (m.name === name || m.id === name)));
     });
   }
-  var expandedMuted = {};
+  var expandedMuted = Object.create(null); /* ninefix57-B: 原型 id 靜音唔好自動展開 */
   function timeText(ts) {
     var d = new Date(ts);
     if (isNaN(d.getTime())) return ""; /* ninefix50-B */
@@ -273,12 +279,13 @@
       if (!g || ev.guildId !== g.id) return;
       connected = true;
       online = Math.max(0, Math.floor(Number(ev.online)) || 0);
-      msgs = []; seen = {};
+      msgs = []; seen = Object.create(null); /* ninefix57-B */
       (Array.isArray(ev.messages) ? ev.messages : []).forEach(function (m) {
-        if (!m || typeof m !== "object") return;
+        if (!m || typeof m !== "object" || Array.isArray(m)) return;
         if (m.id) { if (seen[m.id]) return; seen[m.id] = 1; }
         msgs.push(m);
       });
+      if (msgs.length > 80) msgs = msgs.slice(-80); /* ninefix57-B: 歷史同 addMsg 一致封頂，唔好 DOM 爆 */
       setStatus("在線成員 " + online + " 人");
       if (open) renderList();
     } else if (ev.type === "guild_chat") {
@@ -330,6 +337,6 @@
     if (e.key === "hk-muted-players" && open) renderList();
   });
   window.HKGuildChat = { open: openPanel, close: closePanel, isMuted: isMuted,
-    _test: { setMsgs: function (list) { msgs = (list || []).filter(function (m) { return m && typeof m === "object"; }); seen = {};
+    _test: { setMsgs: function (list) { msgs = (list || []).filter(function (m) { return m && typeof m === "object"; }); seen = Object.create(null); /* ninefix57-B */
       msgs.forEach(function (m) { if (m.id) seen[m.id] = 1; }); open = true; panel().classList.add("on"); renderList(); } } };
 })();

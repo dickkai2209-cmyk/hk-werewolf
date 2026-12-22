@@ -671,7 +671,7 @@ function lobbyReturnUrl(b) {
   if (q.get("perm")) url += "&perm=" + encodeURIComponent(q.get("perm"));
   if (q.get("speak")) url += "&speak=" + encodeURIComponent(q.get("speak"));
   if (b.sheriff) url += "&sheriff=" + encodeURIComponent(b.sheriff);
-  if (q.get("pw")) url += "&pw=" + encodeURIComponent(q.get("pw"));
+  /* ninefix57-B: 密碼唔入 URL（同 lobby boardsUrl 一致）；舊連結帶 pw 都唔再傳播 */
   return url;
 }
 function roleListHTML(title, list, cls) {

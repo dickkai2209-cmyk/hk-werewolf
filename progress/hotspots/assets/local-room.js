@@ -122,7 +122,7 @@
       var r = JSON.parse(sessionStorage.getItem(CREATE_KEY) || "null");
       if (!r || typeof r !== "object" || Array.isArray(r)) return null;
       if (typeof r.ts !== "number" || !isFinite(r.ts) ||
-          Date.now() - r.ts > 30 * 60 * 1000) return null;
+          Date.now() - r.ts < 0 || Date.now() - r.ts > 30 * 60 * 1000) return null; /* ninefix57-B: 未來 ts 過期 */
       if (board && r.board && r.board !== board) return null;
       return r;
     } catch (e) { return null; }

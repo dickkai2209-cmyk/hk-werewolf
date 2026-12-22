@@ -20,7 +20,13 @@
     return id;
   }
   var ME = playerId();
-  function myName() { var p = load("hk-profile", {}); return p.name || ls("hk-player-name") || "阿傑"; }
+  function myName() { /* ninefix57-B+C: 錯型名唔好出/送 [object Object]，trim+封頂64 */
+    var p = load("hk-profile", {});
+    if (p && typeof p === "object" && typeof p.name === "string" && p.name.trim())
+      return p.name.trim().slice(0, 64);
+    var n = ls("hk-player-name");
+    return (typeof n === "string" && n.trim()) ? n.trim().slice(0, 64) : "阿傑";
+  }
   function myAvatar() { var v = ls("hk-avatar"); return v && /^a(0[1-9]|10)$/.test(v) ? v : "ajie"; }
   function avatarSrc(av) {
     if (av === "ajie") return "assets/crops/ajie-avatar-256.webp";
@@ -42,9 +48,10 @@
   /* 靜音實際過濾（2026-12-17 第二批）：讀 hk-muted-players
      [{id,name,ts}]（commercial.js HKCompliance.toggleMute／
      player-profile 同一格式），id 或 name 匹配即摺疊訊息。 */
-  function mutedList() {
+  function mutedList() { /* ninefix57-B: null 行唔好令 isMuted 讀 .id 死（實證 rows=0） */
     var list = load("hk-muted-players", []);
-    return Array.isArray(list) ? list : [];
+    return Array.isArray(list) ? list.filter(function (m) {
+      return m && typeof m === "object" && !Array.isArray(m); }) : [];
   }
   /* 穩定 ID 優先：條目有穩定 id 而查詢帶 id 時只認 id，同名唔誤傷；
      無 id 先用名對（同 commercial/voice 一致）。 */
@@ -55,7 +62,7 @@
       return !!(name && (m.name === name || m.id === name));
     });
   }
-  var expandedMuted = {}; // message id -> true（用戶撳展開先睇）
+  var expandedMuted = Object.create(null); /* ninefix57-B: 原型 id 唔好未撳當已展開 */ // message id -> true（用戶撳展開先睇）
   var css = document.createElement("style");
   css.textContent =
     "#chatMain{display:none;flex-direction:column;min-height:0}" +
@@ -123,7 +130,8 @@
   function hello() {
     var g = guild();
     HKServer.presenceHello({ playerId: ME, name: myName(), avatar: myAvatar(),
-      guildId: g ? g.id : null, guildName: g ? g.name : null });
+      guildId: g && typeof g.id === "string" ? g.id : null, /* ninefix57-C */
+      guildName: g && typeof g.name === "string" ? g.name.slice(0, 64) : null });
   }
   function refresh() { if (connected) HKServer.chatDirectory(); }
   function connect() {
@@ -164,7 +172,7 @@
   }
   function renderList() {
     var q = searchText.trim().toLowerCase();
-    var convIds = {};
+    var convIds = Object.create(null); /* ninefix57-B: __proto__ playerId 唔好寫唔入 */
     var html = statusHtml();
     html += '<div class="pc-search"><input id="pcSearch" type="search" maxlength="64" aria-label="搜尋玩家" ' +
       'placeholder="搜尋玩家名，或貼上玩家 ID" value="' + esc(searchText) + '">' +
@@ -176,10 +184,11 @@
     });
     if (convs.length) {
       html += '<div class="pc-sec">最近對話</div><div class="pc-list" id="pcList">' +
-        convs.map(function (c) {
+        convs.slice(0, 200).map(function (c) { /* ninefix57-C: 渲染封頂，搜尋先過濾後封頂 */
           if (isMuted(c.peer.playerId, c.peer.name))
             return rowHtml(c.peer, "已靜音 · 訊息已摺疊", 0);
-          return rowHtml(c.peer, (c.lastFromMe ? "你：" : "") + c.lastText, c.unread);
+          return rowHtml(c.peer, (c.lastFromMe ? "你：" : "") +
+            (c.lastText == null ? "" : c.lastText), c.unread);
         }).join("");
     } else {
       html += '<div class="pc-list" id="pcList">';
@@ -190,7 +199,7 @@
     });
     if (online.length) {
       html += '<div class="pc-sec">在線玩家（' + online.length + '）</div>' +
-        online.map(function (p) { return rowHtml(p, "撳入去同佢聊天", 0); }).join("");
+        online.slice(0, 200).map(function (p) { return rowHtml(p, "撳入去同佢聊天", 0); }).join(""); /* ninefix57-C */
     }
     if (!convs.length && !online.length) {
       html += '<div class="pc-empty">' + (connected
@@ -243,7 +252,8 @@
     html += '<div class="pc-msgs" id="pcMsgs">';
     if (!messages.length)
       html += '<div class="pc-empty">未有對話，講句「你好」開頭啦。</div>';
-    html += messages.map(function (m) {
+    html += messages.filter(function (m) { return m && typeof m === "object"; })
+      .slice(-300).map(function (m) { /* ninefix57-C: null 行過濾＋只渲染最近 300 條 */
       var mine = m.from === ME;
       if (!mine && isMuted(m.from, peer.name) && !expandedMuted[m.id]) {
         return '<div class="pc-msg them"><div style="max-width:78%">' +
@@ -311,8 +321,12 @@
       if (connected) { hello(); setTimeout(refresh, 250); }
       render();
     } else if (ev.type === "chat_directory") {
-      players = Array.isArray(ev.players) ? ev.players : [];
-      conversations = Array.isArray(ev.conversations) ? ev.conversations : [];
+      /* ninefix57-B: server 行錯型過濾，peer 要係物件先入列表 */
+      players = (Array.isArray(ev.players) ? ev.players : []).filter(function (p) {
+        return p && typeof p === "object" && !Array.isArray(p) && p.playerId; });
+      conversations = (Array.isArray(ev.conversations) ? ev.conversations : []).filter(function (c) {
+        return c && typeof c === "object" && !Array.isArray(c) &&
+          c.peer && typeof c.peer === "object" && c.peer.playerId; });
       if (peer) {
         var fresh = players.concat(conversations.map(function (c) { return c && c.peer; }))
           .filter(function (p) { return p && p.playerId === peer.playerId; })[0];

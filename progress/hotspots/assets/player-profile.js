@@ -25,7 +25,9 @@
     var st = loadJSON(localStorage, friendsKey(), null);
     if (!st || typeof st !== "object") st = {};
     ["friends", "incoming", "outgoing", "blacklist"].forEach(function (k) {
-      if (!Array.isArray(st[k])) st[k] = [];
+      /* ninefix57-B: null 行唔好令開檔案讀 .id 死（實證） */
+      st[k] = Array.isArray(st[k]) ? st[k].filter(function (f) {
+        return f && typeof f === "object" && !Array.isArray(f); }) : [];
     });
     return st;
   }
@@ -61,11 +63,12 @@
     var name = "", avatar = "";
     var g = loadJSON(sessionStorage, "hk-game-v1", null);
     if (g && Array.isArray(g.players)) {
-      var p = g.players.filter(function (x) { return x.seat === seat; })[0];
+      var p = g.players.filter(function (x) {
+        return x && typeof x === "object" && x.seat === seat; })[0]; /* ninefix57-B: null 行 */
       if (p) {
         if (p.isMe) return null;
-        name = p.name || "";
-        avatar = p.avatar || "";
+        name = typeof p.name === "string" ? p.name : "";
+        avatar = typeof p.avatar === "string" ? p.avatar : "";
       }
     }
     if (!name) {
@@ -200,9 +203,10 @@
     try { localStorage.setItem("hk-reports", JSON.stringify(list.slice(0, 50))); } catch (e) {}
     return rec;
   }
-  function mutedList() {
+  function mutedList() { /* ninefix57-B: null 行守衛 */
     var list = loadJSON(localStorage, "hk-muted-players", []);
-    return Array.isArray(list) ? list : [];
+    return Array.isArray(list) ? list.filter(function (m) {
+      return m && typeof m === "object" && !Array.isArray(m); }) : [];
   }
   function isMuted(p) {
     return mutedList().some(function (m) {
@@ -237,7 +241,18 @@
   }
 
   var NOTE_TAGS = ["好人", "狼", "神職", "平民", "金水", "查殺", "警長", "悍跳", "倒鉤", "表水差"];
-  function notes() { return loadJSON(sessionStorage, "hk-seat-notes", {}); }
+  function notes() { /* ninefix57-B: 筆記錯型（字串等）唔好撳 tag/打字 throw */
+    var n = loadJSON(sessionStorage, "hk-seat-notes", {});
+    return (n && typeof n === "object" && !Array.isArray(n)) ? n : {};
+  }
+  function noteOf(all, seat) {
+    var n = all[seat];
+    if (!n || typeof n !== "object" || Array.isArray(n)) n = { tags: [], text: "" };
+    if (!Array.isArray(n.tags)) n.tags = [];
+    n.tags = n.tags.filter(function (t) { return typeof t === "string"; });
+    if (typeof n.text !== "string") n.text = "";
+    return n;
+  }
   function saveNotes(n) {
     try { sessionStorage.setItem("hk-seat-notes", JSON.stringify(n)); } catch (e) {}
     if (window.__paintNotes) window.__paintNotes();
@@ -253,7 +268,7 @@
     if (!st.you.host)
       return { ok: false, why: "只有房主可以踢人，你唔係呢間房房主。" +
         "你可以靜音、封鎖或舉報「" + p.name + "」；緊急請電郵 Joybok@wolfkingculture.com。" };
-    var target = (st.players || []).filter(function (x) { return x.seat === p.seat; })[0];
+    var target = (Array.isArray(st.players) ? st.players : []).filter(function (x) { return x && typeof x === "object" && x.seat === p.seat; })[0]; /* ninefix57-B */
     if (!target)
       return { ok: false, why: "呢位玩家已經唔喺房入面，唔使踢。" };
     if (target.isBot)
@@ -413,7 +428,7 @@
     sheet.querySelectorAll("[data-pp-tag]").forEach(function (b) {
       b.onclick = function () {
         var all = notes();
-        var n = all[p.seat] || { tags: [], text: "" };
+        var n = noteOf(all, p.seat); /* ninefix57-B */
         var tag = b.getAttribute("data-pp-tag");
         var ix = n.tags.indexOf(tag);
         if (ix >= 0) n.tags.splice(ix, 1); else n.tags.push(tag);
@@ -425,7 +440,7 @@
     var text = document.getElementById("ppNoteText");
     text.addEventListener("input", function () {
       var all = notes();
-      var n = all[p.seat] || { tags: [], text: "" };
+      var n = noteOf(all, p.seat); /* ninefix57-B */
       n.text = text.value.slice(0, 120);
       all[p.seat] = n;
       saveNotes(all);

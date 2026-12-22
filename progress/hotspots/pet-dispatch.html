@@ -413,7 +413,11 @@ function toast(html, ms) {
     var seenPet = {}, validId = { m1: 1, m2: 1, m3: 1 };
     Object.keys(st.missions).forEach(function (id) {
       var a = st.missions[id];
-      if (!validId[id] || !a || typeof a !== 'object' || !HKPet.BY_NAME[a.pet] || seenPet[a.pet] ||
+      /* ninefix57-B: 未擁有嘅寵唔可以派遣領獎（實證存檔塞月影狼寶留低）；時間要係數字型 */
+      if (!validId[id] || !a || typeof a !== 'object' || Array.isArray(a) ||
+          !Object.prototype.hasOwnProperty.call(HKPet.BY_NAME, a.pet) ||
+          !(HKPet.ownedCount(a.pet) > 0) || seenPet[a.pet] ||
+          typeof a.startedAt !== 'number' || typeof a.endsAt !== 'number' ||
           !isFinite(a.startedAt) || !isFinite(a.endsAt) || a.endsAt <= a.startedAt) { delete st.missions[id]; return; }
       seenPet[a.pet] = 1;
     });

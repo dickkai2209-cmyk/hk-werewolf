@@ -344,7 +344,7 @@ var RACE_REWARDS = [
 ];
 function raceRecord() {
   /* ninefix51-B: 戰績錯型唔好原樣入 innerHTML（自存 XSS）/顯示 NaN */
-  var r = HKPet.loadObj('hk-pet-race', {});
+  var r = HKPet.loadObj(HKPet.tester() ? 'hk-pet-race-tester' : 'hk-pet-race', {}); /* ninefix57-B: tester 戰績唔污染正式 */
   function rc(x, cap) { var n = parseInt(x, 10); return isNaN(n) ? 0 : Math.min(cap, Math.max(0, n)); }
   r.races = rc(r.races, 999999); r.wins = Math.min(r.races, rc(r.wins, 999999));
   r.bestRank = rc(r.bestRank, 4);
@@ -353,7 +353,7 @@ function raceRecord() {
   return r;
 }
 function raceDaily() {
-  var today = new Date().toDateString(), d = HKPet.loadObj('hk-pet-race-daily', {});
+  var today = new Date().toDateString(), d = HKPet.loadObj(HKPet.tester() ? 'hk-pet-race-daily-tester' : 'hk-pet-race-daily', {}); /* ninefix57-B: tester 唔食正式每日獎勵上限 */
   if (d.date !== today) d = { date: today, count: 0 };
   var n = parseInt(d.count, 10); d.count = isNaN(n) ? 0 : Math.min(5, Math.max(0, n));
   return d;
@@ -389,7 +389,7 @@ function finishRace() {
     /* ninefix51-B: 賽跑獎勵每日上限 5 次（同小遊戲房一致），之前可以無限重賽刷幣/水晶/碎/親密 */
     var daily = raceDaily(), payReward = daily.count < 5, intim = HKPet.intimacy(petName);
     if (payReward) {
-      daily.count++; HKPet.saveObj('hk-pet-race-daily', daily);
+      daily.count++; HKPet.saveObj(HKPet.tester() ? 'hk-pet-race-daily-tester' : 'hk-pet-race-daily', daily); /* ninefix57-B */
       HKPet.addCoins(rw.coins);
       HKPet.addCrystals(rw.crystals);
       HKPet.matAdd('shard', rw.shard);
@@ -401,7 +401,7 @@ function finishRace() {
     if (!r.bestRank || rank < r.bestRank) r.bestRank = rank;
     if (me.finished && (!r.bestTime || elapsed < r.bestTime)) r.bestTime = Math.round(elapsed * 10) / 10;
     r.last = { rank: rank, time: Math.round(elapsed * 10) / 10, pet: petName, at: Date.now() };
-    HKPet.saveObj('hk-pet-race', r);
+    HKPet.saveObj(HKPet.tester() ? 'hk-pet-race-tester' : 'hk-pet-race', r); /* ninefix57-B */
     document.getElementById('finishReward').textContent = payReward
       ? '獎勵已入帳：幣+' + rw.coins + '、水晶+' + rw.crystals + '、紫晶碎×' + rw.shard +
         '，' + petName + ' 親密度+5（' + intim + '/' + HKPet.MAX_INTIMACY + '）· 今日 ' + daily.count + '/5'

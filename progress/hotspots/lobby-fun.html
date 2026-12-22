@@ -415,7 +415,7 @@ var sheriff = params.get("sheriff") || "";
 /* 密碼只經 session 交接（開房頁寫入），唔入 URL；舊連結帶 pw 即刻抹走 */
 var _createSet = null;
 try { _createSet = JSON.parse(sessionStorage.getItem("hk-room-create") || "null"); } catch (e) {}
-var pw = (view === "host" && _createSet && typeof _createSet === "object" && _createSet.board === boardId && _createSet.perm === "private" && Date.now() - (_createSet.ts || 0) < 30 * 60 * 1000 && typeof _createSet.pw === "string")
+var pw = (view === "host" && _createSet && typeof _createSet === "object" && _createSet.board === boardId && _createSet.perm === "private" && (typeof _createSet.ts === "number" && Date.now() - _createSet.ts >= 0 && Date.now() - _createSet.ts < 30 * 60 * 1000) /* ninefix57-B: 未來 ts 唔好永遠顯示密碼（實證） */ && typeof _createSet.pw === "string")
   ? _createSet.pw : ""; /* ninefix56-B+C: 密碼只俾房主自己睇（30分鐘內、字串先算） */
 var permPrivate = params.get("perm") === "private" || !!pw;
 if (params.get("pw") || params.get("role")) {

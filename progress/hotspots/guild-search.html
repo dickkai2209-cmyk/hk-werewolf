@@ -325,8 +325,8 @@ function renderServerGuilds(){
       if (b.disabled) return; /* ninefix49-B: 雙撳唔好申請/加入兩次 */
       b.disabled = true;
       HKSocial.joinGuild(b.getAttribute("data-sjoin")).then(function(d){
-        var gname = (d && d.guild && d.guild.name) || "";
-        toast(d.status === "pending"
+        var gname = (d && d.guild && typeof d.guild.name === "string") ? d.guild.name : "";
+        toast(d && d.status === "pending" /* ninefix57-B: d 錯型唔好誤報失敗 */
           ? "申請已送出，等「" + gname + "」會長審核。"
           : "已加入「" + gname + "」。");
         refreshServerGuilds();
@@ -438,7 +438,7 @@ document.getElementById("ngCreate").addEventListener("click", function(){
       document.getElementById("ngDesc").value = "";
       document.getElementById("ngApproval").checked = false;
       document.getElementById("newForm").classList.remove("open");
-      toast("已建立公會「" + d.guild.name + "」，你係會長。");
+      toast("已建立公會「" + (d && d.guild && typeof d.guild.name === "string" ? d.guild.name : name) + "」，你係會長。"); /* ninefix57-B */
       refreshServerGuilds();
     }).catch(function(err){
       createBtn.disabled = false;

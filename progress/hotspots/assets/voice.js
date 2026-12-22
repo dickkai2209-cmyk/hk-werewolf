@@ -17,6 +17,7 @@
   var speakingFns = [];
   var muteFns = [];
   var analyser = null, rafId = null, lastSpeaking = false;
+  var audioCtx = null; /* ninefix57-C: 重用/關閉，唔好每局開一個唔關（瀏覽器有上限） */
   var started = false;
   var startPromise = null; // B6: start 並發鎖
   var startGen = 0; // ninefix47: stop() 令進行中嘅 start 失效，唔好復活
@@ -27,8 +28,29 @@
      唔扮 TURN 已接通。 */
   var iceServers = null;
   var iceWaiters = [];
+  /* ninefix57-C: server 派嘅 ICE 清單消毒，壞條目唔好令 RTCPeerConnection throw 死 peer。 */
+  function sanitizeIce57(list) {
+    if (!Array.isArray(list)) return null;
+    var out = [];
+    list.slice(0, 8).forEach(function (x) {
+      if (!x || typeof x !== "object") return;
+      var urls = null;
+      if (typeof x.urls === "string" && x.urls && x.urls.length <= 512) urls = x.urls;
+      else if (Array.isArray(x.urls)) {
+        urls = x.urls.filter(function (u) { return typeof u === "string" && u && u.length <= 512; }).slice(0, 4);
+        if (!urls.length) urls = null;
+      }
+      if (!urls) return;
+      var e = { urls: urls };
+      if (typeof x.username === "string" && x.username.length <= 256) e.username = x.username;
+      if (typeof x.credential === "string" && x.credential.length <= 256) e.credential = x.credential;
+      out.push(e);
+    });
+    return out.length ? out : null;
+  }
   function setIceServers(list) {
-    if (!Array.isArray(list) || !list.length) return false;
+    list = sanitizeIce57(list); /* ninefix57-C */
+    if (!list) return false;
     iceServers = list;
     var w = iceWaiters; iceWaiters = [];
     w.forEach(function (fn) { try { fn(list); } catch (e) {} });
@@ -37,15 +59,16 @@
   function currentIceServers() {
     if (iceServers) return iceServers;
     if (window.HKServer && HKServer.iceServers) {
-      var fromClient = HKServer.iceServers();
-      if (Array.isArray(fromClient) && fromClient.length) return fromClient;
+      var fromClient = sanitizeIce57(HKServer.iceServers()); /* ninefix57-C */
+      if (fromClient) return fromClient;
     }
     return [{ urls: "stun:stun.l.google.com:19302" }];
   }
   function waitIce(ms) {
     if (iceServers) return Promise.resolve(true);
     /* 舊 server welcome 帶 TURN 時 server-client 已存低，唔使再等 */
-    var fromClient = window.HKServer && HKServer.iceServers && HKServer.iceServers();
+    var fromClient = window.HKServer && HKServer.iceServers &&
+      sanitizeIce57(HKServer.iceServers()); /* ninefix57-C */
     if (Array.isArray(fromClient) && fromClient.some(function (x) {
       return String(x && x.urls || "").indexOf("turn") === 0;
     })) { iceServers = fromClient; return Promise.resolve(true); }
@@ -63,18 +86,21 @@
   function mutedList() {
     try {
       var list = JSON.parse(localStorage.getItem("hk-muted-players") || "[]");
-      return Array.isArray(list) ? list : [];
+      /* ninefix57-C: null 行唔好令 isSeatMuted throw */
+      return Array.isArray(list) ? list.filter(function (m) { return m && typeof m === "object"; }) : [];
     } catch (e) { return []; }
   }
   function seatPlayer(seat) {
     var st = window.HKServer && HKServer.lastState && HKServer.lastState();
     if (!st || !Array.isArray(st.players)) return null;
-    return st.players.filter(function (p) { return p.seat === Number(seat); })[0] || null;
+    return st.players.filter(function (p) { /* ninefix57-C */
+      return p && typeof p === "object" && p.seat === Number(seat); })[0] || null;
   }
   /* 穩定 ID 優先（第三批）：room_state players 帶 playerId/id 就用佢對
      hk-muted-players 條目 id，同名唔同 id 唔誤傷；server 未派 id 或
      舊條目 id=name，先退回用名對（限制：無 id 時同名仍會一齊靜音）。 */
   function muteEntryMatches(m, id, name) {
+    if (!m || typeof m !== "object") return false; /* ninefix57-C */
     if (id && m.id === id) return true;
     if (id && m.id && m.id !== m.name) return false;
     return !!(name && (m.name === name || m.id === name));
@@ -114,7 +140,9 @@
   }
   function ensurePeer(seat) {
     if (peers[seat]) return peers[seat];
-    var pc = new RTCPeerConnection({ iceServers: currentIceServers() });
+    var pc;
+    try { pc = new RTCPeerConnection({ iceServers: currentIceServers() }); }
+    catch (e) { return null; } /* ninefix57-C: 壞 ICE/瀏覽器拒絕唔好 throw 死事件處理 */
     peers[seat] = pc;
     if (stream) stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); });
     pc.onicecandidate = function (e) {
@@ -147,6 +175,7 @@
   }
   function offerTo(seat) {
     var pc = ensurePeer(seat);
+    if (!pc) return Promise.resolve(); /* ninefix57-C */
     return pc.createOffer()
       .then(function (o) { return pc.setLocalDescription(o); })
       .then(function () { HKServer.voiceSignal("offer", seat, pc.localDescription); })
@@ -181,6 +210,8 @@
       return;
     }
     if (ev.type !== "voice") return;
+    /* ninefix57-C: fromSeat 只認 1–12 整數座位，999/2.5/字串 payload 唔開 peer、唔入發言燈 */
+    if (!Number.isInteger(ev.fromSeat) || ev.fromSeat < 1 || ev.fromSeat > 12) return;
     if (!started && ev.kind !== "mute" && ev.kind !== "speaking") {
       /* B1: 跳頁後語音未重連好，offer/ready/ice 先排隊唔掉棄 */
       if (pendingSignals.length < 60) pendingSignals.push(ev);
@@ -194,6 +225,7 @@
       if (mySeat() !== null && mySeat() < from) offerTo(from);
     } else if (ev.kind === "offer") {
       var pc = ensurePeer(from);
+      if (!pc) return; /* ninefix57-C */
       pc.setRemoteDescription(ev.data)
         .then(function () {
           (pendingIce[from] || []).forEach(function (c) {
@@ -214,7 +246,10 @@
       if (!ev.data) return;
       if (peers[from] && peers[from].remoteDescription)
         peers[from].addIceCandidate(ev.data).catch(function () {});
-      else (pendingIce[from] = pendingIce[from] || []).push(ev.data);
+      else { /* ninefix57-C: pending ICE 每座位封頂，flood 唔好食記憶體 */
+        var q = pendingIce[from] = pendingIce[from] || [];
+        if (q.length < 30) q.push(ev.data);
+      }
     } else if (ev.kind === "leave") {
       closePeer(from);
     } else if (ev.kind === "speaking") {
@@ -227,7 +262,9 @@
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC || !stream) return;
-      var ctx = new AC();
+      if (!audioCtx || audioCtx.state === "closed") audioCtx = new AC();
+      var ctx = audioCtx;
+      if (ctx.state === "suspended" && ctx.resume) ctx.resume().catch(function () {});
       var src = ctx.createMediaStreamSource(stream);
       analyser = ctx.createAnalyser();
       analyser.fftSize = 512;
@@ -341,6 +378,7 @@
       muted = true; micAllowed = true; // B7 reset stale 狀態
       try { if (window.HKStt) HKStt.stop(); } catch (e) {}
       if (rafId) clearTimeout(rafId);
+      if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; analyser = null; } /* ninefix57-C */
       emitMicOpen(); /* stop＝關咪，BGM 恢復 */
     },
     setMuted: function (m) {

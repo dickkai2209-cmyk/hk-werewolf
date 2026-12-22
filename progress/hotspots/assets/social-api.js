@@ -36,9 +36,13 @@
     }
     return "https://hk-werewolf-server.onrender.com";
   }
-  function token() {
-    try { return localStorage.getItem("hk-auth-token") || null; }
-    catch (e) { return null; }
+  function token() { /* ninefix57-B: 毒值 token 當未登入，唔好帶 [object Object] 出街 */
+    try {
+      var t = localStorage.getItem("hk-auth-token");
+      if (!t || t === "[object Object]" || t === "undefined" || t === "null" ||
+          t.length > 4096 || /[\s\u0000-\u001F\u007F]/.test(t)) return null;
+      return t;
+    } catch (e) { return null; }
   }
   function request(method, path, body) {
     var headers = { "Content-Type": "application/json" };
@@ -51,10 +55,13 @@
     }).then(function (res) {
       return res.json().catch(function () { return {}; })
         .then(function (json) {
+          /* ninefix57-B: 回應只收 plain object；null/字串/陣列唔好令 caller 讀 .status 死（實證） */
+          if (!json || typeof json !== "object" || Array.isArray(json)) json = {};
           if (!res.ok) {
-            var err = new Error(json.message || ("HTTP " + res.status));
+            var err = new Error(typeof json.message === "string" && json.message
+              ? json.message : ("HTTP " + res.status));
             err.status = res.status;
-            err.code = json.error;
+            err.code = typeof json.error === "string" ? json.error : null;
             err.body = json;
             throw err;
           }
@@ -108,7 +115,7 @@
     bad_season: "賽季格式唔啱。",
   };
   function errorText(err) {
-    if (err && err.code && ERROR_TEXT[err.code]) return ERROR_TEXT[err.code];
+    if (err && err.code && Object.prototype.hasOwnProperty.call(ERROR_TEXT, err.code)) return ERROR_TEXT[err.code]; /* ninefix57-B: code 原型名唔好回 function */
     if (err && err.status) return "伺服器回應錯誤（" + err.status + "），稍後再試。";
     return "未連到伺服器，稍後再試。";
   }

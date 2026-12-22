@@ -76,6 +76,38 @@
     // Production: pages live on GitHub Pages, game server on Render.
     return "wss://hk-werewolf-server.onrender.com/ws";
   }
+  /* ninefix57-C: server 派嘅 ICE 清單消毒，壞條目唔好令 RTCPeerConnection throw 死 peer。 */
+  function sanitizeIce57(list) {
+    if (!Array.isArray(list)) return null;
+    var out = [];
+    list.slice(0, 8).forEach(function (x) {
+      if (!x || typeof x !== "object") return;
+      var urls = null;
+      if (typeof x.urls === "string" && x.urls && x.urls.length <= 512) urls = x.urls;
+      else if (Array.isArray(x.urls)) {
+        urls = x.urls.filter(function (u) { return typeof u === "string" && u && u.length <= 512; }).slice(0, 4);
+        if (!urls.length) urls = null;
+      }
+      if (!urls) return;
+      var e = { urls: urls };
+      if (typeof x.username === "string" && x.username.length <= 256) e.username = x.username;
+      if (typeof x.credential === "string" && x.credential.length <= 256) e.credential = x.credential;
+      out.push(e);
+    });
+    return out.length ? out : null;
+  }
+  /* ninefix57-C: ?server= 連結可以指向任意 wss；auth/guest/房間重連 token
+     只准去預設/本機/用戶喺設定親手儲存嘅 host，連結指定嘅陌生 host 一律唔帶。 */
+  var credentialOk = true;
+  function trustedCredentialHost(target) {
+    try {
+      var host = new URL(target).hostname;
+      if (host === "hk-werewolf-server.onrender.com" ||
+          host === "localhost" || host === "127.0.0.1" || host === "::1") return true;
+      var saved = normalizeWs(localStorage.getItem("hk-server-url"));
+      return !!saved && new URL(saved).hostname === host;
+    } catch (e) { return false; }
+  }
   function emit(ev) {
     listeners.slice().forEach(function (fn) { try { fn(ev); } catch (e) {} });
     try { window.dispatchEvent(new CustomEvent("hk-server", { detail: ev })); } catch (e) {}
@@ -83,16 +115,31 @@
   /* Registered-account token (cloud-save login) binds the room seat
      to the account for server match_records/ranking. Guest/absent
      token = unrecorded; the token is only sent to the game server. */
+  function cleanToken(t) { /* ninefix57-B: 毒值/錯型 token 當無 */
+    if (!t || typeof t !== "string" || t === "[object Object]" ||
+        t === "undefined" || t === "null" || t.length > 4096 ||
+        /[\s\u0000-\u001F\u007F]/.test(t)) return null;
+    return t;
+  }
   function authToken() {
-    try { return localStorage.getItem("hk-auth-token") || null; }
+    if (!credentialOk) return null; /* ninefix57-C */
+    try { return cleanToken(localStorage.getItem("hk-auth-token")); } /* ninefix57-B */
     catch (e) { return null; }
   }
   function guestQueueToken() {
-    try { return localStorage.getItem("hk-guest-queue-token") || null; }
+    if (!credentialOk) return null; /* ninefix57-C */
+    try { return cleanToken(localStorage.getItem("hk-guest-queue-token")); } /* ninefix57-B */
     catch (e) { return null; }
   }
   function send(obj) {
     if (!ws || ws.readyState !== 1) return false;
+    /* ninefix57-C: 陌生 ?server= host 唔帶任何 credential（連房間重連 token）。 */
+    if (obj && !credentialOk &&
+        (obj.authToken || obj.guestQueueToken || obj.type === "reconnect")) {
+      obj = Object.assign({}, obj);
+      delete obj.authToken; delete obj.guestQueueToken;
+      if (obj.type === "reconnect") delete obj.token;
+    }
     /* ninefix47-B: 出站名字/公會名剝走 bidi 控制字元（舊存檔/legacy key 都覆蓋）。 */
     if (obj && (typeof obj.name === "string" || typeof obj.guildName === "string")) {
       obj = Object.assign({}, obj);
@@ -106,12 +153,17 @@
       var gt = guestQueueToken();
       if (gt) obj = Object.assign({}, obj, { guestQueueToken: gt });
     }
-    ws.send(JSON.stringify(obj));
+    try { ws.send(JSON.stringify(obj)); } catch (e) { return false; } /* ninefix57-C */
     return true;
   }
-  function savedRoom() {
-    try { return JSON.parse(localStorage.getItem("hk-server-room") || "null"); }
-    catch (e) { return null; }
+  function savedRoom() { /* ninefix57-B+C: code/token 只認非空字串 */
+    try {
+      var v = JSON.parse(localStorage.getItem("hk-server-room") || "null");
+      if (!v || typeof v !== "object" || Array.isArray(v) ||
+          typeof v.code !== "string" || !v.code ||
+          typeof v.token !== "string" || !v.token) return null;
+      return v;
+    } catch (e) { return null; }
   }
   function cancelReconnectTimer() {
     if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
@@ -173,16 +225,18 @@
       return Promise.resolve(false);
     }
     lastUrl = target; lastTimeoutMs = timeoutMs || 8000;
+    credentialOk = trustedCredentialHost(target); /* ninefix57-C */
     if (!isRetry) state = "connecting";
     emit({ type: "status", status: state, attempt: reconnectAttempts,
       maxAttempts: RECONNECT_MAX });
     var mySeq = ++socketSeq;
     connectPromise = new Promise(function (resolve) {
       var settled = false;
+      var sock = null; /* ninefix57-C: timeout 只關自己條 socket，唔誤關新連接 */
       var timer = setTimeout(function () {
         if (settled) return;
         settled = true;
-        try { ws && ws.close(); } catch (e) {}
+        try { sock && sock.close(); } catch (e) {}
         resolve(false);
         if (mySeq === socketSeq) scheduleReconnect();
       }, timeoutMs || 8000); /* ninefix7: 同 real-room/invite-presence 嘅 8000 一致；
@@ -192,7 +246,7 @@
         if (mySeq === socketSeq) scheduleReconnect();
         return;
       }
-      var sock = ws;
+      sock = ws;
       sock.onopen = function () {
         if (mySeq !== socketSeq) { try { sock.close(); } catch (e) {} return; }
         if (settled) return;
@@ -215,6 +269,7 @@
         if (mySeq !== socketSeq || settled) return;
         settled = true;
         clearTimeout(timer);
+        try { sock.close(); } catch (e) {} /* ninefix57-C: 唔留 zombie socket 之後先 open */
         resolve(false);
         scheduleReconnect();
       };
@@ -227,25 +282,39 @@
         }
       };
       sock.onmessage = function (m) {
+        if (mySeq !== socketSeq) return; /* ninefix57-C: 舊 socket 訊息唔好改新連接狀態 */
         var ev;
         try { ev = JSON.parse(m.data); } catch (e) { return; }
-        if (!ev || typeof ev !== "object") return; /* ninefix47: null/數字等壞訊息唔好 pageerror */
-        if (ev.type === "welcome") { if (ev.iceServers) iceServers = ev.iceServers; if (ev.boards) boards = ev.boards; }
-        if ((ev.type === "room_joined" || ev.type === "ice_servers") && ev.iceServers) iceServers = ev.iceServers;
-        if (ev.type === "room_joined") {
-          room = { code: ev.code, seat: ev.seat, token: ev.token, host: ev.host, board: ev.board };
-          if (!ev.spectator && ev.code && ev.token)
+        if (!ev || typeof ev !== "object" || Array.isArray(ev)) return; /* ninefix47 + ninefix57-B: 陣列都唔收 */
+        if (ev.type === "welcome") { /* ninefix57-C */
+          var wIce = sanitizeIce57(ev.iceServers); if (wIce) iceServers = wIce;
+          if (Array.isArray(ev.boards)) boards = ev.boards.filter(function (b) {
+            return typeof b === "string"; }).slice(0, 200); /* ninefix57-B+C */
+        }
+        if (ev.type === "room_joined" || ev.type === "ice_servers") {
+          var rIce = sanitizeIce57(ev.iceServers); if (rIce) iceServers = rIce;
+        }
+        if (ev.type === "room_joined") { /* ninefix57-B+C: 型別閘，錯型唔入 room/desiredRoom/存檔 */
+          room = { code: typeof ev.code === "string" && ev.code && ev.code.length <= 64 ? ev.code : null,
+            seat: Number.isInteger(ev.seat) && ev.seat >= 0 && ev.seat <= 12 ? ev.seat : null,
+            token: typeof ev.token === "string" && ev.token && ev.token.length <= 512 ? ev.token : null,
+            host: ev.host === true,
+            board: typeof ev.board === "string" ? ev.board : null };
+          ev.code = room.code; ev.token = room.token;
+          if (!ev.spectator && ev.code && ev.token) {
             desiredRoom = { code: ev.code, token: ev.token };
-          try { localStorage.setItem("hk-server-room", JSON.stringify(room)); } catch (e) {}
+            try { localStorage.setItem("hk-server-room", JSON.stringify(room)); } catch (e) {}
+          }
         }
         if (ev.type === "kicked") { desiredRoom = null; desiredSpectate = null; }
         if (ev.type === "room_state") lastState = ev;
         if (ev.type === "queue_state") {
           wasQueued = true; pendingQueueReclaim = false;
-          if (ev.guestQueueToken) {
+          if (credentialOk && cleanToken(ev.guestQueueToken) && /* ninefix57-B+C */
+              ev.guestQueueToken.length >= 8 && ev.guestQueueToken.length <= 512) {
             try { localStorage.setItem("hk-guest-queue-token",
               ev.guestQueueToken); } catch (e) {}
-          }
+          } /* ninefix57-C: 錯型 token 唔存成 "[object Object]" 永久污染 */
         } else if (ev.type === "queue_left" ||
             ev.type === "queue_timeout" ||
             ev.type === "queue_cancelled" ||
@@ -306,7 +375,7 @@
     iceServers: function () { return iceServers; },
     room: function () { return room; },
     lastState: function () { return lastState; },
-    boards: function () { return boards.slice(); },
+    boards: function () { return Array.isArray(boards) ? boards.slice() : []; }, /* ninefix57-C */
     onEvent: function (fn) {
       listeners.push(fn);
       return function () { listeners = listeners.filter(function (f) { return f !== fn; }); };
@@ -359,7 +428,8 @@
     chat: function (text) { return send({ type: "chat", text: text }); },
     voiceSignal: function (kind, toSeat, data, extra) {
       var msg = { type: "voice", kind: kind, toSeat: toSeat, data: data || null };
-      if (extra) for (var k in extra) msg[k] = extra[k];
+      if (extra) for (var k in extra) /* ninefix57-C */
+        if (k !== "__proto__" && k !== "constructor" && k !== "prototype") msg[k] = extra[k];
       return send(msg);
     },
     leave: function () {

@@ -281,9 +281,9 @@ function paintMe(){
     } else {
       var lr = myServerRank("ladder");
       mn.textContent = lr ? "第 " + lr + " 名" : "未上榜";
-      ms.textContent = (serverMe && serverMe.tier
+      ms.textContent = (serverMe && typeof serverMe.tier === "string" && serverMe.tier
         ? serverMe.tier + " · " : "") +
-        H.fmt(serverMe ? serverMe.score : meF0.score) + " 分";
+        H.fmt(serverMe ? numN(serverMe.score) : meF0.score) + " 分"; /* ninefix57-B: score 錯型唔好 NaN */
     }
     return;
   }
@@ -388,7 +388,7 @@ function fetchRanking(){
     if (seq !== rankSeq || seasonAtStart !== rankSeason) return;
     serverRank = objArr(d && d.ranking);
     serverMe = (d && d.me && typeof d.me === "object" && !Array.isArray(d.me)) ? d.me : null;
-    rankSeasonLabel = (d && d.season) || rankSeason;
+    rankSeasonLabel = (d && typeof d.season === "string" && d.season) || rankSeason; /* ninefix57-B */
     serverRankState = "ok"; render();
   }).catch(function(){
     clearTimeout(rankTimer);
@@ -408,7 +408,7 @@ function sortedServerRank(tab){
 function myServerRank(tab){
   if (serverRankState !== "ok" || !serverRank) return 0;
   if (serverMe) {
-    if (tab !== "win") return serverMe.rank;
+    if (tab !== "win") return numN(serverMe.rank); /* ninefix57-B: rank 錯型唔好出 [object Object] 名次 */
     var wrows = sortedServerRank(tab);
     var whits = wrows.filter(function(r){
       return r.name === serverMe.name && r.games === serverMe.games &&

@@ -361,8 +361,10 @@ const ROLE_MAP = {
 const FILE_TO_DISPLAY = {"守衞":"守衛","白痴":"白癡","邱比特":"丘比特","鳥鴉":"烏鴉","小紅帽":"緋紅信使","狼外婆":"假面狼婆","孫悟空":"靈猴守護者","白骨精":"骨魅","美羊羊":"雪絨少女","紅太狼":"緋紅狼后","黑寡婦":"毒蛛夫人","金剛狼":"鋼爪孤狼","愛麗絲":"夢境少女","紅心女王":"心紋女王","灰姑娘":"灰燼舞者","桃樂斯":"旋風旅人","項少龍":"穿越劍客","白雪公主":"雪冕傳承者"}; /* 合規改名：舊名/檔名只作對應，顯示用原創名，編號/技能/卡圖不變 */
 function resolveRole(name){
   if(!name) return null;
-  var key = FILE_TO_DISPLAY[name] || name;
-  return ROLE_MAP[key] || null;
+  /* ninefix57-B: ?role=toString 唔好拎原型 function（實證標題出 function 字串） */
+  var key = Object.prototype.hasOwnProperty.call(FILE_TO_DISPLAY, name)
+    ? FILE_TO_DISPLAY[name] : name;
+  return Object.prototype.hasOwnProperty.call(ROLE_MAP, key) ? ROLE_MAP[key] : null;
 }
 const params = new URLSearchParams(location.search);
 /* 只帶 no（無 role）都要由編號查返角色名，圖文一致；no 有效時以 no 為準
@@ -458,7 +460,7 @@ function showArt(src, alt, info) {
   tryLoad();
 }
 function render(name, info) {
-var displayName = name? (FILE_TO_DISPLAY[name] || name): "";
+var displayName = name? (Object.prototype.hasOwnProperty.call(FILE_TO_DISPLAY, name) ? FILE_TO_DISPLAY[name] : name): ""; /* ninefix57-B */
 if (!name) {
 document.getElementById("roleName").textContent = "未指定角色";
 document.getElementById("roleSub").textContent = "";

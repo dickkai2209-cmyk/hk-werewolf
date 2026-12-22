@@ -51,9 +51,13 @@
     }
     var st = load(skey("hk-guild"), null);
     if (!st || !st.joinedId) return null;
-    var custom = (st.custom || []).filter(function (x) { return x.id === st.joinedId; })[0];
+    /* ninefix57-B: custom 錯型/null 行 + 原型公會名守衛 */
+    var custom = (Array.isArray(st.custom) ? st.custom : []).filter(function (x) {
+      return x && typeof x === "object" && x.id === st.joinedId; })[0];
     return { id: st.joinedId,
-      name: custom ? custom.name : (PRESET_GUILD_NAMES[st.joinedId] || st.joinedId) };
+      name: (custom && typeof custom.name === "string" && custom.name) ||
+        (Object.prototype.hasOwnProperty.call(PRESET_GUILD_NAMES, st.joinedId)
+          ? PRESET_GUILD_NAMES[st.joinedId] : st.joinedId) };
   }
   function localFriends() {
     var st = load(skey("hk-friends"), null);
@@ -62,10 +66,10 @@
   /* ninefix49-B: 正式模式好友喺 server（hk-friends 本機只剩黑名單），
      之前面板只讀本機名單，正式用戶永遠見「未有遊戲好友」、directory
      亦送空 id list。撈 server 好友合併（同 id 以 server 為準）。 */
-  function allFriends() {
-    var seen = {}, merged = [];
+  function allFriends() { /* ninefix57-B: id=toString 等好友唔好被原型掉走（實證） */
+    var seen = Object.create(null), merged = [];
     (serverFriendsList || []).concat(localFriends()).forEach(function (f) {
-      if (!f || f.id == null || seen[String(f.id)]) return;
+      if (!f || typeof f !== "object" || f.id == null || seen[String(f.id)]) return;
       seen[String(f.id)] = 1; merged.push(f);
     });
     return merged;
@@ -75,9 +79,12 @@
       return Promise.resolve(null);
     return Promise.race([
       HKSocial.friends().then(function (d) {
-        serverFriendsList = (d && d.friends || []).map(function (f) {
-          return { id: f.id, name: f.name, server: true };
-        });
+        /* ninefix57-B: friends 錯型/null 行唔好 throw */
+        serverFriendsList = (d && Array.isArray(d.friends) ? d.friends : [])
+          .filter(function (f) { return f && typeof f === "object" && f.id != null; })
+          .map(function (f) {
+            return { id: f.id, name: typeof f.name === "string" ? f.name : "玩家", server: true };
+          });
         return serverFriendsList;
       }).catch(function () { return null; }),
       new Promise(function (res) { setTimeout(function () { res(null); }, 3000); })
@@ -223,18 +230,20 @@
       '<span class="hi-nm">' + esc(p.name) +
       '<span class="hi-st">' + esc(note) + "</span></span>" + inviteBtn(p) + "</div>";
   }
-  function friendsHtml() {
-    var online = {};
-    (directory && directory.friends || []).forEach(function (p) { online[p.playerId] = p; });
+  function friendsHtml() { /* ninefix57-B: directory 錯型唔好死面板（實證 pageerror） */
+    var online = Object.create(null);
+    (directory && Array.isArray(directory.friends) ? directory.friends : [])
+      .forEach(function (p) {
+        if (p && typeof p === "object" && p.playerId) online[p.playerId] = p; });
     var friends = allFriends();
     if (!friends.length)
       return '<div class="hi-note">未有遊戲好友。去「好友」頁用朋友嘅邀請 ID 加好友，' +
         "對方在線就會喺度出現。<br>我嘅邀請 ID：" + esc(playerId()) + "</div>";
     var rows = friends.map(function (f) {
       var on = online[String(f.id)];
-      if (on) return rowHtml(on, STATUS[on.status] || "在線");
+      if (on) return rowHtml(on, (Object.prototype.hasOwnProperty.call(STATUS, on.status) ? STATUS[on.status] : "在線")); /* ninefix57-B: status 原型名唔好出 function */
       var note = f.demo ? "本機演示玩家，未連伺服器" : "未在線";
-      return '<div class="hi-row"><img src="' + esc(f.av || avatarSrc(null)) + '" alt="">' +
+      return '<div class="hi-row"><img src="' + esc(/^(assets\/|data:)/.test(String(f.av || "")) ? f.av : avatarSrc(null)) + '" alt="">' + /* ninefix57-B: av 只准本站/data */
         '<span class="hi-nm">' + esc(f.name) + '<span class="hi-st">' + note + "</span></span>" +
         '<button type="button" disabled>邀請入房</button></div>';
     }).join("");
@@ -245,12 +254,13 @@
     var g = myGuild();
     if (!g) return '<div class="hi-note">未加入公會。去「公會」頁加入公會，' +
       "同公會在線成員會喺度出現，可以直接邀請入房。</div>";
-    var members = (directory && directory.guild) || [];
+    var members = (directory && Array.isArray(directory.guild) ? directory.guild : [])
+      .filter(function (p) { return p && typeof p === "object" && p.playerId; }); /* ninefix57-B */
     if (!members.length)
       return '<div class="hi-note">「' + esc(g.name) + "」而家無其他成員在線。" +
         "成員開住遊戲（首頁／大堂／房間）就會出現喺度。</div>";
     return '<div class="hi-list">' + members.map(function (p) {
-      return rowHtml(p, "「" + g.name + "」· " + (STATUS[p.status] || "在線"));
+      return rowHtml(p, "「" + g.name + "」· " + (Object.prototype.hasOwnProperty.call(STATUS, p.status) ? STATUS[p.status] : "在線")); /* ninefix57-B */
     }).join("") + "</div>";
   }
   function waHtml() {
