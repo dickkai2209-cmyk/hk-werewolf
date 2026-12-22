@@ -80,7 +80,14 @@
   }
   function meta() {
     try { var m = JSON.parse(localStorage.getItem(META_KEY) || "{}");
-      return (m && typeof m === "object" && !Array.isArray(m)) ? m : {}; } /* ninefix55-B */
+      if (!m || typeof m !== "object" || Array.isArray(m)) return {};
+      /* ninefix59-C: version 錯型（物件/字串）會原樣做 baseVersion 送上
+         server、status() 亦回物件；統一消毒做非負整數，dirty/lastSyncAt 同步。 */
+      var v = Math.floor(Number(m.version));
+      m.version = (isFinite(v) && v > 0) ? v : 0;
+      m.dirty = !!m.dirty;
+      if (typeof m.lastSyncAt !== "string") m.lastSyncAt = null;
+      return m; } /* ninefix55-B */
     catch (e) { return {}; }
   }
   function setMeta(patch) {
@@ -111,13 +118,19 @@
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (k && isSyncableKey(k)) out[k] = localStorage.getItem(k);
+        /* ninefix59-C: collect 之前無上限，單一毒值 3MB 照原樣上雲兼每次
+           push 重送；同 apply 一致封頂 1M/值、500 key，超限 key 唔上雲
+           （本機值保留，唔刪除）。 */
+        if (k && isSyncableKey(k) && Object.keys(out).length < 500) {
+          var v59 = localStorage.getItem(k);
+          if (typeof v59 === "string" && v59.length <= 1000000) out[k] = v59;
+        }
       }
       if (window.HK_TESTER) {
         var ownedBackup = localStorage.getItem("hk-owned-extra-backup");
         var titlesBackup = localStorage.getItem("hk-titles-backup");
-        if (ownedBackup !== null) out["hk-owned-extra"] = ownedBackup;
-        if (titlesBackup !== null) out["hk-titles"] = titlesBackup;
+        if (ownedBackup !== null && ownedBackup.length <= 1000000) out["hk-owned-extra"] = ownedBackup;
+        if (titlesBackup !== null && titlesBackup.length <= 1000000) out["hk-titles"] = titlesBackup;
       }
     } catch (e) {}
     return out;
@@ -128,10 +141,13 @@
        只接受 plain object 入面嘅字串值；無有效值就成個 no-op；
        寫入中途 throw（quota 等）就 rollback 返 apply 前快照。 */
     if (!data || typeof data !== "object" || Array.isArray(data)) return false;
-    var clean = {}, invalid = {};
+    var clean = {}, invalid = {}, seen59 = 0;
     Object.keys(data).forEach(function (k) {
       var v = data[k];
       if (!isSyncableKey(k)) return;
+      /* ninefix59-C: server/污染存檔 20000 key 會一次過寫爆 localStorage
+         兼刪走不在名單嘅本機進度；封頂 500，超限當 invalid 保留本機。 */
+      if (++seen59 > 500) { invalid[k] = 1; return; }
       if (typeof v === "string" && v.length <= 1000000) clean[k] = v;
       else invalid[k] = 1; /* 值壞咗嘅 key 保留本機值，唔當刪除 */
     });
@@ -198,8 +214,11 @@
     return fetch(apiBase() + path, init).then(function (res) {
       if (killTimer) clearTimeout(killTimer);
       return res.json().catch(function () { return {}; }).then(function (json) {
+        /* ninefix59-C: body 係 null/字串/陣列時 json.message 會 throw
+           TypeError，err.status 遺失、401 清唔到過期 token。 */
+        if (!json || typeof json !== "object" || Array.isArray(json)) json = {};
         if (!res.ok) {
-          var err = new Error(json.message || ("HTTP " + res.status));
+          var err = new Error((typeof json.message === "string" && json.message) || ("HTTP " + res.status));
           err.status = res.status; err.code = json.error; err.body = json;
           throw err;
         }
@@ -274,8 +293,10 @@
     if (syncing) { pending = true; return Promise.resolve({ queued: true }); }
     return request("POST", "/api/save/merge", { data: collect() })
       .then(function (r) {
-        if (apply(r.data)) setMeta({ version: r.version, lastSyncAt: r.updatedAt });
-        clearDirtyIfIdle();
+        /* ninefix59-C: server 回空/壞 data 時 apply 失敗，本機未同步寫入
+           唔可以當已同步清 dirty，否則下次 pull 會覆蓋。 */
+        if (apply(r.data)) { setMeta({ version: r.version, lastSyncAt: r.updatedAt }); clearDirtyIfIdle(); }
+        else setMeta({ dirty: true });
         lastError = null;
         return r;
       })
@@ -313,7 +334,11 @@
   }
 
   function afterAuth(result) {
-    if (result && result.token) setToken(result.token);
+    /* ninefix59-C: 回應 token 錯型（物件等）之前會清走舊 token 再回成功，
+       UI 以為登入咗其實已登出；當登入失敗拋錯俾 UI 顯示。 */
+    if (!result || typeof result.token !== "string" || !result.token)
+      throw new Error("登入回應無效，請重試");
+    setToken(result.token);
     setMeta({ version: 0 });
     return merge().then(function () { return result; },
       function () { setMeta({ dirty: true }); return result; });

@@ -17,8 +17,16 @@
   if (window.HKBgm && window.HKStt) return;
 
   function readSettings() {
-    try { return JSON.parse(localStorage.getItem("hk-settings") || "{}") || {}; }
+    var s;
+    try { s = JSON.parse(localStorage.getItem("hk-settings") || "{}") || {}; }
     catch (e) { return {}; }
+    if (!s || typeof s !== "object" || Array.isArray(s)) return {}; /* ninefix59-B 錯型存檔 */
+    /* ninefix59-B: 字串 "false"/0 跟 hk-state 當熄，唔好 BGM/STT 照開 */
+    ["music", "stt"].forEach(function (k) {
+      if (s[k] === "false" || s[k] === 0) s[k] = false;
+      else if (s[k] === "true" || s[k] === 1) s[k] = true;
+    });
+    return s;
   }
   function judgeLang() {
     try {
@@ -60,7 +68,8 @@
   function bgmTargetGain() {
     var s = readSettings();
     if (s.music === false) return 0;
-    var vol = (typeof s.musicVol === "number" ? s.musicVol : 70) / 100;
+    var volN = Number(s.musicVol);
+    var vol = (s.musicVol !== undefined && s.musicVol !== null && s.musicVol !== "" && isFinite(volN) ? volN : 70) / 100; /* ninefix59-B 字串音量 */
     return 0.16 * Math.min(1, Math.max(0, vol)) * duckFactor();
   }
   function applyGain(fast) {

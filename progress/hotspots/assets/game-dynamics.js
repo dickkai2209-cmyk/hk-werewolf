@@ -23,9 +23,13 @@
   function petName() {
     var n = ls("hk-equipped-pet");
     if (!n && window.HK_TESTER) n = "月影狼寶";
-    return PETS[n] ? n : "";
+    /* ninefix59-B: 原型寵名（toString/constructor）唔好當真寵出名牌/載 function slug */
+    return Object.prototype.hasOwnProperty.call(PETS, n) ? n : "";
   }
-  function charSlug() { return CHARS[ls("hk-equipped")] || "ajie"; }
+  function charSlug() {
+    var n = ls("hk-equipped");
+    return Object.prototype.hasOwnProperty.call(CHARS, n) ? CHARS[n] : "ajie"; /* ninefix59-B 原型造型名 */
+  }
 
   function ensureAssets(cb) {
     if (!document.querySelector('link[href*="pet-rig.css"]')) {

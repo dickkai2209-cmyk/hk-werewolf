@@ -311,8 +311,10 @@ function hkEsc54(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function hkNum54(v){var n=Math.floor(Number(v));return isFinite(n)?n:0;}
 function hkSeat54(v){var n=hkNum54(v);return n>=1&&n<=99?n:0;}
-function hkPlayers54(r){return (r&&Array.isArray(r.players))?r.players.filter(function(x){
-  return x&&typeof x==="object"&&!Array.isArray(x);}):[];}
+function hkPlayers54(r){var list=(r&&Array.isArray(r.players))?r.players.filter(function(x){
+  return x&&typeof x==="object"&&!Array.isArray(x);}).slice(0,24):[]; /* ninefix59-B 巨量封頂（真局最多12人） */
+  list.forEach(function(p){p.name=String(p.name==null?"":p.name).slice(0,40);p.role=String(p.role==null?"":p.role).slice(0,40);});
+  return list;}
 document.getElementById("reportBtn").addEventListener("click", function(){
 var r = window.__setResult;
 if (!r) { toast("未有對局結算，未有可以舉報嘅對象。"); return; }
@@ -750,7 +752,7 @@ if (window.HKJudge && r.winner !== "third") HKJudge.say(r.winner === "good" ? "g
 var goodWin = r.winner === "good";
 document.getElementById("loseText").textContent = r.winner === "third" ? "神民／狼人 失敗" : (goodWin? "狼人陣營 失敗": "神民陣營 失敗");
 var best = document.getElementById("bestText");
-best.textContent = "最佳評選 · " + r.boardName + "板";
+best.textContent = "最佳評選" + (typeof r.boardName === "string" && r.boardName ? " · " + r.boardName.slice(0,40) + "板" : ""); /* ninefix59-B 毒值 boardName */
 /* 頂部主標題直接顯示勝方陣營（2026-12-15 圖鑑板子組） */
 document.getElementById("setTitle").textContent =
   r.winner === "third" ? "情侶第三方勝利" : (goodWin ? "神民陣營勝利" : "狼人陣營勝利");
@@ -770,7 +772,7 @@ var isMvp = hkSeat54(pl.seat) !== 0 && hkSeat54(pl.seat) === hkSeat54(r.mvpSeat)
 var cls = pl.faction === "wolf"? "scard wolf": "scard god";
 if (pl.seat >= 10) cls += " has2";
 if (isMvp) cls += " mvp";
-var tagText = pl.alive? "": (REASON[pl.deathReason] || (pl.deathReason? "": ""));
+var tagText = pl.alive? "": (Object.prototype.hasOwnProperty.call(REASON,pl.deathReason) ? REASON[pl.deathReason] : ""); /* ninefix59-B 原型死因 */
 var tag = tagText? "<div class=\"tag" + (tagText.length > 5? " long": "") + "\">" + tagText + "</div>": "";
 var mvp = isMvp? "<img loading=\"eager\" decoding=\"async\" class=\"mvpbadge\" src=\"assets/crops/settle171-mvp.png\" alt=\"MVP 獎章\">": "";
 var seatCls = pl.seat >= 10? "seat s3": "seat";
@@ -1117,7 +1119,7 @@ if (r && recap) {
     return pl ? s+"號"+pl.name+"（"+pl.role+"）" : s+"號";
   };
   var lines = [], sawBoom = false;
-  (Array.isArray(r.timeline) ? r.timeline : []).forEach(function(ev){
+  (Array.isArray(r.timeline) ? r.timeline.slice(0,60) : []).forEach(function(ev){ /* ninefix59-B 巨量時間線封頂 */
     if (!ev || typeof ev !== "object" || Array.isArray(ev)) return;
     if (ev.kind === "night") {
       var bits = [];
@@ -1127,7 +1129,7 @@ if (r && recap) {
       if (ev.seerTarget) bits.push("預言家驗 " + seatName(ev.seerTarget));
       if (ev.psychicTarget) bits.push("通靈師驗 " + seatName(ev.psychicTarget));
       if (ev.guardProtect) bits.push("守衛守 " + ev.guardProtect + "號");
-      bits.push(Array.isArray(ev.deaths) && ev.deaths.length ? "死者：" + ev.deaths.map(seatName).join("、") : "平安夜");
+      bits.push(Array.isArray(ev.deaths) && ev.deaths.length ? "死者：" + ev.deaths.slice(0,24).map(seatName).join("、") : "平安夜");
       lines.push(["第 " + ev.day + " 夜", bits.join("；")]);
     } else if (ev.kind === "sheriff") {
       lines.push(["第 " + ev.day + " 日 · 警長競選",
@@ -1147,16 +1149,16 @@ if (r && recap) {
     } else if (ev.kind === "exile") {
       var tallyObj = (ev.tally && typeof ev.tally === "object" && !Array.isArray(ev.tally)) ? ev.tally : {};
       var votersObj = (ev.voters && typeof ev.voters === "object" && !Array.isArray(ev.voters)) ? ev.voters : {};
-      var tally = Object.keys(tallyObj).map(function(s){
+      var tally = Object.keys(tallyObj).slice(0,24).map(function(s){
         var vs = Array.isArray(votersObj[s]) ? votersObj[s] : [];
         return hkSeat54(s) + "號 " + hkNum54(tallyObj[s]) + "票（" +
-          vs.map(function(v){ return hkSeat54(v); }).filter(Boolean).join("、") + "）";
+          vs.slice(0,24).map(function(v){ return hkSeat54(v); }).filter(Boolean).join("、") + "）";
       }).join("；");
       lines.push(["第 " + ev.day + " 日 · 放逐投票",
         (tally || "無票") + (ev.exiled ? " → 放逐 " + seatName(ev.exiled) : " → 無人放逐") +
         (ev.idiotFlipped ? "（白癡翻牌已出局·可發言·無投票權）" : "")]);
     } else if (ev.text) {
-      lines.push(["第 " + (ev.day || "-") + " 日", String(ev.text)]);
+      lines.push(["第 " + (ev.day || "-") + " 日", String(ev.text).slice(0,200)]);
     }
   });
   /* 舊局 timeline 無自爆事件時，用死因補返，唔好漏 */

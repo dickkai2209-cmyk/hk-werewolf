@@ -22,7 +22,7 @@ function resolved(){
  return m;
 }
 function sceneName(){try{return localStorage.getItem('hk-equipped-scene')||'維多利亞港';}catch(e){return '維多利亞港';}}
-function slug(){return SLUG[sceneName()]||'victoria';}
+function slug(){var n=sceneName();return Object.prototype.hasOwnProperty.call(SLUG,n)?SLUG[n]:'victoria';} /* ninefix59-B 原型場景名 */
 
 var canvas=null,ctx=null,raf=0,running=false,W=0,H=0,parts=[],seed=1,t0=0,lastKey='';
 function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;}

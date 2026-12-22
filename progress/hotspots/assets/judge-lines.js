@@ -137,22 +137,27 @@
     try { window.dispatchEvent(new CustomEvent("hk-judge-lang", { detail: lang })); } catch (e) {}
     return lang;
   }
+  function hasLine(id) { return Object.prototype.hasOwnProperty.call(LINES, id); } /* ninefix59-B 原型句 id */
   function lineText(id) {
     var lang = judgeLang();
-    if (lang === "cmn" && TEXT_CMN[id]) return TEXT_CMN[id];
-    if (lang === "en" && TEXT_EN[id]) return TEXT_EN[id];
-    return LINES[id] ? LINES[id].text : "";
+    if (!hasLine(id)) return "";
+    if (lang === "cmn" && Object.prototype.hasOwnProperty.call(TEXT_CMN, id) && TEXT_CMN[id]) return TEXT_CMN[id];
+    if (lang === "en" && Object.prototype.hasOwnProperty.call(TEXT_EN, id) && TEXT_EN[id]) return TEXT_EN[id];
+    return LINES[id].text || "";
   }
   function linePath(id) {
     var lang = judgeLang();
-    return (lang === "yue" ? "audio/judge/" : "audio/judge/" + lang + "/") + LINES[id].file;
+    return (lang === "yue" ? "audio/judge/" : "audio/judge/" + lang + "/") + (hasLine(id) ? LINES[id].file : "");
   }
 
   function sfxOn() {
     try {
       var s = JSON.parse(localStorage.getItem("hk-settings") || "{}");
-      /* 法官語音獨立開關 judgeVoice；舊存檔未有就跟 sfx（相容） */
-      return s.judgeVoice !== undefined ? s.judgeVoice !== false : s.sfx !== false;
+      if (!s || typeof s !== "object" || Array.isArray(s)) s = {};
+      /* 法官語音獨立開關 judgeVoice；舊存檔未有就跟 sfx（相容）。
+         ninefix59-B: 字串 "false"/0 跟 hk-state 當熄 */
+      var off = function (v) { return v === false || v === "false" || v === 0; };
+      return s.judgeVoice !== undefined ? !off(s.judgeVoice) : !off(s.sfx);
     } catch (e) { return true; }
   }
 
@@ -334,19 +339,19 @@
     useAudio: true, /* 錄音已入 audio/judge/*.mp3，預設先播 mp3，失敗 fallback TTS */
     lang: judgeLang,
     setLang: setJudgeLang, /* yue/cmn/en 三語同步：錄音/TTS/動態句一齊轉（無字幕視窗） */
-    text: function (id) { return LINES[id] ? lineText(id) : ""; },
-    file: function (id) { return LINES[id] ? linePath(id) : ""; },
+    text: function (id) { return hasLine(id) ? lineText(id) : ""; },
+    file: function (id) { return hasLine(id) ? linePath(id) : ""; },
     last: function () { return lastId; },
     /* 回傳 Promise：錄音/TTS 播完（或失敗/無聲/被打斷）先 resolve */
     say: function (id, opts) {
+      if (!hasLine(id)) return Promise.resolve(); /* ninefix59-B 原型句 id 唔好播 undefined */
       var line = LINES[id];
-      if (!line) return Promise.resolve();
       opts = opts || {};
       lastId = id;
       var text = lineText(id);
       /* 法官視窗已移除：唔彈字幕框，中間面板已有資訊 */
       try { var _s = JSON.parse(localStorage.getItem("hk-settings") || "{}");
-        if (_s.vibrate !== false && navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+        if (_s && typeof _s === "object" && _s.vibrate !== false && _s.vibrate !== "false" && _s.vibrate !== 0 && navigator.vibrate) navigator.vibrate(15); } catch (e) {}
       /* sfx 熄/voice:false 唔出聲（唔打斷緊播嘅聲） */
       if (!sfxOn() || opts.voice === false) return Promise.resolve();
       var session = startPlay();
@@ -367,7 +372,7 @@
     /* 動態法官句（座位號等）：粵語錄音碎片拼接，唔用裝置 TTS。
        回傳 Promise，拼接段段播完先 resolve；無錄音/無聲即 resolve。 */
     speakText: function (text) {
-      if (!sfxOn() || !text) return Promise.resolve();
+      if (!sfxOn() || !text || typeof text !== "string") return Promise.resolve(); /* ninefix59-B 錯型文字 */
       var lang = judgeLang();
       if (lang !== "yue") {
         /* 普/英動態句：先播內嵌錄音片段拼接（judge-audio-dyn.js，

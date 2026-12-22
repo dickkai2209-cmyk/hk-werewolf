@@ -2,17 +2,18 @@
    每頁只載出戰/當前嗰隻約20KB，唔阻首屏。舊全包檔保留俾其他頁/快取相容。）
    hkPetArt(slug, function(uri|null){...}) */
 (function () {
-  var loading = {};
+  var loading = Object.create(null); /* ninefix59-B: 原型 slug 唔好撞 loading/HKPET 原型 */
   window.hkPetArt = function (slug, cb) {
-    if (!slug) { cb(null); return; }
-    if (window.HKPET && HKPET[slug]) { cb(HKPET[slug]); return; }
+    if (typeof cb !== "function") return;
+    if (!slug || typeof slug !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(slug)) { cb(null); return; }
+    if (window.HKPET && Object.prototype.hasOwnProperty.call(HKPET, slug) && typeof HKPET[slug] === "string") { cb(HKPET[slug]); return; }
     if (loading[slug]) { loading[slug].push(cb); return; }
     loading[slug] = [cb];
     var s = document.createElement('script');
     s.src = 'assets/pet-transparent/' + slug + '.js';
     s.onload = function () {
       var cbs = loading[slug]; delete loading[slug];
-      var uri = (window.HKPET && HKPET[slug]) || null;
+      var uri = (window.HKPET && Object.prototype.hasOwnProperty.call(HKPET, slug) && typeof HKPET[slug] === "string") ? HKPET[slug] : null;
       cbs.forEach(function (f) { try { f(uri); } catch (e) {} });
     };
     s.onerror = function () {
@@ -22,7 +23,7 @@
       var f = document.createElement('script');
       f.src = 'assets/pet-transparent.js';
       f.onload = function () {
-        var uri = (window.HKPET && HKPET[slug]) || null;
+        var uri = (window.HKPET && Object.prototype.hasOwnProperty.call(HKPET, slug) && typeof HKPET[slug] === "string") ? HKPET[slug] : null;
         cbs.forEach(function (cb2) { try { cb2(uri); } catch (e) {} });
       };
       f.onerror = function () {

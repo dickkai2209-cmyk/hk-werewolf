@@ -20,7 +20,9 @@
   }
   function faction(r){return WOLF.indexOf(r)!==-1?"狼人陣營":(THIRD.indexOf(r)!==-1?"第三方":(r==="平民"?"平民":"神職"))}
   function selection(){try{return JSON.parse(sessionStorage.getItem(SEL_KEY)||"null")}catch(e){return null}}
-  function selectedRole(board,room){var s=selection();return s&&s.board===board&&(!s.room||!room||String(s.room)===String(room))?s.role:""}
+  function selectedRole(board,room){var s=selection();if(!s||typeof s!=="object"||Array.isArray(s))return "";
+    /* ninefix59-B: 毒值預留（role 非字串/唔喺今局牌堆）當無揀，唔好出 [object Object]/扣卡 */
+    return s.board===board&&(!s.room||!room||String(s.room)===String(room))&&typeof s.role==="string"&&deck(board).indexOf(s.role)!==-1?s.role:""}
   function select(board,room,role){
     if(deck(board).indexOf(role)===-1||count()<1)return false;
     try{sessionStorage.setItem(SEL_KEY,JSON.stringify({board:board,room:String(room||""),role:role,ts:Date.now()}))}catch(e){return false}
@@ -63,6 +65,7 @@
   /* 抽牌頁用：驗證預留、扣 1 張、保證 deck[0]（自己張牌）唔係迴避身份。
      回傳迴避咗嘅身份；無預留／無卡／身份唔喺今局牌堆就回傳 "" 唔扣卡。 */
   function consumeForDraw(board,room,deckArr){
+    if(!Array.isArray(deckArr))return ""; /* ninefix59-B 錯型牌堆唔好 throw/扣卡 */
     var role=selectedRole(board,room);
     if(!role)return "";
     clear();
@@ -80,17 +83,20 @@
      （deck[0] 係自己張牌；換走嗰張入返牌堆，總牌數/配置不變）。每局一次由
      呼叫方以 used 標記把關；庫存 0 / 無其他身份回傳 "" 唔扣卡。 */
   function redrawExclude(board,room,deckArr,origRole,rnd){
-    if(count()<1||!deckArr||deckArr.length<2||deckArr[0]!==origRole)return "";
+    if(count()<1||!Array.isArray(deckArr)||deckArr.length<2||deckArr[0]!==origRole)return "";
     var idxs=[];
     for(var i=1;i<deckArr.length;i++)if(deckArr[i]!==origRole)idxs.push(i);
     if(!idxs.length)return "";
+    /* ninefix59-B: rnd 毒值（>=1/NaN/負/非數字）夾返 [0,1)，唔好換出 undefined 仲扣卡 */
+    var rv=typeof rnd==="function"?Number(rnd()):Math.random();
+    if(!isFinite(rv))rv=0; rv=Math.min(0.999999,Math.max(0,rv));
     setCount(count()-1);
-    var pickIdx=idxs[Math.floor((rnd||Math.random)()*idxs.length)];
+    var pickIdx=idxs[Math.floor(rv*idxs.length)];
     var t=deckArr[0];deckArr[0]=deckArr[pickIdx];deckArr[pickIdx]=t;
     return deckArr[0];
   }
   function consumeForServer(board){
-    var sel=selection(); if(!sel||sel.board!==board)return "";
+    var sel=selection(); if(!sel||typeof sel!=="object"||Array.isArray(sel)||sel.board!==board||typeof sel.role!=="string")return "";
     clear(); if(count()<1||deck(board).indexOf(sel.role)===-1)return ""; setCount(count()-1); return sel.role; /* ninefix55-C: 假身份唔扣卡 */
   }
   function notifyServer(role){try{if(root.HKServer&&HKServer.isOnline()&&HKServer.dodgeRole)HKServer.dodgeRole(role||null)}catch(e){}}

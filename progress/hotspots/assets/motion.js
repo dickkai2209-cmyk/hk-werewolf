@@ -69,7 +69,8 @@
   function sfxOn() {
     try {
       var s = JSON.parse(localStorage.getItem("hk-settings") || "{}");
-      return s.sfx !== false; /* settings.html 預設 sfx:true，未設定都當開 */
+      if (!s || typeof s !== "object" || Array.isArray(s)) s = {};
+      return !(s.sfx === false || s.sfx === "false" || s.sfx === 0); /* ninefix59-B 字串 false 跟 hk-state；預設開 */
     } catch (e) { return true; }
   }
 

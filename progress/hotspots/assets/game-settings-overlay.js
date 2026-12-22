@@ -32,8 +32,10 @@
     }
     var raw = {};
     try { raw = JSON.parse(localStorage.getItem("hk-settings") || "{}") || {}; } catch (e) { raw = {}; }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) raw = {}; /* ninefix59-B 錯型存檔 */
     var out = {};
-    for (var k in DEFAULTS) out[k] = raw[k] === undefined ? DEFAULTS[k] : !!raw[k];
+    for (var k in DEFAULTS) out[k] = raw[k] === undefined ? DEFAULTS[k]
+      : (raw[k] === "false" || raw[k] === 0) ? false : !!raw[k]; /* ninefix59-B 字串 false 跟 hk-state */
     return out;
   }
 
@@ -44,6 +46,7 @@
     }
     var raw = {};
     try { raw = JSON.parse(localStorage.getItem("hk-settings") || "{}") || {}; } catch (e) { raw = {}; }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) raw = {}; /* ninefix59-B 錯型唔好 throw 死掣 */
     raw[key] = value;
     try { localStorage.setItem("hk-settings", JSON.stringify(raw)); } catch (e) {}
   }

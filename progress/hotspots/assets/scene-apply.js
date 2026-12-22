@@ -46,8 +46,8 @@ function applyBg(name,data){
  img.src=src;
 }
 function run(){
- var name=equipped(); name=CANON[name]||name;
- var slug=SLUG[name]; if(!slug)return; /* 未知場景：保留原設計 */
+ var name=equipped(); name=Object.prototype.hasOwnProperty.call(CANON,name)?CANON[name]:name; /* ninefix59-B 原型場景名 */
+ var slug=Object.prototype.hasOwnProperty.call(SLUG,name)?SLUG[name]:null; if(!slug)return; /* 未知場景：保留原設計 */
  var mode=(window.HKSceneFX?HKSceneFX.resolved():(pageName()==='day'?'day':'night'));
  if(!document.getElementById('hk-scene-style')){
   var st0=document.createElement('style'); st0.id='hk-scene-style';
@@ -83,8 +83,8 @@ function run(){
   st.textContent='#phone.hk-scene-on::before{display:none!important}';
   (document.head||document.documentElement).appendChild(st);
  }
- var ready=function(){var d=window.HK_SCENE_BG&&window.HK_SCENE_BG[name]; if(d)applyBg(name,d);};
- if(window.HK_SCENE_BG&&window.HK_SCENE_BG[name]){ready();return;}
+ var ready=function(){var d=window.HK_SCENE_BG&&Object.prototype.hasOwnProperty.call(window.HK_SCENE_BG,name)?window.HK_SCENE_BG[name]:null; if(d)applyBg(name,d);};
+ if(window.HK_SCENE_BG&&Object.prototype.hasOwnProperty.call(window.HK_SCENE_BG,name)&&window.HK_SCENE_BG[name]){ready();return;}
  var s=document.createElement('script');
  s.src='assets/scene-bg-'+slug+'.js'; s.onload=ready;
  (document.head||document.documentElement).appendChild(s);
