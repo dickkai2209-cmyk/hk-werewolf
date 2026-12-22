@@ -365,7 +365,7 @@ const ROLE = {
   /* Group D 2026-12-13: phase1 引擎補板角色（編號跟 game.js ROLE_ART_NO；
      烏鴉部署檔名「鳥鴉」No.51、黑市商人 No.150 本地卡） */
   evilknight: R(11, "惡靈騎士"), whitewolfking: R(18, "白狼王"),
-  crow: R(51, "鳥鴉"), blackmarket: R(150, "黑市商人"),
+  crow: R(51, "鳥鴉"), blackmarket: R(150, "黑市商人"), poisoner62: R(146, "毒師"), /* ninefix62-D 毒師No.146現有卡，冰/火狼王未有新圖暫用狼王圖標示 */
 };
 function roleImg(r) {
   if (r.no === 150) return "assets/role-standee/150.webp"; /* 遠端無 150 卡，用本地立繪 */
@@ -635,6 +635,12 @@ const BOARDS = [
     wolves: [withCount(ROLE.wolf, 3), ROLE.wolfking],
     gods: [ROLE.seer, ROLE.witch, ROLE.guard, ROLE.hunter],
     civs: [civ(3)], third: [ROLE.zombie] },
+  /* ninefix62-D 第40板 狼靈幻境平衡版（Bot先行，真人房 server 引擎未齊唔入 REAL_BOARDS） */
+  { id: "12-wolf-spirit", name: "狼靈幻境", cat: "12-special", tag: "進階", short: "冰火狼王2小狼｜預毒騎攝白｜3民",
+    desc: "隨機1神被狼靈附身（本人同狼隊都唔知），首夜狼唔刀；冰狼王死後封預言家+毒師一晚，火狼王死後兩刀（第二刀唔刀神），騎士可決鬥一次。屠邊，被附身計神坑。",
+    wolves: [ROLE.wolfking, ROLE.wolfking, withCount(ROLE.wolf, 2)],
+    gods: [ROLE.seer, ROLE.poisoner62, ROLE.knight, ROLE.dreamer, ROLE.idiot],
+    civs: [civ(3)], third: [] },
 ];
 
 function sum(list) { return list.reduce(function (s, r) { return s + (r.count || 1); }, 0); }

@@ -120,7 +120,10 @@
   ];
   function frameOwned(name) {
     if (window.HK_TESTER) return true;
-    try { return JSON.parse(localStorage.getItem("hk-owned-extra") || "[]").indexOf(name) !== -1; } catch (e) { return false; }
+    try { var raw = localStorage.getItem("hk-owned-extra") || "[]";
+      if (raw.length > 100000) return false; /* ninefix62-B 巨檔唔逐框parse */
+      var owned = JSON.parse(raw);
+      return Array.isArray(owned) && owned.indexOf(name) !== -1; } catch (e) { return false; } /* ninefix62-B 字串子串唔當擁有框 */
   }
   function renderFrames() {
     var grid = back.querySelector("#hkAvFGrid"), cur = frameNo();

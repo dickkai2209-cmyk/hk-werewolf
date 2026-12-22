@@ -144,7 +144,10 @@ function needConsent() {
 /* ninefix47-B: 名字剝走 bidi/RTL 控制字元（同 hk-state cleanName 同一組），ZWJ 唔剝。 */
 function hkCleanName(s) { return String(s == null ? "" : s).replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, ""); }
 function loadAccount() {
-  try { var v = JSON.parse(localStorage.getItem("hk-account") || "null"); if (v && v.type === "guest" && v.id) return v; } catch (e) {}
+  try { var v = JSON.parse(localStorage.getItem("hk-account") || "null");
+    if (v && v.type === "guest" && typeof v.id === "string" && v.id)
+      return { type:"guest", id:v.id.slice(0,64), name:typeof v.name==="string"?v.name.slice(0,24):"",
+        createdAt:v.createdAt, lastLoginAt:v.lastLoginAt }; } catch (e) {} /* ninefix62-B 巨長id/名唔撐爆chip/sheet */
   return null;
 }
 function renderGuestChip() {
@@ -247,8 +250,8 @@ function finishLogin(data, fallbackName, fallbackType) {
     var tk = q.get("token") || h.get("token");
     var err = q.get("auth_error") || h.get("auth_error");
     if (tk || err) { try { var _cu = new URL(location.href); _cu.searchParams.delete("token"); _cu.searchParams.delete("auth_error"); var _ch = new URLSearchParams((_cu.hash || "").replace(/^#/, "")); _ch.delete("token"); _ch.delete("auth_error"); _cu.hash = _ch.toString(); history.replaceState(null, "", _cu.toString()); } catch (e2) {} } /* ninefix55-C: token 唔留 URL/history */
-    if (err) showToast("登入失敗：" + err + "。唔會建立假帳號，可以先用遊客體驗。", 4600);
-    if (tk) {
+    if (err) showToast("登入失敗：" + String(err).slice(0, 120) + "。唔會建立假帳號，可以先用遊客體驗。", 4600); /* ninefix62-B */
+    if (tk && tk.length <= 4096 && !/[\s\u0000-\u001F\u007F]/.test(tk)) { /* ninefix62-B 巨量/毒token唔入存檔 */
       try { localStorage.setItem("hk-auth-token", tk); localStorage.setItem("hk-terms-agreed", "1"); } catch (e) {}
       showToast("登入成功，入緊遊戲…", 2000);
       setTimeout(function () { location.href = hkHomeUrl(); }, 600);
@@ -318,7 +321,7 @@ function mailAuth(mode) {
     } else if (r.unreachable) {
       showToast(serverMissing("電郵" + (mode === "register" ? "註冊" : "登入")), 4800);
     } else {
-      var msg = (r.data && (r.data.error || r.data.message)) || ("伺服器回應 " + r.status);
+      var msg = String((r.data && (r.data.error || r.data.message)) || ("伺服器回應 " + r.status)).slice(0, 200); /* ninefix62-B */
       showToast((mode === "register" ? "註冊" : "登入") + "失敗：" + msg + "。唔會建立假帳號。", 4600);
     }
   });

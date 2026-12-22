@@ -1757,7 +1757,7 @@
       b = document.createElement("button");
       b.id = "rrDuelBtn"; b.type = "button"; b.textContent = "⚔ 騎士決鬥";
       b.addEventListener("click", function () {
-        panel("<h3>騎士決鬥（每局一次）</h3><p>有存活警長先可發動。決鬥狼人：狼死即入夜；決鬥好人：你出局，發言繼續。揀目標：</p>" +
+        panel("<h3>騎士決鬥（每局一次）</h3><p>白天發言、投票前可發動，唔使有警長。<!-- ninefix62-D -->決鬥狼人：狼死即入夜；決鬥好人：你出局，發言繼續。揀目標：</p>" +
           targetButtons("knight-duel", "決鬥", false, null));
         wirePanelButtons();
       });

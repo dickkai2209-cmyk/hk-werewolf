@@ -391,12 +391,40 @@ function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.s
 /* 好友存 hk-friends(-tester)：新號 0 好友；tester 種本機演示好友/申請。
    演示玩家（HKState.DEMO_PLAYERS）誠實標示，唔扮真人/伺服器。 */
 /* ninefix53-C: 本機/伺服器名單消毒——null 行/錯型唔好成頁 throw 或誤報斷網 */
-function cleanRows(v){ return (Array.isArray(v) ? v : []).filter(function(x){ return x && typeof x === "object"; }); }
+function str62(v,max){ return (typeof v === "string" || typeof v === "number") ? String(v).slice(0,max||60) : ""; } /* ninefix62-C */
+function id62(v){ return str62(v,128); } /* ninefix62-C */
+function cleanRows(v){ /* ninefix62-B+C: 名單封200＋欄位截長/錯型當空（id/code/name 只認字串/數字，物件唔出 [object Object]），server/存檔巨量唔好出幾千行MB文字 */
+  return (Array.isArray(v) ? v : []).filter(function(x){ return x && typeof x === "object" && !Array.isArray(x); }).slice(0, 200).map(function(x){
+    var o = Object.assign({}, x);
+    ["name","fromName"].forEach(function(k){ if (o[k] != null) o[k] = str62(o[k],60); });
+    ["id","inviteId","requestId"].forEach(function(k){ if (o[k] != null) o[k] = id62(o[k]); });
+    if (o.code != null) o.code = str62(o.code,32);
+    if (o.board != null) o.board = str62(o.board,60);
+    if (o.statusText != null) o.statusText = str62(o.statusText,80);
+    if (o.av != null && !(typeof o.av === "string" && o.av.length <= 2048 && /^(assets\/|data:image\/)/.test(o.av))) o.av = "assets/crops/avatar10-01.webp";
+    return o; }); }
+/* ninefix62-C: server/本機名單巨量+錯型消毒。之前 3000 好友+1000 邀請出 4000 行、
+   申請 tab 6000 行凍 11.5 秒；name 數字/物件令搜尋 throw、status 原型名出 junk、
+   數字 id 令「⋯」選單永遠開唔到（data-id 字串 !== 數字 id）。id/name 統一字串封頂。 */
+function cleanPerson62(x){
+  var o = Object.assign({}, x);
+  o.id = id62(x.id); o.name = str62(x.name,60);
+  if (x.av !== undefined) o.av = (typeof x.av === "string" && x.av.length <= 200 && /^assets\/[\w.\/-]+$/.test(x.av)) ? x.av : "assets/crops/avatar10-01.webp";
+  if (x.status !== undefined) o.status = str62(x.status,30);
+  if (x.statusText !== undefined) o.statusText = str62(x.statusText,80);
+  if (x.room !== undefined) o.room = str62(x.room,30);
+  if (x.roomCode !== undefined) o.roomCode = str62(x.roomCode,30) || null;
+  if (x.board !== undefined) o.board = str62(x.board,60) || null;
+  if (x.requestId !== undefined) o.requestId = id62(x.requestId);
+  return o;
+}
+function cleanPeople62(v){ return cleanRows(v).slice(0,200).map(cleanPerson62); }
 function cleanStore(st){
   st = (st && typeof st === "object" && !Array.isArray(st)) ? st : {};
-  return { friends:cleanRows(st.friends), incoming:cleanRows(st.incoming),
-    outgoing:cleanRows(st.outgoing), blacklist:cleanRows(st.blacklist),
-    roomInvites: st.roomInvites };
+  return { friends:cleanPeople62(st.friends), incoming:cleanPeople62(st.incoming),
+    outgoing:cleanPeople62(st.outgoing), blacklist:cleanPeople62(st.blacklist),
+    roomInvites: (st.roomInvites && typeof st.roomInvites === "object")
+      ? { incoming: cleanRows(st.roomInvites.incoming), outgoing: cleanRows(st.roomInvites.outgoing) } : st.roomInvites }; /* ninefix62-B+C */
 }
 function store(){
   if (formalFriends()) return serverStore();
@@ -420,7 +448,7 @@ var refreshFriendsSeq = 0; /* ninefix49-B: 舊 refresh 遲到唔可以冚新名�
 var serverFriendsState = "idle"; /* idle|loading|ok|login|error */
 function localBlacklist(){
   var st = H.load(H.skey("hk-friends"), null);
-  return cleanRows(st && st.blacklist);
+  return cleanPeople62(st && st.blacklist); /* ninefix62-C */
 }
 function refreshServerFriends(){
   if (!formalFriends()) return Promise.resolve();
@@ -435,32 +463,40 @@ function refreshServerFriends(){
     d = (d && typeof d === "object") ? d : {};
     var _ri = (d.roomInvites && typeof d.roomInvites === "object") ? d.roomInvites : {};
     serverFriends = {
-      me: (d.me && typeof d.me === "object") ? d.me : null,
-      roomInvites: { incoming:cleanRows(_ri.incoming), outgoing:cleanRows(_ri.outgoing) },
-      friends: cleanRows(d.friends).map(function(f){
+      me: (d.me && typeof d.me === "object") ? { id:id62(d.me.id) } : null, /* ninefix62-C */
+      roomInvites: { /* ninefix62-C: 邀請封 50+欄位消毒，唔出 [object Object]/NaN 分鐘 */
+        incoming:cleanRows(_ri.incoming).slice(0,50).map(function(inv){ return {
+          inviteId:id62(inv.inviteId), fromName:str62(inv.fromName,60), code:str62(inv.code,30),
+          board:str62(inv.board,60), humans:Math.max(0,parseInt(inv.humans,10)||0),
+          size:Math.max(0,parseInt(inv.size,10)||0),
+          expiresAt:(typeof inv.expiresAt === "number" && isFinite(inv.expiresAt)) ? inv.expiresAt : 0,
+          hasPassword:!!inv.hasPassword }; }),
+        outgoing:cleanRows(_ri.outgoing).slice(0,50).map(function(inv){ return {
+          status:str62(inv.status,30), code:str62(inv.code,30) }; }) },
+      friends: cleanRows(d.friends).slice(0,200).map(function(f){ /* ninefix62-C */
         /* 第五批 C：伺服器驗證 presence（帳號綁定 WS），唔扮在線 */
         var map = { online:["online","大廳閒置"],
-          in_room:["ready","組局中" + (f.roomCode ? " · 房 " + f.roomCode : "") +
-            (f.board ? " · " + f.board : "")],
-          gaming:["gaming","遊戲中" + (f.board ? " · " + f.board : "")],
-          queued:["ready","快速配對排隊中" + (f.board ? " · " + f.board : "")],
+          in_room:["ready","組局中" + (str62(f.roomCode,30) ? " · 房 " + str62(f.roomCode,30) : "") +
+            (str62(f.board,60) ? " · " + str62(f.board,60) : "")], /* ninefix62-C */
+          gaming:["gaming","遊戲中" + (str62(f.board,60) ? " · " + str62(f.board,60) : "")],
+          queued:["ready","快速配對排隊中" + (str62(f.board,60) ? " · " + str62(f.board,60) : "")],
           offline:["off","離線"], unknown:["off","狀態未確認"] };
-        var m = map[f.status] || map.unknown;
-        return { id:f.id, name:f.name, av:"assets/crops/avatar10-01.webp",
+        var m = Object.prototype.hasOwnProperty.call(map,f.status) ? map[f.status] : map.unknown; /* ninefix62-B+C: status=toString 唔好拎原型 function */
+        return { id:id62(f.id), name:str62(f.name,60), av:"assets/crops/avatar10-01.webp",
           lv:1, status:m[0], statusText:m[1], server:true,
-          presence:f.status, roomCode:f.roomCode || null, board:f.board || null };
+          presence:str62(f.status,30), roomCode:str62(f.roomCode,30) || null, board:str62(f.board,60) || null };
       }),
-      incoming: cleanRows(d.incoming).filter(function(r){ return r.from && typeof r.from === "object"; }).map(function(r){
-        return { id:r.from.id, name:r.from.name, requestId:r.requestId,
+      incoming: cleanRows(d.incoming).slice(0,200).filter(function(r){ return r.from && typeof r.from === "object"; }).map(function(r){ /* ninefix62-C */
+        return { id:id62(r.from.id), name:str62(r.from.name,60), requestId:id62(r.requestId),
           av:"assets/crops/avatar10-01.webp", lv:1, server:true };
       }),
-      outgoing: cleanRows(d.outgoing).filter(function(r){ return r.to && typeof r.to === "object"; }).map(function(r){
-        return { id:r.to.id, name:r.to.name, requestId:r.requestId, server:true };
+      outgoing: cleanRows(d.outgoing).slice(0,200).filter(function(r){ return r.to && typeof r.to === "object"; }).map(function(r){ /* ninefix62-C */
+        return { id:id62(r.to.id), name:str62(r.to.name,60), requestId:id62(r.requestId), server:true };
       })
     };
     serverFriendsState = "ok";
     var note = document.getElementById("myIdNote");
-    if (note && d.me) note.textContent = "我嘅玩家 ID：" + d.me.id + "（俾朋友用呢個 ID 加你）";
+    if (note && d.me) note.textContent = "我嘅玩家 ID：" + id62(d.me.id) /* ninefix62-B+C */ + "（俾朋友用呢個 ID 加你）"; /* ninefix62-B */
     render();
   }).catch(function(err){
     if (mySeq !== refreshFriendsSeq) return;
@@ -592,13 +628,23 @@ function saveReport(target, source, reason){
   return rec;
 }
 function reportList(){
-  try { var l = JSON.parse(localStorage.getItem("hk-reports") || "[]"); return cleanRows(l); }
+  try { var l = JSON.parse(localStorage.getItem("hk-reports") || "[]");
+    return cleanRows(l).slice(0,50).map(function(r){ return { /* ninefix62-C */
+      name:str62(r.name,60), targetId:id62(r.targetId), reason:str62(r.reason,30),
+      status:str62(r.status,60), sent:!!r.sent,
+      ts:(typeof r.ts === "number" && isFinite(r.ts)) ? r.ts : 0 }; }); }
   catch (e) { return []; }
 }
 /* 靜音名單 hk-muted-players（同局內玩家檔案共用；對局語音／聊天過濾要對局層讀名單） */
+var _mutedRaw62 = null, _mutedCache62 = []; /* ninefix62-C: 快取，唔好逐行 parse 巨量靜音名單 */
 function mutedList(){
-  try { var l = JSON.parse(localStorage.getItem("hk-muted-players") || "[]"); return cleanRows(l); }
-  catch (e) { return []; }
+  var raw = null;
+  try { raw = localStorage.getItem("hk-muted-players") || "[]"; } catch (e) { return []; }
+  if (raw === _mutedRaw62) return _mutedCache62;
+  try { _mutedCache62 = cleanPeople62(JSON.parse(raw)); }
+  catch (e) { _mutedCache62 = []; }
+  _mutedRaw62 = raw;
+  return _mutedCache62;
 }
 function isMuted(f){ return mutedList().some(function(m){ return m.id === f.id || m.name === f.name; }); }
 function toggleMute(f){
@@ -734,7 +780,7 @@ function render(){
   } else {
     var rows = st.friends.filter(function(f){
       if (curT === "online" && (f.status === "off" || (formalFriends() && f.demo))) return false;
-      if (q && f.name.indexOf(q) === -1 && String(f.id).indexOf(q) === -1) return false;
+      if (q && String(f.name || "").indexOf(q) === -1 && String(f.id || "").indexOf(q) === -1) return false; /* ninefix62-B+C 錯型名搜尋唔throw */
       return true;
     });
     var inviteCards = "";
@@ -756,7 +802,8 @@ function render(){
         return i.status !== "pending";
       }).slice(-3).map(function(i){
         return "你邀請好友入房 " + i.code + "：" +
-          ({accepted:"已接受",declined:"已拒絕",expired:"已過期"}[i.status] || i.status);
+          (Object.prototype.hasOwnProperty.call({accepted:1,declined:1,expired:1},i.status)
+            ? {accepted:"已接受",declined:"已拒絕",expired:"已過期"}[i.status] : str62(i.status,30)); /* ninefix62-C */
       }).join("；");
       if (outNote) inviteCards += '<div class="demonote">' + H.esc(outNote) + '</div>';
     }
@@ -835,9 +882,11 @@ function bindList(){
           if (act === "black") {
             var local = H.load(H.skey("hk-friends"),
               { friends:[], incoming:[], outgoing:[], blacklist:[] });
-            local.blacklist = local.blacklist || [];
+            if (!Array.isArray(local.blacklist)) local.blacklist = []; /* ninefix62-C */
+            local.blacklist = cleanPeople62(local.blacklist);
             if (!local.blacklist.some(function(x){return x.id===id;}))
-              local.blacklist.push({ id:id, name:f.name });
+              local.blacklist.unshift({ id:id, name:f.name });
+            local.blacklist = local.blacklist.slice(0,200);
             H.save(H.skey("hk-friends"), local);
           }
           toast(act === "black" ? "已封鎖「"+f.name+"」（已刪除好友並加入本機黑名單）。" : "已刪除好友「"+f.name+"」。");
@@ -935,9 +984,11 @@ function bindList(){
         HKSocial.declineFriendRequest(r.requestId).then(function(){
           var local = H.load(H.skey("hk-friends"),
             { friends:[], incoming:[], outgoing:[], blacklist:[] });
-          local.blacklist = local.blacklist || [];
+          if (!Array.isArray(local.blacklist)) local.blacklist = []; /* ninefix62-C */
+          local.blacklist = cleanPeople62(local.blacklist);
           if (!local.blacklist.some(function(x){return x.id===id;}))
-            local.blacklist.push({ id:id, name:r.name });
+            local.blacklist.unshift({ id:id, name:r.name });
+          local.blacklist = local.blacklist.slice(0,200);
           H.save(H.skey("hk-friends"), local);
           toast("已封鎖「"+r.name+"」（已拒絕申請並加入本機黑名單）。");
           refreshServerFriends();
@@ -972,7 +1023,7 @@ function bindList(){
       if (formalFriends()) {
         var local = H.load(H.skey("hk-friends"),
           { friends:[], incoming:[], outgoing:[], blacklist:[] });
-        local.blacklist = (local.blacklist || [])
+        local.blacklist = cleanPeople62(local.blacklist) /* ninefix62-C */
           .filter(function(x){return x.id!==id;});
         H.save(H.skey("hk-friends"), local);
         render();
@@ -1036,7 +1087,7 @@ document.getElementById("invSend").addEventListener("click", function(){
     return;
   }
   if (!/^\d{4,6}$/.test(code)) { toast("房號要 4–6 位數字。"); return; }
-  var invites = H.load(H.skey("hk-invites"), []);
+  var invites = cleanRows(H.load(H.skey("hk-invites"), [])).slice(0,49); /* ninefix62-C: 邀請記錄封頂 */
   invites.unshift({ to: invTarget.id, name: invTarget.name, room: code, ts: Date.now() });
   H.save(H.skey("hk-invites"), invites);
   document.getElementById("invBack").classList.remove("on");
@@ -1090,11 +1141,11 @@ document.getElementById("sendReq").addEventListener("click", function(){
           Array.isArray(err.body.candidates)) { /* ninefix57-B: candidates 錯型唔好 .map 死 */
         var box = document.getElementById("addCandidates");
         box.innerHTML = '<div style="color:#ffb9a6;font-size:12.5px;line-height:1.6">有幾位玩家同名，揀啱玩家 ID：</div>' +
-          err.body.candidates.filter(function(c){
-            return c && typeof c === "object" && c.id != null;
-          }).map(function(c){
+          err.body.candidates.filter(function(c){ /* ninefix62-C: candidates 封 20+錯型消毒 */
+            return c && typeof c === "object" && (typeof c.id === "string" || typeof c.id === "number");
+          }).slice(0,20).map(function(c){
             return '<button type="button" class="reqbtn" data-cand="' +
-              H.esc(c.id) + '">' + H.esc(c.name) + ' · ' + H.esc(c.id) + '</button>';
+              H.esc(id62(c.id)) + '">' + H.esc(str62(c.name,60)) + ' · ' + H.esc(id62(c.id)) + '</button>';
           }).join(" ");
         box.querySelectorAll("[data-cand]").forEach(function(b){
           b.addEventListener("click", function(){

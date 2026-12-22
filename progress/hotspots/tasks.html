@@ -242,8 +242,8 @@ function petCount() {
   var owned = H.load('hk-gachastar-owned', []);
   /* ninefix54-B: 重複/錯型條目唔好刷滿收藏成就 */
   if (Array.isArray(owned)) {
-    var seen = {};
-    owned.forEach(function(x){ if (typeof x === 'string' && x && !seen[x]) { seen[x] = 1; n++; } });
+    var seen = Object.create(null); /* ninefix62-B: toString/constructor 唔好俾原型食咗計數 */
+    owned.slice(0, 200).forEach(function(x){ if (typeof x === 'string' && x && !seen[x]) { seen[x] = 1; n++; } });
   }
   return Math.min(18, n);
 }
@@ -256,7 +256,7 @@ function guideSteps() {
   if (friendCount() >= 1) steps++;
   if (H.mails().some(function (m) { return m.claimed; })) steps++;
   var p = H.profile(); if (p.name !== '阿傑' || p.title) steps++;
-  if (H.load('hk-owned-extra', []).length || H.tester()) steps++;
+  var _oe = H.load('hk-owned-extra', []); if ((Array.isArray(_oe) && _oe.length) || H.tester()) steps++; /* ninefix62-B 字串長度唔當擁有 */
   return steps;
 }
 var TASKS = {
@@ -404,6 +404,12 @@ function claimedMap() {
   /* ninefix49-C: 錯型（array/string/number/bool）唔係 plain object 就重建，
      否則 m[id]=期數 寫唔入存檔，每撳一次領取都重複派獎 */
   if (!m || typeof m !== 'object' || Array.isArray(m)) m = null;
+  if (m) { /* ninefix62-B: claimed 只留已知任務id＋短期數，巨量junk key唔好成MB存檔每次重寫 */
+    var _clean = {}, _dirty = false;
+    Object.keys(m).forEach(function(id){
+      if (/^(daily|weekly|newbie|achieve)-\d{1,2}$/.test(id) && typeof m[id] === 'string' && m[id].length <= 16) _clean[id] = m[id];
+      else _dirty = true; });
+    if (_dirty) { m = _clean; H.save(H.skey('hk-tasks-claimed'), m); } }
   if (m === null) {
     m = {};
     if (!H.tester()) { var old = H.load('hk-tasks-claimed', {}); Object.keys(old).forEach(function (id) { m[id] = periodOf(id.split('-')[0]); }); }

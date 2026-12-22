@@ -87,7 +87,7 @@
     try {
       var list = JSON.parse(localStorage.getItem("hk-muted-players") || "[]");
       /* ninefix57-C: null 行唔好令 isSeatMuted throw */
-      return Array.isArray(list) ? list.filter(function (m) { return m && typeof m === "object"; }) : [];
+      return Array.isArray(list) ? list.filter(function (m) { return m && typeof m === "object"; }).slice(0, 100) : []; /* ninefix62-B 靜音名單封100，唔好每座位parse巨檔 */
     } catch (e) { return []; }
   }
   function seatPlayer(seat) {
@@ -317,7 +317,7 @@
       /* 語音降噪開關（hk-settings denoise，預設開）接落 getUserMedia；
          之前 audio:true 完全冇讀設定，熄降噪無效（2026-12-15 語音測試） */
       var denoise = true;
-      try { denoise = JSON.parse(localStorage.getItem("hk-settings") || "{}").denoise !== false; } catch (e) {}
+      try { var _dn = JSON.parse(localStorage.getItem("hk-settings") || "{}").denoise; denoise = !(_dn === false || _dn === "false"); } catch (e) {} /* ninefix62-B 字串"false"照熄降噪 */
       /* 入咗房但 ICE 未到（新 protocol 入房後派）：等最多 1.5 秒，
          等唔到先用 STUN 後備開咪，結果標 iceFallback 誠實講明。 */
       return waitIce(1500).then(function (gotIce) {
@@ -448,7 +448,7 @@
           message: "此瀏覽器不支援麥克風。" });
       }
       var denoise = true;
-      try { denoise = JSON.parse(localStorage.getItem("hk-settings") || "{}").denoise !== false; } catch (e) {}
+      try { var _dn = JSON.parse(localStorage.getItem("hk-settings") || "{}").denoise; denoise = !(_dn === false || _dn === "false"); } catch (e) {} /* ninefix62-B 字串"false"照熄降噪 */
       return navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: denoise, autoGainControl: true },
         video: false })

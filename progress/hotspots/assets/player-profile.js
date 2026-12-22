@@ -27,7 +27,7 @@
     ["friends", "incoming", "outgoing", "blacklist"].forEach(function (k) {
       /* ninefix57-B: null 行唔好令開檔案讀 .id 死（實證） */
       st[k] = Array.isArray(st[k]) ? st[k].filter(function (f) {
-        return f && typeof f === "object" && !Array.isArray(f); }) : [];
+        return f && typeof f === "object" && !Array.isArray(f); }).slice(0, 200) : []; /* ninefix62-B */
     });
     return st;
   }
@@ -206,7 +206,7 @@
   function mutedList() { /* ninefix57-B: null 行守衛 */
     var list = loadJSON(localStorage, "hk-muted-players", []);
     return Array.isArray(list) ? list.filter(function (m) {
-      return m && typeof m === "object" && !Array.isArray(m); }) : [];
+      return m && typeof m === "object" && !Array.isArray(m); }).slice(0, 100) : []; /* ninefix62-B */
   }
   function isMuted(p) {
     return mutedList().some(function (m) {
@@ -243,7 +243,15 @@
   var NOTE_TAGS = ["好人", "狼", "神職", "平民", "金水", "查殺", "警長", "悍跳", "倒鉤", "表水差"];
   function notes() { /* ninefix57-B: 筆記錯型（字串等）唔好撳 tag/打字 throw */
     var n = loadJSON(sessionStorage, "hk-seat-notes", {});
-    return (n && typeof n === "object" && !Array.isArray(n)) ? n : {};
+    if (!n || typeof n !== "object" || Array.isArray(n)) return {};
+    var out = {}; /* ninefix62-B: 只留1-12座位、tag白名單、text120，巨量筆記唔好每次打字成MB重寫 */
+    for (var seat = 1; seat <= 12; seat++) {
+      var v = n[seat]; if (!v || typeof v !== "object" || Array.isArray(v)) continue;
+      out[seat] = { tags: (Array.isArray(v.tags) ? v.tags : []).filter(function (t) {
+          return NOTE_TAGS.indexOf(t) >= 0; }).slice(0, 10),
+        text: typeof v.text === "string" ? v.text.slice(0, 120) : "" };
+    }
+    return out;
   }
   function noteOf(all, seat) {
     var n = all[seat];
@@ -284,7 +292,14 @@
     var fs = friendState(p);
     var friendLabel = fs === "friend" ? "已是好友" : fs === "sent" ? "申請已送出" :
       fs === "blacklist" ? "黑名單中" : "加好友";
-    var note = notes()[p.seat] || { tags: [], text: "" };
+    /* ninefix62-B: 顯示欄截長/頭像白名單，巨長名/data圖唔撐爆sheet */
+    p = Object.assign({}, p, { name: String(p.name == null ? "" : p.name).slice(0, 60) || "玩家",
+      id: String(p.id == null ? "" : p.id).slice(0, 128),
+      avatar: (typeof p.avatar === "string" && p.avatar.length <= 2048 && /^(assets\/|data:image\/)/.test(p.avatar))
+        ? p.avatar : "assets/crops/avatar10-01.webp",
+      guildName: typeof p.guildName === "string" ? p.guildName.slice(0, 60) : "",
+      statusText: typeof p.statusText === "string" ? p.statusText.slice(0, 80) : "對局中" });
+    var note = noteOf(notes(), p.seat);
     var statsHtml = p.demo
       ? '<div class="pp-grid">' +
         '<div class="pp-stat"><b>' + esc(p.games) + '</b><span>總場數</span></div>' +

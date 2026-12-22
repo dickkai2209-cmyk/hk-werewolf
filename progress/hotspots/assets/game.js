@@ -26,7 +26,7 @@
   "use strict";
   var WOLF = ["狼人", "狼王", "白狼王", "惡靈騎士", "石像鬼", "狼美人", "血月使徒", "夢魘", "機械狼", "狼妃",
     "白女巫", "壞女巫", "大機", "小機", "覺醒機械狼", "詭術師", "秦始皇", "夜魘", "吸血鬼", "假面",
-    "狼父", "狼女"];
+    "狼父", "狼女", "冰狼王", "火狼王"]; /* ninefix62-D 狼靈幻境 */
   var THIRD = ["鬼魅新娘", "影子", "復仇者", "殭屍", "白牌"];
   // 20 角色引擎 id 對照（規格書英文 id → 部署實名）
   var ROLE_IDS = { magician: "魔術師", nightmare_knight: "惡靈騎士", guard: "守衛",
@@ -38,10 +38,10 @@
   var NIGHT_ORDER = ["cupid", "hybrid", "magician", "guard", "wolves", "gargoyle",
     "wolf_beauty", "witch", "seer", "psychic", "dream_catcher", "crow", "black_market"];
   var NIGHT_ROLES = ["丘比特", "混子", "魔術師", "守衛", "狼人", "石像鬼", "狼美人",
-    "女巫", "預言家", "通靈師", "攝夢人", "烏鴉", "黑市商人", "機械狼"];
+    "女巫", "預言家", "通靈師", "攝夢人", "烏鴉", "黑市商人", "機械狼", "毒師"]; /* ninefix62-D */
   var GOD_ROLES = ["預言家", "女巫", "獵人", "守衛", "騎士", "白癡", "魔術師", "通靈師",
     "攝夢人", "守墓人", "烏鴉", "黑市商人", "丘比特", "獵魔人", "王子", "神父", "舞者",
-    "熊", "獅子", "熊貓", "桃樂斯", "項少龍", "幻影侍衞", "聖僧", "聖徒", "超級黑商"];
+    "熊", "獅子", "熊貓", "桃樂斯", "項少龍", "幻影侍衞", "聖僧", "聖徒", "超級黑商", "毒師"]; /* ninefix62-D */
   function isWolf(r) { return WOLF.indexOf(r) !== -1; }
   function isThird(r) { return THIRD.indexOf(r) !== -1; }
   function isGod(r) { return GOD_ROLES.indexOf(r) !== -1; }
@@ -596,7 +596,9 @@
     "12-white-wolf-king": ["狼人", "狼人", "狼人", "白狼王", "預言家", "女巫", "獵人", "騎士", "平民", "平民", "平民", "平民"],
     "12-crow": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "烏鴉", "平民", "平民", "平民", "平民"],
     "12-black-market": ["狼人", "狼人", "狼人", "狼人", "預言家", "女巫", "獵人", "黑市商人", "平民", "平民", "平民", "平民"],
-    "12-magician": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "魔術師", "守衛", "平民", "平民", "平民", "平民"]
+    "12-magician": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "魔術師", "守衛", "平民", "平民", "平民", "平民"],
+    /* ninefix62-D 第40板 狼靈幻境平衡版：冰/火狼王+2小狼｜預/毒師/騎/攝/白癡｜3民，首夜狼唔刀，隨機1神附身（本人+狼隊唔知），屠邊，被附身計神坑 */
+    "12-wolf-spirit": ["冰狼王", "火狼王", "狼人", "狼人", "預言家", "毒師", "騎士", "攝夢人", "白癡", "平民", "平民", "平民"]
   };
   var BOARD_NAMES = {
     "6-rookie": "新手局", "8-standard": "8人 · 預女獵（標準）", "8-wolfking-guard": "8人 · 狼王守衛",
@@ -611,7 +613,7 @@
     "12-darknight": "真黑夜傳說", "12-masquerade": "假面舞會", "12-wolffamily": "狼父狼女", "12-bride": "鬼魅新娘",
     "12-shadow": "影子復仇者", "12-zombie": "殭屍",
     "12-nightmare-knight": "惡靈騎士", "12-white-wolf-king": "白狼王", "12-crow": "烏鴉",
-    "12-black-market": "黑市商人", "12-magician": "魔術師"
+    "12-black-market": "黑市商人", "12-magician": "魔術師", "12-wolf-spirit": "狼靈幻境" /* ninefix62-D */
   };
   function playerCount(boardId) {
     var d = DECKS[boardId];
@@ -624,6 +626,7 @@
   function sheriffEnabled(boardId, sheriffRule) {
     if (sheriffRule === "none" || sheriffRule === "off") return false;
     if (sheriffRule === "on" || sheriffRule === "optional") return true;
+    if (boardId === "12-wolf-spirit") return false; /* ninefix62-D 狼靈幻境無警長，騎士照決鬥 */
     return playerCount(boardId) >= 10;
   }
   /* 吞警徽判定（2026-12-15 核對）：板子設定只有牌堆／板名／警長開關，
@@ -770,6 +773,12 @@
       seerChecks: [], seerKnown: {},
       log: [], lastNight: null, lastExile: null, lastTally: null,
       dayPhase: "", speakIdx: 0, speakLines: [], winner: "", result: null };
+    /* ninefix62-D 狼靈附身：隨機1神，本人/狼隊唔知（唔入 log/公開欄位） */
+    if (boardId === "12-wolf-spirit") {
+      var _gods = players.filter(function (p) { return ["預言家","毒師","騎士","攝夢人","白癡"].indexOf(p.role) !== -1; });
+      g.wolfSpirit = { possessedSeat: _gods[Math.floor(rnd() * _gods.length)].seat,
+        iceSealNight: 0, fireExtraNight: 0, poisonHint: false };
+    }
     ensureState(g, rnd);
     return g;
   }
@@ -2320,6 +2329,17 @@
         c.s33["殭屍"] = { targets: _zPool.slice(0, Math.min(_zN, _zPool.length)) };
       }
     }
+        /* ninefix62-D Bot毒師（1瓶毒）+火狼王第二刀揀平民 */
+    var _poisoner = byRole(g, "毒師");
+    if (_poisoner && _poisoner.alive && !g.witchPoisonUsed && g.day > 1 && !c.witchPoison) {
+      var _pf = focusTarget(g, _poisoner.seat, rnd);
+      var _pt = _pf.seat || highestSuspicion(g, _poisoner.seat, rnd, true);
+      if (_pt && netSuspicion(g, _pt) >= 70 && rnd() < 0.9) c.witchPoison = _pt;
+    }
+    if (g.board === "12-wolf-spirit" && g.wolfSpirit && g.wolfSpirit.fireExtraNight === g.day) {
+      var _civs = alive.filter(function (s) { var q = player(g, s); return q && q.role === "平民" && s !== c.wolfVictim; });
+      if (_civs.length) c.fireExtraTarget = _civs[Math.floor(rnd() * _civs.length)];
+    }
     return c;
   }
 
@@ -2332,6 +2352,15 @@
     g._nightResolvedDay = g.day;
     rnd = rnd || Math.random;
     choices = choices || {};
+    /* ninefix62-D 狼靈幻境平衡版夜晚前置：首夜狼唔刀；附身攝夢守唔到、毒師毒唔死+暗示、預言家查唔到（seer block 處理）；冰封預+毒一晚 */
+    var _ws = (g.board === "12-wolf-spirit" && g.wolfSpirit) ? g.wolfSpirit : null;
+    if (_ws) {
+      if (g.day === 1) choices.wolfVictim = 0;
+      var _poss = player(g, _ws.possessedSeat);
+      if (_poss && _poss.role === "攝夢人") choices.dreamTarget = 0;
+      if (_poss && _poss.role === "毒師" && choices.witchPoison) { choices.witchPoison = 0; _ws.poisonHint = true; g.witchPoisonUsed = true; }
+      if (_ws.iceSealNight === g.day) { choices.seerTarget = 0; choices.witchPoison = 0; }
+    }
     if (root.HK33 && root.HK33.pre) root.HK33.pre(g, choices, rnd);
     var deaths = [];
     var notes = [];
@@ -2455,6 +2484,13 @@
         die(poisoned, "毒殺");
       }
     }
+    /* ninefix62-D 火狼王死後下一晚第二刀：唔可以刀神職（平衡版），只刀平民 */
+    if (_ws && _ws.fireExtraNight === g.day && choices.fireExtraTarget) {
+      var _ft = player(g, choices.fireExtraTarget);
+      if (_ft && _ft.alive && !isGod(_ft.role) && _ft.faction !== "wolf") die(_ft.seat, "火狼王第二刀");
+      else notes.push("火狼王第二刀唔可以刀神職，失效");
+    }
+    if (_ws && _ws.poisonHint) notes.push("昨晚有人中毒，但毒藥似乎失效了。");
     /* 丘比特單獨刀（普通夜刀：守衛守到；女巫救藥未用且無狼刀口先救） */
     if (choices.cupidKnife && player(g, choices.cupidKnife) &&
         player(g, choices.cupidKnife).alive) {
@@ -2510,8 +2546,10 @@
       var st = player(g, seerTarget);
       /* H1A 復仇者幫狼查驗都係金水；第三方/影子未變身/白牌/殭屍金水 */
       var res = (effectiveFaction(g, st) === "wolf" && st.role !== "復仇者") ? "查殺" : "金水";
+      /* ninefix62-D 平衡版附身預言家：查唔到，唔畀相反資訊 */
+      if (_ws && player(g, _ws.possessedSeat) && player(g, _ws.possessedSeat).role === "預言家") res = "查唔到";
       g.seerChecks.push({ day: g.day, seat: seerTarget, result: res, by: seer ? seer.seat : 0 });
-      g.seerKnown[seerTarget] = res;
+      if (res !== "查唔到") g.seerKnown[seerTarget] = res; /* ninefix62-D */
       if (st.role === "惡靈騎士" && !g.nightmareReflectUsed && seer && seer.alive) {
         g.nightmareReflectUsed = true;
         notes.push("惡靈騎士反傷預言家！");
@@ -3077,7 +3115,7 @@
       var p = player(g, exiled);
       /* 白癡定案：翻牌唔免死——照樣放逐出局（applyExile 殺），
          只係之後每輪可發言、無投票權。idiotSaved 保留 false 相容舊讀者。 */
-      if (p.role === "白癡" && !p.idiotFlipped) { p.idiotFlipped = true;
+      if (p.role === "白癡" && !p.idiotFlipped && !(g.board === "12-wolf-spirit" && g.wolfSpirit && g.wolfSpirit.possessedSeat === p.seat)) { p.idiotFlipped = true; /* ninefix62-D 附身白癡唔翻牌 */
         idiotFlippedSeat = p.seat; addTrust(g, p.seat, 60); }
       else if (g.blackMarketGift && !g.blackMarketGift.used &&
                g.blackMarketGift.item === "免放逐" && g.blackMarketGift.seat === exiled) {
@@ -3105,6 +3143,14 @@
     // 守墓人資訊：被放逐者陣營（僅守墓人知；bot 抽象為懷疑調整）
     g.gravekeeperInfo.push({ day: g.day, seat: seat, faction: p.faction === "wolf" ? "wolf" : "good" });
     var deaths = resolveDeath(g, seat, "放逐", rnd, opts || {});
+    /* ninefix62-D 冰/火狼王被投出局觸發（最後一狼唔觸發） */
+    if (g.board === "12-wolf-spirit" && g.wolfSpirit && (p.role === "冰狼王" || p.role === "火狼王")) {
+      var _wolvesLeft = g.players.filter(function (x) { return x.alive && isWolf(x.role); }).length;
+      if (_wolvesLeft > 0) {
+        if (p.role === "冰狼王") g.wolfSpirit.iceSealNight = g.day + 1;
+        else g.wolfSpirit.fireExtraNight = g.day + 1;
+      }
+    }
     g.lastExile = { seat: seat, deaths: deaths,
       shot: deaths.filter(function (s) { return s !== seat; })[0] || 0 };
     // 票型學習：放逐到好人 → 投佢嘅人懷疑+10；放逐到狼 → 投佢嘅人信任+10
@@ -3139,7 +3185,9 @@
     var k = player(g, knightSeat);
     if (!t || !t.alive || !k || !k.alive || g.knightUsed) return null;
     g.knightUsed = true;
-    if (t.faction === "wolf") {
+    /* ninefix62-D 附身騎士撞任何人都死；無警長照可決鬥（Bot 本來無警長門檻，每局一次） */
+    var _knightPossessed = g.board === "12-wolf-spirit" && g.wolfSpirit && g.wolfSpirit.possessedSeat === knightSeat;
+    if (t.faction === "wolf" && !_knightPossessed) {
       var deaths = resolveDeath(g, targetSeat, "決鬥", rnd);
       learnFromPublicDeaths(g, deaths);
       return { success: true, dead: targetSeat, deaths: deaths, goNight: true };
@@ -3367,7 +3415,7 @@
     var me = player(g, g.mySeat);
     var myWin = winnerSeats(g).indexOf(me.seat) !== -1;
     return { id: g.room + "-" + g.board + "-" + g.day + "-" + g.players.map(function (p) { return p.role + (p.alive ? "1" : "0"); }).join("."),
-      ts: Date.now(), room: g.room, board: g.board, boardName: g.boardName, winner: g.winner,
+      ts: Date.now(), mode: "bot", /* ninefix62-D Bot局結算唔派水晶 */ room: g.room, board: g.board, boardName: g.boardName, winner: g.winner,
       /* 覆盤身份只讀 seats：myRole = 自己座位 role，唔讀另一份 g.myRole */
       myRole: me.role, mySeat: me.seat, myScore: me.score, myWin: myWin,
       mvpSeat: mvp.seat, mvpName: mvp.name, mvpRole: mvp.role, mvpScore: mvp.score,

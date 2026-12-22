@@ -92,6 +92,10 @@
    allowed, Bot "none/off" semantics). opts.sheriff: true/false/
    "on"/"off"/"optional"/"none"/undefined. */
 
+/* ninefix62-D 第40板清單：狼靈幻境平衡版（冰狼王/火狼王/狼人x2/預言家/毒師/騎士/攝夢人/白癡/平民x3，首夜狼唔刀，隨機1神附身，屠邊）。
+   Server 引擎附身/冰封/火刀 hooks 未齊，暫唔入 DECKS 開真人房，避免開到爛局；Bot candidate 已可玩+模擬。 */
+const WOLF_SPIRIT_BOARD = { id: "12-wolf-spirit", name: "狼靈幻境", size: 12, serverPlayable: false,
+  deck: ["冰狼王","火狼王","狼人","狼人","預言家","毒師","騎士","攝夢人","白癡","平民","平民","平民"] };
 const DECKS = {
   "6-rookie": ["狼人", "狼人", "預言家", "獵人", "平民", "平民"],
   "8-standard": ["狼人", "狼人", "預言家", "女巫", "獵人", "平民", "平民", "平民"],
@@ -4820,9 +4824,9 @@ class Game {
 
   /* ---- knight duel ---- */
   knightDuelEligible(p) {
+    /* ninefix62-D Leung拍板：無警長日間發言、投票前可決鬥一次/局，唔理警徽 */
     return !!(p && p.role === "騎士" && p.alive && !this.knightUsed &&
-      this.phase === "speech" && this.sheriffSeat &&
-      this.bySeat(this.sheriffSeat) && this.bySeat(this.sheriffSeat).alive);
+      this.phase === "speech");
   }
   botDuelCheck(p) {
     if (!this.knightDuelEligible(p) || this.day < 2) return false;
@@ -4838,10 +4842,7 @@ class Game {
     if (!p || p.role !== "騎士") return { error: "not_knight" };
     if (this.knightUsed) return { error: "knight_used" };
     if (this.phase !== "speech") return { error: "duel_speech_only" };
-    if (!this.sheriffSeat || !this.bySeat(this.sheriffSeat) ||
-        !this.bySeat(this.sheriffSeat).alive) {
-      return { error: "duel_needs_sheriff" };
-    }
+    /* ninefix62-D: duel_needs_sheriff 已移除（舊client錯誤文案保留相容） */
     if (!p.alive) return { error: "not_alive" };
     const t = this.bySeat(target);
     if (!Number.isInteger(target) || target === seat || !t || !t.alive) {
@@ -5704,7 +5705,7 @@ class Game {
   dispose() { this.clearTimer(); }
 }
 
-module.exports = { DECKS, WOLF_ROLES, GOD_ROLES, BOT_NAMES, NO_BOOM_ROLES,
+module.exports = { DECKS, WOLF_SPIRIT_BOARD, /* ninefix62-D */ WOLF_ROLES, GOD_ROLES, BOT_NAMES, NO_BOOM_ROLES,
   HIDDEN_WOLF_ROLES, MECH2_ROLES, NARNIA_GIFTS, WHITE_FORMS,
   GIFT_ITEMS, TURN_PHASES, BOOM_PHASES, sheriffEnabledFor, isWolf, isGod,
   isVillager, isKnifeWolfRole, wolfTeammatesFor, Game };

@@ -63,7 +63,7 @@
   }
   function localFriends() {
     var st = load(skey("hk-friends"), null);
-    return st && Array.isArray(st.friends) ? st.friends : [];
+    return st && Array.isArray(st.friends) ? st.friends.slice(0, 500) : []; /* ninefix62-B */
   }
   /* ninefix49-B: 正式模式好友喺 server（hk-friends 本機只剩黑名單），
      之前面板只讀本機名單，正式用戶永遠見「未有遊戲好友」、directory
@@ -83,7 +83,7 @@
       HKSocial.friends().then(function (d) {
         /* ninefix57-B: friends 錯型/null 行唔好 throw */
         serverFriendsList = (d && Array.isArray(d.friends) ? d.friends : [])
-          .filter(function (f) { return f && typeof f === "object" && f.id != null; })
+          .filter(function (f) { return f && typeof f === "object" && f.id != null; }).slice(0, 500) /* ninefix62-B */
           .map(function (f) {
             return { id: f.id, name: typeof f.name === "string" ? f.name : "玩家", server: true };
           });
@@ -234,7 +234,7 @@
   }
   function friendsHtml() { /* ninefix57-B: directory 錯型唔好死面板（實證 pageerror） */
     var online = Object.create(null);
-    (directory && Array.isArray(directory.friends) ? directory.friends : [])
+    (directory && Array.isArray(directory.friends) ? directory.friends.slice(0, 500) : []) /* ninefix62-B */
       .forEach(function (p) {
         if (p && typeof p === "object" && p.playerId) online[p.playerId] = p; });
     var friends = allFriends();
@@ -245,7 +245,7 @@
       var on = online[String(f.id)];
       if (on) return rowHtml(on, (Object.prototype.hasOwnProperty.call(STATUS, on.status) ? STATUS[on.status] : "在線")); /* ninefix57-B: status 原型名唔好出 function */
       var note = f.demo ? "本機演示玩家，未連伺服器" : "未在線";
-      return '<div class="hi-row"><img src="' + esc(/^(assets\/|data:)/.test(String(f.av || "")) ? f.av : avatarSrc(null)) + '" alt="">' + /* ninefix57-B: av 只准本站/data */
+      return '<div class="hi-row"><img src="' + esc((typeof f.av === "string" && f.av.length <= 2048 && /^(assets\/|data:image\/)/.test(f.av)) ? f.av : avatarSrc(null)) /* ninefix62-B data圖封2048 */ + '" alt="">' + /* ninefix57-B: av 只准本站/data */
         '<span class="hi-nm">' + esc(cleanStr(f.name, 64) || "玩家") + '<span class="hi-st">' + note + "</span></span>" + /* ninefix58-C */
         '<button type="button" disabled>邀請入房</button></div>';
     }).join("");
@@ -256,7 +256,7 @@
     var g = myGuild();
     if (!g) return '<div class="hi-note">未加入公會。去「公會」頁加入公會，' +
       "同公會在線成員會喺度出現，可以直接邀請入房。</div>";
-    var members = (directory && Array.isArray(directory.guild) ? directory.guild : [])
+    var members = (directory && Array.isArray(directory.guild) ? directory.guild.slice(0, 500) : []) /* ninefix62-B */
       .filter(function (p) { return p && typeof p === "object" && p.playerId; }); /* ninefix57-B */
     if (!members.length)
       return '<div class="hi-note">「' + esc(g.name) + "」而家無其他成員在線。" +

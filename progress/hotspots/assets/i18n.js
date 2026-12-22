@@ -223,6 +223,96 @@ function set(v){
 }
 window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:function(cb){ loadDict(lang,cb); },dictReady:function(){ return dictReady(lang); },
   names:{"zh-HK":"繁體中文","zh-CN":"简体中文",en:"English"}};
+/* ninefix62-E: EN layout out-of-bounds fixes (full-page sweep 2026-12-23, live ninefix61).
+   EN text is wider than the zh design boxes: tabs fell off-screen (boards 12p tab x383-512,
+   ranking Friends x343-455, roles Third Party x359-453), minigames title/reward/card-name/
+   button text overflowed their frames, pet-dispatch titles+time ran past the card, etc.
+   One EN-only style, scoped html[lang="en"] + page filename; zh-HK/zh-CN unchanged.
+   Baked-in Chinese art (mode cards, plaque buttons) is an asset limit, not touched here. */
+(function(){
+  try{
+    var page=(location.pathname.split("/").pop()||"index.html");
+    var TAB="min-width:0!important;white-space:normal!important;line-height:1.05!important;letter-spacing:0!important;padding-left:2px!important;padding-right:2px!important;overflow:hidden!important;text-align:center!important";
+    var CSS={
+      "minigames.html":
+        'html[lang="en"] .mg-head .std-title{max-width:56vw!important}'+
+        'html[lang="en"] .mg-head .std-title>span{font-size:21px!important;letter-spacing:0!important;white-space:nowrap!important}'+
+        'html[lang="en"] .mg-reward .rw-tx{left:26px!important;width:60px!important}'+
+        'html[lang="en"] .mg-reward .rw-t{font-size:8.5px!important;white-space:normal!important;text-align:center!important;line-height:1.05!important;letter-spacing:0!important}'+
+        'html[lang="en"] .tabs .tab{'+TAB+';font-size:12px!important}'+
+        'html[lang="en"] .gname{font-size:18px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.1!important}'+
+        'html[lang="en"] .mpill{white-space:normal!important;text-align:center!important;line-height:1.1!important;height:auto!important;min-height:20px!important}'+
+        'html[lang="en"] .desc{white-space:normal!important}'+
+        'html[lang="en"] .game{height:auto!important;min-height:119px!important}'+'html[lang="en"] .g-in{height:auto!important}'+'html[lang="en"] .gtext{gap:4px!important}'+'html[lang="en"] .gbtn{width:auto!important;min-width:104px!important;max-width:100%!important;padding:0 10px 2px!important;font-size:12.5px!important;white-space:nowrap!important}',
+      "boards.html":
+        'html[lang="en"] #tabs button,html[lang="en"] #subtabs12 button{'+TAB+';font-size:11px!important}'+
+        'html[lang="en"] .rowtext h2{font-size:15px!important}',
+      "ranking.html":
+        'html[lang="en"] #rtabs button{'+TAB+';font-size:11px!important}',
+      "roles.html":
+        'html[lang="en"] #ftabs button{'+TAB+';font-size:11px!important;padding-top:0!important;padding-bottom:0!important}',
+      "guild-search.html":
+        'html[lang="en"] .tabs button{'+TAB+';font-size:11.5px!important}',
+      "create-room.html":
+        'html[lang="en"] .seg button{'+TAB+';font-size:11px!important}',
+      "join-room.html":
+        'html[lang="en"] .seg button{'+TAB+';font-size:11px!important}',
+      "pet-dispatch.html":
+        'html[lang="en"] .mrow1 h2{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:14px!important;letter-spacing:0!important}'+
+        'html[lang="en"] .mrow1 .st.time{flex:none!important}'+
+        'html[lang="en"] .rw i{white-space:normal!important;text-align:center!important;line-height:1.1!important}',
+      "pet-breakthrough.html":
+        'html[lang="en"] .mat .ml{white-space:normal!important;text-align:center!important;line-height:1.15!important;font-size:10.5px!important;max-width:104px!important}',
+      "player-card.html":
+        'html[lang="en"] .pc153-guild{max-width:148px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;box-sizing:border-box!important}',
+      "tasks.html":
+        'html[lang="en"] .signin .day .drw{white-space:normal!important;text-align:center!important;line-height:1.1!important;font-size:7.5px!important;transform:none!important;max-width:100%!important}'+
+        'html[lang="en"] .task .tt{white-space:normal!important;line-height:1.2!important}',
+      "settlement.html":
+        'html[lang="en"] .settabs button{'+TAB+';font-size:11.5px!important}'+
+        'html[lang="en"] .setbtn{padding:0 6px!important;min-width:0!important}'+
+        'html[lang="en"] .setbtn span{font-size:12px!important;white-space:normal!important;text-align:center!important;line-height:1.1!important}',
+      "profile-change.html":
+        'html[lang="en"] #phone .tabs a,html[lang="en"] #phone .tabs button{font-size:8.5px!important;white-space:normal!important;line-height:1.05!important;overflow:hidden!important}',
+      "profile-change-dynamic.html":
+        'html[lang="en"] #phone .tabs a,html[lang="en"] #phone .tabs button{font-size:8.5px!important;white-space:normal!important;line-height:1.05!important;overflow:hidden!important}',
+      "profile.html":
+        'html[lang="en"] #phone .tabs a,html[lang="en"] #phone .tabs button{font-size:8.5px!important;white-space:normal!important;line-height:1.05!important;overflow:hidden!important}',
+      "shop.html":
+        'html[lang="en"] #phone .tabs button::after{font-size:9px!important;line-height:1.05!important;text-align:center!important;padding:0 1px!important;box-sizing:border-box!important}'+
+        'html[lang="en"] .item .nm{font-size:12.5px!important;white-space:normal!important;line-height:1.15!important}',
+      "shop-dynamic.html":
+        'html[lang="en"] #phone .tabs button::after{font-size:9px!important;line-height:1.05!important;text-align:center!important;padding:0 1px!important;box-sizing:border-box!important}'+
+        'html[lang="en"] .item .nm{font-size:12.5px!important;white-space:normal!important;line-height:1.15!important}',
+      "shop-items.html":
+        'html[lang="en"] .item .nm,html[lang="en"] .nm{font-size:12.5px!important;white-space:normal!important;line-height:1.15!important}',
+      "pet-nest.html":
+        'html[lang="en"] .nest-journal span{font-size:11px!important;white-space:nowrap!important}',
+      "lobby-6.html":
+        'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}',
+      "lobby-12.html":
+        'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}',
+      "lobby-fun.html":
+        'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}',
+      "hall-6.html":
+        'html[lang="en"] .guidebar span{white-space:normal!important;line-height:1.1!important}',
+      "index.html":
+        'html[lang="en"] .pc153-guild{max-width:148px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;box-sizing:border-box!important}',
+      "day.html":
+        'html[lang="en"] .pc153-guild{max-width:148px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;box-sizing:border-box!important}',
+      "night.html":
+        'html[lang="en"] .pc153-guild{max-width:148px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;box-sizing:border-box!important}',
+      "friends.html":
+        'html[lang="en"] .tabs button,html[lang="en"] .ftabs button{'+TAB+';font-size:11px!important}'
+    };
+    var css=CSS[page];
+    if(!css||document.getElementById("hk-en-layout-62e"))return;
+    var st=document.createElement("style");
+    st.id="hk-en-layout-62e";
+    st.textContent="@media (max-width:767px){"+css+"}";
+    (document.head||document.documentElement).appendChild(st);
+  }catch(e){}
+})();
 function init(){ if(!dictReady(lang)) loadDict(lang); apply(); watch(); unhide(); dispatch(); }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init);
 else init();

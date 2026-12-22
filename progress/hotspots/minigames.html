@@ -379,7 +379,7 @@ else if(t.indexOf('幣')!==-1)b.textContent=fmt(getCoins());});
 var rw=document.querySelector('.rw-n');if(rw)rw.textContent=dailyReward().count+'/5';
 document.querySelectorAll('.spy-reward-n').forEach(function(e){e.textContent=dailyReward().count+'/5';});
 var nm=document.querySelector('.who .nm');
-try{var prof=JSON.parse(localStorage.getItem('hk-profile')||'{}');var an=String(prof.name||localStorage.getItem('hk-account-name')||'').replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g,'');if(nm&&an)nm.textContent=an;}catch(e){}
+try{var prof=JSON.parse(localStorage.getItem('hk-profile')||'{}');var _pn=(prof&&typeof prof.name==='string')?prof.name:'';var an=String(_pn||localStorage.getItem('hk-account-name')||'').replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g,'').slice(0,24);if(nm&&an)nm.textContent=an;}catch(e){} /* ninefix62-B 錯型/巨長名 */
 }
 document.addEventListener('DOMContentLoaded',renderTop);renderTop();
 Array.prototype.slice.call(document.querySelectorAll('button.gbtn')).forEach(function (btn) {
@@ -536,7 +536,7 @@ document.getElementById('inviteSheet').classList.add('show');
 });
 document.getElementById('inviteClose').addEventListener('click',function(){document.getElementById('inviteSheet').classList.remove('show');});
 document.getElementById('inviteCopy').addEventListener('click',function(){
-var name='阿傑';try{name=localStorage.getItem('hk-account-name')||name;}catch(e){}
+var name='阿傑';try{name=(localStorage.getItem('hk-account-name')||name).slice(0,24);}catch(e){} /* ninefix62-B */
 var text=name+' 邀請你玩 HK狼人殺小遊戲房，邀請碼：'+inviteCode();
 function done(){toast('邀請文已複製，可以貼俾朋友。');}
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){toast(text,6000);});}

@@ -843,7 +843,7 @@ if (img.complete && img.naturalWidth === 0 && cands[1]) img.src = cands[1];
   /* ninefix54-B/C: mvpSeat/mySeat 都冇唔好當 MVP 派 bonus */
   var isMvp = hkSeat54(r.mvpSeat) !== 0 && hkSeat54(r.mvpSeat) === hkSeat54(r.mySeat);
   var coins = (r.myWin ? 200 : 80) + (isMvp ? 50 : 0);
-  var crystals = (r.myWin ? 10 : 3) + (isMvp ? 5 : 0);
+  var crystals = (r.mode === "bot" || r.mode === "tutorial") ? 0 : ((r.myWin ? 20 : 5) + (isMvp ? 10 : 0)); /* ninefix62-D 勝20敗5 MVP+10，Bot/tutorial 0，其他價格唔改 */
   var exp = (r.myWin ? 60 : 30) + (isMvp ? 20 : 0);
   var petName = null; try { petName = localStorage.getItem("hk-equipped-pet"); } catch (e) {}
   var intimGain = petName ? (r.myWin ? 10 : 5) : 0;
