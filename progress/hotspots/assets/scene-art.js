@@ -7,17 +7,17 @@ function modeIdx(){return (window.HKSceneFX&&HKSceneFX.resolved()==='day')?1:0;}
 function apply(){
  var mi=modeIdx();
  document.querySelectorAll('img.sceneimg').forEach(function(img){
-  var a=window.HK_SCENE_ART[img.alt]; if(!a)return;
+  var a=Object.prototype.hasOwnProperty.call(window.HK_SCENE_ART,img.alt)?window.HK_SCENE_ART[img.alt]:null; /* ninefix60-B: 原型場景名唔當圖 */ if(!Array.isArray(a))return;
   img.setAttribute('data-night',a[0]); img.setAttribute('data-day',a[1]);
   if(img.src.indexOf('data:')!==0) img.src=a[mi];
  });
  document.querySelectorAll('#equipGrid img[data-scene]').forEach(function(img){
-  var a=window.HK_SCENE_ART[img.getAttribute('data-scene')]; if(a) img.src=a[mi];
+  var a=Object.prototype.hasOwnProperty.call(window.HK_SCENE_ART,img.getAttribute('data-scene'))?window.HK_SCENE_ART[img.getAttribute('data-scene')]:null; /* ninefix60-B */ if(Array.isArray(a)&&a[mi]) img.src=a[mi];
  });
  var box=document.getElementById('sceneBox');
  if(box){try{var cur=localStorage.getItem('hk-equipped-scene')||'維多利亞港';
-  var a2=window.HK_SCENE_ART[cur];
-  if(a2&&(cur!=='維多利亞港'||mi===1)){box.style.backgroundImage='url('+a2[mi]+')';box.style.backgroundSize='cover';box.style.backgroundPosition='center 62%';}else{box.style.backgroundImage='';}
+  var a2=Object.prototype.hasOwnProperty.call(window.HK_SCENE_ART,cur)?window.HK_SCENE_ART[cur]:null; /* ninefix60-B */
+  if(Array.isArray(a2)&&a2[mi]&&(cur!=='維多利亞港'||mi===1)){box.style.backgroundImage='url('+a2[mi]+')';box.style.backgroundSize='cover';box.style.backgroundPosition='center 62%';}else{box.style.backgroundImage='';}
  }catch(e){}}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();

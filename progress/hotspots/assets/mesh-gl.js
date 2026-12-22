@@ -50,6 +50,10 @@
   /* create(canvas, sourceImgOrCanvas, cols, rows, inset)
      回傳 {draw(dispFn), dispose(), gl:boolean}；dispFn(x,y,vi)->[dx,dy]（0..1 比例） */
   function create(canvas, src, cols, rows, inset) {
+    /* ninefix60-B: 巨量/毒值cols/rows/inset唔好爆Float32Array */
+    cols = Math.max(1, Math.min(64, Math.floor(Number(cols)) || 32));
+    rows = Math.max(1, Math.min(64, Math.floor(Number(rows)) || 32));
+    inset = (typeof inset === 'number' && isFinite(inset)) ? Math.max(0, Math.min(0.45, inset)) : 0.12;
     var scale = 1 - inset * 2;
     var tctx = canvas.getContext('2d');
     var S = initShared();

@@ -360,7 +360,8 @@ var me = G.player(g, g.mySeat);
 document.getElementById("idImg").src = G.roleArt(me.role);
 // 設計 213：背景白貓頭鷹已移除（石地 patch），出戰萌寵由 game-dynamics 顯示
 (function(){var box=document.querySelector('.standee');if(box)box.style.display='none';})();
-function sfxOn() { try { var s = JSON.parse(localStorage.getItem("hk-settings") || "{}"); return s.sfx!== false;} catch (e) { return true;}}
+function hkSetOn60(s,k){ /* ninefix60-B: 跟hk-state,"false"/0=熄,錯型容器當預設開 */ if(!s||typeof s!=="object"||Array.isArray(s))return true; return !(s[k]===false||s[k]==="false"||s[k]===0); }
+function sfxOn() { try { return hkSetOn60(JSON.parse(localStorage.getItem("hk-settings") || "{}"),"sfx"); } catch (e) { return true;}}
 function speak(text) { return (window.HKJudge && HKJudge.speakText) ? HKJudge.speakText(text) : Promise.resolve(); }
 function skillFx(o){o.mySeat=g.mySeat;o.myRole=me.role;return window.HKSkillFX?HKSkillFX.play(o):Promise.resolve(false);}
 // 特殊白板角色 → 技能動畫模組（夜晚自己播 secret／狼隊 wolf-team；白天死亡公佈後 public）

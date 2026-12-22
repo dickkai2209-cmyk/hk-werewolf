@@ -29,7 +29,8 @@
     deer:'gentle',moonrabbit:'gentle',panda:'gentle',bear:'gentle',penguin:'gentle',unicorn:'gentle'};
   /* 動態模式：飛行分懸浮（蝙蝠/蜜蜂/烏鴉）同接地點頭（白鴿/貓頭鷹） */
   var MOTION={bat:'fly-hover',bee:'fly-hover',crow:'fly-hover',dove:'fly-ground',owl:'fly-ground'};
-  function motionOf(slug){return MOTION[slug]||GROUP[slug]||'gentle';}
+  function own60(o,k){return Object.prototype.hasOwnProperty.call(o,k);} /* ninefix60-B */
+  function motionOf(slug){return (own60(MOTION,slug)?MOTION[slug]:null)||(own60(GROUP,slug)?GROUP[slug]:null)||'gentle';}
   /* 外圍粒子主題色（只喺邊緣柔光，唔遮本體） */
   var PARTICLE={unicorn:'stardust',fox:'bluefire','bloodmoon-king':'redflame',mechwolf:'goldspark',
     bat:'violet',bee:'gold',dove:'holy',owl:'violet',crow:'silver',shiba:'gold',moonwolf:'moonlight',
@@ -75,9 +76,9 @@
     var stage=el.classList.contains('pet-card-stage')||el.hasAttribute('data-stage');
     rig.className='petrig'+(stage?' rigstage':(heightPx?' rigabs':''));
     rig.dataset.pet=slug;
-    rig.dataset.group=GROUP[slug]||'gentle';
+    rig.dataset.group=(own60(GROUP,slug)?GROUP[slug]:null)||'gentle'; /* ninefix60-B */
     rig.dataset.motion=motionOf(slug);
-    rig.dataset.particle=PARTICLE[slug]||'gold';
+    rig.dataset.particle=(own60(PARTICLE,slug)?PARTICLE[slug]:null)||'gold'; /* ninefix60-B */
     rig.setAttribute('aria-hidden','true');
     var visualH=heightPx||el.clientHeight||120;
     /* 視覺寵物同時 fit 入容器闊+高，鼻/角/尾/翼完整入框唔俾容器邊平切；
@@ -155,14 +156,16 @@
   }
 
   window.mountRig=function(el,kind,slug,heightPx){
-    if(!el||!slug)return false;
+    /* ninefix60-B: slug白名單,原型/路徑毒值唔載function slug/唔穿越 */
+    if(!el||typeof slug!=='string'||!/^[a-z][a-z0-9-]{0,40}$/.test(slug))return false;
+    heightPx=(typeof heightPx==='number'&&isFinite(heightPx)&&heightPx>0)?Math.min(600,heightPx):heightPx;
     if(kind==='char'){
       /* 人物一律 char-mesh 單一網格，唔再用舊部件 rig */
       if(window.mountCharMesh)return window.mountCharMesh(el,slug,heightPx);
       return false;
     }
     var gen=(el.__rigGen||0)+1;el.__rigGen=gen;
-    el.dataset.petGroup=GROUP[slug]||'gentle';
+    el.dataset.petGroup=(own60(GROUP,slug)?GROUP[slug]:null)||'gentle'; /* ninefix60-B */
     el.dataset.petMotion=motionOf(slug);
     el.classList.add('pet-loading-fallback'); /* 載入未完成即刻整圖郁 */
     function go(uri){
@@ -172,12 +175,12 @@
         if(el.__rigGen===gen)build(el,uri,im.naturalWidth/im.naturalHeight,slug,heightPx,gen);
       }).catch(function(){if(el.__rigGen===gen)restoreOld(el);});
     }
-    if(window.HKPET&&HKPET[slug]){go(HKPET[slug]);return true;}
+    if(window.HKPET&&own60(HKPET,slug)&&typeof HKPET[slug]==='string'){go(HKPET[slug]);return true;} /* ninefix60-B */
     if(window.hkPetArt){hkPetArt(slug,go);return false;}
     var key='petart/'+slug;
     if(loaded[key]){
       var tries=0,iv=setInterval(function(){tries++;
-        if(window.HKPET&&HKPET[slug]){clearInterval(iv);go(HKPET[slug]);}
+        if(window.HKPET&&own60(HKPET,slug)&&typeof HKPET[slug]==='string'){clearInterval(iv);go(HKPET[slug]);} /* ninefix60-B */
         else if(tries>60||el.__rigGen!==gen)clearInterval(iv);
       },100);
       return false;
@@ -185,7 +188,7 @@
     loaded[key]=1;
     var s=document.createElement('script');
     s.src='assets/pet-transparent/'+slug+'.js';
-    s.onload=function(){go(window.HKPET&&HKPET[slug]);};
+    s.onload=function(){go(window.HKPET&&own60(HKPET,slug)&&typeof HKPET[slug]==='string'?HKPET[slug]:null);}; /* ninefix60-B */
     s.onerror=function(){loaded[key]=0;if(el.__rigGen===gen)restoreOld(el);};
     document.head.appendChild(s);return false;
   };

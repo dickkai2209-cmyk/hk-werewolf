@@ -90,6 +90,7 @@
     return PETS.filter(function (p) { return cnt(m[p.name], 9999) > 0; }).map(function (p) { return p.name; });
   }
   function addOwned(names) {
+    if (!Array.isArray(names)) return []; /* ninefix60-B: 錯型唔好throw死扭蛋流程 */
     var m = ownedMap(), fresh = [];
     names.forEach(function (n) {
       if (!known(n)) return; /* ninefix51-B: "toString" 等原型名唔係寵 */
@@ -121,10 +122,11 @@
     dodge:    { key: "hk-dodge-cards", tkey: "hk-dodge-cards-tester", dflt: 0, tdflt: 99,    label: "迴避卡" }
   };
   function resGet(kind) {
-    var r = RES[kind];
+    var r = Object.prototype.hasOwnProperty.call(RES,kind) ? RES[kind] : RES.coins; /* ninefix60-B: 原型kind唔拎function */
     return intOf(tester() ? r.tkey : r.key, tester() ? r.tdflt : r.dflt);
   }
   function resAdd(kind, delta) {
+    if (!Object.prototype.hasOwnProperty.call(RES,kind)) return 0; /* ninefix60-B */
     var r = RES[kind];
     delta = Math.floor(Number(delta)); if (!isFinite(delta)) delta = 0; /* ninefix51-B: NaN 唔好寫入餘額 */
     var v = Math.min(999999, Math.max(0, resGet(kind) + delta));

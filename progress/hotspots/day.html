@@ -384,7 +384,8 @@ document.getElementById("modeLabel").textContent = g.players.length + "人香港
 var me = G.player(g, g.mySeat);
 var meAlive = function () { return G.player(g, g.mySeat).alive; };
 document.getElementById("idImg").src = G.roleArt(me.role);
-function sfxOn() { try { var s = JSON.parse(localStorage.getItem("hk-settings") || "{}"); return s.judgeVoice !== undefined ? s.judgeVoice !== false : s.sfx !== false; } catch (e) { return true; } }
+function hkSetOn60(s,k){ /* ninefix60-B: 跟hk-state,"false"/0=熄,錯型容器當預設開 */ if(!s||typeof s!=="object"||Array.isArray(s))return true; return !(s[k]===false||s[k]==="false"||s[k]===0); }
+function sfxOn() { try { var s = JSON.parse(localStorage.getItem("hk-settings") || "{}"); return (s && typeof s === "object" && !Array.isArray(s) && s.judgeVoice !== undefined) ? hkSetOn60(s,"judgeVoice") : hkSetOn60(s,"sfx"); } catch (e) { return true; } }
 function speak(text) { return (window.HKJudge && HKJudge.speakText) ? HKJudge.speakText(text) : Promise.resolve(); }
 function skillFx(o){o.mySeat=g.mySeat;o.myRole=me.role;return window.HKSkillFX?HKSkillFX.play(o):Promise.resolve(false);}
 // 特殊白板角色 → 技能動畫模組（夜晚自己播 secret／狼隊 wolf-team；白天死亡公佈後 public）
@@ -632,7 +633,7 @@ function pttHold(on) {
     toast("🎙 此瀏覽器開唔到咪，可以用文字輸入發言。"); return;
   }
   var denoise = true;
-  try { denoise = JSON.parse(localStorage.getItem("hk-settings") || "{}").denoise !== false; } catch (e) {}
+  try { denoise = hkSetOn60(JSON.parse(localStorage.getItem("hk-settings") || "{}"),"denoise"); } catch (e) {} /* ninefix60-B */
   navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true,
     noiseSuppression: denoise, autoGainControl: true }, video: false }).then(function (stream) {
     myMicStream = stream;
@@ -2104,7 +2105,7 @@ function nextSpeaker() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { micDuck("mic-local", false); setSt("🎙 此瀏覽器開唔到咪，請用支援麥克風嘅瀏覽器。"); return; }
     /* Bot 房開咪跟真人房一致：回音消除＋降噪跟開關＋自動增益 */
     var denoise = true;
-    try { denoise = JSON.parse(localStorage.getItem("hk-settings") || "{}").denoise !== false; } catch (e) {}
+    try { denoise = hkSetOn60(JSON.parse(localStorage.getItem("hk-settings") || "{}"),"denoise"); } catch (e) {} /* ninefix60-B */
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: denoise, autoGainControl: true }, video: false }).then(function (stream) {
       if (!stillMine()) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
       myMicStream = stream; setSt("🎙 咪已開，講嘢啦（講完撳過咪）。");

@@ -180,7 +180,7 @@ var PAGES = {
 };
 var curT = "flow";
 /* ninefix51-B: ?tab= 深連結（由其他頁跳入指定分頁） */
-try { var _t = new URLSearchParams(location.search).get("tab"); if (_t && PAGES[_t]) curT = _t; } catch (e) {}
+try { var _t = new URLSearchParams(location.search).get("tab"); if (_t && Object.prototype.hasOwnProperty.call(PAGES,_t)) curT = _t; /* ninefix60-B: ?tab=toString唔係分頁 */ } catch (e) {}
 function render(){
   var body = document.getElementById("rbody");
   body.innerHTML = PAGES[curT];

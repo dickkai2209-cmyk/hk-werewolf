@@ -648,7 +648,7 @@ function talkStart(e){
   talkLabel.textContent = "開咪中…";
   try { talk.setPointerCapture(e.pointerId); } catch(err){}
   var denoise = true;
-  try { denoise = JSON.parse(localStorage.getItem("hk-settings") || "{}").denoise !== false; } catch(err) {}
+  try { var _ds60 = JSON.parse(localStorage.getItem("hk-settings") || "{}"); /* ninefix60-B */ denoise = !(_ds60 && typeof _ds60 === "object" && !Array.isArray(_ds60) && (_ds60.denoise===false||_ds60.denoise==="false"||_ds60.denoise===0)); } catch(err) {}
   navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:denoise, autoGainControl:true }, video:false })
   .then(function(stream){
     if (!talkState.holding || token !== talkState.token) { stream.getTracks().forEach(function(t){t.stop();}); return; }

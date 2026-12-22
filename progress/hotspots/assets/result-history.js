@@ -7,7 +7,7 @@
   function load() {
     try { var v = JSON.parse(localStorage.getItem(KEY) || "[]");
       /* ninefix54-B: 歷史條目/players 錯型過濾，唔好 replay/profile 死頁 */
-      return Array.isArray(v) ? v.filter(function (r) {
+      return Array.isArray(v) ? v.slice(0, 20).filter(function (r) { /* ninefix60-B: 歷史封20局 */
         return r && typeof r === "object" && !Array.isArray(r) &&
           Array.isArray(r.players) && r.players.some(function (x) {
             return x && typeof x === "object" && !Array.isArray(x); });
@@ -36,10 +36,13 @@
   function record(res) {
     if (!res || typeof res !== "object" || Array.isArray(res) ||
         !Array.isArray(res.players)) return load();
-    res.players = res.players.filter(function (x) {
+    /* ninefix60-B: players封24/timeline封60,巨量結算唔好存3MB入localStorage */
+    res.players = res.players.slice(0, 24).filter(function (x) {
       return x && typeof x === "object" && !Array.isArray(x); });
+    if (Array.isArray(res.timeline)) res.timeline = res.timeline.slice(0, 60);
     if (!res.players.length) return load();
-    if (!res.ts) res.ts = Date.now();
+    if (!(typeof res.ts === "number" && isFinite(res.ts) && res.ts > 0)) res.ts = Date.now(); /* ninefix60-B */
+    if (typeof res.id !== "string" || !res.id) res.id = ""; /* ninefix60-B: 物件id唔入存檔 */
     if (!res.id) res.id = (res.room || "") + "-" + (res.board || "") + "-" + res.ts;
     var list = load().filter(function (r) { return r && !sameMatch(r, res); });
     list.unshift(res);
@@ -53,8 +56,8 @@
       if (raw) {
         var cur = JSON.parse(raw);
         if (cur && typeof cur === "object" && !Array.isArray(cur) &&
-            Array.isArray(cur.players) && cur.players.length &&
-            !list.some(function (r) { return sameMatch(r, cur); })) list = [cur].concat(list);
+            Array.isArray(cur.players) && cur.players.some(function (x) { return x && typeof x === "object" && !Array.isArray(x); }) && /* ninefix60-B: session今局同load一樣過濾null行 */
+            !list.some(function (r) { return sameMatch(r, cur); })) cur.players = cur.players.slice(0, 24).filter(function (x) { return x && typeof x === "object" && !Array.isArray(x); }); list = [cur].concat(list); /* ninefix60-B */
       }
     } catch (e) {}
     return list;

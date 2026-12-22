@@ -10,6 +10,7 @@ visibility: "secret"（僅本人）| "wolf-team"（僅狼隊）| "public"（全�
 回傳 Promise<boolean>（false = 權限唔俾睇，冇播）。 */
 (function (root) {
 "use strict";
+/* ninefix60-B */ function own60(o,k){return !!o&&Object.prototype.hasOwnProperty.call(o,k);}function clean60(v,n){return typeof v==="string"?v.slice(0,n||40):(typeof v==="number"&&isFinite(v)?String(v).slice(0,n||40):"");}function esc60(v){return clean60(v,80).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}function artOk60(v){return typeof v==="string"&&v.length<=200000&&!/^\s*(javascript|vbscript|data\s*:\s*text)/i.test(v)?v:null;}
 var FACTION_COLORS = {
 good: { main: "#60A5FA", sub: "#D4AF37"},
 wolf: { main: "#DC2626", sub: "#450A0A"},
@@ -238,13 +239,13 @@ ring:'<circle cx="37" cy="46" r="20" fill="none" stroke="'+color+'" stroke-width
 shadow:'<circle cx="45" cy="24" r="11" fill="#94a3b8" opacity=".55"/><path d="M26 68 C26 48 34 40 45 40 C56 40 64 48 64 68Z" fill="#94a3b8" opacity=".55"/><circle cx="29" cy="24" r="11" fill="#020617" stroke="'+color+'" stroke-width="2.5"/><path d="M10 68 C10 48 18 40 29 40 C40 40 48 48 48 68Z" fill="#020617" stroke="'+color+'" stroke-width="2.5"/><circle cx="25" cy="23" r="2" fill="#ef4444"/><circle cx="33" cy="23" r="2" fill="#ef4444"/>',
 dagger:'<path d="M52 6 L62 16 L34 48 L24 38Z" fill="#e2e8f0" stroke="'+color+'" stroke-width="2.5"/><path d="M24 38 L12 56 M18 44 L30 56" stroke="'+color+'" stroke-width="6" stroke-linecap="round"/><path d="M14 60 C10 66 12 70 15 71 C18 70 19 65 14 60Z" fill="#dc2626"/>'
 };
-return '<svg viewBox="0 0 74 74" aria-hidden="true">'+(p[kind]||p.moon)+'</svg>';
+return '<svg viewBox="0 0 74 74" aria-hidden="true">'+(own60(p,kind)?p[kind]:p.moon)+'</svg>'; /* ninefix60-B */ 
 }
 
 function factionOf(role) {
 var f = null;
 if (root.HKGame && root.HKGame.factionOf) { try { f = root.HKGame.factionOf(role); } catch (e) {} }
-if (!f) f = ROLE_FACTION[role];
+if (!f) f = own60(ROLE_FACTION,role)?ROLE_FACTION[role]:null; /* ninefix60-B */ 
 if (f === "wolf") return "wolf";
 if (f === "third" || f === "neutral") return "third";
 return "good"; // god / civ / good / 未知
@@ -286,24 +287,24 @@ var SET_ART_OK = [1,2,3,4,5,6,7,8,9,10,12,13,14,15,17,19,20,21,22,31,32,40,41,42
 var STANDEE_OK = [1,2,3,4,5,6,7,8,9,10,12,13,14,15,17,18,19,20,21,22,31,32,40,41,42,48,58,59,83,86,87,88,93,99,100,101,102,103,104,105,106,110,111,112,113,114,115,122,132,133,134,135,136,150];
 var FINAL_ART = "assets/crops/cardback-original.webp";
 function roleArt(role) {
-var a = ART_FILE[role];
+var a = own60(ART_FILE,role)?ART_FILE[role]:null; /* ninefix60-B */ 
 if (a && a[0] !== 150) return REMOTE_ART + encodeURIComponent(String(a[0]).padStart(3, "0") + "_" + a[1] + ".webp");
 if (a && a[0] === 150) return "assets/roles/150_黑市商人.jpg"; /* 遠端無 150 原卡，本地實有 */
 if (root.HKGame && root.HKGame.roleArt) return root.HKGame.roleArt(role);
 return REMOTE_ART + "001_%E7%8B%BC%E4%BA%BA.webp";
 }
 function standeeArt(role) {
-var a = ART_FILE[role];
+var a = own60(ART_FILE,role)?ART_FILE[role]:null; /* ninefix60-B */ 
 if (a && STANDEE_OK.indexOf(a[0]) !== -1) return "assets/role-standee/" + String(a[0]).padStart(3, "0") + ".webp";
 return null; /* 本地冇呢張立繪就唔好引用，免白等 404 先 fallback */
 }
 function setArt(role) {
-var a = ART_FILE[role];
+var a = own60(ART_FILE,role)?ART_FILE[role]:null; /* ninefix60-B */ 
 if (a && SET_ART_OK.indexOf(a[0]) !== -1) return "assets/crops/set-art-" + String(a[0]).padStart(3, "0") + ".webp";
 return null;
 }
 function localCardArt(role) {
-var a = ART_FILE[role];
+var a = own60(ART_FILE,role)?ART_FILE[role]:null; /* ninefix60-B */ 
 if (!a) return null;
 if (a[0] >= 1 && a[0] <= 7) return "assets/roles/" + String(a[0]).padStart(3, "0") + ".webp";
 if (a[0] === 150) return "assets/roles/150_黑市商人.jpg";
@@ -346,7 +347,7 @@ add(standeeArt(role), "standee");
 add(setArt(role), "card");
 add(localCardArt(role), "card");
 add(roleArt(role), "card");
-var _a30 = ART_FILE[role];
+var _a30 = own60(ART_FILE,role)?ART_FILE[role]:null; /* ninefix60-B */ 
 if (_a30) list.push({hd: _a30[0], kind: "card"}); /* ninefix30: roles-hd 原卡,卡背之前 */
 add(FINAL_ART, "card");
 return list;
@@ -393,7 +394,7 @@ show();
 return function () { dead = true; clearTimer(); };
 }
 function sfxOn() {
-try { var s = JSON.parse(localStorage.getItem("hk-settings") || "{}"); return s.sfx!== false;}
+try { var s = JSON.parse(localStorage.getItem("hk-settings") || "{}"); if(!s||typeof s!=="object"||Array.isArray(s))s={}; return !(s.sfx===false||s.sfx==="false"||s.sfx===0);} /* ninefix60-B */ /* 字串"false"跟hk-state當熄 */
 catch (e) { return true;}
 }
 
@@ -510,7 +511,7 @@ tone(c, "sawtooth", 220, 440, t, 0.6, 0.05); tone(c, "sine", 660, 990, t + 0.15,
 noise(c, t + 0.1, 0.5, 0.05, "bandpass", 1600);}
 };
 function playSfx(file) {
-if (!sfxOn() ||!SYNTH[file]) return;
+if (!sfxOn() ||!own60(SYNTH,file)) return; /* ninefix60-B */ 
 var c = ctx(); if (!c) return;
 try { SYNTH[file](c, c.currentTime + 0.02);} catch (e) {}
 }
@@ -550,7 +551,7 @@ phantom: '<path d="M20 64 V34 A17 17 0 0 1 54 34 V64 L45 55 L37 64 L29 55Z" fill
 white: '<rect x="18" y="8" width="38" height="58" rx="6" fill="#f8fafc" stroke="#d4af37" stroke-width="3.6"/><rect x="25" y="15" width="24" height="44" rx="4" fill="none" stroke="#cbd5e1" stroke-width="2.4"/><path d="M37 27 L47 37 L37 47 L27 37Z" fill="none" stroke="#94a3b8" stroke-width="2.8" stroke-linejoin="round"/>',
 sparkle: '<path d="M37 6 L43 31 L68 37 L43 43 L37 68 L31 43 L6 37 L31 31 Z" fill="' + color + '" opacity=".9"/>'
 };
-return '<svg viewBox="0 0 74 74" aria-hidden="true">' + (paths[kind] || paths.sparkle) + "</svg>";
+return '<svg viewBox="0 0 74 74" aria-hidden="true">' + (own60(paths,kind)?paths[kind]:paths.sparkle) + "</svg>"; /* ninefix60-B */ 
 }
 /* ---------- 播放（排隊，一次一招） ---------- */
 var queue = Promise.resolve();
@@ -559,7 +560,7 @@ var vis = o.visibility || "public";
 if (vis === "public") return true;
 if (vis === "secret") return o.actorSeat!= null && o.mySeat!= null && o.actorSeat === o.mySeat;
 if (vis === "wolf-team") return factionOf(o.myRole || "") === "wolf";
-return true;
+return false; /* ninefix60-B */ /* 未知visibility fail-closed,唔當public洩漏 */
 }
 function seatCenter(seat) {
 var els = document.querySelectorAll(".seat");
@@ -574,13 +575,13 @@ return null;
 }
 function playOnce(o) {
 return new Promise(function (resolve) {
-var modKey = MODULES[o.module] ? o.module : (ROLE_MODULE[o.role] || "magic");
+var modKey = own60(MODULES,o.module) ? o.module : ((own60(ROLE_MODULE,o.role)&&own60(MODULES,ROLE_MODULE[o.role])) ? ROLE_MODULE[o.role] : "magic"); /* ninefix60-B */ 
 var mod = MODULES[modKey];
 var faction = o.faction || factionOf(o.role || "");
-var colors = FACTION_COLORS[faction] || FACTION_COLORS.good;
-var a33pre = ROLE_ANIM33[o.role || ""]; if (a33pre) colors = { main: a33pre.main, sub: a33pre.sub };
-var skill = o.skill || mod.skill;
-var banner = o.banner || ("\u3010" + (o.role || "") + "\u3011發動技能：" + skill);
+var colors = (own60(FACTION_COLORS,faction)?FACTION_COLORS[faction]:null) || FACTION_COLORS.good; /* ninefix60-B */ 
+var a33pre = own60(ROLE_ANIM33,o.role||"")?ROLE_ANIM33[o.role||""]:null; /* ninefix60-B */  if (a33pre) colors = { main: a33pre.main, sub: a33pre.sub };
+var skill = clean60(o.skill,40) || mod.skill;
+var banner = esc60(o.banner) || ("\u3010" + esc60(o.role) + "\u3011發動技能：" + esc60(skill)); /* ninefix60-B */ /* banner入innerHTML先escape+封長 */
 var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var dur = reduced? 450: 1800;
 
@@ -595,8 +596,8 @@ particles += '<span class="fx-particle" style="left:50%;top:46%;--dx:' +
 (Math.cos(ang) * dist).toFixed(0) + "px;--dy:" + (Math.sin(ang) * dist).toFixed(0) +
 'px;background:' + (i % 2? colors.main: colors.sub) + '"></span>';
 }
-var standee = o.standee || standeeArt(o.role || "");
-var a33 = ROLE_ANIM33[o.role || ""];
+var standee = artOk60(o.standee) || standeeArt(o.role || "");
+var a33 = a33pre; /* ninefix60-B */ 
 var stopArtChain = null;
 if (a33) {
 rootEl.classList.add("fx33", "anim-" + a33.anim);
@@ -615,8 +616,8 @@ var first33 = (a33.standee && standee) ? {src: standee, kind: "standee"}
 : {src: roleArt(o.role || ""), kind: "card"};
 stopArtChain = loadArtChain(cardImg,
 artCandidates(o.role || "", first33, [
-o.art ? {src: o.art, kind: "card"} : null,
-o.standee ? {src: o.standee, kind: "standee"} : null
+artOk60(o.art) ? {src: artOk60(o.art), kind: "card"} : null,
+artOk60(o.standee) ? {src: artOk60(o.standee), kind: "standee"} : null /* ninefix60-B */ 
 ]),
 function (cand) {
 if (cand.kind === "standee") {
@@ -638,17 +639,17 @@ if (standeeImg) {
 /* 首選照舊（本地立繪／自訂 art／遠端原卡）；失敗或超時逐層轉本地圖→卡背，
    原卡類加 feather，立繪唔加，同原本顯示方式一致 */
 var firstFx = standee ? {src: standee, kind: "standee"}
-: {src: o.art || roleArt(o.role || ""), kind: "plain"};
+: {src: artOk60(o.art) || roleArt(o.role || ""), kind: "plain"}; /* ninefix60-B */ 
 stopArtChain = loadArtChain(standeeImg,
 artCandidates(o.role || "", firstFx, [
-o.art ? {src: o.art, kind: "card"} : null
+artOk60(o.art) ? {src: artOk60(o.art), kind: "card"} : null /* ninefix60-B */ 
 ]),
 function (cand) {
 standeeImg.classList.toggle("feather", cand.kind === "card");
 });
 }
 }
-document.body.appendChild(rootEl);
+document.body.appendChild(rootEl); var _bn60=rootEl.querySelector(".fx-banner"); if(_bn60)_bn60.style.overflowWrap="anywhere"; /* ninefix60-B: 長banner唔撐爆 */
 requestAnimationFrame(function () { rootEl.classList.add("on");});
 playSfx(mod.sfx);
 if (mod.shake &&!reduced) rootEl.classList.add("shake");
@@ -656,7 +657,7 @@ if (mod.shake &&!reduced) rootEl.classList.add("shake");
 // 1.4s：光束射向目標頭像 + 目標圖示回饋
 var beamAt = reduced? 150: 1400;
 setTimeout(function () {
-var targets33 = (o.targetSeats && o.targetSeats.length) ? o.targetSeats : (o.targetSeat ? [o.targetSeat] : []);
+var targets33 = (Array.isArray(o.targetSeats) && o.targetSeats.length) ? o.targetSeats.slice(0,24) : (o.targetSeat ? [o.targetSeat] : []); /* ninefix60-B */ /* 巨量target封頂 */
 targets33.forEach(function (ts) {
 var c = seatCenter(ts);
 if (c) {
@@ -682,9 +683,9 @@ setTimeout(function () { if (stopArtChain) stopArtChain(); rootEl.remove(); reso
 });
 }
 function play(o) {
-o = o || {};
+if(!o||typeof o!=="object"||Array.isArray(o))o={}; /* ninefix60-B */ 
 if (!canSee(o)) return Promise.resolve(false); // 防洩密：權限外完全唔播
-queue = queue.then(function () { return playOnce(o);});
+queue = queue.catch(function(){}).then(function () { return playOnce(o);}); /* ninefix60-B */ /* 一次失敗唔好毒化成條queue */
 return queue;
 }
 /* playRole(role, opts)：查表補齊 module／skill／visibility／faction／原卡，先至交 play()。
@@ -693,15 +694,15 @@ return queue;
    多人局必須傳 mySeat + myRole，權限外（secret 非本人、wolf-team 非狼隊）完全唔播、回傳 false。
    未知角色預設 secret（防洩密）+ magic 兜底。回傳 Promise<boolean>。 */
 function playRole(role, opts) {
-opts = opts || {};
+if(!opts||typeof opts!=="object"||Array.isArray(opts))opts={}; /* ninefix60-B */ 
 var o = {};
 for (var k in opts) o[k] = opts[k];
 o.role = role;
-o.module = MODULES[opts.module] ? opts.module : (ROLE_MODULE[role] || "magic");
-var overridden = opts.module && MODULES[opts.module] && opts.module !== ROLE_MODULE[role];
-if (!o.skill) o.skill = overridden ? MODULES[o.module].skill : ((ROLE_ANIM33[role] && ROLE_ANIM33[role].skill) || ROLE_SKILL[role] || MODULES[o.module].skill);
-if (!o.visibility) o.visibility = overridden ? (MODULE_VISIBILITY[o.module] || "secret")
-: (ROLE_VISIBILITY[role] || "secret");
+o.module = own60(MODULES,opts.module) ? opts.module : ((own60(ROLE_MODULE,role)&&own60(MODULES,ROLE_MODULE[role])) ? ROLE_MODULE[role] : "magic"); /* ninefix60-B */ 
+var overridden = opts.module && own60(MODULES,opts.module) && opts.module !== (own60(ROLE_MODULE,role)?ROLE_MODULE[role]:null);
+if (!o.skill) o.skill = overridden ? MODULES[o.module].skill : (((own60(ROLE_ANIM33,role)&&ROLE_ANIM33[role].skill)) || (own60(ROLE_SKILL,role)?ROLE_SKILL[role]:null) || MODULES[o.module].skill); /* ninefix60-B */ 
+if (!o.visibility) o.visibility = overridden ? ((own60(MODULE_VISIBILITY,o.module)?MODULE_VISIBILITY[o.module]:null) || "secret")
+: ((own60(ROLE_VISIBILITY,role)?ROLE_VISIBILITY[role]:null) || "secret"); /* ninefix60-B */ 
 if (!o.faction) o.faction = factionOf(role);
 if (o.actorSeat == null && o.mySeat == null) { o.actorSeat = 0; o.mySeat = 0; }
 else if (o.actorSeat == null) o.actorSeat = o.mySeat;

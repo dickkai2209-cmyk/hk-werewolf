@@ -129,8 +129,7 @@
     function virtualGet(k) {
       var raw = ss(VIRTUAL[k]);
       if (raw !== null) {
-        try { var w = JSON.parse(raw); return w && w.removed ? null : String(w.v); }
-        catch (e) { return raw; }
+        try { var w = JSON.parse(raw); /* ninefix60-B: 錯型wrapper唔好回"null"/"undefined"毒化裝備,當無虛擬值行預設 */ if (w && typeof w === "object" && !Array.isArray(w) && (w.removed || typeof w.v === "string")) return w.removed ? null : w.v; } catch (e) {}
       }
       if (k === OWNED_KEY || k === TITLES_KEY) {
         var merged = loadArrRaw(k);
@@ -144,17 +143,17 @@
     }
     try {
       Storage.prototype.getItem = function (k) {
-        if (this === localStorage && VIRTUAL[k]) return virtualGet(k);
+        if (this === localStorage && Object.prototype.hasOwnProperty.call(VIRTUAL,k)) return virtualGet(k); /* ninefix60-B */
         return rawGet.call(this, k);
       };
       Storage.prototype.setItem = function (k, v) {
-        if (this === localStorage && VIRTUAL[k]) {
+        if (this === localStorage && Object.prototype.hasOwnProperty.call(VIRTUAL,k)) { /* ninefix60-B: 原型key唔入虛擬層 */
           setSs(VIRTUAL[k], JSON.stringify({ v: String(v) })); return;
         }
         return rawSet.call(this, k, v);
       };
       Storage.prototype.removeItem = function (k) {
-        if (this === localStorage && VIRTUAL[k]) {
+        if (this === localStorage && Object.prototype.hasOwnProperty.call(VIRTUAL,k)) { /* ninefix60-B */
           setSs(VIRTUAL[k], JSON.stringify({ removed: true })); return;
         }
         return rawDel.call(this, k);

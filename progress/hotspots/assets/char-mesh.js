@@ -79,7 +79,7 @@
   };
   function addCharFx(el, slug, canvas, stage) {
     el.querySelectorAll('.charfx-layer,.charspark').forEach(function (x) { x.remove(); });
-    var cfg = CHAR_FX[slug]; if (!cfg || REDUCED) return;
+    var cfg = Object.prototype.hasOwnProperty.call(CHAR_FX,slug)?CHAR_FX[slug]:null; /* ninefix60-B: 原型slug唔拎function當cfg */ if (!Array.isArray(cfg) || REDUCED) return;
     var layer = document.createElement('span');
     layer.className = 'charfx-layer'; layer.dataset.slug = slug; layer.setAttribute('aria-hidden', 'true');
     function sync() {
@@ -261,7 +261,9 @@
   }
 
   window.mountCharMesh = function (el, slug, heightPx) {
-    if (!el || !slug) return false;
+    /* ninefix60-B: slug白名單(ajie/char10-NN),原型/路徑毒值唔build唔載 */
+    if (!el || typeof slug !== 'string' || !/^(ajie|char10-\d\d)$/.test(slug)) return false;
+    heightPx = (typeof heightPx === 'number' && isFinite(heightPx) && heightPx > 0) ? Math.min(800, heightPx) : heightPx;
     var gen = (el.__meshGen || 0) + 1;
     el.__meshGen = gen;
     /* 舊動態即時清除（2026-12-14 Leung）：載入期間原圖即刻隱藏+停舊呼吸/浮動，
@@ -280,14 +282,14 @@
       el.addEventListener('pointerdown', function () { if (el.__meshTap) el.__meshTap(); });
     }
     var store = window.HKCHARMESH;
-    if (store && store[slug]) return build(el, slug, store[slug], heightPx, gen);
+    if (store && Object.prototype.hasOwnProperty.call(store,slug) && store[slug] && typeof store[slug] === 'object' && isFinite(store[slug].ar) && store[slug].ar > 0) return build(el, slug, store[slug], heightPx, gen); /* ninefix60-B */
     if (!loaded[slug]) {
       loaded[slug] = 1;
       var s = document.createElement('script');
       s.src = 'assets/char-mesh/' + slug + '.js';
       s.onload = function () {
         var st = window.HKCHARMESH;
-        if (st && st[slug]) build(el, slug, st[slug], heightPx, gen);
+        if (st && Object.prototype.hasOwnProperty.call(st,slug) && st[slug] && typeof st[slug] === 'object' && isFinite(st[slug].ar) && st[slug].ar > 0) build(el, slug, st[slug], heightPx, gen); /* ninefix60-B */
       };
       s.onerror = function () {
         loaded[slug] = 0;
@@ -302,7 +304,7 @@
       var iv = setInterval(function () {
         tries++;
         var st = window.HKCHARMESH;
-        if (st && st[slug]) { clearInterval(iv); build(el, slug, st[slug], heightPx, gen); }
+        if (st && Object.prototype.hasOwnProperty.call(st,slug) && st[slug] && typeof st[slug] === 'object' && isFinite(st[slug].ar) && st[slug].ar > 0) { clearInterval(iv); build(el, slug, st[slug], heightPx, gen); } /* ninefix60-B */
         else if (tries > 60 || el.__meshGen !== gen) clearInterval(iv);
       }, 100);
     }
