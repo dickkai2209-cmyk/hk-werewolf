@@ -331,7 +331,9 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] #phone .panel .sys,html[lang="en"] #phone #statusText{font-size:9.5px!important;line-height:1.35!important}'+
         'html[lang="en"] #phone .panel .divider{height:7px!important;margin-top:2px!important}'+
         'html[lang="en"] #phone .cap{width:auto!important;min-width:72px!important;padding:0 10px!important;box-sizing:border-box!important}'+
-        'html[lang="en"] #phone .cap img{height:10px!important;flex:none!important}',
+        'html[lang="en"] #phone .cap img{height:10px!important;flex:none!important}'+
+        /* ninefix68-B: EN lobby system panel bottom text on ornament */
+        'html[lang="en"] #phone .panel{height:auto!important;min-height:0!important;padding-bottom:26px!important}',
       "lobby-12.html":
         'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}'+
         /* ninefix64-C: EN lobby button text over button art edges */
@@ -351,7 +353,9 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] #phone .panel .sys,html[lang="en"] #phone #statusText{font-size:9.5px!important;line-height:1.35!important}'+
         'html[lang="en"] #phone .panel .divider{height:7px!important;margin-top:2px!important}'+
         'html[lang="en"] #phone .cap{width:auto!important;min-width:72px!important;padding:0 10px!important;box-sizing:border-box!important}'+
-        'html[lang="en"] #phone .cap img{height:10px!important;flex:none!important}',
+        'html[lang="en"] #phone .cap img{height:10px!important;flex:none!important}'+
+        /* ninefix68-B: EN lobby system panel bottom text on ornament */
+        'html[lang="en"] #phone .panel{height:auto!important;min-height:0!important;padding-bottom:26px!important}',
       "lobby-fun.html":
         'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}'+
         /* ninefix64-C: EN lobby button text over button art edges */
@@ -371,7 +375,9 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] #phone .panel .sys,html[lang="en"] #phone #statusText{font-size:9.5px!important;line-height:1.35!important}'+
         'html[lang="en"] #phone .panel .divider{height:7px!important;margin-top:2px!important}'+
         'html[lang="en"] #phone .cap{width:auto!important;min-width:72px!important;padding:0 10px!important;box-sizing:border-box!important}'+
-        'html[lang="en"] #phone .cap img{height:10px!important;flex:none!important}',
+        'html[lang="en"] #phone .cap img{height:10px!important;flex:none!important}'+
+        /* ninefix68-B: EN lobby system panel bottom text on ornament */
+        'html[lang="en"] #phone .panel{height:auto!important;min-height:0!important;padding-bottom:26px!important}',
       "hall-6.html":
         'html[lang="en"] .guidebar span{white-space:normal!important;line-height:1.1!important}'+
         /* ninefix67-B: EN hall 3rd Bot-room Join centre under sticky queue panel/Quick Match */
