@@ -23,8 +23,8 @@ function mulberry32(seed) {
 const NEW_BOARDS = ["12-nightmare", "12-bloodmoon", "12-wolflady",
   "12-mechwolf", "12-masquerade", "12-trickster"];
 
-test("DECKS: 39 boards; batch-5 compositions match Bot game.js DECKS", () => {
-  assert.strictEqual(Object.keys(DECKS).length, 39);
+test("DECKS: 40 boards; /* ninefix63 wolf-spirit real */ batch-5 compositions match Bot game.js DECKS", () => {
+  assert.strictEqual(Object.keys(DECKS).length, 40); /* ninefix63 */
   const src = fs.readFileSync(path.join(__dirname,
     "../../homepage-hotspots/assets/game.js"), "utf8");
   for (const board of NEW_BOARDS) {

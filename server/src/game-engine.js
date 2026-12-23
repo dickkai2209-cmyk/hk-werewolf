@@ -92,9 +92,20 @@
    allowed, Bot "none/off" semantics). opts.sheriff: true/false/
    "on"/"off"/"optional"/"none"/undefined. */
 
-/* ninefix62-D 第40板清單：狼靈幻境平衡版（冰狼王/火狼王/狼人x2/預言家/毒師/騎士/攝夢人/白癡/平民x3，首夜狼唔刀，隨機1神附身，屠邊）。
-   Server 引擎附身/冰封/火刀 hooks 未齊，暫唔入 DECKS 開真人房，避免開到爛局；Bot candidate 已可玩+模擬。 */
-const WOLF_SPIRIT_BOARD = { id: "12-wolf-spirit", name: "狼靈幻境", size: 12, serverPlayable: false,
+/* ninefix63 第40板：狼靈幻境平衡版 server 真人引擎（規則書
+   wolf-spirit-illusion-rules.md 平衡版，同 Bot ninefix62-D 口徑對齊，
+   文件無寫死位見 ninefix63 wolfspirit REPORT「唔清楚／假設」清單）。
+   冰狼王/火狼王/狼人x2/預言家/毒師/騎士/攝夢人/白癡/平民x3；
+   開局隨機1神附身（本人+狼隊都唔知，唔入 log/公開 state，game_over
+   先揭曉）；首夜狼唔刀；夜序攝夢人->狼隊->毒師->預言家；附身預言家
+   查唔到、毒師毒唔死+翌朝「毒藥似乎失效」暗示、騎士撞任何人自己死、
+   攝夢人守護無效、白癡被放逐唔翻牌；冰狼王被投出即退出，下一晚封
+   預言家+毒師；火狼王被投出翻牌留多一晚，下一晚狼隊兩刀（第二刀
+   只刀平民，刀神靜默失效唔洩漏身份），點完刀先退出；冰/火效果嗰日
+   （效果夜之後嘅白天）狼隊唔可以自爆；最後一狼被投出唔觸發效果；
+   屠邊，被附身計神坑。預設無警長（同 Bot；房間明確 sheriff=on 仍開，
+   文件無提警長，列未確認）。 */
+const WOLF_SPIRIT_BOARD = { id: "12-wolf-spirit", name: "狼靈幻境", size: 12, serverPlayable: true,
   deck: ["冰狼王","火狼王","狼人","狼人","預言家","毒師","騎士","攝夢人","白癡","平民","平民","平民"] };
 const DECKS = {
   "6-rookie": ["狼人", "狼人", "預言家", "獵人", "平民", "平民"],
@@ -136,18 +147,19 @@ const DECKS = {
   "12-bride": ["狼人", "狼人", "狼王", "預言家", "女巫", "守衛", "獵人", "平民", "平民", "平民", "平民", "鬼魅新娘"],
   "12-shadow": ["狼人", "狼人", "狼人", "預言家", "女巫", "守衛", "平民", "平民", "平民", "影子", "復仇者", "混子"],
   "12-zombie": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "守衛", "獵人", "平民", "平民", "平民", "殭屍"],
+  "12-wolf-spirit": ["冰狼王", "火狼王", "狼人", "狼人", "預言家", "毒師", "騎士", "攝夢人", "白癡", "平民", "平民", "平民"], // ninefix63
 };
 const NARNIA_GIFTS = ["毒藥", "無敵盾", "獵槍", "白貓", "刺客", "王子", "炸彈"];
 const WHITE_FORMS = ["稻草人", "機械人", "獅子"];
 const GIFT_ITEMS = ["查驗", "毒藥", "免放逐"];
-const WOLF_ROLES = ["狼人", "狼王", "石像鬼", "惡靈騎士", "狼美人", "白狼王",
+const WOLF_ROLES = ["狼人", "狼王", "冰狼王", "火狼王", "石像鬼", "惡靈騎士", "狼美人", "白狼王", // ninefix63
   "血月使徒", "夢魘", "機械狼", "狼妃", "假面", "詭術師",
   "大機", "小機", "覺醒機械狼", "夜魘", "吸血鬼", "狼父", "狼女",
   "白女巫", "壞女巫", "秦始皇"];
 const GOD_ROLES = ["預言家", "女巫", "獵人", "守衛", "白癡", "守墓人", "烏鴉", "攝夢人", "騎士",
   "魔術師", "黑市商人", "熊", "獵魔人", "通靈師", "王子", "舞者",
   "幻影侍衞", "神父", "聖僧", "聖徒", "獅子", "熊貓", "桃樂斯",
-  "項少龍", "丘比特", "超級黑商"]; // Bot GOD_ROLES subset + batch 8
+  "項少龍", "丘比特", "超級黑商", "毒師"]; // Bot GOD_ROLES subset + batch 8 + ninefix63 毒師計神坑
 /* Bot NO_SHERIFF_BOOM subset present in supported decks: never boom
    (skills33 NO_BOOM: 大機/小機/覺醒機械狼/狼父/狼女/夜魘/吸血鬼 incl.). */
 const NO_BOOM_ROLES = ["石像鬼", "狼美人", "惡靈騎士", "機械狼", "假面",
@@ -171,13 +183,22 @@ const TURN_PHASES = ["speech", "sheriff_speech", "sheriff_pk_speech",
 const BOOM_PHASES = ["sheriff_signup", "sheriff_speech", "sheriff_vote",
   "sheriff_pk_speech", "sheriff_pk_vote", "speech", "vote",
   "speech_direction"];
+/* ninefix63-D: own-property deck lookup — "constructor"/"__proto__"/
+   "toString" must not resolve through Object.prototype as fake boards. */
+function deckFor(boardId) {
+  return typeof boardId === "string" &&
+    Object.prototype.hasOwnProperty.call(DECKS, boardId)
+    ? DECKS[boardId] : null;
+}
 /* Sheriff on/off resolution (see header). boardId or size accepted. */
 function sheriffEnabledFor(boardIdOrSize, sheriffOpt) {
+  const deck = typeof boardIdOrSize === "number" ? null : deckFor(boardIdOrSize);
   const size = typeof boardIdOrSize === "number" ? boardIdOrSize
-    : (DECKS[boardIdOrSize] ? DECKS[boardIdOrSize].length : 0);
+    : (deck ? deck.length : 0);
   if (size <= 6) return false; // 6人無警長 (absolute)
   if (sheriffOpt === false || sheriffOpt === "off" || sheriffOpt === "none") return false;
   if (sheriffOpt === true || sheriffOpt === "on" || sheriffOpt === "optional") return true;
+  if (boardIdOrSize === "12-wolf-spirit") return false; // ninefix63 狼靈預設無警長（同 Bot）
   return size >= 10; // 8 default off; 10/12 default on
 }
 const BOT_NAMES = ["小琳", "阿軒", "Kiki", "大雄", "Shadow", "小夜", "夜神K", "小希", "阿明", "悠悠", "阿誠", "阿海", "小風", "菜菜", "月影", "阿飛"];
@@ -208,9 +229,9 @@ class Game {
      event objects are plain JSON. Personalized state is built by rooms. */
   constructor(boardId, players, emit, opts) {
     opts = opts || {};
-    if (!DECKS[boardId]) throw new Error("unsupported_board");
+    if (!deckFor(boardId)) throw new Error("unsupported_board"); /* ninefix63-D */
     this.boardId = boardId;
-    this.size = DECKS[boardId].length;
+    this.size = deckFor(boardId).length;
     this.players = players;
     this.emit = emit;
     this.rnd = opts.rnd || Math.random;
@@ -347,9 +368,33 @@ class Game {
     this.stats = {};
     this.log = [];
     this.mvp = null;
+    /* ninefix63 狼靈幻境 state. wolfSpirit.possessedSeat is SECRET:
+       never emitted/logged/action-flagged before game_over. The other
+       fields become public only via the exile flip announcement. */
+    this.wolfSpirit = null; // {possessedSeat, iceSealNight, fireExtraNight, boomBanDay, firePendingSeat}
+    this.poisonerPoisonLeft = 1; // 毒師全程1瓶（規則書建議，Bot同）
+    this._wolfSpiritPoisonHintDay = 0;
   }
 
   bySeat(seat) { return this.players.find((p) => p.seat === seat) || null; }
+  /* ninefix63 狼靈 helpers (secret possessedSeat stays server-side) */
+  isWolfSpirit() { return this.boardId === "12-wolf-spirit"; }
+  wolfSpiritPossessedSeat() {
+    return this.isWolfSpirit() && this.wolfSpirit
+      ? this.wolfSpirit.possessedSeat : 0;
+  }
+  wolfSpiritSealedTonight() { // 冰封夜：只封預言家+毒師（平衡版，公開）
+    return !!(this.isWolfSpirit() && this.wolfSpirit &&
+      this.wolfSpirit.iceSealNight === this.day);
+  }
+  wolfSpiritFireExtraTonight() {
+    return !!(this.isWolfSpirit() && this.wolfSpirit &&
+      this.wolfSpirit.fireExtraNight === this.day);
+  }
+  wolfSpiritBoomBannedToday() {
+    return !!(this.isWolfSpirit() && this.wolfSpirit &&
+      this.wolfSpirit.boomBanDay === this.day);
+  }
   addScore(seat, n) { this.stats[seat] = (this.stats[seat] || 0) + n; }
   logEv(text) { this.log.push({ day: this.day, phase: this.phase, text }); }
   alive() { return this.players.filter((p) => p.alive); }
@@ -827,6 +872,18 @@ class Game {
           formPending: false };
       }
     }
+    /* ninefix63 狼靈附身：隨機1神（預/毒/騎/攝/白癡），本人+狼隊唔知。
+       唔入 log、唔 emit、唔入 actionFlags；game_over 先揭曉。 */
+    if (this.isWolfSpirit()) {
+      const gods = this.players.filter((p) =>
+        ["預言家", "毒師", "騎士", "攝夢人", "白癡"].includes(p.role));
+      const picked = gods[Math.floor(this.rnd() * gods.length)];
+      this.wolfSpirit = { possessedSeat: picked ? picked.seat : 0,
+        iceSealNight: 0, fireExtraNight: 0, boomBanDay: 0,
+        firePendingSeat: 0 };
+      this.poisonerPoisonLeft = 1;
+      this._wolfSpiritPoisonHintDay = 0;
+    }
     this.logEv("遊戲開始 · " + this.size + "人局");
     this.emit({ type: "game_started", board: this.boardId, size: this.size });
     // Secrets: each player learns only their own role; wolves also teammates.
@@ -865,6 +922,7 @@ class Game {
       mechLearnTarget: null, mechSkillTarget: null, dancerPool: null,
       maskCheck: null, maskGive: null, trickSwapChoice: undefined,
       returnTarget: null, wolfSecondTarget: null,
+      poisonerPoison: null, wolfSecondVotes: {}, // ninefix63
       mech2Actions: {}, phantomAction: null, fatherAction: null,
       daughterGaze: null, saintTarget: null, monkShield: null,
       monkSanction: null, priestTarget: null, demonTarget: null,
@@ -929,6 +987,13 @@ class Game {
     const steps = [];
     const has = (r) => this.alive()
       .some((p) => p.role === r && !this.skillLost[p.seat]);
+    if (this.isWolfSpirit()) { // ninefix63 規則書夜序；騎士/白癡唔開眼
+      if (has("攝夢人")) steps.push("dreamer");
+      steps.push("wolves"); // 首夜只相認唔刀（submit 層擋）
+      if (has("毒師")) steps.push("poisoner");
+      if (has("預言家")) steps.push("seer");
+      return steps;
+    }
     // Bot NIGHT_ORDER: hybrid/mech-learn (night 1) -> 狼妃封鎖 (first) ->
     // 夢魘恐懼 (before wolves) -> 詭術師交換 -> magician -> guard ->
     // wolves (+gargoyle/beauty) -> witch -> seer/psychic -> dreamer ->
@@ -1147,6 +1212,7 @@ class Game {
     if (step === "wolves") return this.knifeWolves();
     if (step === "wolf_beauty") return this.alive().filter((p) => p.role === "狼美人");
     if (step === "witch") return this.alive().filter((p) => p.role === "女巫");
+    if (step === "poisoner") return this.alive().filter((p) => p.role === "毒師"); // ninefix63
     if (step === "seer") return this.alive().filter((p) => p.role === "預言家");
     if (step === "dreamer") return this.alive().filter((p) => p.role === "攝夢人");
     if (step === "crow") return this.alive().filter((p) => p.role === "烏鴉");
@@ -1296,6 +1362,16 @@ class Game {
     if (this.nightStep === "wolf_beauty") ev.lastCharmTarget = this.lastCharmTarget;
     if (this.nightStep === "gargoyle") ev.checkedSeats = this.gargoyleChecked.slice();
     if (this.nightStep === "dreamer") ev.lastDreamTarget = this.lastDreamTarget;
+    if (this.isWolfSpirit() && this.nightStep === "wolves") { // ninefix63
+      ev.firstNightNoKnife = this.day === 1;
+      ev.fireExtraKnife = this.wolfSpiritFireExtraTonight();
+    }
+    if (this.nightStep === "poisoner") { // ninefix63 own bottle + public seal
+      ev.poisonLeft = this.poisonerPoisonLeft;
+      ev.sealed = this.wolfSpiritSealedTonight();
+    }
+    if (this.isWolfSpirit() && this.nightStep === "seer")
+      ev.sealed = this.wolfSpiritSealedTonight(); // ninefix63 公開冰封
     if (this.nightStep === "crow") ev.lastCrowTarget = this.lastCrowTarget;
     if (this.nightStep === "magician") ev.swappedSeats = this.magicianSwapped.slice();
     if (this.nightStep === "black_market") ev.giftItems = GIFT_ITEMS.slice();
@@ -1475,7 +1551,15 @@ class Game {
       return { kind: "guard", target: pickFrom(c) };
     }
     if (this.nightStep === "wolves") {
+      if (this.isWolfSpirit() && this.day === 1)
+        return { kind: "wolf_kill", target: null }; // ninefix63 首夜唔刀
       const target = pickFrom(nonWolf);
+      if (this.wolfSpiritFireExtraTonight()) { // ninefix63 第二刀只刀平民
+        const civs = others.filter((q) => q.role === "平民" && q.seat !== target);
+        const second = pickFrom(civs.length ? civs
+          : nonWolf.filter((q) => q.seat !== target));
+        return { kind: "wolf_kill", target, secondTarget: second };
+      }
       // 機械狼模仿狼人： double knife on its knife night (role card).
       if (p.role === "機械狼" && this.mechLearnedRole === "狼人") {
         const second = pickFrom(nonWolf.filter((q) => q.seat !== target));
@@ -1499,6 +1583,12 @@ class Game {
       const save = this.night.wolfTarget && this.witchSaveLeft > 0 &&
         (this.day === 1 ? this.rnd() < 0.9 : this.rnd() < 0.5);
       return { kind: "witch", save: !!save, poison: null };
+    }
+    if (this.nightStep === "poisoner") { // ninefix63 Bot毒師：有毒先考慮，唔毒狼隊已知位以外亂毒
+      if (this.poisonerPoisonLeft <= 0 || this.wolfSpiritSealedTonight())
+        return { kind: "poisoner_poison", target: null };
+      return { kind: "poisoner_poison",
+        target: this.rnd() < 0.5 ? pickFrom(others) : null };
     }
     if (this.nightStep === "seer") return { kind: "seer_check", target: pickFrom(others) };
     if (this.nightStep === "gargoyle") {
@@ -1935,6 +2025,18 @@ class Game {
       if (action.target && this.redirNight(action.target) === this.lastGuardTarget) return { error: "guard_repeat" };
       this.night.guardTarget = action.target || null;
     } else if (this.nightStep === "wolves") {
+      /* ninefix63 狼靈首夜：狼隊只相認，唔可以刀人（公開規則，拒絕唔洩漏）。
+         火狼王效果夜：每隻狼另投第二刀 secondTarget（或 targets[1]）；
+         第二刀目標唔做身份驗證——刀神喺結算靜默失效，error 拒絕會洩漏神職。 */
+      if (this.isWolfSpirit() && this.day === 1) {
+        if (action.target || action.secondTarget ||
+            (Array.isArray(action.targets) && action.targets.some(Boolean)))
+          return { error: "wolf_spirit_first_night_no_knife" };
+        for (const w of this.knifeWolves()) {
+          if (!w.isBot) this.emit({ type: "wolf_vote", fromSeat: seat,
+            target: null, firstNightNoKnife: true }, w.seat);
+        }
+      } else {
       if (!targetOk(action.target) || !action.target) return { error: "bad_target" };
       // 惡靈騎士/狼美人 cannot self-knife (role cards); other wolves may.
       if (p.role === "惡靈騎士" && action.target === seat) return { error: "evil_knight_no_self_knife" };
@@ -1956,8 +2058,18 @@ class Game {
       }
       // Knife wolves see each other's kill votes (secret channel;
       // 石像鬼 is not in it — it does not know the pack).
+      if (this.wolfSpiritFireExtraTonight()) { // ninefix63 第二刀投票
+        const second = action.secondTarget ||
+          (Array.isArray(action.targets)
+            ? action.targets.find((t) => t && t !== action.target) : null) || null;
+        if (second && (!targetOk(second) || second === action.target))
+          return { error: "bad_target" };
+        if (second) this.night.wolfSecondVotes[seat] = second;
+      }
       for (const w of this.knifeWolves()) {
-        if (!w.isBot) this.emit({ type: "wolf_vote", fromSeat: seat, target: action.target }, w.seat);
+        if (!w.isBot) this.emit({ type: "wolf_vote", fromSeat: seat, target: action.target,
+          secondTarget: this.night.wolfSecondVotes[seat] || null }, w.seat);
+      }
       }
     } else if (this.nightStep === "wolf_beauty") {
       // 魅惑： may pass; cannot charm self or same seat two nights running
@@ -1981,8 +2093,23 @@ class Game {
       }
       this.night.witchPoison = action.poison || null;
     } else if (this.nightStep === "seer") {
+      /* ninefix63 冰封夜預言家可 pass；附身/冰封查唔到，唔畀相反資訊。
+         附身同冰封回覆格式一致，唔可以由回覆分辨邊種。 */
+      const wsSealed = this.wolfSpiritSealedTonight();
+      if (wsSealed && !action.target) {
+        this.night.seerTarget = null;
+        if (!p.isBot) this.emit({ type: "seer_result", day: this.day,
+          target: null, isWolf: null, unknown: true, sealed: true,
+          text: "查唔到" }, seat);
+      } else {
       if (!targetOk(action.target) || !action.target || action.target === seat) return { error: "bad_target" };
       this.night.seerTarget = action.target;
+      if (this.isWolfSpirit() &&
+          (wsSealed || this.wolfSpiritPossessedSeat() === seat)) {
+        if (!p.isBot) this.emit({ type: "seer_result", day: this.day,
+          target: action.target, isWolf: null, unknown: true,
+          sealed: wsSealed || undefined, text: "查唔到" }, seat);
+      } else {
       /* Swap-redirected check: result is for the actual (redirected)
          seat and is deferred to resolveNight (Bot seerKnown[redir]);
          unredirected checks keep the immediate result. Faction is
@@ -2004,6 +2131,8 @@ class Game {
             isWolf: this.seerCheckWolf(t) }, seat);
         }
       }
+      }
+      }
     } else if (this.nightStep === "gargoyle") {
       if (!targetOk(action.target) || !action.target || action.target === seat) return { error: "bad_target" };
       this.night.gargoyleTarget = action.target;
@@ -2019,9 +2148,26 @@ class Game {
         }
       }
     } else if (this.nightStep === "dreamer") {
-      // 攝夢人 must choose every night; cannot dream self (Bot pool).
-      if (!targetOk(action.target) || !action.target || action.target === seat) return { error: "bad_target" };
+      // 攝夢人 must choose every night; cannot dream self (Bot pool),
+      // except 狼靈幻境規則書明寫可守自己（ninefix63，只限呢板）。
+      if (!targetOk(action.target) || !action.target ||
+          (action.target === seat && !this.isWolfSpirit()))
+        return { error: "bad_target" };
       this.night.dreamTarget = action.target;
+    } else if (this.nightStep === "poisoner") {
+      /* ninefix63 毒師：得毒冇解藥，全程1瓶，可唔用。冰封夜揀咗都
+         唔消耗、唔生效（公開封印）；附身照收選擇，結算先失效+暗示，
+         唔可以喺呢度拒絕/提示，否則洩漏附身。 */
+      if (!targetOk(action.target)) return { error: "bad_target" };
+      if (action.target && this.poisonerPoisonLeft <= 0)
+        return { error: "no_poison_left" };
+      this.night.poisonerPoison =
+        (action.target && !this.wolfSpiritSealedTonight())
+          ? action.target : null;
+      if (!p.isBot) this.emit({ type: "poisoner_result", day: this.day,
+        target: action.target || null,
+        sealed: this.wolfSpiritSealedTonight() || undefined,
+        poisonLeft: this.poisonerPoisonLeft }, seat);
     } else if (this.nightStep === "crow") {
       // 烏鴉 may pass; cannot slander self or the same seat two nights running.
       if (!targetOk(action.target)) return { error: "bad_target" };
@@ -2732,6 +2878,16 @@ class Game {
         if (tally[t] > bestN) { bestN = tally[t]; best = t; }
       });
       this.night.wolfTarget = best;
+      if (this.wolfSpiritFireExtraTonight()) { // ninefix63 第二刀多數票
+        const tally2 = {};
+        Object.values(this.night.wolfSecondVotes || {})
+          .forEach((t) => { tally2[t] = (tally2[t] || 0) + 1; });
+        let best2 = null, best2N = -1;
+        Object.keys(tally2).map(Number).sort((a, b) => a - b).forEach((t) => {
+          if (tally2[t] > best2N) { best2N = tally2[t]; best2 = t; }
+        });
+        this.night.wolfSecondTarget = best2;
+      }
     }
     if (this.nightStep === "oz_convert") this.applyOzConversions();
     this.clearTimer();
@@ -2812,8 +2968,15 @@ class Game {
     let guardT = nullified("守衛") ? null : redir(this.night.guardTarget);
     if (guardT && guardT === this.lastGuardTarget && this.day > 1) guardT = null;
     if (sealT && guardT === sealT) { guardT = roleSeat("守衛"); reflected = true; }
-    const wt = redir(this.night.wolfTarget);
-    const wt2 = redir(this.night.wolfSecondTarget);
+    let wt = redir(this.night.wolfTarget);
+    let wt2 = redir(this.night.wolfSecondTarget);
+    if (this.isWolfSpirit() && this.day === 1) { wt = null; wt2 = null; } // ninefix63 首夜唔刀兜底
+    /* ninefix63 火狼王第二刀只可以刀平民（平衡版）：刀神/狼靜默失效，
+       唔出公開提示，否則等於公開目標身份。 */
+    if (this.wolfSpiritFireExtraTonight() && wt2) {
+      const t2 = this.bySeat(wt2);
+      if (!t2 || t2.role !== "平民") wt2 = null;
+    }
     let witchSave = !!this.night.witchSave;
     if (roleSeat("女巫") && roleSeat("女巫") === fearedSeat) witchSave = false;
     // Feared witch: save+poison nullified. Sealed witch: poison only.
@@ -2822,13 +2985,19 @@ class Game {
       ? null : redir(this.night.witchPoison);
     if (sealT && poisonT === sealT) { poisonT = roleSeat("女巫"); reflected = true; }
     let seerT = nullified("預言家") ? null : redir(this.night.seerTarget);
+    if (this.isWolfSpirit() && (this.wolfSpiritSealedTonight() ||
+        this.wolfSpiritPossessedSeat() === roleSeat("預言家")))
+      seerT = null; // ninefix63 附身/冰封查唔到（submit 已回覆）
     if (sealT && seerT === sealT) { seerT = roleSeat("預言家"); reflected = true; }
     let psychicT = nullified("通靈師") ? null : redir(this.night.psychicTarget);
     if (sealT && psychicT === sealT) { psychicT = roleSeat("通靈師"); reflected = true; }
     const gargoyleT = (roleSeat("石像鬼") &&
         roleSeat("石像鬼") === fearedSeat)
       ? null : redir(this.night.gargoyleTarget);
-    const dreamT = nullified("攝夢人") ? null : redir(this.night.dreamTarget);
+    let dreamT = nullified("攝夢人") ? null : redir(this.night.dreamTarget);
+    if (this.isWolfSpirit() &&
+        this.wolfSpiritPossessedSeat() === roleSeat("攝夢人"))
+      dreamT = null; // ninefix63 附身攝夢守唔到/無連死/死唔拖人
     let charmT = (roleSeat("狼美人") && roleSeat("狼美人") === fearedSeat)
       ? null : redir(this.night.charmTarget);
     if (charmT && charmT === this.lastCharmTarget) charmT = null;
@@ -3121,6 +3290,26 @@ class Game {
           if (witch) addDeath(witch.seat, "reflect");
         } else {
           addDeath(pt.seat, "poison"); // poison ignores guard and dream
+        }
+      }
+    }
+    /* ninefix63 毒師毒藥結算：刀死目標唔消耗（同女巫口徑）；附身或
+       被攝夢守中都毒唔死、照消耗、翌朝公開暗示「毒藥似乎失效」。
+       冰封夜 submit 已清走選擇，唔消耗、唔暗示。 */
+    if (this.isWolfSpirit() && this.night.poisonerPoison) {
+      const pt = this.bySeat(redir(this.night.poisonerPoison));
+      const poisoner = this.players.find((q) => q.role === "毒師");
+      if (pt && pt.alive && !dead.has(pt.seat) &&
+          this.poisonerPoisonLeft > 0) {
+        this.poisonerPoisonLeft -= 1;
+        const possessedPoisoner = poisoner &&
+          this.wolfSpiritPossessedSeat() === poisoner.seat;
+        if (possessedPoisoner || dreamT === pt.seat) {
+          this._wolfSpiritPoisonHintDay = this.day;
+        } else {
+          if (poisoner) this.addScore(poisoner.seat,
+            isWolf(pt.role) ? 3 : -2);
+          addDeath(pt.seat, "poison");
         }
       }
     }
@@ -3671,6 +3860,14 @@ class Game {
     if (initial.some((d) => d.cause === "wolf_kill")) {
       this.aliveWolves().forEach((w) => this.addScore(w.seat, 1));
     }
+    /* ninefix63 火狼王留多一晚：點完兩刀先退出。排喺今晚所有初始
+       死亡之後，屠邊先按刀/毒結算順序鎖定；已死於刀/毒就唔重複。 */
+    if (this.isWolfSpirit() && this.wolfSpirit &&
+        this.wolfSpirit.firePendingSeat &&
+        this.wolfSpirit.fireExtraNight === this.day) {
+      addDeath(this.wolfSpirit.firePendingSeat, "wolf_spirit_fire_exit");
+      this.wolfSpirit.firePendingSeat = 0;
+    }
     /* Deaths apply internally now, but stay unannounced (masked in
        public state) until day_announce: sheriff election runs first
        on day 1 / resumed election day, first-night dead included.
@@ -3714,9 +3911,19 @@ class Game {
     this.unannouncedDeathSeats = [];
     this.logEv("第" + this.day + "夜：" + (deaths.length
       ? deaths.map((d) => d.seat + "號出局").join("、") : "平安夜"));
+    /* ninefix63 毒藥失效暗示（平衡版）：只講失效，唔講邊個毒/邊個被毒 */
+    const poisonHint = this.isWolfSpirit() &&
+      this._wolfSpiritPoisonHintDay === this.day;
+    if (poisonHint) {
+      this._wolfSpiritPoisonHintDay = 0;
+      this.logEv("昨晚有人中毒，但毒藥似乎失效了。");
+    }
     this.lastDeaths = deaths;
     this.phase = "day";
     this.emit({ type: "day_announce", day: this.day, deaths,
+      poisonHint: poisonHint || undefined,
+      poisonHintText: poisonHint
+        ? "昨晚有人中毒，但毒藥似乎失效了。" : undefined,
       peaceful: deaths.length === 0,
       bearRoar: this.bearRoar && this.bearRoar.day === this.day
         ? this.bearRoar.roar : null });
@@ -4702,6 +4909,7 @@ class Game {
 
   /* ---- wolf boom / white-wolf boom ---- */
   boomEligible(p) {
+    if (this.wolfSpiritBoomBannedToday()) return false; // ninefix63 冰/火效果日唔准自爆
     if (!p || !this.canBoom(p)) return false;
     if (!BOOM_PHASES.includes(this.phase)) return false;
     if (p.alive) return true;
@@ -4734,6 +4942,8 @@ class Game {
       return { error: "not_wolf" };
     }
     if (!this.canBoom(p)) return { error: "cannot_boom" };
+    if (this.wolfSpiritBoomBannedToday())
+      return { error: "wolf_spirit_boom_banned" }; // ninefix63
     if (!BOOM_PHASES.includes(this.phase)) return { error: "cannot_boom_now" };
     if (!this.boomEligible(p)) return { error: "not_alive" };
     const inElection = this.phase.startsWith("sheriff_");
@@ -4851,10 +5061,16 @@ class Game {
     this.knightUsed = true;
     this.clearTimer();
     const speakerAtDuel = this.currentSpeaker();
-    const success = isWolf(t.role);
+    /* ninefix63 附身騎士撞任何人都死（包括狼）；公開 log 唔可以寫
+       「目標係好人」認證，否則附身局會俾假認證/洩漏。 */
+    const possessedKnight = this.isWolfSpirit() &&
+      this.wolfSpiritPossessedSeat() === seat;
+    const success = isWolf(t.role) && !possessedKnight;
     const deadSeat = success ? target : seat;
     this.logEv(seat + "號騎士決鬥" + target + "號：" +
-      (success ? target + "號係狼，出局，入夜" : target + "號係好人，騎士出局"));
+      (success ? target + "號係狼，出局，入夜"
+        : this.isWolfSpirit() ? "騎士出局"
+        : target + "號係好人，騎士出局"));
     this.phase = "day";
     this.startDeathChain([{ seat: deadSeat, cause: "duel" }], (deaths) => {
       this.emit({ type: "knight_duel", day: this.day, seat, target,
@@ -5165,7 +5381,9 @@ class Game {
     if (exiled) {
       const ex = this.bySeat(exiled);
       const gift = this.blackMarketGift;
-      if (ex.role === "白癡" && !ex.idiotFlipped) {
+      if (ex.role === "白癡" && !ex.idiotFlipped &&
+          !(this.isWolfSpirit() &&
+            this.wolfSpiritPossessedSeat() === exiled)) { // ninefix63 附身白癡唔翻牌
         // Bot exileTally: idiot flip first, 免放逐 gift is NOT spent.
         idiotFlipped = exiled;
       } else if (gift && !gift.used && gift.item === "免放逐" &&
@@ -5350,6 +5568,39 @@ class Game {
       robotInfo = { activated: false, voters: voteCtx.robotVoters };
     }
     this.emitVoteResult(voteCtx, robotInfo);
+    /* ninefix63 冰/火狼王被投出局觸發（只限放逐；自爆/決鬥/夜死唔觸發，
+       文件只寫「日間被投出局」，其他死法列未確認）。最後一狼唔觸發。
+       冰：即退出，下一晚封預+毒。火：翻牌留多一晚，下一晚兩刀，
+       點完刀先退出（resolveNight 排退出死亡）。效果夜之後嗰日禁自爆。 */
+    let wolfSpiritFireStay = false;
+    if (this.isWolfSpirit() && exiled && this.wolfSpirit) {
+      const exP = this.bySeat(exiled);
+      if (exP && (exP.role === "冰狼王" || exP.role === "火狼王")) {
+        const otherWolves = this.aliveWolves()
+          .filter((q) => q.seat !== exiled).length;
+        const effect = otherWolves > 0
+          ? (exP.role === "冰狼王" ? "ice_seal" : "fire_extra_knife")
+          : null;
+        if (effect === "ice_seal") {
+          this.wolfSpirit.iceSealNight = this.day + 1;
+          this.wolfSpirit.boomBanDay = this.day + 1;
+        } else if (effect === "fire_extra_knife") {
+          this.wolfSpirit.fireExtraNight = this.day + 1;
+          this.wolfSpirit.boomBanDay = this.day + 1;
+          this.wolfSpirit.firePendingSeat = exiled;
+          wolfSpiritFireStay = true;
+        }
+        this.logEv(exiled + "號翻牌為" + exP.role + (effect
+          ? (effect === "ice_seal"
+              ? "，下一晚預言家同毒師被封印，狼隊唔可以自爆"
+              : "，留多一晚，下一晚狼隊有兩刀，狼隊唔可以自爆")
+          : "，最後一狼，冇死後效果"));
+        this.emit({ type: "wolf_spirit_flip", day: this.day,
+          seat: exiled, role: exP.role, effect,
+          effectNight: effect ? this.day + 1 : null,
+          boomBanDay: effect ? this.day + 1 : null });
+      }
+    }
     if (!exiled && !robotQueue.length) {
       this.processWhiteCatExpiry(() => {
         if (this.checkWin()) return;
@@ -5373,7 +5624,8 @@ class Game {
       return;
     }
     this.phase = "day";
-    const exileQueue = exiled ? [{ seat: exiled, cause: "exile" }] : [];
+    const exileQueue = exiled && !wolfSpiritFireStay
+      ? [{ seat: exiled, cause: "exile" }] : []; // ninefix63 火狼王留多一晚
     if (linkedExile) exileQueue.push({ seat: linkedExile, cause: "exile" });
     for (const q of robotQueue) exileQueue.push(q);
     this.startDeathChain(exileQueue, () => {
@@ -5392,7 +5644,9 @@ class Game {
       // vampire who lost only his first life survives: no last words.
       if (this.checkWin()) return;
       const lastWordsSeats = [exiled, linkedExile]
-        .filter((s) => s && this.bySeat(s) && !this.bySeat(s).alive);
+        .filter((s) => s && this.bySeat(s) &&
+          (!this.bySeat(s).alive ||
+            (wolfSpiritFireStay && s === exiled))); // ninefix63 火狼王放逐遺言
       const afterWords = () => this.badgeCheckThen(() => {
         if (!this.checkWin()) this.beginNight();
       });
@@ -5434,6 +5688,15 @@ class Game {
       canChooseSpeechDirection: this.phase === "speech_direction" &&
         this.sheriffSeat === seat,
       knightUsed: this.knightUsed,
+      // ninefix63 狼靈公開狀態（翻牌後先有值）+ 毒師自己毒藥數；
+      // 附身座位永遠唔入呢度。
+      wolfSpirit: this.isWolfSpirit() && this.wolfSpirit ? {
+        iceSealNight: this.wolfSpirit.iceSealNight || undefined,
+        fireExtraNight: this.wolfSpirit.fireExtraNight || undefined,
+        boomBanDay: this.wolfSpirit.boomBanDay || undefined,
+        firePendingSeat: this.wolfSpirit.firePendingSeat || undefined,
+        poisonLeft: p.role === "毒師" ? this.poisonerPoisonLeft : undefined,
+      } : undefined,
       whiteWolfUsed: this.whiteWolfUsed,
       princeUsed: this.princeUsed,
       bloodmoonReturnPending: this.returnPending,
@@ -5686,6 +5949,12 @@ class Game {
     this.logEv("遊戲結束：" + winnerLabel +
       (this.mvp ? " · MVP " + this.mvp.seat + "號 " + this.mvp.name : ""));
     this.emit({ type: "game_over", winner,
+      // ninefix63 附身揭曉只喺完局（之前任何 event/state 都冇）
+      wolfSpiritPossessedSeat: this.isWolfSpirit()
+        ? this.wolfSpiritPossessedSeat() : undefined,
+      wolfSpiritPossessedRole: this.isWolfSpirit() &&
+          this.wolfSpiritPossessedSeat()
+        ? this.bySeat(this.wolfSpiritPossessedSeat()).role : undefined,
       winnerSeats: [...winSeats], day: this.day, mvp: this.mvp,
       scores: ranked, log: this.log,
       roles: this.players.map((p) => ({ seat: p.seat, name: p.name, role: p.role, alive: p.alive })) });

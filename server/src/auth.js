@@ -233,6 +233,29 @@ function createAuthRouter(ctx) {
     }
   }
 
+  /* ninefix63-D: account-creation flood limit per IP (guest accounts
+     are free and register runs scrypt; unlimited creation floods the
+     DB/CPU). Generous: 60 creations / 15 min / IP. */
+  const creations = new Map(); /* ip -> {count, firstAt} */
+  function creationCheck(ip) {
+    const rec = creations.get(ip);
+    if (!rec || Date.now() - rec.firstAt > WINDOW_MS) {
+      creations.set(ip, { count: 1, firstAt: Date.now() });
+      if (creations.size > 10000) {
+        const cutoff = Date.now() - WINDOW_MS;
+        for (const [k, v] of creations) {
+          if (v.firstAt < cutoff) creations.delete(k);
+        }
+      }
+      return 0;
+    }
+    rec.count += 1;
+    if (rec.count > 60) {
+      return Math.ceil((rec.firstAt + WINDOW_MS - Date.now()) / 1000);
+    }
+    return 0;
+  }
+
   async function requireUser(req, res) {
     const header = (req.headers && (req.headers.authorization ||
       req.headers.Authorization)) || "";
@@ -267,6 +290,12 @@ function createAuthRouter(ctx) {
 
   const routes = {
     "POST /api/auth/register": async (req, res) => {
+      const retryCreate = creationCheck(clientIp(req)); /* ninefix63-D */
+      if (retryCreate) {
+        return fail(res, 429, "rate_limited",
+          "too many accounts created, try again later",
+          { retryAfterSec: retryCreate });
+      }
       const body = await readJsonBody(req);
       if (!validEmail(body.email)) return fail(res, 400, "invalid_email", "valid email required");
       if (!validPassword(body.password)) {
@@ -316,6 +345,12 @@ function createAuthRouter(ctx) {
     },
 
     "POST /api/auth/guest": async (req, res) => {
+      const retryCreate = creationCheck(clientIp(req)); /* ninefix63-D */
+      if (retryCreate) {
+        return fail(res, 429, "rate_limited",
+          "too many accounts created, try again later",
+          { retryAfterSec: retryCreate });
+      }
       const body = await readJsonBody(req);
       const user = await db.createUser({
         email: null, passHash: null, provider: "guest",

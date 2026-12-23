@@ -117,6 +117,11 @@ const { DECKS, BOT_NAMES, isKnifeWolfRole, wolfTeammatesFor, Game,
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no I/L/O/0/1
 const ROOM_TTL_MS = 2 * 60 * 60 * 1000;
 
+/* ninefix63-D: own-property deck check (proto-key boards rejected). */
+function isBoard(board) {
+  return typeof board === "string" &&
+    Object.prototype.hasOwnProperty.call(DECKS, board);
+}
 class RoomManager {
   constructor(config) {
     this.config = config || {};
@@ -231,7 +236,7 @@ class RoomManager {
         this.roomInvites.set(inv.id, Object.assign({}, inv));
       }
       for (const e of this.db.listQueueEntries()) {
-        if (!DECKS[e.board] || (!e.userId && !e.guestTokenHash)) {
+        if (!isBoard(e.board) || (!e.userId && !e.guestTokenHash)) { /* ninefix63-D */
           this.unpersistQueueEntry(e);
           continue;
         }
@@ -299,7 +304,7 @@ class RoomManager {
     return a.length === b.length && crypto.timingSafeEqual(a, b) ? null : "wrong_password";
   }
   createRoom(board, hostName, avatar, isPublic, password, sheriffOpt, userId) {
-    if (!DECKS[board]) return { error: "unsupported_board" };
+    if (!isBoard(board)) return { error: "unsupported_board" }; /* ninefix63-D */
     if (password != null && password !== "" && !/^\d{4}$/.test(String(password)))
       return { error: "bad_password" };
     const pw = password ? this.hashRoomPassword(String(password)) : null;
@@ -357,7 +362,7 @@ class RoomManager {
   /* 一鍵湊局: join the fullest open public room for the board,
      otherwise create a new public room. Empty seats Bot-fill on start. */
   quickMatch(board, name, avatar, sheriffOpt, userId) {
-    if (!DECKS[board]) return { error: "unsupported_board" };
+    if (!isBoard(board)) return { error: "unsupported_board" }; /* ninefix63-D */
     let best = null;
     for (const room of this.rooms.values()) {
       if (!room.public || room.pwHash || room.started || room.board !== board) continue;
@@ -926,7 +931,7 @@ class RoomManager {
   }
   joinQueue(conn, bind, msg) {
     const board = msg.board;
-    if (!DECKS[board]) return { error: "unsupported_board" };
+    if (!isBoard(board)) return { error: "unsupported_board" }; /* ninefix63-D */
     this.pruneQueue();
     const key = this.queueKey(board, msg.sheriff);
     let prevGuestToken = null, prevGuestHash = null;
@@ -1233,14 +1238,26 @@ class RoomManager {
 
   /* 私房密碼閘：連錯 5 次鎖 60 秒（4 位密碼防 brute force） */
   gatedPassword(conn, room, password) {
-    const rec = this.joinFails.get(conn);
+    /* ninefix63-D: key by client IP + room code when the connection
+       layer supplies conn.clientIp, so reconnecting does not reset
+       the 5-try lock (4-digit password brute force). Fake/unit conns
+       without clientIp keep the per-conn key. */
+    const key = conn && typeof conn.clientIp === "string" && conn.clientIp
+      ? "ip:" + conn.clientIp + ":" + room.code : conn;
+    const rec = this.joinFails.get(key);
     if (rec && rec.until > Date.now()) return "too_many_attempts";
     const pwErr = this.checkRoomPassword(room, password);
     if (pwErr === "wrong_password") {
       const next = { count: (rec ? rec.count : 0) + 1, until: 0 };
       if (next.count >= 5) { next.until = Date.now() + 60000; next.count = 0; }
-      this.joinFails.set(conn, next);
-    } else if (!pwErr) this.joinFails.delete(conn);
+      this.joinFails.set(key, next);
+      if (this.joinFails.size > 10000) { /* bound memory under attack */
+        const now = Date.now();
+        for (const [k, v] of this.joinFails) {
+          if (!v.until || v.until <= now) this.joinFails.delete(k);
+        }
+      }
+    } else if (!pwErr) this.joinFails.delete(key);
     return pwErr;
   }
 
@@ -1463,8 +1480,11 @@ class RoomManager {
     switch (msg.type) {
       case "ready": {
         if (room.started) return err("game_started");
-        me.ready = msg.ready !== false;
-        this.broadcastState(room);
+        const ready = msg.ready !== false;
+        if (me.ready !== ready) { /* ninefix63-D: no state flood on repeats */
+          me.ready = ready;
+          this.broadcastState(room);
+        }
         return;
       }
       case "dodge_role": {
@@ -1639,6 +1659,16 @@ class RoomManager {
               micAllowed: false, forced: true });
           }
         }
+        /* ninefix63-D: cap signalling payload (SDP/ICE are a few KB;
+           a 1 MiB frame must not be relayed verbatim) and remember
+           prior mic state so repeats do not flood broadcastState. */
+        if (msg.data != null) {
+          let dataBytes = 0;
+          try { dataBytes = JSON.stringify(msg.data).length; }
+          catch (e) { return err("bad_voice_data"); }
+          if (dataBytes > 32768) return err("voice_data_too_large");
+        }
+        const micBefore = !!me.muted + "/" + !!me.speaking;
         if (kind === "speaking") me.speaking = !!msg.speaking;
         const relay = { type: "voice", kind, fromSeat: me.seat,
           data: msg.data || null, muted: !!me.muted, speaking: !!me.speaking };
@@ -1649,7 +1679,10 @@ class RoomManager {
           this.sendTo(room, msg.toSeat, relay);
         } else {
           this.broadcast(room, relay, me.seat);
-          if (kind === "mute" || kind === "speaking") this.broadcastState(room);
+          if ((kind === "mute" || kind === "speaking") &&
+              micBefore !== !!me.muted + "/" + !!me.speaking) {
+            this.broadcastState(room); /* ninefix63-D: change only */
+          }
         }
         return;
       }

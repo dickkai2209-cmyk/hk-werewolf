@@ -208,6 +208,27 @@
        一版定案，改後用保留未見對驗證，唔回頭再調。
        唔改組成/鎖定/64定案。 */
     tricksterFakeCheckProb: 0.32, tricksterFollowBonus: 0.11,
+    /* 第六十三批 A 路（2026-12-23）狼靈幻境 Bot 偏狼專有 gate：
+       live ninefix62 全新 seed 2855/2875/28951236789 各2000局狼勝
+       73.65/72.85/73.75（合併6000 73.42%），遠超45-58大帶。
+       只調 Bot 傾向、只中 12-wolf-spirit 一板，唔改組成/附身/
+       冰封/火刀/屠邊等鎖定規則，唔加 RNG（毒師首夜出手只影響
+       本板 RNG 流）。四 lever 均為歷批同類：悍跳少報查殺
+       （0.60->0.20）、好人跟票較齊（+0.15）、毒師門檻降+首夜
+       可毒（70->45）、真預言家發言可信度升（14->26，附身查唔到
+       令真預言家資訊更珍貴）。篩選實測（seed2855…2000局）：
+       單 lever -5.15/-3.55/-1.55/-6.85(speech30)，三合一60.10，
+       加 speech26 57.45。目標只拉返入45-58大帶，49-53帶要
+       扭曲 Bot（狼刀變招0.45單 lever -12.85）先到，唔採用；
+       四 lever 版跨 seed 合併仍58.53出大帶，故加第五 lever
+       狼刀變招0.15->0.20（歷批同類、幅度細）。定案五 lever
+       實測：調校6000狼勝56.37、未見對2915/29351236789
+       4000局56.35，五 seed 54.80-57.90全入45-58大帶，
+       仍高過49-53帶。本板仍標進階偏狼，真人平衡另行內測，
+       唔當已平衡。 */
+    wolfSpiritFakeCheckProb: 0.20, wolfSpiritFollowBonus: 0.15,
+    wolfSpiritPoisonThreshold: 45, wolfSpiritClaimSpeechReal: 26,
+    wolfSpiritKnifeVariation: 0.20,
     /* 第十三批 A 路（2026-12-18）雙重幻影/血月覆核：2000 局×
        3 seed（1/500001/1234567）改前狼勝雙重幻影 45.75/
        45.9/48.5（合併 46.72）貼下限，血月 56.35/54.45/
@@ -1447,7 +1468,7 @@
       if (firstClaim && g.claimSpeech[seat] === undefined) {
         /* 發言可信度：真查驗視角令邏輯較完整，悍跳要編；帶噪聲重疊，
            好人只可以概率判斷，唔係一眼睇穿。 */
-        g.claimSpeech[seat] = (isReal ? smallTuning(g, "small8ClaimSpeechReal", "small10ClaimSpeechReal", TUNING.claimSpeechReal) : 0) +
+        g.claimSpeech[seat] = (isReal ? (g.board === "12-wolf-spirit" ? TUNING.wolfSpiritClaimSpeechReal : smallTuning(g, "small8ClaimSpeechReal", "small10ClaimSpeechReal", TUNING.claimSpeechReal)) : 0) +
           (rnd() - 0.5) * TUNING.claimSpeechNoise;
       }
       if (doubleClaim) {
@@ -1586,6 +1607,8 @@
          報查殺。只改機率值唔加 RNG。 */
       if (g.players.some(function (x) { return x.role === "鬼魅新娘"; }))
         fakeCheckP = TUNING.brideFakeCheckProb;
+      /* 第六十三批 A 路：狼靈幻境（專有 gate）悍跳少報查殺。 */
+      if (g.board === "12-wolf-spirit") fakeCheckP = TUNING.wolfSpiritFakeCheckProb;
       if (checkPool.length && rnd() < fakeCheckP) {
         /* 假查殺優先推高信任/跳神好人出局，唔係完全隨機 */
         checkPool.sort(function (a, b) {
@@ -1863,7 +1886,7 @@
         ? 0.06 : (g.players.some(function (x) {
             return x.role === "獅子" || x.role === "桃樂斯"; })
           ? 0.22 : (g.players.some(function (x) { return x.role === "夜魘"; })
-            ? 0.07 : TUNING.wolfKnifeVariation));
+            ? 0.07 : (g.board === "12-wolf-spirit" ? TUNING.wolfSpiritKnifeVariation : TUNING.wolfKnifeVariation)));
       if (rnd() < _knifeVar) {
         // 變招：轉刀外置位或自刀騙解藥（自刀只揀普通狼；有守衛/
         // 攝夢/魔術師嘅板預言家有人保，自刀騙藥+銀水身份更值）
@@ -2331,10 +2354,10 @@
     }
         /* ninefix62-D Bot毒師（1瓶毒）+火狼王第二刀揀平民 */
     var _poisoner = byRole(g, "毒師");
-    if (_poisoner && _poisoner.alive && !g.witchPoisonUsed && g.day > 1 && !c.witchPoison) {
+    if (_poisoner && _poisoner.alive && !g.witchPoisonUsed && (g.day > 1 || g.board === "12-wolf-spirit") && !c.witchPoison) { /* 第六十三批 A 路：狼靈毒師首夜可毒 */
       var _pf = focusTarget(g, _poisoner.seat, rnd);
       var _pt = _pf.seat || highestSuspicion(g, _poisoner.seat, rnd, true);
-      if (_pt && netSuspicion(g, _pt) >= 70 && rnd() < 0.9) c.witchPoison = _pt;
+      if (_pt && netSuspicion(g, _pt) >= (g.board === "12-wolf-spirit" ? TUNING.wolfSpiritPoisonThreshold : 70) && rnd() < 0.9) c.witchPoison = _pt;
     }
     if (g.board === "12-wolf-spirit" && g.wolfSpirit && g.wolfSpirit.fireExtraNight === g.day) {
       var _civs = alive.filter(function (s) { var q = player(g, s); return q && q.role === "平民" && s !== c.wolfVictim; });
@@ -2978,6 +3001,9 @@
       followProb = Math.max(0.5, followProb - TUNING.doubleMechFollowPenalty);
     if (g.players.some(function (x) { return x.role === "詭術師"; }))
       followProb = Math.min(0.97, followProb + TUNING.tricksterFollowBonus);
+    /* 第六十三批 A 路：狼靈幻境好人跟票較齊。 */
+    if (g.board === "12-wolf-spirit")
+      followProb = Math.min(0.97, followProb + TUNING.wolfSpiritFollowBonus);
     /* 第十三批 A 路：雙重幻影（幻影侍衞專有）好人跟票較散；
        血月（血月使徒專有）好人跟票較齊。只改機率值唔加 RNG。 */
     if (g.players.some(function (x) { return x.role === "幻影侍衞"; }))

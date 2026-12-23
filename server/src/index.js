@@ -301,11 +301,12 @@ function handleKick(rooms, facade, msg) {
   if (targetConn) { try { targetConn.close(4003); } catch (e) {} }
 }
 
-function wrapConnForRooms(conn, iceServersList, rooms, spectateDelayMs) {
+function wrapConnForRooms(conn, iceServersList, rooms, spectateDelayMs, clientIpAddr) {
   const delayMs = Math.max(0, Math.floor(Number(spectateDelayMs) || 0));
   let spectating = false;
   const delayTimers = new Set();
   const facade = {
+    clientIp: clientIpAddr || null, /* ninefix63-D: password-lock key */
     send(obj) {
       if (obj && typeof obj === "object") {
         if (obj.type === "welcome" && "iceServers" in obj) {
@@ -406,10 +407,15 @@ const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
 
 function serveStatic(config, req, res, url) {
   if (!config.staticDir || req.method !== "GET") return false;
-  let rel = decodeURIComponent(url.pathname);
+  let rel;
+  try { rel = decodeURIComponent(url.pathname); }
+  catch (e) { return false; } /* ninefix63-D: malformed %XX must not throw/hang */
   if (rel === "/") rel = "/index.html";
-  const file = path.normalize(path.join(config.staticDir, rel));
-  if (!file.startsWith(path.normalize(config.staticDir))) return false; // traversal guard
+  const root = path.normalize(config.staticDir);
+  const file = path.normalize(path.join(root, rel));
+  /* ninefix63-D: separator-aware prefix — a sibling dir sharing the
+     name prefix (hotspots-secret) is outside the static root. */
+  if (file !== root && !file.startsWith(root + path.sep)) return false;
   fs.stat(file, (e, st) => {
     if (e || !st.isFile()) { sendJson(res, 404, { error: "not_found" }); return; }
     const type = MIME[path.extname(file).toLowerCase()] || "application/octet-stream";
@@ -750,7 +756,7 @@ function createServer(options) {
   });
 
   const allConns = new Set();
-  attachWebSocket(server, "/ws", (conn) => {
+  attachWebSocket(server, "/ws", (conn, req) => {
     allConns.add(conn);
     conn.on("close", () => allConns.delete(conn));
     /* Prefer Cloudflare-minted ICE (2h TTL, cached; see
@@ -764,20 +770,26 @@ function createServer(options) {
       cfTurn.getIceServers(legacy),
       new Promise((r) => setTimeout(() => r(legacy()), 3000)),
     ]).then((r) => rooms.handleConnection(
-        wrapConnForRooms(conn, r.iceServers, rooms, config.spectateDelayMs), r.iceServers))
+        wrapConnForRooms(conn, r.iceServers, rooms, config.spectateDelayMs,
+          clientIp(config, req)), r.iceServers))
       .catch(() => rooms.handleConnection(
-        wrapConnForRooms(conn, ice, rooms, config.spectateDelayMs), ice));
+        wrapConnForRooms(conn, ice, rooms, config.spectateDelayMs,
+          clientIp(config, req)), ice));
   });
 
   // Heartbeat: drop dead sockets so bot takeover can kick in.
   const heartbeat = setInterval(() => {
-    for (const room of rooms.rooms.values()) {
-      for (const p of room.players) {
-        if (!p.conn) continue;
-        if (p.conn.isAlive === false) { try { p.conn.close(1001); } catch (e) {} continue; }
-        p.conn.isAlive = false;
-        p.conn.ping();
+    /* ninefix63-D: ping every socket (players, spectators and idle
+       pre-join conns), not only seated players — dead spectator/idle
+       sockets otherwise leak forever. Facade isAlive delegates to
+       the raw conn, so both views stay in sync. */
+    for (const conn of allConns) {
+      if (conn.isAlive === false) {
+        try { conn.close(1001); } catch (e) {}
+        continue;
       }
+      conn.isAlive = false;
+      conn.ping();
     }
   }, 30000);
   if (heartbeat.unref) heartbeat.unref();

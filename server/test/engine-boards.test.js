@@ -67,6 +67,7 @@ const EXPECTED_DECKS = {
   "12-bride": ["狼人", "狼人", "狼王", "預言家", "女巫", "守衛", "獵人", "平民", "平民", "平民", "平民", "鬼魅新娘"],
   "12-shadow": ["狼人", "狼人", "狼人", "預言家", "女巫", "守衛", "平民", "平民", "平民", "影子", "復仇者", "混子"],
   "12-zombie": ["狼人", "狼人", "狼人", "狼王", "預言家", "女巫", "守衛", "獵人", "平民", "平民", "平民", "殭屍"],
+  "12-wolf-spirit": ["冰狼王", "火狼王", "狼人", "狼人", "預言家", "毒師", "騎士", "攝夢人", "白癡", "平民", "平民", "平民"], /* ninefix63 第40板真人 */
 };
 const NEW_BOARDS = ["12-gargoyle", "12-nightmare-knight", "12-crow",
   "12-wolfking-dreamer", "12-wolfbeauty", "12-white-wolf-king",
@@ -76,7 +77,7 @@ const NEW_BOARDS = ["12-gargoyle", "12-nightmare-knight", "12-crow",
 /* REAL_BOARDS is filled in the same batch; server must not be ahead. */
 const SERVER_AHEAD_BOARDS = [];
 
-test("DECKS: 39 boards, exact compositions (39-board table verbatim)", () => {
+test("DECKS: 40 boards, exact compositions (40-board table verbatim) /* ninefix63 */", () => {
   assert.deepStrictEqual(Object.keys(DECKS).sort(), Object.keys(EXPECTED_DECKS).sort());
   for (const [board, deck] of Object.entries(EXPECTED_DECKS)) {
     assert.deepStrictEqual(DECKS[board].slice().sort(), deck.slice().sort(), board);
@@ -119,7 +120,7 @@ test("frontend REAL_BOARDS (BASE+EXTRA) matches server DECKS", () => {
       "12-narnia", "12-qin", "12-oz", "12-zombie"]) {
     assert.ok(ids.includes(b), b + " marked real");
   }
-  assert.strictEqual(ids.length, 39);
+  assert.strictEqual(ids.length, 40); /* ninefix63 */
 });
 
 test("rooms: new boards creatable, unsupported boards still rejected", () => {

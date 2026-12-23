@@ -73,12 +73,27 @@ class WsConnection extends EventEmitter {
   terminate() { try { this.socket.destroy(); } catch (e) {} this._emitClose(); }
   _fail(code) { this.close(code); try { this.socket.destroy(); } catch (e) {} }
   _onData(chunk) {
+    /* ninefix63-D: never deliver messages after close/fail (a queued
+       continuation frame must not complete a fragmented message). */
+    if (this.closed) return;
     this.buffer = Buffer.concat([this.buffer, chunk]);
     for (;;) {
+      if (this.closed) return; /* ninefix63-D */
       const frame = this._parseFrame();
       if (!frame) return;
       if (frame.error) { this._fail(frame.error); return; }
       const { fin, opcode, payload } = frame;
+      /* ninefix63-D: RFC6455 — control frames must be unfragmented
+         and <=125 bytes; a new data frame must not interleave with
+         a fragmented message; close payload of 1 byte is invalid. */
+      if (opcode >= 0x8 && (!fin || payload.length > 125)) {
+        this._fail(1002); return;
+      }
+      if ((opcode === 0x1 || opcode === 0x2) &&
+          this.fragmentOpcode !== null) { this._fail(1002); return; }
+      if (opcode === 0x8 && payload.length === 1) {
+        this._fail(1002); return;
+      }
       if (opcode === 0x8) { // close
         if (!this.closed) {
           try { this.socket.write(encodeFrame(0x8, payload.slice(0, 2))); this.socket.end(); } catch (e) {}
@@ -120,6 +135,7 @@ class WsConnection extends EventEmitter {
     const buf = this.buffer;
     if (buf.length < 2) return null;
     const fin = (buf[0] & 0x80) !== 0;
+    if (buf[0] & 0x70) return { error: 1002 }; /* ninefix63-D: RSV, no ext */
     const opcode = buf[0] & 0x0f;
     const masked = (buf[1] & 0x80) !== 0;
     let len = buf[1] & 0x7f;

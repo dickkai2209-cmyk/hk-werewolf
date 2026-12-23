@@ -7,7 +7,7 @@
    開房設定（權限／密碼）存 sessionStorage，密碼唔入 URL。 */
 (function () {
   /* 真人房支援板子（單一真源，2026-12-18 查證）：
-     real-room.js 開房分流同 server unsupported_board 錯誤都以呢 39 板為準
+     real-room.js 開房分流同 server unsupported_board 錯誤都以呢 40 板為準（ninefix63 狼靈幻境真人）
      （server game-engine DECKS 同步，engine-batch6.test.js 有交叉核對）；
      第八批 Leung 定案 64 條跟建議，餘下 8 板入齊真人，共 39/39。
      6 人新手局鎖定：2 狼、預言家+獵人、2 民，無女巫、無警長。
@@ -47,7 +47,7 @@
     "12-masquerade", "12-trickster",
     "12-doublemech", "12-phantom", "12-darknight", "12-wolffamily",
     "12-narnia", "12-supertrader", "12-qin", "10-cupids",
-    "12-oz", "12-bride", "12-shadow", "12-zombie"];
+    "12-oz", "12-bride", "12-shadow", "12-zombie", "12-wolf-spirit"]; /* ninefix63 第40板狼靈幻境真人（進階·偏狼，平衡版） */
   var REAL_BOARDS = REAL_BOARDS_BASE.concat(REAL_BOARDS_EXTRA.filter(function (b) {
     return REAL_BOARDS_BASE.indexOf(b) === -1; }));
   function isRealBoard(board) { return REAL_BOARDS.indexOf(board) !== -1; }

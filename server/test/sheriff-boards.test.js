@@ -3,7 +3,8 @@
    Covers Leung day-1 flow （上警->警上發言退水->警下投票->PK->公布死訊->
    首夜遺言）, 1.5 sheriff vote, badge transfer/tear, single-boom resume
    vs double-boom swallow, 6/8/10/12 sheriff defaults, knight duel
-   (sheriff required), wolf-beauty charm drag, white-wolf boom take,
+   (ninefix62: no sheriff needed, daytime speech before vote, once/game),
+   wolf-beauty charm drag, white-wolf boom take,
    idiot-flip badge, and the rooms action protocol + state fields.
    Bot simulations (100/board incl. new boards) live in
    engine-boards.test.js. */
@@ -460,25 +461,32 @@ test("knight duel: wolf dies + night; good target knight dies + speech continues
   assert.ok(speakerBefore !== null);
 });
 
-test("knight duel gating: needs living sheriff, speech phase only", () => {
-  // No sheriff (explicit off): duel button stays closed.
+test("knight duel gating: ninefix62 no sheriff needed, speech phase only", () => {
+  // No sheriff (explicit off): duel is open in daytime speech (ninefix62-D
+  // Leung拍板：無警長日間發言、投票前可決鬥一次/局，唔理警徽）.
   let d = fixedGame("12-wolfbeauty", BEAUTY12, { sheriff: false });
   d.night({ wolves: { kind: "wolf_kill", target: 9 },
     wolf_beauty: { kind: "wolf_beauty_charm", target: 10 } });
   d.lastWordsAll();
   d.direction(); assert.strictEqual(d.g.phase, "speech");
-  assert.strictEqual(d.g.submitKnightDuel(7, 1, false).error, "duel_needs_sheriff");
-  assert.strictEqual(d.g.actionFlagsFor(7).canKnightDuel, false);
+  assert.strictEqual(d.g.sheriffSeat, 0, "no sheriff in this game");
+  assert.strictEqual(d.g.actionFlagsFor(7).canKnightDuel, true);
+  assert.ok(d.g.submitKnightDuel(7, 1, false).ok, "duel without sheriff");
+  assert.strictEqual(d.evs("knight_duel")[0].ev.success, true);
+  assert.strictEqual(d.g.bySeat(1).alive, false);
+  assert.strictEqual(d.g.phase, "night");
+  assert.strictEqual(d.g.submitKnightDuel(7, 2, false).error, "knight_used");
 
-  // During sheriff election: forbidden.
+  // During sheriff election: still forbidden (speech phase only).
   d = fixedGame("12-wolfbeauty", BEAUTY12);
   d.night({ wolves: { kind: "wolf_kill", target: 9 },
     wolf_beauty: { kind: "wolf_beauty_charm", target: 10 } });
   d.signup([5]);
   assert.strictEqual(d.g.phase, "sheriff_speech");
+  assert.strictEqual(d.g.actionFlagsFor(7).canKnightDuel, false);
   assert.strictEqual(d.g.submitKnightDuel(7, 1, false).error, "duel_speech_only");
 
-  // Sheriff badge torn: no duel afterwards.
+  // Sheriff badge torn: duel still open afterwards (badge irrelevant).
   d = fixedGame("12-wolfbeauty", BEAUTY12);
   d.electSoleSheriff(5, { wolves: { kind: "wolf_kill", target: 9 },
     wolf_beauty: { kind: "wolf_beauty_charm", target: 10 } });
@@ -488,7 +496,11 @@ test("knight duel gating: needs living sheriff, speech phase only", () => {
   d.night({ wolves: { kind: "wolf_kill", target: 11 },
     wolf_beauty: { kind: "wolf_beauty_charm", target: 12 } });
   d.direction(); assert.strictEqual(d.g.phase, "speech");
-  assert.strictEqual(d.g.submitKnightDuel(7, 1, false).error, "duel_needs_sheriff");
+  assert.strictEqual(d.g.sheriffSeat, 0, "badge torn");
+  assert.strictEqual(d.g.actionFlagsFor(7).canKnightDuel, true);
+  assert.ok(d.g.submitKnightDuel(7, 1, false).ok, "duel after badge torn");
+  assert.strictEqual(d.evs("knight_duel")[0].ev.success, true);
+  assert.strictEqual(d.g.phase, "night");
 });
 
 test("wolf beauty charm: exile/poison drag charm, knife death does not", () => {

@@ -36,7 +36,10 @@ const BALANCE_KEYS = ["hk-crystals", "hk-coins", "hk-dodge-cards", "hk-exp-cards
 function isSyncableKey(key) {
   if (typeof key !== "string") return false;
   if (!/^hk-[a-z0-9][a-z0-9-]*$/i.test(key)) return false;
-  if (key === "hk-tester" || key === "hk-auth-token") return false;
+  /* ninefix63-D: reserved keys are case-insensitive — "HK-AUTH-TOKEN"
+     must not slip the credential into the cloud save. */
+  const lower = key.toLowerCase();
+  if (lower === "hk-tester" || lower === "hk-auth-token") return false;
   if (/-tester$/i.test(key)) return false;
   if (/^hk-cloud-/i.test(key)) return false;
   return true;
@@ -62,7 +65,15 @@ function sanitizeSaveData(input) {
     if (!isSyncableKey(k)) { removed.push(k); continue; }
     const v = input[k];
     if (v === undefined) { removed.push(k); continue; }
-    data[k] = v;
+    /* ninefix63-D: normalise to lowercase (client keys are lowercase)
+       so case variants cannot duplicate/bypass balance-key merging.
+       Duplicate balance keys keep the max, others last wins. */
+    const nk = k.toLowerCase();
+    if (nk in data && BALANCE_KEYS.indexOf(nk) !== -1) {
+      const a = numericValue(data[nk]), b = numericValue(v);
+      if (a !== null && b !== null) { data[nk] = String(Math.max(a, b)); continue; }
+    }
+    data[nk] = v;
   }
   let bytes = 0;
   try { bytes = Buffer.byteLength(JSON.stringify(data), "utf8"); }
@@ -92,22 +103,24 @@ function mergeSaveData(serverData, clientData) {
   const client = clientData || {};
   const out = {};
   for (const k of Object.keys(server)) {
-    if (isSyncableKey(k)) out[k] = server[k];
+    /* ninefix63-D: normalise legacy case-variant keys on merge too. */
+    if (isSyncableKey(k)) out[k.toLowerCase()] = server[k];
   }
   for (const k of Object.keys(client)) {
     if (!isSyncableKey(k)) continue;
+    const nk = k.toLowerCase();
     const cv = client[k];
-    if (!(k in out)) { out[k] = cv; continue; }
-    const sv = out[k];
-    if (BALANCE_KEYS.indexOf(k) !== -1) {
+    if (!(nk in out)) { out[nk] = cv; continue; }
+    const sv = out[nk];
+    if (BALANCE_KEYS.indexOf(nk) !== -1) {
       const sn = numericValue(sv), cn = numericValue(cv);
       if (sn !== null && cn !== null) {
-        out[k] = String(Math.max(sn, cn));
+        out[nk] = String(Math.max(sn, cn));
         continue;
       }
     }
     if (isEmptyValue(cv) && !isEmptyValue(sv)) continue; /* keep server */
-    out[k] = cv;
+    out[nk] = cv;
   }
   return out;
 }

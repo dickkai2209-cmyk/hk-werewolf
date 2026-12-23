@@ -321,7 +321,7 @@ b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
     <button data-sub="12-special">特別板子</button>
     <button data-sub="12-third">第三方板子</button>
   </nav>
-  <div id="modelLegend"><span class="modepill real">真人可玩</span><span id="realBoardCount">共 39 板</span><span class="modepill bot" id="legendBotPill">Bot練習</span><span id="legendBotText">真人即將開放</span></div>
+  <div id="modelLegend"><span class="modepill real">真人可玩</span><span id="realBoardCount">共 40 板</span><span class="modepill bot" id="legendBotPill">Bot練習</span><span id="legendBotText">真人即將開放</span></div>
   <main id="list"></main>
 </div>
 <img loading="lazy" decoding="async" class="diamond" src="assets/crops/boards200-diamond.png" alt="" aria-hidden="true">
@@ -635,8 +635,8 @@ const BOARDS = [
     wolves: [withCount(ROLE.wolf, 3), ROLE.wolfking],
     gods: [ROLE.seer, ROLE.witch, ROLE.guard, ROLE.hunter],
     civs: [civ(3)], third: [ROLE.zombie] },
-  /* ninefix62-D 第40板 狼靈幻境平衡版（Bot先行，真人房 server 引擎未齊唔入 REAL_BOARDS） */
-  { id: "12-wolf-spirit", name: "狼靈幻境", cat: "12-special", tag: "進階", short: "冰火狼王2小狼｜預毒騎攝白｜3民",
+  /* ninefix63 第40板 狼靈幻境平衡版真人可玩（進階·偏狼；Bot模擬偏狼，真人平衡內測中） */
+  { id: "12-wolf-spirit", name: "狼靈幻境", cat: "12-special", tag: "進階·偏狼", short: "進階·偏狼｜冰火狼王2小狼｜預毒騎攝白｜3民",
     desc: "隨機1神被狼靈附身（本人同狼隊都唔知），首夜狼唔刀；冰狼王死後封預言家+毒師一晚，火狼王死後兩刀（第二刀唔刀神），騎士可決鬥一次。屠邊，被附身計神坑。",
     wolves: [ROLE.wolfking, ROLE.wolfking, withCount(ROLE.wolf, 2)],
     gods: [ROLE.seer, ROLE.poisoner62, ROLE.knight, ROLE.dreamer, ROLE.idiot],

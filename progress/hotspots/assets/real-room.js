@@ -12,7 +12,7 @@
   if (!window.HKServer) return;
   var params = new URLSearchParams(location.search);
   var page = (location.pathname.split("/").pop() || "").toLowerCase();
-  /* 真人支援 39 板：以 local-room.js 單一真源為準；night/day 未載
+  /* 真人支援 40 板（ninefix63）：以 local-room.js 單一真源為準；night/day 未載
      local-room 時用同一份後備清單（改板要兩邊一齊改）。 */
   var SUPPORTED = (window.HKLocalRoom && HKLocalRoom.REAL_BOARDS)
     ? HKLocalRoom.REAL_BOARDS.slice()
@@ -25,8 +25,8 @@
       "12-masquerade","12-trickster",
       "12-doublemech","12-phantom","12-darknight","12-wolffamily",
       "12-narnia","12-supertrader","12-qin","10-cupids",
-      "12-oz","12-bride","12-shadow","12-zombie"];
-  /* 後備清單同 local-room.js REAL_BOARDS（39 板）同步；加板改嗰邊
+      "12-oz","12-bride","12-shadow","12-zombie","12-wolf-spirit"]; /* ninefix63 */
+  /* 後備清單同 local-room.js REAL_BOARDS（40 板）同步；加板改嗰邊
      REAL_BOARDS_EXTRA 一行，呢度後備清單跟住補同一 id。 */
   var AVS = ["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp",
     "assets/crops/avatar10-03.webp","assets/crops/avatar10-04.webp",
@@ -48,7 +48,8 @@
   /* 第八批面板暫存：禮物/模式/多揀/兩段選擇（showPrompt keepSel 時保留） */
   var b8 = { gift: null, picks: [], mode: null, stage: 0,
     checkTarget: 0, swapFirst: 0, items: [] };
-  var pendingEnter = null, pendingEnterDone = false; /* 斷線重連後補入房動作 */
+  var pendingEnter = null, pendingEnterDone = false;
+  var wsFirstKnife = 0; /* ninefix63 火狼王第二刀：先揀第一刀再揀第二刀 */ /* 斷線重連後補入房動作 */
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "").replace(/[&<>"']/g, function (c) {
@@ -486,7 +487,7 @@
     "oz_check", "oz_convert", "white_card_form", "scarecrow_guard", "oz_lion_hunt",
     "bride_choose", "bride_trio_kill", "shadow_master", "shadow_co_kill",
     "avenger_assassinate", "zombie_infect"];
-  var KNOWN_STEPS = ["guard", "wolves", "witch", "seer", "gargoyle", "dreamer",
+  var KNOWN_STEPS = ["guard", "wolves", "witch", "seer", "gargoyle", "dreamer", "poisoner", /* ninefix63 毒師 */
     "crow", "wolf_beauty", "hybrid", "magician", "black_market", "gift_use",
     "nightmare", "wolf_lady", "hunter_demon", "psychic", "mech_learn",
     "mech_skill", "dancer", "mask", "trickster", "bloodmoon_return",
@@ -811,7 +812,7 @@
       panel("<h3>夜晚行動</h3><p>等法官指示…</p>");
       return;
     }
-    prompt = ev; acted = false; magicianFirst = 0;
+    prompt = ev; acted = false; magicianFirst = 0; if (!keepSel) wsFirstKnife = 0; /* ninefix63 */
     multiPicks = []; maskCheckSel = 0;
     if (!keepSel) {
       mech2Sel = { identityIdx: null, form: "guard" };
@@ -820,7 +821,7 @@
         checkTarget: 0, swapFirst: 0, items: [] };
     }
     var stepName = { guard: "守衛守護", wolves: "狼人刀人", witch: "女巫行動", seer: "預言家查驗",
-      gargoyle: "石像鬼查驗身份", dreamer: "攝夢人揀夢遊者", crow: "烏鴉誹謗", wolf_beauty: "狼美人魅惑",
+      gargoyle: "石像鬼查驗身份", dreamer: "攝夢人揀夢遊者", poisoner: "毒師用毒", /* ninefix63 */ crow: "烏鴉誹謗", wolf_beauty: "狼美人魅惑",
       hybrid: "混子認榜樣", magician: "魔術師交換", black_market: "黑市商人贈道具",
       gift_use: "幸運兒用道具", nightmare: "夢魘恐懼", wolf_lady: "狼妃封鎖",
       hunter_demon: "獵魔人狩獵", psychic: "通靈師查驗身份",
@@ -1001,6 +1002,24 @@
     if (ev.step === "demon") extra = "<p>附身揀 1 個未附身過嘅玩家（包括自己）；" +
       "守衛守護或女巫毒落喺佢身上會失效，施放者反噬死亡。你唔可以自爆，" +
       "第二晚起唔再跟狼隊落刀。</p>";
+    /* ninefix63 狼靈幻境真人（平衡版）：毒師/首夜唔刀/火第二刀/冰封/攝夢可守自己連守 */
+    var isWS63 = state && state.board === "12-wolf-spirit";
+    if (ev.step === "poisoner") extra = "<p>你係毒師：全程得 1 瓶毒（無解藥），揀一位玩家毒殺，或者留返。毒藥" +
+      (ev.poisonLeft ? "可用" : "已用") + "。</p>" +
+      (ev.sealed ? "<p>冰封之夜：預言家同毒師今晚被封印，揀咗都唔消耗、唔生效。</p>" : "") +
+      '<div class="rr-btns"><button type="button" data-rr-act="poisoner-pass">唔用毒，留返</button></div>';
+    if (ev.step === "wolves" && ev.firstNightNoKnife)
+      extra = "<p>首夜狼隊只相認，唔可以刀人。確認隊友後撳下面等天亮。</p>" +
+        '<div class="rr-btns"><button type="button" class="rr-gold" data-rr-act="wolves-first-pass">首夜唔刀，確認</button></div>';
+    if (ev.step === "wolves" && ev.fireExtraKnife)
+      extra = "<p>火狼王效果夜：狼隊今晚有兩刀。先揀第一刀目標，再揀第二刀目標（第二刀只刀平民，刀中神職唔生效；可以唔落第二刀）。</p>" +
+        '<p id="rrWsKnife">' + (wsFirstKnife ? "第一刀：" + wsFirstKnife + "號；再揀第二刀…" : "先揀第一刀…") + "</p>" +
+        (wsFirstKnife ? '<div class="rr-btns"><button type="button" data-rr-act="wolves-second-pass">唔落第二刀，提交第一刀</button></div>' : "");
+    if (ev.step === "seer" && isWS63 && ev.sealed)
+      extra = "<p>冰封之夜：預言家今晚被封印，查唔到。可以照揀一位查（結果查唔到），或者唔查。</p>" +
+        '<div class="rr-btns"><button type="button" data-rr-act="seer-pass">唔查驗</button></div>';
+    if (ev.step === "dreamer" && isWS63)
+      extra = "<p>攝夢人：每晚必揀一位夢遊者（呢板可以守自己、可以連守同一人；連夢同一人第二晚夢死）。夢遊者今晚免疫狼刀同毒。</p>";
     if (b8IsB8(ev.step)) extra += b8Extra(ev);
     else if (KNOWN_STEPS.indexOf(ev.step) === -1) {
       extra += "<p>" + esc(ev.text ||
@@ -1016,11 +1035,12 @@
       "<p>你係「" + esc(ev.role) + "」" +
       (KNOWN_STEPS.indexOf(ev.step) === -1 && !b8IsB8(ev.step)
         ? "，等法官指示…</p>" : "，揀目標（經伺服器結算）。</p>") + extra +
-      (b8Cfg && b8Cfg.hide ? "" :
+      ((b8Cfg && b8Cfg.hide) || (ev.step === "wolves" && ev.firstNightNoKnife) ? "" : /* ninefix63 首夜唔出刀人掣 */
       targetButtons(b8Cfg ? b8Cfg.kind :
           ev.step === "witch" ? "witch-poison" : ev.step, stepName,
         b8Cfg ? b8Cfg.allowSelf :
-        ev.step === "guard" || ev.step === "magician" ||
+        ev.step === "guard" || ev.step === "magician" || ev.step === "poisoner" ||
+        (ev.step === "dreamer" && state && state.board === "12-wolf-spirit") || /* ninefix63 */
         ev.step === "dancer" || ev.step === "mask" ||
         ev.step === "trickster" ||
         (ev.step === "mech_skill" && ev.skillKind === "guard") ||
@@ -1032,7 +1052,7 @@
            (mech2Slot.skillKind === "phantom" && mech2Sel.form === "guard"))),
         b8Cfg ? b8Cfg.exclude :
         ev.step === "gargoyle" ? (ev.checkedSeats || []) :
-        ev.step === "dreamer" ? (ev.lastDreamTarget ? [ev.lastDreamTarget] : []) :
+        ev.step === "dreamer" ? ((state && state.board === "12-wolf-spirit") ? [] : (ev.lastDreamTarget ? [ev.lastDreamTarget] : [])) : /* ninefix63 可連守 */
         ev.step === "crow" ? (ev.lastCrowTarget ? [ev.lastCrowTarget] : []) :
         ev.step === "magician" ? (ev.swappedSeats || []) :
         ev.step === "wolf_beauty" ? (ev.lastCharmTarget ? [ev.lastCharmTarget] : []) :
@@ -1468,11 +1488,32 @@
           panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
           return;
         }
+        /* ninefix63 狼靈真人提交 */
+        if ((act === "poisoner-pass" || act === "seer-pass" || act === "wolves-first-pass") && !acted) {
+          acted = true;
+          HKServer.nightAction(act === "poisoner-pass" ? { kind: "poisoner_poison", target: null }
+            : act === "seer-pass" ? { kind: "seer_check", target: null }
+            : { kind: "wolf_kill", target: null });
+          panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>"); return;
+        }
+        if (act === "wolves-second-pass" && !acted && wsFirstKnife) {
+          acted = true;
+          HKServer.nightAction({ kind: "wolf_kill", target: wsFirstKnife, secondTarget: null });
+          panel("<h3>已提交</h3><p>第一刀 " + wsFirstKnife + "號，唔落第二刀，等其他狼隊友…</p>"); return;
+        }
+        if (act === "wolves" && prompt && prompt.fireExtraKnife && !acted) {
+          if (!wsFirstKnife) { wsFirstKnife = seat; showPrompt(prompt, true); return; }
+          if (seat === wsFirstKnife) { toast("第二刀要揀唔同目標。"); return; }
+          acted = true;
+          HKServer.nightAction({ kind: "wolf_kill", target: wsFirstKnife, secondTarget: seat });
+          panel("<h3>已提交</h3><p>第一刀 " + wsFirstKnife + "號、第二刀 " + seat + "號，等其他狼隊友…</p>"); return;
+        }
         if (acted) return; acted = true;
         var action = null;
         if (act === "guard") action = { kind: "guard", target: seat };
         else if (act === "wolves") action = { kind: "wolf_kill", target: seat };
         else if (act === "seer") action = { kind: "seer_check", target: seat };
+        else if (act === "poisoner") action = { kind: "poisoner_poison", target: seat }; /* ninefix63 */
         else if (act === "witch-save") action = { kind: "witch", save: true };
         else if (act === "witch-poison") action = { kind: "witch", poison: seat };
         else if (act === "witch-pass") action = { kind: "witch" };
@@ -2139,7 +2180,11 @@
     } else if (ev.type === "night_prompt") {
       showPrompt(ev);
     } else if (ev.type === "seer_result") {
-      panel("<h3>查驗結果</h3><p>" + ev.target + "號係「" + (ev.isWolf ? "狼人" : "好人") + "」。</p>");
+      /* ninefix63 附身/冰封查唔到，唔當好人 */
+      if (ev.unknown || ev.isWolf === null || ev.isWolf === undefined)
+        panel("<h3>查驗結果</h3><p>" + (ev.target ? ev.target + "號" : "") + "查唔到" +
+          (ev.sealed ? "（冰封之夜，預言家被封印）" : "") + "。</p>");
+      else panel("<h3>查驗結果</h3><p>" + ev.target + "號係「" + (ev.isWolf ? "狼人" : "好人") + "」。</p>");
     } else if (ev.type === "gargoyle_result") {
       panel("<h3>石像鬼查驗</h3><p>" + ev.target + "號嘅身份係「" + esc(ev.role) + "」。</p>");
     } else if (ev.type === "psychic_result") {
@@ -2248,11 +2293,23 @@
       toast("座位重排，你而家係 " + ev.seat + "號。");
     } else if (ev.type === "wolf_vote") {
       toast("狼隊友 " + ev.fromSeat + "號想刀 " + ev.target + "號");
+    } else if (ev.type === "poisoner_result") { /* ninefix63 */
+      panel("<h3>毒師</h3><p>" + (ev.sealed
+        ? "冰封之夜，毒藥被封印，唔消耗、唔生效。"
+        : ev.target ? "已落毒 " + ev.target + "號（毒藥剩 " + (ev.poisonLeft != null ? ev.poisonLeft : "？") + " 瓶，天亮先知結果）。"
+        : "今晚唔用毒，留返之後。") + "</p>");
+    } else if (ev.type === "wolf_spirit_flip") { /* ninefix63 翻牌暗示 */
+      panel("<h3>狼王翻牌</h3><p>" + ev.seat + "號翻牌為「" + esc(ev.role || "") + "」。" +
+        (ev.effect === "ice_seal" ? "下一晚預言家同毒師被冰封，狼隊唔可以自爆。"
+         : ev.effect === "fire_extra_knife" ? "佢留多一晚，下一晚狼隊有兩刀（第二刀只刀平民），狼隊唔可以自爆；點完刀先退出。"
+         : "最後一狼，冇死後效果。") + "</p>");
+      toast(ev.seat + "號翻牌「" + (ev.role || "") + "」");
     } else if (ev.type === "day_announce") {
       var deaths = (seatList56(ev.deaths).length ? seatList56(ev.deaths).join("、") + "號出局" : "平安夜，無人出局") + /* ninefix56-B */
         (ev.bearRoar === true ? "。熊咆哮了！" : ev.bearRoar === false ? "。熊沒有咆哮。" : "") +
         (ev.burnedSeat ? "。" + ev.burnedSeat + "號被焚書焚中，今日可發言唔可投票" : "") +
-        (ev.whiteCatDelayed ? "。" + ev.whiteCatDelayed + "號白貓延遲死亡，今日投票後出局" : "");
+        (ev.whiteCatDelayed ? "。" + ev.whiteCatDelayed + "號白貓延遲死亡，今日投票後出局" : "") +
+        (ev.poisonHint ? "。" + esc(ev.poisonHintText || "昨晚有人中毒，但毒藥似乎失效了。") : ""); /* ninefix63 毒失效暗示 */
       if (page === "night.html") {
         try { sessionStorage.setItem("hk-server-day", JSON.stringify(ev)); } catch (e) {}
         location.href = "day.html?srv=1&room=" + encodeURIComponent(state ? state.code : "");
@@ -2332,6 +2389,7 @@
       if (ev.log && state) state.log = ev.log;
       if (ev.roles && state) state.roles = ev.roles;
       if (state) state.winner = ev.winner;
+      if (ev.wolfSpiritPossessedSeat) roles += "<br>狼靈附身：" + num56(ev.wolfSpiritPossessedSeat) + "號「" + esc(ev.wolfSpiritPossessedRole || "") + "」（完局揭曉）"; /* ninefix63 */
       endPanel(ev.winner, roles);
     } else if (ev.type === "sheriff_signup_begin") {
       mySignup = null; showSheriffSignup(ev);

@@ -239,24 +239,33 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] .mg-head .std-title>span{font-size:21px!important;letter-spacing:0!important;white-space:nowrap!important}'+
         'html[lang="en"] .mg-reward .rw-tx{left:26px!important;width:60px!important}'+
         'html[lang="en"] .mg-reward .rw-t{font-size:8.5px!important;white-space:normal!important;text-align:center!important;line-height:1.05!important;letter-spacing:0!important}'+
-        'html[lang="en"] .tabs .tab{'+TAB+';font-size:12px!important}'+
+        'html[lang="en"] #phone .tabs .tab{'+TAB+';font-size:10px!important;padding-left:4px!important;padding-right:4px!important}'+ /* ninefix63-C */
         'html[lang="en"] .gname{font-size:18px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.1!important}'+
         'html[lang="en"] .mpill{white-space:normal!important;text-align:center!important;line-height:1.1!important;height:auto!important;min-height:20px!important}'+
         'html[lang="en"] .desc{white-space:normal!important}'+
         'html[lang="en"] .game{height:auto!important;min-height:119px!important}'+'html[lang="en"] .g-in{height:auto!important}'+'html[lang="en"] .gtext{gap:4px!important}'+'html[lang="en"] .gbtn{width:auto!important;min-width:104px!important;max-width:100%!important;padding:0 10px 2px!important;font-size:12.5px!important;white-space:nowrap!important}',
       "boards.html":
         'html[lang="en"] #tabs button,html[lang="en"] #subtabs12 button{'+TAB+';font-size:11px!important}'+
-        'html[lang="en"] .rowtext h2{font-size:15px!important}',
+        'html[lang="en"] .rowtext h2{font-size:15px!important}'+
+        /* ninefix63-C: legend row back in ninefix62 (wolf-spirit Bot-gated); EN ran x-37..427 at 390, cut both sides */
+        'html[lang="en"] #phone #modelLegend{flex-wrap:wrap!important;white-space:normal!important;padding:7px 14px 0!important;gap:4px 6px!important;font-size:10.5px!important;line-height:1.3!important}'+
+        'html[lang="en"] #phone #modelLegend .modepill{font-size:10px!important;padding:0 6px!important;letter-spacing:0!important}',
       "ranking.html":
-        'html[lang="en"] #rtabs button{'+TAB+';font-size:11px!important}',
+        'html[lang="en"] #rtabs button{'+TAB+';font-size:11px!important}'+
+        'html[lang="en"] #phone .mebar .mn{font-size:13px!important;letter-spacing:0!important;left:24px!important}', /* ninefix63-C: Unranked under avatar */
       "roles.html":
-        'html[lang="en"] #ftabs button{'+TAB+';font-size:11px!important;padding-top:0!important;padding-bottom:0!important}',
+        /* ninefix63-C: 62E selector lost to #phone #ftabs button nowrap; EN tab labels were cut */
+        'html[lang="en"] #phone #ftabs button{'+TAB+';font-size:10.5px!important;height:auto!important;min-height:34px!important;padding-top:2px!important;padding-bottom:2px!important;letter-spacing:0!important;text-indent:0!important}',
       "guild-search.html":
         'html[lang="en"] .tabs button{'+TAB+';font-size:11.5px!important}',
       "create-room.html":
-        'html[lang="en"] .seg button{'+TAB+';font-size:11px!important}',
+        /* ninefix63-C: seg button specificity/font + taller seg for 2-line EN */
+        'html[lang="en"] body #phone .seg{height:auto!important;min-height:42px!important}'+
+        'html[lang="en"] body #phone .seg button{'+TAB+';font-size:11px!important}',
       "join-room.html":
-        'html[lang="en"] .seg button{'+TAB+';font-size:11px!important}',
+        /* ninefix63-C: seg button specificity/font + taller seg for 2-line EN */
+        'html[lang="en"] body #phone .seg{height:auto!important;min-height:42px!important}'+
+        'html[lang="en"] body #phone .seg button{'+TAB+';font-size:11px!important}',
       "pet-dispatch.html":
         'html[lang="en"] .mrow1 h2{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:14px!important;letter-spacing:0!important}'+
         'html[lang="en"] .mrow1 .st.time{flex:none!important}'+
@@ -267,9 +276,18 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] .pc153-guild{max-width:148px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;box-sizing:border-box!important}',
       "tasks.html":
         'html[lang="en"] .signin .day .drw{white-space:normal!important;text-align:center!important;line-height:1.1!important;font-size:7.5px!important;transform:none!important;max-width:100%!important}'+
+        /* ninefix63-C: EN reward lines spilled under the 76px sign-in cells */
+        /* resume fix: 138px panel left reward text under the frame ornament (cand screenshot still cut);
+           taller panel + double-ID drw (page #phone rule/font-boost kept 9.5px) */
+        'html[lang="en"] #phone#phone .signpanel{height:auto!important;min-height:156px!important}'+
+        'html[lang="en"] #phone .signin{padding-top:32px!important}'+
+        'html[lang="en"] #phone .signin .day{height:102px!important}'+
+        'html[lang="en"] #phone .signin .day .dicon{height:20px!important}'+
+        'html[lang="en"] #phone#phone .signin .day .drw{font-size:8.5px!important;line-height:1.15!important}'+
+        'html[lang="en"] #phone#phone .signin .day .ck{min-height:0!important;font-size:8.5px!important;line-height:1.2!important}'+
         'html[lang="en"] .task .tt{white-space:normal!important;line-height:1.2!important}',
       "settlement.html":
-        'html[lang="en"] .settabs button{'+TAB+';font-size:11.5px!important}'+
+        'html[lang="en"] #phone .settabs button{'+TAB+';font-size:11px!important;height:auto!important;min-height:36px!important;padding-top:3px!important;padding-bottom:3px!important}'+ /* ninefix63-C */
         'html[lang="en"] .setbtn{padding:0 6px!important;min-width:0!important}'+
         'html[lang="en"] .setbtn span{font-size:12px!important;white-space:normal!important;text-align:center!important;line-height:1.1!important}',
       "profile-change.html":
@@ -289,11 +307,23 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
       "pet-nest.html":
         'html[lang="en"] .nest-journal span{font-size:11px!important;white-space:nowrap!important}',
       "lobby-6.html":
-        'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}',
+        'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}'+
+        /* ninefix63-C: EN room line overlapped phase text in gamebar */
+        'html[lang="en"] #phone .gamebar .room{left:38px!important;top:27px!important;font-size:9px!important;line-height:1.3!important;max-width:110px!important;white-space:normal!important}'+
+        'html[lang="en"] #phone .gamebar .phase{left:152px!important;transform:none!important;top:27px!important;width:112px!important;min-width:0!important;height:auto!important;padding:0!important}'+
+        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:9.5px!important;line-height:1.25!important;white-space:normal!important;text-align:center!important}',
       "lobby-12.html":
-        'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}',
+        'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}'+
+        /* ninefix63-C: EN room line overlapped phase text in gamebar */
+        'html[lang="en"] #phone .gamebar .room{left:38px!important;top:27px!important;font-size:9px!important;line-height:1.3!important;max-width:110px!important;white-space:normal!important}'+
+        'html[lang="en"] #phone .gamebar .phase{left:152px!important;transform:none!important;top:27px!important;width:112px!important;min-width:0!important;height:auto!important;padding:0!important}'+
+        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:9.5px!important;line-height:1.25!important;white-space:normal!important;text-align:center!important}',
       "lobby-fun.html":
-        'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}',
+        'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}'+
+        /* ninefix63-C: EN room line overlapped phase text in gamebar */
+        'html[lang="en"] #phone .gamebar .room{left:38px!important;top:27px!important;font-size:9px!important;line-height:1.3!important;max-width:110px!important;white-space:normal!important}'+
+        'html[lang="en"] #phone .gamebar .phase{left:152px!important;transform:none!important;top:27px!important;width:112px!important;min-width:0!important;height:auto!important;padding:0!important}'+
+        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:9.5px!important;line-height:1.25!important;white-space:normal!important;text-align:center!important}',
       "hall-6.html":
         'html[lang="en"] .guidebar span{white-space:normal!important;line-height:1.1!important}',
       "index.html":
