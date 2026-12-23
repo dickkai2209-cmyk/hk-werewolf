@@ -32,6 +32,22 @@
 const MAX_SAVE_BYTES = 512 * 1024;
 const MAX_SAVE_KEYS = 200;
 const BALANCE_KEYS = ["hk-crystals", "hk-coins", "hk-dodge-cards", "hk-exp-cards"];
+/* ninefix67-C: keys only the server (iap.js) may write. They live in
+   the save so grants are atomic with the balance, but a client PUT/
+   merge could previously forge or wipe them: a fake hk-monthly-pass
+   (client-side daily-claim UI trusts it), a wiped hk-iap-processed
+   mirror, a reset hk-iap-first-purchase flag. Purchase records
+   already backstop double-grants (66C), but the save copies are
+   what the client displays/acts on. Client payloads now have these
+   stripped (sanitizeSaveData) and auth.js overlays the server's
+   current values on PUT/merge, so a normal sync round-trip is
+   unchanged — GET still returns them. Balances/history stay
+   client-writable by design (offline earning/spending, local
+   stats): making them server-authoritative is an economy redesign,
+   not a save-format tweak. */
+const SERVER_OWNED_KEYS = ["hk-iap-processed", "hk-monthly-pass",
+  "hk-iap-first-purchase"];
+const MAX_BALANCE = 1000000000; /* same cap iap.js crystalBalance uses */
 /* ninefix64-D: see isSyncableKey. */
 const DEVICE_LOCAL_KEYS = new Set([
   "hk-server-url", "hk-server-room", "hk-guest-queue-token",
@@ -85,9 +101,24 @@ function sanitizeSaveData(input) {
        so case variants cannot duplicate/bypass balance-key merging.
        Duplicate balance keys keep the max, others last wins. */
     const nk = k.toLowerCase();
-    if (nk in data && BALANCE_KEYS.indexOf(nk) !== -1) {
-      const a = numericValue(data[nk]), b = numericValue(v);
-      if (a !== null && b !== null) { data[nk] = String(Math.max(a, b)); continue; }
+    /* ninefix67-C: server-owned keys are stripped from client
+       payloads (auth.js overlays the server's values on write). */
+    if (SERVER_OWNED_KEYS.indexOf(nk) !== -1) { removed.push(k); continue; }
+    if (BALANCE_KEYS.indexOf(nk) !== -1) {
+      /* ninefix67-C: clamp balances — a client-written 1e308 (or
+         "1e999") poisoned merge-max forever and overflowed grants
+         to "Infinity" (66C capped only the grant read). Non-numeric
+         non-empty balances normalise to "0" instead of winning
+         merges as an unparseable string. */
+      const nv = clampBalance(v);
+      if (nk in data) {
+        const a = numericValue(data[nk]), b = numericValue(nv);
+        if (a !== null && b !== null) {
+          data[nk] = String(Math.max(a, b)); continue;
+        }
+      }
+      data[nk] = nv;
+      continue;
     }
     data[nk] = v;
   }
@@ -112,6 +143,18 @@ function numericValue(v) {
   const n = typeof v === "number" ? v : parseFloat(v);
   return Number.isFinite(n) ? n : null;
 }
+/* ninefix67-C: balance values as stored strings, clamped to
+   [0, MAX_BALANCE]; empty stays empty (merge keeps server value). */
+function clampBalance(v) {
+  if (isEmptyValue(v)) return v;
+  const n = numericValue(v);
+  if (n === null) return "0";
+  return String(Math.min(MAX_BALANCE, Math.max(0, n)));
+}
+function isServerOwnedKey(key) {
+  return typeof key === "string" &&
+    SERVER_OWNED_KEYS.indexOf(key.toLowerCase()) !== -1;
+}
 
 /** Pure merge per the strategy documented above. Inputs are not mutated. */
 function mergeSaveData(serverData, clientData) {
@@ -120,20 +163,32 @@ function mergeSaveData(serverData, clientData) {
   const out = {};
   for (const k of Object.keys(server)) {
     /* ninefix63-D: normalise legacy case-variant keys on merge too. */
-    if (isSyncableKey(k)) out[k.toLowerCase()] = server[k];
+    if (!isSyncableKey(k)) continue;
+    const nk = k.toLowerCase();
+    out[nk] = BALANCE_KEYS.indexOf(nk) !== -1
+      ? clampBalance(server[k]) : server[k]; /* ninefix67-C */
   }
   for (const k of Object.keys(client)) {
     if (!isSyncableKey(k)) continue;
     const nk = k.toLowerCase();
+    /* ninefix67-C: client side never writes server-owned keys. */
+    if (SERVER_OWNED_KEYS.indexOf(nk) !== -1) continue;
     const cv = client[k];
-    if (!(nk in out)) { out[nk] = cv; continue; }
+    if (!(nk in out)) {
+      out[nk] = BALANCE_KEYS.indexOf(nk) !== -1 ? clampBalance(cv) : cv;
+      continue;
+    }
     const sv = out[nk];
     if (BALANCE_KEYS.indexOf(nk) !== -1) {
       const sn = numericValue(sv), cn = numericValue(cv);
       if (sn !== null && cn !== null) {
-        out[nk] = String(Math.max(sn, cn));
+        /* ninefix67-C: clamp the merged max too, so a legacy
+           poisoned server value heals instead of propagating. */
+        out[nk] = clampBalance(String(Math.max(sn, cn)));
         continue;
       }
+      if (cn !== null) { out[nk] = clampBalance(cv); continue; }
+      if (sn !== null) { out[nk] = clampBalance(sv); continue; }
     }
     if (isEmptyValue(cv) && !isEmptyValue(sv)) continue; /* keep server */
     out[nk] = cv;
@@ -142,6 +197,7 @@ function mergeSaveData(serverData, clientData) {
 }
 
 module.exports = {
-  MAX_SAVE_BYTES, MAX_SAVE_KEYS, BALANCE_KEYS,
-  isSyncableKey, sanitizeSaveData, mergeSaveData,
+  MAX_SAVE_BYTES, MAX_SAVE_KEYS, BALANCE_KEYS, SERVER_OWNED_KEYS,
+  MAX_BALANCE, isSyncableKey, isServerOwnedKey, clampBalance,
+  sanitizeSaveData, mergeSaveData,
 };

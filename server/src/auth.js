@@ -8,10 +8,10 @@
  *
  * ctx contract (all optional except as noted; sensible fallbacks built in):
  *   config   { jwtSecret | JWT_SECRET, trustProxy } — secret falls back to
- *            process.env.JWT_SECRET, then a DEV fallback (config.
- *            jwtSecretIsDevFallback is set true and a warning is logged;
- *            Group A should surface that in /health and refuse the fallback
- *            in production). Set trustProxy (or TRUST_PROXY=1) behind
+ *            process.env.JWT_SECRET, then a per-process random secret
+ *            (ninefix67-C; config.jwtSecretIsDevFallback is set true and
+ *            a warning is logged — tokens then die on restart, so set
+ *            JWT_SECRET in production). Set trustProxy (or TRUST_PROXY=1) behind
  *            Render/a proxy so rate limiting sees the real client IP.
  *   sendJson(res, status, obj)
  *   readBody(req) -> parsed JSON object | string | Buffer (may throw)
@@ -45,10 +45,22 @@
 const crypto = require("crypto");
 const net = require("net");
 const { getDb } = require("./db");
-const { sanitizeSaveData, mergeSaveData } = require("./save");
+const { sanitizeSaveData, mergeSaveData, SERVER_OWNED_KEYS } =
+  require("./save"); /* ninefix67-C */
 
 const TOKEN_TTL_SEC = 30 * 24 * 3600;
-const DEV_SECRET = "hk-werewolf-dev-secret-change-me";
+/* ninefix67-C: no known DEV secret any more. The old constant was in
+   the source, so any deploy that lost JWT_SECRET (env reset, new
+   host, blueprint not applied) silently accepted forged tokens for
+   ANY user id. The fallback is now a per-process random secret:
+   local dev and tests keep working, every caller in the process
+   (auth router, oauth groupBSecret, index resolveUserId,
+   authenticate) resolves the same cached value, but nobody outside
+   can forge. Cost, deliberately fail-safe: tokens die on restart
+   and differ across instances until JWT_SECRET is set — users
+   re-login instead of being impersonated. render.yaml already
+   generates JWT_SECRET, so production should never hit this. */
+let ephemeralSecret = null;
 let devSecretWarned = false;
 
 /* ---------------- passwords (scrypt + salt) ---------------- */
@@ -171,12 +183,16 @@ function resolveSecret(config) {
     return String(secret);
   }
   cfg.jwtSecretIsDevFallback = true;
+  if (!ephemeralSecret) {
+    ephemeralSecret = crypto.randomBytes(32).toString("hex");
+  }
   if (!devSecretWarned) {
     devSecretWarned = true;
-    console.warn("[auth] JWT_SECRET not set — using DEV fallback secret. " +
-      "Set JWT_SECRET in production; tokens signed with the fallback are forgeable.");
+    console.warn("[auth] JWT_SECRET not set — using a per-process random " +
+      "secret. Tokens will not survive a restart or work across " +
+      "instances; set JWT_SECRET in production.");
   }
-  return DEV_SECRET;
+  return ephemeralSecret;
 }
 
 /* ---------------- router ---------------- */
@@ -549,6 +565,17 @@ function createAuthRouter(ctx) {
       if (baseVersion !== undefined &&
           (!Number.isInteger(baseVersion) || baseVersion < 0)) {
         return fail(res, 400, "invalid_version", "baseVersion must be a non-negative integer");
+      }
+      /* ninefix67-C: PUT is a full replace and sanitize stripped the
+         server-owned IAP keys from the client payload — overlay the
+         server's current values so a normal sync cannot wipe (or
+         forge) hk-iap-processed / hk-monthly-pass /
+         hk-iap-first-purchase. */
+      const curSave = await db.getSave(user.id);
+      if (curSave && curSave.data) {
+        for (const k of SERVER_OWNED_KEYS) {
+          if (curSave.data[k] !== undefined) clean.data[k] = curSave.data[k];
+        }
       }
       try {
         const saved = await db.upsertSave(user.id, clean.data, baseVersion);

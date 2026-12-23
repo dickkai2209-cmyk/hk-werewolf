@@ -208,6 +208,28 @@ class RoomManager {
   capMap(map, max) {
     while (map.size > max) map.delete(map.keys().next().value);
   }
+  /* ninefix67-C: chat-store eviction that a flood cannot aim at real
+     conversations. Plain FIFO (capMap) meant minting `max` fresh
+     DM pairs / guild channels evicted every real history (memory-
+     only store, gone for good). Now disposable entries go first —
+     a single unread DM to a peer the server has never seen hello
+     (no profile, or a profile only claimed via toName, lastSeen 0),
+     a one-message guild channel, a never-seen chat profile — and
+     only when none are disposable does FIFO apply. A flooder's own
+     entries are the disposable ones, so they evict each other;
+     making an entry protected costs a real presence_hello + read
+     per pair. Eviction runs in batches (down to max-batch) so the
+     scan is amortised instead of O(max) on every post at the cap. */
+  capChatMap(map, max, isDisposable) {
+    if (map.size <= max) return;
+    const batch = Math.max(10, Math.floor(max / 50));
+    const target = max - batch;
+    for (const [k, v] of map) {
+      if (map.size <= target) break;
+      if (isDisposable(k, v)) map.delete(k);
+    }
+    while (map.size > max) map.delete(map.keys().next().value);
+  }
   /* ---- batch 7A persistence helpers (write-through, fail-soft) ---- */
   persistQueueEntry(entry) {
     /* Registered (userId) or guest-token (guestTokenHash) entries
@@ -427,11 +449,32 @@ class RoomManager {
       return g.sheriffSeat === p.seat;
     return false;
   }
+  /* ninefix67-C: seat-token rotation. The token used to live for the
+     whole room: one leak (hk-server-room in localStorage, a shared
+     screenshot) let anyone hijack the seat — and kick the real
+     player via bind's stale-socket close — at any later moment.
+     Every successful reconnect now rotates: bind() already sends
+     p.token in room_joined and the client overwrites desiredRoom +
+     hk-server-room on every room_joined, so no client change is
+     needed. The previous token stays valid for a short grace ONLY
+     while the seat is disconnected, covering the lost-room_joined
+     retry (client backoff is 1-30s); a prev-token holder cannot
+     kick a connected seat. After the grace a leaked old token is
+     worthless. */
   reconnect(code, token) {
     const room = this.rooms.get(String(code || "").toUpperCase());
     if (!room) return { error: "room_not_found" };
-    const player = room.players.find((p) => !p.isBot && p.token === token);
+    const presented = typeof token === "string" ? token : "";
+    const eq = (a) => typeof a === "string" && a.length === presented.length &&
+      presented.length > 0 &&
+      crypto.timingSafeEqual(Buffer.from(a), Buffer.from(presented));
+    const now = Date.now();
+    const player = room.players.find((p) => !p.isBot && (eq(p.token) ||
+      (!p.connected && p.prevTokenExpiresAt > now && eq(p.prevToken))));
     if (!player) return { error: "bad_token" };
+    player.prevToken = player.token;
+    player.prevTokenExpiresAt = now + 120000;
+    player.token = crypto.randomBytes(24).toString("hex");
     return { room, player };
   }
 
@@ -1148,7 +1191,8 @@ class RoomManager {
     while (list.length > 50) list.shift();
     this.guildChat.delete(me.guildId); /* ninefix64-D: refresh order */
     this.guildChat.set(me.guildId, list);
-    this.capMap(this.guildChat, 2000);
+    this.capChatMap(this.guildChat, 2000,
+      (k, list) => list.length <= 1); /* ninefix67-C */
     const ev = { type: "guild_chat", guildId: me.guildId,
       online: this.guildOnlineCount(me.guildId), message };
     /* ninefix66-C: re-verify recipients too (65C verified only the
@@ -1234,7 +1278,10 @@ class RoomManager {
       this.chatProfiles.set(to, { name: cleanDisplayName(msg.toName, "玩家"),
         avatar: /^(ajie|a0[1-9]|a10)$/.test(String(msg.toAvatar || "")) ? String(msg.toAvatar) : null,
         lastSeen: 0 });
-      this.capMap(this.chatProfiles, 10000);
+      /* ninefix67-C: claimed-only profiles (lastSeen 0) evict before
+         profiles of players who actually hello'd. */
+      this.capChatMap(this.chatProfiles, 10000,
+        (k, p) => !p || !p.lastSeen);
     }
     const message = { id: "dm" + now.toString(36) + crypto.randomBytes(3).toString("hex"),
       from: me.playerId, to, fromName: me.name, fromAvatar: me.avatar,
@@ -1245,7 +1292,13 @@ class RoomManager {
     while (list.length > 100) list.shift();
     this.playerChat.delete(key); /* ninefix64-D: refresh order */
     this.playerChat.set(key, list);
-    this.capMap(this.playerChat, 5000);
+    /* ninefix67-C: disposable = one unread message whose recipient
+       has never hello'd (see capChatMap). */
+    this.capChatMap(this.playerChat, 5000, (k, l) => {
+      if (l.length !== 1 || l[0].read) return false;
+      const prof = this.chatProfiles.get(l[0].to);
+      return !prof || !prof.lastSeen;
+    });
     const targets = this.connsForPlayer(to);
     for (const c of targets)
       c.send({ type: "player_chat", message, peer: this.chatPeerProfile(me.playerId) });
@@ -1638,7 +1691,8 @@ class RoomManager {
       this.chatProfiles.delete(pid); /* ninefix64-D: refresh order */
       this.chatProfiles.set(pid, { name: this.presence.get(conn).name,
         avatar: this.presence.get(conn).avatar, lastSeen: Date.now() });
-      this.capMap(this.chatProfiles, 10000);
+      this.capChatMap(this.chatProfiles, 10000, /* ninefix67-C */
+        (k, p) => !p || !p.lastSeen);
       conn.send(Object.assign({ type: "presence_ok", playerId: pid,
         userId, verified: !!userId },
         issuedToken ? { presenceToken: issuedToken } : {}));

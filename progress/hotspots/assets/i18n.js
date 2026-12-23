@@ -373,7 +373,69 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] #phone .cap{width:auto!important;min-width:72px!important;padding:0 10px!important;box-sizing:border-box!important}'+
         'html[lang="en"] #phone .cap img{height:10px!important;flex:none!important}',
       "hall-6.html":
-        'html[lang="en"] .guidebar span{white-space:normal!important;line-height:1.1!important}',
+        'html[lang="en"] .guidebar span{white-space:normal!important;line-height:1.1!important}'+
+        /* ninefix67-B: EN hall 3rd Bot-room Join centre under sticky queue panel/Quick Match */
+        'html[lang="en"] #phone main{padding-top:2px!important}'+
+        'html[lang="en"] #phone .introcard{padding:6px 80px 6px 14px!important}'+
+        'html[lang="en"] #phone .introcard h2{font-size:20px!important;line-height:1.15!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .introcard .sub,html[lang="en"] #phone .introcard .online{font-size:9.5px!important;line-height:1.25!important;margin-top:1px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .introcard .modeline{margin-top:3px!important;font-size:10.5px!important;line-height:1.3!important;max-width:262px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .introcard .modepill{font-size:10px!important;padding:1px 8px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .introcard .introart{width:64px!important;height:64px!important;right:6px!important;bottom:6px!important}'+
+        'html[lang="en"] #phone .introcard .introart img{width:72px!important;height:72px!important;left:-2px!important;top:-4px!important}'+
+        'html[lang="en"] #phone #hkRookieGuide{padding-top:4px!important;padding-bottom:4px!important;margin-top:3px!important}'+
+        'html[lang="en"] #phone #hkRookieGuide button{min-height:28px!important;height:28px!important;padding:2px 12px!important;font-size:13px!important}'+
+        'html[lang="en"] #phone .tutrow{min-height:34px!important;padding-top:4px!important;padding-bottom:4px!important;margin-top:3px!important}'+
+        'html[lang="en"] #phone .seclabel{height:14px!important;margin:3px 0 2px!important}'+
+        'html[lang="en"] #phone .seclabel span{font-size:12px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .roomrow{height:34px!important;min-height:34px!important;margin-bottom:3px!important}'+
+        'html[lang="en"] #phone .roomrow .rinfo{font-size:13px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone #hkQueuePanel{padding:4px 8px!important;margin-bottom:3px!important}'+
+        'html[lang="en"] #phone #hkQueuePanel button{min-height:32px!important;padding:4px 10px!important}'+
+        'html[lang="en"] #phone #hkQueuePanel select{padding:4px 8px!important}'+
+        'html[lang="en"] #phone #hkQueueStatus{font-size:10px!important;line-height:1.25!important;margin-top:2px!important;letter-spacing:0!important}',
+      "hall-12.html":
+        /* ninefix67-B: EN hall 3rd Bot-room Join centre under sticky queue panel/Quick Match */
+        'html[lang="en"] #phone main{padding-top:2px!important}'+
+        'html[lang="en"] #phone .introcard{padding:6px 80px 6px 14px!important}'+
+        'html[lang="en"] #phone .introcard h2{font-size:20px!important;line-height:1.15!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .introcard .sub,html[lang="en"] #phone .introcard .online{font-size:9.5px!important;line-height:1.25!important;margin-top:1px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .introcard .modeline{margin-top:3px!important;font-size:10.5px!important;line-height:1.3!important;max-width:262px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .introcard .modepill{font-size:10px!important;padding:1px 8px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .introcard .introart{width:64px!important;height:64px!important;right:6px!important;bottom:6px!important}'+
+        'html[lang="en"] #phone .introcard .introart img{width:72px!important;height:72px!important;left:-2px!important;top:-4px!important}'+
+        'html[lang="en"] #phone #hkRookieGuide{padding-top:4px!important;padding-bottom:4px!important;margin-top:3px!important}'+
+        'html[lang="en"] #phone #hkRookieGuide button{min-height:28px!important;height:28px!important;padding:2px 12px!important;font-size:13px!important}'+
+        'html[lang="en"] #phone .tutrow{min-height:34px!important;padding-top:4px!important;padding-bottom:4px!important;margin-top:3px!important}'+
+        'html[lang="en"] #phone .seclabel{height:14px!important;margin:3px 0 2px!important}'+
+        'html[lang="en"] #phone .seclabel span{font-size:12px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .roomrow{height:34px!important;min-height:34px!important;margin-bottom:3px!important}'+
+        'html[lang="en"] #phone .roomrow .rinfo{font-size:13px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone #hkQueuePanel{padding:4px 8px!important;margin-bottom:3px!important}'+
+        'html[lang="en"] #phone #hkQueuePanel button{min-height:32px!important;padding:4px 10px!important}'+
+        'html[lang="en"] #phone #hkQueuePanel select{padding:4px 8px!important}'+
+        'html[lang="en"] #phone #hkQueueStatus{font-size:10px!important;line-height:1.25!important;margin-top:2px!important;letter-spacing:0!important}',
+      "hall-fun.html":
+        /* ninefix67-B: EN hall 3rd Bot-room Join centre under sticky queue panel/Quick Match */
+        'html[lang="en"] #phone main{padding-top:2px!important}'+
+        'html[lang="en"] #phone .introcard{padding:6px 80px 6px 14px!important}'+
+        'html[lang="en"] #phone .introcard h2{font-size:20px!important;line-height:1.15!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .introcard .sub,html[lang="en"] #phone .introcard .online{font-size:9.5px!important;line-height:1.25!important;margin-top:1px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .introcard .modeline{margin-top:3px!important;font-size:10.5px!important;line-height:1.3!important;max-width:262px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .introcard .modepill{font-size:10px!important;padding:1px 8px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .introcard .introart{width:64px!important;height:64px!important;right:6px!important;bottom:6px!important}'+
+        'html[lang="en"] #phone .introcard .introart img{width:72px!important;height:72px!important;left:-2px!important;top:-4px!important}'+
+        'html[lang="en"] #phone #hkRookieGuide{padding-top:4px!important;padding-bottom:4px!important;margin-top:3px!important}'+
+        'html[lang="en"] #phone #hkRookieGuide button{min-height:28px!important;height:28px!important;padding:2px 12px!important;font-size:13px!important}'+
+        'html[lang="en"] #phone .tutrow{min-height:34px!important;padding-top:4px!important;padding-bottom:4px!important;margin-top:3px!important}'+
+        'html[lang="en"] #phone .seclabel{height:14px!important;margin:3px 0 2px!important}'+
+        'html[lang="en"] #phone .seclabel span{font-size:12px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .roomrow{height:34px!important;min-height:34px!important;margin-bottom:3px!important}'+
+        'html[lang="en"] #phone .roomrow .rinfo{font-size:13px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone #hkQueuePanel{padding:4px 8px!important;margin-bottom:3px!important}'+
+        'html[lang="en"] #phone #hkQueuePanel button{min-height:32px!important;padding:4px 10px!important}'+
+        'html[lang="en"] #phone #hkQueuePanel select{padding:4px 8px!important}'+
+        'html[lang="en"] #phone #hkQueueStatus{font-size:10px!important;line-height:1.25!important;margin-top:2px!important;letter-spacing:0!important}',
       "index.html":
         'html[lang="en"] .pc153-guild{max-width:148px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;box-sizing:border-box!important}',
       "day.html":

@@ -886,6 +886,46 @@ function createOAuthRouter(ctx = {}, opts = {}) {
     }
     return false;
   };
+  /* ninefix67-C: server-issued Apple native nonce challenges.
+     body.nonce echo alone proves nothing against replay — the nonce
+     claim is readable inside the (stolen) identity token, so an
+     attacker just echoes it back. A challenge the SERVER issued,
+     single-use and short-lived, is what binds the token to this
+     login attempt: GET /auth/apple/nonce -> client passes the value
+     as the ASAuthorization nonce -> POST /auth/apple with
+     {identityToken, serverNonce}. Opt-in until the native client
+     ships it: requests without serverNonce keep the legacy
+     behaviour (nonce echo checked if sent), so no existing login
+     breaks; once the client sends it, a replayed token+nonce pair
+     is rejected because the challenge is already consumed. Store
+     hashes only, cap + prune like the other in-memory maps. */
+  const appleNonces = new Map(); // sha256(nonce) hex -> expiresAt ms
+  const appleNonceHash = (n) =>
+    crypto.createHash('sha256').update(String(n)).digest('hex');
+  const issueAppleNonce = () => {
+    const now = Date.now();
+    for (const [k, exp] of appleNonces) {
+      if (exp <= now) appleNonces.delete(k);
+    }
+    while (appleNonces.size >= 10000) {
+      appleNonces.delete(appleNonces.keys().next().value);
+    }
+    const nonce = crypto.randomBytes(32).toString('base64url');
+    appleNonces.set(appleNonceHash(nonce), now + 5 * 60 * 1000);
+    return nonce;
+  };
+  /* Consume a presented challenge: true only if it was issued by us,
+     is unexpired, and has not been used before. */
+  const consumeAppleNonce = (nonce) => {
+    if (typeof nonce !== 'string' || !nonce || nonce.length > 256) {
+      return false;
+    }
+    const key = appleNonceHash(nonce);
+    const exp = appleNonces.get(key);
+    if (!exp) return false;
+    appleNonces.delete(key); /* single-use, even on expiry */
+    return exp > Date.now();
+  };
 
   return async function oauthRouter(req, res, url) {
     const pathname = (url && url.pathname ? url.pathname : '/').replace(/\/+$/, '') || '/';
@@ -897,12 +937,14 @@ function createOAuthRouter(ctx = {}, opts = {}) {
       '/auth/google': ['GET'],
       '/auth/google/callback': ['GET'],
       '/auth/apple': ['GET', 'POST'],
+      '/auth/apple/nonce': ['GET'], /* ninefix67-C */
       '/auth/apple/callback': ['GET', 'POST'],
     };
     if (!(pathname in routes)) return false;
 
     try {
       if ((pathname.endsWith('/callback') ||
+          pathname === '/auth/apple/nonce' || /* ninefix67-C */
           (pathname === '/auth/apple' && method === 'POST')) &&
           oauthRateLimited(req)) {
         sendJson(context, res, 429, { error: 'rate_limited' });
@@ -977,6 +1019,16 @@ function createOAuthRouter(ctx = {}, opts = {}) {
       }
 
       /* ----------------------------------------------------------- Apple */
+      if (pathname === '/auth/apple/nonce' && method === 'GET') {
+        /* ninefix67-C: single-use challenge for native login. */
+        const a = appleConfig(context);
+        if (!a.nativeEnabled) throw notConfigured('apple', a.nativeMissing);
+        sendJson(context, res, 200, {
+          ok: true, nonce: issueAppleNonce(), expiresInSec: 300,
+        });
+        return true;
+      }
+
       if (pathname === '/auth/apple' && method === 'GET') {
         const a = appleConfig(context);
         if (!a.webEnabled) throw notConfigured('apple', a.webMissing);
@@ -1001,7 +1053,34 @@ function createOAuthRouter(ctx = {}, opts = {}) {
         const body = await readBody(context, req);
         const identityToken = body.identityToken || body.idToken || body.id_token || body.token;
         if (!identityToken) throw httpError(400, 'missing_identity_token', { provider: 'apple' });
-        const claims = await verifyAppleIdToken(context, identityToken, [a.bundleId, a.clientId], body.nonce || null);
+        /* ninefix67-C: verify signature/aud/exp first, then nonce
+           policy. Apple native clients commonly pass SHA256(rawNonce)
+           to ASAuthorization, so the token claim is the hash while
+           the client echoes the raw value — exact-match-only used to
+           401 that legitimate flow. Accept claim == presented OR
+           claim == sha256(presented). If serverNonce is presented it
+           must be a live single-use challenge we issued (consumed
+           here, after the token verified, so a forged token cannot
+           burn someone else's challenge) and the claim must match
+           it the same way. No nonce at all = legacy client, still
+           accepted until the native client ships the challenge. */
+        const claims = await verifyAppleIdToken(context, identityToken,
+          [a.bundleId, a.clientId], null);
+        const nonceMatches = (presented) =>
+          typeof presented === 'string' && presented.length > 0 &&
+          presented.length <= 256 &&
+          (claims.nonce === presented ||
+            claims.nonce === appleNonceHash(presented));
+        if (body.serverNonce !== undefined && body.serverNonce !== null) {
+          if (!nonceMatches(body.serverNonce) ||
+              !consumeAppleNonce(body.serverNonce)) {
+            throw httpError(401, 'invalid_token',
+              { provider: 'apple', reason: 'nonce' });
+          }
+        } else if (body.nonce && !nonceMatches(body.nonce)) {
+          throw httpError(401, 'invalid_token',
+            { provider: 'apple', reason: 'nonce' });
+        }
         // Name arrives only on first native authorisation, outside the token;
         // it is display-only. Email is taken ONLY from the verified token —
         // a body-supplied email must never drive account linking.
