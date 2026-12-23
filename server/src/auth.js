@@ -43,6 +43,7 @@
  * retryAfterSec. In-memory only (single-process assumption, documented).
  */
 const crypto = require("crypto");
+const net = require("net");
 const { getDb } = require("./db");
 const { sanitizeSaveData, mergeSaveData } = require("./save");
 
@@ -198,7 +199,12 @@ function createAuthRouter(ctx) {
     if (typeof context.readBody === "function") {
       const raw = await context.readBody(req);
       if (raw === null || raw === undefined || raw === "") return {};
-      if (typeof raw === "object" && !Buffer.isBuffer(raw)) return raw;
+      /* ninefix65-C: JSON null/array/string/number bodies used to
+         crash routes on body.email (500). Non-object = empty object,
+         routes then answer their normal 400s. */
+      if (typeof raw === "object" && !Buffer.isBuffer(raw)) {
+        return Array.isArray(raw) ? {} : raw;
+      }
       const text = Buffer.isBuffer(raw) ? raw.toString("utf8") : String(raw);
       if (!text.trim()) return {};
       return JSON.parse(text); /* throws -> 400 */
@@ -215,17 +221,22 @@ function createAuthRouter(ctx) {
     }
     const text = Buffer.concat(chunks).toString("utf8");
     if (!text.trim()) return {};
-    return JSON.parse(text);
+    const parsed = JSON.parse(text); /* ninefix65-C */
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed : {};
   }
 
   function clientIp(req) {
+    /* ninefix65-C: last XFF entry only (client-forged entries sit on
+       the left; our proxy appends/overwrites on the right), and never
+       trust XFF at all when trustProxy is off. */
     if (trustProxy && req.headers && req.headers["x-forwarded-for"]) {
-      return String(req.headers["x-forwarded-for"]).split(",")[0].trim();
+      const parts = String(req.headers["x-forwarded-for"])
+        .split(",").map((s) => s.trim()).filter(Boolean);
+      const last = parts[parts.length - 1] || "";
+      if (net.isIP(last)) return last;
     }
     if (req.socket && req.socket.remoteAddress) return req.socket.remoteAddress;
-    if (req.headers && req.headers["x-forwarded-for"]) {
-      return String(req.headers["x-forwarded-for"]).split(",")[0].trim();
-    }
     return "unknown";
   }
 
@@ -250,6 +261,32 @@ function createAuthRouter(ctx) {
       const cutoff = Date.now() - WINDOW_MS;
       for (const [k, v] of failures) if (v.firstAt < cutoff) failures.delete(k);
     }
+  }
+
+  /* ninefix65-C: dummy hash so login for a nonexistent / passwordless
+     account costs the same scrypt as a real one (timing enumeration).
+     Computed once, lazily. */
+  let dummyHash = null;
+  /* ninefix65-C: cloud-save write bound per user (PUT/merge of a
+     512KB save was unlimited DB-write flood). 120/min is far above
+     any client sync cadence. */
+  const saveWrites = new Map();
+  function saveWriteLimited(userId) {
+    const now = Date.now(), cutoff = now - 60000;
+    const list = (saveWrites.get(userId) || []).filter((t) => t > cutoff);
+    if (list.length >= 120) {
+      saveWrites.set(userId, list);
+      return Math.max(1, Math.ceil((list[0] + 60000 - now) / 1000));
+    }
+    list.push(now);
+    saveWrites.set(userId, list);
+    if (saveWrites.size > 10000) {
+      for (const [k, v] of saveWrites) {
+        const kept = v.filter((t) => t > cutoff);
+        if (kept.length) saveWrites.set(k, kept); else saveWrites.delete(k);
+      }
+    }
+    return 0;
   }
 
   /* ninefix63-D: account-creation flood limit per IP (guest accounts
@@ -351,15 +388,35 @@ function createAuthRouter(ctx) {
           "too many failed login attempts, try again later",
           { retryAfterSec: retry });
       }
+      /* ninefix65-C: reserve the failure slots BEFORE the async
+         lookup + scrypt. Counting only after failure let N parallel
+         attempts all pass rateCheck before any failure was recorded,
+         each burning a synchronous scrypt on the event loop. */
+      rateFail(keyPair); rateFail("ip|" + ip);
       const user = email ? await db.getUserByEmail(email) : null;
-      const ok = !!(user && user.passHash &&
-        typeof body.password === "string" &&
-        verifyPassword(body.password, user.passHash));
+      const pw = typeof body.password === "string" &&
+        body.password.length <= 128 ? body.password : null;
+      let ok = false;
+      if (pw !== null) {
+        if (user && user.passHash) {
+          ok = verifyPassword(pw, user.passHash);
+        } else {
+          if (!dummyHash) dummyHash = hashPassword("dummy-" +
+            crypto.randomBytes(8).toString("hex"));
+          verifyPassword(pw, dummyHash); /* timing equaliser */
+        }
+      }
       if (!ok) {
-        rateFail(keyPair); rateFail("ip|" + ip);
         return fail(res, 401, "invalid_credentials", "email or password incorrect");
       }
       failures.delete(keyPair);
+      /* ninefix65-C: success refunds the per-IP slot too, so a venue
+         NAT full of legitimate logins does not trip the IP cap. */
+      const ipRec = failures.get("ip|" + ip);
+      if (ipRec) {
+        ipRec.count -= 1;
+        if (ipRec.count <= 0) failures.delete("ip|" + ip);
+      }
       sendJson(res, 200, { token: issueToken(user), user: publicUser(user) });
     },
 
@@ -397,11 +454,21 @@ function createAuthRouter(ctx) {
       }
       let updated;
       try {
-        updated = await db.updateUser(user.id, {
+        const patch = {
           email, passHash: hashPassword(body.password), provider: "email",
           providerId: null,
           name: cleanName(body.name, user.name),
-        });
+        };
+        /* ninefix65-C: atomic guest-only upgrade when the db offers
+           it — two parallel upgrades (different email/password) both
+           passed the guest check above and last-writer won silently. */
+        updated = typeof db.upgradeGuestUser === "function"
+          ? await db.upgradeGuestUser(user.id, patch)
+          : await db.updateUser(user.id, patch);
+        if (!updated) {
+          return fail(res, 409, "already_registered",
+            "account is not a guest account");
+        }
       } catch (err) {
         if (err.code === "EMAIL_TAKEN") {
           return fail(res, 409, "email_taken", "email already registered");
@@ -448,6 +515,11 @@ function createAuthRouter(ctx) {
     "PUT /api/save": async (req, res) => {
       const user = await requireUser(req, res);
       if (!user) return;
+      const saveRetry = saveWriteLimited(user.id); /* ninefix65-C */
+      if (saveRetry) {
+        return fail(res, 429, "rate_limited", "too many save writes",
+          { retryAfterSec: saveRetry });
+      }
       const body = await readJsonBody(req);
       let clean;
       try { clean = sanitizeSaveData(body.data); }
@@ -483,6 +555,11 @@ function createAuthRouter(ctx) {
     "POST /api/save/merge": async (req, res) => {
       const user = await requireUser(req, res);
       if (!user) return;
+      const saveRetry = saveWriteLimited(user.id); /* ninefix65-C */
+      if (saveRetry) {
+        return fail(res, 429, "rate_limited", "too many save writes",
+          { retryAfterSec: saveRetry });
+      }
       const body = await readJsonBody(req);
       let clean;
       try { clean = sanitizeSaveData(body.data); }

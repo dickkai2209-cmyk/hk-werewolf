@@ -320,8 +320,9 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] #phone .cap{font-size:9px!important;letter-spacing:0!important}'+
         /* ninefix63-C: EN room line overlapped phase text in gamebar */
         'html[lang="en"] #phone .gamebar .room{left:38px!important;top:27px!important;font-size:9px!important;line-height:1.3!important;max-width:110px!important;white-space:normal!important}'+
-        'html[lang="en"] #phone .gamebar .phase{left:152px!important;transform:none!important;top:27px!important;width:112px!important;min-width:0!important;height:auto!important;padding:0!important}'+
-        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:9.5px!important;line-height:1.25!important;white-space:normal!important;text-align:center!important}',
+        /* ninefix65-B: EN lobby centre text inside plaque, off sun badge */
+        'html[lang="en"] #phone .gamebar .phase{left:141px!important;transform:none!important;top:38px!important;width:108px!important;min-width:0!important;height:auto!important;padding:0!important}'+
+        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:8px!important;letter-spacing:0!important;line-height:1.15!important;white-space:normal!important;text-align:center!important}',
       "lobby-12.html":
         'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}'+
         /* ninefix64-C: EN lobby button text over button art edges */
@@ -330,8 +331,9 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] #phone .cap{font-size:9px!important;letter-spacing:0!important}'+
         /* ninefix63-C: EN room line overlapped phase text in gamebar */
         'html[lang="en"] #phone .gamebar .room{left:38px!important;top:27px!important;font-size:9px!important;line-height:1.3!important;max-width:110px!important;white-space:normal!important}'+
-        'html[lang="en"] #phone .gamebar .phase{left:152px!important;transform:none!important;top:27px!important;width:112px!important;min-width:0!important;height:auto!important;padding:0!important}'+
-        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:9.5px!important;line-height:1.25!important;white-space:normal!important;text-align:center!important}',
+        /* ninefix65-B: EN lobby centre text inside plaque, off sun badge */
+        'html[lang="en"] #phone .gamebar .phase{left:141px!important;transform:none!important;top:38px!important;width:108px!important;min-width:0!important;height:auto!important;padding:0!important}'+
+        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:8px!important;letter-spacing:0!important;line-height:1.15!important;white-space:normal!important;text-align:center!important}',
       "lobby-fun.html":
         'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}'+
         /* ninefix64-C: EN lobby button text over button art edges */
@@ -340,8 +342,9 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] #phone .cap{font-size:9px!important;letter-spacing:0!important}'+
         /* ninefix63-C: EN room line overlapped phase text in gamebar */
         'html[lang="en"] #phone .gamebar .room{left:38px!important;top:27px!important;font-size:9px!important;line-height:1.3!important;max-width:110px!important;white-space:normal!important}'+
-        'html[lang="en"] #phone .gamebar .phase{left:152px!important;transform:none!important;top:27px!important;width:112px!important;min-width:0!important;height:auto!important;padding:0!important}'+
-        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:9.5px!important;line-height:1.25!important;white-space:normal!important;text-align:center!important}',
+        /* ninefix65-B: EN lobby centre text inside plaque, off sun badge */
+        'html[lang="en"] #phone .gamebar .phase{left:141px!important;transform:none!important;top:38px!important;width:108px!important;min-width:0!important;height:auto!important;padding:0!important}'+
+        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:8px!important;letter-spacing:0!important;line-height:1.15!important;white-space:normal!important;text-align:center!important}',
       "hall-6.html":
         'html[lang="en"] .guidebar span{white-space:normal!important;line-height:1.1!important}',
       "index.html":
@@ -351,7 +354,16 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
       "night.html":
         'html[lang="en"] .pc153-guild{max-width:148px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;box-sizing:border-box!important}',
       "friends.html":
-        'html[lang="en"] .tabs button,html[lang="en"] .ftabs button{'+TAB+';font-size:11px!important}'
+        'html[lang="en"] .tabs button,html[lang="en"] .ftabs button{'+TAB+';font-size:11px!important}',
+      /* ninefix65-merge: EN draw-card topbar overlap (room line over centre
+         phase/timer, 390+375). EN-only: left room wraps inside left zone,
+         centre phase title shrinks inside plaque; zh/sc untouched. */
+      "draw-card.html":
+        'html[lang="en"] #phone .gamebar .room,html[lang="en"] #phone #cineRoom{top:24px!important;font-size:8.5px!important;letter-spacing:0!important;line-height:1.2!important;max-width:82px!important;white-space:normal!important}'+
+        'html[lang="en"] #phone .gamebar .room #modeLabel,html[lang="en"] #phone #cineRoom *{white-space:normal!important}'+
+        'html[lang="en"] #phone .gamebar .room .who2{top:58px!important;line-height:1.4!important;white-space:nowrap!important}'+
+        'html[lang="en"] #phone .gamebar .phase b{font-size:8.5px!important;letter-spacing:0!important;white-space:nowrap!important}'+
+        'html[lang="en"] #phone #cinePlaque{font-size:9.5px!important;letter-spacing:0!important}'
     };
     var css=CSS[page];
     if(!css||document.getElementById("hk-en-layout-62e"))return;

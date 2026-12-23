@@ -140,6 +140,13 @@ class RoomManager {
     this.presenceBindings = new Map();
     this.connRoom = new Map(); // conn -> room
     this.joinFails = new Map(); // conn -> {count, until} 私房密碼連錯鎖定
+    /* ninefix65-C: room-creation bound per IP + global room cap.
+       Rooms linger up to ROOM_TTL_MS and every quick-match/queue/
+       presence scan walks the map, so unbounded creation was a
+       memory + O(n^2) CPU flood. */
+    this.roomCreates = new Map(); // ip -> [timestamps]
+    this.maxRooms = Number(this.config.maxRooms) > 0
+      ? Math.floor(Number(this.config.maxRooms)) : 3000;
     /* Batch 5C invites + queue; batch 7A persistence.
        Invites keyed by invite id; toId/fromId are verified account ids
        when presence carried a valid authToken, else legacy local
@@ -319,6 +326,9 @@ class RoomManager {
   }
   createRoom(board, hostName, avatar, isPublic, password, sheriffOpt, userId) {
     if (!isBoard(board)) return { error: "unsupported_board" }; /* ninefix63-D */
+    if (this.rooms.size >= this.maxRooms) {
+      return { error: "server_busy" }; /* ninefix65-C */
+    }
     if (password != null && password !== "" && !/^\d{4}$/.test(String(password)))
       return { error: "bad_password" };
     const pw = password ? this.hashRoomPassword(String(password)) : null;
@@ -1047,15 +1057,33 @@ class RoomManager {
       if (pr.guildId === guildId) seen.add(pr.playerId);
     return seen.size;
   }
-  guildHistoryFor(conn) {
+  /* ninefix65-C: presence guild was verified at hello time only;
+     leaving/being removed from the guild over HTTP left guild chat
+     + directory access alive until reconnect. Re-check membership
+     against the DB when we have a verified userId. */
+  verifyPresenceGuild(conn) {
     const me = this.presence.get(conn);
+    if (!me || !me.guildId) return me;
+    if (me.userId && this.db &&
+        typeof this.db.getGuildMembership === "function") {
+      let m = null;
+      try { m = this.db.getGuildMembership(me.userId); } catch (e) {}
+      if (!m || String(m.guildId) !== String(me.guildId)) {
+        me.guildId = null;
+        me.guildName = null;
+      }
+    }
+    return me;
+  }
+  guildHistoryFor(conn) {
+    const me = this.verifyPresenceGuild(conn);
     if (!me || !me.guildId) return { type: "error", code: "no_guild" };
     return { type: "guild_chat_history", guildId: me.guildId,
       guildName: me.guildName, online: this.guildOnlineCount(me.guildId),
       messages: (this.guildChat.get(me.guildId) || []).slice() };
   }
   postGuildChat(conn, rawText) {
-    const me = this.presence.get(conn);
+    const me = this.verifyPresenceGuild(conn); /* ninefix65-C */
     if (!me) return { error: "no_presence" };
     if (!me.guildId) return { error: "no_guild" };
     const text = String(rawText || "").replace(/[\u0000-\u001f\u007f]/g, " ")
@@ -1184,6 +1212,19 @@ class RoomManager {
       room = r; me = p;
       this.connRoom.set(conn, r);
       p.conn = conn; p.connected = true;
+      /* ninefix65-C: lobby host disconnected while nobody else was
+         connected (close handler had no one to hand host to), then
+         a new player joins — the room had no connected host and
+         could never start. Hand host to the joining player, same
+         semantics as the close-handler transfer. */
+      if (!r.started && !p.host) {
+        const hostSeat = r.players.find((q) => q.host && !q.isBot);
+        if (hostSeat && !hostSeat.connected) {
+          hostSeat.host = false;
+          p.host = true;
+          p.ready = true;
+        }
+      }
       r.touchedAt = Date.now();
       if (r.game) r.game.onReconnect(p.seat);
       if (p._takeoverTimer) { clearTimeout(p._takeoverTimer); p._takeoverTimer = null; }
@@ -1268,6 +1309,28 @@ class RoomManager {
     });
   }
 
+  /* ninefix65-C: 30 room creations / min / IP (fake/unit conns
+     without clientIp are not limited here; the global room cap in
+     createRoom still applies). */
+  roomCreateLimited(conn) {
+    const ip = conn && typeof conn.clientIp === "string" && conn.clientIp
+      ? conn.clientIp : null;
+    if (!ip) return false;
+    const now = Date.now(), cutoff = now - 60000;
+    const list = (this.roomCreates.get(ip) || []).filter((t) => t > cutoff);
+    if (list.length >= 30) { this.roomCreates.set(ip, list); return true; }
+    list.push(now);
+    this.roomCreates.set(ip, list);
+    if (this.roomCreates.size > 10000) {
+      for (const [k, v] of this.roomCreates) {
+        const kept = v.filter((t) => t > cutoff);
+        if (kept.length) this.roomCreates.set(k, kept);
+        else this.roomCreates.delete(k);
+      }
+    }
+    return false;
+  }
+
   /* 私房密碼閘：連錯 5 次鎖 60 秒（4 位密碼防 brute force） */
   gatedPassword(conn, room, password) {
     /* ninefix63-D: key by client IP + room code when the connection
@@ -1295,10 +1358,24 @@ class RoomManager {
 
   dispatch(msg, ctx) {
     const { conn, err } = ctx;
+    /* ninefix65-C: global per-conn message bound. Individual
+       channels had limits, but unknown_type/ping/invite_decline
+       floods each earned a reply + JSON work unboundedly. Voice
+       mesh bursts are the heaviest legit sender (600/10s cap
+       there); 3000/10s leaves ample headroom. Excess is dropped
+       silently — replying would keep the amplification. */
+    const dispatchNow = Date.now();
+    conn._dispatchHits = (conn._dispatchHits || [])
+      .filter((t) => dispatchNow - t < 10000);
+    if (conn._dispatchHits.length >= 3000) return;
+    conn._dispatchHits.push(dispatchNow);
     switch (msg.type) {
       case "ping": conn.send({ type: "pong" }); return;
       case "create_room": {
         if (ctx.me) return err("already_in_room");
+        if (this.roomCreateLimited(conn)) {
+          return err("room_create_rate_limited"); /* ninefix65-C */
+        }
         const r = this.createRoom(msg.board, msg.name, msg.avatar,
           msg.public === true && !msg.password, msg.password || null,
           msg.sheriff, this.resolveUserId(msg.authToken));
@@ -1309,6 +1386,9 @@ class RoomManager {
       }
       case "quick_match": {
         if (ctx.me) return err("already_in_room");
+        if (this.roomCreateLimited(conn)) {
+          return err("room_create_rate_limited"); /* ninefix65-C */
+        }
         const r = this.quickMatch(msg.board, msg.name, msg.avatar, msg.sheriff,
           this.resolveUserId(msg.authToken));
         if (r.error) return err(r.error);
@@ -1359,6 +1439,17 @@ class RoomManager {
       }
     }
     if (msg.type === "presence_hello") {
+      /* ninefix65-C: hello flood bound per conn (each hello can mint
+         a binding/profile and triggers queue reclaim scans). Page
+         navigation re-hellos on a fresh conn, so 30/min/conn is
+         generous. */
+      const helloNow = Date.now();
+      conn._helloHits = (conn._helloHits || [])
+        .filter((t) => helloNow - t < 60000);
+      if (conn._helloHits.length >= 30) {
+        return err("presence_rate_limited");
+      }
+      conn._helloHits.push(helloNow);
       const pid = String(msg.playerId || "");
       if (!/^[A-Za-z0-9_-]{6,64}$/.test(pid)) return err("bad_player_id");
       /* Guild channel membership is server-verified when the host
@@ -1417,12 +1508,29 @@ class RoomManager {
           return err("presence_id_taken");
         }
       } else if (tokenCapable) {
+        /* ninefix65-C: NEVER evict a live binding to make room. The
+           old capMap eviction let an attacker mint 20k fresh
+           playerIds, evict the victim's binding, then claim the
+           victim's playerId and read their DM history. Fail closed:
+           prune expired bindings, and if still full, refuse the new
+           binding (presence still works unbound-legacy style only
+           when the client did not ask for a token — token-capable
+           clients get an explicit error, never a silent downgrade
+           that a later claim could exploit). */
+        if (this.presenceBindings.size >= 20000) {
+          const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
+          for (const [k, v] of this.presenceBindings) {
+            if (v.updatedAt < cutoff) this.presenceBindings.delete(k);
+          }
+        }
+        if (this.presenceBindings.size >= 20000) {
+          return err("presence_capacity");
+        }
         issuedToken = "pt_" + crypto.randomBytes(32).toString("base64url");
         this.presenceBindings.set(pid, {
           hash: crypto.createHash("sha256").update(issuedToken)
             .digest("hex"),
           userId: userId || null, updatedAt: Date.now() });
-        this.capMap(this.presenceBindings, 20000);
       }
       const prevPresence = this.presence.get(conn) || {};
       this.presence.set(conn, {
@@ -1433,6 +1541,7 @@ class RoomManager {
         guildId,
         guildName,
         invites: prevPresence.invites || [],
+        declines: prevPresence.declines || [], /* ninefix65-C */
         /* ninefix64-D: re-hello must not reset chat rate limits. */
         lastGuildChatAt: prevPresence.lastGuildChatAt || 0,
         lastPlayerChatAt: prevPresence.lastPlayerChatAt || 0,
@@ -1460,7 +1569,7 @@ class RoomManager {
       /* ninefix64-D: guild membership comes from the caller's verified
          presence, never a client-claimed guildId (anyone could list a
          guild's online members by naming it). */
-      const mePr = this.presence.get(conn);
+      const mePr = this.verifyPresenceGuild(conn); /* ninefix65-C */
       conn.send(this.directoryFor(conn, msg.friendIds,
         mePr ? mePr.guildId : null));
       return;
@@ -1510,6 +1619,14 @@ class RoomManager {
     if (msg.type === "queue_status") {
       const entry = this.matchQueue.find((e) => e.conn === conn);
       if (entry) { conn.send(this.queueStateFor(entry, true)); return; }
+      /* ninefix65-C: a seated conn must not reclaim a queue entry —
+         reclaim binds this conn into a second room, orphaning the
+         first seat as forever-connected (no bot takeover, room
+         never swept). presence_hello already guarded this. */
+      if (ctx.me) {
+        conn.send({ type: "queue_counts", counts: this.queueCounts() });
+        return;
+      }
       /* Batch 7A/9C reclaim: verified owner (authToken) or guest
          token holder sees / revives their restored queue entry
          after a server restart. */
@@ -1542,6 +1659,29 @@ class RoomManager {
     }
     if (msg.type === "invite_decline") {
       const mePr = this.presence.get(conn);
+      /* ninefix65-C: was callable with no presence at all, unlimited,
+         spraying invite_declined at any playerId. Require presence,
+         a matching pending stored invite, and the same 10/min bound
+         as room_invite. */
+      if (!mePr) return err("no_presence");
+      {
+        const myIds0 = [mePr.userId, mePr.playerId].filter(Boolean);
+        const hasPending = [...this.roomInvites.values()].some((inv) =>
+          inv.status === "pending" && myIds0.includes(inv.toId) &&
+          (inv.fromId === String(msg.toPlayerId || "") ||
+            this.connsForPlayer(inv.fromId)
+              .some((c) => this.presence.get(c) &&
+                this.presence.get(c).playerId ===
+                  String(msg.toPlayerId || ""))));
+        if (!hasPending) return err("invite_not_found");
+        const declineNow = Date.now();
+        mePr.declines = (mePr.declines || [])
+          .filter((t) => declineNow - t < 60000);
+        if (mePr.declines.length >= 10) {
+          return err("invite_rate_limited");
+        }
+        mePr.declines.push(declineNow);
+      }
       /* Legacy decline (no inviteId): also close any matching pending
          stored invite so the inviter's outgoing list is truthful. */
       if (mePr) {
@@ -1735,6 +1875,13 @@ class RoomManager {
         return;
       }
       case "chat": {
+        /* ninefix65-C: public chat is lobby/settlement only (the
+           only frontend sender is settlement.html). Mid-game it let
+           dead/night players broadcast role information to the whole
+           room + spectators, bypassing mic policy entirely. */
+        if (room.started && room.game && room.game.phase !== "ended") {
+          return err("chat_not_available");
+        }
         /* ninefix64-D: rate limit + control-char strip (63 residual:
            unbounded broadcast flood + newline spoofing). */
         if (me._lastChatAt && Date.now() - me._lastChatAt < 400) {
@@ -1781,9 +1928,21 @@ class RoomManager {
           if (dataBytes > 32768) return err("voice_data_too_large");
         }
         const micBefore = !!me.muted + "/" + !!me.speaking;
-        if (kind === "speaking") me.speaking = !!msg.speaking;
+        /* ninefix65-C: speaking can only be true while mic-allowed
+           (was spoofable at night / while dead / host-muted). The
+           muted flag is not required: clients report speaking from
+           the analyser before the mute toggle round-trips. */
+        if (kind === "speaking") {
+          me.speaking = !!msg.speaking && this.micAllowed(room, me);
+        }
+        if (!this.micAllowed(room, me)) me.speaking = false;
         const relay = { type: "voice", kind, fromSeat: me.seat,
-          data: msg.data || null, muted: !!me.muted, speaking: !!me.speaking };
+          /* ninefix65-C: broadcast kinds carry no payload — a 32KB
+             data blob on mute/speaking was fanned out to every
+             player + spectator. SDP/ICE data is targeted-only. */
+          data: (kind === "offer" || kind === "answer" ||
+            kind === "ice") ? (msg.data || null) : null,
+          muted: !!me.muted, speaking: !!me.speaking };
         if (kind === "offer" || kind === "answer" || kind === "ice") {
           const target = room.players.find((p) => p.seat === msg.toSeat && !p.isBot);
           if (!target) return err("bad_voice_target");

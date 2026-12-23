@@ -48,6 +48,7 @@ class WsConnection extends EventEmitter {
     this.buffered = 0;
     this.fragments = [];
     this.fragmentOpcode = null;
+    this.pingHits = []; /* ninefix65-C: ping->pong flood bound */
     this.closed = false;
     this.isAlive = true;
     socket.on("data", (chunk) => this._onData(chunk));
@@ -64,9 +65,15 @@ class WsConnection extends EventEmitter {
     if ((this.socket.writableLength || 0) > MAX_BUFFERED) {
       this.terminate(); return false; /* ninefix64-D: slow consumer */
     }
-    const text = typeof obj === "string" ? obj : JSON.stringify(obj);
-    try { this.socket.write(encodeFrame(0x1, Buffer.from(text, "utf8"))); return true; }
-    catch (e) { return false; }
+    /* ninefix65-C: stringify inside the guard — a circular/BigInt
+       payload used to throw out of send() and abort the caller's
+       broadcast loop for every remaining recipient. */
+    let text;
+    try {
+      text = typeof obj === "string" ? obj : JSON.stringify(obj);
+      this.socket.write(encodeFrame(0x1, Buffer.from(text, "utf8")));
+      return true;
+    } catch (e) { return false; }
   }
   ping() {
     if (this.closed || this.socket.destroyed) return;
@@ -117,12 +124,22 @@ class WsConnection extends EventEmitter {
         return;
       }
       if (opcode === 0x9) { // ping -> pong, same payload
+        /* ninefix65-C: browsers never send WS pings; a ping flood
+           was a free pong-amplification loop. 30 per 10s is plenty. */
+        const now = Date.now();
+        this.pingHits = this.pingHits.filter((t) => now - t < 10000);
+        if (this.pingHits.length >= 30) { this._fail(1008); return; }
+        this.pingHits.push(now);
         try { this.socket.write(encodeFrame(0xA, payload)); } catch (e) {}
         continue;
       }
       if (opcode === 0xA) { this.isAlive = true; continue; }
       if (opcode === 0x0) { // continuation
         if (this.fragmentOpcode === null) { this._fail(1002); return; }
+        /* ninefix65-C: fragment COUNT cap — millions of zero-length
+           continuations stayed under the byte cap while growing the
+           fragments array (and the reduce below) without bound. */
+        if (this.fragments.length >= 1024) { this._fail(1009); return; }
         this.fragments.push(payload);
         const total = this.fragments.reduce((s, b) => s + b.length, 0);
         if (total > MAX_PAYLOAD) { this._fail(1009); return; }

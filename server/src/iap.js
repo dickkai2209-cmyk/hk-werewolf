@@ -851,6 +851,24 @@ function savePatch(balance, monthlyPass) {
 
 function createIAPRouter(ctx = {}, opts = {}) {
   const context = { ...ctx, ...opts };
+  /* ninefix65-C: per-user verify bound. Every verify can cost an
+     outbound Apple/Google call; unlimited fake transactionIds were
+     a quota/CPU flood from any (even guest) account. 30/min/user. */
+  const verifyHits = new Map();
+  const verifyRateLimited = (userId) => {
+    const now = Date.now(), cutoff = now - 60000;
+    const list = (verifyHits.get(userId) || []).filter((t) => t > cutoff);
+    if (list.length >= 30) { verifyHits.set(userId, list); return true; }
+    list.push(now);
+    verifyHits.set(userId, list);
+    if (verifyHits.size > 10000) {
+      for (const [k, v] of verifyHits) {
+        const kept = v.filter((t) => t > cutoff);
+        if (kept.length) verifyHits.set(k, kept); else verifyHits.delete(k);
+      }
+    }
+    return false;
+  };
 
   return async function iapRouter(req, res, url) {
     const pathname = (url && url.pathname ? url.pathname : '/').replace(/\/+$/, '') || '/';
@@ -925,6 +943,9 @@ function createIAPRouter(ctx = {}, opts = {}) {
       }
 
       /* ------------------------------------------------------ verify ---- */
+      if (verifyRateLimited(userId)) {
+        throw httpError(429, 'rate_limited', { retryAfterSec: 60 });
+      }
       const body = await readBody(context, req);
       const platform = String(body.platform || '').trim().toLowerCase();
       const productId = body.productId || body.product_id || null;
@@ -992,6 +1013,16 @@ function createIAPRouter(ctx = {}, opts = {}) {
           throw httpError(402, 'purchase_verification_failed', { reason: 'product_mismatch', productId: verified.productId });
         }
 
+        /* ninefix65-C: serialize on the VERIFIED transaction id too.
+           Two accounts presenting the same purchase via different
+           preliminary ids (signedTransactionInfo vs transactionId)
+           both passed the existing-check and both got granted; the
+           purchase record then deduped only the second record, not
+           the grant. Recheck + grant + record now run under one
+           per-transaction lock (skipped when it is the preliminary
+           lock we already hold — same key would self-deadlock). */
+        const verifiedKey = `txn:${platform}:${verified.transactionId}`;
+        const grantOnce = async () => {
         const existing = await findExistingPurchase(context, verified.transactionId, platform);
         if (existing) return { existing, verified };
 
@@ -1053,6 +1084,9 @@ function createIAPRouter(ctx = {}, opts = {}) {
           } catch { acknowledged = false; }
         }
         return { verified, granted, recorded, recordWarning, acknowledged };
+        };
+        return verifiedKey === `txn:${platform}:${preliminaryId}`
+          ? grantOnce() : withLock(verifiedKey, grantOnce);
       });
 
       if (outcome.existing) {

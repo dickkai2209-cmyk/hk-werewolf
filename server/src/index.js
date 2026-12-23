@@ -73,6 +73,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const net = require("net");
 const { attachWebSocket } = require("./ws");
 const { RoomManager } = require("./rooms");
 const { DECKS, isWolf } = require("./game-engine");
@@ -171,7 +172,15 @@ function readBody(req, limit) {
 /* ---- player reports (POST /api/reports, GET /api/admin/reports) ---- */
 function clientIp(config, req) {
   if (config.trustProxy && req.headers && req.headers["x-forwarded-for"]) {
-    return String(req.headers["x-forwarded-for"]).split(",")[0].trim() || "unknown";
+    /* ninefix65-C: take the LAST XFF entry, never the first. A client
+       can prepend forged entries; the entry our proxy appended (or the
+       single entry it overwrote with) is the rightmost one. Reading
+       [0] let anyone rotate a fake IP per request and walk through
+       every per-IP limit (login/report/password-lock/WS caps). */
+    const parts = String(req.headers["x-forwarded-for"])
+      .split(",").map((s) => s.trim()).filter(Boolean);
+    const last = parts[parts.length - 1] || "";
+    if (net.isIP(last)) return last;
   }
   if (req.socket && req.socket.remoteAddress) return req.socket.remoteAddress;
   return "unknown";
@@ -324,8 +333,17 @@ function wrapConnForRooms(conn, iceServersList, rooms, spectateDelayMs, clientIp
           for (const t of delayTimers) clearTimeout(t);
           delayTimers.clear();
           spectating = !!obj.spectator;
-          const out = Object.assign({}, obj,
-            { iceServers: iceServersList });
+          /* ninefix65-C: spectators never get TURN credentials (they
+             cannot use voice; a scraped credential is pure relay
+             abuse). STUN only for spectator room_joined. */
+          const iceFor = obj.spectator
+            ? (iceServersList || []).filter((e) => {
+                const urls = Array.isArray(e.urls) ? e.urls : [e.urls];
+                return urls.every((u) =>
+                  String(u || "").startsWith("stun:"));
+              })
+            : iceServersList;
+          const out = Object.assign({}, obj, { iceServers: iceFor });
           if (spectating) out.spectateDelayMs = delayMs;
           const r = conn.send(out);
           if (spectating && delayMs > 0) {
@@ -464,6 +482,31 @@ function createServer(options) {
   let db = options.db || null; // injectable for tests
   if (!db) { try { db = require("./db").getDb(); } catch (e) { db = null; } }
   const reportLimiter = makeReportLimiter(config.reportRateLimitPerMin);
+  /* ninefix65-C: admin-key brute-force bound (was unlimited online
+     guessing against ADMIN_KEY). 10 failed attempts / 15 min / IP. */
+  const adminFails = new Map();
+  const adminRetryAfter = (ip) => {
+    const rec = adminFails.get(ip);
+    if (!rec || Date.now() - rec.firstAt > 15 * 60 * 1000) return 0;
+    return rec.count >= 10
+      ? Math.ceil((rec.firstAt + 15 * 60 * 1000 - Date.now()) / 1000) : 0;
+  };
+  const adminFail = (ip) => {
+    const rec = adminFails.get(ip);
+    if (!rec || Date.now() - rec.firstAt > 15 * 60 * 1000) {
+      adminFails.set(ip, { count: 1, firstAt: Date.now() });
+    } else rec.count += 1;
+    if (adminFails.size > 10000) {
+      const cutoff = Date.now() - 15 * 60 * 1000;
+      for (const [k, v] of adminFails) {
+        if (v.firstAt < cutoff) adminFails.delete(k);
+      }
+    }
+  };
+  /* ninefix65-C: public ranking rows cache (10s). listRanking scans
+     every registered user + match record; unauthenticated callers
+     could force that scan per request. `me` stays live per user. */
+  const rankingCache = new Map();
   const ctx = { config, sendJson, readBody, db };
   const routers = {
     auth: optionalRouter("auth", "createAuthRouter", ctx),
@@ -638,7 +681,15 @@ function createServer(options) {
             me = db.rankingForUser(authUser.id, { season });
           }
         } catch (e) { me = null; }
-        const rows = db.listRanking(limit, { season }).map((r, i) => ({
+        const cacheKey = limit + "|" + (season || "all");
+        const cached = rankingCache.get(cacheKey);
+        const rawRows = cached && Date.now() - cached.at < 10000
+          ? cached.rows : db.listRanking(limit, { season });
+        if (!cached || Date.now() - cached.at >= 10000) {
+          rankingCache.set(cacheKey, { at: Date.now(), rows: rawRows });
+          if (rankingCache.size > 64) rankingCache.clear();
+        }
+        const rows = rawRows.map((r, i) => ({
           rank: i + 1, name: r.name, games: r.games, wins: r.wins,
           winRate: r.winRate, score: r.score, source: r.source,
           tier: r.tier || null, tierMin: r.tierMin,
@@ -718,7 +769,17 @@ function createServer(options) {
     if (adminReportMatch) {
       if (req.method !== "PATCH") { sendJson(res, 405, { error: "method_not_allowed" }); return; }
       if (!config.adminKey) { sendJson(res, 503, { error: "admin_disabled" }); return; }
-      if (!adminKeyMatches(config, req)) { sendJson(res, 401, { error: "unauthorized" }); return; }
+      const adminIp = clientIp(config, req);
+      const adminRetry = adminRetryAfter(adminIp);
+      if (adminRetry) {
+        res.setHeader("Retry-After", String(adminRetry));
+        sendJson(res, 429, { error: "rate_limited", retryAfterSec: adminRetry });
+        return;
+      }
+      if (!adminKeyMatches(config, req)) {
+        adminFail(adminIp);
+        sendJson(res, 401, { error: "unauthorized" }); return;
+      }
       if (!db || typeof db.updateReportStatus !== "function") {
         sendJson(res, 503, { error: "reports_unavailable" });
         return;
@@ -748,7 +809,17 @@ function createServer(options) {
          the host env (Leung sets it in Render; never via chat/code). */
       if (req.method !== "GET") { sendJson(res, 405, { error: "method_not_allowed" }); return; }
       if (!config.adminKey) { sendJson(res, 503, { error: "admin_disabled" }); return; }
-      if (!adminKeyMatches(config, req)) { sendJson(res, 401, { error: "unauthorized" }); return; }
+      const adminIp = clientIp(config, req);
+      const adminRetry = adminRetryAfter(adminIp);
+      if (adminRetry) {
+        res.setHeader("Retry-After", String(adminRetry));
+        sendJson(res, 429, { error: "rate_limited", retryAfterSec: adminRetry });
+        return;
+      }
+      if (!adminKeyMatches(config, req)) {
+        adminFail(adminIp);
+        sendJson(res, 401, { error: "unauthorized" }); return;
+      }
       if (!db || typeof db.listReports !== "function") {
         sendJson(res, 503, { error: "reports_unavailable" });
         return;
@@ -872,4 +943,5 @@ if (require.main === module) {
 }
 
 module.exports = { createServer, loadConfig, iceServers, turnConfigured,
+  clientIp, wrapConnForRooms, /* ninefix65-C: test surface */
   sendJson, readBody, REPORT_REASONS, REPORT_STATUSES, validateReport };

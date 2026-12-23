@@ -511,11 +511,25 @@ function sqliteStore(db, file) {
       return row(db.prepare("SELECT * FROM users WHERE id=?").get(String(id)));
     },
     getUserByProvider(provider, providerId) {
+      /* ninefix65-C: an email account linked via OAuth keeps
+         provider='email' with providerId='google:<sub>' (see
+         oauth.js); match that form too, or a later login without an
+         email claim created a duplicate account and split the save. */
       return row(db.prepare(
-        "SELECT * FROM users WHERE provider=? AND providerId=?")
-        .get(String(provider), String(providerId)));
+        "SELECT * FROM users WHERE (provider=? AND providerId=?)" +
+        " OR (provider='email' AND providerId=?)")
+        .get(String(provider), String(providerId),
+          String(provider) + ":" + String(providerId)));
     },
     createUser(u) {
+      /* ninefix65-C: one account per OAuth identity. Parallel first
+         logins (no email claim) both passed the upsert lookup and
+         created duplicates; fail the second insert instead. */
+      if (u.providerId && u.provider && u.provider !== "guest" &&
+          u.provider !== "email" &&
+          this.getUserByProvider(u.provider, u.providerId)) {
+        throw dbError("PROVIDER_TAKEN", "provider identity already registered");
+      }
       const user = {
         id: u.id || newId("u_"),
         email: normEmail(u.email),
@@ -553,6 +567,28 @@ function sqliteStore(db, file) {
         throw err;
       }
       return next;
+    },
+    /* ninefix65-C: atomic guest-only upgrade (parallel upgrades:
+       exactly one wins, the other gets null). */
+    upgradeGuestUser(id, patch) {
+      const cur = this.getUserById(id);
+      if (!cur || cur.provider !== "guest") return null;
+      const next = Object.assign({}, cur, patch,
+        { id: cur.id, createdAt: cur.createdAt });
+      next.email = normEmail(next.email);
+      let info;
+      try {
+        info = db.prepare("UPDATE users SET email=?,passHash=?," +
+          "provider=?,providerId=?,name=? WHERE id=? AND provider='guest'")
+          .run(next.email, next.passHash, next.provider, next.providerId,
+            next.name, cur.id);
+      } catch (err) {
+        if (/UNIQUE/i.test(err.message)) {
+          throw dbError("EMAIL_TAKEN", "email already registered");
+        }
+        throw err;
+      }
+      return info.changes ? this.getUserById(cur.id) : null;
     },
     deleteUser(id) {
       const uid = String(id);
@@ -1031,22 +1067,43 @@ function sqliteStore(db, file) {
         opts && opts.season ? String(opts.season) : null);
     },
     listMatchHistory(userId, limit) {
+      /* ninefix65-C: cap the match-id set in SQL (newest first)
+         instead of loading every match the user ever played and
+         slicing in JS. */
+      const n = limit === null || limit === undefined ? 1000
+        : Math.max(1, Math.min(100, Number(limit) || 20));
       const rows = db.prepare(
         "SELECT match_id AS matchId, room_code AS roomCode, board," +
         " winner, user_id AS userId, seat, role, won," +
         " is_mvp AS isMvp, created_at AS createdAt, u.name AS userName" +
         " FROM match_records m LEFT JOIN users u ON u.id = m.user_id" +
         " WHERE m.match_id IN (SELECT match_id FROM match_records" +
-        " WHERE user_id=?) ORDER BY m.created_at, m.rowid")
-        .all(String(userId));
+        " WHERE user_id=? GROUP BY match_id" +
+        " ORDER BY MAX(created_at) DESC, MAX(rowid) DESC LIMIT ?)" +
+        " ORDER BY m.created_at, m.rowid")
+        .all(String(userId), n);
       const names = new Map(rows.map((r) => [r.userId, r.userName]));
       return groupMatchHistory(rows.map((r) => Object.assign({}, r,
         { won: !!r.won, isMvp: !!r.isMvp })), userId,
         (id) => names.get(id), limit);
     },
     getMatchDetail(userId, matchId) {
-      return this.listMatchHistory(userId, null)
-        .find((m) => m.matchId === String(matchId)) || null;
+      /* ninefix65-C: direct participant-checked lookup, not a full
+         history scan. */
+      const rows = db.prepare(
+        "SELECT match_id AS matchId, room_code AS roomCode, board," +
+        " winner, user_id AS userId, seat, role, won," +
+        " is_mvp AS isMvp, created_at AS createdAt, u.name AS userName" +
+        " FROM match_records m LEFT JOIN users u ON u.id = m.user_id" +
+        " WHERE m.match_id=? ORDER BY m.created_at, m.rowid")
+        .all(String(matchId));
+      if (!rows.some((r) => String(r.userId) === String(userId))) {
+        return null;
+      }
+      const names = new Map(rows.map((r) => [r.userId, r.userName]));
+      return groupMatchHistory(rows.map((r) => Object.assign({}, r,
+        { won: !!r.won, isMvp: !!r.isMvp })), userId,
+        (id) => names.get(id), null)[0] || null;
     },
     /* ---- batch 7A: queue + room-invite persistence ---- */
     saveQueueEntry(entry) {
@@ -1191,11 +1248,19 @@ function jsonStore(file) {
       return u ? clone(u) : null;
     },
     getUserByProvider(provider, providerId) {
-      const u = state.users.find(
-        (x) => x.provider === String(provider) && x.providerId === String(providerId));
+      const u = state.users.find((x) =>
+        (x.provider === String(provider) &&
+          x.providerId === String(providerId)) ||
+        (x.provider === "email" &&
+          x.providerId === String(provider) + ":" + String(providerId)));
       return u ? clone(u) : null;
     },
     createUser(u) {
+      if (u.providerId && u.provider && u.provider !== "guest" &&
+          u.provider !== "email" &&
+          this.getUserByProvider(u.provider, u.providerId)) {
+        throw dbError("PROVIDER_TAKEN", "provider identity already registered");
+      }
       const email = normEmail(u.email);
       if (email && state.users.some((x) => x.email === email)) {
         throw dbError("EMAIL_TAKEN", "email already registered");
@@ -1214,6 +1279,19 @@ function jsonStore(file) {
     updateUser(id, patch) {
       const idx = state.users.findIndex((x) => x.id === String(id));
       if (idx === -1) throw dbError("USER_NOT_FOUND", "user not found");
+      const next = Object.assign({}, state.users[idx], patch,
+        { id: state.users[idx].id, createdAt: state.users[idx].createdAt });
+      next.email = normEmail(next.email);
+      if (next.email && state.users.some(
+        (x, i) => i !== idx && x.email === next.email)) {
+        throw dbError("EMAIL_TAKEN", "email already registered");
+      }
+      state.users[idx] = next; persist();
+      return clone(next);
+    },
+    upgradeGuestUser(id, patch) {
+      const idx = state.users.findIndex((x) => x.id === String(id));
+      if (idx === -1 || state.users[idx].provider !== "guest") return null;
       const next = Object.assign({}, state.users[idx], patch,
         { id: state.users[idx].id, createdAt: state.users[idx].createdAt });
       next.email = normEmail(next.email);

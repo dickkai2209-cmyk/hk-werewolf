@@ -155,7 +155,8 @@ function createSocialRouter(ctx) {
   }
   async function body(req) {
     const raw = await readBody(req, 16 * 1024);
-    if (!raw || typeof raw !== "object" || raw._raw !== undefined) return null;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw) ||
+        raw._raw !== undefined) return null; /* ninefix65-C */
     return raw;
   }
   /* Returns registered user, or null after sending 401/403/429.
@@ -775,6 +776,11 @@ function createSocialRouter(ctx) {
     if (method === "POST" && action === "join") {
       const user = await requireRegistered(req, res, { write: true });
       if (!user) return;
+      const b = await body(req);
+      if (b === null) return fail(res, 400, "bad_json", "invalid JSON body");
+      /* ninefix65-C: body first, then check+add with no await in
+         between — parallel joins both passed guildFull while their
+         bodies were in flight and overshot memberLimit. */
       const g = db.getGuildById(guildId);
       if (!g) return fail(res, 404, "guild_not_found", "guild not found");
       if (db.getGuildMembership(user.id)) {
@@ -785,8 +791,6 @@ function createSocialRouter(ctx) {
         return fail(res, 409, "guild_full",
           "guild has reached its member limit");
       }
-      const b = await body(req);
-      if (b === null) return fail(res, 400, "bad_json", "invalid JSON body");
       if (g.joinApproval) {
         const message = b.message === undefined ? ""
           : cleanText(b.message, GUILD_APPLY_MSG_MAX);

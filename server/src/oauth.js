@@ -676,7 +676,15 @@ async function upsertOAuthUser(ctx, profile) {
     // account's original provider (email/guest password login must keep
     // working). Best-effort: linking failure must not block login.
     const patch = {};
-    if (!existing.providerId && profile.providerId) patch.providerId = profile.providerId;
+    /* ninefix65-C: link as 'provider:sub' on an email account so
+       getUserByProvider can find it later (raw sub + provider='email'
+       was unfindable, splitting the account on email-less logins)
+       and a sub from another provider can never collide. */
+    if (!existing.providerId && profile.providerId) {
+      patch.providerId = existing.provider === 'email'
+        ? profile.provider + ':' + profile.providerId
+        : profile.providerId;
+    }
     if (!existing.name && profile.name) patch.name = profile.name;
     if (Object.keys(patch).length && typeof db.updateUser === 'function') {
       try { existing = await db.updateUser(userIdOf(existing), patch) || existing; } catch { /* keep existing */ }
@@ -700,6 +708,15 @@ async function upsertOAuthUser(ctx, profile) {
   try {
     user = await db.createUser(record);
   } catch (err) {
+    if (err && err.code === 'PROVIDER_TAKEN' &&
+        typeof db.getUserByProvider === 'function') {
+      /* ninefix65-C: parallel first-login race — the winner's
+         account is the account. */
+      const winner = await db.getUserByProvider(
+        profile.provider, profile.providerId);
+      if (winner) return { user: winner, created: false };
+      throw err;
+    }
     if (!email) {
       // db insists on an email: use a reserved-invalid address keyed by the
       // stable provider subject; it can never receive mail or collide.
@@ -793,6 +810,36 @@ async function exchangeForm(ctx, url, params, provider) {
 
 function createOAuthRouter(ctx = {}, opts = {}) {
   const context = { ...ctx, ...opts };
+  /* ninefix65-C: per-IP bound on code-exchange / native-token
+     endpoints (each call costs an outbound exchange and/or RSA
+     verify; was unlimited). 60/min/IP, generous for venue NAT. */
+  const oauthHits = new Map();
+  const oauthRateLimited = (req) => {
+    const trustProxy = context.config &&
+      context.config.trustProxy !== undefined
+      ? !!context.config.trustProxy : process.env.TRUST_PROXY === '1';
+    const xff = trustProxy && req && req.headers &&
+      req.headers['x-forwarded-for'];
+    let ip = req && req.socket && req.socket.remoteAddress;
+    if (xff) {
+      const parts = String(xff).split(',').map((s) => s.trim())
+        .filter(Boolean);
+      if (parts.length) ip = parts[parts.length - 1];
+    }
+    ip = String(ip || 'unknown');
+    const now = Date.now(), cutoff = now - 60000;
+    const list = (oauthHits.get(ip) || []).filter((t) => t > cutoff);
+    if (list.length >= 60) { oauthHits.set(ip, list); return true; }
+    list.push(now);
+    oauthHits.set(ip, list);
+    if (oauthHits.size > 10000) {
+      for (const [k, v] of oauthHits) {
+        const kept = v.filter((t) => t > cutoff);
+        if (kept.length) oauthHits.set(k, kept); else oauthHits.delete(k);
+      }
+    }
+    return false;
+  };
 
   return async function oauthRouter(req, res, url) {
     const pathname = (url && url.pathname ? url.pathname : '/').replace(/\/+$/, '') || '/';
@@ -809,6 +856,12 @@ function createOAuthRouter(ctx = {}, opts = {}) {
     if (!(pathname in routes)) return false;
 
     try {
+      if ((pathname.endsWith('/callback') ||
+          (pathname === '/auth/apple' && method === 'POST')) &&
+          oauthRateLimited(req)) {
+        sendJson(context, res, 429, { error: 'rate_limited' });
+        return true;
+      }
       if (!routes[pathname].includes(method)) {
         sendJson(context, res, 405, { error: 'method_not_allowed', allow: routes[pathname] });
         return true;
