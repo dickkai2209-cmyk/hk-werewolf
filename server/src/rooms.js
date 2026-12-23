@@ -127,9 +127,21 @@ function isBoard(board) {
    (slice(0,24) split emoji into lone surrogates). */
 function cleanDisplayName(name, fallback) {
   const n = [...String(name || "")
-    .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ")
+    /* ninefix68-C: zero-width chars too — an invisible-name /
+       impersonation variant the bidi strip missed. */
+    .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ")
     .replace(/\s+/g, " ").trim()].slice(0, 24).join("");
   return n || fallback;
+}
+/* ninefix68-C: chat text got only the control-char strip, so a
+   bidi-override in a message could visually reorder / spoof the
+   sender line in every client that renders it. Same strip as
+   display names; collapse=true keeps guild/DM whitespace folding. */
+function cleanChatText(raw, max, collapse) {
+  let text = String(raw || "")
+    .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ");
+  if (collapse) text = text.replace(/\s+/g, " ");
+  return [...text.trim()].slice(0, max).join("");
 }
 class RoomManager {
   constructor(config) {
@@ -154,6 +166,7 @@ class RoomManager {
        presence scan walks the map, so unbounded creation was a
        memory + O(n^2) CPU flood. */
     this.roomCreates = new Map(); // ip -> [timestamps]
+    this.roomLookupFails = new Map(); /* ninefix68-C: ip -> [ts] */
     this.bindingMints = new Map(); /* ninefix66-C: ip -> [timestamps] */
     this.maxRooms = Number(this.config.maxRooms) > 0
       ? Math.floor(Number(this.config.maxRooms)) : 3000;
@@ -470,10 +483,30 @@ class RoomManager {
       crypto.timingSafeEqual(Buffer.from(a), Buffer.from(presented));
     const now = Date.now();
     const player = room.players.find((p) => !p.isBot && (eq(p.token) ||
-      (!p.connected && p.prevTokenExpiresAt > now && eq(p.prevToken))));
+      (!p.connected && p.prevTokenExpiresAt > now && eq(p.prevToken)) ||
+      (!p.connected && p.graceTokenExpiresAt > now &&
+        eq(p.graceToken))));
     if (!player) return { error: "bad_token" };
-    player.prevToken = player.token;
-    player.prevTokenExpiresAt = now + 120000;
+    /* ninefix68-C: two grace slots. When a grace token is presented
+       (the rotated room_joined was lost), retain THAT token until
+       its original expiry in the second slot — overwriting it with
+       the current token the client never received meant a second
+       lost room_joined locked the player out of their own seat.
+       Expiries are never extended, so leaked grace tokens still
+       die on schedule; presenting the current token clears both. */
+    if (presented === player.token) {
+      player.prevToken = player.token;
+      player.prevTokenExpiresAt = now + 120000;
+      player.graceToken = null;
+      player.graceTokenExpiresAt = 0;
+    } else {
+      if (presented === player.prevToken) {
+        player.graceToken = player.prevToken;
+        player.graceTokenExpiresAt = player.prevTokenExpiresAt;
+      }
+      player.prevToken = player.token;
+      player.prevTokenExpiresAt = now + 120000;
+    }
     player.token = crypto.randomBytes(24).toString("hex");
     return { room, player };
   }
@@ -517,10 +550,13 @@ class RoomManager {
       nightStep: g ? g.nightStep : null,
       currentSpeaker: g ? g.currentSpeaker() : null,
       winner: g ? g.winner : null,
-      log: g ? g.log : [],
-      mvp: g ? g.mvp : null,
+      /* ninefix68-C: copies, not live references — a delayed
+         spectator snapshot (or any held state) must not mutate
+         as the game log grows. */
+      log: g ? g.log.slice() : [],
+      mvp: g && g.mvp ? Object.assign({}, g.mvp) : null,
       spectators: (room.spectators || []).length,
-      lastDeaths: g ? g.lastDeaths : [],
+      lastDeaths: g ? g.lastDeaths.slice() : [],
       pendingShotSeat: g && g.pendingShot ? g.pendingShot.seat : null,
       pendingDayChoiceSeat: g && g.pendingDayChoice
         ? g.pendingDayChoice.seat : null,
@@ -830,7 +866,8 @@ class RoomManager {
        flag; the password itself never enters rooms.js or the DB. */
     const room = this.rooms.get(String(opts.code || "").toUpperCase());
     const inv = { id: "inv_" + crypto.randomBytes(9).toString("hex"),
-      fromId: String(opts.fromId), fromName: String(opts.fromName || "玩家").slice(0, 24),
+      fromId: String(opts.fromId),
+      fromName: cleanDisplayName(opts.fromName, "玩家"), /* ninefix68-C */
       toId: String(opts.toId), toName: opts.toName || null,
       code: String(opts.code), board: opts.board || null,
       size: opts.size || null, humans: opts.humans || null,
@@ -1063,6 +1100,19 @@ class RoomManager {
     if (!isBoard(board)) return { error: "unsupported_board" }; /* ninefix63-D */
     this.pruneQueue();
     const key = this.queueKey(board, msg.sheriff);
+    /* ninefix68-C: resolve + seated-elsewhere check BEFORE the
+       existing-entry removal below — a queued guest who then
+       queue_joins with a seated account's authToken used to lose
+       their queue place to the already_in_room error. */
+    const earlyUserId = this.resolveUserId(msg.authToken);
+    if (earlyUserId) {
+      for (const room of this.rooms.values()) {
+        if (room.players.some((pl) => !pl.isBot && pl.connected &&
+            pl.userId === earlyUserId)) {
+          return { error: "already_in_room" };
+        }
+      }
+    }
     let prevGuestToken = null, prevGuestHash = null;
     const existing = this.matchQueue.find((e) => e.conn === conn);
     if (existing) {
@@ -1076,7 +1126,7 @@ class RoomManager {
       prevGuestHash = existing.guestTokenHash || null;
       this.removeQueueEntry(existing, "switch");
     }
-    const userId = this.resolveUserId(msg.authToken);
+    const userId = earlyUserId;
     const presentedHash = this.guestQueueTokenHash(msg.guestQueueToken);
     let guestQueueToken = null, guestTokenHash = null;
     if (userId) {
@@ -1098,8 +1148,11 @@ class RoomManager {
           stale.board === board && stale.key === key) {
         /* Dormant guest entry, same board: reclaim in place and
            keep the original enqueuedAt (restart survival). */
-        stale.name = String(msg.name || stale.name).slice(0, 24);
-        if (msg.avatar) stale.avatar = String(msg.avatar).slice(0, 16);
+        stale.name = cleanDisplayName(msg.name || stale.name, "玩家");
+        if (msg.avatar) {
+          stale.avatar = /^(ajie|a0[1-9]|a10)$/.test(String(msg.avatar))
+            ? String(msg.avatar) : stale.avatar; /* ninefix68-C */
+        }
         stale.guestQueueToken = msg.guestQueueToken;
         this.persistQueueEntry(stale);
         const r = this.reclaimEntry(conn, bind, stale, null);
@@ -1123,8 +1176,9 @@ class RoomManager {
     }
     const now = Date.now();
     const entry = { conn, bind, board, key,
-      name: String(msg.name || "玩家").slice(0, 24),
-      avatar: msg.avatar ? String(msg.avatar).slice(0, 16) : null, userId,
+      name: cleanDisplayName(msg.name, "玩家"), /* ninefix68-C */
+      avatar: /^(ajie|a0[1-9]|a10)$/.test(String(msg.avatar || ""))
+        ? String(msg.avatar) : null, userId,
       guestTokenHash: userId ? null : guestTokenHash,
       guestQueueToken: userId ? null : guestQueueToken,
       sheriffOpt: msg.sheriff === undefined ? null : msg.sheriff,
@@ -1177,8 +1231,7 @@ class RoomManager {
     const me = this.verifyPresenceGuild(conn); /* ninefix65-C */
     if (!me) return { error: "no_presence" };
     if (!me.guildId) return { error: "no_guild" };
-    const text = String(rawText || "").replace(/[\u0000-\u001f\u007f]/g, " ")
-      .replace(/\s+/g, " ").trim().slice(0, 200);
+    const text = cleanChatText(rawText, 200, true); /* ninefix68-C */
     if (!text) return { error: "empty_message" };
     const now = Date.now();
     if (me.lastGuildChatAt && now - me.lastGuildChatAt < 700)
@@ -1264,8 +1317,7 @@ class RoomManager {
     const to = String((msg && msg.toPlayerId) || "");
     if (!/^[A-Za-z0-9_-]{6,64}$/.test(to) || to === me.playerId)
       return { error: "bad_player_id" };
-    const text = String((msg && msg.text) || "")
-      .replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+    const text = cleanChatText(msg && msg.text, 300, true); /* ninefix68-C */
     if (!text) return { error: "empty_message" };
     const now = Date.now();
     if (me.lastPlayerChatAt && now - me.lastPlayerChatAt < 500)
@@ -1326,11 +1378,19 @@ class RoomManager {
          restored one) is done. Queue-matched entries are already
          removed before bind, so this is a no-op for them. */
       if (p.userId) this.removeQueueForUser(p.userId, "entered_room");
-      // A reconnect replaces any stale socket for the same seat.
-      if (p.conn && p.conn !== conn) { try { p.conn.close(4000); } catch (e) {} }
+      /* ninefix68-C: seat the new conn BEFORE closing the stale
+         socket. Closing first ran the old conn's close handler
+         while it still owned the seat: a reconnecting lobby host
+         was demoted and host handed to the next player, presence
+         flickered false, and a takeover timer was armed — all for
+         a routine page-navigation reconnect. With p.conn already
+         pointing at the new conn, the stale handler sees
+         me.conn !== conn and only cleans up its own presence. */
+      const staleConn = p.conn && p.conn !== conn ? p.conn : null;
       room = r; me = p;
       this.connRoom.set(conn, r);
       p.conn = conn; p.connected = true;
+      if (staleConn) { try { staleConn.close(4000); } catch (e) {} }
       /* ninefix65-C: lobby host disconnected while nobody else was
          connected (close handler had no one to hand host to), then
          a new player joins — the room had no connected host and
@@ -1450,6 +1510,40 @@ class RoomManager {
     return false;
   }
 
+  /* ninefix68-C: room-code enumeration bound. Failed join /
+     spectate / reconnect lookups were unlimited (per-conn dispatch
+     cap only, and conns churn), so the 6-char code space could be
+     swept to find private rooms to password-guess / public rooms
+     to grief. Only failures count; 120/min/IP is far above venue
+     typos. Unit conns without clientIp are unaffected. */
+  lookupRateLimited(conn) {
+    const ip = conn && typeof conn.clientIp === "string" && conn.clientIp
+      ? conn.clientIp : null;
+    if (!ip) return false;
+    const cutoff = Date.now() - 60000;
+    const list = (this.roomLookupFails.get(ip) || [])
+      .filter((t) => t > cutoff);
+    this.roomLookupFails.set(ip, list);
+    return list.length >= 120;
+  }
+  noteLookupFailure(conn) {
+    const ip = conn && typeof conn.clientIp === "string" && conn.clientIp
+      ? conn.clientIp : null;
+    if (!ip) return;
+    const now = Date.now(), cutoff = now - 60000;
+    const list = (this.roomLookupFails.get(ip) || [])
+      .filter((t) => t > cutoff);
+    list.push(now);
+    this.roomLookupFails.set(ip, list);
+    if (this.roomLookupFails.size > 10000) {
+      for (const [k, v] of this.roomLookupFails) {
+        const kept = v.filter((t) => t > cutoff);
+        if (kept.length) this.roomLookupFails.set(k, kept);
+        else this.roomLookupFails.delete(k);
+      }
+    }
+  }
+
   /* 私房密碼閘：連錯 5 次鎖 60 秒（4 位密碼防 brute force） */
   gatedPassword(conn, room, password) {
     /* ninefix63-D: key by client IP + room code when the connection
@@ -1517,8 +1611,11 @@ class RoomManager {
       }
       case "spectate_room": {
         if (ctx.me) return err("already_in_room");
+        if (this.lookupRateLimited(conn)) {
+          return err("room_lookup_rate_limited"); /* ninefix68-C */
+        }
         const room = this.rooms.get(String(msg.code || "").toUpperCase());
-        if (!room) return err("room_not_found");
+        if (!room) { this.noteLookupFailure(conn); return err("room_not_found"); }
         if ((room.spectators || []).length >= 100) {
           return err("spectator_full"); /* ninefix64-D: broadcast fan-out cap */
         }
@@ -1530,7 +1627,11 @@ class RoomManager {
       }
       case "join_room": {
         if (ctx.me) return err("already_in_room");
+        if (this.lookupRateLimited(conn)) {
+          return err("room_lookup_rate_limited"); /* ninefix68-C */
+        }
         const room = this.rooms.get(String(msg.code || "").toUpperCase());
+        if (!room) { this.noteLookupFailure(conn); return err("room_not_found"); }
         if (room && room.pwHash) {
           const pwErr = this.gatedPassword(conn, room, msg.password);
           if (pwErr) return err(pwErr);
@@ -1544,6 +1645,13 @@ class RoomManager {
       }
       case "reconnect": {
         if (ctx.me) return err("already_in_room");
+        if (this.lookupRateLimited(conn)) {
+          return err("room_lookup_rate_limited"); /* ninefix68-C */
+        }
+        if (!this.rooms.has(String(msg.code || "").toUpperCase())) {
+          this.noteLookupFailure(conn);
+          return err("room_not_found");
+        }
         const r = this.reconnect(msg.code, msg.token);
         if (r.error) return err(r.error);
         /* Seat-token holder may bind their registered account late
@@ -1708,6 +1816,24 @@ class RoomManager {
       }
       return;
     }
+    if (msg.type === "invite_directory" ||
+        msg.type === "chat_directory") {
+      /* ninefix68-C: both directory calls scan presence (and
+         chat_directory every stored DM pair) — at the 3000/10s
+         dispatch cap one conn could force ~15M scan steps per
+         10s. 120/min/conn is far above any polling cadence. */
+      const dirNow = Date.now();
+      conn._directoryHits = (conn._directoryHits || [])
+        .filter((t) => dirNow - t < 60000);
+      if (conn._directoryHits.length >= 120) {
+        return err("directory_rate_limited");
+      }
+      conn._directoryHits.push(dirNow);
+      if (msg.type === "chat_directory") {
+        conn.send(this.chatDirectoryFor(conn));
+        return;
+      }
+    }
     if (msg.type === "invite_directory") {
       /* ninefix64-D: guild membership comes from the caller's verified
          presence, never a client-claimed guildId (anyone could list a
@@ -1724,10 +1850,6 @@ class RoomManager {
     if (msg.type === "guild_chat") {
       const r = this.postGuildChat(conn, msg.text);
       if (r.error) return err(r.error);
-      return;
-    }
-    if (msg.type === "chat_directory") {
-      conn.send(this.chatDirectoryFor(conn));
       return;
     }
     if (msg.type === "chat_history") {
@@ -2032,8 +2154,7 @@ class RoomManager {
         if (me._lastChatAt && Date.now() - me._lastChatAt < 400) {
           return err("chat_rate_limited");
         }
-        const text = String(msg.text || "")
-          .replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 200);
+        const text = cleanChatText(msg.text, 200, false); /* ninefix68-C */
         if (!text) return;
         me._lastChatAt = Date.now();
         for (const w of room.players) {
@@ -2056,8 +2177,7 @@ class RoomManager {
         if (me._lastChatAt && Date.now() - me._lastChatAt < 400) {
           return err("chat_rate_limited");
         }
-        const text = String(msg.text || "")
-          .replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 500);
+        const text = cleanChatText(msg.text, 500, false); /* ninefix68-C */
         if (!text) return;
         me._lastChatAt = Date.now();
         this.broadcast(room, { type: "chat", seat: me.seat, name: me.name, text });

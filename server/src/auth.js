@@ -45,8 +45,8 @@
 const crypto = require("crypto");
 const net = require("net");
 const { getDb } = require("./db");
-const { sanitizeSaveData, mergeSaveData, SERVER_OWNED_KEYS } =
-  require("./save"); /* ninefix67-C */
+const { sanitizeSaveData, mergeSaveData, saveWithinCap,
+  SERVER_OWNED_KEYS } = require("./save"); /* ninefix67-C/69-C */
 
 const TOKEN_TTL_SEC = 30 * 24 * 3600;
 /* ninefix67-C: no known DEV secret any more. The old constant was in
@@ -167,13 +167,17 @@ function validPassword(pw) {
   return typeof pw === "string" && pw.length >= 8 && pw.length <= 128;
 }
 function cleanName(name, fallback) {
-  if (typeof name !== "string") return fallback;
   /* ninefix66-C: strip control + bidi-override chars (display-name
      spoofing in chat/lobby) and cap by code point so an emoji at
-     the boundary is not split into a lone surrogate. */
-  const n = [...name.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ")
-    .replace(/\s+/g, " ").trim()].slice(0, 24).join("");
-  return n || fallback;
+     the boundary is not split into a lone surrogate.
+     ninefix68-C: the fallback goes through the same cleaning —
+     register's fallback is the email local part, which could be
+     200 chars of bidi/zero-width spoofing, returned verbatim. */
+  const clean = (v) => typeof v === "string"
+    ? [...v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ")
+        .replace(/\s+/g, " ").trim()].slice(0, 24).join("")
+    : "";
+  return clean(name) || clean(fallback) || "玩家";
 }
 function resolveSecret(config) {
   const cfg = config || {};
@@ -200,7 +204,15 @@ function createAuthRouter(ctx) {
   const context = ctx || {};
   const config = context.config || {};
   const secret = resolveSecret(config);
-  const db = context.db || getDb();
+  /* ninefix69-C: an explicit db:null (index.js degraded boot) must
+     not retry getDb() — that re-attempted mkdir/open on every boot
+     path and masked the real boot error behind a second throw. */
+  const db = "db" in context ? context.db : getDb();
+  if (!db) {
+    const e = new Error("database unavailable (degraded boot)");
+    e.code = "DB_UNAVAILABLE";
+    throw e;
+  }
   const trustProxy = config.trustProxy !== undefined
     ? !!config.trustProxy : process.env.TRUST_PROXY === "1";
 
@@ -378,19 +390,21 @@ function createAuthRouter(ctx) {
       if (!validPassword(body.password)) {
         return fail(res, 400, "invalid_password", "password must be 8-128 characters");
       }
+      const email = body.email.trim().toLowerCase();
+      if (await db.getUserByEmail(email)) {
+        return fail(res, 409, "email_taken", "email already registered");
+      }
       /* ninefix66-C: creation quota after cheap validation — invalid
          attempts used to burn the shared venue-NAT quota and lock
          legitimate registrations out for 15 minutes. The quota
-         still guards the scrypt + DB insert below. */
+         still guards the scrypt + DB insert below.
+         ninefix68-C: also after the email-taken check, for the same
+         reason (60 taken-email attempts locked the NAT out). */
       const retryCreate = creationCheck(clientIp(req)); /* ninefix63-D */
       if (retryCreate) {
         return fail(res, 429, "rate_limited",
           "too many accounts created, try again later",
           { retryAfterSec: retryCreate });
-      }
-      const email = body.email.trim().toLowerCase();
-      if (await db.getUserByEmail(email)) {
-        return fail(res, 409, "email_taken", "email already registered");
       }
       let user;
       try {
@@ -485,6 +499,16 @@ function createAuthRouter(ctx) {
       if (taken && taken.id !== user.id) {
         return fail(res, 409, "email_taken", "email already registered");
       }
+      /* ninefix68-C: upgrade runs scrypt + creates a registered
+         identity but had no creation quota — guest accounts are
+         free, so this was an unbounded scrypt flood. Same pool as
+         register/guest, after validation + taken check. */
+      const retryUpgrade = creationCheck(clientIp(req));
+      if (retryUpgrade) {
+        return fail(res, 429, "rate_limited",
+          "too many accounts created, try again later",
+          { retryAfterSec: retryUpgrade });
+      }
       let updated;
       try {
         const patch = {
@@ -570,30 +594,45 @@ function createAuthRouter(ctx) {
          server-owned IAP keys from the client payload — overlay the
          server's current values so a normal sync cannot wipe (or
          forge) hk-iap-processed / hk-monthly-pass /
-         hk-iap-first-purchase. */
-      const curSave = await db.getSave(user.id);
-      if (curSave && curSave.data) {
-        for (const k of SERVER_OWNED_KEYS) {
-          if (curSave.data[k] !== undefined) clean.data[k] = curSave.data[k];
+         hk-iap-first-purchase.
+         ninefix68-C: the overlay read and the write were not atomic
+         when the client omitted baseVersion — an IAP grant landing
+         between them was overwritten by the stale overlay (pass /
+         processed mirror rolled back). Without a client
+         baseVersion, write against the version we just read and
+         retry with a fresh overlay on conflict; with one, the
+         client's conflict semantics are unchanged. */
+      let saved = null;
+      for (let attempt = 0; attempt < 3 && !saved; attempt++) {
+        const curSave = await db.getSave(user.id);
+        const data = Object.assign({}, clean.data);
+        if (curSave && curSave.data) {
+          for (const k of SERVER_OWNED_KEYS) {
+            if (curSave.data[k] !== undefined) data[k] = curSave.data[k];
+          }
+        }
+        try {
+          saved = await db.upsertSave(user.id, data,
+            baseVersion !== undefined ? baseVersion
+              : (curSave ? curSave.version : 0));
+        } catch (err) {
+          if (err.code === "VERSION_CONFLICT" &&
+              baseVersion === undefined && attempt < 2) continue;
+          if (err.code === "VERSION_CONFLICT") {
+            return fail(res, 409, "version_conflict",
+              "save was updated elsewhere; merge or reload", {
+                serverVersion: err.serverVersion,
+                serverUpdatedAt: err.serverUpdatedAt,
+                data: err.serverData ? mergeSaveData(err.serverData, {}) : null, /* ninefix64-D */
+              });
+          }
+          throw err;
         }
       }
-      try {
-        const saved = await db.upsertSave(user.id, clean.data, baseVersion);
-        sendJson(res, 200, {
-          version: saved.version, updatedAt: saved.updatedAt,
-          removedKeys: clean.removed,
-        });
-      } catch (err) {
-        if (err.code === "VERSION_CONFLICT") {
-          return fail(res, 409, "version_conflict",
-            "save was updated elsewhere; merge or reload", {
-              serverVersion: err.serverVersion,
-              serverUpdatedAt: err.serverUpdatedAt,
-              data: err.serverData ? mergeSaveData(err.serverData, {}) : null, /* ninefix64-D */
-            });
-        }
-        throw err;
-      }
+      sendJson(res, 200, {
+        version: saved.version, updatedAt: saved.updatedAt,
+        removedKeys: clean.removed,
+      });
     },
 
     "POST /api/save/merge": async (req, res) => {
@@ -618,6 +657,11 @@ function createAuthRouter(ctx) {
       for (let attempt = 0; attempt < 3 && !saved; attempt++) {
         const cur = await db.getSave(user.id);
         const merged = mergeSaveData(cur ? cur.data : {}, clean.data);
+        /* ninefix69-C: union growth cap (see save.js saveWithinCap). */
+        if (!saveWithinCap(merged)) {
+          return fail(res, 413, "save_too_large",
+            "merged save exceeds the size cap; PUT a full replace");
+        }
         try {
           saved = await db.upsertSave(user.id, merged,
             cur ? cur.version : 0);
@@ -679,7 +723,10 @@ async function authenticate(req, options) {
     if (!m) return null;
     const secret = opts.secret || resolveSecret(opts.config || {});
     const payload = verifyToken(m[1].trim(), secret);
-    const db = opts.db || getDb();
+    /* ninefix69-C: explicit db:null = degraded boot; do not retry
+       getDb() per request (mkdir/open attempt on every call). */
+    const db = "db" in opts ? opts.db : getDb();
+    if (!db) return null;
     return (await db.getUserById(payload.sub)) || null;
   } catch (_) { return null; }
 }

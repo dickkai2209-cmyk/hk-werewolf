@@ -4,29 +4,34 @@
  * Zero dependencies, Node built-ins only.
  *
  * Backends, in order:
- *   1. DATABASE_URL set  -> Postgres adapter STUB (see below).
- *   2. node:sqlite available (Node >= 22.5) -> SQLite file
+ *   1. node:sqlite available (Node >= 22.5) -> SQLite file
  *      $DATA_DIR/hk-werewolf.sqlite  (default DATA_DIR: ./data relative to cwd,
  *      or the dataDir option). This is the normal production path on a host
  *      with a persistent disk.
- *   3. Otherwise -> JSON file $DATA_DIR/db.json (atomic tmp+rename writes).
+ *   2. Otherwise -> JSON file $DATA_DIR/db.json (atomic tmp+rename writes).
  *      Also forced with HK_DB_BACKEND=json or getDb({ backend: "json" }).
  *      getDb({ backend: "memory" }) / dataDir ":memory:" keeps everything in
  *      RAM (tests).
  *
- * Postgres stub: if DATABASE_URL is set we deliberately do NOT silently fall
- * back to SQLite/JSON (that would split account data across stores). We try
- * require("pg"); if the driver is absent, getDb() throws a clear config
- * error at startup. If "pg" IS installed the adapter is still not implemented
- * in this phase, so getDb() throws a clear not-implemented error instead of
- * pretending. To go live on Postgres later: implement the same helper
- * surface against pg (helpers are synchronous today because SQLite/JSON are;
- * an async Postgres adapter means making callers await — auth.js already
- * awaits every db call, so only the helpers here need to become async).
- * For a health endpoint that must report rather than crash, call the
- * exported dbHealth() — it never throws and returns
- * { ok:false, backend:"postgres", error:"..." } in the stub state.
- * Never log DATABASE_URL itself (it contains credentials).
+ * Postgres: the adapter was never implemented and "pg" was never a
+ * dependency, so NO account/save/purchase data has ever been written to
+ * Postgres by this server — the only store that has ever held data is
+ * SQLite/JSON on DATA_DIR. ninefix69-C: a set DATABASE_URL (e.g. copied
+ * from another service in the Render dashboard) therefore no longer
+ * takes auth down: getDb() logs a loud warning (never the value — it
+ * contains credentials), flags store.ignoredDatabaseUrl, and opens the
+ * usual DATA_DIR store. This cannot split data, because there is no
+ * Postgres copy to split from; unset DATABASE_URL to silence it. If a
+ * real Postgres adapter is ever implemented, this ignore must be
+ * revisited BEFORE any data is written there.
+ * DATA_DIR failures (disk not mounted / unwritable) and a corrupt
+ * SQLite/JSON file still throw from getDb(): silently falling back to
+ * an ephemeral directory would create accounts that vanish on the next
+ * deploy and diverge from the real store once the disk is fixed, and
+ * auto-renaming a "corrupt" file aside would discard the only copy of
+ * every account. index.js turns that throw into a loud degraded boot
+ * (rooms-only, db state in /health + /api/config), never a silent one.
+ * dbHealth() never throws.
  *
  * Collections:
  *   users(id, email, passHash, provider, providerId, name, createdAt)
@@ -116,7 +121,11 @@ let singleton = null;
 function nowIso() { return new Date().toISOString(); }
 function newId(prefix) { return prefix + crypto.randomBytes(12).toString("hex"); }
 function normEmail(email) {
-  return typeof email === "string" ? email.trim().toLowerCase() : null;
+  /* ninefix68-C: "" is not an email — stored verbatim it collided
+     on the unique lower(email) index for the second such user. */
+  if (typeof email !== "string") return null;
+  const e = email.trim().toLowerCase();
+  return e || null;
 }
 function dbError(code, message, extra) {
   const e = new Error(message); e.code = code;
@@ -178,8 +187,7 @@ function rankingRow(name, saveData) {
     score = Math.max(0, score + (r.myWin ? 25 : -10) +
       (r.mvpSeat !== undefined && r.mvpSeat === r.mySeat ? 10 : 0));
   });
-  const display = typeof name === "string" && name.trim()
-    ? name.trim().slice(0, 24) : "玩家";
+  const display = displayName(name); /* ninefix68-C */
   return Object.assign({ name: display, games: hist.length, wins,
     winRate: Math.round(wins / hist.length * 100), score,
     source: "cloud-save-history" }, tierFor(score, hist.length));
@@ -268,8 +276,13 @@ function groupMatchHistory(rows, userId, nameOf, limit) {
   return out.slice(0, n);
 }
 function displayName(name) {
-  return typeof name === "string" && name.trim()
-    ? name.trim().slice(0, 24) : "玩家";
+  /* ninefix68-C: same bidi/zero-width strip + code-point cap as
+     the write paths, for legacy rows stored before them. */
+  if (typeof name !== "string") return "玩家";
+  const n = [...name
+    .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ")
+    .replace(/\s+/g, " ").trim()].slice(0, 24).join("");
+  return n || "玩家";
 }
 /* ---- batch 7A queue / room-invite rows (shared whitelist) ----
    Only the fields below ever reach storage. In particular a room
@@ -372,27 +385,31 @@ function sortRanking(rows, limit) {
     .slice(0, n);
 }
 
-/* ---------------- Postgres stub ---------------- */
-function postgresStubError() {
-  let pg = null;
-  try { pg = require("pg"); } catch (_) { /* driver absent */ }
-  if (!pg) {
-    return dbError("DB_CONFIG",
-      "DATABASE_URL is set but the 'pg' driver is not installed. " +
-      "This server is zero-dependency: either unset DATABASE_URL to use " +
-      "SQLite/JSON on DATA_DIR, or install pg and implement the Postgres " +
-      "adapter in server/src/db.js (see header comment).");
-  }
-  return dbError("DB_CONFIG",
-    "DATABASE_URL is set and 'pg' is installed, but the Postgres adapter " +
-    "in server/src/db.js is still a stub in this phase. Unset DATABASE_URL " +
-    "to use SQLite/JSON on DATA_DIR, or implement the adapter (see header).");
+/* ---------------- DATABASE_URL ignore (ninefix69-C) ----------------
+   See header: Postgres was never implemented, so ignoring the variable
+   cannot split data. Warn loudly, never log the value. */
+function warnIgnoredDatabaseUrl() {
+  console.error("[db] WARNING: DATABASE_URL is set but this server has " +
+    "no Postgres adapter (zero-dependency; accounts live in SQLite/JSON " +
+    "on DATA_DIR). Ignoring DATABASE_URL and opening the DATA_DIR store. " +
+    "Unset DATABASE_URL in the host dashboard to silence this warning.");
 }
 
 /* ---------------- SQLite backend ---------------- */
 function openSqlite(file) {
   const { DatabaseSync } = require("node:sqlite");
   const db = new DatabaseSync(file);
+  try {
+    return initSqlite(db, file);
+  } catch (err) {
+    /* ninefix69-C: schema/migration failure (e.g. corrupt file) used
+       to leak the open handle — every retry pinned another fd and
+       could hold the WAL lock against a later recovery attempt. */
+    try { db.close(); } catch (_) {}
+    throw err;
+  }
+}
+function initSqlite(db, file) {
   if (file !== ":memory:") {
     try { db.exec("PRAGMA journal_mode=WAL;"); } catch (_) {}
   }
@@ -506,7 +523,26 @@ function sqliteStore(db, file) {
      Invalidated by every mutation that can change a row. */
   let rankingCache = null;
   const dropRankingCache = () => { rankingCache = null; };
-  return {
+  /* ninefix68-C: reentrant transaction wrapper for multi-write
+     methods (deleteUser / transferGuild / deleteGuild /
+     createGuild were sequences of bare writes — a crash mid-way
+     left e.g. owner_id transferred with stale member roles, or a
+     guild with no members squatting its name). */
+  let txDepth = 0;
+  const withTx = (fn) => {
+    if (txDepth > 0) return fn();
+    db.exec("BEGIN IMMEDIATE");
+    txDepth++;
+    try {
+      const r = fn();
+      db.exec("COMMIT");
+      return r;
+    } catch (err) {
+      try { db.exec("ROLLBACK"); } catch (_) {}
+      throw err;
+    } finally { txDepth--; }
+  };
+  const store = {
     backend: file === ":memory:" ? "sqlite-memory" : "sqlite",
     path: file,
     getUserByEmail(email) {
@@ -578,8 +614,11 @@ function sqliteStore(db, file) {
             ? String(next.providerId).slice(
                 String(next.providerId).indexOf(":") + 1)
             : next.providerId);
-        if (holder && holder.id !== cur.id &&
-            holder.providerId === next.providerId) {
+        /* ninefix68-C: cross-form too — an existing google account
+           (providerId=sub) did not block linking google:sub onto
+           an email account because the stored strings differ;
+           getUserByProvider then returned an arbitrary account. */
+        if (holder && holder.id !== cur.id) {
           throw dbError("PROVIDER_TAKEN",
             "provider identity already registered");
         }
@@ -766,7 +805,7 @@ function sqliteStore(db, file) {
       return Object.assign({}, rec);
     },
     listReports(limit) {
-      const n = Math.max(1, Math.min(200, Number(limit) || 50));
+      const n = Math.floor(Math.max(1, Math.min(200, Number(limit) || 50))); /* ninefix68-C */
       return db.prepare(
         "SELECT id, ts, target_id AS targetId, target_name AS targetName," +
         " reason, detail, room_code AS roomCode, reporter_id AS reporterId," +
@@ -887,7 +926,7 @@ function sqliteStore(db, file) {
       return this.getGuildById(guild.id);
     },
     listGuilds(query, limit) {
-      const n = Math.max(1, Math.min(100, Number(limit) || 50));
+      const n = Math.floor(Math.max(1, Math.min(100, Number(limit) || 50))); /* ninefix68-C */
       const q = String(query || "").trim().toLowerCase();
       const rows = db.prepare(
         "SELECT g.*, u.name AS owner_name," +
@@ -1050,15 +1089,11 @@ function sqliteStore(db, file) {
     },
     /* ninefix66-C: approve = add member + flip status atomically. */
     approveGuildApplication(appId, guildId, userId, decidedBy) {
-      db.exec("BEGIN IMMEDIATE");
-      try {
-        this.addGuildMember(guildId, userId, "member");
-        this.setGuildApplicationStatus(appId, "approved", decidedBy);
-        db.exec("COMMIT");
-      } catch (err) {
-        try { db.exec("ROLLBACK"); } catch (_) {}
-        throw err;
-      }
+      /* ninefix68-C: transaction supplied by the withTx wrapper
+         below (reentrant, so deleteUser -> transferGuild nesting
+         cannot double-BEGIN). */
+      this.addGuildMember(guildId, userId, "member");
+      this.setGuildApplicationStatus(appId, "approved", decidedBy);
       return this.getGuildApplication(appId);
     },
     recordMatch(match) {
@@ -1074,9 +1109,8 @@ function sqliteStore(db, file) {
       let recorded = 0;
       /* ninefix66-C: all participant rows or none — a mid-loop
          failure left a partial match the duplicate guard then
-         refused to complete on retry. */
-      db.exec("BEGIN IMMEDIATE");
-      try {
+         refused to complete on retry. Transaction via withTx
+         wrapper below (ninefix68-C). */
       const insert = db.prepare(
         "INSERT OR IGNORE INTO match_records(id,match_id,room_code,board," +
         "winner,user_id,seat,role,won,is_mvp,created_at)" +
@@ -1090,11 +1124,6 @@ function sqliteStore(db, file) {
           p.role ? String(p.role).slice(0, 32) : null,
           p.won ? 1 : 0, p.isMvp ? 1 : 0, createdAt);
         recorded += info.changes;
-      }
-      db.exec("COMMIT");
-      } catch (err) {
-        try { db.exec("ROLLBACK"); } catch (_) {}
-        throw err;
       }
       dropRankingCache();
       return { recorded, duplicate: false };
@@ -1159,7 +1188,7 @@ function sqliteStore(db, file) {
          instead of loading every match the user ever played and
          slicing in JS. */
       const n = limit === null || limit === undefined ? 1000
-        : Math.max(1, Math.min(100, Number(limit) || 20));
+        : Math.floor(Math.max(1, Math.min(100, Number(limit) || 20))); /* ninefix68-C */
       const rows = db.prepare(
         "SELECT match_id AS matchId, room_code AS roomCode, board," +
         " winner, user_id AS userId, seat, role, won," +
@@ -1280,6 +1309,13 @@ function sqliteStore(db, file) {
     health() { return { ok: true, backend: this.backend }; },
     close() { try { db.close(); } catch (_) {} },
   };
+  for (const m of ["deleteUser", "transferGuild", "deleteGuild",
+                   "createGuild", "approveGuildApplication",
+                   "recordMatch"]) {
+    const orig = store[m].bind(store);
+    store[m] = (...args) => withTx(() => orig(...args));
+  }
+  return store;
 }
 
 /* ---------------- JSON / memory backend ---------------- */
@@ -1319,8 +1355,19 @@ function jsonStore(file) {
   function persist() {
     if (!file) return;
     const tmp = file + ".tmp-" + process.pid;
-    fs.writeFileSync(tmp, JSON.stringify(state));
+    /* ninefix68-C: fsync before rename (+ dir after, best effort) —
+       rename alone is atomic for readers but a power loss could
+       still land an empty/partial file as the whole database. */
+    const fd = fs.openSync(tmp, "w");
+    try {
+      fs.writeFileSync(fd, JSON.stringify(state));
+      fs.fsyncSync(fd);
+    } finally { fs.closeSync(fd); }
     fs.renameSync(tmp, file);
+    try {
+      const dirFd = fs.openSync(path.dirname(file), "r");
+      try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+    } catch (_) { /* dir fsync unsupported on some platforms */ }
   }
   const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
   /* ninefix66-C: ranking inputs cache, JSON parity with SQLite. */
@@ -1388,14 +1435,25 @@ function jsonStore(file) {
       const next = Object.assign({}, state.users[idx], patch,
         { id: state.users[idx].id, createdAt: state.users[idx].createdAt });
       next.email = normEmail(next.email);
-      /* ninefix66-C: provider-identity uniqueness on link (parity). */
-      if (next.providerId && next.provider !== "guest" &&
-          state.users.some((x, i) => i !== idx &&
-            x.providerId === next.providerId &&
-            (x.provider === next.provider ||
-             (x.provider === "email" && next.provider === "email")))) {
-        throw dbError("PROVIDER_TAKEN",
-          "provider identity already registered");
+      /* ninefix66-C: provider-identity uniqueness on link (parity).
+         ninefix68-C: cross-form (google:sub on an email account vs
+         sub on a google account) — same hole as the SQLite path. */
+      if (next.providerId && next.provider !== "guest") {
+        const pid = String(next.providerId);
+        const linked = next.provider === "email" && pid.includes(":")
+          ? { provider: pid.split(":")[0],
+              sub: pid.slice(pid.indexOf(":") + 1) }
+          : { provider: next.provider, sub: pid };
+        const taken = state.users.some((x, i) => i !== idx &&
+          ((x.provider === linked.provider &&
+            x.providerId === linked.sub) ||
+           (x.provider === "email" &&
+            x.providerId === linked.provider + ":" + linked.sub) ||
+           (x.provider === next.provider && x.providerId === pid)));
+        if (taken) {
+          throw dbError("PROVIDER_TAKEN",
+            "provider identity already registered");
+        }
       }
       if (next.email && state.users.some(
         (x, i) => i !== idx && x.email === next.email)) {
@@ -1925,7 +1983,16 @@ function getDb(options) {
   const opts = options || {};
   const databaseUrl = opts.databaseUrl !== undefined
     ? opts.databaseUrl : process.env.DATABASE_URL;
-  if (databaseUrl) throw postgresStubError();
+  /* ninefix69-C: ignore (loudly), never throw — see header. No data
+     has ever lived in Postgres, so this cannot split accounts. */
+  const ignoredDatabaseUrl =
+    typeof databaseUrl === "string" && databaseUrl.trim() !== "";
+  if (ignoredDatabaseUrl) warnIgnoredDatabaseUrl();
+  const finish = (store) => {
+    store.ignoredDatabaseUrl = ignoredDatabaseUrl;
+    singleton = store;
+    return singleton;
+  };
 
   const backend = opts.backend || process.env.HK_DB_BACKEND || null;
   const dataDir = opts.dataDir || process.env.DATA_DIR ||
@@ -1935,19 +2002,29 @@ function getDb(options) {
     /* Prefer real SQLite in-memory when available (same code path as prod);
        fall back to the JSON store held in RAM. */
     if (backend !== "json") {
-      try { singleton = sqliteStore(openSqlite(":memory:"), ":memory:"); return singleton; }
+      try { return finish(sqliteStore(openSqlite(":memory:"), ":memory:")); }
       catch (_) { /* fall through */ }
     }
-    singleton = jsonStore(null);
-    return singleton;
+    return finish(jsonStore(null));
   }
 
-  fs.mkdirSync(dataDir, { recursive: true });
+  try {
+    fs.mkdirSync(dataDir, { recursive: true });
+  } catch (err) {
+    /* ninefix69-C: name the real cause (disk not mounted at DATA_DIR,
+       read-only mount, DATA_DIR is a file) instead of a bare EACCES.
+       Still throws: an ephemeral fallback dir would split/lose data. */
+    throw dbError(err.code || "DB_OPEN",
+      "cannot create DATA_DIR " + dataDir + " (" +
+      (err.code || "error") + "): check the persistent disk is mounted " +
+      "there and writable. Refusing to fall back to an ephemeral " +
+      "directory — accounts created there would vanish on redeploy " +
+      "and diverge from the real store.");
+  }
   if (backend !== "json") {
     const file = path.join(dataDir, "hk-werewolf.sqlite");
     try {
-      singleton = sqliteStore(openSqlite(file), file);
-      return singleton;
+      return finish(sqliteStore(openSqlite(file), file));
     } catch (err) {
       if (backend === "sqlite") throw err; /* explicitly requested: be loud */
       /* ninefix66-C: only fall back to JSON when node:sqlite itself
@@ -1964,20 +2041,19 @@ function getDb(options) {
       }
     }
   }
-  singleton = jsonStore(path.join(dataDir, "db.json"));
-  return singleton;
+  return finish(jsonStore(path.join(dataDir, "db.json")));
 }
 
 /** Health check that never throws (for Group A's /health). */
 function dbHealth(options) {
   try {
     const db = getDb(options);
-    return db.health();
+    return Object.assign(db.health(),
+      { ignoredDatabaseUrl: !!db.ignoredDatabaseUrl });
   } catch (err) {
-    const isPg = !!(options && options.databaseUrl) || !!process.env.DATABASE_URL;
     return {
       ok: false,
-      backend: isPg ? "postgres" : "unknown",
+      backend: "unknown",
       error: err.message,
       code: err.code || "DB_ERROR",
     };

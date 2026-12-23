@@ -396,9 +396,14 @@ async function applyGrantOnce(ctx, { userId, product, transactionId, platform, v
     flags[flagKey] = { transactionId, at: nowMs(ctx) };
     data[FIRST_PURCHASE_SAVE_KEY] = JSON.stringify(flags);
   }
-  processed[transactionId] = {
-    productId: product.productId, platform, totalCrystals: grant.totalCrystals, at: nowMs(ctx),
-  };
+  /* ninefix68-C: defineProperty so a "__proto__" transaction id is
+     an own mirror entry, not a prototype assignment JSON.stringify
+     silently drops (mirror lost, replay guard with it). */
+  Object.defineProperty(processed, transactionId, {
+    value: { productId: product.productId, platform,
+      totalCrystals: grant.totalCrystals, at: nowMs(ctx) },
+    enumerable: true, writable: true, configurable: true,
+  });
   // Cap the mirror; db.findPurchaseByTxn remains the primary record.
   const entries = Object.entries(processed);
   if (entries.length > 500) {
@@ -714,11 +719,26 @@ async function verifyApplePurchase(ctx, apple, product, body) {
 /* ------------------------------------------------------- Google verification */
 
 const googleTokenCache = new Map(); // client_email -> {token, expiresAt}
+const googleTokenInflight = new Map(); /* ninefix68-C */
 
 async function googleAccessToken(ctx, google) {
   const sa = google.serviceAccount;
   const cached = googleTokenCache.get(sa.client_email);
   if (cached && cached.expiresAt > nowMs(ctx) + 60 * 1000) return cached.token;
+  /* ninefix68-C: dedupe concurrent mints on cache expiry — a verify
+     burst otherwise hammered Google's token endpoint per request. */
+  if (googleTokenInflight.has(sa.client_email)) {
+    return googleTokenInflight.get(sa.client_email);
+  }
+  const run = mintGoogleAccessToken(ctx, google);
+  googleTokenInflight.set(sa.client_email, run);
+  run.then(() => { if (googleTokenInflight.get(sa.client_email) === run) googleTokenInflight.delete(sa.client_email); },
+           () => { if (googleTokenInflight.get(sa.client_email) === run) googleTokenInflight.delete(sa.client_email); });
+  return run;
+}
+
+async function mintGoogleAccessToken(ctx, google) {
+  const sa = google.serviceAccount;
   const nowSec = Math.floor(nowMs(ctx) / 1000);
   const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
   const claims = Buffer.from(JSON.stringify({

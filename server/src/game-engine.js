@@ -5951,6 +5951,10 @@ class Game {
     return null;
   }
   checkWin() {
+    /* ninefix68-C: idempotent — a second call after game_over
+       re-added alive/win scores and re-emitted game_over (rooms
+       deduped the DB record, clients/MVP did not). */
+    if (this.phase === "ended") return true;
     const winner = this.winnerNow();
     if (!winner) return false;
     this.phase = "ended";

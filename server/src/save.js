@@ -196,8 +196,24 @@ function mergeSaveData(serverData, clientData) {
   return out;
 }
 
+/* ninefix69-C: merge is a union and deletions do not propagate, so
+   repeated merges with fresh keys grew the stored save without any
+   cap (each client payload alone was <=512KB/200 keys, the union was
+   unbounded — DB bloat and an ever-larger GET /api/save). The merged
+   result must fit the same cap; a client that hits it can PUT a full
+   replace, which is the documented deletion path. */
+function saveWithinCap(data) {
+  if (!data || typeof data !== "object") return false;
+  if (Object.keys(data).length > MAX_SAVE_KEYS + SERVER_OWNED_KEYS.length) {
+    return false;
+  }
+  try {
+    return Buffer.byteLength(JSON.stringify(data), "utf8") <= MAX_SAVE_BYTES;
+  } catch (_) { return false; }
+}
+
 module.exports = {
   MAX_SAVE_BYTES, MAX_SAVE_KEYS, BALANCE_KEYS, SERVER_OWNED_KEYS,
   MAX_BALANCE, isSyncableKey, isServerOwnedKey, clampBalance,
-  sanitizeSaveData, mergeSaveData,
+  sanitizeSaveData, mergeSaveData, saveWithinCap,
 };

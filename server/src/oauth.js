@@ -548,26 +548,49 @@ function successRedirect(ctx, res, { token, provider, returnTo }) {
 
 const jwksCache = new Map(); // url -> {fetchedAt, keys}
 const jwksForceAt = new Map(); // ninefix64-D: url -> last forced refetch ms
+const jwksInflight = new Map(); /* ninefix68-C: url -> promise */
 
 async function fetchJwks(ctx, url, force = false) {
   const cached = jwksCache.get(url);
   if (!force && cached && nowMs(ctx) - cached.fetchedAt < 60 * 60 * 1000) return cached.keys;
-  let resp;
-  try {
-    resp = await fetchImpl(ctx)(url, { headers: { Accept: 'application/json' }, signal: fetchTimeoutSignal(8000) }); /* ninefix64-D */
-  } catch (err) {
-    throw httpError(502, 'jwks_unavailable', { reason: String(err && err.message || err) });
+  /* ninefix68-C: dedupe concurrent fetches (cache expiry under a
+     login burst fetched once per login), and serve the stale cache
+     when a refresh fails — Apple has no tokeninfo fallback, so a
+     JWKS blip used to fail every Apple login despite keys we
+     already held. Forced (unknown-kid) refetches still fail loud
+     so Google's tokeninfo fallback can run. */
+  if (!force && jwksInflight.has(url)) return jwksInflight.get(url);
+  const run = (async () => {
+    let resp;
+    try {
+      resp = await fetchImpl(ctx)(url, { headers: { Accept: 'application/json' }, signal: fetchTimeoutSignal(8000) }); /* ninefix64-D */
+    } catch (err) {
+      if (!force && cached) return cached.keys;
+      throw httpError(502, 'jwks_unavailable', { reason: String(err && err.message || err) });
+    }
+    if (!resp || !resp.ok) {
+      if (!force && cached) return cached.keys;
+      throw httpError(502, 'jwks_unavailable', { status: resp && resp.status });
+    }
+    let data = null;
+    try { data = await resp.json(); } catch { data = null; }
+    /* ninefix66-C: non-JSON JWKS body used to throw a bare SyntaxError
+       (500, and Google's tokeninfo fallback never ran); an empty key
+       set was cached for an hour, failing every login unknown_kid. */
+    const keys = Array.isArray(data && data.keys) ? data.keys : [];
+    if (!keys.length) {
+      if (!force && cached) return cached.keys;
+      throw httpError(502, 'jwks_unavailable', { reason: 'empty_jwks' });
+    }
+    jwksCache.set(url, { fetchedAt: nowMs(ctx), keys });
+    return keys;
+  })();
+  if (!force) {
+    jwksInflight.set(url, run);
+    run.then(() => { if (jwksInflight.get(url) === run) jwksInflight.delete(url); },
+             () => { if (jwksInflight.get(url) === run) jwksInflight.delete(url); });
   }
-  if (!resp || !resp.ok) throw httpError(502, 'jwks_unavailable', { status: resp && resp.status });
-  let data = null;
-  try { data = await resp.json(); } catch { data = null; }
-  /* ninefix66-C: non-JSON JWKS body used to throw a bare SyntaxError
-     (500, and Google's tokeninfo fallback never ran); an empty key
-     set was cached for an hour, failing every login unknown_kid. */
-  const keys = Array.isArray(data && data.keys) ? data.keys : [];
-  if (!keys.length) throw httpError(502, 'jwks_unavailable', { reason: 'empty_jwks' });
-  jwksCache.set(url, { fetchedAt: nowMs(ctx), keys });
-  return keys;
+  return run;
 }
 
 async function verifyRs256Jwks(ctx, token, { jwksUrl, issuers, audiences, nonce }) {
@@ -708,12 +731,20 @@ async function upsertOAuthUser(ctx, profile) {
      and link straight into the existing account with that email.
      Unverified/absent-flag email is dropped; the provider identity
      (sub) still logs in as a provider-only account. */
-  const email = profile.email &&
+  /* ninefix68-C: a malformed / over-long verified email claim must
+     not drive linking — truncating to 254 could collide with a
+     different account's email. Provider-only account instead. */
+  const rawEmail = profile.email &&
       emailVerifiedFlag(profile.emailVerified) === true
-    ? String(profile.email).trim().toLowerCase().slice(0, 254) : null;
+    ? String(profile.email).trim().toLowerCase() : null;
+  const email = rawEmail && rawEmail.length <= 254 &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) ? rawEmail : null;
   if (profile.name) profile = { ...profile,
-    name: String(profile.name).replace(/[\u0000-\u001f\u007f]/g, ' ')
-      .trim().slice(0, 24) || null }; /* ninefix64-D: display-name cap */
+    /* ninefix64-D cap; ninefix68-C bidi/zero-width strip +
+       code-point cap (slice split emoji into lone surrogates). */
+    name: [...String(profile.name)
+      .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, ' ')
+      .replace(/\s+/g, ' ').trim()].slice(0, 24).join('') || null };
   let existing = null;
   if (typeof db.getUserByProvider === 'function') {
     try { existing = await db.getUserByProvider(profile.provider, profile.providerId); } catch { existing = null; }

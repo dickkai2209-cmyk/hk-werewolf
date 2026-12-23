@@ -252,7 +252,9 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] #phone #modelLegend .modepill{font-size:10px!important;padding:0 6px!important;letter-spacing:0!important}',
       "ranking.html":
         'html[lang="en"] #rtabs button{'+TAB+';font-size:11px!important}'+
-        'html[lang="en"] #phone .mebar .mn{font-size:13px!important;letter-spacing:0!important;left:24px!important}', /* ninefix63-C: Unranked under avatar */
+        'html[lang="en"] #phone .mebar .mn{font-size:13px!important;letter-spacing:0!important;left:24px!important}'+
+        /* ninefix69-B: EN ranking tab text under side diamonds */
+        'html[lang="en"] #rtabs button{padding-left:13px!important;padding-right:13px!important}', /* ninefix63-C: Unranked under avatar */
       "roles.html":
         /* ninefix63-C: 62E selector lost to #phone #ftabs button nowrap; EN tab labels were cut */
         'html[lang="en"] #phone #ftabs button{'+TAB+';font-size:10.5px!important;height:auto!important;min-height:34px!important;padding-top:2px!important;padding-bottom:2px!important;letter-spacing:0!important;text-indent:0!important}',
@@ -449,7 +451,8 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
       "night.html":
         'html[lang="en"] .pc153-guild{max-width:148px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;box-sizing:border-box!important}',
       "friends.html":
-        'html[lang="en"] .tabs button,html[lang="en"] .ftabs button{'+TAB+';font-size:11px!important}',
+        /* ninefix69-B: EN friends tab text under side diamonds */
+        'html[lang="en"] .tabs button,html[lang="en"] .ftabs button{'+TAB+';font-size:9.5px!important;padding-left:8px!important;padding-right:8px!important}',
       /* ninefix65-merge: EN draw-card topbar overlap (room line over centre
          phase/timer, 390+375). EN-only: left room wraps inside left zone,
          centre phase title shrinks inside plaque; zh/sc untouched. */
@@ -458,7 +461,13 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] #phone .gamebar .room #modeLabel,html[lang="en"] #phone #cineRoom *{white-space:normal!important}'+
         'html[lang="en"] #phone .gamebar .room .who2{top:58px!important;line-height:1.4!important;white-space:nowrap!important}'+
         'html[lang="en"] #phone .gamebar .phase b{font-size:8.5px!important;letter-spacing:0!important;white-space:nowrap!important}'+
-        'html[lang="en"] #phone #cinePlaque{font-size:9.5px!important;letter-spacing:0!important}'
+        'html[lang="en"] #phone #cinePlaque{font-size:9.5px!important;letter-spacing:0!important}',
+      /* ninefix69-B: EN pity text 2 lines spilled above/below fixed 28px bar */
+      "gacha.html":
+        'html[lang="en"] #phone .pity{height:auto!important;min-height:28px!important;line-height:1.3!important;padding:6px 44px!important;box-sizing:border-box!important}',
+      /* ninefix69-B: EN pity text 2 lines spilled above/below fixed 28px bar */
+      "gacha-star.html":
+        'html[lang="en"] #phone .pity{height:auto!important;min-height:28px!important;line-height:1.3!important;padding:6px 44px!important;box-sizing:border-box!important}'
     };
     var css=CSS[page];
     if(!css||document.getElementById("hk-en-layout-62e"))return;

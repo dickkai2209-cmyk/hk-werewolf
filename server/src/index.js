@@ -155,17 +155,32 @@ function readBody(req, limit) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
+    let settled = false;
+    const fail = (e) => { if (!settled) { settled = true; reject(e); } };
     req.on("data", (c) => {
+      if (settled) return; /* ninefix68-C: stop buffering after reject */
       size += c.length;
-      if (size > limit) { reject(new Error("body_too_large")); req.destroy(); return; }
+      if (size > limit) {
+        fail(new Error("body_too_large"));
+        if (req.destroy) req.destroy();
+        return;
+      }
       chunks.push(c);
     });
     req.on("end", () => {
+      if (settled) return;
+      settled = true;
       const text = Buffer.concat(chunks).toString("utf8");
       if (!text) return resolve({});
       try { resolve(JSON.parse(text)); } catch (e) { resolve({ _raw: text }); }
     });
-    req.on("error", reject);
+    req.on("error", fail);
+    /* ninefix68-C: a client that disconnects mid-body emits
+       aborted/close, not always error — the promise used to hang
+       forever, pinning the route handler (and its rate-limit slot)
+       for the life of the process. */
+    req.on("aborted", () => fail(new Error("body_aborted")));
+    req.on("close", () => fail(new Error("body_aborted")));
   });
 }
 
@@ -223,7 +238,13 @@ function validateReport(body) {
     if (typeof v !== "string" && typeof v !== "number") {
       return { error: "bad_field", field };
     }
-    const s = String(v).trim();
+    /* ninefix69-C: strip control + bidi-override/zero-width like
+       display names and guild text (68C) — report fields are rendered
+       in the admin page, where a bidi-spoofed target/reporter name
+       could visually reorder against the real one. */
+    const s = String(v)
+      .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ")
+      .replace(/\s+/g, " ").trim();
     if (s.length > REPORT_FIELD_LIMITS[field]) return { error: "field_too_long", field };
     out[field] = s || null;
   }
@@ -360,12 +381,25 @@ function wrapConnForRooms(conn, iceServersList, rooms, spectateDelayMs, clientIp
         if (spectating && delayMs > 0 && obj.type !== "error") {
           /* ninefix64-D: bound the held queue (a chat/voice flood in
              a spectated room otherwise pins one timer + payload per
-             message for the whole delay). Oldest held state is the
-             least useful; drop beyond the cap. */
-          if (delayTimers.size >= 500) return undefined;
-          const held = obj.type === "room_state"
+             message for the whole delay).
+             ninefix68-C: evict the OLDEST held message, not the
+             incoming one — dropping the newest room_state left the
+             spectator stuck on a stale snapshot indefinitely when
+             the flood then stopped. And snapshot the payload now:
+             room_state.log (and other event arrays) are live
+             references into the game, so a held object stringified
+             at delivery time leaked events from inside the delay
+             window, defeating the anti-peek delay. */
+          if (delayTimers.size >= 500) {
+            const oldest = delayTimers.values().next().value;
+            clearTimeout(oldest);
+            delayTimers.delete(oldest);
+          }
+          let held = obj.type === "room_state"
             ? Object.assign({}, obj, { spectateDelayMs: delayMs })
             : obj;
+          try { held = JSON.parse(JSON.stringify(held)); }
+          catch (e) { return undefined; }
           const timer = setTimeout(() => {
             delayTimers.delete(timer);
             try { conn.send(held); } catch (e) {}
@@ -441,6 +475,10 @@ function serveStatic(config, req, res, url) {
   let rel;
   try { rel = decodeURIComponent(url.pathname); }
   catch (e) { return false; } /* ninefix63-D: malformed %XX must not throw/hang */
+  /* ninefix68-C: a decoded NUL byte (%00) made fs.stat throw
+     synchronously inside the async handler — an unhandled rejection
+     that crashed the whole process (one-request DoS). */
+  if (rel.includes("\0")) return false;
   if (rel === "/") rel = "/index.html";
   const root = path.normalize(config.staticDir);
   const file = path.normalize(path.join(root, rel));
@@ -480,7 +518,39 @@ function createServer(options) {
   options = options || {};
   const config = Object.assign(loadConfig(options.env), options.config || {});
   let db = options.db || null; // injectable for tests
-  if (!db) { try { db = require("./db").getDb(); } catch (e) { db = null; } }
+  let dbError = null; // {code} when the store could not be opened
+  if (!("db" in options)) {
+    /* ninefix69-C: loud-degraded boot, replacing 68C fail-loud.
+       Production DB was already degraded (auth:false/persisted:false,
+       ranking 503) while health said ok — and 68C's rethrow would
+       have failed the deploy outright, keeping the old degraded
+       instance and blocking every other fix. The safe self-rescue
+       lives in db.js: a set-but-unimplemented DATABASE_URL is now
+       ignored (no data ever lived in Postgres) and the DATA_DIR
+       store opens normally. What still throws here — DATA_DIR disk
+       not mounted/unwritable, corrupt store file — must NOT fall
+       back to an ephemeral store (accounts would vanish on redeploy
+       and diverge from the real store) and must NOT auto-discard a
+       corrupt file (the only copy of every account). So: boot
+       rooms-only exactly like the current live build (no regression,
+       no data split), but say so loudly — deploy log, /health
+       degraded+db.error code, /api/config db block, auth/oauth/iap/
+       social flags honest-false. Fixing the disk/file in Render then
+       restores full service on the next restart with data intact. */
+    try { db = require("./db").getDb(); }
+    catch (e) {
+      db = null;
+      dbError = { code: String(e.code || "DB_ERROR").slice(0, 64) };
+      console.error("[server] DATABASE UNAVAILABLE — booting degraded " +
+        "(rooms only; accounts/saves/ranking/guilds/friends OFF):",
+        e.message);
+    }
+  }
+  const dbStatus = () => db
+    ? { ok: true, backend: db.backend || "unknown",
+        ignoredDatabaseUrl: !!db.ignoredDatabaseUrl }
+    : { ok: false, backend: null,
+        error: dbError ? dbError.code : "DB_UNAVAILABLE" };
   const reportLimiter = makeReportLimiter(config.reportRateLimitPerMin);
   /* ninefix65-C: admin-key brute-force bound (was unlimited online
      guessing against ADMIN_KEY). 10 failed attempts / 15 min / IP. */
@@ -575,7 +645,13 @@ function createServer(options) {
     catch (e) { sendJson(res, 400, { error: "bad_url" }); return; }
     if (req.method === "OPTIONS") { sendJson(res, 204, {}); return; }
     if (url.pathname === "/health") {
+      /* ninefix69-C: ok stays true (rooms service is up; Render's
+         health check must pass or the deploy rolls back to the old
+         degraded instance), but a dead DB is no longer invisible:
+         degraded:true + db:{ok:false,error:<code>} (code only —
+         never a path or env value). */
       sendJson(res, 200, { ok: true, service: "hk-werewolf-server",
+        degraded: !db, db: dbStatus(),
         rooms: rooms.rooms.size, uptimeSec: Math.round(process.uptime()) });
       return;
     }
@@ -590,10 +666,15 @@ function createServer(options) {
            config or the WS welcome, or anyone could scrape and abuse
            the relay quota. */
         boards: Object.keys(DECKS),
-        auth: !!routers.auth,
-        oauth: !!routers.oauth,
-        iap: !!routers.iap,
-        social: !!routers.social,
+        /* ninefix69-C: honest flags — oauth/iap/social routers mount
+           even with db=null and then 503 every call, so config used
+           to advertise oauth:true/iap:true/social:true while auth
+           was down. All four now require a live store. */
+        auth: !!routers.auth && !!db,
+        oauth: !!routers.oauth && !!db,
+        iap: !!routers.iap && !!db,
+        social: !!routers.social && !!db,
+        db: dbStatus(),
         matchmaking: { queue: true, guestQueueToken: true,
           queueTimeoutMs: config.queueTimeoutMs,
           roomInviteTtlMs: config.roomInviteTtlMs,
@@ -904,7 +985,11 @@ function createServer(options) {
        the raw conn, so both views stay in sync. */
     for (const conn of allConns) {
       if (conn.isAlive === false) {
-        try { conn.close(1001); } catch (e) {}
+        /* ninefix68-C: terminate, not close — close() only ends our
+           side and waits for the peer's FIN, so a client that stops
+           ponging but holds TCP open kept the FD while allConns /
+           connsPerIp already forgot it (cap bypass + FD leak). */
+        try { conn.terminate(); } catch (e) {}
         continue;
       }
       conn.isAlive = false;
@@ -916,16 +1001,28 @@ function createServer(options) {
   return {
     server, config, rooms, ctx,
     listen(port, host) {
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
+        /* ninefix68-C: an EADDRINUSE used to leave this promise
+           pending forever (and crash via unhandled error event). */
+        const onError = (e) => reject(e);
+        server.once("error", onError);
         server.listen(port === undefined ? config.port : port,
-          host || config.host, () => resolve(server.address()));
+          host || config.host, () => {
+            server.removeListener("error", onError);
+            resolve(server.address());
+          });
       });
     },
     close() {
       clearInterval(heartbeat);
       for (const conn of allConns) conn.terminate();
       rooms.dispose();
-      return new Promise((resolve) => server.close(() => resolve()));
+      return new Promise((resolve) => {
+        server.close(() => resolve());
+        /* ninefix68-C: server.close waits for keep-alive HTTP
+           sockets; drop idle ones so shutdown cannot hang. */
+        if (server.closeIdleConnections) server.closeIdleConnections();
+      });
     },
   };
 }

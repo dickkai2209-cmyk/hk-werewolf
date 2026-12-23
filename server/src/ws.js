@@ -131,7 +131,15 @@ class WsConnection extends EventEmitter {
       }
       if (opcode === 0x8) { // close
         if (!this.closed) {
-          try { this.socket.write(encodeFrame(0x8, payload.slice(0, 2))); this.socket.end(); } catch (e) {}
+          /* ninefix68-C: never echo a reserved/invalid close code
+             (1005/1006/1015, <1000, 1004, >=5000) back on the wire —
+             RFC6455 forbids sending them; answer 1000 instead. */
+          let code = payload.length >= 2 ? payload.readUInt16BE(0) : 1000;
+          if (!(code >= 1000 && code < 5000 &&
+                ![1004, 1005, 1006, 1015].includes(code))) code = 1000;
+          const p = Buffer.alloc(2);
+          p.writeUInt16BE(code, 0);
+          try { this.socket.write(encodeFrame(0x8, p)); this.socket.end(); } catch (e) {}
         }
         this._emitClose();
         return;
@@ -269,12 +277,19 @@ function attachWebSocket(httpServer, wsPath, onConnection) {
       "HTTP/1.1 101 Switching Protocols\r\n" +
       "Upgrade: websocket\r\n" +
       "Connection: Upgrade\r\n" +
-      "Sec-WebSocket-Accept: " + acceptKey(key) + "\r\n\r\n"
+      /* ninefix68-C: accept over the trimmed key we validated —
+         a key with surrounding whitespace otherwise produced an
+         accept value the client rejects. */
+      "Sec-WebSocket-Accept: " + acceptKey(key.trim()) + "\r\n\r\n"
     );
     socket.setNoDelay(true);
     const conn = new WsConnection(socket);
-    if (head && head.length) conn._onData(head);
+    /* ninefix68-C: register the app handlers BEFORE feeding any
+       pipelined bytes from the upgrade head — a client that sends
+       its first frame in the same packet as the handshake had that
+       message emitted to nobody and silently lost. */
     onConnection(conn, req);
+    if (head && head.length) conn._onData(head);
   });
 }
 

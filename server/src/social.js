@@ -121,7 +121,9 @@ function createSocialRouter(ctx) {
   }
   /* Augment a rooms.roomInviteView with hasPassword (hint only). */
   function inviteView(view) {
-    pruneInvitePasswords();
+    /* ninefix68-C: no prune here — inviteViews maps this over a
+       list and pruning the whole map per view was O(n^2) on every
+       GET /api/friends. Callers prune once. */
     const rec = view && invitePasswords.get(view.inviteId);
     let hasPassword = !!rec;
     if (!hasPassword && view && context.rooms) {
@@ -130,7 +132,10 @@ function createSocialRouter(ctx) {
     }
     return Object.assign({}, view, { hasPassword });
   }
-  const inviteViews = (list) => (list || []).map(inviteView);
+  const inviteViews = (list) => {
+    pruneInvitePasswords(); /* ninefix68-C: once per list */
+    return (list || []).map(inviteView);
+  };
 
   function fail(res, status, code, message, extra) {
     sendJson(res, status, Object.assign({ error: code, message }, extra || {}));
@@ -210,7 +215,10 @@ function createSocialRouter(ctx) {
   });
   function cleanText(v, max) {
     if (typeof v !== "string") return null;
-    const text = v.replace(/[\u0000-\u001f\u007f]/g, " ")
+    /* ninefix68-C: bidi-override + zero-width strip, same as
+       display names — guild text rendered in member clients could
+       visually spoof/reorder like a name could. */
+    const text = v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ")
       .replace(/\s+/g, " ").trim();
     return [...text].length <= max ? text : null;
   }
@@ -606,7 +614,8 @@ function createSocialRouter(ctx) {
       const b = await body(req);
       if (!b) return fail(res, 400, "bad_json", "invalid JSON body");
       const name = String(b.name || "")
-        .replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+        .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ")
+        .replace(/\s+/g, " ").trim(); /* ninefix68-C */
       if ([...name].length < GUILD_NAME_MIN || [...name].length > GUILD_NAME_MAX) {
         return fail(res, 400, "invalid_guild_name",
           "guild name must be " + GUILD_NAME_MIN + "-" +
@@ -950,6 +959,11 @@ function createSocialRouter(ctx) {
         await handleGuilds(req, res, url, method);
       }
     } catch (err) {
+      /* ninefix68-C: an oversize body was a 500, not a 413. */
+      if (err && err.message === "body_too_large") {
+        if (!res.headersSent) fail(res, 413, "body_too_large", "request body too large");
+        return true;
+      }
       console.error("[social] unhandled error:", err.message);
       if (!res.headersSent) fail(res, 500, "server_error", "internal server error");
     }
