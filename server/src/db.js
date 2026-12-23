@@ -500,6 +500,12 @@ function openSqlite(file) {
 
 function sqliteStore(db, file) {
   const row = (r) => (r ? Object.assign({}, r) : null);
+  /* ninefix66-C: ranking inputs cache. listRanking rows were
+     cached 10s in index.js, but rankingForUser ('me') re-scanned
+     every registered user + match record on every request.
+     Invalidated by every mutation that can change a row. */
+  let rankingCache = null;
+  const dropRankingCache = () => { rankingCache = null; };
   return {
     backend: file === ":memory:" ? "sqlite-memory" : "sqlite",
     path: file,
@@ -550,6 +556,7 @@ function sqliteStore(db, file) {
         }
         throw err;
       }
+      dropRankingCache();
       return Object.assign({}, user);
     },
     updateUser(id, patch) {
@@ -557,6 +564,26 @@ function sqliteStore(db, file) {
       if (!cur) throw dbError("USER_NOT_FOUND", "user not found");
       const next = Object.assign({}, cur, patch, { id: cur.id, createdAt: cur.createdAt });
       next.email = normEmail(next.email);
+      /* ninefix66-C: one account per provider identity on link too
+         (createUser checked; updateUser linking did not, so the
+         same google:sub could end up on two email accounts and
+         getUserByProvider returned an arbitrary one). */
+      if (next.providerId && next.provider !== "guest") {
+        const holder = this.getUserByProvider(
+          next.provider === "email" &&
+            String(next.providerId).includes(":")
+            ? String(next.providerId).split(":")[0] : next.provider,
+          next.provider === "email" &&
+            String(next.providerId).includes(":")
+            ? String(next.providerId).slice(
+                String(next.providerId).indexOf(":") + 1)
+            : next.providerId);
+        if (holder && holder.id !== cur.id &&
+            holder.providerId === next.providerId) {
+          throw dbError("PROVIDER_TAKEN",
+            "provider identity already registered");
+        }
+      }
       try {
         db.prepare("UPDATE users SET email=?,passHash=?,provider=?,providerId=?,name=? WHERE id=?")
           .run(next.email, next.passHash, next.provider, next.providerId, next.name, cur.id);
@@ -566,6 +593,7 @@ function sqliteStore(db, file) {
         }
         throw err;
       }
+      dropRankingCache();
       return next;
     },
     /* ninefix65-C: atomic guest-only upgrade (parallel upgrades:
@@ -588,11 +616,13 @@ function sqliteStore(db, file) {
         }
         throw err;
       }
+      if (info.changes) dropRankingCache();
       return info.changes ? this.getUserById(cur.id) : null;
     },
     deleteUser(id) {
       const uid = String(id);
       const existed = !!this.getUserById(uid);
+      dropRankingCache();
       /* Social cleanup: friendships + match records go with the
          account; guild ownership passes to the earliest remaining
          member, or the guild is dissolved if the owner was alone. */
@@ -617,7 +647,12 @@ function sqliteStore(db, file) {
       db.prepare("DELETE FROM room_invites WHERE from_id=? OR to_id=?")
         .run(uid, uid);
       db.prepare("DELETE FROM saves WHERE userId=?").run(uid);
-      db.prepare("DELETE FROM purchases WHERE userId=?").run(uid);
+      /* ninefix66-C: keep purchase rows anonymised — deleting them
+         let a deleted-then-recreated account replay the same store
+         transaction and get granted a second time. The txnId
+         unique row now blocks replay; no user link remains. */
+      db.prepare("UPDATE purchases SET userId=NULL WHERE userId=?")
+        .run(uid);
       db.prepare("DELETE FROM users WHERE id=?").run(uid);
       return existed;
     },
@@ -630,6 +665,12 @@ function sqliteStore(db, file) {
     },
     upsertSave(userId, data, baseVersion) {
       const uid = String(userId);
+      /* ninefix66-C: save data is a flat hk-* map; an array/string
+         written here corrupted every later merge/grant read. */
+      if (data !== undefined && data !== null &&
+          (typeof data !== "object" || Array.isArray(data))) {
+        throw dbError("BAD_SAVE", "save data must be an object");
+      }
       const cur = this.getSave(uid);
       const curVersion = cur ? cur.version : 0;
       if (baseVersion !== undefined && baseVersion !== null &&
@@ -646,9 +687,16 @@ function sqliteStore(db, file) {
         " ON CONFLICT(userId) DO UPDATE SET data=excluded.data," +
         " version=excluded.version, updatedAt=excluded.updatedAt")
         .run(uid, JSON.stringify(data || {}), version, updatedAt);
+      dropRankingCache(); /* cloud-history fallback may change */
       return { userId: uid, data: data || {}, version, updatedAt };
     },
     recordPurchase(p) {
+      /* ninefix66-C: a missing txnId was stored as the literal
+         string "undefined" and collided on the next such call. */
+      if (!p || p.txnId === undefined || p.txnId === null ||
+          String(p.txnId) === "") {
+        throw dbError("BAD_TXN", "txnId required");
+      }
       const existing = this.findPurchaseByTxn(p.txnId);
       if (existing) return Object.assign({}, existing, { duplicate: true });
       const rec = {
@@ -859,6 +907,12 @@ function sqliteStore(db, file) {
       return r ? Object.assign({}, r) : null;
     },
     addGuildMember(guildId, userId, role) {
+      /* ninefix66-C: membership in a nonexistent guild left the
+         user stuck already_in_guild with no guild to leave. */
+      if (!db.prepare("SELECT id FROM guilds WHERE id=?")
+          .get(String(guildId))) {
+        throw dbError("GUILD_NOT_FOUND", "guild not found");
+      }
       const rec = { guildId: String(guildId), userId: String(userId),
         role: role === "owner" ? "owner" : "member", joinedAt: nowIso() };
       try {
@@ -890,6 +944,12 @@ function sqliteStore(db, file) {
     },
     transferGuild(guildId, fromUserId, toUserId) {
       const gid = String(guildId);
+      /* ninefix66-C: transferring to a non-member left owner_id
+         pointing at someone with no member row (unmanageable). */
+      const targetMember = db.prepare(
+        "SELECT user_id FROM guild_members WHERE guild_id=? AND user_id=?")
+        .get(gid, String(toUserId));
+      if (!targetMember) return null;
       const info = db.prepare(
         "UPDATE guilds SET owner_id=? WHERE id=? AND owner_id=?")
         .run(String(toUserId), gid, String(fromUserId));
@@ -964,7 +1024,7 @@ function sqliteStore(db, file) {
         " FROM guild_applications a LEFT JOIN users u ON u.id=a.user_id" +
         " LEFT JOIN guilds g ON g.id=a.guild_id WHERE a.guild_id=?" +
         (status ? " AND a.status=?" : "") +
-        " ORDER BY a.created_at, a.rowid")
+        " ORDER BY a.created_at, a.rowid LIMIT 500") /* ninefix66-C */
         .all(...(status ? [String(guildId), String(status)]
           : [String(guildId)]));
       return rows.map(guildApplicationRow);
@@ -988,6 +1048,19 @@ function sqliteStore(db, file) {
              decidedBy ? String(decidedBy) : null, String(id));
       return info.changes ? this.getGuildApplication(id) : null;
     },
+    /* ninefix66-C: approve = add member + flip status atomically. */
+    approveGuildApplication(appId, guildId, userId, decidedBy) {
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        this.addGuildMember(guildId, userId, "member");
+        this.setGuildApplicationStatus(appId, "approved", decidedBy);
+        db.exec("COMMIT");
+      } catch (err) {
+        try { db.exec("ROLLBACK"); } catch (_) {}
+        throw err;
+      }
+      return this.getGuildApplication(appId);
+    },
     recordMatch(match) {
       const matchId = String(match.matchId || "");
       if (!matchId) throw dbError("BAD_MATCH", "matchId required");
@@ -999,6 +1072,11 @@ function sqliteStore(db, file) {
       }
       const createdAt = match.createdAt || nowIso();
       let recorded = 0;
+      /* ninefix66-C: all participant rows or none — a mid-loop
+         failure left a partial match the duplicate guard then
+         refused to complete on retry. */
+      db.exec("BEGIN IMMEDIATE");
+      try {
       const insert = db.prepare(
         "INSERT OR IGNORE INTO match_records(id,match_id,room_code,board," +
         "winner,user_id,seat,role,won,is_mvp,created_at)" +
@@ -1013,6 +1091,12 @@ function sqliteStore(db, file) {
           p.won ? 1 : 0, p.isMvp ? 1 : 0, createdAt);
         recorded += info.changes;
       }
+      db.exec("COMMIT");
+      } catch (err) {
+        try { db.exec("ROLLBACK"); } catch (_) {}
+        throw err;
+      }
+      dropRankingCache();
       return { recorded, duplicate: false };
     },
     listMatchRecords(userId) {
@@ -1027,6 +1111,9 @@ function sqliteStore(db, file) {
         { won: !!r.won, isMvp: !!r.isMvp }));
     },
     _rankingInputs() {
+      if (rankingCache && Date.now() - rankingCache.at < 10000) {
+        return rankingCache.value;
+      }
       /* ninefix64-D: ranking only needs the history key — extracting
          it in SQL avoids JSON-parsing every registered user's whole
          (up to 512KB) save on every public /api/ranking request. */
@@ -1049,7 +1136,8 @@ function sqliteStore(db, file) {
         " FROM match_records ORDER BY created_at, rowid").all()
         .map((r) => ({ userId: r.userId, won: !!r.won,
           isMvp: !!r.isMvp, createdAt: r.createdAt }));
-      return { users, matchRows };
+      rankingCache = { at: Date.now(), value: { users, matchRows } };
+      return rankingCache.value;
     },
     listRanking(limit, opts) {
       /* Registered accounts only — guests share default names and are
@@ -1235,6 +1323,24 @@ function jsonStore(file) {
     fs.renameSync(tmp, file);
   }
   const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+  /* ninefix66-C: ranking inputs cache, JSON parity with SQLite. */
+  let rankingCache = null;
+  const dropRankingCache = () => { rankingCache = null; };
+  const rankingInputs = () => {
+    if (rankingCache && Date.now() - rankingCache.at < 10000) {
+      return rankingCache.value;
+    }
+    const users = state.users
+      .filter((u) => u.provider !== "guest")
+      .map((u) => ({ id: u.id, name: u.name,
+        saveData: state.saves[u.id] && state.saves[u.id].data
+          ? { "hk-game-result-history":
+              state.saves[u.id].data["hk-game-result-history"] }
+          : null }));
+    rankingCache = { at: Date.now(),
+      value: { users, matchRows: state.matchRecords } };
+    return rankingCache.value;
+  };
   return {
     backend: file ? "json" : "memory",
     path: file || ":memory:",
@@ -1273,7 +1379,7 @@ function jsonStore(file) {
         name: u.name || null,
         createdAt: u.createdAt || nowIso(),
       };
-      state.users.push(user); persist();
+      state.users.push(user); persist(); dropRankingCache();
       return clone(user);
     },
     updateUser(id, patch) {
@@ -1282,11 +1388,20 @@ function jsonStore(file) {
       const next = Object.assign({}, state.users[idx], patch,
         { id: state.users[idx].id, createdAt: state.users[idx].createdAt });
       next.email = normEmail(next.email);
+      /* ninefix66-C: provider-identity uniqueness on link (parity). */
+      if (next.providerId && next.provider !== "guest" &&
+          state.users.some((x, i) => i !== idx &&
+            x.providerId === next.providerId &&
+            (x.provider === next.provider ||
+             (x.provider === "email" && next.provider === "email")))) {
+        throw dbError("PROVIDER_TAKEN",
+          "provider identity already registered");
+      }
       if (next.email && state.users.some(
         (x, i) => i !== idx && x.email === next.email)) {
         throw dbError("EMAIL_TAKEN", "email already registered");
       }
-      state.users[idx] = next; persist();
+      state.users[idx] = next; persist(); dropRankingCache();
       return clone(next);
     },
     upgradeGuestUser(id, patch) {
@@ -1299,7 +1414,7 @@ function jsonStore(file) {
         (x, i) => i !== idx && x.email === next.email)) {
         throw dbError("EMAIL_TAKEN", "email already registered");
       }
-      state.users[idx] = next; persist();
+      state.users[idx] = next; persist(); dropRankingCache();
       return clone(next);
     },
     deleteUser(id) {
@@ -1331,8 +1446,12 @@ function jsonStore(file) {
         .filter((i) => i.fromId !== uid && i.toId !== uid);
       state.users = state.users.filter((x) => x.id !== uid);
       delete state.saves[uid];
-      state.purchases = state.purchases.filter((x) => x.userId !== uid);
-      persist();
+      /* ninefix66-C: anonymise purchases, do not delete (parity —
+         replay-after-recreate double grant). */
+      for (const p of state.purchases) {
+        if (p.userId === uid) p.userId = null;
+      }
+      persist(); dropRankingCache();
       return state.users.length !== before;
     },
     getSave(userId) {
@@ -1341,6 +1460,10 @@ function jsonStore(file) {
     },
     upsertSave(userId, data, baseVersion) {
       const uid = String(userId);
+      if (data !== undefined && data !== null &&
+          (typeof data !== "object" || Array.isArray(data))) {
+        throw dbError("BAD_SAVE", "save data must be an object");
+      }
       const cur = state.saves[uid] || null;
       const curVersion = cur ? cur.version : 0;
       if (baseVersion !== undefined && baseVersion !== null &&
@@ -1355,10 +1478,16 @@ function jsonStore(file) {
         userId: uid, data: clone(data || {}),
         version: curVersion + 1, updatedAt: nowIso(),
       };
-      state.saves[uid] = rec; persist();
+      state.saves[uid] = rec; persist(); dropRankingCache();
       return clone(rec);
     },
     recordPurchase(p) {
+      /* ninefix66-C: a missing txnId was stored as the literal
+         string "undefined" and collided on the next such call. */
+      if (!p || p.txnId === undefined || p.txnId === null ||
+          String(p.txnId) === "") {
+        throw dbError("BAD_TXN", "txnId required");
+      }
       const existing = this.findPurchaseByTxn(p.txnId);
       if (existing) return Object.assign({}, existing, { duplicate: true });
       const rec = {
@@ -1527,6 +1656,9 @@ function jsonStore(file) {
       return r ? clone(r) : null;
     },
     addGuildMember(guildId, userId, role) {
+      if (!state.guilds.some((g) => g.id === String(guildId))) {
+        throw dbError("GUILD_NOT_FOUND", "guild not found");
+      }
       if (this.getGuildMembership(userId)) {
         throw dbError("ALREADY_IN_GUILD", "user already in a guild");
       }
@@ -1557,6 +1689,8 @@ function jsonStore(file) {
     transferGuild(guildId, fromUserId, toUserId) {
       const g = state.guilds.find((x) => x.id === String(guildId));
       if (!g || g.ownerId !== String(fromUserId)) return null;
+      if (!state.guildMembers.some((m) => m.guildId === g.id &&
+          m.userId === String(toUserId))) return null; /* ninefix66-C */
       g.ownerId = String(toUserId);
       for (const m of state.guildMembers) {
         if (m.guildId !== g.id) continue;
@@ -1626,6 +1760,7 @@ function jsonStore(file) {
       return state.guildApplications
         .filter((a) => a.guildId === String(guildId) &&
           (!status || a.status === String(status)))
+        .slice(0, 500) /* ninefix66-C */
         .map((a) => this._guildApplicationView(a));
     },
     listGuildApplicationsForUser(userId, status) {
@@ -1641,6 +1776,16 @@ function jsonStore(file) {
       a.decidedBy = decidedBy ? String(decidedBy) : null;
       persist();
       return this._guildApplicationView(a);
+    },
+    approveGuildApplication(appId, guildId, userId, decidedBy) {
+      this.addGuildMember(guildId, userId, "member");
+      try {
+        return this.setGuildApplicationStatus(
+          appId, "approved", decidedBy);
+      } catch (err) {
+        this.removeGuildMember(guildId, userId); /* roll back */
+        throw err;
+      }
     },
     recordMatch(match) {
       const matchId = String(match.matchId || "");
@@ -1662,7 +1807,7 @@ function jsonStore(file) {
           won: !!p.won, isMvp: !!p.isMvp, createdAt });
         recorded++;
       }
-      if (recorded) persist();
+      if (recorded) { persist(); dropRankingCache(); }
       return { recorded, duplicate: false };
     },
     listMatchRecords(userId) {
@@ -1670,25 +1815,13 @@ function jsonStore(file) {
         (m) => !userId || m.userId === String(userId)));
     },
     listRanking(limit, opts) {
-      const users = state.users
-        .filter((u) => u.provider !== "guest")
-        .map((u) => ({ id: u.id, name: u.name,
-          saveData: state.saves[u.id] && state.saves[u.id].data
-            ? { "hk-game-result-history":
-                state.saves[u.id].data["hk-game-result-history"] }
-            : null })); /* ninefix64-D */
-      return mergeRanking(users, state.matchRecords, limit, false,
+      const { users, matchRows } = rankingInputs();
+      return mergeRanking(users, matchRows, limit, false,
         opts && opts.season ? String(opts.season) : null);
     },
     rankingForUser(userId, opts) {
-      const users = state.users
-        .filter((u) => u.provider !== "guest")
-        .map((u) => ({ id: u.id, name: u.name,
-          saveData: state.saves[u.id] && state.saves[u.id].data
-            ? { "hk-game-result-history":
-                state.saves[u.id].data["hk-game-result-history"] }
-            : null })); /* ninefix64-D */
-      return rankingRowForUser(users, state.matchRecords, userId,
+      const { users, matchRows } = rankingInputs();
+      return rankingRowForUser(users, matchRows, userId,
         opts && opts.season ? String(opts.season) : null);
     },
     listMatchHistory(userId, limit) {
@@ -1811,13 +1944,24 @@ function getDb(options) {
 
   fs.mkdirSync(dataDir, { recursive: true });
   if (backend !== "json") {
+    const file = path.join(dataDir, "hk-werewolf.sqlite");
     try {
-      const file = path.join(dataDir, "hk-werewolf.sqlite");
       singleton = sqliteStore(openSqlite(file), file);
       return singleton;
     } catch (err) {
       if (backend === "sqlite") throw err; /* explicitly requested: be loud */
-      /* node:sqlite unavailable (Node < 22.5) or file unusable -> JSON. */
+      /* ninefix66-C: only fall back to JSON when node:sqlite itself
+         is unavailable. A corrupt/unreadable existing SQLite file
+         silently switching to an empty db.json split every account
+         across two stores — fail loudly instead. */
+      const moduleMissing = err &&
+        (err.code === "ERR_UNKNOWN_BUILTIN_MODULE" ||
+         err.code === "MODULE_NOT_FOUND");
+      if (!moduleMissing && fs.existsSync(file)) throw err;
+      if (!moduleMissing && !fs.existsSync(file) &&
+          !/no such module|cannot find/i.test(String(err.message))) {
+        throw err;
+      }
     }
   }
   singleton = jsonStore(path.join(dataDir, "db.json"));

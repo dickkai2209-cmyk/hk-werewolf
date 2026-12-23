@@ -322,7 +322,16 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] #phone .gamebar .room{left:38px!important;top:27px!important;font-size:9px!important;line-height:1.3!important;max-width:110px!important;white-space:normal!important}'+
         /* ninefix65-B: EN lobby centre text inside plaque, off sun badge */
         'html[lang="en"] #phone .gamebar .phase{left:141px!important;transform:none!important;top:38px!important;width:108px!important;min-width:0!important;height:auto!important;padding:0!important}'+
-        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:8px!important;letter-spacing:0!important;line-height:1.15!important;white-space:normal!important;text-align:center!important}',
+        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:8px!important;letter-spacing:0!important;line-height:1.15!important;white-space:normal!important;text-align:center!important}'+
+        /* ninefix66-merge: EN lobby system panel bottom text clipped on ornament + Change Board icon clipped at left edge (D regression) */
+        'html[lang="en"] #phone .panel{padding-bottom:14px!important}'+
+        'html[lang="en"] #phone .panel h2{font-size:11px!important;line-height:1.25!important;margin-top:10px!important}'+
+        'html[lang="en"] #phone .panel .rows{padding:0 12px!important;margin-top:5px!important;max-height:none!important;overflow:visible!important}'+
+        'html[lang="en"] #phone .panel .rows p{font-size:10px!important;line-height:1.35!important}'+
+        'html[lang="en"] #phone .panel .sys,html[lang="en"] #phone #statusText{font-size:9.5px!important;line-height:1.35!important}'+
+        'html[lang="en"] #phone .panel .divider{height:7px!important;margin-top:2px!important}'+
+        'html[lang="en"] #phone .cap{width:auto!important;min-width:72px!important;padding:0 10px!important;box-sizing:border-box!important}'+
+        'html[lang="en"] #phone .cap img{height:10px!important;flex:none!important}',
       "lobby-12.html":
         'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}'+
         /* ninefix64-C: EN lobby button text over button art edges */
@@ -333,7 +342,16 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] #phone .gamebar .room{left:38px!important;top:27px!important;font-size:9px!important;line-height:1.3!important;max-width:110px!important;white-space:normal!important}'+
         /* ninefix65-B: EN lobby centre text inside plaque, off sun badge */
         'html[lang="en"] #phone .gamebar .phase{left:141px!important;transform:none!important;top:38px!important;width:108px!important;min-width:0!important;height:auto!important;padding:0!important}'+
-        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:8px!important;letter-spacing:0!important;line-height:1.15!important;white-space:normal!important;text-align:center!important}',
+        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:8px!important;letter-spacing:0!important;line-height:1.15!important;white-space:normal!important;text-align:center!important}'+
+        /* ninefix66-merge: EN lobby system panel bottom text clipped on ornament + Change Board icon clipped at left edge (D regression) */
+        'html[lang="en"] #phone .panel{padding-bottom:14px!important}'+
+        'html[lang="en"] #phone .panel h2{font-size:11px!important;line-height:1.25!important;margin-top:10px!important}'+
+        'html[lang="en"] #phone .panel .rows{padding:0 12px!important;margin-top:5px!important;max-height:none!important;overflow:visible!important}'+
+        'html[lang="en"] #phone .panel .rows p{font-size:10px!important;line-height:1.35!important}'+
+        'html[lang="en"] #phone .panel .sys,html[lang="en"] #phone #statusText{font-size:9.5px!important;line-height:1.35!important}'+
+        'html[lang="en"] #phone .panel .divider{height:7px!important;margin-top:2px!important}'+
+        'html[lang="en"] #phone .cap{width:auto!important;min-width:72px!important;padding:0 10px!important;box-sizing:border-box!important}'+
+        'html[lang="en"] #phone .cap img{height:10px!important;flex:none!important}',
       "lobby-fun.html":
         'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}'+
         /* ninefix64-C: EN lobby button text over button art edges */
@@ -344,7 +362,16 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] #phone .gamebar .room{left:38px!important;top:27px!important;font-size:9px!important;line-height:1.3!important;max-width:110px!important;white-space:normal!important}'+
         /* ninefix65-B: EN lobby centre text inside plaque, off sun badge */
         'html[lang="en"] #phone .gamebar .phase{left:141px!important;transform:none!important;top:38px!important;width:108px!important;min-width:0!important;height:auto!important;padding:0!important}'+
-        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:8px!important;letter-spacing:0!important;line-height:1.15!important;white-space:normal!important;text-align:center!important}',
+        'html[lang="en"] #phone .gamebar .phase #occCount{font-size:8px!important;letter-spacing:0!important;line-height:1.15!important;white-space:normal!important;text-align:center!important}'+
+        /* ninefix66-merge: EN lobby system panel bottom text clipped on ornament + Change Board icon clipped at left edge (D regression) */
+        'html[lang="en"] #phone .panel{padding-bottom:14px!important}'+
+        'html[lang="en"] #phone .panel h2{font-size:11px!important;line-height:1.25!important;margin-top:10px!important}'+
+        'html[lang="en"] #phone .panel .rows{padding:0 12px!important;margin-top:5px!important;max-height:none!important;overflow:visible!important}'+
+        'html[lang="en"] #phone .panel .rows p{font-size:10px!important;line-height:1.35!important}'+
+        'html[lang="en"] #phone .panel .sys,html[lang="en"] #phone #statusText{font-size:9.5px!important;line-height:1.35!important}'+
+        'html[lang="en"] #phone .panel .divider{height:7px!important;margin-top:2px!important}'+
+        'html[lang="en"] #phone .cap{width:auto!important;min-width:72px!important;padding:0 10px!important;box-sizing:border-box!important}'+
+        'html[lang="en"] #phone .cap img{height:10px!important;flex:none!important}',
       "hall-6.html":
         'html[lang="en"] .guidebar span{white-space:normal!important;line-height:1.1!important}',
       "index.html":

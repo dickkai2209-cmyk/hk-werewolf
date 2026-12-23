@@ -49,6 +49,7 @@ class WsConnection extends EventEmitter {
     this.fragments = [];
     this.fragmentOpcode = null;
     this.pingHits = []; /* ninefix65-C: ping->pong flood bound */
+    this.pongHits = []; /* ninefix66-C: unsolicited pong flood bound */
     this.closed = false;
     this.isAlive = true;
     socket.on("data", (chunk) => this._onData(chunk));
@@ -58,6 +59,11 @@ class WsConnection extends EventEmitter {
   _emitClose() {
     if (this.closed) return;
     this.closed = true;
+    /* ninefix66-C: drop buffered bytes/fragments — a closed conn
+       referenced by room/presence maps otherwise pins up to
+       MAX_PAYLOAD of attacker bytes for the room's lifetime. */
+    this.chunks = []; this.buffered = 0;
+    this.fragments = []; this.fragmentOpcode = null;
     this.emit("close");
   }
   send(obj) {
@@ -98,6 +104,13 @@ class WsConnection extends EventEmitter {
     if (chunk && chunk.length) {
       this.chunks.push(chunk);
       this.buffered += chunk.length;
+      /* ninefix66-C: a frame trickled in 1-byte TCP chunks grew the
+         chunk list to ~1M entries and _take's shift() made frame
+         extraction O(n^2). Consolidate periodically; bytes are
+         still copied O(n) overall per consolidation round. */
+      if (this.chunks.length > 1024) {
+        this.chunks = [Buffer.concat(this.chunks, this.buffered)];
+      }
     }
     for (;;) {
       if (this.closed) return; /* ninefix63-D */
@@ -133,7 +146,16 @@ class WsConnection extends EventEmitter {
         try { this.socket.write(encodeFrame(0xA, payload)); } catch (e) {}
         continue;
       }
-      if (opcode === 0xA) { this.isAlive = true; continue; }
+      if (opcode === 0xA) {
+        /* ninefix66-C: pongs are not dispatched to rooms, so the
+           rooms dispatch cap never saw them — bound like pings.
+           Server heartbeat pings are far below 30/10s. */
+        const now = Date.now();
+        this.pongHits = this.pongHits.filter((t) => now - t < 10000);
+        if (this.pongHits.length >= 30) { this._fail(1008); return; }
+        this.pongHits.push(now);
+        this.isAlive = true; continue;
+      }
       if (opcode === 0x0) { // continuation
         if (this.fragmentOpcode === null) { this._fail(1002); return; }
         /* ninefix65-C: fragment COUNT cap — millions of zero-length
@@ -212,6 +234,9 @@ class WsConnection extends EventEmitter {
       len = Number(big);
     }
     if (len > MAX_PAYLOAD) return { error: 1009 };
+    /* ninefix66-C: control frames >125 bytes are invalid — fail on
+       the header instead of buffering up to 1 MiB of payload first. */
+    if (opcode >= 0x8 && len > 125) return { error: 1002 };
     if (this.buffered < offset + 4 + len) return null;
     const frame = this._take(offset + 4 + len);
     const mask = frame.slice(offset, offset + 4);

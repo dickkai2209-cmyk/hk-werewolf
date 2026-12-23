@@ -235,7 +235,10 @@ async function loadSave(ctx, userId) {
 
 function crystalBalance(data) {
   const n = Number(data && data[CRYSTALS_SAVE_KEY]);
-  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+  /* ninefix66-C: cap — a client-written 1e308 balance plus a grant
+     overflowed to Infinity and was written back as "Infinity". */
+  return Number.isFinite(n)
+    ? Math.min(1000000000, Math.max(0, Math.floor(n))) : 0;
 }
 
 function parseMonthlyPass(data) {
@@ -334,6 +337,15 @@ async function applyGrantOnce(ctx, { userId, product, transactionId, platform, v
 
   const processed = parseSaveObject(data[PROCESSED_TXN_SAVE_KEY]);
   if (Object.prototype.hasOwnProperty.call(processed, transactionId)) { /* ninefix64-D: 'constructor' etc. are not grants */
+    /* ninefix66-C: the save mirror remembers which product the txn
+       bought — replaying it as a different product must not read
+       as alreadyGranted when the purchase record is missing. */
+    const prior = processed[transactionId];
+    if (prior && prior.productId &&
+        prior.productId !== product.productId) {
+      throw httpError(409, 'transaction_already_used',
+        { transactionId, productId: prior.productId });
+    }
     return {
       alreadyGranted: true,
       balance: crystalBalance(data),
@@ -460,6 +472,24 @@ async function claimMonthlyOnce(ctx, userId) {
     }
   }
   if (pass.lastClaimDay === todayKey || pass.lastClaimDate === todayString) {
+    /* ninefix66-C: heal a missing claim record (recordPurchase
+       failed after the original claim) so wiping the save stamp
+       afterwards cannot re-claim today. */
+    if (db && typeof db.recordPurchase === 'function' &&
+        typeof db.findPurchaseByTxn === 'function' &&
+        !(await db.findPurchaseByTxn(claimTxnId))) {
+      try {
+        await db.recordPurchase({
+          userId, txnId: claimTxnId, transactionId: claimTxnId,
+          productId: 'hk.monthly.pass', amount: 0, currency: 'HKD',
+          status: 'daily_claim',
+          raw: { kind: 'monthly_daily_claim', day: todayKey,
+            crystals: getProduct('hk.monthly.pass').dailyCrystals,
+            healed: true },
+          createdAt: new Date(now).toISOString(),
+        });
+      } catch { /* stamp still blocks this attempt */ }
+    }
     throw httpError(409, 'already_claimed_today', {
       monthlyPass: pass, balance: crystalBalance(data), crystals: crystalBalance(data),
     });
@@ -855,6 +885,7 @@ function createIAPRouter(ctx = {}, opts = {}) {
      outbound Apple/Google call; unlimited fake transactionIds were
      a quota/CPU flood from any (even guest) account. 30/min/user. */
   const verifyHits = new Map();
+  const monthlyHits = new Map(); /* ninefix66-C: claim/status bound */
   const verifyRateLimited = (userId) => {
     const now = Date.now(), cutoff = now - 60000;
     const list = (verifyHits.get(userId) || []).filter((t) => t > cutoff);
@@ -904,12 +935,46 @@ function createIAPRouter(ctx = {}, opts = {}) {
       }
       const userId = auth.userId;
 
+      /* ninefix66-C: monthly claim/status were unbounded (each
+         costs save + purchase lookups under the user lock). */
+      if (pathname.startsWith('/api/iap/monthly/')) {
+        const mNow = Date.now(), mCutoff = mNow - 60000;
+        const mList = (monthlyHits.get(userId) || [])
+          .filter((t) => t > mCutoff);
+        if (mList.length >= 60) {
+          throw httpError(429, 'rate_limited', { retryAfterSec: 60 });
+        }
+        mList.push(mNow);
+        monthlyHits.set(userId, mList);
+        if (monthlyHits.size > 10000) {
+          for (const [k, v] of monthlyHits) {
+            const kept = v.filter((t) => t > mCutoff);
+            if (kept.length) monthlyHits.set(k, kept);
+            else monthlyHits.delete(k);
+          }
+        }
+      }
+
       if (pathname === '/api/iap/monthly/status') {
         const save = await loadSave(context, userId);
         if (!save) throw httpError(503, 'save_not_configured', { missing: ['db.getSave', 'db.upsertSave'] });
         const pass = parseMonthlyPass(save.data);
         const now = nowMs(context);
-        const active = Boolean(pass && Number(pass.expiresAt) > now);
+        let active = Boolean(pass && Number(pass.expiresAt) > now);
+        /* ninefix66-C: status trusted the client-writable pass
+           alone (canClaimToday true for a forged pass; claim then
+           rejected). Validate against the purchase record like
+           claimMonthly does when the db can answer. */
+        if (active && context.db &&
+            typeof context.db.findPurchaseByTxn === 'function') {
+          const purchase = pass.transactionId
+            ? await context.db.findPurchaseByTxn(String(pass.transactionId))
+            : null;
+          if (!purchase || String(purchase.userId) !== String(userId) ||
+              purchase.productId !== 'hk.monthly.pass') {
+            active = false;
+          }
+        }
         let claimedToday = Boolean(pass
           && (pass.lastClaimDay === hkDayKey(now) || pass.lastClaimDate === hkDateString(now)));
         if (!claimedToday && context.db && typeof context.db.findPurchaseByTxn === 'function') {
@@ -972,12 +1037,19 @@ function createIAPRouter(ctx = {}, opts = {}) {
       const probe = await loadSave(context, userId);
       if (!probe) throw httpError(503, 'save_not_configured', { missing: ['db.getSave', 'db.upsertSave'] });
 
+      /* ninefix66-C: include every alias the verifiers accept
+         (body.token, jwsRepresentation, signedTransaction) — those
+         fell into the shared 'unknown' preliminary lock. */
+      const preliminaryToken = body.purchaseToken ||
+        body.purchase_token || body.token || null;
+      const preliminaryJws = body.signedTransactionInfo ||
+        body.jwsRepresentation || body.signedTransaction || null;
       const preliminaryId = body.transactionId || body.transaction_id
-        || (body.purchaseToken || body.purchase_token
-          ? `token:${crypto.createHash('sha256').update(String(body.purchaseToken || body.purchase_token)).digest('hex')}`
+        || (preliminaryToken
+          ? `token:${crypto.createHash('sha256').update(String(preliminaryToken)).digest('hex')}`
           : null)
         || (body.receipt ? `receipt:${crypto.createHash('sha256').update(String(body.receipt)).digest('hex')}` : null)
-        || (body.signedTransactionInfo ? `jws:${crypto.createHash('sha256').update(String(body.signedTransactionInfo)).digest('hex')}` : null)
+        || (preliminaryJws ? `jws:${crypto.createHash('sha256').update(String(preliminaryJws)).digest('hex')}` : null)
         || 'unknown';
 
       const outcome = await withLock(`txn:${platform}:${preliminaryId}`, async () => {
@@ -1029,7 +1101,40 @@ function createIAPRouter(ctx = {}, opts = {}) {
         const granted = await applyGrant(context, {
           userId, product, transactionId: verified.transactionId, platform, verified,
         });
-        if (granted.alreadyGranted) return { existing: { transactionId: verified.transactionId }, verified, granted };
+        if (granted.alreadyGranted) {
+          /* ninefix66-C: heal the purchase record — if the original
+             recordPurchase failed after granting, no record existed
+             and ANOTHER account could verify the same txn and get
+             granted too (the save mirror only guards this user).
+             recordPurchase is idempotent by txnId. Also retry a
+             failed store acknowledgement. */
+          try {
+            await db.recordPurchase({
+              userId, txnId: verified.transactionId,
+              transactionId: verified.transactionId, platform,
+              productId: product.productId, amount: product.priceHkd,
+              priceHkd: product.priceHkd, currency: product.currency,
+              status: 'granted',
+              originalTransactionId: verified.originalTransactionId || null,
+              environment: verified.environment || null,
+              raw: { platform, healed: true,
+                originalTransactionId: verified.originalTransactionId || null,
+                environment: verified.environment || null,
+                purchasedAt: verified.purchaseDate || null,
+                expiresAt: verified.expiresAt || null,
+                grantedExpiresAt: (granted.monthlyPass &&
+                  granted.monthlyPass.expiresAt) || null },
+              purchasedAt: verified.purchaseDate || null,
+              expiresAt: verified.expiresAt ||
+                (granted.monthlyPass && granted.monthlyPass.expiresAt) || null,
+              createdAt: new Date(nowMs(context)).toISOString(),
+            });
+          } catch { /* next retry heals again */ }
+          if (verified.acknowledge) {
+            try { await verified.acknowledge(); } catch { /* best effort */ }
+          }
+          return { existing: { transactionId: verified.transactionId }, verified, granted };
+        }
 
         let recorded = true;
         let recordWarning = null;
@@ -1092,7 +1197,14 @@ function createIAPRouter(ctx = {}, opts = {}) {
       if (outcome.existing) {
         const existing = outcome.existing;
         const owner = existing.userId ?? existing.user_id ?? null;
-        if (owner !== null && String(owner) !== String(userId)) {
+        /* ninefix66-C: a real purchase record with owner null is an
+           anonymised deleted-account purchase — replaying it must
+           409, not read as this user's alreadyGranted. (The
+           synthetic save-mirror existing has no userId key.) */
+        const anonymised = owner === null &&
+          ('userId' in existing || 'user_id' in existing);
+        if (anonymised ||
+            (owner !== null && String(owner) !== String(userId))) {
           throw httpError(409, 'transaction_already_used', { transactionId: existing.txnId || existing.transactionId || preliminaryId });
         }
         if (existing.productId && existing.productId !== product.productId) {

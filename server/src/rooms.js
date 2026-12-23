@@ -122,6 +122,15 @@ function isBoard(board) {
   return typeof board === "string" &&
     Object.prototype.hasOwnProperty.call(DECKS, board);
 }
+/* ninefix66-C: display names enter chat/lobby/guild/DM verbatim —
+   strip control + bidi-override chars and cap by code point
+   (slice(0,24) split emoji into lone surrogates). */
+function cleanDisplayName(name, fallback) {
+  const n = [...String(name || "")
+    .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ")
+    .replace(/\s+/g, " ").trim()].slice(0, 24).join("");
+  return n || fallback;
+}
 class RoomManager {
   constructor(config) {
     this.config = config || {};
@@ -145,6 +154,7 @@ class RoomManager {
        presence scan walks the map, so unbounded creation was a
        memory + O(n^2) CPU flood. */
     this.roomCreates = new Map(); // ip -> [timestamps]
+    this.bindingMints = new Map(); /* ninefix66-C: ip -> [timestamps] */
     this.maxRooms = Number(this.config.maxRooms) > 0
       ? Math.floor(Number(this.config.maxRooms)) : 3000;
     /* Batch 5C invites + queue; batch 7A persistence.
@@ -355,7 +365,7 @@ class RoomManager {
     const seat = room.players.length + 1;
     const player = {
       seat,
-      name: String(name || ("玩家" + seat)).slice(0, 24),
+      name: cleanDisplayName(name, "玩家" + seat), /* ninefix66-C */
       avatar: /^(ajie|a0[1-9]|a10)$/.test(String(avatar || "")) ? String(avatar) : null,
       isBot: false,
       connected: false,
@@ -560,7 +570,12 @@ class RoomManager {
     const host = room.players.find((p) => p.seat === bySeat);
     if (!host || !host.host) return { error: "host_only" };
     const humans = room.players.filter((p) => !p.isBot);
-    if (humans.some((p) => !p.ready)) return { error: "not_all_ready" };
+    /* ninefix66-C: a disconnected lobby player who never readied
+       blocked start forever (no kick path). Only connected humans
+       must be ready; disconnected seats get bot takeover below. */
+    if (humans.some((p) => p.connected && !p.ready)) {
+      return { error: "not_all_ready" };
+    }
     // Bot fill to board size.
     let botIdx = 0;
     const usedAvatars = new Set(room.players.map((p) => p.avatar).filter(Boolean));
@@ -614,6 +629,28 @@ class RoomManager {
          rnd: this.config.rnd, sheriff: room.sheriffOpt });
     this.broadcastState(room);
     room.game.start();
+    /* ninefix66-C: seats already disconnected at start never got a
+       takeover timer (that is armed by the close handler, which
+       fired while still in lobby) — their pending actions would
+       wait for phase timeouts all game. Arm the same grace timer
+       the close handler uses. */
+    for (const p of room.players) {
+      if (p.isBot || p.connected) continue;
+      const grace = this.config.takeoverGraceMs == null
+        ? 20000 : this.config.takeoverGraceMs;
+      const seat = p.seat, rm = room, pl = p;
+      if (grace <= 0) { if (rm.game) rm.game.onDisconnect(seat); }
+      else {
+        if (pl._takeoverTimer) clearTimeout(pl._takeoverTimer);
+        pl._takeoverTimer = setTimeout(() => {
+          pl._takeoverTimer = null;
+          if (!pl.connected && rm.game) {
+            rm.game.onDisconnect(seat); this.broadcastState(rm);
+          }
+        }, grace);
+        if (pl._takeoverTimer.unref) pl._takeoverTimer.unref();
+      }
+    }
     return { ok: true };
   }
 
@@ -886,6 +923,17 @@ class RoomManager {
     const size = DECKS[board].length;
     if (group.length < size) return null;
     const matched = group.slice(0, size);
+    /* ninefix66-C: at the room cap, keep the matched group queued
+       instead of removing+persist-deleting them and then failing
+       createRoom — they silently lost their queue place. */
+    if (this.rooms.size >= this.maxRooms) {
+      for (const e of matched) {
+        try { e.conn.send({ type: "error", code: "server_busy" }); }
+        catch (err) {}
+      }
+      this.broadcastQueueStates(key);
+      return { error: "server_busy" };
+    }
     for (const e of matched) {
       const i = this.matchQueue.indexOf(e);
       if (i !== -1) this.matchQueue.splice(i, 1);
@@ -1103,8 +1151,14 @@ class RoomManager {
     this.capMap(this.guildChat, 2000);
     const ev = { type: "guild_chat", guildId: me.guildId,
       online: this.guildOnlineCount(me.guildId), message };
-    for (const [c, pr] of this.presence)
-      if (pr.guildId === me.guildId) c.send(ev);
+    /* ninefix66-C: re-verify recipients too (65C verified only the
+       sender/history/directory) — a member who left/was removed
+       over HTTP kept receiving guild chat until they acted. */
+    for (const [c, pr] of [...this.presence]) {
+      if (pr.guildId !== me.guildId) continue;
+      const checked = this.verifyPresenceGuild(c);
+      if (checked && checked.guildId === me.guildId) c.send(ev);
+    }
     return { ok: true, message };
   }
 
@@ -1129,17 +1183,24 @@ class RoomManager {
       players.push(this.publicPresence(c, pr));
       if (players.length >= 100) break;
     }
-    const conversations = [];
+    /* ninefix66-C: cap at the 100 most recent conversations and
+       resolve peer profiles only for those — the old code built a
+       profile (two presence scans each) for every stored pair
+       (up to 5000) and returned them all on every directory poll. */
+    const raw = [];
     for (const [key, list] of this.playerChat) {
       const ids = key.split("|");
       if (!ids.includes(me.playerId) || !list.length) continue;
       const peerId = ids[0] === me.playerId ? ids[1] : ids[0];
       const last = list[list.length - 1];
-      conversations.push({ peer: this.chatPeerProfile(peerId),
+      raw.push({ peerId,
         lastText: last.text, lastTs: last.ts, lastFromMe: last.from === me.playerId,
         unread: list.filter((m) => m.to === me.playerId && !m.read).length });
     }
-    conversations.sort((a, b) => b.lastTs - a.lastTs);
+    raw.sort((a, b) => b.lastTs - a.lastTs);
+    const conversations = raw.slice(0, 100).map((c) => ({
+      peer: this.chatPeerProfile(c.peerId), lastText: c.lastText,
+      lastTs: c.lastTs, lastFromMe: c.lastFromMe, unread: c.unread }));
     return { type: "chat_directory", players, conversations };
   }
   chatHistoryFor(conn, toPlayerId) {
@@ -1166,10 +1227,15 @@ class RoomManager {
     if (me.lastPlayerChatAt && now - me.lastPlayerChatAt < 500)
       return { error: "chat_rate_limited" };
     me.lastPlayerChatAt = now;
-    if (!this.chatProfiles.has(to) && msg.toName)
-      this.chatProfiles.set(to, { name: String(msg.toName).slice(0, 24),
+    if (!this.chatProfiles.has(to) && msg.toName) {
+      /* ninefix66-C: cap here too — DMing fresh fake ids with a
+         toName grew chatProfiles without bound (the cap only ran
+         on presence_hello). */
+      this.chatProfiles.set(to, { name: cleanDisplayName(msg.toName, "玩家"),
         avatar: /^(ajie|a0[1-9]|a10)$/.test(String(msg.toAvatar || "")) ? String(msg.toAvatar) : null,
         lastSeen: 0 });
+      this.capMap(this.chatProfiles, 10000);
+    }
     const message = { id: "dm" + now.toString(36) + crypto.randomBytes(3).toString("hex"),
       from: me.playerId, to, fromName: me.name, fromAvatar: me.avatar,
       text, ts: now, read: false };
@@ -1251,7 +1317,7 @@ class RoomManager {
 
     const bindSpectator = (r, name) => {
       room = r; this.connRoom.set(conn, r);
-      me = { seat: 0, spectator: true, name: String(name || "觀眾").slice(0, 24), conn };
+      me = { seat: 0, spectator: true, name: cleanDisplayName(name, "觀眾"), conn };
       r.spectators.push(me);
       r.touchedAt = Date.now();
       conn.send({ type: "room_joined", code: r.code, board: r.board, size: r.size,
@@ -1526,6 +1592,29 @@ class RoomManager {
         if (this.presenceBindings.size >= 20000) {
           return err("presence_capacity");
         }
+        /* ninefix66-C: minting fresh bindings is how the 20k table
+           fills and locks every new player out (fail-closed above).
+           Bound new-binding mints per IP (120/min is far above a
+           venue NAT of first-time hellos); existing bindings and
+           unit conns without clientIp are unaffected. */
+        if (conn && typeof conn.clientIp === "string" && conn.clientIp) {
+          const mintNow = Date.now(), mintCutoff = mintNow - 60000;
+          const mints = (this.bindingMints.get(conn.clientIp) || [])
+            .filter((t) => t > mintCutoff);
+          if (mints.length >= 120) {
+            this.bindingMints.set(conn.clientIp, mints);
+            return err("presence_rate_limited");
+          }
+          mints.push(mintNow);
+          this.bindingMints.set(conn.clientIp, mints);
+          if (this.bindingMints.size > 10000) {
+            for (const [k, v] of this.bindingMints) {
+              const kept = v.filter((t) => t > mintCutoff);
+              if (kept.length) this.bindingMints.set(k, kept);
+              else this.bindingMints.delete(k);
+            }
+          }
+        }
         issuedToken = "pt_" + crypto.randomBytes(32).toString("base64url");
         this.presenceBindings.set(pid, {
           hash: crypto.createHash("sha256").update(issuedToken)
@@ -1536,7 +1625,7 @@ class RoomManager {
       this.presence.set(conn, {
         playerId: pid,
         userId,
-        name: String(msg.name || "玩家").slice(0, 24),
+        name: cleanDisplayName(msg.name, "玩家"), /* ninefix66-C */
         avatar: /^(ajie|a0[1-9]|a10)$/.test(String(msg.avatar || "")) ? String(msg.avatar) : null,
         guildId,
         guildName,
@@ -1598,6 +1687,16 @@ class RoomManager {
     }
     if (msg.type === "queue_join") {
       if (ctx.me) return err("already_in_room");
+      /* ninefix66-C: board-switch re-joins each rewrite the queue
+         row in the DB; bound to 30/min/conn (legit switching is a
+         handful). Duplicate same-board joins count too. */
+      const qNow = Date.now();
+      conn._queueJoinHits = (conn._queueJoinHits || [])
+        .filter((t) => qNow - t < 60000);
+      if (conn._queueJoinHits.length >= 30) {
+        return err("queue_rate_limited");
+      }
+      conn._queueJoinHits.push(qNow);
       const r = this.joinQueue(conn, ctx.bind, msg);
       if (r.error) return err(r.error);
       return;
@@ -1645,12 +1744,23 @@ class RoomManager {
     if (msg.type === "room_invite_accept" ||
         msg.type === "room_invite_decline") {
       const mePr = this.presence.get(conn);
-      const myId = mePr ? (mePr.userId || mePr.playerId)
-        : this.resolveUserId(msg.authToken);
-      if (!myId) return err("no_presence");
+      /* ninefix66-C: try every identity this conn can prove —
+         invites are addressed to the verified userId when known,
+         but a presence hello without authToken only carried the
+         legacy playerId, so accept failed even with a valid
+         authToken in this very message. */
+      const myIds = [...new Set([
+        this.resolveUserId(msg.authToken),
+        mePr && mePr.userId, mePr && mePr.playerId,
+      ].filter(Boolean))];
+      if (!myIds.length) return err("no_presence");
       const accept = msg.type === "room_invite_accept";
-      const r = this.respondRoomInvite(msg.inviteId, myId, accept,
-        mePr ? mePr.name : null);
+      let r = { error: "invite_not_found" };
+      for (const id of myIds) {
+        r = this.respondRoomInvite(msg.inviteId, id, accept,
+          mePr ? mePr.name : null);
+        if (!r.error || r.error !== "invite_not_found") break;
+      }
       if (r.error) return err(r.error);
       conn.send(Object.assign(
         { type: accept ? "invite_accepted" : "invite_declined" },
@@ -1664,6 +1774,7 @@ class RoomManager {
          a matching pending stored invite, and the same 10/min bound
          as room_invite. */
       if (!mePr) return err("no_presence");
+      this.pruneRoomInvites(); /* ninefix66-C: expired != pending */
       {
         const myIds0 = [mePr.userId, mePr.playerId].filter(Boolean);
         const hasPending = [...this.roomInvites.values()].some((inv) =>
@@ -1735,6 +1846,10 @@ class RoomManager {
         const target = room.players.find((q) => q.seat === msg.seat && !q.isBot);
         if (!target) return err("bad_target");
         if (target.seat === me.seat) return err("bad_target");
+        /* ninefix66-C: repeat host_mute with the same value fanned
+           mic_control + full broadcastState to room+spectators
+           unboundedly (ready already had this guard). */
+        if (target.hostMuted === (msg.muted !== false)) return;
         target.hostMuted = msg.muted !== false;
         if (target.hostMuted) { target.muted = true; target.speaking = false; }
         this.broadcast(room, { type: "mic_control", seat: target.seat,
@@ -1910,6 +2025,11 @@ class RoomManager {
         me._voiceHits = (me._voiceHits || []).filter((t) => vNow - t < 10000);
         if (me._voiceHits.length >= 600) return err("voice_rate_limited");
         me._voiceHits.push(vNow);
+        /* ninefix66-C: capture mic state BEFORE mutating it — the
+           old code read micBefore after the mute toggle, so it
+           always equalled the new state and broadcastState never
+           fired for mute changes (stale muted flags for the room). */
+        const micBefore = !!me.muted + "/" + !!me.speaking;
         if (kind === "mute") {
           me.muted = msg.muted !== false;
           if (!me.muted && !this.micAllowed(room, me)) {
@@ -1927,7 +2047,6 @@ class RoomManager {
           catch (e) { return err("bad_voice_data"); }
           if (dataBytes > 32768) return err("voice_data_too_large");
         }
-        const micBefore = !!me.muted + "/" + !!me.speaking;
         /* ninefix65-C: speaking can only be true while mic-allowed
            (was spoofable at night / while dead / host-muted). The
            muted flag is not required: clients report speaking from

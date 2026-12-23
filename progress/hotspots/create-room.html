@@ -439,5 +439,30 @@ html body #phone .seg{width:264px !important;max-width:264px !important;height:5
 }
 </style>
 <script>/* ninefix22 sweep */[["quickRoom","quickJoin"],["joinRoom","joinBtn"]].forEach(function(pr){var i=document.getElementById(pr[0]);if(i)i.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();document.getElementById(pr[1]).click();}});});</script>
+
+<style id="ninefix66-b-createroom">
+/* ninefix66-B: quick-join card fell below the panel fold (EN 390/375, zh 375):
+   input centre was covered by #createBtn/bottomnav, true tap created a room
+   or opened Roles instead of focusing the input. Compact phone rows so the
+   board/perm/speak/quick cards all fit the panel; iPad (>=768) untouched. */
+@media (max-width:430px){
+html body #phone .hallhead{padding-top:6px !important}
+html body #phone .hallhead .titlebar{height:50px !important;min-height:50px !important}
+html body #phone .tabs{height:38px !important;margin-top:5px !important}
+html body #phone main{padding:6px 14px 8px !important}
+html body #phone #panel-create{gap:6px !important}
+html body #phone #panel-create .crow{padding:7px 12px !important}
+html body #phone #panel-create .clab{font-size:16px !important}
+html body #phone #panel-create .cval{font-size:14.5px !important}
+html body #phone #crowBoard{row-gap:2px !important}
+html body #phone #crowBoard #modeLine{display:block !important;margin-top:3px !important;font-size:11.5px !important;line-height:1.35 !important}
+html body #phone #crowBoard #modeLine .modepill{margin-right:6px !important;font-size:10.5px !important;padding:0 8px !important}
+html body #phone .seg{height:32px !important}
+html body #phone #crowQuick{row-gap:4px !important}
+html body #phone #panel-create input[type=tel]{height:36px !important}
+html body #phone .mini-gold{height:30px !important}
+html body #phone #createBtn{width:200px !important;height:48px !important;margin-top:7px !important}
+}
+</style>
 </body>
 </html>

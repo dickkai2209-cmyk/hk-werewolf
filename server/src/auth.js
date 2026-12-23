@@ -156,7 +156,11 @@ function validPassword(pw) {
 }
 function cleanName(name, fallback) {
   if (typeof name !== "string") return fallback;
-  const n = name.trim().slice(0, 24);
+  /* ninefix66-C: strip control + bidi-override chars (display-name
+     spoofing in chat/lobby) and cap by code point so an emoji at
+     the boundary is not split into a lone surrogate. */
+  const n = [...name.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ")
+    .replace(/\s+/g, " ").trim()].slice(0, 24).join("");
   return n || fallback;
 }
 function resolveSecret(config) {
@@ -205,9 +209,16 @@ function createAuthRouter(ctx) {
       if (typeof raw === "object" && !Buffer.isBuffer(raw)) {
         return Array.isArray(raw) ? {} : raw;
       }
-      const text = Buffer.isBuffer(raw) ? raw.toString("utf8") : String(raw);
+      /* ninefix66-C: a context readBody that already parsed the JSON
+         hands back primitives too — a JSON string/number/boolean
+         body must normalise to {} like the object branch above,
+         not be re-parsed (SyntaxError) or returned raw. */
+      if (typeof raw !== "string" && !Buffer.isBuffer(raw)) return {};
+      const text = Buffer.isBuffer(raw) ? raw.toString("utf8") : raw;
       if (!text.trim()) return {};
-      return JSON.parse(text); /* throws -> 400 */
+      const parsed = JSON.parse(text); /* throws -> 400 */
+      return parsed && typeof parsed === "object" &&
+        !Array.isArray(parsed) ? parsed : {};
     }
     const chunks = [];
     let size = 0;
@@ -346,16 +357,20 @@ function createAuthRouter(ctx) {
 
   const routes = {
     "POST /api/auth/register": async (req, res) => {
+      const body = await readJsonBody(req);
+      if (!validEmail(body.email)) return fail(res, 400, "invalid_email", "valid email required");
+      if (!validPassword(body.password)) {
+        return fail(res, 400, "invalid_password", "password must be 8-128 characters");
+      }
+      /* ninefix66-C: creation quota after cheap validation — invalid
+         attempts used to burn the shared venue-NAT quota and lock
+         legitimate registrations out for 15 minutes. The quota
+         still guards the scrypt + DB insert below. */
       const retryCreate = creationCheck(clientIp(req)); /* ninefix63-D */
       if (retryCreate) {
         return fail(res, 429, "rate_limited",
           "too many accounts created, try again later",
           { retryAfterSec: retryCreate });
-      }
-      const body = await readJsonBody(req);
-      if (!validEmail(body.email)) return fail(res, 400, "invalid_email", "valid email required");
-      if (!validPassword(body.password)) {
-        return fail(res, 400, "invalid_password", "password must be 8-128 characters");
       }
       const email = body.email.trim().toLowerCase();
       if (await db.getUserByEmail(email)) {
@@ -378,8 +393,10 @@ function createAuthRouter(ctx) {
 
     "POST /api/auth/login": async (req, res) => {
       const body = await readJsonBody(req);
+      /* ninefix66-C: cap before it becomes a rate-limit map key —
+         a 1 MiB "email" was stored verbatim as a failures key. */
       const email = typeof body.email === "string"
-        ? body.email.trim().toLowerCase() : "";
+        ? body.email.trim().toLowerCase().slice(0, 254) : "";
       const ip = clientIp(req);
       const keyPair = ip + "|" + email;
       const retry = rateCheck(keyPair, 10) || rateCheck("ip|" + ip, 60);
@@ -421,13 +438,13 @@ function createAuthRouter(ctx) {
     },
 
     "POST /api/auth/guest": async (req, res) => {
+      const body = await readJsonBody(req); /* ninefix66-C: see register */
       const retryCreate = creationCheck(clientIp(req)); /* ninefix63-D */
       if (retryCreate) {
         return fail(res, 429, "rate_limited",
           "too many accounts created, try again later",
           { retryAfterSec: retryCreate });
       }
-      const body = await readJsonBody(req);
       const user = await db.createUser({
         email: null, passHash: null, provider: "guest",
         providerId: crypto.randomBytes(12).toString("hex"),

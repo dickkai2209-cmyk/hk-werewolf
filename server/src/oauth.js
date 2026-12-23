@@ -73,6 +73,7 @@
  */
 
 const crypto = require('node:crypto');
+const net = require('node:net'); /* ninefix66-C: XFF validation parity */
 
 /* ------------------------------------------------------------------ utils */
 
@@ -214,13 +215,21 @@ function decodeJwt(token) {
   const parts = String(token || '').split('.');
   if (parts.length !== 3) throw httpError(401, 'invalid_token', { reason: 'malformed' });
   try {
+    const header = decodeJwtPart(parts[0]);
+    const payload = decodeJwtPart(parts[1]);
+    /* ninefix66-C: JSON null/array header or payload crashed
+       callers on header.alg / payload.iss (500, not 401). */
+    if (!isPlainObject(header) || !isPlainObject(payload)) {
+      throw httpError(401, 'invalid_token', { reason: 'malformed' });
+    }
     return {
-      header: decodeJwtPart(parts[0]),
-      payload: decodeJwtPart(parts[1]),
+      header,
+      payload,
       signingInput: `${parts[0]}.${parts[1]}`,
       signature: Buffer.from(parts[2], 'base64url'),
     };
-  } catch {
+  } catch (err) {
+    if (err && err.code === 'invalid_token') throw err;
     throw httpError(401, 'invalid_token', { reason: 'malformed' });
   }
 }
@@ -550,8 +559,13 @@ async function fetchJwks(ctx, url, force = false) {
     throw httpError(502, 'jwks_unavailable', { reason: String(err && err.message || err) });
   }
   if (!resp || !resp.ok) throw httpError(502, 'jwks_unavailable', { status: resp && resp.status });
-  const data = await resp.json();
+  let data = null;
+  try { data = await resp.json(); } catch { data = null; }
+  /* ninefix66-C: non-JSON JWKS body used to throw a bare SyntaxError
+     (500, and Google's tokeninfo fallback never ran); an empty key
+     set was cached for an hour, failing every login unknown_kid. */
   const keys = Array.isArray(data && data.keys) ? data.keys : [];
+  if (!keys.length) throw httpError(502, 'jwks_unavailable', { reason: 'empty_jwks' });
   jwksCache.set(url, { fetchedAt: nowMs(ctx), keys });
   return keys;
 }
@@ -605,12 +619,18 @@ async function verifyGoogleIdToken(ctx, idToken, clientId, nonce) {
     // (A signature failure above never reaches this fallback.)
     let resp;
     try {
-      resp = await fetchImpl(ctx)(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+      resp = await fetchImpl(ctx)(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
+        { signal: fetchTimeoutSignal(8000) }); /* ninefix66-C: was unbounded */
     } catch {
       throw err;
     }
     if (!resp || !resp.ok) throw httpError(401, 'invalid_token', { reason: 'tokeninfo_rejected' });
-    const payload = await resp.json();
+    let payload = null;
+    try { payload = await resp.json(); } catch { payload = null; }
+    /* ninefix66-C: non-JSON tokeninfo body was a bare SyntaxError. */
+    if (!payload || typeof payload !== 'object') {
+      throw httpError(401, 'invalid_token', { reason: 'tokeninfo_rejected' });
+    }
     if (payload.aud !== clientId) throw httpError(401, 'invalid_token', { reason: 'aud' });
     if (!['https://accounts.google.com', 'accounts.google.com'].includes(payload.iss)) {
       throw httpError(401, 'invalid_token', { reason: 'iss' });
@@ -643,6 +663,38 @@ function emailVerifiedFlag(v) {
   return null;
 }
 
+/* Link the provider identity for future logins (e.g. Apple without
+   an email claim) without clobbering an existing provider link or
+   the account's original provider (email/guest password login must
+   keep working). Best-effort: linking failure must not block login. */
+async function linkExisting(db, existing, profile) {
+  const patch = {};
+  /* ninefix65-C: link as 'provider:sub' on an email account so
+     getUserByProvider can find it later (raw sub + provider='email'
+     was unfindable, splitting the account on email-less logins)
+     and a sub from another provider can never collide.
+     ninefix66-C: legacy raw-sub rows (pre-65C link) are migrated
+     opportunistically — this login just proved, via the verified
+     email match, that the raw sub belongs to THIS provider, so
+     rewriting it to 'provider:sub' needs no guessing which
+     provider an old row came from. */
+  if (profile.providerId &&
+      (!existing.providerId ||
+       (existing.provider === 'email' &&
+        existing.providerId === profile.providerId))) {
+    patch.providerId = existing.provider === 'email'
+      ? profile.provider + ':' + profile.providerId
+      : profile.providerId;
+  }
+  if (!existing.name && profile.name) patch.name = profile.name;
+  if (Object.keys(patch).length && typeof db.updateUser === 'function') {
+    try {
+      return await db.updateUser(userIdOf(existing), patch) || existing;
+    } catch { /* keep existing */ }
+  }
+  return existing;
+}
+
 async function upsertOAuthUser(ctx, profile) {
   const db = ctx && ctx.db;
   if (!db || typeof db.createUser !== 'function' || typeof db.getUserByEmail !== 'function') {
@@ -658,10 +710,7 @@ async function upsertOAuthUser(ctx, profile) {
      (sub) still logs in as a provider-only account. */
   const email = profile.email &&
       emailVerifiedFlag(profile.emailVerified) === true
-    ? String(profile.email).trim().toLowerCase() : null;
-  if (profile.email && emailVerifiedFlag(profile.emailVerified) === false) {
-    throw httpError(403, 'email_not_verified', { provider: profile.provider });
-  }
+    ? String(profile.email).trim().toLowerCase().slice(0, 254) : null;
   if (profile.name) profile = { ...profile,
     name: String(profile.name).replace(/[\u0000-\u001f\u007f]/g, ' ')
       .trim().slice(0, 24) || null }; /* ninefix64-D: display-name cap */
@@ -669,27 +718,18 @@ async function upsertOAuthUser(ctx, profile) {
   if (typeof db.getUserByProvider === 'function') {
     try { existing = await db.getUserByProvider(profile.provider, profile.providerId); } catch { existing = null; }
   }
+  /* ninefix66-C: an already-linked provider identity logs in even
+     when this token's email claim is unverified (the email is
+     simply not used for linking). The hard fail below still
+     applies to unlinked identities, per ninefix64-D. */
+  if (!existing && profile.email &&
+      emailVerifiedFlag(profile.emailVerified) === false) {
+    throw httpError(403, 'email_not_verified', { provider: profile.provider });
+  }
   if (!existing && email) existing = await db.getUserByEmail(email);
   if (existing) {
-    // Link the provider identity for future logins (e.g. Apple without an
-    // email claim) without clobbering an existing provider link or the
-    // account's original provider (email/guest password login must keep
-    // working). Best-effort: linking failure must not block login.
-    const patch = {};
-    /* ninefix65-C: link as 'provider:sub' on an email account so
-       getUserByProvider can find it later (raw sub + provider='email'
-       was unfindable, splitting the account on email-less logins)
-       and a sub from another provider can never collide. */
-    if (!existing.providerId && profile.providerId) {
-      patch.providerId = existing.provider === 'email'
-        ? profile.provider + ':' + profile.providerId
-        : profile.providerId;
-    }
-    if (!existing.name && profile.name) patch.name = profile.name;
-    if (Object.keys(patch).length && typeof db.updateUser === 'function') {
-      try { existing = await db.updateUser(userIdOf(existing), patch) || existing; } catch { /* keep existing */ }
-    }
-    return { user: existing, created: false };
+    return { user: await linkExisting(db, existing, profile),
+      created: false };
   }
 
   const record = {
@@ -725,7 +765,10 @@ async function upsertOAuthUser(ctx, profile) {
       // Possible create race: someone created the account in between.
       user = await db.getUserByEmail(email);
       if (!user) throw err;
-      return { user, created: false };
+      /* ninefix66-C: link this provider identity onto the race
+         winner too, or the next email-less login splits again. */
+      return { user: await linkExisting(db, user, profile),
+        created: false };
     }
   }
   if (!user || userIdOf(user) === null) {
@@ -824,7 +867,10 @@ function createOAuthRouter(ctx = {}, opts = {}) {
     if (xff) {
       const parts = String(xff).split(',').map((s) => s.trim())
         .filter(Boolean);
-      if (parts.length) ip = parts[parts.length - 1];
+      /* ninefix66-C: validate like auth.js/index.js — an unvalidated
+         last entry became an arbitrary-length rate-limit map key. */
+      const last = parts[parts.length - 1] || '';
+      if (net.isIP(last)) ip = last;
     }
     ip = String(ip || 'unknown');
     const now = Date.now(), cutoff = now - 60000;

@@ -347,6 +347,14 @@ function createSocialRouter(ctx) {
       }
       const b = await body(req);
       if (!b) return fail(res, 400, "bad_json", "invalid JSON body");
+      /* ninefix66-C: friendship was checked before the body await;
+         an unfriend landing while the body was in flight still got
+         the invite. Re-check now that everything below is sync. */
+      const relNow = db.getFriendshipBetween(user.id, friendId);
+      if (!relNow || relNow.status !== "accepted") {
+        return fail(res, 403, "not_friends",
+          "room invites are for accepted friends only");
+      }
       const code = String(b.code || "").trim().toUpperCase();
       if (!/^[A-Z2-9]{6}$/.test(code)) {
         return fail(res, 400, "bad_room_code",
@@ -359,7 +367,11 @@ function createSocialRouter(ctx) {
       if (room.players.length >= room.size) {
         return fail(res, 409, "room_full", "that room is full");
       }
-      if (!room.players.some((pl) => !pl.isBot && pl.userId === user.id)) {
+      /* ninefix66-C: the inviter's seat must be connected — a
+         disconnected lobby seat let an absent player keep inviting
+         friends into a room nobody is hosting. */
+      if (!room.players.some((pl) => !pl.isBot && pl.connected &&
+          pl.userId === user.id)) {
         return fail(res, 403, "not_in_room",
           "join or create the room first, then invite your friend");
       }
@@ -395,6 +407,7 @@ function createSocialRouter(ctx) {
         toName: friend ? friend.name : null, code: room.code,
         board: room.board, size: room.size,
         humans: room.players.filter((pl) => !pl.isBot).length });
+      pruneInvitePasswords(); /* ninefix66-C: map only pruned on read */
       if (invitePassword) {
         invitePasswords.set(inv.id, { password: invitePassword,
           toId: friendId, expiresAt: inv.expiresAt });
@@ -574,7 +587,8 @@ function createSocialRouter(ctx) {
   async function handleGuilds(req, res, url, method) {
     if (method === "GET" && url.pathname === "/api/guilds") {
       const user = await authenticate(req, { db, config });
-      const guilds = db.listGuilds(url.searchParams.get("q") || "",
+      const guilds = db.listGuilds(
+        (url.searchParams.get("q") || "").slice(0, 64), /* ninefix66-C */
         url.searchParams.get("limit")).map((g) => guildPub(g));
       const registered = user && user.provider !== "guest";
       sendJson(res, 200, { ok: true, guilds, mine: myGuild(user),
@@ -680,7 +694,15 @@ function createSocialRouter(ctx) {
           "guild has reached its member limit");
       }
       try {
-        db.addGuildMember(gid, app.userId, "member");
+        /* ninefix66-C: member-add + status flip as one db step —
+           add-then-status left a member with a stuck pending
+           application if the status write failed. */
+        if (typeof db.approveGuildApplication === "function") {
+          db.approveGuildApplication(app.id, gid, app.userId, user.id);
+        } else {
+          db.addGuildMember(gid, app.userId, "member");
+          db.setGuildApplicationStatus(app.id, "approved", user.id);
+        }
       } catch (err) {
         if (err.code === "ALREADY_IN_GUILD") {
           return fail(res, 409, "already_in_guild",
@@ -688,7 +710,6 @@ function createSocialRouter(ctx) {
         }
         throw err;
       }
-      db.setGuildApplicationStatus(app.id, "approved", user.id);
       const decided = applicationPub(db.getGuildApplication(app.id));
       const notified = notify(app.userId, {
         type: "guild_application_decided", status: "approved",
@@ -748,12 +769,22 @@ function createSocialRouter(ctx) {
           "provide description, announcement, joinApproval, " +
           "announcementPinned or memberLimit");
       }
+      /* ninefix66-C: g was read before the body await — ownership
+         may have transferred and members may have joined meanwhile.
+         Re-read and re-check both before writing. */
+      const gNow = db.getGuildById(guildId);
+      if (!gNow) return fail(res, 404, "guild_not_found", "guild not found");
+      if (gNow.ownerId !== user.id) {
+        return fail(res, 403, "owner_only",
+          "only the guild owner can edit the guild profile");
+      }
       if (profile.patch.memberLimit > 0 &&
-          profile.patch.memberLimit < g.memberCount) {
+          profile.patch.memberLimit < gNow.memberCount) {
         return fail(res, 409, "member_limit_below_count",
           "member limit cannot be below the current member count");
       }
       const updated = db.updateGuild(guildId, profile.patch);
+      if (!updated) return fail(res, 404, "guild_not_found", "guild not found");
       sendJson(res, 200, { ok: true,
         guild: Object.assign(guildPub(updated, { announcement: true }),
           { myRole: "owner" }) });
@@ -875,6 +906,12 @@ function createSocialRouter(ctx) {
           "target is not a member of this guild");
       }
       const updated = db.transferGuild(guildId, user.id, targetId);
+      /* ninefix66-C: transferGuild returns null when ownership
+         changed during the body await — guildPub(null) was a 500. */
+      if (!updated) {
+        return fail(res, 409, "owner_changed",
+          "guild ownership changed; reload and try again");
+      }
       sendJson(res, 200, { ok: true,
         guild: Object.assign(guildPub(updated), { myRole: "member" }) });
       return;
