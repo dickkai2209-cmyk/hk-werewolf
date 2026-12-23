@@ -231,9 +231,18 @@
     } catch (e) { return null; }
   }
   function reportServerBase() {
-    return safeServerOrigin(params.get("server")) ||
-      safeServerOrigin(ls("hk-server-url")) ||
-      "https://hk-werewolf-server.onrender.com";
+    /* ninefix64-D: ?server= link host must be production/local/the
+       user's own saved host (60-C rule) — reports carry names/reasons
+       and must not be POSTed to a stranger's server from a link. */
+    var q = safeServerOrigin(params.get("server"));
+    var saved = safeServerOrigin(ls("hk-server-url"));
+    if (q) {
+      var qHost = new URL(q).host;
+      if (qHost === "hk-werewolf-server.onrender.com" ||
+          /^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/.test(qHost) ||
+          (saved && new URL(saved).host === qHost)) return q;
+    }
+    return saved || "https://hk-werewolf-server.onrender.com";
   }
   function reportsList() {
     var list = [];

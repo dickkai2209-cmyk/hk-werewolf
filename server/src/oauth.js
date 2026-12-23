@@ -109,6 +109,16 @@ function nowMs(ctx) {
   return Date.now();
 }
 
+/* ninefix64-D: provider fetches must time out — a hung JWKS/token
+   endpoint otherwise hangs the login request (and every retry)
+   forever. Tests injecting ctx.fetch may ignore the signal. */
+function fetchTimeoutSignal(ms) {
+  try {
+    return typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+      ? AbortSignal.timeout(ms || 8000) : undefined;
+  } catch { return undefined; }
+}
+
 function fetchImpl(ctx) {
   if (ctx && typeof ctx.fetch === 'function') return ctx.fetch;
   return globalThis.fetch;
@@ -242,7 +252,14 @@ function verifyHs256(token, secret, ctx) {
 function checkExp(payload, ctx) {
   const nowSec = Math.floor(nowMs(ctx) / 1000);
   const skew = 60;
-  if (typeof payload.exp === 'number' && nowSec > payload.exp + skew) {
+  /* ninefix64-D: a token with no numeric exp used to be accepted
+     forever (replay). Provider id_tokens and our own HS256 tokens
+     always carry exp. */
+  if (!payload || typeof payload !== 'object' ||
+      typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) {
+    throw httpError(401, 'invalid_token', { reason: 'no_exp' });
+  }
+  if (nowSec > payload.exp + skew) {
     throw httpError(401, 'invalid_token', { reason: 'expired' });
   }
   if (typeof payload.nbf === 'number' && nowSec + skew < payload.nbf) {
@@ -466,7 +483,9 @@ function signState(ctx, secret, data) {
 
 function verifyState(ctx, secret, state) {
   if (!state || typeof state !== 'string') throw httpError(400, 'invalid_state');
-  const [body, sigPart] = state.split('.');
+  const stateParts = state.split('.'); /* ninefix64-D: exactly body.sig */
+  if (stateParts.length !== 2) throw httpError(400, 'invalid_state');
+  const [body, sigPart] = stateParts;
   if (!body || !sigPart) throw httpError(400, 'invalid_state');
   const expected = crypto.createHmac('sha256', secret).update(body).digest();
   const given = Buffer.from(sigPart, 'base64url');
@@ -475,7 +494,11 @@ function verifyState(ctx, secret, state) {
   }
   let payload;
   try { payload = decodeJwtPart(body); } catch { throw httpError(400, 'invalid_state'); }
-  if (typeof payload.exp === 'number' && Math.floor(nowMs(ctx) / 1000) > payload.exp) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
+      typeof payload.exp !== 'number') { /* ninefix64-D */
+    throw httpError(400, 'invalid_state');
+  }
+  if (Math.floor(nowMs(ctx) / 1000) > payload.exp) {
     throw httpError(400, 'invalid_state', { reason: 'expired' });
   }
   return payload;
@@ -483,6 +506,11 @@ function verifyState(ctx, secret, state) {
 
 function sanitizeReturnTo(ctx, raw) {
   if (!raw || typeof raw !== 'string') return null;
+  /* ninefix64-D: "/\evil.example" and control-char variants are
+     treated as protocol-relative by browsers — the success redirect
+     carries the session token in the fragment, so they must never
+     become an open redirect. */
+  if (/[\\\s\u0000-\u001f\u007f]/.test(raw)) return null;
   if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
   const base = clientUrl(ctx);
   if (base) {
@@ -510,13 +538,14 @@ function successRedirect(ctx, res, { token, provider, returnTo }) {
 /* ------------------------------------------------------------ JWKS verify */
 
 const jwksCache = new Map(); // url -> {fetchedAt, keys}
+const jwksForceAt = new Map(); // ninefix64-D: url -> last forced refetch ms
 
 async function fetchJwks(ctx, url, force = false) {
   const cached = jwksCache.get(url);
   if (!force && cached && nowMs(ctx) - cached.fetchedAt < 60 * 60 * 1000) return cached.keys;
   let resp;
   try {
-    resp = await fetchImpl(ctx)(url, { headers: { Accept: 'application/json' } });
+    resp = await fetchImpl(ctx)(url, { headers: { Accept: 'application/json' }, signal: fetchTimeoutSignal(8000) }); /* ninefix64-D */
   } catch (err) {
     throw httpError(502, 'jwks_unavailable', { reason: String(err && err.message || err) });
   }
@@ -534,14 +563,21 @@ async function verifyRs256Jwks(ctx, token, { jwksUrl, issuers, audiences, nonce 
   const auds = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
   if (!auds.some((a) => audiences.includes(a))) throw httpError(401, 'invalid_token', { reason: 'aud' });
   checkExp(payload, ctx);
-  if (nonce && payload.nonce !== undefined && payload.nonce !== nonce) {
+  if (nonce && payload.nonce !== nonce) { /* ninefix64-D: missing nonce != match */
     throw httpError(401, 'invalid_token', { reason: 'nonce' });
   }
   let keys = await fetchJwks(ctx, jwksUrl);
   let jwk = keys.find((k) => k.kid === header.kid);
   if (!jwk) {
-    keys = await fetchJwks(ctx, jwksUrl, true); // key rotation
-    jwk = keys.find((k) => k.kid === header.kid);
+    /* ninefix64-D: unknown-kid forced refetch at most once a minute
+       per JWKS url — otherwise every forged token with a random kid
+       makes us fetch Google/Apple (amplification + login DoS). */
+    const lastForce = jwksForceAt.get(jwksUrl) || 0;
+    if (nowMs(ctx) - lastForce >= 60000) {
+      jwksForceAt.set(jwksUrl, nowMs(ctx));
+      keys = await fetchJwks(ctx, jwksUrl, true); // key rotation
+      jwk = keys.find((k) => k.kid === header.kid);
+    }
   }
   if (!jwk) throw httpError(401, 'invalid_token', { reason: 'unknown_kid' });
   let ok = false;
@@ -579,10 +615,10 @@ async function verifyGoogleIdToken(ctx, idToken, clientId, nonce) {
     if (!['https://accounts.google.com', 'accounts.google.com'].includes(payload.iss)) {
       throw httpError(401, 'invalid_token', { reason: 'iss' });
     }
-    if (payload.exp && Math.floor(nowMs(ctx) / 1000) > Number(payload.exp) + 60) {
+    if (!payload.exp || Math.floor(nowMs(ctx) / 1000) > Number(payload.exp) + 60) { /* ninefix64-D */
       throw httpError(401, 'invalid_token', { reason: 'expired' });
     }
-    if (nonce && payload.nonce !== undefined && payload.nonce !== nonce) {
+    if (nonce && payload.nonce !== nonce) { /* ninefix64-D: missing nonce != match */
       throw httpError(401, 'invalid_token', { reason: 'nonce' });
     }
     return payload;
@@ -612,10 +648,23 @@ async function upsertOAuthUser(ctx, profile) {
   if (!db || typeof db.createUser !== 'function' || typeof db.getUserByEmail !== 'function') {
     throw httpError(503, 'db_not_configured', { missing: ['db.getUserByEmail', 'db.createUser'] });
   }
-  const email = profile.email ? String(profile.email).trim().toLowerCase() : null;
-  if (email && emailVerifiedFlag(profile.emailVerified) === false) {
+  if (!profile.providerId || typeof profile.providerId !== 'string') {
+    throw httpError(401, 'invalid_token', { reason: 'no_sub' }); /* ninefix64-D */
+  }
+  /* ninefix64-D: only a positively verified email may link/create an
+     email account. A missing email_verified flag used to fall through
+     and link straight into the existing account with that email.
+     Unverified/absent-flag email is dropped; the provider identity
+     (sub) still logs in as a provider-only account. */
+  const email = profile.email &&
+      emailVerifiedFlag(profile.emailVerified) === true
+    ? String(profile.email).trim().toLowerCase() : null;
+  if (profile.email && emailVerifiedFlag(profile.emailVerified) === false) {
     throw httpError(403, 'email_not_verified', { provider: profile.provider });
   }
+  if (profile.name) profile = { ...profile,
+    name: String(profile.name).replace(/[\u0000-\u001f\u007f]/g, ' ')
+      .trim().slice(0, 24) || null }; /* ninefix64-D: display-name cap */
   let existing = null;
   if (typeof db.getUserByProvider === 'function') {
     try { existing = await db.getUserByProvider(profile.provider, profile.providerId); } catch { existing = null; }
@@ -722,6 +771,7 @@ async function exchangeForm(ctx, url, params, provider) {
   let resp;
   try {
     resp = await fetchImpl(ctx)(url, {
+      signal: fetchTimeoutSignal(10000), /* ninefix64-D */
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
       body: new URLSearchParams(params).toString(),
@@ -979,6 +1029,7 @@ module.exports._internals = {
   verifyAppleIdToken,
   signState,
   verifyState,
+  sanitizeReturnTo, /* ninefix64-D */
   httpError,
   nowMs,
   fetchImpl,

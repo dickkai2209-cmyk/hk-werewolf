@@ -304,22 +304,40 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] .item .nm{font-size:12.5px!important;white-space:normal!important;line-height:1.15!important}',
       "shop-items.html":
         'html[lang="en"] .item .nm,html[lang="en"] .nm{font-size:12.5px!important;white-space:normal!important;line-height:1.15!important}',
+      "guild.html":
+        /* ninefix64-C: EN guild head cut at 375 (sw138>cw133) */
+        'html[lang="en"] #phone #headName{font-size:17px!important;letter-spacing:0!important}',
       "pet-nest.html":
-        'html[lang="en"] .nest-journal span{font-size:11px!important;white-space:nowrap!important}',
+        /* ninefix64-C: EN Travel Journal / Pet Blind Box cut at right edge */
+        'html[lang="en"] .nest-journal span{font-size:10px!important;letter-spacing:0!important;white-space:nowrap!important}'+
+        'html[lang="en"] body #phone #view-room .nest-act-btn{font-size:11.5px!important;letter-spacing:0!important;gap:3px!important}'+
+        'html[lang="en"] body #phone #view-room .nest-act-btn .nest-ic{width:15px!important;height:15px!important}',
       "lobby-6.html":
         'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}'+
+        /* ninefix64-C: EN lobby button text over button art edges */
+        'html[lang="en"] #phone .lobbybtn{font-size:12px!important;letter-spacing:0!important;padding:0 14px!important}'+
+        'html[lang="en"] #phone .sidebtn{font-size:9.5px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .cap{font-size:9px!important;letter-spacing:0!important}'+
         /* ninefix63-C: EN room line overlapped phase text in gamebar */
         'html[lang="en"] #phone .gamebar .room{left:38px!important;top:27px!important;font-size:9px!important;line-height:1.3!important;max-width:110px!important;white-space:normal!important}'+
         'html[lang="en"] #phone .gamebar .phase{left:152px!important;transform:none!important;top:27px!important;width:112px!important;min-width:0!important;height:auto!important;padding:0!important}'+
         'html[lang="en"] #phone .gamebar .phase #occCount{font-size:9.5px!important;line-height:1.25!important;white-space:normal!important;text-align:center!important}',
       "lobby-12.html":
         'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}'+
+        /* ninefix64-C: EN lobby button text over button art edges */
+        'html[lang="en"] #phone .lobbybtn{font-size:12px!important;letter-spacing:0!important;padding:0 14px!important}'+
+        'html[lang="en"] #phone .sidebtn{font-size:9.5px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .cap{font-size:9px!important;letter-spacing:0!important}'+
         /* ninefix63-C: EN room line overlapped phase text in gamebar */
         'html[lang="en"] #phone .gamebar .room{left:38px!important;top:27px!important;font-size:9px!important;line-height:1.3!important;max-width:110px!important;white-space:normal!important}'+
         'html[lang="en"] #phone .gamebar .phase{left:152px!important;transform:none!important;top:27px!important;width:112px!important;min-width:0!important;height:auto!important;padding:0!important}'+
         'html[lang="en"] #phone .gamebar .phase #occCount{font-size:9.5px!important;line-height:1.25!important;white-space:normal!important;text-align:center!important}',
       "lobby-fun.html":
         'html[lang="en"] #row1Text,html[lang="en"] #row2Text{white-space:normal!important;line-height:1.1!important}'+
+        /* ninefix64-C: EN lobby button text over button art edges */
+        'html[lang="en"] #phone .lobbybtn{font-size:12px!important;letter-spacing:0!important;padding:0 14px!important}'+
+        'html[lang="en"] #phone .sidebtn{font-size:9.5px!important;letter-spacing:0!important}'+
+        'html[lang="en"] #phone .cap{font-size:9px!important;letter-spacing:0!important}'+
         /* ninefix63-C: EN room line overlapped phase text in gamebar */
         'html[lang="en"] #phone .gamebar .room{left:38px!important;top:27px!important;font-size:9px!important;line-height:1.3!important;max-width:110px!important;white-space:normal!important}'+
         'html[lang="en"] #phone .gamebar .phase{left:152px!important;transform:none!important;top:27px!important;width:112px!important;min-width:0!important;height:auto!important;padding:0!important}'+

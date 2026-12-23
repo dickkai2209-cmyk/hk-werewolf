@@ -991,15 +991,22 @@ function sqliteStore(db, file) {
         { won: !!r.won, isMvp: !!r.isMvp }));
     },
     _rankingInputs() {
+      /* ninefix64-D: ranking only needs the history key — extracting
+         it in SQL avoids JSON-parsing every registered user's whole
+         (up to 512KB) save on every public /api/ranking request. */
       const rows = db.prepare(
-        "SELECT u.id AS id, u.name AS name, s.data AS data FROM users u" +
+        "SELECT u.id AS id, u.name AS name," +
+        " CASE WHEN s.data IS NOT NULL AND json_valid(s.data)" +
+        " THEN json_extract(s.data, '$.\"hk-game-result-history\"')" +
+        " END AS hist" +
+        " FROM users u" +
         " LEFT JOIN saves s ON s.userId = u.id" +
         " WHERE u.provider <> 'guest'").all();
-      const users = rows.map((r) => {
-        let data = null;
-        if (r.data) { try { data = JSON.parse(r.data); } catch (_) {} }
-        return { id: r.id, name: r.name, saveData: data };
-      });
+      const users = rows.map((r) => ({
+        id: r.id, name: r.name,
+        saveData: r.hist == null ? null
+          : { "hk-game-result-history": r.hist },
+      }));
       const matchRows = db.prepare(
         "SELECT user_id AS userId, won, is_mvp AS isMvp," +
         " created_at AS createdAt" +
@@ -1588,7 +1595,10 @@ function jsonStore(file) {
       const users = state.users
         .filter((u) => u.provider !== "guest")
         .map((u) => ({ id: u.id, name: u.name,
-          saveData: state.saves[u.id] ? state.saves[u.id].data : null }));
+          saveData: state.saves[u.id] && state.saves[u.id].data
+            ? { "hk-game-result-history":
+                state.saves[u.id].data["hk-game-result-history"] }
+            : null })); /* ninefix64-D */
       return mergeRanking(users, state.matchRecords, limit, false,
         opts && opts.season ? String(opts.season) : null);
     },
@@ -1596,7 +1606,10 @@ function jsonStore(file) {
       const users = state.users
         .filter((u) => u.provider !== "guest")
         .map((u) => ({ id: u.id, name: u.name,
-          saveData: state.saves[u.id] ? state.saves[u.id].data : null }));
+          saveData: state.saves[u.id] && state.saves[u.id].data
+            ? { "hk-game-result-history":
+                state.saves[u.id].data["hk-game-result-history"] }
+            : null })); /* ninefix64-D */
       return rankingRowForUser(users, state.matchRecords, userId,
         opts && opts.season ? String(opts.season) : null);
     },

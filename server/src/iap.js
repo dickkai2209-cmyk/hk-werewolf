@@ -333,7 +333,7 @@ async function applyGrantOnce(ctx, { userId, product, transactionId, platform, v
   const data = save.data;
 
   const processed = parseSaveObject(data[PROCESSED_TXN_SAVE_KEY]);
-  if (processed[transactionId]) {
+  if (Object.prototype.hasOwnProperty.call(processed, transactionId)) { /* ninefix64-D: 'constructor' etc. are not grants */
     return {
       alreadyGranted: true,
       balance: crystalBalance(data),
@@ -428,7 +428,14 @@ async function claimMonthlyOnce(ctx, userId) {
   // The save is client-writable: re-validate the pass against its purchase
   // record when the db can answer, and cap expiry at the purchased period.
   const db = ctx && ctx.db;
-  if (db && typeof db.findPurchaseByTxn === 'function' && pass.transactionId) {
+  /* ninefix64-D: a client-written pass with NO transactionId used to
+     skip purchase re-validation entirely and claim daily crystals
+     forever. The pass must name its purchase; when the db can check,
+     the record must match (below). */
+  if (!pass.transactionId || typeof pass.transactionId !== 'string') {
+    throw httpError(409, 'monthly_pass_not_verified', { monthlyPass: pass });
+  }
+  if (db && typeof db.findPurchaseByTxn === 'function') {
     const purchase = await db.findPurchaseByTxn(String(pass.transactionId));
     if (!purchase || String(purchase.userId) !== String(userId)
       || purchase.productId !== 'hk.monthly.pass') {
@@ -457,7 +464,7 @@ async function claimMonthlyOnce(ctx, userId) {
       monthlyPass: pass, balance: crystalBalance(data), crystals: crystalBalance(data),
     });
   }
-  const product = getProduct(pass.productId) || getProduct('hk.monthly.pass');
+  const product = getProduct('hk.monthly.pass'); /* ninefix64-D: daily amount is not client-chosen via pass.productId */
   const daily = product.dailyCrystals;
   const balance = crystalBalance(data) + daily;
   data[CRYSTALS_SAVE_KEY] = String(balance);
@@ -585,6 +592,7 @@ async function fetchAppleTransaction(ctx, apple, transactionId) {
     try {
       resp = await fetchImpl(ctx)(`${host}/inApps/v1/transactions/${encodeURIComponent(transactionId)}`, {
         headers: { Authorization: `Bearer ${jwt}`, Accept: 'application/json' },
+        signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined, /* ninefix64-D */
       });
     } catch (err) {
       throw httpError(502, 'store_unavailable', { platform: 'apple', reason: String(err && err.message || err) });
@@ -607,6 +615,7 @@ async function fetchAppleTransaction(ctx, apple, transactionId) {
 async function verifyAppleLegacyReceipt(ctx, apple, product, receipt) {
   const call = async (host) => {
     const resp = await fetchImpl(ctx)(host, {
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined, /* ninefix64-D */
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ 'receipt-data': receipt, password: apple.sharedSecret, 'exclude-old-transactions': true }),
@@ -702,6 +711,7 @@ async function googleAccessToken(ctx, google) {
   let resp;
   try {
     resp = await fetchImpl(ctx)('https://oauth2.googleapis.com/token', {
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined, /* ninefix64-D */
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
@@ -729,6 +739,7 @@ async function googleApi(ctx, google, accessToken, method, path) {
   let resp;
   try {
     resp = await fetchImpl(ctx)(`https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(google.packageName)}${path}`, {
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined, /* ninefix64-D */
       method,
       headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json' },
       body: method === 'POST' ? '{}' : undefined,

@@ -133,12 +133,24 @@
   }
   function send(obj) {
     if (!ws || ws.readyState !== 1) return false;
-    /* ninefix57-C: 陌生 ?server= host 唔帶任何 credential（連房間重連 token）。 */
+    /* ninefix57-C: 陌生 ?server= host 唔帶任何 credential（連房間重連 token）。
+       ninefix64-D: 私房密碼同 presence token 都係 credential，一併唔帶。 */
     if (obj && !credentialOk &&
-        (obj.authToken || obj.guestQueueToken || obj.type === "reconnect")) {
+        (obj.authToken || obj.guestQueueToken || obj.password ||
+         obj.presenceToken || obj.type === "reconnect")) {
       obj = Object.assign({}, obj);
       delete obj.authToken; delete obj.guestQueueToken;
+      delete obj.password; delete obj.presenceToken;
       if (obj.type === "reconnect") delete obj.token;
+    }
+    /* ninefix64-D: presence token 自動帶返（無就帶 null 表明支援，
+       server 先會綁定 playerId；陌生 host 上面已剝走，唔會綁錯）。 */
+    if (obj && obj.type === "presence_hello" &&
+        !("presenceToken" in obj) && credentialOk) {
+      var pt = null;
+      try { pt = localStorage.getItem("hk-presence-token"); } catch (e) {}
+      obj = Object.assign({}, obj, {
+        presenceToken: /^pt_[A-Za-z0-9_-]{43}$/.test(pt || "") ? pt : null });
     }
     /* ninefix47-B: 出站名字/公會名剝走 bidi 控制字元（舊存檔/legacy key 都覆蓋）。 */
     if (obj && (typeof obj.name === "string" || typeof obj.guildName === "string")) {
@@ -305,6 +317,14 @@
             desiredRoom = { code: ev.code, token: ev.token };
             try { localStorage.setItem("hk-server-room", JSON.stringify(room)); } catch (e) {}
           }
+        }
+        if (ev.type === "presence_ok" && credentialOk &&
+            typeof ev.presenceToken === "string" &&
+            /^pt_[A-Za-z0-9_-]{43}$/.test(ev.presenceToken)) {
+          /* ninefix64-D: 存 server 發嘅 presence token（綁 playerId，
+             唔上雲、唔去陌生 host）。 */
+          try { localStorage.setItem("hk-presence-token",
+            ev.presenceToken); } catch (e) {}
         }
         if (ev.type === "kicked") { desiredRoom = null; desiredSpectate = null; }
         if (ev.type === "room_state") lastState = ev;

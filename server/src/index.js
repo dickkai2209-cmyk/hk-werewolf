@@ -114,6 +114,10 @@ function loadConfig(env) {
       ? 30000
       : Math.max(0, Math.floor(Number(env.SPECTATE_DELAY_MS) || 0)),
     trustProxy: env.TRUST_PROXY === "1",
+    wsMaxConns: Number(env.WS_MAX_CONNS) > 0
+      ? Math.floor(Number(env.WS_MAX_CONNS)) : 5000, /* ninefix64-D */
+    wsMaxPerIp: Number(env.WS_MAX_PER_IP) > 0
+      ? Math.floor(Number(env.WS_MAX_PER_IP)) : 200,
   };
 }
 
@@ -315,6 +319,10 @@ function wrapConnForRooms(conn, iceServersList, rooms, spectateDelayMs, clientIp
           return conn.send(copy);
         }
         if (obj.type === "room_joined") {
+          /* ninefix64-D: held spectator messages from a previous
+             binding must not land after rejoining as a player. */
+          for (const t of delayTimers) clearTimeout(t);
+          delayTimers.clear();
           spectating = !!obj.spectator;
           const out = Object.assign({}, obj,
             { iceServers: iceServersList });
@@ -332,6 +340,11 @@ function wrapConnForRooms(conn, iceServersList, rooms, spectateDelayMs, clientIp
            failures are not masked). Order is preserved because
            every held message uses the same delay. */
         if (spectating && delayMs > 0 && obj.type !== "error") {
+          /* ninefix64-D: bound the held queue (a chat/voice flood in
+             a spectated room otherwise pins one timer + payload per
+             message for the whole delay). Oldest held state is the
+             least useful; drop beyond the cap. */
+          if (delayTimers.size >= 500) return undefined;
           const held = obj.type === "room_state"
             ? Object.assign({}, obj, { spectateDelayMs: delayMs })
             : obj;
@@ -418,6 +431,17 @@ function serveStatic(config, req, res, url) {
   if (file !== root && !file.startsWith(root + path.sep)) return false;
   fs.stat(file, (e, st) => {
     if (e || !st.isFile()) { sendJson(res, 404, { error: "not_found" }); return; }
+    /* ninefix64-D: a symlink inside the static root must not escape
+       it (the prefix check above is lexical only). */
+    let realFile, realRoot;
+    try {
+      realFile = fs.realpathSync(file);
+      realRoot = fs.realpathSync(root);
+    } catch (err) { sendJson(res, 404, { error: "not_found" }); return; }
+    if (realFile !== realRoot &&
+        !realFile.startsWith(realRoot + path.sep)) {
+      sendJson(res, 404, { error: "not_found" }); return;
+    }
     const type = MIME[path.extname(file).toLowerCase()] || "application/octet-stream";
     res.writeHead(200, { "Content-Type": type, "Cache-Control": "no-cache" });
     if (type.startsWith("text/html")) {
@@ -755,8 +779,32 @@ function createServer(options) {
     sendJson(res, 404, { error: "not_found" });
   });
 
+  /* ninefix64-D: slow-loris bounds (Node defaults are minutes-long;
+     bodies here are small JSON). */
+  server.headersTimeout = 30000;
+  server.requestTimeout = 120000;
   const allConns = new Set();
+  /* ninefix64-D: connection flood bound. Idle sockets that keep
+     ponging were unlimited (heartbeat only reaps dead ones); each
+     holds buffers + presence/queue slots. Generous caps: a venue
+     NAT full of players stays well under the per-IP limit. */
+  const wsMaxConns = Number(config.wsMaxConns) > 0
+    ? Math.floor(Number(config.wsMaxConns)) : 5000;
+  const wsMaxPerIp = Number(config.wsMaxPerIp) > 0
+    ? Math.floor(Number(config.wsMaxPerIp)) : 200;
+  const connsPerIp = new Map();
   attachWebSocket(server, "/ws", (conn, req) => {
+    const ip = clientIp(config, req);
+    if (allConns.size >= wsMaxConns ||
+        (connsPerIp.get(ip) || 0) >= wsMaxPerIp) {
+      try { conn.close(1013); } catch (e) {}
+      return;
+    }
+    connsPerIp.set(ip, (connsPerIp.get(ip) || 0) + 1);
+    conn.on("close", () => {
+      const n = (connsPerIp.get(ip) || 1) - 1;
+      if (n > 0) connsPerIp.set(ip, n); else connsPerIp.delete(ip);
+    });
     allConns.add(conn);
     conn.on("close", () => allConns.delete(conn));
     /* Prefer Cloudflare-minted ICE (2h TTL, cached; see

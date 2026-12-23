@@ -140,7 +140,7 @@ input[type=range]::-moz-range-thumb{width:19px;height:19px;border:0;background:u
 .row button.val:disabled{opacity:.45;cursor:not-allowed}
 </style>
 <script>/* serverD: cloud-save.js 讀 window.HK_API_BASE，跟 hk-server-url/?server= 對齊。ninefix47-B: 同 HKNet.safeServerBase 同一安全閘（https 照用、http 只准本機、>512/帳密/query/hash 唔用），唔合規唔 set，cloud-save 行同源。 */
-try{var _sb=function(v){if(!v||typeof v!=="string")return "";v=v.trim();if(!v||v.length>512||/[\s\u0000-\u001F\u007F]/.test(v))return "";try{var u=new URL(v);var local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);if(u.protocol!=="https:"&&!(u.protocol==="http:"&&local))return "";if(u.username||u.password||u.search||u.hash)return "";return u.origin+u.pathname.replace(/\/+$/,"");}catch(e){return "";}};var _q=new URLSearchParams(location.search).get("server");var _s=_sb(_q)||_sb(localStorage.getItem("hk-server-url"));if(_s)window.HK_API_BASE=_s;}catch(e){}</script>
+try{var _sb=function(v){if(!v||typeof v!=="string")return "";v=v.trim();if(!v||v.length>512||/[\s\u0000-\u001F\u007F]/.test(v))return "";try{var u=new URL(v);var local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);if(u.protocol!=="https:"&&!(u.protocol==="http:"&&local))return "";if(u.username||u.password||u.search||u.hash)return "";return u.origin+u.pathname.replace(/\/+$/,"");}catch(e){return "";}};/* ninefix64-D: ?server= link host only production/local/saved host, else the auth token + cloud save go to a stranger server. */var _saved=_sb(localStorage.getItem("hk-server-url"));var _q=_sb(new URLSearchParams(location.search).get("server"));var _qh="";try{_qh=_q?new URL(_q).host:"";}catch(e){}var _sh="";try{_sh=_saved?new URL(_saved).host:"";}catch(e){}var _qOk=_q&&(_qh==="hk-werewolf-server.onrender.com"||/^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/.test(_qh)||(_sh&&_sh===_qh));var _s=_qOk?_q:_saved;if(_s)window.HK_API_BASE=_s;}catch(e){}</script>
 <style>/* uxF-2026-12-13 hit-area>=44 (invisible, visual unchanged) + focus + reduced-motion */
 button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-within{outline:2px solid #ffe9a8;outline-offset:2px}.switch::after{content:'';position:absolute;inset:-13px -4px}input[type=range]{height:44px}button[data-jlang]{position:relative}button[data-jlang]::after{content:'';position:absolute;inset:-7px 0}.row{min-height:40px}
 </style>
@@ -455,9 +455,19 @@ var HKNet = (function () {
   }
   function base() {
     try {
+      /* ninefix64-D: ?server= link host only production/local/the
+         user's saved host (57-C/60-C rule) — login passwords and
+         Bearer tokens must not go to a stranger server from a link.
+         A custom server the user saved in settings still works. */
+      var saved = safeServerBase(localStorage.getItem("hk-server-url"));
       var q = safeServerBase(new URLSearchParams(location.search).get("server"));
-      if (q) return q;
-      return safeServerBase(localStorage.getItem("hk-server-url"));
+      if (q) {
+        var qHost = new URL(q).host;
+        if (qHost === "hk-werewolf-server.onrender.com" ||
+            /^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/.test(qHost) ||
+            (saved && new URL(saved).host === qHost)) return q;
+      }
+      return saved;
     } catch (e) {}
     return "";
   }

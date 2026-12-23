@@ -49,7 +49,8 @@
   var b8 = { gift: null, picks: [], mode: null, stage: 0,
     checkTarget: 0, swapFirst: 0, items: [] };
   var pendingEnter = null, pendingEnterDone = false;
-  var wsFirstKnife = 0; /* ninefix63 火狼王第二刀：先揀第一刀再揀第二刀 */ /* 斷線重連後補入房動作 */
+  var wsFirstKnife = 0; /* ninefix63 火狼王第二刀：先揀第一刀再揀第二刀 */
+  var seerResultSeenKey = ""; /* ninefix64 查驗結果 state resync 去重 */ /* 斷線重連後補入房動作 */
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "").replace(/[&<>"']/g, function (c) {
@@ -1035,7 +1036,8 @@
       "<p>你係「" + esc(ev.role) + "」" +
       (KNOWN_STEPS.indexOf(ev.step) === -1 && !b8IsB8(ev.step)
         ? "，等法官指示…</p>" : "，揀目標（經伺服器結算）。</p>") + extra +
-      ((b8Cfg && b8Cfg.hide) || (ev.step === "wolves" && ev.firstNightNoKnife) ? "" : /* ninefix63 首夜唔出刀人掣 */
+      ((b8Cfg && b8Cfg.hide) || (ev.step === "wolves" && ev.firstNightNoKnife) ||
+        (ev.step === "poisoner" && !ev.poisonLeft) ? "" : /* ninefix63 首夜唔出刀人掣；ninefix64 毒師無毒唔出目標掣（撳咗 error 會卡面板） */
       targetButtons(b8Cfg ? b8Cfg.kind :
           ev.step === "witch" ? "witch-poison" : ev.step, stepName,
         b8Cfg ? b8Cfg.allowSelf :
@@ -2084,6 +2086,18 @@
       var qqWait = $("rrPanel");
       if (qqWait && qqWait.querySelector("[data-qq-waiting]")) hidePanel();
       if (ev.you && ev.you.role) myRole = ev.you.role;
+      /* ninefix64 預言家重連/跳頁錯過 seer_result：state.you.seerResult 補 toast（去重） */
+      if (ev.you && ev.you.seerResult) {
+        var sr64 = ev.you.seerResult;
+        var srKey = sr64.day + "/" + sr64.target + "/" + sr64.isWolf + "/" + !!sr64.unknown;
+        if (srKey !== seerResultSeenKey) {
+          seerResultSeenKey = srKey;
+          toast("查驗結果：" + (sr64.target ? sr64.target + "號" : "") +
+            (sr64.unknown || sr64.isWolf === null || sr64.isWolf === undefined
+              ? "查唔到" + (sr64.sealed ? "（冰封之夜）" : "")
+              : "係「" + (sr64.isWolf ? "狼人" : "好人") + "」"));
+        }
+      }
       renderSeats(); updateLobbyChrome(); applyMicPolicy();
       if (page === "night.html" || page === "day.html") ensureVoice();
       if (page === "night.html" || page === "day.html") {
@@ -2118,6 +2132,10 @@
           var roles = arr56(ev.roles).filter(function (r) {
             return r && typeof r === "object"; }).map(function (r) {
             return num56(r.seat) + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>"); /* ninefix56-B */
+          /* ninefix64 錯過 game_over 重連：state 附身揭曉補返 */
+          if (ev.wolfSpiritPossessedSeat) roles += "<br>狼靈附身：" +
+            num56(ev.wolfSpiritPossessedSeat) + "號「" +
+            esc(ev.wolfSpiritPossessedRole || "") + "」（完局揭曉）";
           endPanel(ev.winner, roles);
         } else if (el && el.innerText.indexOf("連接伺服器中") !== -1)
           panel("<h3>真人局</h3><p>" + esc(phaseText) + "，等法官指示…" + /* ninefix56-C phase payload 唔入 innerHTML */
@@ -2180,6 +2198,7 @@
     } else if (ev.type === "night_prompt") {
       showPrompt(ev);
     } else if (ev.type === "seer_result") {
+      seerResultSeenKey = ev.day + "/" + ev.target + "/" + ev.isWolf + "/" + !!ev.unknown; /* ninefix64 */
       /* ninefix63 附身/冰封查唔到，唔當好人 */
       if (ev.unknown || ev.isWolf === null || ev.isWolf === undefined)
         panel("<h3>查驗結果</h3><p>" + (ev.target ? ev.target + "號" : "") + "查唔到" +
@@ -2292,11 +2311,15 @@
       if (state && state.you) state.you.seat = ev.seat;
       toast("座位重排，你而家係 " + ev.seat + "號。");
     } else if (ev.type === "wolf_vote") {
-      toast("狼隊友 " + ev.fromSeat + "號想刀 " + ev.target + "號");
+      /* ninefix64 首夜 pass 唔好出「刀 null號」；火夜顯示埋第二刀 */
+      toast(ev.firstNightNoKnife || !ev.target
+        ? "狼隊友 " + ev.fromSeat + "號確認首夜唔刀"
+        : "狼隊友 " + ev.fromSeat + "號想刀 " + ev.target + "號" +
+          (ev.secondTarget ? "，第二刀 " + ev.secondTarget + "號" : ""));
     } else if (ev.type === "poisoner_result") { /* ninefix63 */
       panel("<h3>毒師</h3><p>" + (ev.sealed
         ? "冰封之夜，毒藥被封印，唔消耗、唔生效。"
-        : ev.target ? "已落毒 " + ev.target + "號（毒藥剩 " + (ev.poisonLeft != null ? ev.poisonLeft : "？") + " 瓶，天亮先知結果）。"
+        : ev.target ? "已落毒 " + ev.target + "號（天亮結算先知結果；目標若今晚已刀死，毒藥唔消耗）。" /* ninefix64 poisonLeft 係結算前數字，唔好寫剩幾瓶 */
         : "今晚唔用毒，留返之後。") + "</p>");
     } else if (ev.type === "wolf_spirit_flip") { /* ninefix63 翻牌暗示 */
       panel("<h3>狼王翻牌</h3><p>" + ev.seat + "號翻牌為「" + esc(ev.role || "") + "」。" +
@@ -2513,9 +2536,17 @@
         bad_gift: "揀返一份未派嘅禮物先。",
         bad_mode: "揀返技能先。",
         infect_limit: "最多感染 2 人。",
-        cannot_vote: "你今日唔可以投票（可以發言）。" };
+        cannot_vote: "你今日唔可以投票（可以發言）。",
+        wolf_spirit_first_night_no_knife: "首夜狼隊只相認，唔可以刀人。",
+        wolf_spirit_boom_banned: "冰／火狼王效果日，狼隊唔可以自爆。",
+        no_poison_left: "毒藥已經用咗，今晚唔可以再毒。" }; /* ninefix64 */
       toast(ev.message || (Object.prototype.hasOwnProperty.call(msgs, ev.code)
         ? msgs[ev.code] : ("伺服器錯誤：" + ev.code))); /* ninefix56-B: code=toString 唔出 function */
+      /* ninefix64 夜晚行動被拒（未記錄）：恢復 prompt 俾玩家重揀，
+         唔好卡「已提交」等逾時。已記錄/唔係你步就唔恢復。 */
+      if (prompt && state && state.phase === "night" && acted &&
+          ["already_acted", "not_your_step", "not_night"].indexOf(ev.code) === -1)
+        showPrompt(prompt, true);
       /* 密碼私房：彈窗入密碼再重試入房／觀戰，密碼唔入 URL */
       if ((ev.code === "password_required" || ev.code === "wrong_password") &&
           (params.get("srv") === "join" || params.get("srv") === "spectate")) {

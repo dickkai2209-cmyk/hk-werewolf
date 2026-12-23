@@ -25,6 +25,10 @@ async function mint(fetchImpl) {
     const res = await fetchImpl(
       `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(keyId)}/credentials/generate-ice-servers`,
       { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        /* ninefix64-D: a hung mint must not pin `inflight` forever
+           (every later join then waits out the caller's 3s race). */
+        signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+          ? AbortSignal.timeout(2500) : undefined,
         body: JSON.stringify({ ttl: TTL_SEC }) });
     if (!res.ok) throw new Error(`cloudflare turn mint ${res.status}`);
     const data = await res.json();

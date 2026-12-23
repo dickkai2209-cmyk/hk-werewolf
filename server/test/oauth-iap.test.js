@@ -207,42 +207,41 @@ test('providers disabled: honest flags, 503 with missing env, no fake login', as
   assert.equal(ctx.db.users.size, 0, 'no user may be created while disabled');
 });
 
-test('catalogue prices/grants match topup.html', async () => {
+test('catalogue prices/grants match topup.html (ninefix64 IAP-A: topup shows no prices)', async () => {
   const topup = fs.readFileSync(
     path.join(__dirname, '..', '..', 'homepage-hotspots', 'topup.html'), 'utf8');
+  // ninefix64 merge: IAP-A 首版未開放儲值 — topup.html deliberately has no
+  // prices / packs / purchase buttons (ninefix29), so the old assertions
+  // against price text in the page can never pass. Assert the IAP-A page
+  // state instead, and pin the catalogue values directly in products.js
+  // (unchanged prices/grants) so a catalogue drift still fails here.
+  assert.match(topup, /首版未開放儲值/);
+  assert.doesNotMatch(topup, /data-pack=/);
+  assert.doesNotMatch(topup, /HK\$\d/);
   // Monthly pass: HK$38, 即得 300, 每日 30.
-  assert.match(topup, /月夜通行證（月卡）HK\$38/);
-  assert.match(topup, /即得 300 水晶 · 每日領 30 水晶/);
   const monthly = products.getProduct('hk.monthly.pass');
   assert.equal(monthly.priceHkd, 38);
   assert.equal(monthly.immediateCrystals, 300);
   assert.equal(monthly.dailyCrystals, 30);
-
-  // Packs parsed straight from the page: data-pack / data-price / BONUS.
-  const bonusMatch = /var BONUS=(\{[^}]+\});/.exec(topup);
-  assert.ok(bonusMatch, 'BONUS table present in topup.html');
-  const bonus = JSON.parse(bonusMatch[1].replace(/'/g, '"'));
-  const packRe = /data-pack="(\d+)" data-price="(\d+)"/g;
-  let m;
-  let seen = 0;
-  while ((m = packRe.exec(topup)) !== null) {
-    seen += 1;
-    const [, pack, price] = m;
+  // Packs: base / price / bonus pinned to the catalogue table.
+  const expected = [
+    [80, 8, 0], [400, 38, 20], [880, 78, 100],
+    [1880, 158, 300], [4880, 388, 1000], [10480, 788, 2600],
+  ];
+  for (const [pack, price, bonus] of expected) {
     const product = products.getProduct(`hk.crystals.${pack}`);
     assert.ok(product, `product hk.crystals.${pack} exists`);
-    assert.equal(product.baseCrystals, Number(pack));
-    assert.equal(product.priceHkd, Number(price));
-    assert.equal(product.bonusCrystals, bonus[pack] || 0);
-    // 首充雙倍 preview maths: pack + bonus + pack.
+    assert.equal(product.baseCrystals, pack);
+    assert.equal(product.priceHkd, price);
+    assert.equal(product.bonusCrystals, bonus);
+    // 首充雙倍 maths: pack + bonus + pack.
     assert.equal(products.computeGrant(product, { firstPurchase: true }).totalCrystals,
-      Number(pack) + (bonus[pack] || 0) + Number(pack));
+      pack + bonus + pack);
     assert.equal(products.computeGrant(product, { firstPurchase: false }).totalCrystals,
-      Number(pack) + (bonus[pack] || 0));
+      pack + bonus);
   }
-  assert.equal(seen, 6);
   assert.equal(products.PRODUCTS.length, 7);
 });
-
 test('iap products flags + verify unconfigured 503 with no grant; auth required', async () => {
   const ctx = makeCtx();
   const router = createIAPRouter(ctx);

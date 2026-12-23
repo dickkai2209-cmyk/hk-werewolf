@@ -8,6 +8,11 @@ const { EventEmitter } = require("events");
 
 const GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 const MAX_PAYLOAD = 1024 * 1024; // 1 MiB
+/* ninefix64-D: slow-consumer cap. socket.write() returning false was
+   ignored, so a client that stops reading while the room broadcasts
+   (chat/voice/state) buffered unboundedly in server memory. */
+const MAX_BUFFERED = 4 * 1024 * 1024;
+const utf8Strict = new TextDecoder("utf-8", { fatal: true });
 
 function acceptKey(key) {
   return crypto.createHash("sha1").update(key + GUID).digest("base64");
@@ -36,7 +41,11 @@ class WsConnection extends EventEmitter {
   constructor(socket) {
     super();
     this.socket = socket;
-    this.buffer = Buffer.alloc(0);
+    /* ninefix64-D: chunk list, not Buffer.concat per TCP chunk — a
+       1 MiB frame trickled in 1-byte chunks used to cost O(n^2)
+       copying. Bytes are consolidated once, when a frame completes. */
+    this.chunks = [];
+    this.buffered = 0;
     this.fragments = [];
     this.fragmentOpcode = null;
     this.closed = false;
@@ -52,6 +61,9 @@ class WsConnection extends EventEmitter {
   }
   send(obj) {
     if (this.closed || this.socket.destroyed) return false;
+    if ((this.socket.writableLength || 0) > MAX_BUFFERED) {
+      this.terminate(); return false; /* ninefix64-D: slow consumer */
+    }
     const text = typeof obj === "string" ? obj : JSON.stringify(obj);
     try { this.socket.write(encodeFrame(0x1, Buffer.from(text, "utf8"))); return true; }
     catch (e) { return false; }
@@ -76,7 +88,10 @@ class WsConnection extends EventEmitter {
     /* ninefix63-D: never deliver messages after close/fail (a queued
        continuation frame must not complete a fragmented message). */
     if (this.closed) return;
-    this.buffer = Buffer.concat([this.buffer, chunk]);
+    if (chunk && chunk.length) {
+      this.chunks.push(chunk);
+      this.buffered += chunk.length;
+    }
     for (;;) {
       if (this.closed) return; /* ninefix63-D */
       const frame = this._parseFrame();
@@ -129,33 +144,62 @@ class WsConnection extends EventEmitter {
   }
   _deliver(opcode, payload) {
     if (opcode !== 0x1) { this._fail(1003); return; } // text only
-    this.emit("message", payload.toString("utf8"));
+    /* ninefix64-D: RFC6455 text frames must be valid UTF-8; invalid
+       bytes used to be replacement-char mangled into the JSON layer. */
+    let text;
+    try { text = utf8Strict.decode(payload); }
+    catch (e) { this._fail(1007); return; }
+    this.emit("message", text);
+  }
+  /* First n buffered bytes without consuming (n is a small header). */
+  _peek(n) {
+    if (this.chunks.length === 1) return this.chunks[0].slice(0, n);
+    const parts = [];
+    let need = n;
+    for (const c of this.chunks) {
+      if (need <= 0) break;
+      parts.push(c.slice(0, need));
+      need -= Math.min(need, c.length);
+    }
+    return Buffer.concat(parts);
+  }
+  /* Consume and return the first n buffered bytes. */
+  _take(n) {
+    const out = this._peek(n);
+    let need = n;
+    while (need > 0) {
+      const c = this.chunks[0];
+      if (c.length <= need) { need -= c.length; this.chunks.shift(); }
+      else { this.chunks[0] = c.slice(need); need = 0; }
+    }
+    this.buffered -= n;
+    return out;
   }
   _parseFrame() {
-    const buf = this.buffer;
-    if (buf.length < 2) return null;
-    const fin = (buf[0] & 0x80) !== 0;
-    if (buf[0] & 0x70) return { error: 1002 }; /* ninefix63-D: RSV, no ext */
-    const opcode = buf[0] & 0x0f;
-    const masked = (buf[1] & 0x80) !== 0;
-    let len = buf[1] & 0x7f;
+    if (this.buffered < 2) return null;
+    const head = this._peek(Math.min(this.buffered, 14));
+    const fin = (head[0] & 0x80) !== 0;
+    if (head[0] & 0x70) return { error: 1002 }; /* ninefix63-D: RSV, no ext */
+    const opcode = head[0] & 0x0f;
+    const masked = (head[1] & 0x80) !== 0;
+    let len = head[1] & 0x7f;
     let offset = 2;
     if (!masked) return { error: 1002 }; // RFC6455: client frames MUST be masked
     if (len === 126) {
-      if (buf.length < offset + 2) return null;
-      len = buf.readUInt16BE(offset); offset += 2;
+      if (this.buffered < offset + 2) return null;
+      len = head.readUInt16BE(offset); offset += 2;
     } else if (len === 127) {
-      if (buf.length < offset + 8) return null;
-      const big = buf.readBigUInt64BE(offset); offset += 8;
+      if (this.buffered < offset + 8) return null;
+      const big = head.readBigUInt64BE(offset); offset += 8;
       if (big > BigInt(MAX_PAYLOAD)) return { error: 1009 };
       len = Number(big);
     }
     if (len > MAX_PAYLOAD) return { error: 1009 };
-    if (buf.length < offset + 4 + len) return null;
-    const mask = buf.slice(offset, offset + 4); offset += 4;
-    const payload = Buffer.from(buf.slice(offset, offset + len));
+    if (this.buffered < offset + 4 + len) return null;
+    const frame = this._take(offset + 4 + len);
+    const mask = frame.slice(offset, offset + 4);
+    const payload = Buffer.from(frame.slice(offset + 4));
     for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4];
-    this.buffer = buf.slice(offset + len);
     return { fin, opcode, payload };
   }
 }
@@ -167,7 +211,14 @@ function attachWebSocket(httpServer, wsPath, onConnection) {
     try { pathname = new URL(req.url, "http://localhost").pathname; } catch (e) {}
     if (pathname !== wsPath) { socket.destroy(); return; }
     const key = req.headers["sec-websocket-key"];
-    if (!key || String(req.headers.upgrade || "").toLowerCase() !== "websocket") {
+    /* ninefix64-D: Sec-WebSocket-Key must be base64 of 16 bytes and
+       the version, when sent, must be 13 (RFC6455 §4.2.1). */
+    const keyOk = typeof key === "string" &&
+      /^[A-Za-z0-9+/]{22}==$/.test(key.trim()) &&
+      Buffer.from(key.trim(), "base64").length === 16;
+    const ver = req.headers["sec-websocket-version"];
+    if (!keyOk || (ver !== undefined && String(ver).trim() !== "13") ||
+        String(req.headers.upgrade || "").toLowerCase() !== "websocket") {
       socket.write("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
       socket.destroy();
       return;

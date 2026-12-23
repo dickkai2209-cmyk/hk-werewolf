@@ -130,6 +130,14 @@ class RoomManager {
     this.guildChat = new Map(); // guildId -> last 50 channel messages (memory)
     this.playerChat = new Map(); // pairKey -> last 100 direct messages (memory)
     this.chatProfiles = new Map(); // playerId -> {name,avatar,lastSeen}
+    /* ninefix64-D: playerId -> {hash,userId,updatedAt}. A token-capable
+       client's first presence_hello binds its (public, directory-
+       listed) playerId to a server-issued bearer token; later hellos
+       for that id must present it, so claiming someone's playerId no
+       longer reads their DM history / accepts their invites. Legacy
+       clients that never send the field stay unbound (no regression),
+       but once an id is bound, omitting the token is rejected. */
+    this.presenceBindings = new Map();
     this.connRoom = new Map(); // conn -> room
     this.joinFails = new Map(); // conn -> {count, until} 私房密碼連錯鎖定
     /* Batch 5C invites + queue; batch 7A persistence.
@@ -176,6 +184,12 @@ class RoomManager {
     this.restorePersisted();
     this.sweep = setInterval(() => this.sweepRooms(), 60000);
     if (this.sweep.unref) this.sweep.unref();
+  }
+  /* ninefix64-D: bound in-memory social stores (attacker-minted
+     playerIds/guildIds otherwise grow them without limit). Oldest
+     insertion-order entries go first. */
+  capMap(map, max) {
+    while (map.size > max) map.delete(map.keys().next().value);
   }
   /* ---- batch 7A persistence helpers (write-through, fail-soft) ---- */
   persistQueueEntry(entry) {
@@ -493,8 +507,22 @@ class RoomManager {
         state.you.blackMarketGift = Object.assign({}, g.blackMarketGift);
       }
     }
+    /* ninefix64 狼靈公開狀態頂層俾所有人+觀戰（之前只入 state.you，
+       觀戰/中途入房唔知冰封/火刀/禁爆/火待退出；附身唔入）。 */
+    if (g && typeof g.wolfSpiritPublicState === "function") {
+      const wsPublic = g.wolfSpiritPublicState();
+      if (wsPublic) state.wolfSpirit = wsPublic;
+    }
     if (g && g.phase === "ended") {
       state.roles = room.players.map((p) => ({ seat: p.seat, name: p.name, role: p.role, alive: p.alive }));
+      /* ninefix64 完局附身揭曉入 state：錯過 game_over event 嘅重連/
+         完局後觀戰都睇到（之前只喺 game_over event）。 */
+      if (typeof g.isWolfSpirit === "function" && g.isWolfSpirit() &&
+          g.wolfSpiritPossessedSeat()) {
+        state.wolfSpiritPossessedSeat = g.wolfSpiritPossessedSeat();
+        state.wolfSpiritPossessedRole =
+          g.bySeat(g.wolfSpiritPossessedSeat()).role;
+      }
     }
     return state;
   }
@@ -569,7 +597,7 @@ class RoomManager {
            "knight_duel", "speech_direction_begin", "speech_direction",
            "bear_roar", "day_choice_pending", "day_choice_result",
            "prince_choice_pending", "white_cat_delayed",
-           "robot_detonate", "burn_death"].includes(ev.type)) {
+           "robot_detonate", "burn_death", "wolf_spirit_flip"].includes(ev.type)) { /* ninefix64 翻牌即刷新 state/log/flags */
         this.broadcastState(room);
       }
     }, { phaseTimeoutMs: this.config.phaseTimeoutMs,
@@ -1042,7 +1070,9 @@ class RoomManager {
     const list = this.guildChat.get(me.guildId) || [];
     list.push(message);
     while (list.length > 50) list.shift();
+    this.guildChat.delete(me.guildId); /* ninefix64-D: refresh order */
     this.guildChat.set(me.guildId, list);
+    this.capMap(this.guildChat, 2000);
     const ev = { type: "guild_chat", guildId: me.guildId,
       online: this.guildOnlineCount(me.guildId), message };
     for (const [c, pr] of this.presence)
@@ -1119,7 +1149,9 @@ class RoomManager {
     const list = this.playerChat.get(key) || [];
     list.push(message);
     while (list.length > 100) list.shift();
+    this.playerChat.delete(key); /* ninefix64-D: refresh order */
     this.playerChat.set(key, list);
+    this.capMap(this.playerChat, 5000);
     const targets = this.connsForPlayer(to);
     for (const c of targets)
       c.send({ type: "player_chat", message, peer: this.chatPeerProfile(me.playerId) });
@@ -1288,6 +1320,9 @@ class RoomManager {
         if (ctx.me) return err("already_in_room");
         const room = this.rooms.get(String(msg.code || "").toUpperCase());
         if (!room) return err("room_not_found");
+        if ((room.spectators || []).length >= 100) {
+          return err("spectator_full"); /* ninefix64-D: broadcast fan-out cap */
+        }
         const pwErr = this.gatedPassword(conn, room, msg.password);
         if (pwErr) return err(pwErr);
         this.removeQueueForConn(conn, "entered_room");
@@ -1345,6 +1380,51 @@ class RoomManager {
          local-id invites/directory, but friends online status and
          account invites key off userId only (server-verified). */
       const userId = this.resolveUserId(msg.authToken);
+      /* ninefix64-D: presence-token binding (see constructor). A
+         token-capable client always sends the field (null on first
+         hello); the server issues + binds then, and presence_ok
+         returns the token to this conn only for localStorage. */
+      const tokenCapable = Object.prototype.hasOwnProperty
+        .call(msg, "presenceToken");
+      const presented = typeof msg.presenceToken === "string" &&
+        /^pt_[A-Za-z0-9_-]{43}$/.test(msg.presenceToken)
+        ? msg.presenceToken : null;
+      const presentedHash = presented
+        ? crypto.createHash("sha256").update(presented).digest("hex")
+        : null;
+      let binding = this.presenceBindings.get(pid) || null;
+      if (binding &&
+          Date.now() - binding.updatedAt > 30 * 24 * 3600 * 1000) {
+        this.presenceBindings.delete(pid); binding = null;
+      }
+      let issuedToken = null;
+      if (binding) {
+        const hashOk = presentedHash && presentedHash.length ===
+            binding.hash.length &&
+          crypto.timingSafeEqual(Buffer.from(presentedHash),
+            Buffer.from(binding.hash));
+        if (hashOk) {
+          binding.updatedAt = Date.now();
+          if (userId && !binding.userId) binding.userId = userId;
+          issuedToken = presented;
+        } else if (userId && binding.userId === userId) {
+          /* Verified account owner lost the device token: reissue. */
+          issuedToken = "pt_" + crypto.randomBytes(32).toString("base64url");
+          binding.hash = crypto.createHash("sha256")
+            .update(issuedToken).digest("hex");
+          binding.updatedAt = Date.now();
+        } else {
+          return err("presence_id_taken");
+        }
+      } else if (tokenCapable) {
+        issuedToken = "pt_" + crypto.randomBytes(32).toString("base64url");
+        this.presenceBindings.set(pid, {
+          hash: crypto.createHash("sha256").update(issuedToken)
+            .digest("hex"),
+          userId: userId || null, updatedAt: Date.now() });
+        this.capMap(this.presenceBindings, 20000);
+      }
+      const prevPresence = this.presence.get(conn) || {};
       this.presence.set(conn, {
         playerId: pid,
         userId,
@@ -1352,12 +1432,18 @@ class RoomManager {
         avatar: /^(ajie|a0[1-9]|a10)$/.test(String(msg.avatar || "")) ? String(msg.avatar) : null,
         guildId,
         guildName,
-        invites: (this.presence.get(conn) || {}).invites || [],
+        invites: prevPresence.invites || [],
+        /* ninefix64-D: re-hello must not reset chat rate limits. */
+        lastGuildChatAt: prevPresence.lastGuildChatAt || 0,
+        lastPlayerChatAt: prevPresence.lastPlayerChatAt || 0,
       });
+      this.chatProfiles.delete(pid); /* ninefix64-D: refresh order */
       this.chatProfiles.set(pid, { name: this.presence.get(conn).name,
         avatar: this.presence.get(conn).avatar, lastSeen: Date.now() });
-      conn.send({ type: "presence_ok", playerId: pid,
-        userId, verified: !!userId });
+      this.capMap(this.chatProfiles, 10000);
+      conn.send(Object.assign({ type: "presence_ok", playerId: pid,
+        userId, verified: !!userId },
+        issuedToken ? { presenceToken: issuedToken } : {}));
       /* Batch 7A/9C: reconnecting owner reclaims a dormant restored
          queue entry — queue_state (or queue_matched) follows.
          Registered identity first; a guest token reclaims its own
@@ -1371,8 +1457,12 @@ class RoomManager {
       return;
     }
     if (msg.type === "invite_directory") {
+      /* ninefix64-D: guild membership comes from the caller's verified
+         presence, never a client-claimed guildId (anyone could list a
+         guild's online members by naming it). */
+      const mePr = this.presence.get(conn);
       conn.send(this.directoryFor(conn, msg.friendIds,
-        String(msg.guildId || "").slice(0, 64) || null));
+        mePr ? mePr.guildId : null));
       return;
     }
     if (msg.type === "guild_chat_history") {
@@ -1629,8 +1719,14 @@ class RoomManager {
         if (!room.game || room.game.phase !== "night") return err("not_night");
         // Pack only: hidden wolves （石像鬼/大機/未入隊小機/狼父…) no wolf chat.
         if (!room.game.isPackWolf(me) || me.alive === false) return err("not_wolf");
-        const text = String(msg.text || "").slice(0, 200);
+        /* ninefix64-D: rate limit + control-char strip (63 residual). */
+        if (me._lastChatAt && Date.now() - me._lastChatAt < 400) {
+          return err("chat_rate_limited");
+        }
+        const text = String(msg.text || "")
+          .replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 200);
         if (!text) return;
+        me._lastChatAt = Date.now();
         for (const w of room.players) {
           if (!w.isBot && w.conn && room.game.isPackWolf(w) && w.alive !== false) {
             w.conn.send({ type: "wolf_chat", seat: me.seat, name: me.name, text });
@@ -1639,8 +1735,15 @@ class RoomManager {
         return;
       }
       case "chat": {
-        const text = String(msg.text || "").slice(0, 500);
+        /* ninefix64-D: rate limit + control-char strip (63 residual:
+           unbounded broadcast flood + newline spoofing). */
+        if (me._lastChatAt && Date.now() - me._lastChatAt < 400) {
+          return err("chat_rate_limited");
+        }
+        const text = String(msg.text || "")
+          .replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 500);
         if (!text) return;
+        me._lastChatAt = Date.now();
         this.broadcast(room, { type: "chat", seat: me.seat, name: me.name, text });
         return;
       }
@@ -1651,6 +1754,15 @@ class RoomManager {
         if (!["offer", "answer", "ice", "mute", "speaking", "ready", "leave"].includes(kind)) {
           return err("bad_voice_kind");
         }
+        /* ninefix64-D: signalling flood bound. Mesh join legitimately
+           bursts (offer+ICE per peer), so the cap is generous:
+           600 messages / 10s / seat; beyond that is a flood, and
+           alternating speaking toggles no longer broadcastState
+           unboundedly either (throttled below). */
+        const vNow = Date.now();
+        me._voiceHits = (me._voiceHits || []).filter((t) => vNow - t < 10000);
+        if (me._voiceHits.length >= 600) return err("voice_rate_limited");
+        me._voiceHits.push(vNow);
         if (kind === "mute") {
           me.muted = msg.muted !== false;
           if (!me.muted && !this.micAllowed(room, me)) {
@@ -1680,7 +1792,10 @@ class RoomManager {
         } else {
           this.broadcast(room, relay, me.seat);
           if ((kind === "mute" || kind === "speaking") &&
-              micBefore !== !!me.muted + "/" + !!me.speaking) {
+              micBefore !== !!me.muted + "/" + !!me.speaking &&
+              !(me._lastMicBroadcastAt &&
+                Date.now() - me._lastMicBroadcastAt < 250)) {
+            me._lastMicBroadcastAt = Date.now(); /* ninefix64-D throttle */
             this.broadcastState(room); /* ninefix63-D: change only */
           }
         }

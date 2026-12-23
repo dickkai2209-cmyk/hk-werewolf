@@ -98,6 +98,12 @@
   }
   function isSyncableKey(key) {
     if (!/^hk-[a-z0-9][a-z0-9-]*$/i.test(key)) return false;
+    /* ninefix64-D: reserved-key compare is case-insensitive (an
+       "HK-SERVER-ROOM" key used to collect/apply past the 48-B list)
+       and the device presence identity + its token never sync. */
+    key = key.toLowerCase();
+    if (key === "hk-player-id" || key === "hk-server-role" ||
+        key === "hk-presence-token") return false;
     if (key === "hk-tester" || key === "hk-tester-optout" || key === TOKEN_KEY) return false;
     if (key === "hk-admin-key" || key === "hk-guest-queue-token" || key === "hk-room-join-pw") return false;
     /* ninefix48-B: 房間重連 token／帳號身份／裝置偏好唔上雲（見檔頭）。

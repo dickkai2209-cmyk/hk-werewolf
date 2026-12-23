@@ -67,6 +67,15 @@ function verifyPassword(password, stored) {
     const salt = Buffer.from(parts[4], "base64");
     const expected = Buffer.from(parts[5], "base64");
     if (!N || !r || !p || !salt.length || !expected.length) return false;
+    /* ninefix64-D: stored params are not trusted input — a polluted
+       passHash with N=2^30 / giant salt+hash must fail fast, not make
+       scryptSync allocate gigabytes on every login attempt. Bounds
+       cover our own hashes (N=16384,r=8,p=1,salt16,hash64) with room
+       to raise cost later. */
+    if ((N & (N - 1)) !== 0 || N < 1024 || N > 262144 ||
+        r < 1 || r > 32 || p < 1 || p > 16 ||
+        salt.length < 8 || salt.length > 64 ||
+        expected.length < 16 || expected.length > 128) return false;
     const actual = crypto.scryptSync(String(password), salt, expected.length, { N, r, p });
     return crypto.timingSafeEqual(actual, expected);
   } catch (_) { return false; }
@@ -104,13 +113,23 @@ function verifyToken(token, secret) {
     header = JSON.parse(b64urlDecode(parts[0]).toString("utf8"));
     payload = JSON.parse(b64urlDecode(parts[1]).toString("utf8"));
   } catch (_) { fail("TOKEN_INVALID", "invalid token"); }
-  if (!header || header.alg !== "HS256") fail("TOKEN_INVALID", "invalid token");
+  /* ninefix64-D: header/payload must be plain objects (a signed
+     null/array payload used to slip through and crash callers on
+     payload.exp / payload.sub). */
+  if (!header || typeof header !== "object" || Array.isArray(header) ||
+      header.alg !== "HS256" ||
+      !payload || typeof payload !== "object" || Array.isArray(payload)) {
+    fail("TOKEN_INVALID", "invalid token");
+  }
   const expected = crypto.createHmac("sha256", String(secret))
     .update(parts[0] + "." + parts[1]).digest();
   const actual = b64urlDecode(parts[2]);
   if (actual.length !== expected.length ||
       !crypto.timingSafeEqual(actual, expected)) {
     fail("TOKEN_INVALID", "invalid token");
+  }
+  if (typeof payload.sub !== "string" && typeof payload.sub !== "number") {
+    fail("TOKEN_INVALID", "invalid token"); /* ninefix64-D */
   }
   const now = Math.floor(Date.now() / 1000);
   if (typeof payload.exp !== "number" || payload.exp <= now) {
@@ -417,8 +436,12 @@ function createAuthRouter(ctx) {
       if (!save) {
         return sendJson(res, 200, { data: null, version: 0, updatedAt: null });
       }
+      /* ninefix64-D: never hand back legacy device-local/credential
+         keys stored before they were reserved (mergeSaveData with an
+         empty client side = syncable-only, case-normalised view). */
       sendJson(res, 200, {
-        data: save.data, version: save.version, updatedAt: save.updatedAt,
+        data: mergeSaveData(save.data, {}),
+        version: save.version, updatedAt: save.updatedAt,
       });
     },
 
@@ -450,7 +473,7 @@ function createAuthRouter(ctx) {
             "save was updated elsewhere; merge or reload", {
               serverVersion: err.serverVersion,
               serverUpdatedAt: err.serverUpdatedAt,
-              data: err.serverData,
+              data: err.serverData ? mergeSaveData(err.serverData, {}) : null, /* ninefix64-D */
             });
         }
         throw err;
@@ -467,9 +490,20 @@ function createAuthRouter(ctx) {
         return fail(res, err.code === "SAVE_TOO_LARGE" ? 413 : 400,
           (err.code || "invalid_save").toLowerCase(), err.message);
       }
-      const cur = await db.getSave(user.id);
-      const merged = mergeSaveData(cur ? cur.data : {}, clean.data);
-      const saved = await db.upsertSave(user.id, merged);
+      /* ninefix64-D: merge is read-modify-write — without a version
+         check two devices merging concurrently silently lose one
+         side. Retry against the fresh version on conflict. */
+      let saved = null;
+      for (let attempt = 0; attempt < 3 && !saved; attempt++) {
+        const cur = await db.getSave(user.id);
+        const merged = mergeSaveData(cur ? cur.data : {}, clean.data);
+        try {
+          saved = await db.upsertSave(user.id, merged,
+            cur ? cur.version : 0);
+        } catch (err) {
+          if (err.code !== "VERSION_CONFLICT" || attempt === 2) throw err;
+        }
+      }
       sendJson(res, 200, {
         data: saved.data, version: saved.version, updatedAt: saved.updatedAt,
         removedKeys: clean.removed,

@@ -32,6 +32,14 @@
 const MAX_SAVE_BYTES = 512 * 1024;
 const MAX_SAVE_KEYS = 200;
 const BALANCE_KEYS = ["hk-crystals", "hk-coins", "hk-dodge-cards", "hk-exp-cards"];
+/* ninefix64-D: see isSyncableKey. */
+const DEVICE_LOCAL_KEYS = new Set([
+  "hk-server-url", "hk-server-room", "hk-guest-queue-token",
+  "hk-presence-token", "hk-player-id", "hk-admin-key",
+  "hk-room-join-pw", "hk-server-role", "hk-tester-optout",
+  "hk-owned-extra-backup", "hk-titles-backup",
+  "hk-account", "hk-account-name", "hk-guest", "hk-guest-id",
+]);
 
 function isSyncableKey(key) {
   if (typeof key !== "string") return false;
@@ -40,6 +48,14 @@ function isSyncableKey(key) {
      must not slip the credential into the cloud save. */
   const lower = key.toLowerCase();
   if (lower === "hk-tester" || lower === "hk-auth-token") return false;
+  /* ninefix64-D: device-local / credential keys never sync (the client
+     cloud-save.js already reserved most of these in ninefix48-B, but
+     the server accepted them via direct API / legacy saves: a synced
+     hk-server-url redirects the next device's auth token, hk-server-
+     room carries the seat reconnect token, hk-guest-queue-token /
+     hk-presence-token are bearer tokens, hk-player-id is the device
+     presence identity they bind to). */
+  if (DEVICE_LOCAL_KEYS.has(lower)) return false;
   if (/-tester$/i.test(key)) return false;
   if (/^hk-cloud-/i.test(key)) return false;
   return true;
