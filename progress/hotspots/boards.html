@@ -964,5 +964,26 @@ html body #phone .divider{width:calc(100% - 52px)!important;max-width:calc(100% 
 }
 </style>
 <style>/* ninefix21 sweep: iOS Safari input zoom guard */body #boardSearch{font-size:16px!important}</style>
-</body>
+<script>/* ninefix70-B boards role tap big card skill */
+
+(function(){
+  document.addEventListener('click',function(e){
+    var role=e.target.closest&&e.target.closest('.role'); if(!role)return;
+    var img=role.querySelector('img[data-no]'); if(!img)return;
+    var no=img.getAttribute('data-no'); if(!no)return;
+    var old=document.getElementById('hk70RoleCard'); if(old)old.remove();
+    var lang=''; try{lang=new URLSearchParams(location.search).get('uilang')||localStorage.getItem('hk-ui-lang')||'';}catch(err){}
+    var back=document.createElement('div'); back.id='hk70RoleCard';
+    back.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(5,2,14,.88);display:flex;align-items:center;justify-content:center;padding:14px';
+    back.innerHTML='<div style="width:min(360px,94vw);height:min(640px,92dvh);background:#150b26;border:1.5px solid #c9a227;border-radius:10px;overflow:hidden;display:flex;flex-direction:column">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;color:#ffe9a8;font-weight:900"><span>角色大卡 · 技能</span>'
+      +'<button type="button" id="hk70RoleClose" aria-label="關閉" style="min-width:44px;min-height:36px;background:none;border:1px solid #c9a227;border-radius:6px;color:#ffe9a8;font-size:16px;cursor:pointer">✕</button></div>'
+      +'<iframe title="角色大卡技能" style="flex:1;width:100%;border:0;background:#150b26" src="role-detail.html?no='+encodeURIComponent(no)+(lang?('&uilang='+encodeURIComponent(lang)):'')+'"></iframe></div>';
+    document.body.appendChild(back);
+    back.addEventListener('click',function(ev){if(ev.target===back)back.remove();});
+    back.querySelector('#hk70RoleClose').addEventListener('click',function(){back.remove();});
+  });
+})();
+
+</script></body>
 </html>

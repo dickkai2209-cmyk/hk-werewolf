@@ -17,7 +17,14 @@ function apply(){
  var box=document.getElementById('sceneBox');
  if(box){try{var cur=localStorage.getItem('hk-equipped-scene')||'維多利亞港';
   var a2=Object.prototype.hasOwnProperty.call(window.HK_SCENE_ART,cur)?window.HK_SCENE_ART[cur]:null; /* ninefix60-B */
-  if(Array.isArray(a2)&&a2[mi]&&(cur!=='維多利亞港'||mi===1)){box.style.backgroundImage='url('+a2[mi]+')';box.style.backgroundSize='cover';box.style.backgroundPosition='center 62%';}else{box.style.backgroundImage='';}
+  if(Array.isArray(a2)&&a2[mi]&&(cur!=='維多利亞港'||mi===1)){box.style.backgroundImage='url('+a2[mi]+')';box.style.backgroundSize='cover';box.style.backgroundPosition='center 62%';
+  /* ninefix70-B: preview was 360px art stretched over ~390px box (blurry);
+     load existing 1170x2080 scene-bg hi-res for the preview only. Thumbs stay 360. */
+  var SLUG70={'維多利亞港':'victoria','香港・山頂景':'peak','香港・霓虹旺角':'mongkok','台灣・九份山城':'jiufen','台灣・台北101星空':'taipei101','日本・京都鳥居':'kyoto','日本・富士山月':'fuji'};
+  var slug70=SLUG70[cur];
+  if(slug70){var applyHi=function(){var d=window.HK_SCENE_BG&&window.HK_SCENE_BG[cur];if(d&&d[mi]){box.style.backgroundImage='url('+d[mi]+')';box.setAttribute('data-hk70-scene-hires','1');}};
+   if(window.HK_SCENE_BG&&window.HK_SCENE_BG[cur])applyHi();
+   else{var sc70=document.createElement('script');sc70.src='assets/scene-bg-'+slug70+'.js';sc70.onload=applyHi;document.head.appendChild(sc70);}}}else{box.style.backgroundImage='';}
  }catch(e){}}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();

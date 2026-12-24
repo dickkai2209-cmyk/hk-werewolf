@@ -165,6 +165,18 @@
       var gt = guestQueueToken();
       if (gt) obj = Object.assign({}, obj, { guestQueueToken: gt });
     }
+    /* ninefix70-B: equipped effect sent on room/queue/presence/reconnect
+       (server allowlists 8 names, junk -> null); reconnect carries current name */
+    if (obj && ["create_room","join_room","quick_match","queue_join","presence_hello","reconnect","spectate_room"].indexOf(obj.type) !== -1 && !("effect" in obj)) {
+      var fx70 = null;
+      try { fx70 = localStorage.getItem("hk-equipped-effect") || null; } catch (e) {}
+      obj = Object.assign({}, obj, { effect: fx70 });
+    }
+    if (obj && obj.type === "reconnect" && !obj.name) {
+      var nm70 = "";
+      try { nm70 = (JSON.parse(localStorage.getItem("hk-profile") || "{}").name) || localStorage.getItem("hk-player-name") || ""; } catch (e) {}
+      if (nm70) obj = Object.assign({}, obj, { name: nm70 });
+    }
     try { ws.send(JSON.stringify(obj)); } catch (e) { return false; } /* ninefix57-C */
     return true;
   }

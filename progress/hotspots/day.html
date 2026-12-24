@@ -292,7 +292,7 @@ window.__dayTopbar=function(day,rightText){
     </div>
     <div class="rightcol">
       <div class="voteplaques" id="votePlaques" hidden></div>
-      <div class="standee" id="standee"><img loading="lazy" decoding="async" class="fig" id="standeeFig" src="assets/crops/ajie-fullbody-standee.webp" alt=""><img loading="lazy" decoding="async" class="petimg" id="standeePet" src="assets/crops/pet-owl.png" alt="" hidden><div class="who" id="standeeWho">法官 · 主持中</div></div>
+      <div class="standee" id="standee"><img loading="lazy" decoding="async" class="fig" id="standeeFig" src="assets/crops/ajie-fullbody-standee.webp" alt=""><img loading="lazy" decoding="async" class="petimg" id="standeePet" src="assets/crops/pet-owl.png" alt="" hidden><div class="who" id="standeeWho"></div><!-- ninefix70-B own name+seat --></div>
     </div>
   </div>
   <div id="toast"></div>
@@ -493,18 +493,11 @@ function showSpeakBar(handlers) {
   if (!speakBarEl) {
     speakBarEl = document.createElement("div");
     speakBarEl.id = "speakBar";
-    speakBarEl.style.cssText = "position:absolute;left:8px;right:8px;bottom:158px;z-index:70;" +
-      "background:rgba(20,12,40,.96);border:1.5px solid #c9a227;border-radius:12px;padding:8px;" +
-      "box-shadow:none;color:#fdf6d8";
+    /* ninefix70-B: no bottom big speech box, voice only (no typing) */
+    speakBarEl.style.cssText = "position:absolute;left:50%;transform:translateX(-50%);bottom:158px;z-index:70;background:none;border:0;padding:0;box-shadow:none";
     speakBarEl.innerHTML =
-      '<div style="display:flex;gap:6px;align-items:stretch">' +
-      '<button type="button" id="holdTalkBtn" style="flex:none;min-height:44px;padding:0 12px;border-radius:9px;' +
-      'border:1.5px solid #d4af37;background:linear-gradient(180deg,#6b4d08,#3d2c05);color:#ffe9a8;font-weight:900;cursor:pointer">按住發言</button>' +
-      '<input id="speakText" type="text" maxlength="80" placeholder="打字發言…例如：我表水好人" ' +
-      'style="flex:1;min-width:0;min-height:44px;border-radius:9px;border:1px solid #8a6d1f;background:#150b26;color:#fff6d8;padding:0 10px;font-size:16px;text-align:left">' +
-      '<button type="button" id="speakSendBtn" style="flex:none;min-height:44px;padding:0 12px;border-radius:9px;' +
-      'border:1.5px solid #d4af37;background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font-weight:900;cursor:pointer">送出</button></div>' +
-      '<div id="speakTags" style="display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;margin-top:7px;padding-bottom:2px;scrollbar-width:none"></div>';
+      '<button type="button" id="holdTalkBtn" style="min-height:44px;padding:0 18px;border-radius:999px;' +
+      'border:1.5px solid #d4af37;background:linear-gradient(180deg,#6b4d08,#3d2c05);color:#ffe9a8;font-weight:900;cursor:pointer">按住發言</button>'; /* ninefix70-B voice only */
     document.getElementById("phone").appendChild(speakBarEl);
     var hold = speakBarEl.querySelector("#holdTalkBtn");
     var holdOn = function (e) { e.preventDefault(); hold.textContent = "發言中…放手靜音";
@@ -515,32 +508,9 @@ function showSpeakBar(handlers) {
     hold.addEventListener("pointerup", holdOff);
     hold.addEventListener("pointerleave", holdOff);
     hold.addEventListener("pointercancel", holdOff);
-    var send = function () {
-      var inp = speakBarEl.querySelector("#speakText");
-      var v = (inp.value || "").trim(); if (!v) return;
-      inp.value = "";
-      if (speakBarHandlers && speakBarHandlers.send) speakBarHandlers.send(v);
-    };
-    speakBarEl.querySelector("#speakSendBtn").addEventListener("click", send);
-    speakBarEl.querySelector("#speakText").addEventListener("keydown", function (e) {
-      if (e.key === "Enter") send();
-    });
+    /* ninefix70-B: text send removed (voice only) */
   }
-  var tags = ["我表水好人", "報查驗", "金水", "查殺", "點票出查殺", "唔好分票"];
-  if (g.sheriffSeat && G.player(g, g.sheriffSeat).alive) tags.push("跟警長歸票");
-  var tagWrap = speakBarEl.querySelector("#speakTags");
-  tagWrap.innerHTML = "";
-  tags.forEach(function (tag) {
-    var b = document.createElement("button");
-    b.type = "button"; b.textContent = tag;
-    b.style.cssText = "min-height:32px;padding:2px 10px;border-radius:999px;border:1px solid rgba(212,175,55,.75);" +
-      "background:rgba(14,8,28,.92);color:#ffe9a8;font-weight:900;cursor:pointer";
-    b.addEventListener("click", function () {
-      if (speakBarHandlers && speakBarHandlers.send) speakBarHandlers.send(tag);
-    });
-    tagWrap.appendChild(b);
-  });
-  speakBarEl.style.display = "block";
+  speakBarEl.style.display = "block"; /* ninefix70-B: quick text tags removed */
 }
 /* 狼人自爆即時中斷發言：他人發言期間浮動掣（雙爆吞警徽／白天自爆入夜） */
 var boomFloatEl = null;
@@ -975,7 +945,14 @@ function figForSeat(seat) {
 }
 function setStandee(who, petSrc, seat) {
   var whoEl = document.getElementById("standeeWho");
-  if (whoEl) whoEl.textContent = who;
+  /* ninefix70-B: bottom-right plate shows own name + seat number, not judge */
+  if (whoEl) {
+    var ownName = "";
+    try { ownName = (window.HKState && HKState.profile().name) || JSON.parse(localStorage.getItem("hk-profile") || "{}").name || ""; } catch (e) {}
+    if (!ownName && typeof me !== "undefined" && me && me.name) ownName = me.name;
+    var ownSeat = (typeof g !== "undefined" && g && g.mySeat) ? g.mySeat : "";
+    whoEl.textContent = ownSeat ? ((ownName || "我") + " · " + ownSeat + "號") : (ownName || who);
+  }
   var figEl = document.getElementById("standeeFig");
   if (figEl) figEl.src = figForSeat(seat);
   /* game-dynamics.js 會移除舊寵物 sprite（#standeePet）換新 rig；
