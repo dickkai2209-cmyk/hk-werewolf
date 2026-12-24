@@ -240,8 +240,8 @@
     'html[data-hk-frame] .seat.me .av{border-color:transparent !important;outline:none !important;box-shadow:none !important}',
     'html[data-hk-frame] .seat.me.rr-speaking .av{box-shadow:0 0 0 2px #7be495,0 0 14px 4px rgba(123,228,149,.75) !important}',
     '.hk-frameov{position:absolute;object-fit:contain;z-index:3;pointer-events:none;border-radius:0 !important;overflow:visible !important}',
-    'html[data-hk-frame] .seat.me.speaking .hk-frameov,html[data-hk-frame] .seat.me.raised .hk-frameov{filter:drop-shadow(0 0 6px rgba(245,215,110,.9))}',
-    'html[data-hk-frame] .seat.me.sel .hk-frameov{filter:drop-shadow(0 0 6px rgba(255,90,90,.9))}',
+    'html[data-hk-frame] .seat.me.speaking .hk-frameov,html[data-hk-frame] .seat.me.raised .hk-frameov{filter:none}', /* ninefix70-B frame no shadow */
+    'html[data-hk-frame] .seat.me.sel .hk-frameov{filter:none}', /* ninefix70-B frame no shadow */
     'html[data-hk-frame] .seat.me.dead .hk-frameov{filter:grayscale(.9);opacity:.55}',
     'html[data-hk-frame] .seat.me .no,html[data-hk-frame] .seat.me .badge,html[data-hk-frame] .seat.me .mebadge,html[data-hk-frame] .seat.me .handbadge,html[data-hk-frame] .seat.me .micbadge,html[data-hk-frame] .seat.me .sic{z-index:6 !important}',
     'html[data-hk-frame] .topbar .pills{position:relative;z-index:6}',
@@ -296,8 +296,137 @@
     } finally { frameBusy = false; }
   }
   window.HKApplyFrame = applyFrame;
+
+  /* ninefix70-B: equipped effect must appear IN GAME (was only shop/profile preview;
+     hk-equipped-effect was never read by game pages). Entrance: once on game page
+     load, plays ~2.4s then removes itself. Speaking: shown only while own seat is
+     speaking. Chat frame: own chat bubble framed. No resident heavy animation. */
+  var FX70 = {
+    "血月登場特效": { kind: "entrance", img: "assets/crops/shop142-fx-bloodmoon.png", glow: "rgba(255,60,60,.55)" },
+    "星辰降臨特效": { kind: "entrance", img: "assets/crops/shop142-fx-galaxy.png", glow: "rgba(140,110,255,.55)" },
+    "金色聲浪": { kind: "speak", img: "assets/crops/shop142-fx-speak-1.png", glow: "rgba(255,200,70,.55)" },
+    "紫晶光環": { kind: "speak", img: "assets/crops/shop142-fx-speak-2.png", glow: "rgba(190,90,255,.55)" },
+    "暗影狼嘯": { kind: "speak", img: "assets/crops/shop142-fx-speak-3.png", glow: "rgba(255,90,90,.55)" },
+    "古金卷軸框": { kind: "chat", img: "assets/crops/shop142-fx-chat-1.png", glow: "rgba(255,190,80,.85)" },
+    "血月霓虹框": { kind: "chat", img: "assets/crops/shop142-fx-chat-2.png", glow: "rgba(255,70,110,.85)" },
+    "星空流光框": { kind: "chat", img: "assets/crops/shop142-fx-chat-3.png", glow: "rgba(90,170,255,.85)" }
+  };
+  function fx70Equipped() {
+    try { var n = localStorage.getItem("hk-equipped-effect") || "";
+      return Object.prototype.hasOwnProperty.call(FX70, n) ? { name: n, fx: FX70[n] } : null;
+    } catch (e) { return null; }
+  }
+  function fx70Page() { var m = location.pathname.match(/([^\/]+)\.html$/); return m ? m[1] : "index"; }
+  function fx70Style() {
+    if (document.getElementById("hkFx70Style")) return;
+    var st = document.createElement("style"); st.id = "hkFx70Style";
+    st.textContent = [
+      ".hk-fx70-entrance{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);z-index:999;pointer-events:none;width:min(320px,86vw);text-align:center;animation:hkFx70In 3.4s ease both}",
+      ".hk-fx70-entrance img{width:100%;height:auto;display:block}",
+      ".hk-fx70-entrance .hk-fx70-glow{position:absolute;inset:-18% -6%;border-radius:50%;z-index:-1}",
+      "@keyframes hkFx70In{0%{opacity:0;transform:translate(-50%,-50%) scale(.82)}18%{opacity:1;transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-54%) scale(1.04)}}",
+      ".hk-fx70-speak{position:absolute;left:50%;top:-14px;transform:translateX(-50%);z-index:7;pointer-events:none;width:118px;max-width:none;animation:hkFx70Pulse 1s ease-in-out infinite alternate}",
+      "@keyframes hkFx70Pulse{from{opacity:.75;transform:translateX(-50%) scale(.96)}to{opacity:1;transform:translateX(-50%) scale(1.04)}}",
+      "@media (prefers-reduced-motion:reduce){.hk-fx70-entrance,.hk-fx70-speak{animation:none!important}}"
+    ].join("\n");
+    document.head.appendChild(st);
+  }
+  var fx70EntranceDone = false;
+  function applyEffect70() {
+    var page = fx70Page();
+    var inGame = /^(lobby-6|lobby-12|lobby-fun|day|night|draw-card)$/.test(page);
+    var eq = fx70Equipped();
+    /* chat frame: own bubbles only, any page with player chat */
+    var oldChat = document.getElementById("hkFx70ChatStyle");
+    if (eq && eq.fx.kind === "chat") {
+      if (!oldChat) { oldChat = document.createElement("style"); oldChat.id = "hkFx70ChatStyle"; document.head.appendChild(oldChat); }
+      oldChat.textContent = ".pc-msg.me .pc-bubble{border:2px solid " + eq.fx.glow + "!important;box-shadow:0 0 10px " + eq.fx.glow + ",inset 0 0 12px rgba(0,0,0,.25)!important;background-image:url(" + eq.fx.img + ")!important;background-size:100% 100%!important;background-repeat:no-repeat!important}";
+    } else if (oldChat) oldChat.remove();
+    if (!inGame || !eq) return;
+    fx70Style();
+    if (eq.fx.kind === "entrance" && !fx70EntranceDone) {
+      fx70EntranceDone = true;
+      var host = document.getElementById("phone") || document.body;
+      if (getComputedStyle(host).position === "static") host.style.position = "relative";
+      var ov = document.createElement("div"); ov.className = "hk-fx70-entrance"; ov.setAttribute("aria-hidden", "true");
+      ov.setAttribute("data-hk-fx70", eq.name);
+      ov.innerHTML = '<span class="hk-fx70-glow" style="background:radial-gradient(circle,' + eq.fx.glow + ' 0%,rgba(0,0,0,0) 68%)"></span><img src="' + eq.fx.img + '" alt="">';
+      host.appendChild(ov);
+      setTimeout(function () { ov.remove(); }, 3500);
+    }
+    if (eq.fx.kind === "speak") {
+      document.querySelectorAll(".seat.me").forEach(function (seat) {
+        var speaking = seat.classList.contains("speaking") || seat.classList.contains("rr-speaking");
+        var img = seat.querySelector(":scope > .hk-fx70-speak");
+        if (speaking && !img) {
+          if (getComputedStyle(seat).position === "static") seat.style.position = "relative";
+          img = document.createElement("img"); img.className = "hk-fx70-speak"; img.alt = "";
+          img.setAttribute("data-hk-fx70", eq.name); img.src = eq.fx.img; seat.appendChild(img);
+        } else if (!speaking && img) img.remove();
+      });
+    }
+  }
+  window.HKApplyEffect70 = applyEffect70;
+
+  /* ninefix70-B: top crystal pill -> topup page (existing topup page, IAP-A copy
+     unchanged; no prices/packages added). Coin pill behaviour untouched. */
+  function bindCrystalPill70() {
+    document.querySelectorAll(".topbar .pill").forEach(function (pill) {
+      if (pill.closest("a") || pill.querySelector("a")) return;
+      var img = pill.querySelector("img.pic");
+      var isCrystal = (img && /ic-crystal/.test(img.getAttribute("src") || "")) || /水晶|Crystals/.test(pill.textContent || "");
+      if (!isCrystal) return;
+      pill.style.cursor = "pointer"; pill.setAttribute("role", "link"); pill.setAttribute("aria-label", "水晶，前往儲值");
+      pill.addEventListener("click", function () { location.href = "topup.html"; });
+    });
+  }
+
+  /* ninefix70-B: homepage nameplate tap -> rename (same hk-profile store as
+     profile/HKState.setProfile, so every page syncs). */
+  function bindRename70() {
+    if (fx70Page() !== "index") return;
+    var who = document.querySelector(".topbar .who"); if (!who || who.dataset.hkRename70) return;
+    who.dataset.hkRename70 = "1";
+    who.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var cur = "阿傑";
+      try { cur = (window.HKState && HKState.profile().name) || JSON.parse(localStorage.getItem("hk-profile") || "{}").name || cur; } catch (err) {}
+      var back = document.createElement("div"); back.className = "hkav-back on"; back.id = "hkRename70";
+      back.innerHTML = '<div class="hkav-box" role="dialog" aria-label="改名">' +
+        '<div class="hkav-head"><span class="hkav-title">改名</span><button type="button" class="hkav-close" aria-label="關閉">✕</button></div>' +
+        '<input id="hkRename70Input" maxlength="12" style="width:100%;box-sizing:border-box;height:40px;padding:0 12px;background:#150b26;border:1px solid #c9a227;border-radius:3px;color:#ffe9a8;font-size:16px;font-weight:900" aria-label="新名字">' +
+        '<div id="hkRename70Err" style="min-height:20px;color:#ff9a8a;font-size:12px;font-weight:700;padding-top:4px"></div>' +
+        '<div class="hkav-actions"><button type="button" class="hkav-btn ghost" id="hkRename70Cancel">取消</button>' +
+        '<button type="button" class="hkav-btn" id="hkRename70Save">保存</button></div></div>';
+      document.body.appendChild(back);
+      var input = back.querySelector("#hkRename70Input"); input.value = cur; input.focus(); input.select();
+      function close() { back.remove(); }
+      back.addEventListener("click", function (ev) { if (ev.target === back) close(); });
+      back.querySelector(".hkav-close").addEventListener("click", close);
+      back.querySelector("#hkRename70Cancel").addEventListener("click", close);
+      back.querySelector("#hkRename70Save").addEventListener("click", function () {
+        var name = input.value.trim().slice(0, 12);
+        if (!name) { back.querySelector("#hkRename70Err").textContent = "名字唔可以係空白。"; return; }
+        var title = "";
+        try { title = (window.HKState && HKState.profile().title) || JSON.parse(localStorage.getItem("hk-profile") || "{}").title || ""; } catch (err) {}
+        if (window.HKState && HKState.setProfile) HKState.setProfile(name, title);
+        else { try { localStorage.setItem("hk-profile", JSON.stringify({ name: name, title: title })); } catch (err) {} }
+        document.querySelectorAll(".topbar .who .nm, [data-hk-name]").forEach(function (el) { el.textContent = name; });
+        /* ninefix70-B: server rename sync (friends/guild/ranking read users.name) */
+        try {
+          var tok70 = localStorage.getItem("hk-auth-token") || localStorage.getItem("hk-guest-token") || "";
+          if (tok70) fetch("/api/auth/name", { method: "PATCH",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok70 },
+            body: JSON.stringify({ name: name }) }).catch(function () {});
+        } catch (err) {}
+        if (window.HKState && HKState.paint) HKState.paint();
+        close();
+      });
+    }, true);
+  }
+
   var frameTimer = null;
-  function queueFrame() { clearTimeout(frameTimer); frameTimer = setTimeout(applyFrame, 60); }
+  function queueFrame() { clearTimeout(frameTimer); frameTimer = setTimeout(function(){ applyFrame(); applyEffect70(); }, 60); } /* ninefix70-B */
   if (window.MutationObserver) {
     new MutationObserver(queueFrame).observe(document.documentElement, { childList: true, subtree: true });
   }
@@ -307,6 +436,7 @@
   function bind() {
     applyFrame();
     apply();
+    applyEffect70(); bindCrystalPill70(); bindRename70(); /* ninefix70-B */
     ensureTaskPlaque();
     paintBalances();
     /* Group B: site-wide local state (profile name/title, wallet,
