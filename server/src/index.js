@@ -976,12 +976,24 @@ function createServer(options) {
        and replay in order once rooms is attached; a conn that
        closes during the mint is never attached at all. */
     const early = [];
+    let earlyBytes = 0;
     let earlyClosed = false;
     const onEarly = (text) => {
-      if (early.length >= 100) { try { conn.terminate(); } catch (e) {} return; }
+      /* ninefix72-C: bound buffered BYTES, not just frame count.
+         The count-only cap (100) let one conn pin 100 x 1 MiB
+         (MAX_PAYLOAD) of strings for the whole mint window, and
+         200 conns/IP could multiply that into an OOM. Legit first
+         frames (presence_hello / create_room / reconnect /
+         queue_*) are a few KB even with an authToken; 256 KiB
+         total is generous headroom. */
+      earlyBytes += Buffer.byteLength(text, "utf8");
+      if (early.length >= 100 || earlyBytes > 256 * 1024) {
+        try { conn.terminate(); } catch (e) {} return;
+      }
       early.push(text);
     };
-    const onEarlyClose = () => { earlyClosed = true; };
+    const onEarlyClose = () => { /* ninefix72-C: drop buffered bytes */
+      earlyClosed = true; early.length = 0; earlyBytes = 0; };
     conn.on("message", onEarly);
     conn.on("close", onEarlyClose);
     const attach = (iceServersList) => {
