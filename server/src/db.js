@@ -289,6 +289,13 @@ function displayName(name) {
    password, conn/bind closure or auth token handed in by a caller
    is dropped here, so persistence can never leak it. */
 const GUEST_TOKEN_HASH_RE = /^[a-f0-9]{64}$/;
+/* ninefix70-C: equipped shop effect on a queue entry (rooms.js
+   EQUIPPED_EFFECTS — keep the two lists identical). Stored so a
+   restart-restored queue seat still shows its entrance/speech
+   effect; anything not on the list normalises to null. */
+const EQUIPPED_EFFECTS = ["血月登場特效", "星辰降臨特效", "金色聲浪",
+  "紫晶光環", "暗影狼嘯", "古金卷軸框", "血月霓虹框", "星空流光框"];
+const cleanEffect = (v) => EQUIPPED_EFFECTS.includes(v) ? v : null;
 function queueEntryNorm(e) {
   if (!e) return null;
   /* Batch 9C: a guest entry persists only via its token HASH
@@ -307,6 +314,7 @@ function queueEntryNorm(e) {
     key: String(e.key || e.board || ""),
     name: String(e.name || "玩家").slice(0, 24),
     avatar: e.avatar ? String(e.avatar).slice(0, 16) : null,
+    effect: cleanEffect(e.effect), /* ninefix70-C */
     sheriffOpt: e.sheriffOpt === undefined ? null : e.sheriffOpt,
     enqueuedAt: Number(e.enqueuedAt) || 0,
     expiresAt: Number(e.expiresAt) || 0 };
@@ -322,6 +330,7 @@ function queueEntryPublic(e) {
   return { userId: guestTokenHash ? null : (e.userId || null),
     guestTokenHash: guestTokenHash || null,
     board: e.board, key: e.key, name: e.name, avatar: e.avatar,
+    effect: cleanEffect(e.effect), /* ninefix70-C */
     sheriffOpt: e.sheriffOpt === undefined ? null : e.sheriffOpt,
     enqueuedAt: e.enqueuedAt, expiresAt: e.expiresAt };
 }
@@ -475,7 +484,7 @@ function initSqlite(db, file) {
     " user_id TEXT PRIMARY KEY, board TEXT NOT NULL, queue_key TEXT NOT NULL," +
     " name TEXT, avatar TEXT, sheriff_opt TEXT," +
     " enqueued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL," +
-    " guest_token_hash TEXT);" +
+    " guest_token_hash TEXT, effect TEXT);" +
     "CREATE INDEX IF NOT EXISTS match_queue_expires ON match_queue(expires_at);" +
     /* ninefix70: match_queue_guest_token index must NOT be created
        here. On a pre-9C database file match_queue already exists
@@ -514,6 +523,13 @@ function initSqlite(db, file) {
     .map((c) => c.name);
   if (!queueCols.includes("guest_token_hash")) {
     db.exec("ALTER TABLE match_queue ADD COLUMN guest_token_hash TEXT");
+  }
+  /* ninefix70-C: equipped-effect column for queue entries. Same
+     old-schema rule as guest_token_hash: ensure the column on
+     pre-existing files BEFORE any statement names it (the CREATE
+     TABLE above is a no-op there); existing rows keep NULL. */
+  if (!queueCols.includes("effect")) {
+    db.exec("ALTER TABLE match_queue ADD COLUMN effect TEXT");
   }
   /* Index only after the column is guaranteed to exist (ninefix70). */
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS match_queue_guest_token" +
@@ -1243,16 +1259,17 @@ function sqliteStore(db, file) {
       const e = queueEntryNorm(entry);
       if (!e) return null; /* no userId + no guest hash: never persisted */
       db.prepare("INSERT INTO match_queue(user_id,board,queue_key,name," +
-        "avatar,sheriff_opt,enqueued_at,expires_at,guest_token_hash)" +
-        " VALUES(?,?,?,?,?,?,?,?,?)" +
+        "avatar,sheriff_opt,enqueued_at,expires_at,guest_token_hash,effect)" +
+        " VALUES(?,?,?,?,?,?,?,?,?,?)" +
         " ON CONFLICT(user_id) DO UPDATE SET board=excluded.board," +
         " queue_key=excluded.queue_key, name=excluded.name," +
         " avatar=excluded.avatar, sheriff_opt=excluded.sheriff_opt," +
         " enqueued_at=excluded.enqueued_at, expires_at=excluded.expires_at," +
-        " guest_token_hash=excluded.guest_token_hash")
+        " guest_token_hash=excluded.guest_token_hash," +
+        " effect=excluded.effect")
         .run(e.userId, e.board, e.key, e.name, e.avatar,
              JSON.stringify(e.sheriffOpt), e.enqueuedAt, e.expiresAt,
-             e.guestTokenHash);
+             e.guestTokenHash, e.effect);
       return queueEntryPublic(e);
     },
     removeQueueEntry(idOrEntry) {
@@ -1269,7 +1286,8 @@ function sqliteStore(db, file) {
         return queueEntryPublic({ userId: r.user_id,
           guestTokenHash: r.guest_token_hash || null,
           board: r.board, key: r.queue_key,
-          name: r.name, avatar: r.avatar, sheriffOpt,
+          name: r.name, avatar: r.avatar, effect: r.effect || null,
+          sheriffOpt,
           enqueuedAt: r.enqueued_at, expiresAt: r.expires_at });
       });
     },

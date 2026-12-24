@@ -535,6 +535,42 @@ function createAuthRouter(ctx) {
       sendJson(res, 200, { token: issueToken(updated), user: publicUser(updated) });
     },
 
+    /* ninefix70-C: display-name rename. There was NO endpoint:
+       homepage rename only wrote localStorage/cloud-save keys
+       (hk-player-name / hk-profile), while friends / guild owner+
+       members / ranking all read users.name at query time — so a
+       rename never synced to anyone else. This updates the account
+       row; every read-time join then shows the new name (ranking
+       cache drops in db.updateUser). Guest tokens may rename too
+       (nameplate works pre-login). Validation mirrors cleanName
+       (control/bidi strip, 24 code points) but REJECTS empty /
+       over-long instead of silently truncating, so the client can
+       tell the player. No sensitive-word list exists anywhere in
+       the server today; none is invented here. */
+    "PATCH /api/auth/name": async (req, res) => {
+      const user = await requireUser(req, res);
+      if (!user) return;
+      const retry = saveWriteLimited(user.id);
+      if (retry) {
+        return fail(res, 429, "rate_limited", "too many name changes",
+          { retryAfterSec: retry });
+      }
+      const body = await readJsonBody(req);
+      if (typeof body.name !== "string") {
+        return fail(res, 400, "invalid_name", "name required");
+      }
+      const cleaned = [...body.name
+        .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ")
+        .replace(/\s+/g, " ").trim()];
+      if (!cleaned.length || cleaned.length > 24) {
+        return fail(res, 400, "invalid_name",
+          "name must be 1-24 characters");
+      }
+      const updated = await db.updateUser(user.id,
+        { name: cleaned.join("") });
+      sendJson(res, 200, { ok: true, user: publicUser(updated) });
+    },
+
     "GET /api/auth/me": async (req, res) => {
       const user = await requireUser(req, res);
       if (!user) return;

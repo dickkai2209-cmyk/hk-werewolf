@@ -43,6 +43,11 @@
                                                  密碼私房觀戰同樣要啱密碼
      {type:"wolf_chat", text}                 wolves only, night only
      {type:"presence_hello", playerId, name, avatar, guildId, guildName}
+     effect? on create_room/join_room/quick_match/queue_join/
+       presence_hello/reconnect: equipped shop effect name
+       (hk-equipped-effect); allowlisted server-side, exposed as
+       players[].effect in room_state + chat payloads so OTHER
+       players render entrance/speech/chat effects in game.
      {type:"invite_directory", friendIds, guildId} -> online friends/guild
      {type:"room_invite", toPlayerId}         lobby only; pushes room_invite
      {type:"invite_decline", toPlayerId}      tell inviter you declined
@@ -137,6 +142,17 @@ function cleanDisplayName(name, fallback) {
    bidi-override in a message could visually reorder / spoof the
    sender line in every client that renders it. Same strip as
    display names; collapse=true keeps guild/DM whitespace folding. */
+/* ninefix70-C: equipped-effect sync. The 8 shop effects
+   (profile-change/shop EFFECTS, hk-equipped-effect) were preview-
+   only: the client never sent the choice and room_state had no
+   field, so nobody else could see an entrance/speech/chat effect
+   in game. Allowlist exact names (same list in db.js queue
+   whitelist); anything else -> null, never echoed into state. */
+const EQUIPPED_EFFECTS = ["血月登場特效", "星辰降臨特效", "金色聲浪",
+  "紫晶光環", "暗影狼嘯", "古金卷軸框", "血月霓虹框", "星空流光框"];
+function cleanEffect(v) {
+  return EQUIPPED_EFFECTS.includes(v) ? v : null;
+}
 function cleanChatText(raw, max, collapse) {
   let text = String(raw || "")
     .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ");
@@ -309,6 +325,7 @@ class RoomManager {
         const entry = { conn: null, bind: null, board: e.board,
           key: e.key || this.queueKey(e.board, e.sheriffOpt),
           name: e.name || "玩家", avatar: e.avatar || null,
+          effect: cleanEffect(e.effect), /* ninefix70-C */
           userId: e.userId || null,
           guestTokenHash: e.guestTokenHash || null,
           guestQueueToken: null, /* raw token only ever held by client */
@@ -369,7 +386,7 @@ class RoomManager {
     const a = Buffer.from(hash), b = Buffer.from(room.pwHash);
     return a.length === b.length && crypto.timingSafeEqual(a, b) ? null : "wrong_password";
   }
-  createRoom(board, hostName, avatar, isPublic, password, sheriffOpt, userId) {
+  createRoom(board, hostName, avatar, isPublic, password, sheriffOpt, userId, effect) {
     if (!isBoard(board)) return { error: "unsupported_board" }; /* ninefix63-D */
     if (this.rooms.size >= this.maxRooms) {
       return { error: "server_busy" }; /* ninefix65-C */
@@ -393,15 +410,16 @@ class RoomManager {
       touchedAt: Date.now(),
     };
     this.rooms.set(room.code, room);
-    const host = this.addHuman(room, hostName, true, avatar, userId);
+    const host = this.addHuman(room, hostName, true, avatar, userId, effect);
     return { room, player: host };
   }
-  addHuman(room, name, isHost, avatar, userId) {
+  addHuman(room, name, isHost, avatar, userId, effect) {
     const seat = room.players.length + 1;
     const player = {
       seat,
       name: cleanDisplayName(name, "玩家" + seat), /* ninefix66-C */
       avatar: /^(ajie|a0[1-9]|a10)$/.test(String(avatar || "")) ? String(avatar) : null,
+      effect: cleanEffect(effect), /* ninefix70-C */
       isBot: false,
       connected: false,
       ready: !!isHost,
@@ -419,18 +437,18 @@ class RoomManager {
     room.touchedAt = Date.now();
     return player;
   }
-  joinRoom(code, name, avatar, password, userId) {
+  joinRoom(code, name, avatar, password, userId, effect) {
     const room = this.rooms.get(String(code || "").toUpperCase());
     if (!room) return { error: "room_not_found" };
     const pwErr = this.checkRoomPassword(room, password);
     if (pwErr) return { error: pwErr };
     if (room.started) return { error: "game_started" };
     if (room.players.length >= room.size) return { error: "room_full" };
-    return { room, player: this.addHuman(room, name, false, avatar, userId) };
+    return { room, player: this.addHuman(room, name, false, avatar, userId, effect) };
   }
   /* 一鍵湊局: join the fullest open public room for the board,
      otherwise create a new public room. Empty seats Bot-fill on start. */
-  quickMatch(board, name, avatar, sheriffOpt, userId) {
+  quickMatch(board, name, avatar, sheriffOpt, userId, effect) {
     if (!isBoard(board)) return { error: "unsupported_board" }; /* ninefix63-D */
     let best = null;
     for (const room of this.rooms.values()) {
@@ -442,8 +460,8 @@ class RoomManager {
       if (!humans.some((q) => q.connected)) continue;
       if (!best || humans.length > best.players.filter((q) => !q.isBot).length) best = room;
     }
-    if (best) return { room: best, player: this.addHuman(best, name, false, avatar, userId), matched: true };
-    const r = this.createRoom(board, name, avatar, true, null, sheriffOpt, userId);
+    if (best) return { room: best, player: this.addHuman(best, name, false, avatar, userId, effect), matched: true };
+    const r = this.createRoom(board, name, avatar, true, null, sheriffOpt, userId, effect);
     if (r.error) return r;
     r.matched = false;
     return r;
@@ -525,7 +543,9 @@ class RoomManager {
     for (const s of room.spectators || []) if (s.conn) s.conn.send(obj);
   }
   publicPlayer(p, room) {
-    return { seat: p.seat, name: p.name, avatar: p.avatar || null, isBot: p.isBot, connected: p.connected,
+    return { seat: p.seat, name: p.name, avatar: p.avatar || null,
+      effect: cleanEffect(p.effect), /* ninefix70-C */
+      isBot: p.isBot, connected: p.connected,
       ready: p.ready, host: p.host,
       alive: p.alive !== false || !!(room && room.game &&
         room.game.unannouncedDeathSeats.includes(p.seat)),
@@ -742,6 +762,7 @@ class RoomManager {
   publicPresence(conn, pr) {
     return { playerId: pr.playerId, userId: pr.userId || null,
       verified: !!pr.userId, name: pr.name, avatar: pr.avatar,
+      effect: cleanEffect(pr.effect), /* ninefix70-C */
       guildId: pr.guildId, guildName: pr.guildName, status: this.presenceStatus(conn) };
   }
   directoryFor(conn, friendIds, guildId) {
@@ -1022,7 +1043,7 @@ class RoomManager {
     }
     const first = matched[0];
     const created = this.createRoom(board, first.name, first.avatar,
-      true, null, first.sheriffOpt, first.userId);
+      true, null, first.sheriffOpt, first.userId, first.effect);
     if (created.error) {
       for (const e of matched) {
         try { e.conn.send({ type: "error", code: created.error }); }
@@ -1034,7 +1055,7 @@ class RoomManager {
     const room = created.room;
     const seats = [created.player];
     for (const e of matched.slice(1)) {
-      seats.push(this.addHuman(room, e.name, false, e.avatar, e.userId));
+      seats.push(this.addHuman(room, e.name, false, e.avatar, e.userId, e.effect));
     }
     seats.forEach((pl) => { pl.ready = true; });
     matched.forEach((e, i) => {
@@ -1153,6 +1174,9 @@ class RoomManager {
           stale.avatar = /^(ajie|a0[1-9]|a10)$/.test(String(msg.avatar))
             ? String(msg.avatar) : stale.avatar; /* ninefix68-C */
         }
+        if (msg.effect !== undefined) {
+          stale.effect = cleanEffect(msg.effect); /* ninefix70-C */
+        }
         stale.guestQueueToken = msg.guestQueueToken;
         this.persistQueueEntry(stale);
         const r = this.reclaimEntry(conn, bind, stale, null);
@@ -1178,7 +1202,9 @@ class RoomManager {
     const entry = { conn, bind, board, key,
       name: cleanDisplayName(msg.name, "玩家"), /* ninefix68-C */
       avatar: /^(ajie|a0[1-9]|a10)$/.test(String(msg.avatar || ""))
-        ? String(msg.avatar) : null, userId,
+        ? String(msg.avatar) : null,
+      effect: cleanEffect(msg.effect), /* ninefix70-C */
+      userId,
       guestTokenHash: userId ? null : guestTokenHash,
       guestQueueToken: userId ? null : guestQueueToken,
       sheriffOpt: msg.sheriff === undefined ? null : msg.sheriff,
@@ -1238,7 +1264,8 @@ class RoomManager {
       return { error: "chat_rate_limited" };
     me.lastGuildChatAt = now;
     const message = { id: "gc" + now.toString(36) + crypto.randomBytes(3).toString("hex"),
-      playerId: me.playerId, name: me.name, avatar: me.avatar, text, ts: now };
+      playerId: me.playerId, name: me.name, avatar: me.avatar,
+      effect: cleanEffect(me.effect), text, ts: now }; /* ninefix70-C */
     const list = this.guildChat.get(me.guildId) || [];
     list.push(message);
     while (list.length > 50) list.shift();
@@ -1267,6 +1294,7 @@ class RoomManager {
     const saved = this.chatProfiles.get(playerId) || {};
     return { playerId, name: (online && online.name) || saved.name || "玩家",
       avatar: (online && online.avatar) || saved.avatar || null,
+      effect: cleanEffect((online && online.effect) || saved.effect),
       online: !!online,
       status: online ? this.presenceStatus(this.connsForPlayer(playerId)[0]) : "offline" };
   }
@@ -1337,6 +1365,7 @@ class RoomManager {
     }
     const message = { id: "dm" + now.toString(36) + crypto.randomBytes(3).toString("hex"),
       from: me.playerId, to, fromName: me.name, fromAvatar: me.avatar,
+      fromEffect: cleanEffect(me.effect), /* ninefix70-C */
       text, ts: now, read: false };
     const key = this.chatPairKey(me.playerId, to);
     const list = this.playerChat.get(key) || [];
@@ -1591,7 +1620,7 @@ class RoomManager {
         }
         const r = this.createRoom(msg.board, msg.name, msg.avatar,
           msg.public === true && !msg.password, msg.password || null,
-          msg.sheriff, this.resolveUserId(msg.authToken));
+          msg.sheriff, this.resolveUserId(msg.authToken), msg.effect);
         if (r.error) return err(r.error);
         this.removeQueueForConn(conn, "entered_room");
         ctx.bind(r.room, r.player);
@@ -1603,7 +1632,7 @@ class RoomManager {
           return err("room_create_rate_limited"); /* ninefix65-C */
         }
         const r = this.quickMatch(msg.board, msg.name, msg.avatar, msg.sheriff,
-          this.resolveUserId(msg.authToken));
+          this.resolveUserId(msg.authToken), msg.effect);
         if (r.error) return err(r.error);
         this.removeQueueForConn(conn, "entered_room");
         ctx.bind(r.room, r.player, { matched: !!r.matched, quickMatch: true });
@@ -1637,7 +1666,7 @@ class RoomManager {
           if (pwErr) return err(pwErr);
         }
         const r = this.joinRoom(msg.code, msg.name, msg.avatar, msg.password,
-          this.resolveUserId(msg.authToken));
+          this.resolveUserId(msg.authToken), msg.effect);
         if (r.error) return err(r.error);
         this.removeQueueForConn(conn, "entered_room");
         ctx.bind(r.room, r.player);
@@ -1659,6 +1688,17 @@ class RoomManager {
         if (!r.player.userId) {
           const uid = this.resolveUserId(msg.authToken);
           if (uid) r.player.userId = uid;
+        }
+        /* ninefix70-C: re-equipping between sessions updates the
+           seat on reconnect (bind broadcastState shows everyone). */
+        if (msg.effect !== undefined) {
+          r.player.effect = cleanEffect(msg.effect);
+        }
+        /* ninefix70-C: a homepage rename between sessions updates
+           the seat name on reconnect the same way (the seat kept
+           the join-time name forever otherwise). */
+        if (typeof msg.name === "string" && msg.name.trim()) {
+          r.player.name = cleanDisplayName(msg.name, r.player.name);
         }
         this.removeQueueForConn(conn, "entered_room");
         ctx.bind(r.room, r.player);
@@ -1788,6 +1828,7 @@ class RoomManager {
         userId,
         name: cleanDisplayName(msg.name, "玩家"), /* ninefix66-C */
         avatar: /^(ajie|a0[1-9]|a10)$/.test(String(msg.avatar || "")) ? String(msg.avatar) : null,
+        effect: cleanEffect(msg.effect), /* ninefix70-C */
         guildId,
         guildName,
         invites: prevPresence.invites || [],
@@ -1798,7 +1839,9 @@ class RoomManager {
       });
       this.chatProfiles.delete(pid); /* ninefix64-D: refresh order */
       this.chatProfiles.set(pid, { name: this.presence.get(conn).name,
-        avatar: this.presence.get(conn).avatar, lastSeen: Date.now() });
+        avatar: this.presence.get(conn).avatar,
+        effect: this.presence.get(conn).effect, /* ninefix70-C */
+        lastSeen: Date.now() });
       this.capChatMap(this.chatProfiles, 10000, /* ninefix67-C */
         (k, p) => !p || !p.lastSeen);
       conn.send(Object.assign({ type: "presence_ok", playerId: pid,
@@ -2147,22 +2190,12 @@ class RoomManager {
         return;
       }
       case "wolf_chat": {
-        if (!room.game || room.game.phase !== "night") return err("not_night");
-        // Pack only: hidden wolves （石像鬼/大機/未入隊小機/狼父…) no wolf chat.
-        if (!room.game.isPackWolf(me) || me.alive === false) return err("not_wolf");
-        /* ninefix64-D: rate limit + control-char strip (63 residual). */
-        if (me._lastChatAt && Date.now() - me._lastChatAt < 400) {
-          return err("chat_rate_limited");
-        }
-        const text = cleanChatText(msg.text, 200, false); /* ninefix68-C */
-        if (!text) return;
-        me._lastChatAt = Date.now();
-        for (const w of room.players) {
-          if (!w.isBot && w.conn && room.game.isPackWolf(w) && w.alive !== false) {
-            w.conn.send({ type: "wolf_chat", seat: me.seat, name: me.name, text });
-          }
-        }
-        return;
+        /* ninefix70-C: in-game is voice-only (Leung) — the wolf
+           night text channel is blocked server-side too, not just
+           hidden in the UI, so a modified client cannot type.
+           Lobby/settlement room chat, friend DM and guild chat are
+           separate paths and stay open. */
+        return err("chat_not_available");
       }
       case "chat": {
         /* ninefix65-C: public chat is lobby/settlement only (the
@@ -2180,7 +2213,8 @@ class RoomManager {
         const text = cleanChatText(msg.text, 500, false); /* ninefix68-C */
         if (!text) return;
         me._lastChatAt = Date.now();
-        this.broadcast(room, { type: "chat", seat: me.seat, name: me.name, text });
+        this.broadcast(room, { type: "chat", seat: me.seat, name: me.name,
+          effect: cleanEffect(me.effect), text }); /* ninefix70-C */
         return;
       }
       case "voice": {
@@ -2290,4 +2324,4 @@ class RoomManager {
   }
 }
 
-module.exports = { RoomManager };
+module.exports = { RoomManager, EQUIPPED_EFFECTS, cleanEffect };

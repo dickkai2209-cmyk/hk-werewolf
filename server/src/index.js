@@ -966,15 +966,39 @@ function createServer(options) {
        injects them into room_joined only (TURN narrowing), and
        intercepts kick_player — rooms.js itself is unchanged. */
     const legacy = () => ({ iceServers: ice, turn: turnConfigured(config) });
+    /* ninefix70-C: buffer frames that arrive while TURN credentials
+       are still minting. server-client.js sends auto-rejoin /
+       create_room immediately on socket open, but handleConnection
+       (the only message listener) ran after the mint race (up to
+       3s on a cache miss / restart) — those first frames were
+       emitted to nobody and silently lost, so the player sat in a
+       connected-but-roomless socket with no error. Buffer (bounded)
+       and replay in order once rooms is attached; a conn that
+       closes during the mint is never attached at all. */
+    const early = [];
+    let earlyClosed = false;
+    const onEarly = (text) => {
+      if (early.length >= 100) { try { conn.terminate(); } catch (e) {} return; }
+      early.push(text);
+    };
+    const onEarlyClose = () => { earlyClosed = true; };
+    conn.on("message", onEarly);
+    conn.on("close", onEarlyClose);
+    const attach = (iceServersList) => {
+      conn.removeListener("message", onEarly);
+      conn.removeListener("close", onEarlyClose);
+      if (earlyClosed || conn.closed) return;
+      rooms.handleConnection(
+        wrapConnForRooms(conn, iceServersList, rooms,
+          config.spectateDelayMs, clientIp(config, req)), iceServersList);
+      for (const text of early) conn.emit("message", text);
+      early.length = 0;
+    };
     Promise.race([
       cfTurn.getIceServers(legacy),
       new Promise((r) => setTimeout(() => r(legacy()), 3000)),
-    ]).then((r) => rooms.handleConnection(
-        wrapConnForRooms(conn, r.iceServers, rooms, config.spectateDelayMs,
-          clientIp(config, req)), r.iceServers))
-      .catch(() => rooms.handleConnection(
-        wrapConnForRooms(conn, ice, rooms, config.spectateDelayMs,
-          clientIp(config, req)), ice));
+    ]).then((r) => attach(r.iceServers))
+      .catch(() => attach(ice));
   });
 
   // Heartbeat: drop dead sockets so bot takeover can kick in.
