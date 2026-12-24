@@ -1886,17 +1886,31 @@ class RoomManager {
         mePr ? mePr.guildId : null));
       return;
     }
-    if (msg.type === "guild_chat_history") {
-      conn.send(this.guildHistoryFor(conn));
+    if (msg.type === "guild_chat_history" ||
+        msg.type === "chat_history") {
+      /* ninefix73-C: history replies are the largest read payloads
+         (100 DM msgs / 50 guild msgs + presence scan) but had no
+         per-conn bound — at the 3000/10s dispatch cap one conn
+         pulled ~13MB/s of egress (probe: 500 req = 21.5MiB).
+         Directory got 120/min in 68C; history is only fetched when
+         a conversation opens, so the same bound is generous. */
+      const histNow = Date.now();
+      conn._historyHits = (conn._historyHits || [])
+        .filter((t) => histNow - t < 60000);
+      if (conn._historyHits.length >= 120) {
+        return err("history_rate_limited");
+      }
+      conn._historyHits.push(histNow);
+      if (msg.type === "guild_chat_history") {
+        conn.send(this.guildHistoryFor(conn));
+      } else {
+        conn.send(this.chatHistoryFor(conn, msg.toPlayerId));
+      }
       return;
     }
     if (msg.type === "guild_chat") {
       const r = this.postGuildChat(conn, msg.text);
       if (r.error) return err(r.error);
-      return;
-    }
-    if (msg.type === "chat_history") {
-      conn.send(this.chatHistoryFor(conn, msg.toPlayerId));
       return;
     }
     if (msg.type === "player_chat") {
