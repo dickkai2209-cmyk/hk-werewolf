@@ -341,7 +341,12 @@
         var mute = (!p.isBot && (p.hostMuted || p.micAllowed === false ||
           (mutedMap[s] !== undefined ? mutedMap[s] : p.muted)))
           ? '<span class="rr-mute" aria-label="靜音">靜</span>' : "";
-        d.innerHTML =
+        /* ninefix70-B: render other players' equipped effect from room_state players[].effect */
+        var fx70Img = "";
+        var FX70MAP = {"血月登場特效":"assets/crops/shop142-fx-bloodmoon.png","星辰降臨特效":"assets/crops/shop142-fx-galaxy.png","金色聲浪":"assets/crops/shop142-fx-speak-1.png","紫晶光環":"assets/crops/shop142-fx-speak-2.png","暗影狼嘯":"assets/crops/shop142-fx-speak-3.png"};
+        if (p.effect && FX70MAP[p.effect] && state.started && state.phase === "speech" && state.currentSpeaker === s)
+          fx70Img = '<img class="hk70-seatfx" src="' + FX70MAP[p.effect] + '" alt="" style="position:absolute;left:50%;top:-16px;transform:translateX(-50%);width:104px;pointer-events:none;z-index:8">';
+        d.innerHTML = fx70Img +
           ((p.alive === false && !p.idiotFlipped)
             ? '<div class="av"><span class="rr-skull" role="img" aria-label="已出局">☠️</span></div>'
             : '<div class="av"><img src="' + avatarSrc(p) + '" alt="' + esc(p.name) + '" class="botimg"></div>') +
@@ -1027,11 +1032,7 @@
         "法官安排緊你嘅行動，請等候指示…") + "</p>";
     }
     var b8Cfg = b8TargetCfg(ev);
-    var wolfBox = ev.step === "wolves"
-      ? '<p style="text-align:left">🐺 狼隊頻道<span id="rrWolfLog"></span></p>' +
-        '<div class="rr-btns"><input id="rrWolfText" maxlength="200" placeholder="同狼隊友講…" ' +
-        'style="flex:1;min-height:40px;border-radius:999px;padding:6px 12px;border:1px solid rgba(212,175,55,.8);background:rgba(0,0,0,.4);color:#f3e9c8;font-size:16px">' +
-        '<button type="button" data-rr-wolfsend="1">傳送</button></div>' : "";
+    var wolfBox = ""; /* ninefix70-B: voice only, wolf text chat UI removed */
     panel("<h3>第" + ev.day + "夜 · " + stepName + "</h3>" +
       "<p>你係「" + esc(ev.role) + "」" +
       (KNOWN_STEPS.indexOf(ev.step) === -1 && !b8IsB8(ev.step)
@@ -1091,14 +1092,7 @@
              ? (mech2Slot.guardLast ? [mech2Slot.guardLast] : []) : []) :
         null)) + wolfBox);
     wirePanelButtons();
-    var ws = $("rrPanel").querySelector("[data-rr-wolfsend]");
-    if (ws) ws.addEventListener("click", function () {
-      var inp = $("rrWolfText");
-      if (inp && inp.value.trim()) {
-        if (HKServer.wolfChat(inp.value.trim())) inp.value = "";
-        else toast("未連接伺服器，狼隊訊息未傳出，請再試。");
-      }
-    });
+    /* ninefix70-B: wolf text send removed (voice only) */
   }
   function wirePanelButtons() {
     var el = $("rrPanel"); if (!el) return;

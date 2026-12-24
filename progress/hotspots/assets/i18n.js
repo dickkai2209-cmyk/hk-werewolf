@@ -246,6 +246,8 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] .game{height:auto!important;min-height:119px!important}'+'html[lang="en"] .g-in{height:auto!important}'+'html[lang="en"] .gtext{gap:4px!important}'+'html[lang="en"] .gbtn{width:auto!important;min-width:104px!important;max-width:100%!important;padding:0 10px 2px!important;font-size:12.5px!important;white-space:nowrap!important}',
       "boards.html":
         'html[lang="en"] #tabs button,html[lang="en"] #subtabs12 button{'+TAB+';font-size:11px!important}'+
+        /* ninefix70-B: EN boards tab text touching frame edge (Third-Party Boards gap 4.6px @375) */
+        'html[lang="en"] #phone #tabs button,html[lang="en"] #phone #subtabs12 button{font-size:10px!important;padding-left:6px!important;padding-right:6px!important}'+
         'html[lang="en"] .rowtext h2{font-size:15px!important}'+
         /* ninefix63-C: legend row back in ninefix62 (wolf-spirit Bot-gated); EN ran x-37..427 at 390, cut both sides */
         'html[lang="en"] #phone #modelLegend{flex-wrap:wrap!important;white-space:normal!important;padding:7px 14px 0!important;gap:4px 6px!important;font-size:10.5px!important;line-height:1.3!important}'+
@@ -257,7 +259,9 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] #rtabs button{padding-left:13px!important;padding-right:13px!important}', /* ninefix63-C: Unranked under avatar */
       "roles.html":
         /* ninefix63-C: 62E selector lost to #phone #ftabs button nowrap; EN tab labels were cut */
-        'html[lang="en"] #phone #ftabs button{'+TAB+';font-size:10.5px!important;height:auto!important;min-height:34px!important;padding-top:2px!important;padding-bottom:2px!important;letter-spacing:0!important;text-indent:0!important}',
+        'html[lang="en"] #phone #ftabs button{'+TAB+';font-size:10.5px!important;height:auto!important;min-height:34px!important;padding-top:2px!important;padding-bottom:2px!important;letter-spacing:0!important;text-indent:0!important}'+
+        /* ninefix70-B: EN roles tab text touching pill edge (Werewolf gap 3.3px @375) */
+        'html[lang="en"] #phone #ftabs button{font-size:9.5px!important;padding-left:5px!important;padding-right:5px!important}',
       "guild-search.html":
         'html[lang="en"] .tabs button{'+TAB+';font-size:11.5px!important}',
       "create-room.html":
@@ -452,7 +456,9 @@ window.HKI18n={get:function(){return lang;},set:set,t:tr,apply:apply,ready:funct
         'html[lang="en"] .pc153-guild{max-width:148px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;box-sizing:border-box!important}',
       "friends.html":
         /* ninefix69-B: EN friends tab text under side diamonds */
-        'html[lang="en"] .tabs button,html[lang="en"] .ftabs button{'+TAB+';font-size:9.5px!important;padding-left:8px!important;padding-right:8px!important}',
+        'html[lang="en"] .tabs button,html[lang="en"] .ftabs button{'+TAB+';font-size:9.5px!important;padding-left:8px!important;padding-right:8px!important}'+
+        /* ninefix70-B: EN friends search placeholder tail cut (nicknan) */
+        'html[lang="en"] #phone input[type="search"],html[lang="en"] #phone input[type="text"]{font-size:13px!important}',
       /* ninefix65-merge: EN draw-card topbar overlap (room line over centre
          phase/timer, 390+375). EN-only: left room wraps inside left zone,
          centre phase title shrinks inside plaque; zh/sc untouched. */
