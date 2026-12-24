@@ -984,5 +984,40 @@ html body .gamebar .timer,html body .timer{font-variant-numeric:tabular-nums}
 #phone .panel .more{font-size:2.95cqw !important}
 }
 </style>
-</body>
+<style>/* ninefix70-B night idcard/petplate/own figure */
+
+/* identity card: complete four edges, not clipped at top */
+#phone .idcard{top:auto!important;bottom:12px!important;left:10px!important;width:76px!important;height:96px!important;overflow:visible!important;z-index:8!important}
+#phone .idcard #idImg{display:block!important;left:4px!important;top:4px!important;width:68px!important;height:78px!important;object-fit:cover!important;border:1.5px solid #d4af37!important;border-radius:4px!important;box-sizing:border-box!important}
+#phone .idcard .peekname{bottom:-4px!important}
+/* pet nameplate removed on night page (pet itself kept) */
+#phone .pet-nameplate,#phone .standee .petname,#phone .standee .who{display:none!important}
+/* own character figure visible, complete */
+#phone .standee{display:block!important;position:absolute!important;right:8px!important;bottom:10px!important;width:110px!important;height:150px!important;z-index:7!important;pointer-events:none!important}
+#phone .standee .pet{position:absolute;right:64px;bottom:0;width:44px}
+#phone .standee .pet img{width:100%;height:auto;display:block}
+#phone .hk70-ownfig{position:absolute;right:0;bottom:14px;width:86px;height:132px;object-fit:contain;object-position:bottom center;display:block}
+#phone .hk70-ownwho{position:absolute;right:0;bottom:0;width:110px;height:24px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#3a2560,#120826);border:1.5px solid #d4af37;border-radius:4px;color:#ffe9a8;font-size:11px;font-weight:700;white-space:nowrap}
+
+</style><script>/* ninefix70-B night own figure + name/seat */
+
+(function(){
+  var st=document.querySelector('.standee'); if(!st) return;
+  st.style.display='block';
+  if(!st.querySelector('.hk70-ownfig')){
+    var img=document.createElement('img'); img.className='hk70-ownfig'; img.alt='';
+    img.src='assets/crops/ajie-fullbody-standee.webp'; st.appendChild(img);
+    var who=document.createElement('div'); who.className='hk70-ownwho'; st.appendChild(who);
+    var paint=function(){
+      var name=''; try{name=(window.HKState&&HKState.profile().name)||JSON.parse(localStorage.getItem('hk-profile')||'{}').name||'';}catch(e){}
+      var seat=''; try{var g=JSON.parse(localStorage.getItem('hk-game')||'null'); if(g&&g.mySeat)seat=g.mySeat;}catch(e){}
+      who.textContent=seat?((name||'我')+' · '+seat+'號'):(name||'我');
+    };
+    paint(); setInterval(paint,1500);
+  }
+  /* pet nameplate nodes removed, pet image kept */
+  document.querySelectorAll('.pet-nameplate,.standee .petname').forEach(function(e){e.remove();});
+})();
+
+</script></body>
 </html>

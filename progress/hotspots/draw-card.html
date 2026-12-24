@@ -394,7 +394,7 @@ html:not([data-seg2-tester="1"]) .tester-badge{display:none!important}
       <div class="dgrid" id="dodgeGrid"></div>
       <button class="dclose" id="dodgeClose" type="button">取消</button>
     </div></div>
-    <div class="cine-skip">撳任何位置跳過</div>
+    <!-- ninefix70-B: skip hint text removed -->
     <button class="cine-go" id="cineGo" type="button">確認準備 · 進入黑夜</button>
   </div>
 <div id="toast"></div>
@@ -830,16 +830,10 @@ persistDraw(drawnRole, drawDeadline);
     cineRevealed = true;
     role = drawnRole;
     var db = document.getElementById("dodgeBtn");
-    if (db) {
-      if (dodgeUsedThisGame || dodgedRole) { db.style.display = "none"; }
-      else {
-        db.style.display = "";
-        var _c = window.HKDodge ? HKDodge.count() : 0;
-        db.textContent = "迴避卡重抽 ×" + _c;
-        db.disabled = _c < 1;
-        db.style.filter = _c < 1 ? "grayscale(1)" : "";
-        db.style.opacity = _c < 1 ? ".55" : "";
-      }
+    if (db) { /* ninefix70-B: dodge only before game starts; after reveal no use, no redraw */
+      db.textContent = "迴避卡（開局前先可用）";
+      db.disabled = true;
+      db.style.filter = "grayscale(1)"; db.style.opacity = ".55";
     }
     drawn = true;
     /* 計時繼續行，到期自動入夜（唔停表凍結） */
@@ -894,7 +888,8 @@ persistDraw(drawnRole, drawDeadline);
   if (!btn || !sheet) return;
   function count() { return window.HKDodge ? HKDodge.count() : 0; }
   function paint() {
-    if (dodgedRole || dodgeUsedThisGame) { btn.textContent = dodgedRole ? "已迴避「" + dodgedRole + "」" : "迴避卡已使用"; btn.disabled = true; }
+    if (typeof cineRevealed !== "undefined" && cineRevealed) { btn.textContent = "迴避卡（開局前先可用）"; btn.disabled = true; btn.style.filter = "grayscale(1)"; btn.style.opacity = ".55"; } /* ninefix70-B */
+    else if (dodgedRole || dodgeUsedThisGame) { btn.textContent = dodgedRole ? "已迴避「" + dodgedRole + "」" : "迴避卡已使用"; btn.disabled = true; }
     else {
       btn.textContent = "迴避卡 ×" + count();
       btn.disabled = count() < 1;
@@ -916,6 +911,8 @@ persistDraw(drawnRole, drawDeadline);
     e.stopPropagation();
     if (dodgedRole || dodgeUsedThisGame) return;
     if (cineRevealed) {
+      /* ninefix70-B: after start dodge cannot be used / no redraw */
+      showToast("迴避卡只能喺遊戲開始之前使用。"); return;
       /* 翻牌後迴避重抽：扣 1、排除原身份、每局限 1 */
       if (count() < 1) { showToast("未有迴避卡，去商城買咗先用得。"); return; }
       var orig = drawnRole;

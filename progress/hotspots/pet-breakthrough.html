@@ -162,7 +162,7 @@ a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px sol
 <link rel="stylesheet" href="assets/title-standard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
-<script src="assets/pet-state.js"></script>
+<script src="assets/pet-state.js"></script><script src="assets/pet-art.js"></script><!-- ninefix70-B -->
 <style>/* corner-text-audit-2026-12-13 Group C */
 /* 材料標籤太闊貼鄰格:收細;星徽章貼右邊:內移 */
 body .mat .ml{font-size:11.5px}
@@ -183,7 +183,7 @@ body .titlebar .plaquebtn{left:10px}
         <h1 class="std-title"><span>萌寵突破</span></h1>
         <div class="starbadge" role="img" aria-label="突破星級 0 星"><img loading="lazy" decoding="async" src="assets/crops/petcodex152-brk-stars.png" alt=""><span class="stars"><svg viewBox="0 0 24 24" fill="rgba(122,85,16,.30)" stroke="#7a5510" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5l2.8 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.7 3.1 1.2-6.5L2.7 9.3l6.5-.8z"/></svg><svg viewBox="0 0 24 24" fill="rgba(122,85,16,.30)" stroke="#7a5510" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5l2.8 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.7 3.1 1.2-6.5L2.7 9.3l6.5-.8z"/></svg><svg viewBox="0 0 24 24" fill="rgba(122,85,16,.30)" stroke="#7a5510" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5l2.8 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.7 3.1 1.2-6.5L2.7 9.3l6.5-.8z"/></svg><svg viewBox="0 0 24 24" fill="rgba(122,85,16,.30)" stroke="#7a5510" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5l2.8 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.7 3.1 1.2-6.5L2.7 9.3l6.5-.8z"/></svg></span></div>
       </div>
-      <img loading="lazy" decoding="async" id="brkPet" class="pet" src="assets/crops/pet-moonwolf.png" alt="月影狼寶">
+      <img loading="lazy" decoding="async" id="brkPet" class="pet" src="assets/pets/transparent/moonwolf.png" alt="月影狼寶"><!-- ninefix70-B same-look transparent art -->
       <div class="brk-empty" id="brkEmpty" hidden><p>暫未有出戰萌寵</p><a href="gacha.html">去扭蛋抽寵</a></div>
       <div class="ribbonwrap"><img loading="lazy" decoding="async" src="assets/crops/qaD-brk-ribbon.png" alt=""><span class="rt" id="brkRibbon">暫未有出戰萌寵</span></div>
     </div>
@@ -252,12 +252,14 @@ t._h = setTimeout(function () { t.classList.remove('show'); }, ms || 4000);
     var slug = HKPet.BY_NAME[name].slug, star = HKPet.stars(name);
     petImg.style.display = "";
     document.getElementById("brkEmpty").hidden = true;
-    petImg.src = "assets/crops/pet-" + slug + ".png";
+    petImg.src = "assets/pets/transparent/" + slug + ".png"; /* ninefix70-B: breakthrough sprite was a different-looking old sprite; use card-matching transparent art */
+    if (window.hkPetArt) hkPetArt(slug, function(u){ if(u) petImg.src = u; });
     petImg.alt = name;
     ribbon.parentElement.style.display = "";
     ribbon.textContent = name + ' ' + HKPet.starText(name);
     matPet.style.display = "";
-    matPet.src = name === "月影狼寶" ? "assets/crops/petcodex152-card-moonwolf.jpg" : "assets/crops/pet-" + slug + ".png";
+    matPet.src = "assets/pets/transparent/" + slug + ".png"; /* ninefix70-B same look */
+    if (window.hkPetArt) hkPetArt(slug, function(u){ if(u) matPet.src = u; });
     matPet.alt = name;
     matEmpty.style.display = "none";
     matName.textContent = '重複' + name;
