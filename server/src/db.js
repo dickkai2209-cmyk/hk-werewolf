@@ -477,8 +477,13 @@ function initSqlite(db, file) {
     " enqueued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL," +
     " guest_token_hash TEXT);" +
     "CREATE INDEX IF NOT EXISTS match_queue_expires ON match_queue(expires_at);" +
-    "CREATE UNIQUE INDEX IF NOT EXISTS match_queue_guest_token" +
-    " ON match_queue(guest_token_hash) WHERE guest_token_hash IS NOT NULL;" +
+    /* ninefix70: match_queue_guest_token index must NOT be created
+       here. On a pre-9C database file match_queue already exists
+       WITHOUT guest_token_hash (CREATE TABLE IF NOT EXISTS above is
+       a no-op), so indexing the column here threw
+       "no such column: guest_token_hash" and the ALTER migration
+       below never ran — production booted degraded (auth off).
+       The index is created after the migration, further down. */
     "CREATE TABLE IF NOT EXISTS room_invites(" +
     " id TEXT PRIMARY KEY, from_id TEXT NOT NULL, from_name TEXT," +
     " to_id TEXT NOT NULL, to_name TEXT, code TEXT NOT NULL, board TEXT," +
@@ -510,8 +515,19 @@ function initSqlite(db, file) {
   if (!queueCols.includes("guest_token_hash")) {
     db.exec("ALTER TABLE match_queue ADD COLUMN guest_token_hash TEXT");
   }
+  /* Index only after the column is guaranteed to exist (ninefix70). */
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS match_queue_guest_token" +
     " ON match_queue(guest_token_hash) WHERE guest_token_hash IS NOT NULL");
+  /* ninefix70: same old-schema class for room_invites — a table
+     created before has_password existed would break every invite
+     write (saveRoomInvite names the column). Default 0 = no
+     password hint, as before. */
+  const inviteCols = db.prepare("PRAGMA table_info(room_invites)").all()
+    .map((c) => c.name);
+  if (!inviteCols.includes("has_password")) {
+    db.exec("ALTER TABLE room_invites" +
+      " ADD COLUMN has_password INTEGER NOT NULL DEFAULT 0");
+  }
   return db;
 }
 
