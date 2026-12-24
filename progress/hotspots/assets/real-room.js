@@ -345,7 +345,8 @@
         var fx70Img = "";
         var FX70MAP = {"血月登場特效":"assets/crops/shop142-fx-bloodmoon.png","星辰降臨特效":"assets/crops/shop142-fx-galaxy.png","金色聲浪":"assets/crops/shop142-fx-speak-1.png","紫晶光環":"assets/crops/shop142-fx-speak-2.png","暗影狼嘯":"assets/crops/shop142-fx-speak-3.png"};
         if (p.effect && FX70MAP[p.effect] && state.started && state.phase === "speech" && state.currentSpeaker === s)
-          fx70Img = '<img class="hk70-seatfx" src="' + FX70MAP[p.effect] + '" alt="" style="position:absolute;left:50%;top:-16px;transform:translateX(-50%);width:104px;pointer-events:none;z-index:8">';
+          /* ninefix71: halo BEHIND avatar (z0 under .av z1) + donut mask, never over face */
+          fx70Img = '<div class="hk71-seatfx" aria-hidden="true" style="position:absolute;left:50%;top:32px;transform:translate(-50%,-50%);width:160px;pointer-events:none;z-index:0"><img src="' + FX70MAP[p.effect] + '" alt="" style="width:100%;height:auto;display:block;-webkit-mask-image:radial-gradient(ellipse 21% 48% at 50% 50%,transparent 0 76%,#000 100%);mask-image:radial-gradient(ellipse 21% 48% at 50% 50%,transparent 0 76%,#000 100%)"></div>';
         d.innerHTML = fx70Img +
           ((p.alive === false && !p.idiotFlipped)
             ? '<div class="av"><span class="rr-skull" role="img" aria-label="已出局">☠️</span></div>'

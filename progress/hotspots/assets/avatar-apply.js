@@ -321,17 +321,44 @@
     if (document.getElementById("hkFx70Style")) return;
     var st = document.createElement("style"); st.id = "hkFx70Style";
     st.textContent = [
-      ".hk-fx70-entrance{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);z-index:999;pointer-events:none;width:min(320px,86vw);text-align:center;animation:hkFx70In 3.4s ease both}",
-      ".hk-fx70-entrance img{width:100%;height:auto;display:block}",
-      ".hk-fx70-entrance .hk-fx70-glow{position:absolute;inset:-18% -6%;border-radius:50%;z-index:-1}",
-      "@keyframes hkFx70In{0%{opacity:0;transform:translate(-50%,-50%) scale(.82)}18%{opacity:1;transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-54%) scale(1.04)}}",
-      ".hk-fx70-speak{position:absolute;left:50%;top:-14px;transform:translateX(-50%);z-index:7;pointer-events:none;width:118px;max-width:none;animation:hkFx70Pulse 1s ease-in-out infinite alternate}",
-      "@keyframes hkFx70Pulse{from{opacity:.75;transform:translateX(-50%) scale(.96)}to{opacity:1;transform:translateX(-50%) scale(1.04)}}",
-      "@media (prefers-reduced-motion:reduce){.hk-fx70-entrance,.hk-fx70-speak{animation:none!important}}"
+      /* ninefix71: effect halo sits BEHIND the avatar (z0, avatar z1) and the
+         art itself is donut-masked (transparent centre) so it can never cover
+         the face/avatar; glow spreads around the perimeter only. */
+      ".seat .av{position:relative;z-index:1}",
+      ".hk-fx71-halo{position:absolute;transform:translate(-50%,-50%);z-index:0;pointer-events:none}",
+      ".hk-fx71-halo img{width:100%;height:auto;display:block}",
+      ".hk-fx71-speak img{-webkit-mask-image:radial-gradient(ellipse 21% 48% at 50% 50%,transparent 0 76%,#000 100%);mask-image:radial-gradient(ellipse 21% 48% at 50% 50%,transparent 0 76%,#000 100%)}",
+      ".hk-fx71-entrance img{-webkit-mask-image:radial-gradient(ellipse 14% 52% at 50% 50%,transparent 0 76%,#000 100%);mask-image:radial-gradient(ellipse 14% 52% at 50% 50%,transparent 0 76%,#000 100%)}",
+      ".hk-fx71-halo .hk-fx71-glow{position:absolute;left:50%;top:50%;width:130%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;mix-blend-mode:screen}",
+      ".hk-fx71-speak{animation:hkFx71Pulse 1s ease-in-out infinite alternate}",
+      "@keyframes hkFx71Pulse{from{opacity:.8;transform:translate(-50%,-50%) scale(.95)}to{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}",
+      ".hk-fx71-entrance{animation:hkFx71In 3.4s ease both}",
+      "@keyframes hkFx71In{0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}22%{opacity:1;transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.18)}}",
+      "@media (prefers-reduced-motion:reduce){.hk-fx71-entrance,.hk-fx71-speak{animation:none!important}}"
     ].join("\n");
     document.head.appendChild(st);
   }
   var fx70EntranceDone = false;
+  var fx71EntranceUntil = 0;
+  function fx71Halo(eq, cls) {
+    var halo = document.createElement("div");
+    halo.className = "hk-fx71-halo " + cls;
+    halo.setAttribute("aria-hidden", "true");
+    halo.setAttribute("data-hk-fx70", eq.name);
+    halo.innerHTML = '<span class="hk-fx71-glow" style="background:radial-gradient(circle,' + eq.fx.glow + ' 0%,rgba(0,0,0,0) 70%)"></span><img src="' + eq.fx.img + '" alt="">';
+    return halo;
+  }
+  function fx71Place(seat, halo, scale) {
+    var av = seat.querySelector(".av"); if (!av) return false;
+    var sr = seat.getBoundingClientRect(), ar = av.getBoundingClientRect();
+    if (!ar.width) return false;
+    if (getComputedStyle(seat).position === "static") seat.style.position = "relative";
+    var size = ar.width * scale;
+    halo.style.width = size + "px"; /* height auto: fx art is a wide banner */
+    halo.style.left = (ar.left - sr.left + ar.width / 2) + "px";
+    halo.style.top = (ar.top - sr.top + ar.height / 2) + "px";
+    return true;
+  }
   function applyEffect70() {
     var page = fx70Page();
     var inGame = /^(lobby-6|lobby-12|lobby-fun|day|night|draw-card)$/.test(page);
@@ -340,28 +367,51 @@
     var oldChat = document.getElementById("hkFx70ChatStyle");
     if (eq && eq.fx.kind === "chat") {
       if (!oldChat) { oldChat = document.createElement("style"); oldChat.id = "hkFx70ChatStyle"; document.head.appendChild(oldChat); }
-      oldChat.textContent = ".pc-msg.me .pc-bubble{border:2px solid " + eq.fx.glow + "!important;box-shadow:0 0 10px " + eq.fx.glow + ",inset 0 0 12px rgba(0,0,0,.25)!important;background-image:url(" + eq.fx.img + ")!important;background-size:100% 100%!important;background-repeat:no-repeat!important}";
+      /* ninefix71: frame/glow around the bubble only; no art over the text */
+      oldChat.textContent = ".pc-msg.me .pc-bubble{border:2px solid " + eq.fx.glow + "!important;box-shadow:0 0 12px " + eq.fx.glow + "!important}";
     } else if (oldChat) oldChat.remove();
     if (!inGame || !eq) return;
     fx70Style();
-    if (eq.fx.kind === "entrance" && !fx70EntranceDone) {
-      fx70EntranceDone = true;
-      var host = document.getElementById("phone") || document.body;
-      if (getComputedStyle(host).position === "static") host.style.position = "relative";
-      var ov = document.createElement("div"); ov.className = "hk-fx70-entrance"; ov.setAttribute("aria-hidden", "true");
-      ov.setAttribute("data-hk-fx70", eq.name);
-      ov.innerHTML = '<span class="hk-fx70-glow" style="background:radial-gradient(circle,' + eq.fx.glow + ' 0%,rgba(0,0,0,0) 68%)"></span><img src="' + eq.fx.img + '" alt="">';
-      host.appendChild(ov);
-      setTimeout(function () { ov.remove(); }, 3500);
+    if (eq.fx.kind === "entrance") {
+      /* ninefix71: entrance halo behind own seat avatar, expanding around it;
+         re-attached if real-room re-renders seats inside the 3.4s window. */
+      var now71 = Date.now();
+      if (!fx70EntranceDone) {
+        fx70EntranceDone = true; fx71EntranceUntil = now71 + 9000; /* ninefix71: clock starts on art load, below */
+        var iv71 = setInterval(function () {
+          if (Date.now() >= fx71EntranceUntil) { clearInterval(iv71); return; }
+          if (!document.querySelector(".hk-fx71-entrance")) applyEffect70();
+        }, 300);
+      }
+      if (now71 < fx71EntranceUntil && !document.querySelector(".hk-fx71-entrance")) {
+        var seat71 = document.querySelector(".seat.me");
+        if (seat71) {
+          var halo71 = fx71Halo(eq, "hk-fx71-entrance");
+          seat71.insertBefore(halo71, seat71.firstChild);
+          if (!fx71Place(seat71, halo71, 4.0)) halo71.remove();
+          else {
+            var img71 = halo71.querySelector("img");
+            var arm71 = function () {
+              fx71EntranceUntil = Date.now() + 3400;
+              halo71.classList.remove("hk-fx71-entrance"); void halo71.offsetWidth;
+              halo71.classList.add("hk-fx71-entrance");
+              setTimeout(function () { halo71.remove(); }, 3450);
+            };
+            if (img71 && img71.complete && img71.naturalWidth) arm71();
+            else if (img71) { img71.addEventListener("load", arm71, { once: true });
+              setTimeout(function () { if (halo71.isConnected && !(img71.complete && img71.naturalWidth)) halo71.remove(); }, 9000); }
+          }
+        }
+      }
     }
     if (eq.fx.kind === "speak") {
       document.querySelectorAll(".seat.me").forEach(function (seat) {
         var speaking = seat.classList.contains("speaking") || seat.classList.contains("rr-speaking");
-        var img = seat.querySelector(":scope > .hk-fx70-speak");
-        if (speaking && !img) {
-          if (getComputedStyle(seat).position === "static") seat.style.position = "relative";
-          img = document.createElement("img"); img.className = "hk-fx70-speak"; img.alt = "";
-          img.setAttribute("data-hk-fx70", eq.name); img.src = eq.fx.img; seat.appendChild(img);
+        var img = seat.querySelector(":scope > .hk-fx71-speak");
+        if (speaking && !img && !seat.querySelector(":scope > .hk71-seatfx")) {
+          img = fx71Halo(eq, "hk-fx71-speak");
+          seat.insertBefore(img, seat.firstChild);
+          if (!fx71Place(seat, img, 2.6)) img.remove();
         } else if (!speaking && img) img.remove();
       });
     }
@@ -425,8 +475,44 @@
     }, true);
   }
 
+  /* ninefix71: unify old pet sprites (assets/crops/pet-<slug>.png, different
+     look) to the transparent card art via hkPetArt, same as pet-breakthrough
+     in 70. Lazy: only when the img scrolls into view (per-slug ~20KB). */
+  var pet71Seen = typeof WeakSet !== "undefined" ? new WeakSet() : null;
+  var pet71IO = null;
+  function pet71Swap(img) {
+    var m = (img.getAttribute("src") || "").match(/assets\/crops\/pet-([a-z0-9-]+)\.png$/);
+    if (!m || img.dataset.hk71Pet) return;
+    img.dataset.hk71Pet = m[1];
+    var go = function () { window.hkPetArt(m[1], function (u) { if (u && img.isConnected) img.src = u; }); };
+    if (window.hkPetArt) go();
+    else if (!document.querySelector('script[src="assets/pet-art.js"]')) {
+      var s = document.createElement("script"); s.src = "assets/pet-art.js";
+      s.onload = go; document.body.appendChild(s);
+    } else {
+      var t = setInterval(function () { if (window.hkPetArt) { clearInterval(t); go(); } }, 200);
+      setTimeout(function () { clearInterval(t); }, 5000);
+    }
+  }
+  var pet71LastScan = 0;
+  function pet71Scan() {
+    var now = Date.now();
+    if (now - pet71LastScan < 1000) return;
+    pet71LastScan = now;
+    document.querySelectorAll('img[src*="assets/crops/pet-"]').forEach(function (img) {
+      if (!/assets\/crops\/pet-[a-z0-9-]+\.png$/.test(img.getAttribute("src") || "")) return;
+      if (pet71Seen && pet71Seen.has(img)) return;
+      if (pet71Seen) pet71Seen.add(img);
+      if ("IntersectionObserver" in window) {
+        if (!pet71IO) pet71IO = new IntersectionObserver(function (es) {
+          es.forEach(function (e) { if (e.isIntersecting) { pet71IO.unobserve(e.target); pet71Swap(e.target); } });
+        }, { rootMargin: "200px" });
+        pet71IO.observe(img);
+      } else pet71Swap(img);
+    });
+  }
   var frameTimer = null;
-  function queueFrame() { clearTimeout(frameTimer); frameTimer = setTimeout(function(){ applyFrame(); applyEffect70(); }, 60); } /* ninefix70-B */
+  function queueFrame() { clearTimeout(frameTimer); frameTimer = setTimeout(function(){ applyFrame(); applyEffect70(); pet71Scan(); }, 60); } /* ninefix70-B + 71 pet unify */
   if (window.MutationObserver) {
     new MutationObserver(queueFrame).observe(document.documentElement, { childList: true, subtree: true });
   }
@@ -436,7 +522,7 @@
   function bind() {
     applyFrame();
     apply();
-    applyEffect70(); bindCrystalPill70(); bindRename70(); /* ninefix70-B */
+    applyEffect70(); bindCrystalPill70(); bindRename70(); pet71Scan(); /* ninefix70-B + 71 */
     ensureTaskPlaque();
     paintBalances();
     /* Group B: site-wide local state (profile name/title, wallet,
