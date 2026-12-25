@@ -76,7 +76,7 @@ const crypto = require("crypto");
 const net = require("net");
 const { attachWebSocket } = require("./ws");
 const { RoomManager } = require("./rooms");
-const { DECKS, isWolf } = require("./game-engine");
+const { DECKS } = require("./game-engine");
 const cfTurn = require("./cloudflare-turn");
 
 /* Verbatim copy of the frontend list (homepage-hotspots/assets/
@@ -602,19 +602,28 @@ function createServer(options) {
   const onGameOver = (room, ev) => {
     if (!db || typeof db.recordMatch !== "function") return;
     const mvpSeat = ev && ev.mvp ? ev.mvp.seat : null;
+    /* ninefix75-C: won must come from the engine's winnerSeats,
+       not a wolf/not-wolf boolean. The old formula
+       (winner==="wolf")===isEffectiveWolf recorded EVERY non-wolf
+       as won on third/zombie/qin/xiang/revenge wins, and dead
+       third-party seats as won on a good win — probe: zombie solo
+       win recorded 8 winners, good win over a dead cupid trio
+       recorded the trio as won. Ranking/history inflated for
+       every registered seat in those games. */
+    const winSeats = new Set(ev && Array.isArray(ev.winnerSeats)
+      ? ev.winnerSeats
+      : (room.players || [])
+        .filter((pl) => room.game &&
+          typeof room.game.effectiveFaction === "function" &&
+          room.game.effectiveFaction(pl) === (ev && ev.winner))
+        .map((pl) => pl.seat));
     const players = (room.players || [])
       .filter((pl) => !pl.isBot && pl.userId)
-      .map((pl) => {
-        const effWolf = room.game &&
-          typeof room.game.isEffectiveWolf === "function"
-            ? room.game.isEffectiveWolf(pl)
-            : isWolf(pl.role);
-        return {
-          userId: pl.userId, seat: pl.seat, role: pl.role || null,
-          won: (ev.winner === "wolf") === effWolf,
-          isMvp: mvpSeat !== null && pl.seat === mvpSeat,
-        };
-      });
+      .map((pl) => ({
+        userId: pl.userId, seat: pl.seat, role: pl.role || null,
+        won: winSeats.has(pl.seat),
+        isMvp: mvpSeat !== null && pl.seat === mvpSeat,
+      }));
     if (players.length) {
       db.recordMatch({ matchId: room.matchId, roomCode: room.code,
         board: room.board, winner: ev.winner, players });
