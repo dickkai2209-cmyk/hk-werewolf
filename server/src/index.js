@@ -587,6 +587,14 @@ function createServer(options) {
      ranking-page open / season toggle (limit=50, all|current), so
      120/min/IP — the directory/history bound — is generous. */
   const rankingLimiter = makeReportLimiter(120);
+  /* ninefix79-C: per-IP bound on the public matchmaking queue
+     counts. It was the last unauthenticated read with no limit:
+     every call recomputes per-board counts over the whole queue
+     (rooms.queueCounts, now one pass) and returns all 40 boards.
+     The frontend fetches it once on the friends page + on a manual
+     refresh tap, so 120/min/IP — the ranking/directory bound — is
+     generous. */
+  const queuesLimiter = makeReportLimiter(120);
   const ctx = { config, sendJson, readBody, db };
   const routers = {
     auth: optionalRouter("auth", "createAuthRouter", ctx),
@@ -708,6 +716,13 @@ function createServer(options) {
     }
     if (url.pathname === "/api/matchmaking/queues") {
       if (req.method !== "GET") { sendJson(res, 405, { error: "method_not_allowed" }); return; }
+      const queuesRetry = queuesLimiter(clientIp(config, req));
+      if (queuesRetry) {
+        res.setHeader("Retry-After", String(queuesRetry));
+        sendJson(res, 429, { error: "rate_limited",
+          retryAfterSec: queuesRetry });
+        return;
+      }
       sendJson(res, 200, { ok: true, queues: rooms.queueCounts(),
         timeoutMs: config.queueTimeoutMs,
         note: "真人排隊人數（queued 只計在線連接；waitingReconnect " +

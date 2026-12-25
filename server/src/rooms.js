@@ -1007,12 +1007,27 @@ class RoomManager {
   isLiveQueueEntry(e) { return !!(e && e.conn && !e.conn.closed); }
   queueCounts() {
     this.pruneQueue();
+    /* ninefix79-C: one pass over the queue, not two full filters
+       per board (40 boards = 80 scans of matchQueue per call).
+       queueCounts runs on every WS welcome, every queue_status
+       fallback and the public GET /api/matchmaking/queues, so at a
+       near-max legit queue (~960 live+dormant entries) one call
+       cost ~3.3ms of event-loop CPU (probe) and an unauthenticated
+       HTTP flood could saturate the process with ~300 req/s. */
+    const counts = new Map();
+    for (const board of Object.keys(DECKS)) {
+      counts.set(board, { queued: 0, waitingReconnect: 0 });
+    }
+    for (const e of this.matchQueue) {
+      const c = counts.get(e.board);
+      if (!c) continue; /* unknown board: never counted, as before */
+      if (this.isLiveQueueEntry(e)) c.queued++;
+      else c.waitingReconnect++;
+    }
     return Object.keys(DECKS).map((board) => ({
       board, size: DECKS[board].length,
-      queued: this.matchQueue.filter((e) =>
-        e.board === board && this.isLiveQueueEntry(e)).length,
-      waitingReconnect: this.matchQueue.filter((e) =>
-        e.board === board && !this.isLiveQueueEntry(e)).length,
+      queued: counts.get(board).queued,
+      waitingReconnect: counts.get(board).waitingReconnect,
     }));
   }
   pruneQueue() {
