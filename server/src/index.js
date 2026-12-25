@@ -577,6 +577,16 @@ function createServer(options) {
      every registered user + match record; unauthenticated callers
      could force that scan per request. `me` stays live per user. */
   const rankingCache = new Map();
+  /* ninefix78-C: per-IP bound on /api/ranking. The 10s rows cache
+     was keyed limit|season, so rotating limit (1..100) or season
+     (any YYYY-MM) missed every time and forced a full mergeRanking
+     scan/sort of every registered user + match record per request
+     (probe: 200 rotated requests = 200 listRanking calls, zero
+     limited); an authenticated call also recomputes rankingForUser
+     ('me') live on every request. The frontend fetches once per
+     ranking-page open / season toggle (limit=50, all|current), so
+     120/min/IP — the directory/history bound — is generous. */
+  const rankingLimiter = makeReportLimiter(120);
   const ctx = { config, sendJson, readBody, db };
   const routers = {
     auth: optionalRouter("auth", "createAuthRouter", ctx),
@@ -758,6 +768,13 @@ function createServer(options) {
         }
         season = seasonParam;
       }
+      const rankingRetry = rankingLimiter(clientIp(config, req));
+      if (rankingRetry) {
+        res.setHeader("Retry-After", String(rankingRetry));
+        sendJson(res, 429, { error: "rate_limited",
+          retryAfterSec: rankingRetry });
+        return;
+      }
       try {
         /* Optional auth: a logged-in registered player also gets
            their own rank (me), so the client never has to guess
@@ -771,14 +788,20 @@ function createServer(options) {
             me = db.rankingForUser(authUser.id, { season });
           }
         } catch (e) { me = null; }
-        const cacheKey = limit + "|" + (season || "all");
+        /* ninefix78-C: cache the top-100 per season and slice the
+           requested limit from it — limit is no longer part of the
+           cache key, so rotating limit cannot force a rescan. */
+        const cacheKey = season || "all";
         const cached = rankingCache.get(cacheKey);
-        const rawRows = cached && Date.now() - cached.at < 10000
-          ? cached.rows : db.listRanking(limit, { season });
-        if (!cached || Date.now() - cached.at >= 10000) {
-          rankingCache.set(cacheKey, { at: Date.now(), rows: rawRows });
+        let topRows;
+        if (cached && Date.now() - cached.at < 10000) {
+          topRows = cached.rows;
+        } else {
+          topRows = db.listRanking(100, { season });
+          rankingCache.set(cacheKey, { at: Date.now(), rows: topRows });
           if (rankingCache.size > 64) rankingCache.clear();
         }
+        const rawRows = topRows.slice(0, limit);
         const rows = rawRows.map((r, i) => ({
           rank: i + 1, name: r.name, games: r.games, wins: r.wins,
           winRate: r.winRate, score: r.score, source: r.source,
