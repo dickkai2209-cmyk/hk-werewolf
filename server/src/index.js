@@ -425,6 +425,18 @@ function wrapConnForRooms(conn, iceServersList, rooms, spectateDelayMs, clientIp
     on(event, cb) {
       if (event === "message") {
         conn.on("message", (text) => {
+          /* ninefix80-C: count the raw frame against the shared
+             3000/10s per-conn budget BEFORE parsing it here.
+             kick_player is handled in this layer and never reaches
+             RoomManager.dispatch, and bad_json was parsed here and
+             again in rooms — both bypassed the dispatch cap
+             entirely (probe: 6000 kick_player = 6000 error replies,
+             0 dispatch hits). _frameCounted tells the rooms handler
+             this frame already paid, so legit traffic is still
+             counted exactly once. */
+          const counted = rooms &&
+            typeof rooms.rawMessageLimited === "function";
+          if (counted && rooms.rawMessageLimited(facade)) return;
           let msg = null;
           try { msg = JSON.parse(text); } catch (e) { /* rooms replies bad_json */ }
           if (msg && msg.type === "kick_player") {
@@ -432,7 +444,9 @@ function wrapConnForRooms(conn, iceServersList, rooms, spectateDelayMs, clientIp
             catch (e) { facade.send({ type: "error", code: "server_error" }); }
             return;
           }
-          cb(text);
+          if (counted) facade._frameCounted = true;
+          try { cb(text); }
+          finally { if (counted) facade._frameCounted = false; }
         });
       } else if (event === "close") {
         conn.on(event, (...args) => {

@@ -1551,10 +1551,21 @@ class RoomManager {
       this.broadcastState(r);
     };
     conn.on("message", (text) => {
+      /* ninefix80-C: count the RAW frame before parsing. The
+         3000/10s bound lived in dispatch(), so frames that never
+         reached dispatch — bad_json (up to the 1 MiB frame cap,
+         parsed here and again in the index facade) and
+         bad_message — earned a reply + parse CPU unboundedly
+         (probe: 6000 bad_json = 6000 replies, 0 dispatch hits,
+         while 6000 pings capped at 3000). Excess drops silently,
+         like dispatch excess. _frameCounted is set by the index
+         facade, which counts before ITS parse (kick_player never
+         reaches this handler) — one frame, one hit. */
+      if (!conn._frameCounted && this.rawMessageLimited(conn)) return;
       let msg;
       try { msg = JSON.parse(text); } catch (e) { err("bad_json"); return; }
       if (!msg || typeof msg.type !== "string") { err("bad_message"); return; }
-      try { this.dispatch(msg, { conn, err, bind, bindSpectator, get room() { return room; }, get me() { return me; },
+      try { this.dispatch(msg, { conn, err, bind, bindSpectator, rawCounted: true, get room() { return room; }, get me() { return me; },
         setRoom: (r, p) => { room = r; me = p; } }); }
       catch (e) { err("server_error"); }
     });
@@ -1680,19 +1691,38 @@ class RoomManager {
     return pwErr;
   }
 
+  /* ninefix65-C: global per-conn message bound. Individual
+     channels had limits, but unknown_type/ping/invite_decline
+     floods each earned a reply + JSON work unboundedly. Voice
+     mesh bursts are the heaviest legit sender (600/10s cap
+     there); 3000/10s leaves ample headroom. Excess is dropped
+     silently — replying would keep the amplification.
+     ninefix80-C: factored out so the raw-frame entry points
+     (handleConnection, index facade) count BEFORE JSON.parse;
+     dispatch() still counts direct callers. */
+  rawMessageLimited(conn) {
+    const now = Date.now();
+    const hits = conn._dispatchHits || (conn._dispatchHits = []);
+    /* ninefix80-C: hits are appended in time order, so prune the
+       expired prefix by binary search + splice instead of a full
+       filter() copy per frame — at the 3000 cap the filter itself
+       cost ~0.5ms/frame, so excess flood frames stayed expensive
+       even when dropped. */
+    const cutoff = now - 10000;
+    let lo = 0, hi = hits.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (hits[mid] <= cutoff) lo = mid + 1; else hi = mid;
+    }
+    if (lo) hits.splice(0, lo);
+    if (hits.length >= 3000) return true;
+    hits.push(now);
+    return false;
+  }
+
   dispatch(msg, ctx) {
     const { conn, err } = ctx;
-    /* ninefix65-C: global per-conn message bound. Individual
-       channels had limits, but unknown_type/ping/invite_decline
-       floods each earned a reply + JSON work unboundedly. Voice
-       mesh bursts are the heaviest legit sender (600/10s cap
-       there); 3000/10s leaves ample headroom. Excess is dropped
-       silently — replying would keep the amplification. */
-    const dispatchNow = Date.now();
-    conn._dispatchHits = (conn._dispatchHits || [])
-      .filter((t) => dispatchNow - t < 10000);
-    if (conn._dispatchHits.length >= 3000) return;
-    conn._dispatchHits.push(dispatchNow);
+    if (!(ctx && ctx.rawCounted) && this.rawMessageLimited(conn)) return;
     switch (msg.type) {
       case "ping": conn.send({ type: "pong" }); return;
       case "create_room": {
