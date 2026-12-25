@@ -48,6 +48,8 @@ class WsConnection extends EventEmitter {
     this.buffered = 0;
     this.fragments = [];
     this.fragmentOpcode = null;
+    this.fragmentBytes = 0; /* ninefix83-C: running total, see below */
+    this.fragmentHits = []; /* ninefix83-C: continuation-frame bound */
     this.pingHits = []; /* ninefix65-C: ping->pong flood bound */
     this.pongHits = []; /* ninefix66-C: unsolicited pong flood bound */
     this.closed = false;
@@ -64,6 +66,7 @@ class WsConnection extends EventEmitter {
        MAX_PAYLOAD of attacker bytes for the room's lifetime. */
     this.chunks = []; this.buffered = 0;
     this.fragments = []; this.fragmentOpcode = null;
+    this.fragmentBytes = 0;
     this.emit("close");
   }
   send(obj) {
@@ -166,23 +169,55 @@ class WsConnection extends EventEmitter {
       }
       if (opcode === 0x0) { // continuation
         if (this.fragmentOpcode === null) { this._fail(1002); return; }
+        /* ninefix83-C: continuation frames never reach dispatch, so
+           the 3000/10s raw-frame budget (which counts completed
+           messages) never saw them — the same hole ping/pong were
+           bounded for in 65C/66C. Even with O(1) reassembly below,
+           parsing 1024 fragments x 3000 messages cost ~11s CPU per
+           10s window from one conn (probe). Browsers send our small
+           JSON messages unfragmented; 6000 continuations/10s is
+           10x the heaviest legit sender (voice, 600/10s) even if a
+           client fragmented every message. Hits are time-ordered,
+           so prune the expired prefix only (no per-frame filter
+           copy — that would reintroduce the quadratic). */
+        const fNow = Date.now(), fCutoff = fNow - 10000;
+        let fLo = 0;
+        while (fLo < this.fragmentHits.length &&
+            this.fragmentHits[fLo] <= fCutoff) fLo++;
+        if (fLo) this.fragmentHits.splice(0, fLo);
+        if (this.fragmentHits.length >= 6000) { this._fail(1008); return; }
+        this.fragmentHits.push(fNow);
         /* ninefix65-C: fragment COUNT cap — millions of zero-length
            continuations stayed under the byte cap while growing the
-           fragments array (and the reduce below) without bound. */
+           fragments array without bound. */
         if (this.fragments.length >= 1024) { this._fail(1009); return; }
         this.fragments.push(payload);
-        const total = this.fragments.reduce((s, b) => s + b.length, 0);
-        if (total > MAX_PAYLOAD) { this._fail(1009); return; }
+        /* ninefix83-C: running byte total, not a reduce() over every
+           fragment so far. The reduce made reassembly O(n^2) in
+           fragment count: one conn sending 3000 messages (the whole
+           3000/10s raw-frame budget) each split into the allowed
+           1024 fragments — 18 MiB of mostly empty frames — cost
+           ~32s of event-loop CPU (probe), saturating the process
+           from a single connection while every completed message
+           looked legitimately within budget. */
+        this.fragmentBytes += payload.length;
+        if (this.fragmentBytes > MAX_PAYLOAD) { this._fail(1009); return; }
         if (fin) {
-          const full = Buffer.concat(this.fragments);
+          const full = Buffer.concat(this.fragments, this.fragmentBytes);
           const op = this.fragmentOpcode;
           this.fragments = []; this.fragmentOpcode = null;
+          this.fragmentBytes = 0;
           this._deliver(op, full);
         }
         continue;
       }
       if (opcode === 0x1 || opcode === 0x2) {
-        if (!fin) { this.fragmentOpcode = opcode; this.fragments = [payload]; continue; }
+        if (!fin) {
+          this.fragmentOpcode = opcode;
+          this.fragments = [payload];
+          this.fragmentBytes = payload.length;
+          continue;
+        }
         this._deliver(opcode, payload);
         continue;
       }
