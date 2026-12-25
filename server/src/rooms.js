@@ -422,8 +422,24 @@ class RoomManager {
     const a = Buffer.from(hash), b = Buffer.from(room.pwHash);
     return a.length === b.length && crypto.timingSafeEqual(a, b) ? null : "wrong_password";
   }
+  /* ninefix76-C: one registered account, one connected seat.
+     Queue join already refused a seated account, but create/join/
+     quick-match only checked the conn — the same authToken on a
+     second conn took a second seat in the same room and saw two
+     identities. Disconnected seats stay reclaimable (lost-token
+     recovery joins a fresh seat), guests carry no account id and
+     are unaffected. */
+  seatedConnectedUser(userId, exceptPlayer) {
+    if (!userId) return false;
+    for (const room of this.rooms.values()) {
+      if (room.players.some((pl) => pl !== exceptPlayer && !pl.isBot &&
+          pl.connected && pl.userId === userId)) return true;
+    }
+    return false;
+  }
   createRoom(board, hostName, avatar, isPublic, password, sheriffOpt, userId, effect) {
     if (!isBoard(board)) return { error: "unsupported_board" }; /* ninefix63-D */
+    if (this.seatedConnectedUser(userId)) return { error: "already_in_room" };
     if (this.rooms.size >= this.maxRooms) {
       return { error: "server_busy" }; /* ninefix65-C */
     }
@@ -478,6 +494,7 @@ class RoomManager {
     if (!room) return { error: "room_not_found" };
     const pwErr = this.checkRoomPassword(room, password);
     if (pwErr) return { error: pwErr };
+    if (this.seatedConnectedUser(userId)) return { error: "already_in_room" };
     if (room.started) return { error: "game_started" };
     if (room.players.length >= room.size) return { error: "room_full" };
     return { room, player: this.addHuman(room, name, false, avatar, userId, effect) };
@@ -486,6 +503,7 @@ class RoomManager {
      otherwise create a new public room. Empty seats Bot-fill on start. */
   quickMatch(board, name, avatar, sheriffOpt, userId, effect) {
     if (!isBoard(board)) return { error: "unsupported_board" }; /* ninefix63-D */
+    if (this.seatedConnectedUser(userId)) return { error: "already_in_room" };
     let best = null;
     for (const room of this.rooms.values()) {
       if (!room.public || room.pwHash || room.started || room.board !== board) continue;
@@ -1721,11 +1739,24 @@ class RoomManager {
         }
         const r = this.reconnect(msg.code, msg.token);
         if (r.error) return err(r.error);
+        /* ninefix76-C: reclaiming a disconnected seat while the
+           same account is connected in another seat would recreate
+           the dual-seat identity leak; the seat stays disconnected
+           (prev-token grace still covers a retry once the other
+           seat leaves). */
+        if (r.player.userId &&
+            this.seatedConnectedUser(r.player.userId, r.player)) {
+          return err("already_in_room");
+        }
         /* Seat-token holder may bind their registered account late
-           (e.g. logged in after joining); never rebind to another. */
+           (e.g. logged in after joining); never rebind to another,
+           and never bind an account already seated connected
+           elsewhere (ninefix76-C dual-seat via guest seat). */
         if (!r.player.userId) {
           const uid = this.resolveUserId(msg.authToken);
-          if (uid) r.player.userId = uid;
+          if (uid && !this.seatedConnectedUser(uid, r.player)) {
+            r.player.userId = uid;
+          }
         }
         /* ninefix70-C: re-equipping between sessions updates the
            seat on reconnect (bind broadcastState shows everyone). */
