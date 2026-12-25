@@ -559,6 +559,17 @@ class RoomManager {
       (!p.connected && p.graceTokenExpiresAt > now &&
         eq(p.graceToken))));
     if (!player) return { error: "bad_token" };
+    /* ninefix77-C: refuse a dual-seat reclaim BEFORE rotating the
+       seat token. The 76C check sat in dispatch after reconnect()
+       had already rotated: a refused reclaim demoted the holder's
+       only token to the 120s prev-token grace, so once the other
+       seat finally left (>120s later, e.g. after the game) the
+       original token was bad_token and the seat was unreclaimable
+       forever. A refused reclaim must leave token state untouched. */
+    if (player.userId &&
+        this.seatedConnectedUser(player.userId, player)) {
+      return { error: "already_in_room" };
+    }
     /* ninefix68-C: two grace slots. When a grace token is presented
        (the rotated room_joined was lost), retain THAT token until
        its original expiry in the second slot — overwriting it with

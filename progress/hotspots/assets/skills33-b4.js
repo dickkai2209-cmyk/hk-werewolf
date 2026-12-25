@@ -856,7 +856,7 @@
     bot: function (g, c, rnd) {
       var b = B(g); syncKnife(g);
       var trick = byRole(g, "詭術師"); if (!trick) return;
-      if (!b.trickEmptyLast && rnd() < 0.2) { setChoice(c, "詭術師", "swap", []); return; }
+      if (!b.trickEmptyLast && rnd() < 0.22) { setChoice(c, "詭術師", "swap", []); return; }
       var pool = aliveSeats(g).filter(function (s) { return !b.trickUsed[s]; });
       var wolves = shuffle(pool.filter(function (s) { return eff(g, P(g, s)) === "wolf" && s !== trick.seat; }), rnd);
       var goods = shuffle(pool.filter(function (s) { return eff(g, P(g, s)) !== "wolf"; }), rnd);
