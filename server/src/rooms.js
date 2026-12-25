@@ -1720,6 +1720,27 @@ class RoomManager {
     return false;
   }
 
+  /* ninefix81-C: queue_status / queue_leave sub-limit. The
+     queue_status fallback returns the same queueCounts() payload
+     (all 40 boards + a full queue scan + prune) that 79C bounded
+     to 120/min/IP on GET /api/matchmaking/queues, and both
+     handlers resolve auth/guest tokens and scan matchQueue — but
+     on WS they only paid the 3000/10s raw-frame budget, i.e.
+     18,000/min/conn (probe: 6000 queue_status = 3000 replies,
+     3000 queueCounts calls, 7.8 MiB egress in one 10s window),
+     a 150x bypass of the HTTP bound from a single conn. The
+     frontend sends queue_status only to reclaim after a reconnect
+     and queue_leave on a tap, so the directory/history standard
+     120/min/conn, shared by both, is generous. */
+  queueReadLimited(conn) {
+    const now = Date.now();
+    conn._queueReadHits = (conn._queueReadHits || [])
+      .filter((t) => now - t < 60000);
+    if (conn._queueReadHits.length >= 120) return true;
+    conn._queueReadHits.push(now);
+    return false;
+  }
+
   dispatch(msg, ctx) {
     const { conn, err } = ctx;
     if (!(ctx && ctx.rawCounted) && this.rawMessageLimited(conn)) return;
@@ -2057,6 +2078,9 @@ class RoomManager {
       return;
     }
     if (msg.type === "queue_leave") {
+      if (this.queueReadLimited(conn)) { /* ninefix81-C */
+        return err("queue_rate_limited");
+      }
       const leaveUid = this.resolveUserId(msg.authToken);
       const entry = this.matchQueue.find((e) => e.conn === conn) ||
         (leaveUid
@@ -2071,6 +2095,9 @@ class RoomManager {
       return;
     }
     if (msg.type === "queue_status") {
+      if (this.queueReadLimited(conn)) { /* ninefix81-C */
+        return err("queue_rate_limited");
+      }
       const entry = this.matchQueue.find((e) => e.conn === conn);
       if (entry) { conn.send(this.queueStateFor(entry, true)); return; }
       /* ninefix65-C: a seated conn must not reclaim a queue entry —
