@@ -175,6 +175,15 @@ class RoomManager {
        clients that never send the field stay unbound (no regression),
        but once an id is bound, omitting the token is rejected. */
     this.presenceBindings = new Map();
+    /* ninefix74-C: presence rate-limit state keyed by IDENTITY
+       (verified userId, else playerId), shared across every conn
+       hello'd as that identity. It used to live on the per-conn
+       presence object, so opening N conns as the same playerId
+       (binding token in hand, multi-tab is legit) multiplied the
+       DM 500ms / guild 700ms / invite+decline 10-per-min limits
+       by N — probe: 20 conns = 20 instant DMs + 20 guild posts,
+       zero rate-limited, each fanned out to the victim/guild. */
+    this.presenceRates = new Map(); // identity -> {lastGuildChatAt,lastPlayerChatAt,invites,declines}
     this.connRoom = new Map(); // conn -> room
     this.joinFails = new Map(); // conn -> {count, until} 私房密碼連錯鎖定
     /* ninefix65-C: room-creation bound per IP + global room cap.
@@ -258,6 +267,33 @@ class RoomManager {
       if (isDisposable(k, v)) map.delete(k);
     }
     while (map.size > max) map.delete(map.keys().next().value);
+  }
+  /* ninefix74-C: shared per-identity presence rate state (above).
+     Bounded like the other rate maps: stale entries (>60s idle)
+     prune first, then FIFO — eviction only resets a limit, it
+     never grants access, so it cannot be aimed at a victim. */
+  presenceRateState(me) {
+    const key = me && me.userId ? "u:" + me.userId
+      : "p:" + (me && me.playerId);
+    let st = this.presenceRates.get(key);
+    if (st) return st;
+    if (this.presenceRates.size >= 10000) {
+      const cutoff = Date.now() - 60000;
+      for (const [k, v] of this.presenceRates) {
+        const last = Math.max(v.lastGuildChatAt || 0,
+          v.lastPlayerChatAt || 0,
+          v.invites.length ? v.invites[v.invites.length - 1] : 0,
+          v.declines.length ? v.declines[v.declines.length - 1] : 0);
+        if (last <= cutoff) this.presenceRates.delete(k);
+      }
+      while (this.presenceRates.size >= 10000) {
+        this.presenceRates.delete(this.presenceRates.keys().next().value);
+      }
+    }
+    st = { lastGuildChatAt: 0, lastPlayerChatAt: 0,
+      invites: [], declines: [] };
+    this.presenceRates.set(key, st);
+    return st;
   }
   /* ---- batch 7A persistence helpers (write-through, fail-soft) ---- */
   persistQueueEntry(entry) {
@@ -1260,9 +1296,10 @@ class RoomManager {
     const text = cleanChatText(rawText, 200, true); /* ninefix68-C */
     if (!text) return { error: "empty_message" };
     const now = Date.now();
-    if (me.lastGuildChatAt && now - me.lastGuildChatAt < 700)
+    const rate = this.presenceRateState(me); /* ninefix74-C */
+    if (rate.lastGuildChatAt && now - rate.lastGuildChatAt < 700)
       return { error: "chat_rate_limited" };
-    me.lastGuildChatAt = now;
+    rate.lastGuildChatAt = now;
     const message = { id: "gc" + now.toString(36) + crypto.randomBytes(3).toString("hex"),
       playerId: me.playerId, name: me.name, avatar: me.avatar,
       effect: cleanEffect(me.effect), text, ts: now }; /* ninefix70-C */
@@ -1348,9 +1385,10 @@ class RoomManager {
     const text = cleanChatText(msg && msg.text, 300, true); /* ninefix68-C */
     if (!text) return { error: "empty_message" };
     const now = Date.now();
-    if (me.lastPlayerChatAt && now - me.lastPlayerChatAt < 500)
+    const rate = this.presenceRateState(me); /* ninefix74-C */
+    if (rate.lastPlayerChatAt && now - rate.lastPlayerChatAt < 500)
       return { error: "chat_rate_limited" };
-    me.lastPlayerChatAt = now;
+    rate.lastPlayerChatAt = now;
     if (!this.chatProfiles.has(to) && msg.toName) {
       /* ninefix66-C: cap here too — DMing fresh fake ids with a
          toName grew chatProfiles without bound (the cap only ran
@@ -1822,7 +1860,6 @@ class RoomManager {
             .digest("hex"),
           userId: userId || null, updatedAt: Date.now() });
       }
-      const prevPresence = this.presence.get(conn) || {};
       this.presence.set(conn, {
         playerId: pid,
         userId,
@@ -1831,11 +1868,9 @@ class RoomManager {
         effect: cleanEffect(msg.effect), /* ninefix70-C */
         guildId,
         guildName,
-        invites: prevPresence.invites || [],
-        declines: prevPresence.declines || [], /* ninefix65-C */
-        /* ninefix64-D: re-hello must not reset chat rate limits. */
-        lastGuildChatAt: prevPresence.lastGuildChatAt || 0,
-        lastPlayerChatAt: prevPresence.lastPlayerChatAt || 0,
+        /* ninefix74-C: rate limits live in presenceRates keyed by
+           identity — re-hello (64D) and extra conns alike share
+           one budget, so neither resets it. */
       });
       this.chatProfiles.delete(pid); /* ninefix64-D: refresh order */
       this.chatProfiles.set(pid, { name: this.presence.get(conn).name,
@@ -2019,12 +2054,13 @@ class RoomManager {
                   String(msg.toPlayerId || ""))));
         if (!hasPending) return err("invite_not_found");
         const declineNow = Date.now();
-        mePr.declines = (mePr.declines || [])
+        const rate = this.presenceRateState(mePr); /* ninefix74-C */
+        rate.declines = rate.declines
           .filter((t) => declineNow - t < 60000);
-        if (mePr.declines.length >= 10) {
+        if (rate.declines.length >= 10) {
           return err("invite_rate_limited");
         }
-        mePr.declines.push(declineNow);
+        rate.declines.push(declineNow);
       }
       /* Legacy decline (no inviteId): also close any matching pending
          stored invite so the inviter's outgoing list is truthful. */
@@ -2312,9 +2348,10 @@ class RoomManager {
         if (!targets.length) return err("invite_offline");
         if (targets.some((c) => this.connRoom.get(c) === room)) return err("already_in_room");
         const now = Date.now();
-        mePr.invites = (mePr.invites || []).filter((t) => now - t < 60000);
-        if (mePr.invites.length >= 10) return err("invite_rate_limited");
-        mePr.invites.push(now);
+        const rate = this.presenceRateState(mePr); /* ninefix74-C */
+        rate.invites = rate.invites.filter((t) => now - t < 60000);
+        if (rate.invites.length >= 10) return err("invite_rate_limited");
+        rate.invites.push(now);
         /* Stored expiring invite (batch 5C): target may accept/decline
            by inviteId over WS or HTTP; push carries board + expiry. */
         const targetPr = targets.map((c) => this.presence.get(c))
