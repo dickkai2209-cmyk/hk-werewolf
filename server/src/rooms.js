@@ -1741,6 +1741,34 @@ class RoomManager {
     return false;
   }
 
+  /* ninefix82-C: invite-respond sub-limit. room_invite_accept /
+     room_invite_decline had NO sub-limit (only the 3000/10s
+     raw-frame budget = 18,000/min/conn), and each bogus attempt
+     resolved the auth token (JWT verify + DB lookup) then called
+     respondRoomInvite once per candidate identity — every call
+     pruneRoomInvites()-scans the whole invites map. The legacy
+     invite_decline was the same shape: its 10/min identity bound
+     is only counted AFTER the prune + hasPending full-map scans,
+     and only when a pending invite exists, so no-pending floods
+     never counted at all. Probe at a 5,000-entry invites map
+     (15-min keep window; ~34 identities at the 10/min WS invite
+     cap fill it): 6000 bogus room_invite_decline = 3000 replies,
+     6000 prune scans, 30M entries scanned, ~2.4s event-loop CPU
+     in one 10s window from ONE conn (invite_decline: 3000
+     replies, ~2.6s) — four conns saturate the process. The HTTP
+     accept/decline twins already pay the 30/min/user social
+     write pool, and the frontend sends these only on a tap, so
+     30/min/conn shared by all three is generous. Counted at
+     handler entry, before any token resolve or map scan. */
+  inviteRespondLimited(conn) {
+    const now = Date.now();
+    conn._inviteRespondHits = (conn._inviteRespondHits || [])
+      .filter((t) => now - t < 60000);
+    if (conn._inviteRespondHits.length >= 30) return true;
+    conn._inviteRespondHits.push(now);
+    return false;
+  }
+
   dispatch(msg, ctx) {
     const { conn, err } = ctx;
     if (!(ctx && ctx.rawCounted) && this.rawMessageLimited(conn)) return;
@@ -2125,6 +2153,9 @@ class RoomManager {
     }
     if (msg.type === "room_invite_accept" ||
         msg.type === "room_invite_decline") {
+      if (this.inviteRespondLimited(conn)) { /* ninefix82-C */
+        return err("invite_rate_limited");
+      }
       const mePr = this.presence.get(conn);
       /* ninefix66-C: try every identity this conn can prove —
          invites are addressed to the verified userId when known,
@@ -2150,6 +2181,9 @@ class RoomManager {
       return;
     }
     if (msg.type === "invite_decline") {
+      if (this.inviteRespondLimited(conn)) { /* ninefix82-C */
+        return err("invite_rate_limited");
+      }
       const mePr = this.presence.get(conn);
       /* ninefix65-C: was callable with no presence at all, unlimited,
          spraying invite_declined at any playerId. Require presence,
