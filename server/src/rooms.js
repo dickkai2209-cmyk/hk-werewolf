@@ -2377,11 +2377,21 @@ class RoomManager {
         return;
       }
       case "day_choice": {
-        // 白天選擇通道：王子發動/唔發動、狼女/聖徒方向帶走。
+        // 白天選擇通道：王子發動/唔發動、狼女/聖徒方向帶走、
+        // 復仇者刺殺目標 (target)。
         if (!room.game) return err("not_started");
+        /* ninefix84-C: forward msg.target — the revenge （復仇者）
+           day-choice is the only kind keyed by a target seat, and
+           dropping it here made every human revenge assassination
+           arrive at the engine as target 0 （放棄）: the skill was
+           consumed, nobody died, and the solo-win line could never
+           be taken by a real player. Engine tests called
+           submitDayChoice directly, so the dispatch drop was
+           invisible. The engine still validates the target
+           (integer, alive, not self) before applying. */
         const r = room.game.submitDayChoice(me.seat,
           { kind: msg.kind, activate: msg.activate,
-            direction: msg.direction }, false);
+            direction: msg.direction, target: msg.target }, false);
         if (r.error) return err(r.error);
         conn.send({ type: "action_ok", kind: "day_choice" });
         this.broadcastState(room);
