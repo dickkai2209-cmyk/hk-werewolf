@@ -72,6 +72,9 @@
  * Write rate limit: config.socialRateLimitPerMin (default 30) per
  * user, sliding 60s window, in-memory (single instance, like the
  * report/login limiters). 429 {error:"rate_limited",retryAfterSec}.
+ * Friends reads (GET /api/friends + /api/friends/room-invites)
+ * share a separate 120/min/user read pool (ninefix94-C); public
+ * guild reads share 120/min/IP (ninefix87-C).
  */
 const crypto = require("crypto");
 const net = require("net");
@@ -154,6 +157,51 @@ function createSocialRouter(ctx) {
       { retryAfterSec: retry });
     return true;
   }
+  /* ninefix94-C: the two authenticated friends reads (GET
+     /api/friends and GET /api/friends/room-invites) had no bound
+     at all — the write limiter never applied to them and 87C only
+     covered the public guild reads. Each friends read rebuilds
+     verified presence by scanning every room/player, the queue
+     and every presence conn (rooms.presenceByUserId), then scans
+     the whole stored-invite map twice more (incoming + outgoing,
+     each with a prune pass); room-invites does the invite scans.
+     The cost grows with how busy the server is, exactly when the
+     event loop can least afford it. Probe (busy seed: 200 rooms
+     x 12 connected players, 2000 presence conns, 5000 stored
+     invites): 300 friends reads from ONE registered account =
+     300 ok, 300 presence scans + 600 invite prunes, ~19.6s of
+     sequential loopback time (~65ms CPU per tiny 154B reply);
+     300 room-invites reads likewise ~10.1s, zero limited. The
+     frontend polls friends every 30s (2/min) plus a refresh after
+     friend actions, so 120/min/user — the save/guild-read
+     standard — is generous. Both reads share one per-user pool,
+     separate from the 30/min write pool so a read flood cannot
+     block the player's own friend writes (or vice versa), and
+     keyed by user id so a venue NAT is unaffected. Counted in
+     requireRegistered after auth, before any DB/rooms scan, so
+     401/403 floods never burn a real user's budget. */
+  const friendReadHits = new Map(); // userId -> [timestamps]
+  /* Returns retry-after seconds, 0 = ok. */
+  function friendReadLimited(userId) {
+    const now = Date.now();
+    const cutoff = now - 60000;
+    const list = (friendReadHits.get(userId) || [])
+      .filter((t) => t > cutoff);
+    if (list.length >= 120) {
+      friendReadHits.set(userId, list);
+      return Math.max(1, Math.ceil((list[0] + 60000 - now) / 1000));
+    }
+    list.push(now);
+    friendReadHits.set(userId, list);
+    if (friendReadHits.size > 10000) { // bound memory under attack
+      for (const [k, v] of friendReadHits) {
+        const kept = v.filter((t) => t > cutoff);
+        if (kept.length) friendReadHits.set(k, kept);
+        else friendReadHits.delete(k);
+      }
+    }
+    return 0;
+  }
   /* Batch 6C: room passwords for pending friend invites, in-memory
      only (same lifetime as the invites themselves in rooms.js).
      inviteId -> {password, toId, expiresAt}. Never persisted, never
@@ -226,7 +274,8 @@ function createSocialRouter(ctx) {
     return raw;
   }
   /* Returns registered user, or null after sending 401/403/429.
-     opts.write applies the per-user write rate limit. */
+     opts.write applies the per-user write rate limit; opts.read
+     applies the per-user friends-read limit (ninefix94-C). */
   async function requireRegistered(req, res, opts) {
     const user = await authenticate(req, { db, config });
     if (!user) {
@@ -240,6 +289,15 @@ function createSocialRouter(ctx) {
     }
     if (opts && opts.write) {
       const retry = rateLimited(user.id);
+      if (retry) {
+        res.setHeader("Retry-After", String(retry));
+        fail(res, 429, "rate_limited", "too many requests, try again later",
+          { retryAfterSec: retry });
+        return null;
+      }
+    }
+    if (opts && opts.read) { /* ninefix94-C */
+      const retry = friendReadLimited(user.id);
       if (retry) {
         res.setHeader("Retry-After", String(retry));
         fail(res, 429, "rate_limited", "too many requests, try again later",
@@ -338,7 +396,7 @@ function createSocialRouter(ctx) {
   async function handleFriends(req, res, url, method) {
     const rooms = context.rooms || null;
     if (method === "GET" && url.pathname === "/api/friends/room-invites") {
-      const user = await requireRegistered(req, res);
+      const user = await requireRegistered(req, res, { read: true }); /* ninefix94-C */
       if (!user) return;
       if (!rooms) return fail(res, 503, "rooms_unavailable",
         "room invites unavailable");
@@ -490,7 +548,7 @@ function createSocialRouter(ctx) {
       return;
     }
     if (method === "GET" && url.pathname === "/api/friends") {
-      const user = await requireRegistered(req, res);
+      const user = await requireRegistered(req, res, { read: true }); /* ninefix94-C */
       if (!user) return;
       const rows = db.listFriendships(user.id);
       /* Verified presence only (rooms.presenceByUserId): an account
