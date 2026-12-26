@@ -389,6 +389,13 @@ class RoomManager {
         clearTimeout(room._spectatorBroadcastTimer);
         room._spectatorBroadcastTimer = null;
       }
+      for (const p of room.players) {
+        if (p._presenceBroadcastTimer) {
+          clearTimeout(p._presenceBroadcastTimer);
+          p._presenceBroadcastTimer = null;
+        }
+        p._pendingPresence = null;
+      }
       if (room.game) room.game.dispose();
     }
     this.rooms.clear();
@@ -404,6 +411,13 @@ class RoomManager {
         if (room._spectatorBroadcastTimer) {
           clearTimeout(room._spectatorBroadcastTimer);
           room._spectatorBroadcastTimer = null;
+        }
+        for (const p of room.players) {
+          if (p._presenceBroadcastTimer) {
+            clearTimeout(p._presenceBroadcastTimer);
+            p._presenceBroadcastTimer = null;
+          }
+          p._pendingPresence = null;
         }
         if (room.game) room.game.dispose();
         this.rooms.delete(code);
@@ -780,6 +794,79 @@ class RoomManager {
     }, windowMs - (now - last));
     if (room._spectatorBroadcastTimer.unref) {
       room._spectatorBroadcastTimer.unref();
+    }
+  }
+
+  /* ninefix90-C: seated-player reconnect/close churn fan-out
+     (89C observation list). A successful reconnect bind broadcast
+     presence + broadcastState() to the whole room and the
+     matching close broadcast presence + voice-leave +
+     broadcastState() again; successes were not bounded (68C
+     limits failed lookups only), so one seat holder could cycle
+     close -> reconnect on fresh conns unboundedly and lag every
+     player + spectator in their own room. Probe (12 players +
+     20 resident spectators): 600 cycles, all 600 reconnects
+     accepted, 0 errors = 1,200 room_state + 1,200 presence +
+     600 voice-leave to every resident player, 37,231 resident
+     room_state sends, ~133.5 MiB egress. Coalesce per SEAT
+     instead of refusing reconnects (a flaky venue connection
+     must never be locked out of its own seat, and the client
+     only auto-rejoins on socket reopen): a small burst of
+     presence fan-outs per seat per minute stays immediate (page
+     navigation close+reconnect, incl. a rename/effect change
+     carried by that reconnect, must show at once — 70C), and
+     flips past the burst collapse into trailing presence
+     (+ voice-leave if finally disconnected) + broadcastState
+     at most once per window, carrying the final connected
+     truth. Other seats keep their own burst, create/join/
+     quick-match binds stay immediate, and the reconnecting
+     player still gets room_joined + own state + prompt
+     directly in bind(). */
+  broadcastSeatPresence(room, player, connected) {
+    const windowMs = Number(this.config.presenceBroadcastMs) > 0
+      ? Number(this.config.presenceBroadcastMs) : 1000;
+    const burst = Number(this.config.presenceBurst) > 0
+      ? Math.floor(Number(this.config.presenceBurst)) : 6;
+    const now = Date.now();
+    const flush = (isConnected) => {
+      this.broadcast(room, { type: "presence", seat: player.seat,
+        connected: isConnected },
+        isConnected ? player.seat : undefined);
+      if (!isConnected) {
+        this.broadcast(room, { type: "voice", kind: "leave",
+          fromSeat: player.seat });
+      }
+      this.broadcastState(room);
+    };
+    player._presenceFlushHits = (player._presenceFlushHits || [])
+      .filter((t) => now - t < 60000);
+    if (player._presenceFlushHits.length < burst) {
+      player._presenceFlushHits.push(now);
+      player._pendingPresence = null;
+      if (player._presenceBroadcastTimer) {
+        clearTimeout(player._presenceBroadcastTimer);
+        player._presenceBroadcastTimer = null;
+      }
+      flush(connected);
+      return;
+    }
+    player._pendingPresence = { connected };
+    if (player._presenceBroadcastTimer) return;
+    player._presenceBroadcastTimer = setTimeout(() => {
+      player._presenceBroadcastTimer = null;
+      const pending = player._pendingPresence;
+      player._pendingPresence = null;
+      /* Room swept / seat kicked inside the window: the pending
+         presence is moot, never broadcast into a dead room. */
+      if (!pending || this.rooms.get(room.code) !== room ||
+          !room.players.includes(player)) return;
+      player._presenceFlushHits = (player._presenceFlushHits || [])
+        .filter((t) => Date.now() - t < 60000);
+      player._presenceFlushHits.push(Date.now());
+      flush(pending.connected);
+    }, windowMs);
+    if (player._presenceBroadcastTimer.unref) {
+      player._presenceBroadcastTimer.unref();
     }
   }
 
@@ -1558,7 +1645,7 @@ class RoomManager {
         queueTimeoutMs: this.queueTimeoutMs,
         counts: this.queueCounts() } });
 
-    const bind = (r, p, extra) => {
+    const bind = (r, p, extra, opts) => {
       /* Seated now: any queue entry for this account (incl. a dormant
          restored one) is done. Queue-matched entries are already
          removed before bind, so this is a no-op for them. */
@@ -1609,8 +1696,15 @@ class RoomManager {
           ev.familyMate = r.game.familyMateFor(p);
         conn.send(ev);
       }
-      this.broadcast(r, { type: "presence", seat: p.seat, connected: true }, p.seat);
-      this.broadcastState(r);
+      if (opts && opts.reconnect) {
+        /* ninefix90-C: coalesced per seat (see
+           broadcastSeatPresence); room_joined + own state above
+           already went to the reconnecting player directly. */
+        this.broadcastSeatPresence(r, p, true);
+      } else {
+        this.broadcast(r, { type: "presence", seat: p.seat, connected: true }, p.seat);
+        this.broadcastState(r);
+      }
     };
 
     const bindSpectator = (r, name) => {
@@ -1658,8 +1752,6 @@ class RoomManager {
       me.connected = false;
       me.speaking = false;
       room.touchedAt = Date.now();
-      this.broadcast(room, { type: "presence", seat: me.seat, connected: false });
-      this.broadcast(room, { type: "voice", kind: "leave", fromSeat: me.seat });
       if (room.started && room.game) {
         // Grace period before bot takeover so page navigation
         // (lobby->night->day) reconnecting within seconds keeps the
@@ -1680,7 +1772,11 @@ class RoomManager {
         const next = room.players.find((p) => !p.isBot && p.connected);
         if (next) { next.host = true; next.ready = true; }
       }
-      this.broadcastState(room);
+      /* ninefix90-C: presence + voice-leave + state, coalesced
+         per seat under reconnect/close churn (leading edge
+         immediate, so a lone disconnect — incl. the host
+         transfer above — still lands at once). */
+      this.broadcastSeatPresence(room, me, false);
     });
   }
 
@@ -1971,7 +2067,8 @@ class RoomManager {
           r.player.name = cleanDisplayName(msg.name, r.player.name);
         }
         this.removeQueueForConn(conn, "entered_room");
-        ctx.bind(r.room, r.player);
+        ctx.bind(r.room, r.player, undefined,
+          { reconnect: true }); /* ninefix90-C */
         return;
       }
     }
