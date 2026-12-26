@@ -1793,6 +1793,28 @@ class RoomManager {
     return false;
   }
 
+  /* ninefix88-C: lobby toggle sub-limit. Same-value repeats were
+     already silent (63D ready, 66C host_mute), but ALTERNATING the
+     value bypassed both guards: every flip fanned a full
+     broadcastState (a fresh stateFor per player + per spectator)
+     to the whole room, bounded only by the 3000/10s raw-frame
+     budget. Probe (12 players + 20 spectators): 3000 alternating
+     ready flips from ONE guest conn = 96,000 room_state sends,
+     ~338 MiB egress, 0 limited; host_mute alternating was the
+     same plus 3000 mic_control broadcasts (~345 MiB). The
+     frontend sends ready/host_mute only on a tap, so 30 ready
+     flips/min/seat and 60 host_mute flips/min/seat (a host may
+     mute + unmute a full 12P room) are generous. Counted on the
+     seat object, so reconnecting does not reset the budget; only
+     real state changes count, same-value repeats stay free. */
+  toggleLimited(me, key, limitPerMin) {
+    const now = Date.now();
+    me[key] = (me[key] || []).filter((t) => now - t < 60000);
+    if (me[key].length >= limitPerMin) return true;
+    me[key].push(now);
+    return false;
+  }
+
   dispatch(msg, ctx) {
     const { conn, err } = ctx;
     if (!(ctx && ctx.rawCounted) && this.rawMessageLimited(conn)) return;
@@ -2264,6 +2286,13 @@ class RoomManager {
         if (room.started) return err("game_started");
         const ready = msg.ready !== false;
         if (me.ready !== ready) { /* ninefix63-D: no state flood on repeats */
+          /* ninefix88-C: alternating flips each broadcastState to
+             the whole room — bound real changes per seat. A
+             limited flip leaves the state untouched, so the room
+             view stays truthful and the tap can be retried. */
+          if (this.toggleLimited(me, "_readyToggleHits", 30)) {
+            return err("ready_rate_limited");
+          }
           me.ready = ready;
           this.broadcastState(room);
         }
@@ -2291,6 +2320,11 @@ class RoomManager {
            mic_control + full broadcastState to room+spectators
            unboundedly (ready already had this guard). */
         if (target.hostMuted === (msg.muted !== false)) return;
+        /* ninefix88-C: same alternating-flip fan-out as ready,
+           plus a mic_control broadcast per flip. */
+        if (this.toggleLimited(me, "_hostMuteToggleHits", 60)) {
+          return err("host_mute_rate_limited");
+        }
         target.hostMuted = msg.muted !== false;
         if (target.hostMuted) { target.muted = true; target.speaking = false; }
         this.broadcast(room, { type: "mic_control", seat: target.seat,
