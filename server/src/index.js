@@ -299,6 +299,28 @@ function handleKick(rooms, facade, msg) {
   }
   const target = room.players.find((p) => p.seat === seat && !p.isBot);
   if (!target) return err("bad_target");
+  /* ninefix91-C: kick + rejoin churn fan-out. A kick broadcasts
+     player_kicked + a full broadcastState (fresh stateFor per
+     player + per spectator), and the kicked alt rejoining on a
+     fresh conn broadcasts presence + broadcastState again — a
+     host cycling kick -> alt-rejoin was bounded only by the
+     3000/10s raw-frame budget on each conn (the alt conn is
+     fresh every cycle, so even that resets). Probe (12P lobby
+     + 20 resident spectators, real facade + RoomManager): 300
+     cycles, all 300 kicks + rejoins accepted, 0 errors = 600
+     room_state + 300 player_kicked to every resident, 18,600
+     resident room_state sends, ~64.3 MiB egress. Same toggle
+     bound as ready/host_mute (88C): 30 successful kicks/min/
+     host seat is far above cleaning a lobby (at most 11 seats
+     to remove); counted on the seat object so reconnecting
+     does not reset it, and only after validation so bad-target
+     taps never burn the budget. A limited kick leaves the
+     target seated and the room view truthful. */
+  const kickNow = Date.now();
+  me._kickHits = (me._kickHits || [])
+    .filter((t) => kickNow - t < 60000);
+  if (me._kickHits.length >= 30) return err("kick_rate_limited");
+  me._kickHits.push(kickNow);
 
   const oldSeat = target.seat;
   const targetName = target.name;
