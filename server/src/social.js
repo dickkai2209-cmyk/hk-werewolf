@@ -74,6 +74,7 @@
  * report/login limiters). 429 {error:"rate_limited",retryAfterSec}.
  */
 const crypto = require("crypto");
+const net = require("net");
 const { authenticate } = require("./auth");
 
 const GUILD_NAME_MIN = 2;
@@ -93,6 +94,66 @@ function createSocialRouter(ctx) {
   const limitPerMin = Number(config.socialRateLimitPerMin) > 0
     ? Math.floor(Number(config.socialRateLimitPerMin)) : 30;
   const writeHits = new Map(); // userId -> [timestamps]
+  /* ninefix87-C: the two public guild reads (GET /api/guilds and
+     GET /api/guilds/:id) were the last unauthenticated reads with
+     no bound at all — the write limiter above never applied to
+     them. Every list call rescans/sorts all guilds (SQL: correlated
+     member-count subquery per guild; JSON: getGuildById per guild)
+     and rotating q defeats any cache; the detail call loads the
+     guild + full member list. Probe: 200 rotating-q requests from
+     one IP, no auth = 200 ok, 200 listGuilds scans, zero limited;
+     200 detail requests likewise. The frontend fetches the list
+     once per guild/ranking page open and once per search submit,
+     so 120/min/IP — the ranking/queues/directory bound — is
+     generous. Both reads share one budget. */
+  const guildReadHits = new Map(); // ip -> [timestamps]
+  function clientIp(req) {
+    /* ninefix65-C pattern (auth.js): last XFF entry only, and only
+       when trustProxy is on. */
+    if (config.trustProxy && req.headers &&
+        req.headers["x-forwarded-for"]) {
+      const parts = String(req.headers["x-forwarded-for"])
+        .split(",").map((s) => s.trim()).filter(Boolean);
+      const last = parts[parts.length - 1] || "";
+      if (net.isIP(last)) return last;
+    }
+    if (req.socket && req.socket.remoteAddress) {
+      return req.socket.remoteAddress;
+    }
+    return "unknown";
+  }
+  /* Returns retry-after seconds, 0 = ok. Counts before any DB work. */
+  function guildReadLimited(req) {
+    const ip = clientIp(req);
+    const now = Date.now();
+    const cutoff = now - 60000;
+    const list = (guildReadHits.get(ip) || [])
+      .filter((t) => t > cutoff);
+    if (list.length >= 120) {
+      guildReadHits.set(ip, list);
+      return Math.max(1, Math.ceil((list[0] + 60000 - now) / 1000));
+    }
+    list.push(now);
+    guildReadHits.set(ip, list);
+    if (guildReadHits.size > 10000) { // bound memory under attack
+      for (const [k, v] of guildReadHits) {
+        const kept = v.filter((t) => t > cutoff);
+        if (kept.length) guildReadHits.set(k, kept);
+        else guildReadHits.delete(k);
+      }
+    }
+    return 0;
+  }
+  /* Sends 429 and returns true when the public guild-read budget
+     for this IP is exhausted. */
+  function guildReadGate(req, res) {
+    const retry = guildReadLimited(req);
+    if (!retry) return false;
+    res.setHeader("Retry-After", String(retry));
+    fail(res, 429, "rate_limited", "too many requests, try again later",
+      { retryAfterSec: retry });
+    return true;
+  }
   /* Batch 6C: room passwords for pending friend invites, in-memory
      only (same lifetime as the invites themselves in rooms.js).
      inviteId -> {password, toId, expiresAt}. Never persisted, never
@@ -594,6 +655,7 @@ function createSocialRouter(ctx) {
 
   async function handleGuilds(req, res, url, method) {
     if (method === "GET" && url.pathname === "/api/guilds") {
+      if (guildReadGate(req, res)) return; /* ninefix87-C */
       const user = await authenticate(req, { db, config });
       const guilds = db.listGuilds(
         (url.searchParams.get("q") || "").slice(0, 64), /* ninefix66-C */
@@ -735,6 +797,7 @@ function createSocialRouter(ctx) {
     const action = guildMatch[2] || null;
 
     if (method === "GET" && !action) {
+      if (guildReadGate(req, res)) return; /* ninefix87-C */
       const g = db.getGuildById(guildId);
       if (!g) return fail(res, 404, "guild_not_found", "guild not found");
       const user = await authenticate(req, { db, config });
