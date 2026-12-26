@@ -74,7 +74,8 @@
  * report/login limiters). 429 {error:"rate_limited",retryAfterSec}.
  * Friends reads (GET /api/friends + /api/friends/room-invites)
  * share a separate 120/min/user read pool (ninefix94-C); public
- * guild reads share 120/min/IP (ninefix87-C).
+ * guild reads share 120/min/IP (ninefix87-C); the owner-only
+ * applications read has its own 120/min/user pool (ninefix96-C).
  */
 const crypto = require("crypto");
 const net = require("net");
@@ -180,28 +181,48 @@ function createSocialRouter(ctx) {
      keyed by user id so a venue NAT is unaffected. Counted in
      requireRegistered after auth, before any DB/rooms scan, so
      401/403 floods never burn a real user's budget. */
-  const friendReadHits = new Map(); // userId -> [timestamps]
-  /* Returns retry-after seconds, 0 = ok. */
-  function friendReadLimited(userId) {
-    const now = Date.now();
-    const cutoff = now - 60000;
-    const list = (friendReadHits.get(userId) || [])
-      .filter((t) => t > cutoff);
-    if (list.length >= 120) {
-      friendReadHits.set(userId, list);
-      return Math.max(1, Math.ceil((list[0] + 60000 - now) / 1000));
-    }
-    list.push(now);
-    friendReadHits.set(userId, list);
-    if (friendReadHits.size > 10000) { // bound memory under attack
-      for (const [k, v] of friendReadHits) {
-        const kept = v.filter((t) => t > cutoff);
-        if (kept.length) friendReadHits.set(k, kept);
-        else friendReadHits.delete(k);
+  /* 120/min/user sliding-window read limiter factory; the returned
+     function gives retry-after seconds, 0 = ok. */
+  function makeUserReadLimiter() {
+    const hits = new Map(); // userId -> [timestamps]
+    return function userReadLimited(userId) {
+      const now = Date.now();
+      const cutoff = now - 60000;
+      const list = (hits.get(userId) || []).filter((t) => t > cutoff);
+      if (list.length >= 120) {
+        hits.set(userId, list);
+        return Math.max(1, Math.ceil((list[0] + 60000 - now) / 1000));
       }
-    }
-    return 0;
+      list.push(now);
+      hits.set(userId, list);
+      if (hits.size > 10000) { // bound memory under attack
+        for (const [k, v] of hits) {
+          const kept = v.filter((t) => t > cutoff);
+          if (kept.length) hits.set(k, kept);
+          else hits.delete(k);
+        }
+      }
+      return 0;
+    };
   }
+  const friendReadLimited = makeUserReadLimiter();
+  /* ninefix96-C: the owner-only applications read
+     (GET /api/guilds/:id/applications) had no bound at all — the
+     write limiter never applied to it, 87C covered only the public
+     guild reads and 94C only the friends reads. It looks small
+     with a handful of pending applications, but the db cap is
+     LIMIT 500 and each application carries a 100-char message, so
+     at the cap one read rebuilds and returns 500 joined rows.
+     Probe (real server + real db, guild seeded with 500 pending
+     applications): 300 owner reads = 300 ok, 276,918B per reply,
+     83.1MB egress, ~50s sequential loopback, zero limited — a
+     bigger reply than the 95C history read. The guild page
+     refreshes applications every 30s (2/min) plus after owner
+     actions, so 120/min/user in its own pool (separate from the
+     friends-read and write pools, keyed by user id) is generous.
+     Counted in requireRegistered after auth, before any DB work,
+     so 401/403 floods never burn a real user's budget. */
+  const appReadLimited = makeUserReadLimiter();
   /* Batch 6C: room passwords for pending friend invites, in-memory
      only (same lifetime as the invites themselves in rooms.js).
      inviteId -> {password, toId, expiresAt}. Never persisted, never
@@ -275,7 +296,8 @@ function createSocialRouter(ctx) {
   }
   /* Returns registered user, or null after sending 401/403/429.
      opts.write applies the per-user write rate limit; opts.read
-     applies the per-user friends-read limit (ninefix94-C). */
+     applies the per-user friends-read limit (ninefix94-C);
+     opts.appRead applies the applications-read limit (ninefix96-C). */
   async function requireRegistered(req, res, opts) {
     const user = await authenticate(req, { db, config });
     if (!user) {
@@ -298,6 +320,15 @@ function createSocialRouter(ctx) {
     }
     if (opts && opts.read) { /* ninefix94-C */
       const retry = friendReadLimited(user.id);
+      if (retry) {
+        res.setHeader("Retry-After", String(retry));
+        fail(res, 429, "rate_limited", "too many requests, try again later",
+          { retryAfterSec: retry });
+        return null;
+      }
+    }
+    if (opts && opts.appRead) { /* ninefix96-C */
+      const retry = appReadLimited(user.id);
       if (retry) {
         res.setHeader("Retry-After", String(retry));
         fail(res, 429, "rate_limited", "too many requests, try again later",
@@ -921,7 +952,8 @@ function createSocialRouter(ctx) {
       return;
     }
     if (method === "GET" && action === "applications") {
-      const user = await requireRegistered(req, res);
+      const user = await requireRegistered(req, res,
+        { appRead: true }); /* ninefix96-C */
       if (!user) return;
       const g = db.getGuildById(guildId);
       if (!g) return fail(res, 404, "guild_not_found", "guild not found");
