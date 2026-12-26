@@ -631,6 +631,20 @@ function createServer(options) {
      refresh tap, so 120/min/IP — the ranking/directory bound — is
      generous. */
   const queuesLimiter = makeReportLimiter(120);
+  /* ninefix95-C: per-user bound on the authenticated match-history
+     reads (GET /api/matches/history + /api/matches/:matchId, one
+     shared pool). They were the last registered reads with no
+     limit (94C closed friends, 93C save, 87C guild, 78C ranking):
+     history at limit=100 rebuilds the newest 100 matches x 12
+     participants from match_records on every call — probe with a
+     500-match veteran account: 300 reads = 300 ok, 120,647B per
+     reply, 36.2MB egress, ~59s sequential loopback; 300 detail
+     reads = 300 ok, ~7.6s. The frontend fetches history once per
+     replay-page open and detail per tap, so 120/min/user — the
+     friends/save read bound — is generous. Keyed by user id, not
+     IP, so a venue NAT is unaffected; counted after auth + guest
+     check, before any DB work. */
+  const historyLimiter = makeReportLimiter(120);
   const ctx = { config, sendJson, readBody, db };
   const routers = {
     auth: optionalRouter("auth", "createAuthRouter", ctx),
@@ -900,6 +914,13 @@ function createServer(options) {
       if (authUser.provider === "guest") {
         sendJson(res, 403, { error: "guest_not_allowed",
           message: "registered account required for match history" });
+        return;
+      }
+      const historyRetry = historyLimiter(authUser.id); /* ninefix95-C */
+      if (historyRetry) {
+        res.setHeader("Retry-After", String(historyRetry));
+        sendJson(res, 429, { error: "rate_limited",
+          retryAfterSec: historyRetry });
         return;
       }
       try {
