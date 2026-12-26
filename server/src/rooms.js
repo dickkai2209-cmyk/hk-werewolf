@@ -2637,15 +2637,58 @@ class RoomManager {
         if (!["offer", "answer", "ice", "mute", "speaking", "ready", "leave"].includes(kind)) {
           return err("bad_voice_kind");
         }
+        /* ninefix63-D: cap signalling payload (SDP/ICE are a few KB;
+           a 1 MiB frame must not be relayed verbatim). Checked
+           before any state change or budget spend (ninefix92-C):
+           an oversized mute frame used to flip me.muted and then
+           error without relaying, leaving stateFor disagreeing
+           with the last relay the room saw. */
+        if (msg.data != null) {
+          let dataBytes = 0;
+          try { dataBytes = JSON.stringify(msg.data).length; }
+          catch (e) { return err("bad_voice_data"); }
+          if (dataBytes > 32768) return err("voice_data_too_large");
+        }
+        const targeted = kind === "offer" || kind === "answer" ||
+          kind === "ice";
+        if (targeted &&
+            !room.players.find((p) => p.seat === msg.toSeat && !p.isBot)) {
+          return err("bad_voice_target");
+        }
         /* ninefix64-D: signalling flood bound. Mesh join legitimately
-           bursts (offer+ICE per peer), so the cap is generous:
-           600 messages / 10s / seat; beyond that is a flood, and
-           alternating speaking toggles no longer broadcastState
-           unboundedly either (throttled below). */
+           bursts (offer+ICE per peer), so the targeted cap stays
+           generous: 600 messages / 10s / seat.
+           ninefix92-C: broadcast kinds (mute/speaking/ready/leave)
+           shared that 600 cap, but each one fans out to every
+           player + spectator — probe (12P + 20 spectators): one
+           seat alternating speaking x600 = 600 relays to every
+           resident, 18,600 resident relays, ~2.0 MiB per 10s
+           window, sustained indefinitely, and the shared budget
+           then starved the seat's own ICE. Legit broadcast rate
+           is far lower (speaking analyser tick 150ms, change-only
+           => <=67/10s; mute/ready/leave are human actions), so
+           broadcast kinds get their own 120/10s/seat budget,
+           counted on the seat before mutating mic state: a
+           limited toggle changes nothing and relays nothing, so
+           the room's speaking lamp never goes stale against
+           stateFor, and a broadcast flood can no longer burn
+           the targeted signalling budget (or vice versa). */
         const vNow = Date.now();
-        me._voiceHits = (me._voiceHits || []).filter((t) => vNow - t < 10000);
-        if (me._voiceHits.length >= 600) return err("voice_rate_limited");
-        me._voiceHits.push(vNow);
+        if (targeted) {
+          me._voiceHits = (me._voiceHits || [])
+            .filter((t) => vNow - t < 10000);
+          if (me._voiceHits.length >= 600) {
+            return err("voice_rate_limited");
+          }
+          me._voiceHits.push(vNow);
+        } else {
+          me._voiceBroadcastHits = (me._voiceBroadcastHits || [])
+            .filter((t) => vNow - t < 10000);
+          if (me._voiceBroadcastHits.length >= 120) {
+            return err("voice_rate_limited");
+          }
+          me._voiceBroadcastHits.push(vNow);
+        }
         /* ninefix66-C: capture mic state BEFORE mutating it — the
            old code read micBefore after the mute toggle, so it
            always equalled the new state and broadcastState never
@@ -2658,15 +2701,6 @@ class RoomManager {
             conn.send({ type: "mic_control", seat: me.seat, hostMuted: !!me.hostMuted,
               micAllowed: false, forced: true });
           }
-        }
-        /* ninefix63-D: cap signalling payload (SDP/ICE are a few KB;
-           a 1 MiB frame must not be relayed verbatim) and remember
-           prior mic state so repeats do not flood broadcastState. */
-        if (msg.data != null) {
-          let dataBytes = 0;
-          try { dataBytes = JSON.stringify(msg.data).length; }
-          catch (e) { return err("bad_voice_data"); }
-          if (dataBytes > 32768) return err("voice_data_too_large");
         }
         /* ninefix65-C: speaking can only be true while mic-allowed
            (was spoofable at night / while dead / host-muted). The
@@ -2683,9 +2717,7 @@ class RoomManager {
           data: (kind === "offer" || kind === "answer" ||
             kind === "ice") ? (msg.data || null) : null,
           muted: !!me.muted, speaking: !!me.speaking };
-        if (kind === "offer" || kind === "answer" || kind === "ice") {
-          const target = room.players.find((p) => p.seat === msg.toSeat && !p.isBot);
-          if (!target) return err("bad_voice_target");
+        if (targeted) { /* target validated above (ninefix92-C) */
           relay.toSeat = msg.toSeat;
           this.sendTo(room, msg.toSeat, relay);
         } else {
