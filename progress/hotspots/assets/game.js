@@ -435,7 +435,17 @@
        0.48->0.55、跟票罰 0.06->0.10，約反向六成，
        預期約 +1.8 個百分點入帶近中心，一版定案唔追
        噪聲。改後數字見 REPORT-balance.md。 */
-    brideFakeCheckProb: 0.55, brideFollowPenalty: 0.10
+    brideFakeCheckProb: 0.55, brideFollowPenalty: 0.10,
+    /* 第九十三批 A 路（2026-12-26）邊界8板全新 seed
+       283/285/287/289/29151236789 每板10000局覆核：烏鴉
+       53.18%（5318/10000）過53調參線0.18pp，其餘7板
+       50.40-52.35%全入49-53帶零改（詭術師52.35%輕watch
+       維持、空換0.22唔郁），狼靈56.34%入45-58帶唔調。
+       只調烏鴉專有 gate Bot 傾向最小一版（烏鴉只喺
+       12-crow一板，DECKS逐板驗證），唔加 RNG、唔改組成/
+       鎖定規則/真人規則，其他板數字不變。改後同seed+
+       未見seed證明見 REPORT.md。 */
+    crowFollowBonus: 0.02
     /* 第二十七批 A 路（2026-12-19）邊界 10 板全新 seed
        （3551236789/3751236789/3951236789）2000 局x3 再掃：
        9 板新合併入 49-53 帶零改（鬼魅 49.22/丘比特 52.78
@@ -3063,6 +3073,9 @@
       followProb = Math.max(0.5, followProb - TUNING.nightmareKnightFollowPenalty);
     if (g.players.some(function (x) { return x.role === "影子"; }))
       followProb = Math.max(0.5, followProb - TUNING.shadowFollowPenalty);
+    /* 第九十三批 A 路：烏鴉（專有）好人跟票較齊。只改機率值。 */
+    if (g.players.some(function (x) { return x.role === "烏鴉"; }))
+      followProb = Math.min(0.97, followProb + TUNING.crowFollowBonus);
     /* 第二十二批 A 路：10狼王守衛（專有組合）好人跟票較散。
        只改機率值。 */
     if (isWkGuard10Board(g))

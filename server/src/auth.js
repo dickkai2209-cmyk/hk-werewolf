@@ -310,22 +310,38 @@ function createAuthRouter(ctx) {
      512KB save was unlimited DB-write flood). 120/min is far above
      any client sync cadence. */
   const saveWrites = new Map();
-  function saveWriteLimited(userId) {
+  /* ninefix93-C: cloud-save READ bound per user. Writes were capped
+     in 65C but GET /api/save was not: it returns the whole save
+     (up to the 512KB cap, DB read + JSON parse + mergeSaveData +
+     stringify per call) and a free guest account suffices — probe:
+     300 reads of a ~500KB save = 300 ok, 143.1 MiB egress, 0
+     limited, from one account. The frontend reads once per page
+     boot (cloud-save.js syncNow) plus manual pull, so the same
+     120/min as writes is generous. Separate pool: a read flood
+     must not block the player's own sync writes, and vice versa. */
+  const saveReads = new Map();
+  function saveLimited(hits, userId) {
     const now = Date.now(), cutoff = now - 60000;
-    const list = (saveWrites.get(userId) || []).filter((t) => t > cutoff);
+    const list = (hits.get(userId) || []).filter((t) => t > cutoff);
     if (list.length >= 120) {
-      saveWrites.set(userId, list);
+      hits.set(userId, list);
       return Math.max(1, Math.ceil((list[0] + 60000 - now) / 1000));
     }
     list.push(now);
-    saveWrites.set(userId, list);
-    if (saveWrites.size > 10000) {
-      for (const [k, v] of saveWrites) {
+    hits.set(userId, list);
+    if (hits.size > 10000) {
+      for (const [k, v] of hits) {
         const kept = v.filter((t) => t > cutoff);
-        if (kept.length) saveWrites.set(k, kept); else saveWrites.delete(k);
+        if (kept.length) hits.set(k, kept); else hits.delete(k);
       }
     }
     return 0;
+  }
+  function saveWriteLimited(userId) {
+    return saveLimited(saveWrites, userId);
+  }
+  function saveReadLimited(userId) {
+    return saveLimited(saveReads, userId);
   }
 
   /* ninefix63-D: account-creation flood limit per IP (guest accounts
@@ -592,6 +608,13 @@ function createAuthRouter(ctx) {
     "GET /api/save": async (req, res) => {
       const user = await requireUser(req, res);
       if (!user) return;
+      /* ninefix93-C: counted after auth (401s never burn a real
+         user's budget) and before the DB read it bounds. */
+      const readRetry = saveReadLimited(user.id);
+      if (readRetry) {
+        return fail(res, 429, "rate_limited", "too many save reads",
+          { retryAfterSec: readRetry });
+      }
       const save = await db.getSave(user.id);
       if (!save) {
         return sendJson(res, 200, { data: null, version: 0, updatedAt: null });
