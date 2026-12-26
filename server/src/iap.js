@@ -357,9 +357,21 @@ async function applyGrantOnce(ctx, { userId, product, transactionId, platform, v
 
   const flags = parseSaveObject(data[FIRST_PURCHASE_SAVE_KEY]);
   const flagKey = firstPurchaseFlagKey(product.productId);
-  // Save flag is client-writable; the purchases table wins when available.
+  /* ninefix85-C: BOTH authorities must say the double is unused.
+     The purchases table alone raced: recordPurchase runs after
+     applyGrant releases the per-user lock, so two parallel
+     verifies of the same pack (different txn ids) each saw
+     priorPurchase=false and BOTH got the first-purchase double
+     (probe: 880 pack granted 1860 + 1860 instead of 1860 + 980).
+     The save flag is written in the same save store as the grant
+     itself, inside the per-user lock, so the second grant always
+     sees it; and since ninefix67-C the flag key is server-owned
+     (client save writes strip + overlay it), so it cannot be
+     forged or wiped through the save API. The table check stays
+     for the legacy wiped-flag case: either one saying "spent"
+     blocks a second double. */
   const firstPurchase = product.type === 'crystal_pack'
-    && (priorPurchase === null ? !flags[flagKey] : !priorPurchase);
+    && !flags[flagKey] && !priorPurchase;
   const grant = computeGrant(product, { firstPurchase });
 
   const balance = crystalBalance(data) + grant.immediateCrystals;
