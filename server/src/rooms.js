@@ -624,6 +624,20 @@ class RoomManager {
   stateFor(room, seat) {
     const me = room.players.find((p) => p.seat === seat);
     const g = room.game;
+    /* ninefix86-C: the current night step is private to its actors.
+       nightSteps() only includes steps whose role is alive (skill
+       not lost, conditional steps armed), so exposing the step to
+       every seat + spectators told the whole room exactly which
+       gods were still alive — e.g. the witch step vanishing the
+       night after an unannounced witch death — and armed private
+       states (alien_kill / bride_knife / gift_use / bomb_pass…).
+       Actors already get a private night_prompt naming the step;
+       everyone else now sees null. No frontend reads
+       state.nightStep (grep: assets + pages, zero hits). */
+    const visibleNightStep = g && g.nightStep && me &&
+        typeof g.actorsFor === "function" &&
+        g.actorsFor(g.nightStep).some((q) => q.seat === seat)
+      ? g.nightStep : null;
     const state = {
       type: "room_state",
       code: room.code,
@@ -632,7 +646,7 @@ class RoomManager {
       started: room.started,
       phase: g ? g.phase : "lobby",
       day: g ? g.day : 0,
-      nightStep: g ? g.nightStep : null,
+      nightStep: visibleNightStep, /* ninefix86-C: actors only */
       currentSpeaker: g ? g.currentSpeaker() : null,
       winner: g ? g.winner : null,
       /* ninefix68-C: copies, not live references — a delayed
@@ -773,6 +787,16 @@ class RoomManager {
           catch (e) { console.error("[rooms] onGameOver failed:", e.message); }
         }
       }
+      /* ninefix86-C: never broadcast the night-step sequence. The
+         engine emits night_step with no onlySeat, and steps exist
+         only while their role is alive / armed, so every player +
+         spectator could read off which gods survived an
+         unannounced death (witch/seer/guard step gone = that god
+         is dead) plus private conditional states. Actors already
+         received their private night_prompt just before this
+         event; no frontend consumes night_step. Swallow it at the
+         wire layer so engine-internal step tracking is unchanged. */
+      if (ev.type === "night_step" && !onlySeat) return;
       if (onlySeat) this.sendTo(room, onlySeat, ev);
       else this.broadcast(room, ev);
       // Keep clients' snapshots fresh after public transitions.

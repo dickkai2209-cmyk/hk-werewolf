@@ -416,7 +416,7 @@ var HK62D_ALIAS={"小紅帽":"緋紅信使","狼外婆":"假面狼婆","孫悟�
     var hd = window.HKCARDBACK && window.HKCARDBACK[slug];
     /* 卡背 fallback 鏈：裝備卡背 → 原卡背 → HD 原卡背（本地實有檔）→ 收起唔破圖；
        載入超時 1500ms 同樣轉下一個（data URI 內嵌版唔計時）。 */
-    var cbChain = [CARD_BACKS[slug], CARD_BACKS.original, "assets/crops/cardback-hd-original.webp"]
+    var cbChain = [CARD_BACKS[slug], CARD_BACKS.original]
       .filter(function (v, i, a) { return a.indexOf(v) === i; });
     var cbIdx = hd ? -1 : 0, cbTimer = null;
     function cbNext() {
