@@ -384,7 +384,13 @@ class RoomManager {
        next RoomManager on the same DB restores queue/invites. */
     this.matchQueue = [];
     this.roomInvites.clear();
-    for (const room of this.rooms.values()) if (room.game) room.game.dispose();
+    for (const room of this.rooms.values()) {
+      if (room._spectatorBroadcastTimer) {
+        clearTimeout(room._spectatorBroadcastTimer);
+        room._spectatorBroadcastTimer = null;
+      }
+      if (room.game) room.game.dispose();
+    }
     this.rooms.clear();
   }
   sweepRooms() {
@@ -395,6 +401,10 @@ class RoomManager {
     for (const [code, room] of this.rooms) {
       const anyConnected = room.players.some((p) => !p.isBot && p.connected);
       if (!anyConnected && now - room.touchedAt > ROOM_TTL_MS) {
+        if (room._spectatorBroadcastTimer) {
+          clearTimeout(room._spectatorBroadcastTimer);
+          room._spectatorBroadcastTimer = null;
+        }
         if (room.game) room.game.dispose();
         this.rooms.delete(code);
       }
@@ -730,6 +740,46 @@ class RoomManager {
     }
     for (const s of room.spectators || []) {
       if (s.conn) { const st = this.stateFor(room, 0); st.spectator = true; s.conn.send(st); }
+    }
+  }
+
+  /* ninefix89-C: spectator join/leave churn fan-out. A successful
+     spectate bind and the matching close each broadcastState()d
+     the whole room (a fresh stateFor per player + per spectator)
+     just to move the cosmetic spectators count — no frontend
+     reads state.spectators (grep: assets + pages, zero hits),
+     and the joining spectator already gets its own state
+     directly. Successes were not rate-limited (68C bounds failed
+     lookups only), so one IP with the room code could cycle
+     spectate -> close on fresh conns unboundedly. Probe (12
+     players + 20 resident spectators): 600 cycles = 1,200
+     room_state to every resident, 38,400 resident sends, ~135
+     MiB egress, 0 limited. Coalesce per room instead of refusing
+     anyone (venue NAT spectators stay welcome): leading edge
+     immediate, further joins/leaves inside the window collapse
+     into one trailing broadcast carrying the final count. */
+  broadcastSpectatorState(room) {
+    const windowMs = Number(this.config.spectatorBroadcastMs) > 0
+      ? Number(this.config.spectatorBroadcastMs) : 1000;
+    const now = Date.now();
+    const last = room._spectatorBroadcastAt || 0;
+    if (now - last >= windowMs) {
+      room._spectatorBroadcastAt = now;
+      if (room._spectatorBroadcastTimer) {
+        clearTimeout(room._spectatorBroadcastTimer);
+        room._spectatorBroadcastTimer = null;
+      }
+      this.broadcastState(room);
+      return;
+    }
+    if (room._spectatorBroadcastTimer) return;
+    room._spectatorBroadcastTimer = setTimeout(() => {
+      room._spectatorBroadcastTimer = null;
+      room._spectatorBroadcastAt = Date.now();
+      if (this.rooms.get(room.code) === room) this.broadcastState(room);
+    }, windowMs - (now - last));
+    if (room._spectatorBroadcastTimer.unref) {
+      room._spectatorBroadcastTimer.unref();
     }
   }
 
@@ -1572,7 +1622,7 @@ class RoomManager {
         seat: 0, spectator: true, host: false, public: !!r.public,
         hasPassword: !!r.pwHash });
       const st = this.stateFor(r, 0); st.spectator = true; conn.send(st);
-      this.broadcastState(r);
+      this.broadcastSpectatorState(r); /* ninefix89-C: coalesced */
     };
     conn.on("message", (text) => {
       /* ninefix80-C: count the RAW frame before parsing. The
@@ -1600,7 +1650,7 @@ class RoomManager {
       if (!room || !me) return;
       if (me.spectator) {
         room.spectators = (room.spectators || []).filter((s) => s !== me);
-        this.broadcastState(room);
+        this.broadcastSpectatorState(room); /* ninefix89-C: coalesced */
         return;
       }
       if (me.conn !== conn) return;
