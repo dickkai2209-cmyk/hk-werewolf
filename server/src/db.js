@@ -1119,6 +1119,30 @@ function sqliteStore(db, file) {
         .get(String(userId));
       return r ? Object.assign({}, r) : null;
     },
+    /* ninefix103-C: batch membership check for guild-chat fanout.
+       Recipient re-verify (66C) called getGuildMembership once per
+       online guildmate per message — memberLimit 0 = no limit, so
+       one post cost O(online guildmates) prepared queries (probe:
+       500 online = 502 calls, ~9.8ms CPU per message; the 700ms
+       sender rate does not bound it, a busy guild has many
+       senders). One indexed IN query per 400 ids instead; returns
+       the subset of userIds that are members of guildId. */
+    guildMemberIdsAmong(guildId, userIds) {
+      const ids = [...new Set((userIds || [])
+        .filter((id) => id !== null && id !== undefined)
+        .map(String))];
+      const out = [];
+      for (let i = 0; i < ids.length; i += 400) {
+        const chunk = ids.slice(i, i + 400);
+        const rows = db.prepare(
+          "SELECT user_id AS userId FROM guild_members" +
+          " WHERE guild_id=? AND user_id IN (" +
+          chunk.map(() => "?").join(",") + ")")
+          .all(String(guildId), ...chunk);
+        for (const r of rows) out.push(r.userId);
+      }
+      return out;
+    },
     addGuildMember(guildId, userId, role) {
       /* ninefix66-C: membership in a nonexistent guild left the
          user stuck already_in_guild with no guild to leave. */
@@ -1975,6 +1999,22 @@ function jsonStore(file) {
       const r = state.guildMembers
         .find((m) => m.userId === String(userId));
       return r ? clone(r) : null;
+    },
+    /* ninefix103-C: JSON parity with the sqlite batch check — one
+       pass over guildMembers for the whole recipient set, instead
+       of a linear .find() per online guildmate per guild-chat
+       message (O(online x total members)). */
+    guildMemberIdsAmong(guildId, userIds) {
+      const want = new Set((userIds || [])
+        .filter((id) => id !== null && id !== undefined)
+        .map(String));
+      if (!want.size) return [];
+      const gid = String(guildId);
+      const out = [];
+      for (const m of state.guildMembers) {
+        if (m.guildId === gid && want.has(m.userId)) out.push(m.userId);
+      }
+      return out;
     },
     addGuildMember(guildId, userId, role) {
       if (!state.guilds.some((g) => g.id === String(guildId))) {

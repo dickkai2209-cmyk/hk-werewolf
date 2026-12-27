@@ -1525,11 +1525,38 @@ class RoomManager {
       online: this.guildOnlineCount(me.guildId), message };
     /* ninefix66-C: re-verify recipients too (65C verified only the
        sender/history/directory) — a member who left/was removed
-       over HTTP kept receiving guild chat until they acted. */
-    for (const [c, pr] of [...this.presence]) {
-      if (pr.guildId !== me.guildId) continue;
-      const checked = this.verifyPresenceGuild(c);
-      if (checked && checked.guildId === me.guildId) c.send(ev);
+       over HTTP kept receiving guild chat until they acted.
+       ninefix103-C: that re-verify was one db.getGuildMembership
+       per online guildmate per message (probe: 500 online = 502
+       calls, ~9.8ms CPU sqlite / ~3.2ms JSON per post; memberLimit
+       0 is unlimited and the 700ms sender rate does not bound a
+       guild with many senders). Batch it: one
+       db.guildMemberIdsAmong for the distinct recipient userIds,
+       same verdicts and same side effect (revoked presence loses
+       guildId/guildName). No-userId presence keeps the old
+       verifyPresenceGuild behaviour (unverifiable, left as-is);
+       a db without the batch method, or a batch error, falls back
+       to the exact per-recipient verify. */
+    const candidates = [...this.presence]
+      .filter(([, pr]) => pr.guildId === me.guildId);
+    let memberIds = null;
+    if (this.db && typeof this.db.guildMemberIdsAmong === "function") {
+      try {
+        memberIds = new Set(this.db.guildMemberIdsAmong(me.guildId,
+          candidates.map(([, pr]) => pr.userId).filter(Boolean))
+          .map(String));
+      } catch (e) { memberIds = null; /* per-recipient fallback */ }
+    }
+    for (const [c, pr] of candidates) {
+      if (!memberIds) {
+        const checked = this.verifyPresenceGuild(c);
+        if (checked && checked.guildId === me.guildId) c.send(ev);
+      } else if (!pr.userId || memberIds.has(String(pr.userId))) {
+        c.send(ev);
+      } else {
+        pr.guildId = null;
+        pr.guildName = null;
+      }
     }
     return { ok: true, message };
   }
