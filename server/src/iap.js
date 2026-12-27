@@ -303,8 +303,19 @@ function isVersionConflict(err) {
 /** Prior recorded purchase of this product (first-purchase-double authority). */
 async function hasPriorPurchase(ctx, userId, productId, exceptTxnId) {
   const db = ctx && ctx.db;
-  if (!db || typeof db.listPurchases !== 'function') return null; // unknown
+  if (!db) return null; // unknown
   try {
+    /* ninefix102-C: scoped EXISTS when the db offers it. The old
+       path listPurchases()d every row the user ever made
+       (monthly-claim rows accrue daily) and JSON-parsed each
+       raw, per crystal-pack verify, for one boolean. The list
+       fallback stays for db doubles without the scoped query;
+       semantics (same product, different txn, monthly-claim
+       rows never count) are identical either way. */
+    if (typeof db.hasPriorPurchase === 'function') {
+      return !!(await db.hasPriorPurchase(userId, productId, exceptTxnId));
+    }
+    if (typeof db.listPurchases !== 'function') return null; // unknown
     const list = await db.listPurchases(userId);
     if (!Array.isArray(list)) return null;
     return list.some((r) => r && r.productId === productId

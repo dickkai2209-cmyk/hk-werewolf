@@ -506,6 +506,12 @@ function initSqlite(db, file) {
     " productId TEXT, amount REAL, currency TEXT, status TEXT," +
     " raw TEXT, createdAt TEXT NOT NULL);" +
     "CREATE INDEX IF NOT EXISTS purchases_user ON purchases(userId);" +
+    /* ninefix102-C: composite index for hasPriorPurchase — the
+       first-purchase check must not load/parse every purchase row
+       (incl. raw) the user ever made. Columns exist in the
+       original purchases schema, so this is safe on old files. */
+    "CREATE INDEX IF NOT EXISTS purchases_user_product" +
+    " ON purchases(userId, productId);" +
     "CREATE TABLE IF NOT EXISTS reports(" +
     " id TEXT PRIMARY KEY, ts TEXT NOT NULL, target_id TEXT, target_name TEXT," +
     " reason TEXT NOT NULL, detail TEXT, room_code TEXT, reporter_id TEXT," +
@@ -899,6 +905,27 @@ function sqliteStore(db, file) {
           }
           return out;
         });
+    },
+    /* ninefix102-C: scoped EXISTS for the first-purchase-double
+       authority. iap.js used to listPurchases() — every row the
+       user ever made (monthly-claim rows accrue daily, packs
+       forever), raw JSON.parse per row — just to answer one
+       boolean, on every crystal-pack verify (30/min/user).
+       Semantics are the old .some() verbatim: same user, same
+       productId (IS ? keeps null-product parity), a different
+       txn, and monthly-claim rows never count (substr, not LIKE:
+       LIKE is ASCII case-insensitive, startsWith is not). */
+    hasPriorPurchase(userId, productId, exceptTxnId) {
+      /* Stored productId is TEXT or NULL; anything else could
+         never === a row's productId on the old list path. */
+      if (productId !== null && typeof productId !== "string") {
+        return false;
+      }
+      return !!db.prepare(
+        "SELECT 1 AS one FROM purchases" +
+        " WHERE userId=? AND productId IS ? AND txnId<>?" +
+        " AND substr(txnId,1,14)<>'monthly-claim:' LIMIT 1")
+        .get(String(userId), productId, String(exceptTxnId));
     },
     createReport(r) {
       const rec = {
@@ -1765,6 +1792,17 @@ function jsonStore(file) {
     },
     listPurchases(userId) {
       return clone(state.purchases.filter((x) => x.userId === String(userId)));
+    },
+    /* ninefix102-C: JSON parity — same .some() semantics as the
+       old listPurchases path, without cloning every row (raw
+       included) to answer one boolean. */
+    hasPriorPurchase(userId, productId, exceptTxnId) {
+      return state.purchases.some((r) => r
+        && r.userId === String(userId)
+        && r.productId === productId
+        && String(r.txnId || r.transactionId || "") !==
+          String(exceptTxnId)
+        && !String(r.txnId || "").startsWith("monthly-claim:"));
     },
     createReport(r) {
       const rec = {
