@@ -700,8 +700,9 @@ function sqliteStore(db, file) {
       const membership = this.getGuildMembership(uid);
       if (membership) {
         if (membership.role === "owner") {
-          const others = this.listGuildMembers(membership.guildId)
-            .filter((m) => m.userId !== uid);
+          /* ninefix99-C: owner + earliest successor only. */
+          const others = this.listGuildMembers(membership.guildId,
+            { limit: 2 }).filter((m) => m.userId !== uid);
           if (others.length) {
             this.transferGuild(membership.guildId, uid, others[0].userId);
           } else {
@@ -1028,13 +1029,32 @@ function sqliteStore(db, file) {
         "DELETE FROM guild_members WHERE guild_id=? AND user_id=?")
         .run(String(guildId), String(userId)).changes;
     },
-    listGuildMembers(guildId) {
+    /* ninefix99-C: row cap. This returned EVERY member row, so the
+       public GET /api/guilds/:id rebuilt + returned an unbounded
+       joined list (probe: 1501 members = 1501 rows, 168,801B per
+       unauthenticated response at the 87C 120/min/IP read bound;
+       memberLimit 0 = no limit is the default, so N grows with
+       joins). guild.html already slices members to 200
+       (ninefix61-B), so rows past 200 were pure CPU/egress and
+       never visible. Cap at 200, owner first then oldest as
+       before. opts.userId scopes to one member (transfer target
+       lookup must still find a member past the cap); opts.limit
+       only ever shrinks the cap (leave/deleteUser need 2 rows). */
+    listGuildMembers(guildId, opts) {
+      const o = opts || {};
+      const limit = Math.max(1, Math.min(200,
+        Math.floor(Number(o.limit)) || 200));
+      const scoped = o.userId !== undefined && o.userId !== null;
+      const args = scoped
+        ? [String(guildId), String(o.userId), limit]
+        : [String(guildId), limit];
       return db.prepare(
         "SELECT m.user_id AS userId, m.role, m.joined_at AS joinedAt," +
         " u.name AS name FROM guild_members m LEFT JOIN users u" +
         " ON u.id=m.user_id WHERE m.guild_id=?" +
+        (scoped ? " AND m.user_id=?" : "") +
         " ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END," +
-        " m.joined_at, m.rowid").all(String(guildId))
+        " m.joined_at, m.rowid LIMIT ?").all(...args)
         .map((r) => ({ userId: r.userId, name: displayName(r.name),
           role: r.role, joinedAt: r.joinedAt }));
     },
@@ -1554,8 +1574,9 @@ function jsonStore(file) {
       const membership = this.getGuildMembership(uid);
       if (membership) {
         if (membership.role === "owner") {
-          const others = this.listGuildMembers(membership.guildId)
-            .filter((m) => m.userId !== uid);
+          /* ninefix99-C: owner + earliest successor only. */
+          const others = this.listGuildMembers(membership.guildId,
+            { limit: 2 }).filter((m) => m.userId !== uid);
           if (others.length) {
             this.transferGuild(membership.guildId, uid, others[0].userId);
           } else {
@@ -1818,17 +1839,26 @@ function jsonStore(file) {
       if (state.guildMembers.length !== before) persist();
       return state.guildMembers.length !== before;
     },
-    listGuildMembers(guildId) {
+    /* ninefix99-C: same 200-row cap + userId scope as the sqlite
+       backend; capped rows are selected before the per-row user
+       lookup, so the view build is bounded too. */
+    listGuildMembers(guildId, opts) {
+      const o = opts || {};
+      const limit = Math.max(1, Math.min(200,
+        Math.floor(Number(o.limit)) || 200));
+      const scoped = o.userId !== undefined && o.userId !== null;
       return state.guildMembers
-        .filter((m) => m.guildId === String(guildId))
+        .filter((m) => m.guildId === String(guildId) &&
+          (!scoped || m.userId === String(o.userId)))
+        .sort((a, b) =>
+          (a.role === "owner" ? 0 : 1) - (b.role === "owner" ? 0 : 1) ||
+          String(a.joinedAt).localeCompare(String(b.joinedAt)))
+        .slice(0, limit)
         .map((m) => {
           const u = state.users.find((x) => x.id === m.userId);
           return { userId: m.userId, name: displayName(u && u.name),
             role: m.role, joinedAt: m.joinedAt };
-        })
-        .sort((a, b) =>
-          (a.role === "owner" ? 0 : 1) - (b.role === "owner" ? 0 : 1) ||
-          String(a.joinedAt).localeCompare(String(b.joinedAt)));
+        });
     },
     transferGuild(guildId, fromUserId, toUserId) {
       const g = state.guilds.find((x) => x.id === String(guildId));

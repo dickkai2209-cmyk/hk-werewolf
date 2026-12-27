@@ -79,7 +79,10 @@
  * myApplications is capped at 500 rows in db.js (ninefix97-C,
  * same cap as the owner list; the frontend slices to 100);
  * friends/incoming/outgoing are capped at 200 rows per category
- * in db.js (ninefix98-C, exactly the friends.html slice).
+ * in db.js (ninefix98-C, exactly the friends.html slice); guild
+ * detail members are capped at 200 rows in db.js (ninefix99-C,
+ * exactly the guild.html slice; transfer uses a userId-scoped
+ * lookup so members past the cap stay transferable).
  */
 const crypto = require("crypto");
 const net = require("net");
@@ -1041,7 +1044,8 @@ function createSocialRouter(ctx) {
         return fail(res, 404, "not_in_guild", "you are not in this guild");
       }
       if (m.role === "owner") {
-        const members = db.listGuildMembers(guildId);
+        /* ninefix99-C: only "anyone else?" matters — 2 rows. */
+        const members = db.listGuildMembers(guildId, { limit: 2 });
         if (members.length > 1) {
           return fail(res, 409, "owner_must_transfer_or_dissolve",
             "guild owner must transfer ownership or dissolve the guild");
@@ -1068,8 +1072,11 @@ function createSocialRouter(ctx) {
       if (!targetId || targetId === user.id) {
         return fail(res, 400, "bad_target", "choose another member");
       }
-      const member = db.listGuildMembers(guildId)
-        .find((m) => m.userId === targetId);
+      /* ninefix99-C: scoped lookup — the member list is capped at
+         200 rows, a transfer target past the cap must still be
+         found (and a non-member still 404s). */
+      const member = db.listGuildMembers(guildId,
+        { userId: targetId })[0] || null;
       if (!member) {
         return fail(res, 404, "member_not_found",
           "target is not a member of this guild");

@@ -1008,7 +1008,13 @@ class RoomManager {
       if (!isFriend && !isGuild) continue;
       seen.add(seenKey);
       if (isFriend) friends.push(this.publicPresence(c, pr));
-      if (isGuild) guild.push(this.publicPresence(c, pr));
+      /* ninefix99-C: cap the guild list like the friend list
+         (want is sliced to 200 above; chat_directory caps at
+         100). memberLimit 0 = no limit, so online guildmates —
+         and this payload — grew without bound (probe: 600
+         online = 600 rows, 113,747B per directory call). */
+      if (isGuild && guild.length < 200)
+        guild.push(this.publicPresence(c, pr));
     }
     return { type: "invite_directory", friends, guild,
       guildName: me ? me.guildName : null };
