@@ -427,6 +427,27 @@ function guildRow(r) {
     memberLimit: Math.max(0, Math.floor(Number(r.member_limit) || 0)),
     joinApproval: !!(r.join_approval === 1 || r.join_approval === true) };
 }
+/* ninefix101-C: filter/slice the memoised sorted guild rows.
+   Rows carry an internal _nameKey (lowercased name) so a search
+   never re-lowercases every guild name; it is stripped from the
+   copies handed out, so callers cannot poison the memo. Match
+   semantics are the pre-fix ones: name substring (case-folded)
+   or exact guild id, memberCount desc then oldest first (the
+   memo is built in that order), limit clamped 1..100, default 50. */
+function guildListFromRows(rows, query, limit) {
+  const n = Math.floor(Math.max(1, Math.min(100, Number(limit) || 50)));
+  const raw = String(query || "").trim();
+  const q = raw.toLowerCase();
+  const out = [];
+  for (const row of rows) {
+    if (q && !row._nameKey.includes(q) && row.id !== raw) continue;
+    const copy = Object.assign({}, row);
+    delete copy._nameKey;
+    out.push(copy);
+    if (out.length >= n) break;
+  }
+  return out;
+}
 function guildApplicationRow(r) {
   return { id: r.id, guildId: r.guild_id, userId: r.user_id,
     userName: displayName(r.user_name), guildName: r.guild_name || null,
@@ -604,6 +625,19 @@ function sqliteStore(db, file) {
      Invalidated by every mutation that can change a row. */
   let rankingCache = null;
   const dropRankingCache = () => { rankingCache = null; };
+  /* ninefix101-C: guild-list memo. GET /api/guilds is public and
+     every call rescanned all guilds with a correlated member-
+     count subquery per guild plus a full sort, just to return
+     <=100 rows (87C bounded it to 120/min/IP; the per-request
+     cost still grew without bound with total guilds, and IP
+     rotation multiplies it — probe: 4000 guilds, 50 public reads
+     = 899ms CPU). Memoise the sorted rows for 10s (the ranking
+     inputs TTL); every mutation that can change a row (guild
+     create/update/delete/transfer, member join/leave, owner
+     rename, account delete) drops it, so freshness is the
+     pre-fix semantics, and rotating q only filters the memo. */
+  let guildListCache = null;
+  const dropGuildListCache = () => { guildListCache = null; };
   /* ninefix68-C: reentrant transaction wrapper for multi-write
      methods (deleteUser / transferGuild / deleteGuild /
      createGuild were sequences of bare writes — a crash mid-way
@@ -713,7 +747,7 @@ function sqliteStore(db, file) {
         }
         throw err;
       }
-      dropRankingCache();
+      dropRankingCache(); dropGuildListCache(); /* ownerName may change */
       return next;
     },
     /* ninefix65-C: atomic guest-only upgrade (parallel upgrades:
@@ -736,13 +770,13 @@ function sqliteStore(db, file) {
         }
         throw err;
       }
-      if (info.changes) dropRankingCache();
+      if (info.changes) { dropRankingCache(); dropGuildListCache(); }
       return info.changes ? this.getUserById(cur.id) : null;
     },
     deleteUser(id) {
       const uid = String(id);
       const existed = !!this.getUserById(uid);
-      dropRankingCache();
+      dropRankingCache(); dropGuildListCache();
       /* Social cleanup: friendships + match records go with the
          account; guild ownership passes to the earliest remaining
          member, or the guild is dissolved if the owner was alone. */
@@ -1028,22 +1062,28 @@ function sqliteStore(db, file) {
         this.addGuildMember(guild.id, guild.ownerId, "owner");
       } catch (err) {
         db.prepare("DELETE FROM guilds WHERE id=?").run(guild.id);
+        dropGuildListCache();
         throw err;
       }
+      dropGuildListCache();
       return this.getGuildById(guild.id);
     },
     listGuilds(query, limit) {
-      const n = Math.floor(Math.max(1, Math.min(100, Number(limit) || 50))); /* ninefix68-C */
-      const q = String(query || "").trim().toLowerCase();
-      const rows = db.prepare(
-        "SELECT g.*, u.name AS owner_name," +
-        " (SELECT COUNT(*) FROM guild_members m WHERE m.guild_id=g.id)" +
-        " AS member_count FROM guilds g LEFT JOIN users u" +
-        " ON u.id=g.owner_id" +
-        (q ? " WHERE instr(g.name_key, ?) > 0 OR g.id=?" : "") +
-        " ORDER BY member_count DESC, g.created_at LIMIT ?")
-        .all(...(q ? [q, String(query).trim(), n] : [n]));
-      return rows.map(guildRow);
+      /* ninefix101-C: serve from the 10s sorted-rows memo (see
+         dropGuildListCache); only a cold/expired memo pays the
+         correlated-count scan + sort, once per TTL window. */
+      if (!guildListCache || Date.now() - guildListCache.at >= 10000) {
+        const rows = db.prepare(
+          "SELECT g.*, u.name AS owner_name," +
+          " (SELECT COUNT(*) FROM guild_members m WHERE m.guild_id=g.id)" +
+          " AS member_count FROM guilds g LEFT JOIN users u" +
+          " ON u.id=g.owner_id" +
+          " ORDER BY member_count DESC, g.created_at").all()
+          .map((r) => Object.assign(guildRow(r),
+            { _nameKey: r.name_key || "" }));
+        guildListCache = { at: Date.now(), rows };
+      }
+      return guildListFromRows(guildListCache.rows, query, limit);
     },
     getGuildMembership(userId) {
       const r = db.prepare(
@@ -1071,12 +1111,15 @@ function sqliteStore(db, file) {
         }
         throw err;
       }
+      dropGuildListCache(); /* memberCount changed */
       return Object.assign({}, rec);
     },
     removeGuildMember(guildId, userId) {
-      return !!db.prepare(
+      const changed = !!db.prepare(
         "DELETE FROM guild_members WHERE guild_id=? AND user_id=?")
         .run(String(guildId), String(userId)).changes;
+      if (changed) dropGuildListCache();
+      return changed;
     },
     /* ninefix99-C: row cap. This returned EVERY member row, so the
        public GET /api/guilds/:id rebuilt + returned an unbounded
@@ -1123,13 +1166,17 @@ function sqliteStore(db, file) {
         " WHERE guild_id=? AND user_id=?").run(gid, String(fromUserId));
       db.prepare("UPDATE guild_members SET role='owner'" +
         " WHERE guild_id=? AND user_id=?").run(gid, String(toUserId));
+      dropGuildListCache(); /* ownerId/ownerName changed */
       return this.getGuildById(gid);
     },
     deleteGuild(guildId) {
       const gid = String(guildId);
       db.prepare("DELETE FROM guild_members WHERE guild_id=?").run(gid);
       db.prepare("DELETE FROM guild_applications WHERE guild_id=?").run(gid);
-      return !!db.prepare("DELETE FROM guilds WHERE id=?").run(gid).changes;
+      const changed = !!db.prepare("DELETE FROM guilds WHERE id=?")
+        .run(gid).changes;
+      dropGuildListCache();
+      return changed;
     },
     updateGuild(guildId, patch) {
       const cur = this.getGuildById(guildId);
@@ -1155,6 +1202,7 @@ function sqliteStore(db, file) {
              next.joinApproval ? 1 : 0,
              next.announcementPinned ? 1 : 0, next.memberLimit,
              String(guildId));
+      dropGuildListCache();
       return this.getGuildById(guildId);
     },
     createGuildApplication(guildId, userId, message) {
@@ -1513,6 +1561,11 @@ function jsonStore(file) {
   /* ninefix66-C: ranking inputs cache, JSON parity with SQLite. */
   let rankingCache = null;
   const dropRankingCache = () => { rankingCache = null; };
+  /* ninefix101-C: guild-list memo, JSON parity with SQLite. The
+     JSON list was worse: getGuildById per guild, each filtering
+     all guildMembers (O(guilds x members) per public read). */
+  let guildListCache = null;
+  const dropGuildListCache = () => { guildListCache = null; };
   const rankingInputs = () => {
     if (rankingCache && Date.now() - rankingCache.at < 10000) {
       return rankingCache.value;
@@ -1599,7 +1652,8 @@ function jsonStore(file) {
         (x, i) => i !== idx && x.email === next.email)) {
         throw dbError("EMAIL_TAKEN", "email already registered");
       }
-      state.users[idx] = next; persist(); dropRankingCache();
+      state.users[idx] = next; persist();
+      dropRankingCache(); dropGuildListCache(); /* ownerName may change */
       return clone(next);
     },
     upgradeGuestUser(id, patch) {
@@ -1612,7 +1666,8 @@ function jsonStore(file) {
         (x, i) => i !== idx && x.email === next.email)) {
         throw dbError("EMAIL_TAKEN", "email already registered");
       }
-      state.users[idx] = next; persist(); dropRankingCache();
+      state.users[idx] = next; persist();
+      dropRankingCache(); dropGuildListCache();
       return clone(next);
     },
     deleteUser(id) {
@@ -1650,7 +1705,7 @@ function jsonStore(file) {
       for (const p of state.purchases) {
         if (p.userId === uid) p.userId = null;
       }
-      persist(); dropRankingCache();
+      persist(); dropRankingCache(); dropGuildListCache();
       return state.users.length !== before;
     },
     getSave(userId) {
@@ -1845,22 +1900,38 @@ function jsonStore(file) {
         this.addGuildMember(guild.id, guild.ownerId, "owner");
       } catch (err) {
         state.guilds = state.guilds.filter((g) => g.id !== guild.id);
-        persist();
+        persist(); dropGuildListCache();
         throw err;
       }
-      persist();
+      persist(); dropGuildListCache();
       return this.getGuildById(guild.id);
     },
     listGuilds(query, limit) {
-      const n = Math.max(1, Math.min(100, Number(limit) || 50));
-      const q = String(query || "").trim().toLowerCase();
-      return state.guilds
-        .filter((g) => !q || g.name.toLowerCase().includes(q) ||
-          g.id === String(query).trim())
-        .map((g) => this.getGuildById(g.id))
-        .sort((a, b) => b.memberCount - a.memberCount ||
-          String(a.createdAt).localeCompare(String(b.createdAt)))
-        .slice(0, n);
+      /* ninefix101-C: 10s sorted-rows memo (see dropGuildListCache);
+         a cold build counts members + resolves owners in one pass
+         each instead of getGuildById's per-guild member filter. */
+      if (!guildListCache || Date.now() - guildListCache.at >= 10000) {
+        const counts = new Map();
+        for (const m of state.guildMembers) {
+          counts.set(m.guildId, (counts.get(m.guildId) || 0) + 1);
+        }
+        const names = new Map(state.users.map((u) => [u.id, u.name]));
+        const rows = state.guilds.map((g) => ({
+          id: g.id, name: g.name, ownerId: g.ownerId,
+          ownerName: displayName(names.get(g.ownerId)),
+          memberCount: counts.get(g.id) || 0, createdAt: g.createdAt,
+          description: g.description || "",
+          announcement: g.announcement || "",
+          announcementPinned: !!g.announcementPinned,
+          memberLimit: Math.max(0,
+            Math.floor(Number(g.memberLimit) || 0)),
+          joinApproval: !!g.joinApproval,
+          _nameKey: g.name.toLowerCase(),
+        })).sort((a, b) => b.memberCount - a.memberCount ||
+          String(a.createdAt).localeCompare(String(b.createdAt)));
+        guildListCache = { at: Date.now(), rows };
+      }
+      return guildListFromRows(guildListCache.rows, query, limit);
     },
     getGuildMembership(userId) {
       const r = state.guildMembers
@@ -1876,14 +1947,16 @@ function jsonStore(file) {
       }
       const rec = { guildId: String(guildId), userId: String(userId),
         role: role === "owner" ? "owner" : "member", joinedAt: nowIso() };
-      state.guildMembers.push(rec); persist();
+      state.guildMembers.push(rec); persist(); dropGuildListCache();
       return clone(rec);
     },
     removeGuildMember(guildId, userId) {
       const before = state.guildMembers.length;
       state.guildMembers = state.guildMembers.filter((m) =>
         !(m.guildId === String(guildId) && m.userId === String(userId)));
-      if (state.guildMembers.length !== before) persist();
+      if (state.guildMembers.length !== before) {
+        persist(); dropGuildListCache();
+      }
       return state.guildMembers.length !== before;
     },
     /* ninefix99-C: same 200-row cap + userId scope as the sqlite
@@ -1918,7 +1991,7 @@ function jsonStore(file) {
         if (m.userId === String(fromUserId)) m.role = "member";
         if (m.userId === String(toUserId)) m.role = "owner";
       }
-      persist();
+      persist(); dropGuildListCache();
       return this.getGuildById(g.id);
     },
     deleteGuild(guildId) {
@@ -1930,6 +2003,7 @@ function jsonStore(file) {
         .filter((a) => a.guildId !== gid);
       state.guilds = state.guilds.filter((g) => g.id !== gid);
       if (state.guilds.length !== before) persist();
+      dropGuildListCache();
       return state.guilds.length !== before;
     },
     updateGuild(guildId, patch) {
@@ -1947,7 +2021,7 @@ function jsonStore(file) {
       if (p.memberLimit !== undefined) {
         g.memberLimit = Math.max(0, Math.floor(Number(p.memberLimit) || 0));
       }
-      persist();
+      persist(); dropGuildListCache();
       return this.getGuildById(g.id);
     },
     _guildApplicationView(a) {
