@@ -75,7 +75,9 @@
  * Friends reads (GET /api/friends + /api/friends/room-invites)
  * share a separate 120/min/user read pool (ninefix94-C); public
  * guild reads share 120/min/IP (ninefix87-C); the owner-only
- * applications read has its own 120/min/user pool (ninefix96-C).
+ * applications read has its own 120/min/user pool (ninefix96-C);
+ * myApplications is capped at 500 rows in db.js (ninefix97-C,
+ * same cap as the owner list; the frontend slices to 100).
  */
 const crypto = require("crypto");
 const net = require("net");
@@ -893,10 +895,13 @@ function createSocialRouter(ctx) {
       const mine = myGuild(user);
       const isMember = !!(mine && mine.id === g.id);
       const registered = user && user.provider !== "guest";
+      /* ninefix97-C: guild-scoped fetch (one row) instead of
+         rebuilding every pending application to find this one;
+         also keeps myApplication visible past the 500 list cap. */
       const myApp = registered &&
           typeof db.listGuildApplicationsForUser === "function"
-        ? db.listGuildApplicationsForUser(user.id, "pending")
-            .find((a) => a.guildId === g.id)
+        ? db.listGuildApplicationsForUser(user.id, "pending",
+            { guildId: g.id, limit: 1 })[0] || null
         : null;
       sendJson(res, 200, { ok: true,
         me: registered ? pub(user) : null,

@@ -1100,15 +1100,29 @@ function sqliteStore(db, file) {
           : [String(guildId)]));
       return rows.map(guildApplicationRow);
     },
-    listGuildApplicationsForUser(userId, status) {
-      const rows = db.prepare(
-        "SELECT a.*, u.name AS user_name, g.name AS guild_name" +
+    /* ninefix97-C: applicant-side twin of the 66C owner cap.
+       This returned EVERY pending row, so GET /api/guilds
+       (myApplications) rebuilt + returned an unbounded joined
+       list with 100-char messages, and GET /api/guilds/:id
+       rebuilt all of them to .find() its one myApplication.
+       Cap at the same 500; opts.guildId scopes to one guild
+       (detail read) so an applicant past the cap still sees
+       their own application on that guild's page. */
+    listGuildApplicationsForUser(userId, status, opts) {
+      const o = opts || {};
+      const limit = Math.max(1, Math.min(500,
+        Math.floor(Number(o.limit)) || 500));
+      const args = [String(userId)];
+      let sql = "SELECT a.*, u.name AS user_name, g.name AS guild_name" +
         " FROM guild_applications a LEFT JOIN users u ON u.id=a.user_id" +
-        " LEFT JOIN guilds g ON g.id=a.guild_id WHERE a.user_id=?" +
-        (status ? " AND a.status=?" : "") +
-        " ORDER BY a.created_at, a.rowid")
-        .all(...(status ? [String(userId), String(status)]
-          : [String(userId)]));
+        " LEFT JOIN guilds g ON g.id=a.guild_id WHERE a.user_id=?";
+      if (status) { sql += " AND a.status=?"; args.push(String(status)); }
+      if (o.guildId) {
+        sql += " AND a.guild_id=?"; args.push(String(o.guildId));
+      }
+      const rows = db.prepare(
+        sql + " ORDER BY a.created_at, a.rowid LIMIT ?")
+        .all(...args, limit);
       return rows.map(guildApplicationRow);
     },
     setGuildApplicationStatus(id, status, decidedBy) {
@@ -1855,10 +1869,18 @@ function jsonStore(file) {
         .slice(0, 500) /* ninefix66-C */
         .map((a) => this._guildApplicationView(a));
     },
-    listGuildApplicationsForUser(userId, status) {
+    /* ninefix97-C: same 500 cap + guild scope as sqlite above;
+       slice BEFORE the per-row view build (each view scans
+       users + guilds, so mapping first was O(rows x tables)). */
+    listGuildApplicationsForUser(userId, status, opts) {
+      const o = opts || {};
+      const limit = Math.max(1, Math.min(500,
+        Math.floor(Number(o.limit)) || 500));
       return state.guildApplications
         .filter((a) => a.userId === String(userId) &&
-          (!status || a.status === String(status)))
+          (!status || a.status === String(status)) &&
+          (!o.guildId || a.guildId === String(o.guildId)))
+        .slice(0, limit)
         .map((a) => this._guildApplicationView(a));
     },
     setGuildApplicationStatus(id, status, decidedBy) {
