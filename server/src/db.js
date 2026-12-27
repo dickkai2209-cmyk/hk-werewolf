@@ -231,9 +231,58 @@ function mergeRanking(users, matchRows, limit, keepId, season) {
     return row;
   }), limit);
 }
-/* Full sorted rows with ids, for rankingForUser (own rank lookup). */
-function rankingRowForUser(users, matchRows, userId, season) {
-  const rows = mergeRanking(users, matchRows, null, true, season);
+/* ninefix100-C: merged-rows memo. The public rows were cached
+   10s in index.js and the ranking inputs (every registered user
+   + every match record) 10s in each backend (66C), but the merge
+   itself — matchStats over every record, parseHistory JSON.parse
+   of every cloud-history save, sort of every ranked user —
+   reran on EVERY authenticated ranking read (rankingForUser
+   'me') and every rotated season string (listRanking), at the
+   78C 120/min/IP bound. Per-request cost grew without bound
+   with total users/records (probe: 4000 users / 18000 records
+   = ~228ms CPU per authed read, 60 reads = 13.7s CPU; memoised
+   repeats = 444ms CPU for the same 60 reads).
+   The memo hangs off the inputs-cache object, so it lives and
+   dies with that 10s cache: every mutation that drops the
+   inputs cache (recordMatch, upsertSave, create/update/delete
+   user) drops the memo too — freshness is exactly as before.
+   Season entries are a 4-entry LRU (all-time + current + two
+   toggles is the legit working set) so season rotation cannot
+   grow memory. Memo rows carry ids internally and never escape:
+   listRankingRows returns id-stripped copies and
+   rankingRowForUser builds a fresh row. */
+function rankingRowsMemo(inputs, season) {
+  if (!inputs.merged) inputs.merged = new Map();
+  const key = season || "";
+  let rows = inputs.merged.get(key);
+  if (rows) {
+    inputs.merged.delete(key); /* LRU refresh */
+    inputs.merged.set(key, rows);
+    return rows;
+  }
+  rows = mergeRanking(inputs.users, inputs.matchRows, null, true,
+    season || null);
+  inputs.merged.set(key, rows);
+  while (inputs.merged.size > 4) {
+    inputs.merged.delete(inputs.merged.keys().next().value);
+  }
+  return rows;
+}
+/* listRanking shape/limit semantics unchanged (sortRanking):
+   limit null = all rows, otherwise clamp 1..100, default 50. */
+function listRankingRows(inputs, limit, season) {
+  const rows = rankingRowsMemo(inputs, season);
+  const n = limit === null ? rows.length
+    : Math.max(1, Math.min(100, Number(limit) || 50));
+  return rows.slice(0, n).map((r) => {
+    const copy = Object.assign({}, r);
+    delete copy.id; /* internal only, stripped by API */
+    return copy;
+  });
+}
+/* Own rank lookup over the memoised full sorted rows. */
+function rankingRowForUser(inputs, userId, season) {
+  const rows = rankingRowsMemo(inputs, season);
   const idx = rows.findIndex((r) => r.id === String(userId));
   if (idx === -1) return null;
   const r = rows[idx];
@@ -1265,13 +1314,11 @@ function sqliteStore(db, file) {
          cloud-save history only as legacy fallback (mergeRanking);
          opts.season ("YYYY-MM") counts that month's server records
          only. */
-      const { users, matchRows } = this._rankingInputs();
-      return mergeRanking(users, matchRows, limit, false,
+      return listRankingRows(this._rankingInputs(), limit,
         opts && opts.season ? String(opts.season) : null);
     },
     rankingForUser(userId, opts) {
-      const { users, matchRows } = this._rankingInputs();
-      return rankingRowForUser(users, matchRows, userId,
+      return rankingRowForUser(this._rankingInputs(), userId,
         opts && opts.season ? String(opts.season) : null);
     },
     listMatchHistory(userId, limit) {
@@ -1997,13 +2044,11 @@ function jsonStore(file) {
         (m) => !userId || m.userId === String(userId)));
     },
     listRanking(limit, opts) {
-      const { users, matchRows } = rankingInputs();
-      return mergeRanking(users, matchRows, limit, false,
+      return listRankingRows(rankingInputs(), limit,
         opts && opts.season ? String(opts.season) : null);
     },
     rankingForUser(userId, opts) {
-      const { users, matchRows } = rankingInputs();
-      return rankingRowForUser(users, matchRows, userId,
+      return rankingRowForUser(rankingInputs(), userId,
         opts && opts.season ? String(opts.season) : null);
     },
     listMatchHistory(userId, limit) {
