@@ -77,7 +77,9 @@
  * guild reads share 120/min/IP (ninefix87-C); the owner-only
  * applications read has its own 120/min/user pool (ninefix96-C);
  * myApplications is capped at 500 rows in db.js (ninefix97-C,
- * same cap as the owner list; the frontend slices to 100).
+ * same cap as the owner list; the frontend slices to 100);
+ * friends/incoming/outgoing are capped at 200 rows per category
+ * in db.js (ninefix98-C, exactly the friends.html slice).
  */
 const crypto = require("crypto");
 const net = require("net");

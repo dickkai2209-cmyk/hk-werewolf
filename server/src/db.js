@@ -903,14 +903,39 @@ function sqliteStore(db, file) {
       return !!db.prepare("DELETE FROM friends WHERE id=?")
         .run(String(id)).changes;
     },
-    listFriendships(userId) {
+    /* ninefix98-C: per-category row cap. This returned EVERY
+       friendship row, so GET /api/friends rebuilt + returned an
+       unbounded joined list (probe: 1500 accepted + 300 incoming
+       + 300 outgoing = 2100 rows, 387,326B per response at the
+       94C 120/min/user read bound). friends.html already slices
+       friends/incoming/outgoing to 200 rows each, so rows past
+       200 per category were pure CPU/egress and never visible.
+       Cap each category (accepted / pending incoming / pending
+       outgoing, the exact split social.js makes) at 200, oldest
+       first as before; overall order is unchanged. */
+    listFriendships(userId, opts) {
       const uid = String(userId);
-      return db.prepare(
-        "SELECT f.*, u.name AS other_name FROM friends f JOIN users u" +
+      const o = opts || {};
+      const limit = Math.max(1, Math.min(200,
+        Math.floor(Number(o.limitPerCategory)) || 200));
+      const cat = (where) =>
+        "SELECT * FROM (SELECT f.*, f.rowid AS _rowid," +
+        " u.name AS other_name FROM friends f JOIN users u" +
         " ON u.id = CASE WHEN f.requester_id=? THEN f.addressee_id" +
-        " ELSE f.requester_id END" +
-        " WHERE f.requester_id=? OR f.addressee_id=?" +
-        " ORDER BY f.created_at, f.rowid").all(uid, uid, uid)
+        " ELSE f.requester_id END WHERE " + where +
+        " ORDER BY f.created_at, f.rowid LIMIT ?)";
+      return db.prepare(
+        cat("f.status='accepted'" +
+            " AND (f.requester_id=? OR f.addressee_id=?)") +
+        " UNION ALL " +
+        cat("f.status<>'accepted' AND f.addressee_id=?" +
+            " AND f.requester_id<>?") +
+        " UNION ALL " +
+        cat("f.status<>'accepted' AND f.requester_id=?") +
+        " ORDER BY created_at, _rowid")
+        .all(uid, uid, uid, limit,
+             uid, uid, uid, limit,
+             uid, uid, limit)
         .map((r) => Object.assign(friendRow(r), {
           other: { id: r.requester_id === uid ? r.addressee_id
             : r.requester_id, name: displayName(r.other_name) },
@@ -1686,10 +1711,23 @@ function jsonStore(file) {
       if (state.friends.length !== before) persist();
       return state.friends.length !== before;
     },
-    listFriendships(userId) {
+    /* ninefix98-C: same per-category 200 cap as sqlite above;
+       select the capped rows BEFORE the per-row view build
+       (each view scans users for the other party). */
+    listFriendships(userId, opts) {
       const uid = String(userId);
+      const o = opts || {};
+      const limit = Math.max(1, Math.min(200,
+        Math.floor(Number(o.limitPerCategory)) || 200));
+      const seen = { accepted: 0, incoming: 0, outgoing: 0 };
       return state.friends
         .filter((f) => f.requesterId === uid || f.addresseeId === uid)
+        .filter((f) => {
+          const c = f.status === "accepted" ? "accepted"
+            : f.requesterId === uid ? "outgoing" : "incoming";
+          seen[c] += 1;
+          return seen[c] <= limit;
+        })
         .map((f) => {
           const otherId = f.requesterId === uid
             ? f.addresseeId : f.requesterId;
