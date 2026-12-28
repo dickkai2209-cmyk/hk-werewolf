@@ -86,6 +86,26 @@ const REPORT_FIELD_LIMITS = { targetId: 64, targetName: 64, detail: 1000,
   roomCode: 16, reporterId: 64, reporterName: 64 };
 const REPORT_STATUSES = ["received", "reviewing", "resolved", "dismissed"];
 
+/* reports-retention (2026-12-29): Leung approved keeping player
+   reports for 12 months. Cleanup runs once at boot and then daily;
+   it deletes reports strictly older than 12 calendar months and
+   logs ONLY the deleted count — never report content, names or
+   ids. A cleanup failure must never block boot or gameplay. */
+const REPORT_RETENTION_MONTHS = 12;
+const REPORT_RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
+function reportRetentionCutoff(now) {
+  const d = new Date(now === undefined ? Date.now() : now);
+  d.setUTCMonth(d.getUTCMonth() - REPORT_RETENTION_MONTHS);
+  return d.toISOString();
+}
+function runReportRetention(db, now, log) {
+  if (!db || typeof db.deleteReportsOlderThan !== "function") return 0;
+  const deleted = db.deleteReportsOlderThan(reportRetentionCutoff(now));
+  (log || console.log)("[server] report retention (12 months): deleted " +
+    deleted + " report(s)");
+  return deleted;
+}
+
 function loadConfig(env) {
   env = env || process.env;
   const reportLimit = Number(env.REPORT_RATE_LIMIT_PER_MIN);
@@ -1138,6 +1158,19 @@ function createServer(options) {
   }, 30000);
   if (heartbeat.unref) heartbeat.unref();
 
+  /* reports-retention: clean once at boot, then daily. Guarded so
+     a degraded DB (db null) or a cleanup error never blocks boot. */
+  const runRetention = () => {
+    try { runReportRetention(db); }
+    catch (e) {
+      console.error("[server] report retention failed:", e.message);
+    }
+  };
+  runRetention();
+  const retentionTimer = setInterval(runRetention,
+    REPORT_RETENTION_INTERVAL_MS);
+  if (retentionTimer.unref) retentionTimer.unref();
+
   return {
     server, config, rooms, ctx,
     listen(port, host) {
@@ -1155,6 +1188,7 @@ function createServer(options) {
     },
     close() {
       clearInterval(heartbeat);
+      clearInterval(retentionTimer);
       for (const conn of allConns) conn.terminate();
       rooms.dispose();
       return new Promise((resolve) => {
@@ -1181,4 +1215,6 @@ if (require.main === module) {
 
 module.exports = { createServer, loadConfig, iceServers, turnConfigured,
   clientIp, wrapConnForRooms, /* ninefix65-C: test surface */
-  sendJson, readBody, REPORT_REASONS, REPORT_STATUSES, validateReport };
+  sendJson, readBody, REPORT_REASONS, REPORT_STATUSES, validateReport,
+  /* reports-retention: test surface */
+  reportRetentionCutoff, runReportRetention };

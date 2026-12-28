@@ -976,6 +976,16 @@ function sqliteStore(db, file) {
         " ORDER BY ts DESC, rowid DESC LIMIT ?").all(n)
         .map((r) => Object.assign({}, r));
     },
+    /* reports-retention (2026-12-29, Leung approved 12 months):
+       delete reports strictly older than the cutoff ISO instant.
+       ts is server-generated ISO-8601 UTC (nowIso), so lexical
+       compare is chronological. Returns the deleted count only —
+       callers log the count, never report content. */
+    deleteReportsOlderThan(cutoffIso) {
+      const info = db.prepare("DELETE FROM reports WHERE ts < ?")
+        .run(String(cutoffIso));
+      return info.changes;
+    },
     updateReportStatus(id, status) {
       const info = db.prepare("UPDATE reports SET status=? WHERE id=?")
         .run(String(status), String(id));
@@ -1868,6 +1878,17 @@ function jsonStore(file) {
     listReports(limit) {
       const n = Math.max(1, Math.min(200, Number(limit) || 50));
       return clone(state.reports.slice(-n).reverse());
+    },
+    /* reports-retention: JSON parity with the sqlite backend —
+       same lexical ISO compare, same strictly-older rule. */
+    deleteReportsOlderThan(cutoffIso) {
+      const cutoff = String(cutoffIso);
+      const before = state.reports.length;
+      state.reports = state.reports.filter(
+        (r) => !(r && typeof r.ts === "string" && r.ts < cutoff));
+      const deleted = before - state.reports.length;
+      if (deleted) persist();
+      return deleted;
     },
     updateReportStatus(id, status) {
       const rec = state.reports.find((x) => x.id === String(id));
