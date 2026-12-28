@@ -65,10 +65,23 @@
  *     iss https://appleid.apple.com, aud = APPLE_BUNDLE_ID (native) and/or
  *     APPLE_CLIENT_ID (web). Apple publishes no tokeninfo equivalent.
  *   Not done: certificate-chain / x5c validation (not applicable to these
- *   JWKS id_tokens), revocation checks, and refresh-token storage. Google
- *   refresh tokens are not requested (access_type=online); Apple refresh
- *   token from the code exchange is discarded — account deletion / token
- *   revocation (App Store requirement) will need it stored, see report.
+ *   JWKS id_tokens) and revocation checks. Google refresh tokens are not
+ *   requested (access_type=online).
+ *
+ * Apple refresh token + account-deletion revoke (apple-revoke
+ * 2026-12-28, App Store requirement): the web code exchange returns a
+ * refresh token; the native flow exchanges the client's
+ * authorizationCode for one when the client sends it. It is stored
+ * AES-256-GCM-encrypted on the user row (users.appleRefreshTokenEnc,
+ * AAD = user id; key = HKDF of APPLE_REFRESH_TOKEN_KEY when set,
+ * else of the resolved JWT secret — rotating that secret makes old
+ * ciphertext undecryptable, revoke then logs and deletion proceeds).
+ * DELETE /api/auth/account calls revokeAppleRefreshToken() before
+ * deleting: POST https://appleid.apple.com/auth/revoke, best-effort
+ * with timeout — failure is logged (never the token) and never
+ * blocks deletion. Accounts with no stored token (signed in before
+ * this shipped, or native client sent no authorizationCode) revoke
+ * as a logged no-op until the next Apple sign-in stores one.
  *
  * Account linking: users are matched by verified email via
  * ctx.db.getUserByEmail, created via ctx.db.createUser({...}) when absent.
@@ -956,6 +969,12 @@ async function finishLogin(ctx, res, { profile, returnTo, native, linkUserId }) 
     throw err;
   }
   const { user, created, linked } = result;
+  /* apple-revoke: persist the refresh token (encrypted) so account
+     deletion can revoke it. Best-effort, never blocks login. */
+  if (profile.provider === 'apple' && profile.refreshToken) {
+    await storeAppleRefreshToken(ctx, userIdOf(user),
+      profile.refreshToken, profile.refreshClientId);
+  }
   const token = await issueToken(ctx, user, profile.provider);
   const pub = publicUser(user, profile.provider);
   if (!native && successRedirect(ctx, res,
@@ -985,8 +1004,10 @@ function signEs256(header, payload, privateKeyPem) {
   return `${signingInput}.${b64url(sig)}`;
 }
 
-/** Apple client_secret JWT for the web code exchange (ES256, .p8 key). */
-function makeAppleClientSecret(apple, ctx) {
+/** Apple client_secret JWT for the web code exchange (ES256, .p8 key).
+ *  clientIdOverride: the native flow / a refresh token issued to the
+ *  bundle id needs sub = that client id, not the Services ID. */
+function makeAppleClientSecret(apple, ctx, clientIdOverride) {
   const nowSec = Math.floor(nowMs(ctx) / 1000);
   return signEs256(
     { alg: 'ES256', kid: apple.keyId, typ: 'JWT' },
@@ -995,10 +1016,155 @@ function makeAppleClientSecret(apple, ctx) {
       iat: nowSec,
       exp: nowSec + 30 * 60, // Apple allows up to 6 months; short-lived is safer
       aud: 'https://appleid.apple.com',
-      sub: apple.clientId,
+      sub: clientIdOverride || apple.clientId,
     },
     apple.privateKey,
   );
+}
+
+/* ------------------------------------- Apple refresh token store/revoke */
+
+function appleTokenKey(ctx) {
+  const material = cfg(ctx, 'APPLE_REFRESH_TOKEN_KEY')
+    || groupBSecret(ctx, loadGroupBAuth());
+  if (!material) return null;
+  return Buffer.from(crypto.hkdfSync('sha256', String(material),
+    'hk-werewolf-apple-refresh', 'apple-refresh-token-v1', 32));
+}
+
+/* Ciphertext format v1.<iv>.<tag>.<ct> (base64url parts), plaintext
+   JSON {t: refreshToken, c: issuingClientId} — revoke must present
+   the same client_id the token was issued to (Services ID for web,
+   bundle id for native). AAD binds the row to its user id so a
+   ciphertext cannot be transplanted onto another account. */
+function encryptAppleRefreshToken(ctx, userId, refreshToken, clientId) {
+  const key = appleTokenKey(ctx);
+  if (!key) return null;
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  cipher.setAAD(Buffer.from(String(userId)));
+  const ct = Buffer.concat([
+    cipher.update(JSON.stringify({ t: refreshToken, c: clientId }), 'utf8'),
+    cipher.final(),
+  ]);
+  return ['v1', b64url(iv), b64url(cipher.getAuthTag()), b64url(ct)].join('.');
+}
+
+function decryptAppleRefreshToken(ctx, userId, enc) {
+  const key = appleTokenKey(ctx);
+  if (!key || typeof enc !== 'string') return null;
+  const parts = enc.split('.');
+  if (parts.length !== 4 || parts[0] !== 'v1') return null;
+  try {
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key,
+      Buffer.from(parts[1], 'base64url'));
+    decipher.setAAD(Buffer.from(String(userId)));
+    decipher.setAuthTag(Buffer.from(parts[2], 'base64url'));
+    const plain = Buffer.concat([
+      decipher.update(Buffer.from(parts[3], 'base64url')),
+      decipher.final(),
+    ]).toString('utf8');
+    const parsed = JSON.parse(plain);
+    if (!parsed || typeof parsed.t !== 'string' || !parsed.t ||
+        typeof parsed.c !== 'string' || !parsed.c) return null;
+    return { refreshToken: parsed.t, clientId: parsed.c };
+  } catch { return null; }
+}
+
+function logAppleRevoke(ctx, level, msg) {
+  const logger = ctx && ctx.logger;
+  if (logger && typeof logger[level] === 'function') logger[level](msg);
+  else if (level === 'error') console.error(msg);
+  else console.warn(msg);
+}
+
+/* Best-effort: storing must never block a login that already
+   verified. A miss only means deletion-time revoke is a no-op
+   until the next Apple sign-in. */
+async function storeAppleRefreshToken(ctx, userId, refreshToken, clientId) {
+  try {
+    if (!refreshToken || typeof refreshToken !== 'string' ||
+        refreshToken.length > 4096 || !clientId) return false;
+    const db = ctx && ctx.db;
+    if (!db || typeof db.updateUser !== 'function') return false;
+    const enc = encryptAppleRefreshToken(ctx, userId, refreshToken, clientId);
+    if (!enc) return false;
+    await db.updateUser(userId, { appleRefreshTokenEnc: enc });
+    return true;
+  } catch (err) {
+    logAppleRevoke(ctx, 'error',
+      `[apple-revoke] store failed user=${userId} reason=${err && err.message}`);
+    return false;
+  }
+}
+
+/**
+ * Revoke the stored Apple refresh token for a user being deleted.
+ * Never throws and never blocks deletion: returns
+ * {status:'revoked'|'already_invalid'|'none'|'failed', reason?}.
+ * 'already_invalid' (Apple invalid_grant) means the token is
+ * already dead — the desired end state. Failures are logged with
+ * user id + reason only, never the token.
+ */
+async function revokeAppleRefreshToken(ctx, user) {
+  const userId = userIdOf(user);
+  try {
+    if (!user || !user.appleRefreshTokenEnc) return { status: 'none' };
+    const stored = decryptAppleRefreshToken(ctx, userId,
+      user.appleRefreshTokenEnc);
+    if (!stored) {
+      logAppleRevoke(ctx, 'error',
+        `[apple-revoke] decrypt failed user=${userId}`);
+      return { status: 'failed', reason: 'decrypt_failed' };
+    }
+    const a = appleConfig(ctx);
+    if (!a.teamId || !a.keyId || !a.privateKey) {
+      logAppleRevoke(ctx, 'error',
+        `[apple-revoke] not configured user=${userId}`);
+      return { status: 'failed', reason: 'not_configured' };
+    }
+    let clientSecret;
+    try {
+      clientSecret = makeAppleClientSecret(a, ctx, stored.clientId);
+    } catch (err) {
+      logAppleRevoke(ctx, 'error',
+        `[apple-revoke] client_secret failed user=${userId} reason=${err && err.message}`);
+      return { status: 'failed', reason: 'client_secret_failed' };
+    }
+    let resp;
+    try {
+      resp = await fetchImpl(ctx)('https://appleid.apple.com/auth/revoke', {
+        method: 'POST',
+        signal: fetchTimeoutSignal(8000),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json' },
+        body: new URLSearchParams({
+          client_id: stored.clientId,
+          client_secret: clientSecret,
+          token: stored.refreshToken,
+          token_type_hint: 'refresh_token',
+        }).toString(),
+      });
+    } catch (err) {
+      logAppleRevoke(ctx, 'error',
+        `[apple-revoke] network failed user=${userId} reason=${err && err.message}`);
+      return { status: 'failed', reason: 'network' };
+    }
+    if (resp && resp.ok) return { status: 'revoked' };
+    let data = null;
+    try { data = resp && await resp.json(); } catch { data = null; }
+    const providerError = (data && data.error) || null;
+    if (providerError === 'invalid_grant') {
+      return { status: 'already_invalid' };
+    }
+    logAppleRevoke(ctx, 'error',
+      `[apple-revoke] apple rejected user=${userId} status=${resp && resp.status} error=${providerError}`);
+    return { status: 'failed', reason: providerError || `http_${resp && resp.status}` };
+  } catch (err) {
+    logAppleRevoke(ctx, 'error',
+      `[apple-revoke] unexpected user=${userId} reason=${err && err.message}`);
+    return { status: 'failed', reason: 'unexpected' };
+  }
 }
 
 /* ------------------------------------------------------------------- flows */
@@ -1360,6 +1526,53 @@ function createOAuthRouter(ctx = {}, opts = {}) {
           }
           linkUserId = auth.userId;
         }
+        /* apple-revoke: the identity token alone carries no refresh
+           token. When the native client also sends the single-use
+           authorizationCode, exchange it (client_id = bundle id)
+           and keep the refresh token for deletion-time revocation.
+           The returned id_token must be for the same sub. Exchange
+           failure never blocks a login whose identity token already
+           verified — it only means revoke is a no-op until a later
+           sign-in stores a token. Clients that send no code keep
+           the legacy behaviour. */
+        let refreshToken = null;
+        let refreshClientId = null;
+        const authorizationCode = body.authorizationCode ||
+          body.authorization_code || null;
+        if (authorizationCode && typeof authorizationCode === 'string' &&
+            authorizationCode.length <= 4096) {
+          const nativeClientId = a.bundleId || a.clientId;
+          if (nativeClientId && a.teamId && a.keyId && a.privateKey) {
+            try {
+              const tokens = await exchangeForm(context,
+                'https://appleid.apple.com/auth/token', {
+                  client_id: nativeClientId,
+                  client_secret: makeAppleClientSecret(a, context,
+                    nativeClientId),
+                  code: authorizationCode,
+                  grant_type: 'authorization_code',
+                }, 'apple');
+              const exchanged = tokens.id_token
+                ? await verifyAppleIdToken(context, tokens.id_token,
+                    [a.bundleId, a.clientId], null)
+                : null;
+              if (exchanged && exchanged.sub === claims.sub &&
+                  tokens.refresh_token) {
+                refreshToken = tokens.refresh_token;
+                refreshClientId = nativeClientId;
+              } else {
+                logAppleRevoke(context, 'error',
+                  '[apple-revoke] native exchange sub mismatch or no refresh token');
+              }
+            } catch (err) {
+              logAppleRevoke(context, 'error',
+                `[apple-revoke] native exchange failed reason=${err && (err.code || err.message)}`);
+            }
+          } else {
+            logAppleRevoke(context, 'error',
+              '[apple-revoke] native exchange skipped: apple secret config missing');
+          }
+        }
         await finishLogin(context, res, {
           native: true,
           linkUserId,
@@ -1370,6 +1583,8 @@ function createOAuthRouter(ctx = {}, opts = {}) {
             emailVerified: claims.email_verified,
             name,
             picture: null,
+            refreshToken,
+            refreshClientId,
           },
         });
         return true;
@@ -1433,6 +1648,10 @@ function createOAuthRouter(ctx = {}, opts = {}) {
             emailVerified: claims.email_verified,
             name,
             picture: null,
+            /* apple-revoke: keep the refresh token for deletion-time
+               revocation instead of discarding it. */
+            refreshToken: tokens.refresh_token || null,
+            refreshClientId: a.clientId,
           },
         });
         return true;
@@ -1454,6 +1673,7 @@ function createOAuthRouter(ctx = {}, opts = {}) {
 }
 
 module.exports = createOAuthRouter;
+module.exports.revokeAppleRefreshToken = revokeAppleRefreshToken;
 module.exports.createOAuthRouter = createOAuthRouter;
 module.exports.createOauthRouter = createOAuthRouter;
 module.exports.default = createOAuthRouter;
@@ -1474,6 +1694,10 @@ module.exports._internals = {
   publicUser,
   upsertOAuthUser,
   linkOAuthToUser, /* apple-link */
+  encryptAppleRefreshToken, /* apple-revoke */
+  decryptAppleRefreshToken,
+  storeAppleRefreshToken,
+  revokeAppleRefreshToken,
   normalizeOAuthProfile,
   errorRedirect,
   makeAppleClientSecret,

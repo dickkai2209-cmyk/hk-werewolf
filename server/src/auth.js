@@ -26,8 +26,9 @@
  *   GET    /api/auth/me                             auth  -> 200 {user}
  *   POST   /api/auth/logout                               -> 200 {ok:true}
  *          (stateless: client deletes its token; nothing to revoke server-side)
- *   DELETE /api/auth/account                        auth  -> 200 {ok,deleted}
- *          (deletes user + save + purchase records)
+ *   DELETE /api/auth/account                        auth  -> 200 {ok,deleted,appleRevoke}
+ *          (revokes stored Apple refresh token best-effort, then
+ *          deletes user + save; purchase rows anonymised)
  *   GET    /api/save                                auth  -> 200 {data,version,updatedAt}
  *          (no save yet: {data:null,version:0,updatedAt:null})
  *   PUT    /api/save {data,baseVersion?}            auth  -> 200 {version,updatedAt}
@@ -601,8 +602,24 @@ function createAuthRouter(ctx) {
     "DELETE /api/auth/account": async (req, res) => {
       const user = await requireUser(req, res);
       if (!user) return;
+      /* apple-revoke 2026-12-28: App Store requires revoking the
+         Sign in with Apple token when the account is deleted.
+         Best-effort with timeout — a revoke failure is logged by
+         oauth.js and must never block deletion. Lazy require:
+         oauth.js lazily requires auth.js back, no load cycle. */
+      let appleRevoke = "none";
+      try {
+        const oauth = require("./oauth");
+        const result = await oauth.revokeAppleRefreshToken(
+          Object.assign({}, context, { config, db }), user);
+        appleRevoke = (result && result.status) || "failed";
+      } catch (err) {
+        appleRevoke = "failed";
+        console.error("[apple-revoke] delete-path failed user=" +
+          user.id + " reason=" + (err && err.message));
+      }
       await db.deleteUser(user.id); /* user + save + purchases */
-      sendJson(res, 200, { ok: true, deleted: true });
+      sendJson(res, 200, { ok: true, deleted: true, appleRevoke });
     },
 
     "GET /api/save": async (req, res) => {

@@ -34,9 +34,14 @@
  * dbHealth() never throws.
  *
  * Collections:
- *   users(id, email, passHash, provider, providerId, name, createdAt)
+ *   users(id, email, passHash, provider, providerId, name, createdAt,
+ *         appleRefreshTokenEnc)
  *     provider: "email" | "guest" | future "apple" | "google".
  *     email is null for guests; unique (case-insensitive) when present.
+ *     appleRefreshTokenEnc (apple-revoke 2026-12-28): AES-256-GCM
+ *     ciphertext of the Apple refresh token (+ issuing client id),
+ *     written by oauth.js only, read only to revoke on account
+ *     deletion; never returned by any public user shape.
  *   saves(userId, data, version, updatedAt)   data = { "hk-*": value, ... }
  *   purchases(id, userId, txnId, productId, amount, currency, status,
  *             raw, createdAt)  -- reserved for Group C (IAP). txnId unique;
@@ -495,7 +500,8 @@ function initSqlite(db, file) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS users(" +
     " id TEXT PRIMARY KEY, email TEXT, passHash TEXT, provider TEXT NOT NULL," +
-    " providerId TEXT, name TEXT, createdAt TEXT NOT NULL);" +
+    " providerId TEXT, name TEXT, createdAt TEXT NOT NULL," +
+    " appleRefreshTokenEnc TEXT);" +
     "CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(lower(email)) WHERE email IS NOT NULL;" +
     "CREATE INDEX IF NOT EXISTS users_provider ON users(provider, providerId);" +
     "CREATE TABLE IF NOT EXISTS saves(" +
@@ -620,6 +626,17 @@ function initSqlite(db, file) {
     db.exec("ALTER TABLE room_invites" +
       " ADD COLUMN has_password INTEGER NOT NULL DEFAULT 0");
   }
+  /* apple-revoke 2026-12-28: encrypted Apple refresh token for
+     account-deletion revocation (App Store requirement). Same
+     old-schema rule: ensure the column on pre-existing files
+     BEFORE any statement names it; existing rows keep NULL =
+     no stored token (revoke is then a logged no-op until the
+     player signs in with Apple again). */
+  const userCols = db.prepare("PRAGMA table_info(users)").all()
+    .map((c) => c.name);
+  if (!userCols.includes("appleRefreshTokenEnc")) {
+    db.exec("ALTER TABLE users ADD COLUMN appleRefreshTokenEnc TEXT");
+  }
   return db;
 }
 
@@ -701,12 +718,14 @@ function sqliteStore(db, file) {
         providerId: u.providerId || null,
         name: u.name || null,
         createdAt: u.createdAt || nowIso(),
+        appleRefreshTokenEnc: u.appleRefreshTokenEnc || null,
       };
       try {
-        db.prepare("INSERT INTO users(id,email,passHash,provider,providerId,name,createdAt)" +
-          " VALUES(?,?,?,?,?,?,?)")
+        db.prepare("INSERT INTO users(id,email,passHash,provider,providerId,name,createdAt,appleRefreshTokenEnc)" +
+          " VALUES(?,?,?,?,?,?,?,?)")
           .run(user.id, user.email, user.passHash, user.provider,
-               user.providerId, user.name, user.createdAt);
+               user.providerId, user.name, user.createdAt,
+               user.appleRefreshTokenEnc);
       } catch (err) {
         if (/UNIQUE/i.test(err.message)) {
           throw dbError("EMAIL_TAKEN", "email already registered");
@@ -745,8 +764,9 @@ function sqliteStore(db, file) {
         }
       }
       try {
-        db.prepare("UPDATE users SET email=?,passHash=?,provider=?,providerId=?,name=? WHERE id=?")
-          .run(next.email, next.passHash, next.provider, next.providerId, next.name, cur.id);
+        db.prepare("UPDATE users SET email=?,passHash=?,provider=?,providerId=?,name=?,appleRefreshTokenEnc=? WHERE id=?")
+          .run(next.email, next.passHash, next.provider, next.providerId, next.name,
+               next.appleRefreshTokenEnc || null, cur.id);
       } catch (err) {
         if (/UNIQUE/i.test(err.message)) {
           throw dbError("EMAIL_TAKEN", "email already registered");
@@ -767,9 +787,9 @@ function sqliteStore(db, file) {
       let info;
       try {
         info = db.prepare("UPDATE users SET email=?,passHash=?," +
-          "provider=?,providerId=?,name=? WHERE id=? AND provider='guest'")
+          "provider=?,providerId=?,name=?,appleRefreshTokenEnc=? WHERE id=? AND provider='guest'")
           .run(next.email, next.passHash, next.provider, next.providerId,
-            next.name, cur.id);
+            next.name, next.appleRefreshTokenEnc || null, cur.id);
       } catch (err) {
         if (/UNIQUE/i.test(err.message)) {
           throw dbError("EMAIL_TAKEN", "email already registered");
@@ -1669,6 +1689,7 @@ function jsonStore(file) {
         providerId: u.providerId || null,
         name: u.name || null,
         createdAt: u.createdAt || nowIso(),
+        appleRefreshTokenEnc: u.appleRefreshTokenEnc || null,
       };
       state.users.push(user); persist(); dropRankingCache();
       return clone(user);
