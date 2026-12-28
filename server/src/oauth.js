@@ -29,6 +29,12 @@
  *        /api/auth/* prefix and 404s unknown paths before this router runs
  *        (index.js order auth -> oauth), so until Group A/B reorder or add
  *        a pass-through, clients should use an alias.
+ *   POST /api/auth/oauth-link-code  auth -> one-time code binding the
+ *        CURRENT account (guest or registered) to the next OAuth login,
+ *        so Apple/Google sign-in upgrades that same user id instead of
+ *        opening a new account (apple-link 2026-12-28). Web flow passes
+ *        ?link=<code> to /auth/google|apple; native Apple sends the
+ *        current account's Bearer token on POST /auth/apple.
  *   GET  /auth/google            302 to Google consent
  *   GET  /auth/google/callback   code exchange + id_token verification
  *   GET  /auth/apple             302 to Apple consent (web, form_post)
@@ -531,7 +537,7 @@ function sanitizeReturnTo(ctx, raw) {
   return null;
 }
 
-function successRedirect(ctx, res, { token, provider, returnTo }) {
+function successRedirect(ctx, res, { token, provider, returnTo, linked }) {
   const base = returnTo || clientUrl(ctx);
   if (!base) return false;
   let target;
@@ -539,7 +545,29 @@ function successRedirect(ctx, res, { token, provider, returnTo }) {
     target = new URL(base, clientUrl(ctx) || 'http://localhost');
   } catch { return false; }
   const isRelative = base.startsWith('/');
-  target.hash = `token=${encodeURIComponent(token)}&provider=${encodeURIComponent(provider)}`;
+  target.hash = `token=${encodeURIComponent(token)}&provider=${encodeURIComponent(provider)}`
+    + (linked ? '&linked=1' : '');
+  redirect(res, isRelative ? `${target.pathname}${target.search}${target.hash}` : target.toString());
+  return true;
+}
+
+/* apple-link: web-flow failures the player can act on (identity already
+   bound to another account, link code expired, consent cancelled) go
+   back to the login page with #auth_error=<code> instead of a raw JSON
+   page. No token is issued and the current (guest) session on the
+   device is untouched — the player is NOT silently switched into the
+   other account or logged out. Only sanitized returnTo / CLIENT_URL
+   are ever used, same open-redirect guard as successRedirect. */
+function errorRedirect(ctx, res, { code, provider, returnTo }) {
+  const base = returnTo || clientUrl(ctx);
+  if (!base) return false;
+  let target;
+  try {
+    target = new URL(base, clientUrl(ctx) || 'http://localhost');
+  } catch { return false; }
+  const isRelative = base.startsWith('/');
+  target.hash = `auth_error=${encodeURIComponent(code)}`
+    + (provider ? `&provider=${encodeURIComponent(provider)}` : '');
   redirect(res, isRelative ? `${target.pathname}${target.search}${target.hash}` : target.toString());
   return true;
 }
@@ -718,7 +746,112 @@ async function linkExisting(db, existing, profile) {
   return existing;
 }
 
-async function upsertOAuthUser(ctx, profile) {
+/* apple-link: shared profile normalisation for plain login and for
+   binding to the current account. Only a positively verified, sane
+   email may drive linking; anything else is dropped and the stable
+   provider subject (sub) carries the identity — that is what makes
+   Apple 'hide my email' (private relay) bind correctly. */
+function normalizeOAuthProfile(profile) {
+  const rawEmail = profile.email &&
+      emailVerifiedFlag(profile.emailVerified) === true
+    ? String(profile.email).trim().toLowerCase() : null;
+  const email = rawEmail && rawEmail.length <= 254 &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) ? rawEmail : null;
+  let name = profile.name || null;
+  if (name) {
+    name = [...String(name)
+      .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, ' ')
+      .replace(/\s+/g, ' ').trim()].slice(0, 24).join('') || null;
+  }
+  return { email, name };
+}
+
+/* apple-link (Leung 2026-12-28): bind an Apple/Google identity onto
+   the account the player is ALREADY on (guest or registered), same
+   user id, save/history/guild untouched — never a silent new
+   account, never a silent switch. Conflict rules, deliberately
+   explicit:
+   - identity already bound to a DIFFERENT account -> 409
+     provider_already_linked; nothing is changed and no token for
+     the other account is issued. The player keeps their current
+     session; switching means logging out first, on purpose.
+   - current account already holds a different provider identity
+     (single providerId slot in the schema) -> 409
+     already_linked_other_provider; the existing link is kept.
+   - verified email belongs to another account -> the identity still
+     binds by sub, the email is simply not copied over.
+   - link target vanished (deleted mid-flow) -> 409
+     link_account_not_found instead of silently creating an account. */
+async function linkOAuthToUser(ctx, profile, linkUserId) {
+  const db = ctx && ctx.db;
+  if (!db || typeof db.getUserById !== 'function' ||
+      typeof db.updateUser !== 'function' ||
+      typeof db.getUserByProvider !== 'function') {
+    throw httpError(503, 'db_not_configured',
+      { missing: ['db.getUserById', 'db.updateUser', 'db.getUserByProvider'] });
+  }
+  if (!profile.providerId || typeof profile.providerId !== 'string') {
+    throw httpError(401, 'invalid_token', { reason: 'no_sub' });
+  }
+  const { email, name } = normalizeOAuthProfile(profile);
+  let holder = null;
+  try { holder = await db.getUserByProvider(profile.provider, profile.providerId); }
+  catch { holder = null; }
+  if (holder && String(userIdOf(holder)) !== String(linkUserId)) {
+    throw httpError(409, 'provider_already_linked', { provider: profile.provider });
+  }
+  const target = await db.getUserById(linkUserId);
+  if (!target) {
+    throw httpError(409, 'link_account_not_found', { provider: profile.provider });
+  }
+  if (holder) { /* already bound to this very account: plain login */
+    return { user: await linkExisting(db, target, profile),
+      created: false, linked: true, alreadyLinked: true };
+  }
+  const isGuest = target.provider === 'guest';
+  const slotFree = isGuest || !target.providerId;
+  if (!slotFree) {
+    throw httpError(409, 'already_linked_other_provider',
+      { provider: profile.provider });
+  }
+  const patch = {};
+  if (isGuest) {
+    /* Guest upgrade in place: same id, provider becomes apple/google.
+       Keep the player's chosen guest name over the provider name. */
+    patch.provider = profile.provider;
+    patch.providerId = profile.providerId;
+    if (email && typeof db.getUserByEmail === 'function') {
+      const emailHolder = await db.getUserByEmail(email);
+      if (!emailHolder || String(userIdOf(emailHolder)) === String(linkUserId)) {
+        patch.email = email;
+      }
+    }
+    if (!target.name && name) patch.name = name;
+  } else {
+    /* Registered (email) account: keep provider='email' + password
+       login, store the identity in the 'provider:sub' form
+       getUserByProvider already matches (ninefix65-C). */
+    patch.providerId = profile.provider + ':' + profile.providerId;
+    if (!target.name && name) patch.name = name;
+  }
+  let updated;
+  try {
+    updated = await db.updateUser(userIdOf(target), patch);
+  } catch (err) {
+    if (err && err.code === 'PROVIDER_TAKEN') {
+      /* Lost a parallel-bind race: the winner holds the identity. */
+      throw httpError(409, 'provider_already_linked', { provider: profile.provider });
+    }
+    if (err && err.code === 'EMAIL_TAKEN' && patch.email) {
+      /* Email was claimed in between: bind by sub without it. */
+      delete patch.email;
+      updated = await db.updateUser(userIdOf(target), patch);
+    } else throw err;
+  }
+  return { user: updated || target, created: false, linked: true };
+}
+
+async function upsertOAuthUser(ctx, profile, opts = {}) {
   const db = ctx && ctx.db;
   if (!db || typeof db.createUser !== 'function' || typeof db.getUserByEmail !== 'function') {
     throw httpError(503, 'db_not_configured', { missing: ['db.getUserByEmail', 'db.createUser'] });
@@ -726,25 +859,17 @@ async function upsertOAuthUser(ctx, profile) {
   if (!profile.providerId || typeof profile.providerId !== 'string') {
     throw httpError(401, 'invalid_token', { reason: 'no_sub' }); /* ninefix64-D */
   }
-  /* ninefix64-D: only a positively verified email may link/create an
-     email account. A missing email_verified flag used to fall through
-     and link straight into the existing account with that email.
-     Unverified/absent-flag email is dropped; the provider identity
-     (sub) still logs in as a provider-only account. */
-  /* ninefix68-C: a malformed / over-long verified email claim must
-     not drive linking — truncating to 254 could collide with a
-     different account's email. Provider-only account instead. */
-  const rawEmail = profile.email &&
-      emailVerifiedFlag(profile.emailVerified) === true
-    ? String(profile.email).trim().toLowerCase() : null;
-  const email = rawEmail && rawEmail.length <= 254 &&
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) ? rawEmail : null;
-  if (profile.name) profile = { ...profile,
-    /* ninefix64-D cap; ninefix68-C bidi/zero-width strip +
-       code-point cap (slice split emoji into lone surrogates). */
-    name: [...String(profile.name)
-      .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, ' ')
-      .replace(/\s+/g, ' ').trim()].slice(0, 24).join('') || null };
+  /* apple-link: an explicit link target (current guest/registered
+     account, proven by link code or Bearer token) binds in place.
+     The unverified-email hard fail below does not apply: the email
+     is dropped by normalisation and the sub carries the identity. */
+  if (opts && opts.linkUserId !== undefined && opts.linkUserId !== null &&
+      String(opts.linkUserId) !== '') {
+    return linkOAuthToUser(ctx, profile, opts.linkUserId);
+  }
+  /* ninefix64-D/68-C email+name rules live in normalizeOAuthProfile. */
+  const { email, name: cleanName } = normalizeOAuthProfile(profile);
+  if (profile.name) profile = { ...profile, name: cleanName };
   let existing = null;
   if (typeof db.getUserByProvider === 'function') {
     try { existing = await db.getUserByProvider(profile.provider, profile.providerId); } catch { existing = null; }
@@ -811,12 +936,32 @@ async function upsertOAuthUser(ctx, profile) {
   return { user, created: true };
 }
 
-async function finishLogin(ctx, res, { profile, returnTo, native }) {
-  const { user, created } = await upsertOAuthUser(ctx, profile);
+const LINK_CONFLICT_CODES = new Set([
+  'provider_already_linked', 'already_linked_other_provider',
+  'link_account_not_found',
+]);
+
+async function finishLogin(ctx, res, { profile, returnTo, native, linkUserId }) {
+  let result;
+  try {
+    result = await upsertOAuthUser(ctx, profile, { linkUserId });
+  } catch (err) {
+    /* apple-link: a binding conflict on the web flow returns to the
+       login page with a readable reason; the device keeps its
+       current session and progress. Native gets the 409 JSON. */
+    if (!native && err && LINK_CONFLICT_CODES.has(err.code) &&
+        errorRedirect(ctx, res, { code: err.code, provider: profile.provider, returnTo })) {
+      return;
+    }
+    throw err;
+  }
+  const { user, created, linked } = result;
   const token = await issueToken(ctx, user, profile.provider);
   const pub = publicUser(user, profile.provider);
-  if (!native && successRedirect(ctx, res, { token, provider: profile.provider, returnTo })) return;
-  sendJson(ctx, res, 200, { ok: true, token, user: pub, provider: profile.provider, created });
+  if (!native && successRedirect(ctx, res,
+      { token, provider: profile.provider, returnTo, linked })) return;
+  sendJson(ctx, res, 200, { ok: true, token, user: pub,
+    provider: profile.provider, created, linked: !!linked });
 }
 
 /* ------------------------------------------------------------- Apple secret */
@@ -958,6 +1103,57 @@ function createOAuthRouter(ctx = {}, opts = {}) {
     return exp > Date.now();
   };
 
+  /* apple-link: one-time codes binding the CURRENT account to the
+     next web OAuth login. The login page (which holds the guest /
+     registered Bearer token) POSTs /api/auth/oauth-link-code, then
+     navigates to /auth/apple|google?link=<code> — a top-level
+     navigation cannot carry an Authorization header, so the code is
+     the proof. Codes are random, hashed at rest, single-use (burned
+     when the consent redirect is issued; cancelling at Apple/Google
+     just means tapping the button again for a fresh code), 10-minute
+     TTL, capped + pruned like the nonce store. The proven user id
+     then rides inside the signed OAuth state to the callback. */
+  const linkCodes = new Map(); // sha256(code) hex -> {userId, expiresAt}
+  const issueLinkCode = (userId) => {
+    const now = Date.now();
+    for (const [k, v] of linkCodes) {
+      if (v.expiresAt <= now) linkCodes.delete(k);
+    }
+    while (linkCodes.size >= 10000) {
+      linkCodes.delete(linkCodes.keys().next().value);
+    }
+    const code = crypto.randomBytes(32).toString('base64url');
+    linkCodes.set(appleNonceHash(code),
+      { userId: String(userId), expiresAt: now + 10 * 60 * 1000 });
+    return code;
+  };
+  const consumeLinkCode = (code) => {
+    if (typeof code !== 'string' || !code || code.length > 256) return null;
+    const key = appleNonceHash(code);
+    const rec = linkCodes.get(key);
+    if (!rec) return null;
+    linkCodes.delete(key); /* single-use, even on expiry */
+    return rec.expiresAt > Date.now() ? rec.userId : null;
+  };
+  /* Resolve ?link= on a consent-start request. Returns the user id to
+     bind, null for a plain login, or throws after redirecting back
+     with auth_error=link_expired when a code was presented but is
+     dead — proceeding unbound would silently open/switch accounts,
+     which is exactly the bug this fixes. */
+  const resolveLinkParam = (req, res, url, provider, returnTo) => {
+    const raw = url.searchParams.get('link');
+    if (raw === null || raw === '') return null;
+    const userId = consumeLinkCode(raw);
+    if (userId) return userId;
+    if (errorRedirect(context, res,
+        { code: 'link_expired', provider, returnTo })) {
+      const err = new Error('link_expired');
+      err.handledRedirect = true;
+      throw err;
+    }
+    throw httpError(400, 'link_expired', { provider });
+  };
+
   return async function oauthRouter(req, res, url) {
     const pathname = (url && url.pathname ? url.pathname : '/').replace(/\/+$/, '') || '/';
     const method = String((req && req.method) || 'GET').toUpperCase();
@@ -970,12 +1166,14 @@ function createOAuthRouter(ctx = {}, opts = {}) {
       '/auth/apple': ['GET', 'POST'],
       '/auth/apple/nonce': ['GET'], /* ninefix67-C */
       '/auth/apple/callback': ['GET', 'POST'],
+      '/api/auth/oauth-link-code': ['POST'], /* apple-link */
     };
     if (!(pathname in routes)) return false;
 
     try {
       if ((pathname.endsWith('/callback') ||
           pathname === '/auth/apple/nonce' || /* ninefix67-C */
+          pathname === '/api/auth/oauth-link-code' || /* apple-link */
           (pathname === '/auth/apple' && method === 'POST')) &&
           oauthRateLimited(req)) {
         sendJson(context, res, 429, { error: 'rate_limited' });
@@ -998,12 +1196,29 @@ function createOAuthRouter(ctx = {}, opts = {}) {
         return true;
       }
 
+      /* apple-link: mint a one-time bind code for the account the
+         Bearer token belongs to (guest or registered). */
+      if (pathname === '/api/auth/oauth-link-code' && method === 'POST') {
+        const auth = await requireAuth(context, req);
+        if (!auth || auth.userId === null || auth.userId === undefined) {
+          sendJson(context, res, 401, { error: 'unauthorized' });
+          return true;
+        }
+        sendJson(context, res, 200, {
+          ok: true,
+          code: issueLinkCode(auth.userId),
+          expiresInSec: 600,
+        });
+        return true;
+      }
+
       /* ---------------------------------------------------------- Google */
       if (pathname === '/auth/google') {
         const g = googleConfig(context);
         if (!g.enabled) throw notConfigured('google', g.missing);
         const returnTo = sanitizeReturnTo(context, url.searchParams.get('returnTo') || url.searchParams.get('redirect'));
-        const { state, nonce } = signState(context, g.clientSecret, { provider: 'google', returnTo });
+        const linkUserId = resolveLinkParam(req, res, url, 'google', returnTo);
+        const { state, nonce } = signState(context, g.clientSecret, { provider: 'google', returnTo, linkUserId });
         const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
         authUrl.searchParams.set('client_id', g.clientId);
         authUrl.searchParams.set('redirect_uri', g.redirectUri);
@@ -1021,7 +1236,15 @@ function createOAuthRouter(ctx = {}, opts = {}) {
         const g = googleConfig(context);
         if (!g.enabled) throw notConfigured('google', g.missing);
         const oauthError = url.searchParams.get('error');
-        if (oauthError) throw httpError(400, 'oauth_error', { provider: 'google', providerError: oauthError });
+        if (oauthError) {
+          /* apple-link: consent cancelled/denied returns to the login
+             page readable, current session untouched. */
+          if (errorRedirect(context, res, {
+            code: oauthError === 'access_denied' ? 'cancelled' : 'oauth_error',
+            provider: 'google', returnTo: null,
+          })) return true;
+          throw httpError(400, 'oauth_error', { provider: 'google', providerError: oauthError });
+        }
         const code = url.searchParams.get('code');
         if (!code) throw httpError(400, 'missing_code', { provider: 'google' });
         const state = verifyState(context, g.clientSecret, url.searchParams.get('state'));
@@ -1037,6 +1260,7 @@ function createOAuthRouter(ctx = {}, opts = {}) {
         await finishLogin(context, res, {
           native: false,
           returnTo: state.returnTo || null,
+          linkUserId: state.linkUserId || null,
           profile: {
             provider: 'google',
             providerId: claims.sub,
@@ -1064,8 +1288,9 @@ function createOAuthRouter(ctx = {}, opts = {}) {
         const a = appleConfig(context);
         if (!a.webEnabled) throw notConfigured('apple', a.webMissing);
         const returnTo = sanitizeReturnTo(context, url.searchParams.get('returnTo') || url.searchParams.get('redirect'));
+        const linkUserId = resolveLinkParam(req, res, url, 'apple', returnTo);
         const secret = crypto.createHash('sha256').update(String(a.privateKey)).digest('hex');
-        const { state, nonce } = signState(context, secret, { provider: 'apple', returnTo });
+        const { state, nonce } = signState(context, secret, { provider: 'apple', returnTo, linkUserId });
         const authUrl = new URL('https://appleid.apple.com/auth/authorize');
         authUrl.searchParams.set('client_id', a.clientId);
         authUrl.searchParams.set('redirect_uri', a.redirectUri);
@@ -1123,8 +1348,21 @@ function createOAuthRouter(ctx = {}, opts = {}) {
           const n = body.user.name;
           name = typeof n === 'string' ? n : [n.firstName, n.lastName].filter(Boolean).join(' ') || null;
         }
+        /* apple-link: a Bearer token on the native call means "bind
+           to the account I am already on" (guest upgrade in the
+           app). An invalid/expired Bearer is an explicit 401, never
+           a silent fall-through to a fresh account. */
+        let linkUserId = null;
+        if (bearerToken(req)) {
+          const auth = await requireAuth(context, req);
+          if (!auth || auth.userId === null || auth.userId === undefined) {
+            throw httpError(401, 'unauthorized', { provider: 'apple' });
+          }
+          linkUserId = auth.userId;
+        }
         await finishLogin(context, res, {
           native: true,
+          linkUserId,
           profile: {
             provider: 'apple',
             providerId: claims.sub,
@@ -1148,7 +1386,13 @@ function createOAuthRouter(ctx = {}, opts = {}) {
           error: body.error || url.searchParams.get('error'),
           user: body.user || url.searchParams.get('user'),
         };
-        if (params.error) throw httpError(400, 'oauth_error', { provider: 'apple', providerError: params.error });
+        if (params.error) {
+          if (errorRedirect(context, res, {
+            code: params.error === 'user_cancelled_authorize' ? 'cancelled' : 'oauth_error',
+            provider: 'apple', returnTo: null,
+          })) return true;
+          throw httpError(400, 'oauth_error', { provider: 'apple', providerError: params.error });
+        }
         if (!params.code) throw httpError(400, 'missing_code', { provider: 'apple' });
         const secret = crypto.createHash('sha256').update(String(a.privateKey)).digest('hex');
         const state = verifyState(context, secret, params.state);
@@ -1181,6 +1425,7 @@ function createOAuthRouter(ctx = {}, opts = {}) {
         await finishLogin(context, res, {
           native: false,
           returnTo: state.returnTo || null,
+          linkUserId: state.linkUserId || null,
           profile: {
             provider: 'apple',
             providerId: claims.sub,
@@ -1195,6 +1440,7 @@ function createOAuthRouter(ctx = {}, opts = {}) {
 
       return false;
     } catch (err) {
+      if (err && err.handledRedirect) return true; /* apple-link */
       if (err && err.status && err.code) {
         sendJson(context, res, err.status, { error: err.code, ...(err.extra || {}) });
       } else {
@@ -1227,6 +1473,9 @@ module.exports._internals = {
   userIdOf,
   publicUser,
   upsertOAuthUser,
+  linkOAuthToUser, /* apple-link */
+  normalizeOAuthProfile,
+  errorRedirect,
   makeAppleClientSecret,
   normalizePrivateKey,
   signEs256,

@@ -62,7 +62,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Serif TC","Noto Sans TC",
 </style>
 
 <style>/* unfinishedC 2026-12-13 guest account sheet (page-local, no shadow) */
-#guestChip{position:absolute;left:50%;top:5.5%;transform:translateX(-50%);z-index:20;display:none;padding:7px 14px;border:1px solid rgba(212,175,55,.75);border-radius:999px;background:rgba(16,8,32,.88);color:#f5d76e;font-size:13px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+#guestChip{position:absolute;left:50%;top:11.5%; /* apple-link: 避開年齡提示，之前重疊 */transform:translateX(-50%);z-index:20;display:none;padding:7px 14px;border:1px solid rgba(212,175,55,.75);border-radius:999px;background:rgba(16,8,32,.88);color:#f5d76e;font-size:13px;font-weight:900;letter-spacing:1px;white-space:nowrap}
 #guestChip.show{display:block}
 #guestSheet{position:absolute;inset:0;z-index:130;display:none;align-items:flex-end;justify-content:center;background:rgba(5,3,14,.72)}
 #guestSheet.show{display:flex}
@@ -90,7 +90,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Serif TC","Noto Sans TC",
 #guestSheet button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 <script>/* serverD: cloud-save.js 讀 window.HK_API_BASE，跟 hk-server-url/?server= 對齊。ninefix47-B: 同 HKNet.safeServerBase 同一安全閘（https 照用、http 只准本機、>512/帳密/query/hash 唔用），唔合規唔 set，cloud-save 行同源。 */
-try{var _sb=function(v){if(!v||typeof v!=="string")return "";v=v.trim();if(!v||v.length>512||/[\s\u0000-\u001F\u007F]/.test(v))return "";try{var u=new URL(v);var local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);if(u.protocol!=="https:"&&!(u.protocol==="http:"&&local))return "";if(u.username||u.password||u.search||u.hash)return "";return u.origin+u.pathname.replace(/\/+$/,"");}catch(e){return "";}};/* ninefix64-D: ?server= link host only production/local/saved host, else the auth token + cloud save go to a stranger server. */var _saved=_sb(localStorage.getItem("hk-server-url"));var _q=_sb(new URLSearchParams(location.search).get("server"));var _qh="";try{_qh=_q?new URL(_q).host:"";}catch(e){}var _sh="";try{_sh=_saved?new URL(_saved).host:"";}catch(e){}var _qOk=_q&&(_qh==="hk-werewolf-server.onrender.com"||/^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/.test(_qh)||(_sh&&_sh===_qh));var _s=_qOk?_q:_saved;if(_s)window.HK_API_BASE=_s;}catch(e){}</script>
+try{var _sb=function(v){if(!v||typeof v!=="string")return "";v=v.trim();if(!v||v.length>512||/[\s\u0000-\u001F\u007F]/.test(v))return "";try{var u=new URL(v);var local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);if(u.protocol!=="https:"&&!(u.protocol==="http:"&&local))return "";if(u.username||u.password||u.search||u.hash)return "";return u.origin+u.pathname.replace(/\/+$/,"");}catch(e){return "";}};/* ninefix64-D: ?server= link host only production/local/saved host, else the auth token + cloud save go to a stranger server. */var _saved=_sb(localStorage.getItem("hk-server-url"));var _q=_sb(new URLSearchParams(location.search).get("server"));var _qh="";try{_qh=_q?new URL(_q).host:"";}catch(e){}var _sh="";try{_sh=_saved?new URL(_saved).host:"";}catch(e){}var _qOk=_q&&(_qh==="hk-werewolf-server.onrender.com"||/^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/.test(_qh)||(_sh&&_sh===_qh));var _s=_qOk?_q:_saved;/* apple-link: 同 social-api/server-client 一致，冇儲存值就用生產 server，唔好跌返靜態站同源（/api 會 404，cloud merge 同綁定都做唔到）；本機開發先行同源。 */if(!_s&&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))_s="https://hk-werewolf-server.onrender.com";if(_s)window.HK_API_BASE=_s;}catch(e){}</script>
 <style>/* uxF-2026-12-13 hit-area>=44 (invisible, visual unchanged) + focus + reduced-motion */
 button:focus-visible,a:focus-visible,input:focus-visible,label.switch:focus-within{outline:2px solid #ffe9a8;outline-offset:2px}#appleBtn{top:64.5%;height:6.4%}#googleBtn{top:71.7%;height:6.4%}#guestBtn{top:81.6%;height:6.4%}#consentChk{left:16.5%;width:9%;top:93%;height:6.4%}#consentChk .box{inset:auto;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}#termsLink,#privacyLink{top:93%;height:6.4%}
 </style>
@@ -190,9 +190,13 @@ var HKNet = (function () {
             /^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/.test(qHost) ||
             (saved && new URL(saved).host === qHost)) return q;
       }
-      return saved;
+      if (saved) return saved;
     } catch (e) {}
-    return "";
+    /* apple-link: 冇儲存值用生產 server（同 social-api 一致）；
+       本機開發行同源。之前跌返 "" 令 hkwerewolf.com 上電郵/OAuth
+       登入打去靜態站 /api 直接失敗。 */
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return "";
+    return "https://hk-werewolf-server.onrender.com";
   }
   function req(method, path, body, ms) {
     if (!base() && !window.HKCloud) return Promise.reject({ unreachable: true, unconfigured: true });
@@ -247,9 +251,14 @@ function hkHomeUrl() {
 function finishLogin(data, fallbackName, fallbackType) {
   saveServerAccount(data, fallbackName, fallbackType);
   var go = function () { location.href = hkHomeUrl(); };
-  if (window.HKCloud && typeof window.HKCloud.pull === "function") {
-    Promise.resolve().then(function () { return window.HKCloud.pull(); }).then(go, go);
-    setTimeout(go, 2500);
+  /* apple-link: 行 merge（本機+雲端 union/取大）唔行 pull——pull 會
+     用雲端存檔直接覆蓋本機進度，綁定/登入嗰下最唔可以唔見進度。 */
+  if (window.HKCloud && typeof window.HKCloud.merge === "function") {
+    Promise.resolve().then(function () { return window.HKCloud.merge(); }).then(go, function () {
+      try { var m = JSON.parse(localStorage.getItem("hk-cloud-meta") || "{}"); m.dirty = true; localStorage.setItem("hk-cloud-meta", JSON.stringify(m)); } catch (e) {}
+      go();
+    });
+    setTimeout(go, 4000);
   } else go();
 }
 /* OAuth 回跳：伺服器帶 ?token=（或 #token=）返嚟就存 token 入遊戲；?auth_error= 誠實顯示。 */
@@ -259,12 +268,51 @@ function finishLogin(data, fallbackName, fallbackType) {
     var h = new URLSearchParams((location.hash || "").replace(/^#/, ""));
     var tk = q.get("token") || h.get("token");
     var err = q.get("auth_error") || h.get("auth_error");
-    if (tk || err) { try { var _cu = new URL(location.href); _cu.searchParams.delete("token"); _cu.searchParams.delete("auth_error"); var _ch = new URLSearchParams((_cu.hash || "").replace(/^#/, "")); _ch.delete("token"); _ch.delete("auth_error"); _cu.hash = _ch.toString(); history.replaceState(null, "", _cu.toString()); } catch (e2) {} } /* ninefix55-C: token 唔留 URL/history */
-    if (err) showToast("登入失敗：" + String(err).slice(0, 120) + "。唔會建立假帳號，可以先用遊客體驗。", 4600); /* ninefix62-B */
+    if (tk || err) { try { var _cu = new URL(location.href); _cu.searchParams.delete("token"); _cu.searchParams.delete("auth_error"); _cu.searchParams.delete("provider"); _cu.searchParams.delete("linked"); var _ch = new URLSearchParams((_cu.hash || "").replace(/^#/, "")); _ch.delete("token"); _ch.delete("auth_error"); _ch.delete("provider"); _ch.delete("linked"); _cu.hash = _ch.toString(); history.replaceState(null, "", _cu.toString()); } catch (e2) {} } /* ninefix55-C: token 唔留 URL/history */
+    var prov = q.get("provider") || h.get("provider");
+    var provLabel = prov === "apple" ? "Apple" : prov === "google" ? "Google" : "第三方";
+    if (err) {
+      /* apple-link: 綁定衝突等錯誤講人話；現有（遊客）帳號同進度冇變，
+         唔會靜靜雞切去另一個帳號或者登出。 */
+      var errMsg = {
+        provider_already_linked: "呢個 " + provLabel + " 帳號已經綁咗另一個遊戲帳號。你而家嘅帳號同進度冇變；想入嗰個帳號，請先登出再用 " + provLabel + " 登入。",
+        already_linked_other_provider: "你而家嘅帳號已經綁咗另一個登入方式，唔可以再綁 " + provLabel + "。帳號同進度冇變。",
+        link_account_not_found: "綁定唔到：原帳號已經唔存在。冇建立新帳號，可以先用遊客體驗。",
+        link_expired: "綁定連結已過期，冇登入、冇改帳號。請再撳一次 " + provLabel + " 登入。",
+        cancelled: "已取消 " + provLabel + " 登入，帳號同進度冇變。"
+      }[String(err)] || ("登入失敗：" + String(err).slice(0, 120) + "。唔會建立假帳號，可以先用遊客體驗。");
+      showToast(errMsg, 5600);
+    }
     if (tk && tk.length <= 4096 && !/[\s\u0000-\u001F\u007F]/.test(tk)) { /* ninefix62-B 巨量/毒token唔入存檔 */
+      var linked = (q.get("linked") || h.get("linked")) === "1";
+      var oldTk = null; try { oldTk = localStorage.getItem("hk-auth-token"); } catch (e) {}
       try { localStorage.setItem("hk-auth-token", tk); localStorage.setItem("hk-terms-agreed", "1"); } catch (e) {}
-      showToast("登入成功，入緊遊戲…", 2000);
-      setTimeout(function () { location.href = hkHomeUrl(); }, 600);
+      showToast(linked ? ("已將 " + provLabel + " 綁定到你而家嘅帳號，進度保留，入緊遊戲…") : "登入成功，入緊遊戲…", 2600);
+      /* apple-link: 回跳要行返同電郵登入一樣嘅流程——拎 /me 更新
+         本機帳號身份，再 cloud merge（union/取大）唔覆蓋進度。
+         /me 401 就還原舊 token，唔登出玩家；離線就標 dirty 等
+         之後 syncNow 行 merge。 */
+      var wentHome = false;
+      var goHome = function () { if (!wentHome) { wentHome = true; location.href = hkHomeUrl(); } };
+      setTimeout(goHome, 4500);
+      HKNet.req("GET", "/api/auth/me").then(function (r) {
+        if (r.ok && r.data && r.data.user) {
+          saveServerAccount({ token: tk, user: r.data.user }, "", prov || "email");
+          if (window.HKCloud && typeof window.HKCloud.merge === "function") {
+            return window.HKCloud.merge().then(goHome, function () {
+              try { var m = JSON.parse(localStorage.getItem("hk-cloud-meta") || "{}"); m.dirty = true; localStorage.setItem("hk-cloud-meta", JSON.stringify(m)); } catch (e) {}
+              goHome();
+            });
+          }
+          goHome();
+        } else if (r.status === 401) {
+          try { if (oldTk) localStorage.setItem("hk-auth-token", oldTk); else localStorage.removeItem("hk-auth-token"); } catch (e) {}
+          showToast("登入驗證失敗，已保留你原本帳號，冇登出。", 4600);
+        } else goHome();
+      }, function () {
+        try { var m = JSON.parse(localStorage.getItem("hk-cloud-meta") || "{}"); m.dirty = true; localStorage.setItem("hk-cloud-meta", JSON.stringify(m)); } catch (e) {}
+        goHome();
+      });
     }
   } catch (e) {}
 })();
@@ -272,7 +320,11 @@ var providersP = null;
 function fetchProviders() {
   if (!providersP) providersP = HKNet.req("GET", "/api/auth/providers").then(function (r) {
     if (!r.ok) throw { unreachable: true, status: r.status };
-    return r.data || {};
+    /* apple-link: server 回 {providers:{google:{enabled},apple:{enabled}},
+       google:<bool>,apple:<bool>}，之前直接拎 p.google.enabled（bool
+       冇 .enabled）令兩個掣永遠顯示「未啟用」。 */
+    var d = r.data || {};
+    return (d.providers && typeof d.providers === "object") ? d.providers : d;
   });
   return providersP;
 }
@@ -285,8 +337,30 @@ function oauthStart(kind) {
   showToast("檢查緊 " + label + " 登入設定…", 2500);
   fetchProviders().then(function (p) {
     var cfg = p && p[kind];
-    if (cfg && cfg.enabled) { location.href = HKNet.base() + "/auth/" + kind; }
-    else showToast(label + " 登入未啟用：" + missing + "。唔會建立假帳號，可以先用遊客或電郵登入。", 4800);
+    if (!(cfg && cfg.enabled)) { showToast(label + " 登入未啟用：" + missing + "。唔會建立假帳號，可以先用遊客或電郵登入。", 4800); return; }
+    var tk = null;
+    try { tk = localStorage.getItem("hk-auth-token"); } catch (e) {}
+    if (!tk || tk.length > 4096 || /[\s\u0000-\u001F\u007F]/.test(tk)) {
+      location.href = HKNet.base() + "/auth/" + kind;
+      return;
+    }
+    /* apple-link: 而家已經有帳號（遊客或正式）——先拎一次性綁定碼，
+       將 Apple/Google 綁落呢個帳號，同一編號、進度保留，唔開新
+       帳號。拎唔到綁定碼就停低講明，唔靜靜雞行無綁定登入；
+       唯一例外係 token 已過期（401）：行正常登入，回跳 cloud
+       merge 本機進度。 */
+    showToast("將 " + label + " 綁定到你而家嘅帳號，進度保留…", 3000);
+    HKNet.req("POST", "/api/auth/oauth-link-code", {}).then(function (r) {
+      if (r.ok && r.data && typeof r.data.code === "string" && r.data.code) {
+        location.href = HKNet.base() + "/auth/" + kind + "?link=" + encodeURIComponent(r.data.code);
+      } else if (r.status === 401) {
+        location.href = HKNet.base() + "/auth/" + kind;
+      } else {
+        showToast("綁定唔到 " + label + "（伺服器回應 " + r.status + "），冇登入、冇改帳號。請稍後再試。", 4800);
+      }
+    }, function () {
+      showToast("連唔到伺服器拎綁定碼，冇登入、冇改帳號。請檢查網絡再試。", 4800);
+    });
   }, function () { providersP = null; showToast(serverMissing(label + " 登入"), 4800); });
 }
 document.getElementById("appleBtn").addEventListener("click", function () { oauthStart("apple"); });
