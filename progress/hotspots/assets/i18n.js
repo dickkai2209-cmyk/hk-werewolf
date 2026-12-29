@@ -494,38 +494,39 @@ window.addEventListener("storage",function(e){ if(e.key===KEY){ lang=norm(e.newV
   if(dictReady(lang)) dispatch(); } });
 })();
 
-/* 2026-12-29 baked-plaque language variants: mode cards + hall/create plaque
-   buttons carry baked Traditional text that dictionary translation cannot
-   reach. EN/SC swap to same-size re-lettered variants (frame/art unchanged);
-   zh-HK keeps originals. SC plaques whose characters are identical
-   (快速配對/加入) keep the original file. */
+/* 2026-12-29 baked-plaque language variants, batch 2 (candidate, not live):
+   baked Traditional text that dictionary translation cannot reach swaps to
+   same-size re-lettered EN/SC variants (frame/art unchanged); zh-HK keeps
+   originals, SC plaques whose characters are identical keep the original
+   file. <img> plaques swap generically by filename map; CSS-background
+   plaques swap by page-guarded html[lang] rules. Batch-1 generic .bigbtn
+   create-plaque rule is narrowed to create-room only (it previously
+   overrode settings support/logout + terms agree with Create Room art). */
 (function(){
+  var page=(location.pathname.split("/").pop()||"").toLowerCase().replace(/\.html$/,"");
+  if(page) document.documentElement.classList.add("hk-pg-"+page);
+  var IMG={"modecard-rookie.png":["modecard-rookie-en.png","modecard-rookie-sc.png"],"modecard-fun.png":["modecard-fun-en.png","modecard-fun-sc.png"],"modecard-adv.png":["modecard-adv-en.png","modecard-adv-sc.png"],"tasks144-sign-ic3.png":["tasks144-sign-ic3-en.png","tasks144-sign-ic3-sc.png"],"settings163-back.png":["settings163-back-en.png",null],"settings163-sec-audio.png":["settings163-sec-audio-en.png","settings163-sec-audio-sc.png"],"settings163-sec-game.png":["settings163-sec-game-en.png","settings163-sec-game-sc.png"],"settings163-sec-account.png":["settings163-sec-account-en.png","settings163-sec-account-sc.png"],"shop208-back.png":["shop208-back-en.png",null],"shop208-gacha.png":["shop208-gacha-en.png",null],"shop-div-limited-full.png":["shop-div-limited-full-en.png",null],"shop-div-popular-full.png":["shop-div-popular-full-en.png","shop-div-popular-full-sc.png"],"shop-div-featured-full.png":["shop-div-featured-full-en.png","shop-div-featured-full-sc.png"],"shop142-div-entrance.png":["shop142-div-entrance-en.png","shop142-div-entrance-sc.png"],"shop142-div-speaking.png":["shop142-div-speaking-en.png","shop142-div-speaking-sc.png"],"shop142-div-chatframe.png":["shop142-div-chatframe-en.png",null],"topup148-back.png":["topup148-back-en.png",null],"g136-back.png":["g136-back-en.png",null],"g136-layer-title-base.png":["g136-layer-title-base-en.png",null],"g136-rate.png":["g136-rate-en.png","g136-rate-sc.png"],"g136-banner.png":["g136-banner-en.png","g136-banner-sc.png"],"g136-chip-ssr.png":["g136-chip-ssr-en.png","g136-chip-ssr-sc.png"],"g136-chip-sr.png":["g136-chip-sr-en.png","g136-chip-sr-sc.png"],"g136-chip-evo.png":["g136-chip-evo-en.png","g136-chip-evo-sc.png"],"g136-chip-snack.png":["g136-chip-snack-en.png","g136-chip-snack-sc.png"],"g136-chip-travel.png":["g136-chip-travel-en.png",null],"gachastar162-back.png":["gachastar162-back-en.png",null],"gachastar162-title.png":["gachastar162-title-en.png","gachastar162-title-sc.png"],"gachastar162-rate.png":["gachastar162-rate-en.png","gachastar162-rate-sc.png"],"gachastar162-banner.png":["gachastar162-banner-en.png",null],"gachastar162-chip-frame.png":["gachastar162-chip-frame-en.png","gachastar162-chip-frame-sc.png"],"gachastar162-chip-cardback.png":["gachastar162-chip-cardback-en.png",null],"gachastar162-chip-scene.png":["gachastar162-chip-scene-en.png","gachastar162-chip-scene-sc.png"],"gachastar162-chip-fx.png":["gachastar162-chip-fx-en.png",null],"gachastar162-chip-item.png":["gachastar162-chip-item-en.png",null],"gachastar160-rates.png":["gachastar160-rates-en.png","gachastar160-rates-sc.png"],"friends199-add.png":["friends199-add-en.png",null],"friends199-btn-join.png":["friends199-btn-join-en.png",null],"friends199-btn-invite.png":["friends199-btn-invite-en.png",null],"petnest151-detail-codex.png":["petnest151-detail-codex-en.png","petnest151-detail-codex-sc.png"],"petnest151-medal-feed.png":["petnest151-medal-feed-en.png","petnest151-medal-feed-sc.png"],"petnest151-medal-travel.png":["petnest151-medal-travel-en.png",null],"petnest151-detail-bg.jpg":["petnest151-detail-bg-en.jpg","petnest151-detail-bg-sc.jpg"],"petnest151-detail-deploy.png":["petnest151-detail-deploy-en.png","petnest151-detail-deploy-sc.png"],"petnest151-detail-gacha.png":["petnest151-detail-gacha-en.png","petnest151-detail-gacha-sc.png"],"mg-back.png":["mg-back-en.png",null],"minigames-invite.png":["minigames-invite-en.png","minigames-invite-sc.png"],"lobby139-host-plaque.png":["lobby139-host-plaque-en.png",null]};
+  var applying=false, queued=false;
   function swapImgs(){
-    var cur=(window.HKI18n&&window.HKI18n.get())||document.documentElement.lang||"zh-HK";
-    var suf=cur==="en"?"-en":cur==="zh-CN"?"-sc":"";
-    document.querySelectorAll("img").forEach(function(img){
-      var src=img.getAttribute("src")||"";
-      var m=src.match(/(modecard-(?:rookie|fun|adv))(?:-en|-sc)?\.png/);
-      if(!m) return;
-      var next=src.replace(/modecard-(?:rookie|fun|adv)(?:-en|-sc)?\.png/,m[1]+suf+".png");
-      if(next!==src) img.setAttribute("src",next);
-    });
+    if(applying) return;
+    applying=true;
+    try{
+      var cur=(window.HKI18n&&window.HKI18n.get())||document.documentElement.lang||"zh-HK";
+      document.querySelectorAll("img").forEach(function(img){
+        var src=img.getAttribute("src")||"";
+        var m=src.match(/^(.*?\/)?([^\/?#]+)([?#].*)?$/);
+        if(!m) return;
+        var base=m[2], key=IMG[base]?base:base.replace(/-(?:en|sc)(\.[^.]+)$/,"$1");
+        var ent=IMG[key];
+        if(!ent) return;
+        var target=cur==="en"?ent[0]:cur==="zh-CN"?(ent[1]||key):key;
+        if(!target||target===base) return;
+        img.setAttribute("src",(m[1]||"")+target+(m[3]||""));
+      });
+    }catch(e){}
+    applying=false;
   }
-  var CSS=
-    'html[lang="en"] #phone .duobtn .goldbig{background-image:url(assets/crops/qaA-hall-duo-gold-en.png)!important}'+
-    'html[lang="en"] #phone .duobtn .darkbig{background-image:url(assets/crops/qaA-hall-duo-dark-en.png)!important}'+
-    'html[lang="zh-CN"] #phone .duobtn .darkbig{background-image:url(assets/crops/qaA-hall-duo-dark-sc.png)!important}'+
-    'html[lang="en"] #phone .roomrow .join{background-image:url(assets/crops/qaA-hall-join-en.png)!important}'+
-    'html[lang="en"] #phone #panel-join .roomrow .join{background-image:url(assets/crops/cr98-join-en.png)!important}'+
-    'html[lang="en"] #phone .bigbtn{background-image:url(assets/crops/hall166-create-plaque-en.png)!important}'+
-    'html[lang="zh-CN"] #phone .bigbtn{background-image:url(assets/crops/hall166-create-plaque-sc.png)!important}'+
-    'html[lang="en"] #phone .hallhead .titlebar .back{background-image:url(assets/crops/hall166-back-en.png)!important}'+
-    'html[lang="en"] body #phone#phone .topbar.hk-topbar.hk-topbar .taskbtn-hp.taskbtn-hp{background-image:url(assets/crops/topbar-taskbtn-en.png)!important}'+
-    'html[lang="zh-CN"] body #phone#phone .topbar.hk-topbar.hk-topbar .taskbtn-hp.taskbtn-hp{background-image:url(assets/crops/topbar-taskbtn-sc.png)!important}'+
-    'html[lang="en"] body #phone#phone .topbar.hk-topbar.hk-topbar .spectatebtn-hp.spectatebtn-hp{background-image:url(assets/crops/topbar-spectatebtn-en.png)!important}'+
-    'html[lang="zh-CN"] body #phone#phone .topbar.hk-topbar.hk-topbar .spectatebtn-hp.spectatebtn-hp{background-image:url(assets/crops/topbar-spectatebtn-sc.png)!important}'+
-    'html[lang="en"] body #phone#phone .topbar.hk-topbar.hk-topbar .msgbtn-hp.msgbtn-hp{background-image:url(assets/crops/topbar-msgbtn-en.png)!important}'+
-    'html[lang="zh-CN"] body #phone#phone .topbar.hk-topbar.hk-topbar .msgbtn-hp.msgbtn-hp{background-image:url(assets/crops/topbar-msgbtn-sc.png)!important}';
+  var CSS="html[lang=\"en\"] #phone .duobtn .goldbig{background-image:url(assets/crops/qaA-hall-duo-gold-en.png)!important}html[lang=\"en\"] #phone .duobtn .darkbig{background-image:url(assets/crops/qaA-hall-duo-dark-en.png)!important}html[lang=\"zh-CN\"] #phone .duobtn .darkbig{background-image:url(assets/crops/qaA-hall-duo-dark-sc.png)!important}html[lang=\"en\"] #phone .roomrow .join{background-image:url(assets/crops/qaA-hall-join-en.png)!important}html[lang=\"en\"] #phone #panel-join .roomrow .join{background-image:url(assets/crops/cr98-join-en.png)!important}html[lang=\"en\"].hk-pg-create-room #phone .bigbtn{background-image:url(assets/crops/hall166-create-plaque-en.png)!important}html[lang=\"zh-CN\"].hk-pg-create-room #phone .bigbtn{background-image:url(assets/crops/hall166-create-plaque-sc.png)!important}html[lang=\"en\"] #phone .hallhead .titlebar .back{background-image:url(assets/crops/hall166-back-en.png)!important}html[lang=\"en\"] body #phone#phone .topbar.hk-topbar.hk-topbar .taskbtn-hp.taskbtn-hp{background-image:url(assets/crops/topbar-taskbtn-en.png)!important}html[lang=\"zh-CN\"] body #phone#phone .topbar.hk-topbar.hk-topbar .taskbtn-hp.taskbtn-hp{background-image:url(assets/crops/topbar-taskbtn-sc.png)!important}html[lang=\"en\"] body #phone#phone .topbar.hk-topbar.hk-topbar .spectatebtn-hp.spectatebtn-hp{background-image:url(assets/crops/topbar-spectatebtn-en.png)!important}html[lang=\"zh-CN\"] body #phone#phone .topbar.hk-topbar.hk-topbar .spectatebtn-hp.spectatebtn-hp{background-image:url(assets/crops/topbar-spectatebtn-sc.png)!important}html[lang=\"en\"] body #phone#phone .topbar.hk-topbar.hk-topbar .msgbtn-hp.msgbtn-hp{background-image:url(assets/crops/topbar-msgbtn-en.png)!important}html[lang=\"zh-CN\"] body #phone#phone .topbar.hk-topbar.hk-topbar .msgbtn-hp.msgbtn-hp{background-image:url(assets/crops/topbar-msgbtn-sc.png)!important}html[lang=\"en\"].hk-pg-tasks #phone .titlebar a.backbtn{background-image:url(assets/crops/tasks144-back-en.png)!important}html[lang=\"en\"].hk-pg-tasks #phone .signpanel::before{background-image:url(assets/crops/tasks144-sign-frame-en.png)!important}html[lang=\"zh-CN\"].hk-pg-tasks #phone .signpanel::before{background-image:url(assets/crops/tasks144-sign-frame-sc.png)!important}html[lang=\"en\"].hk-pg-tasks #phone .tabs button[data-ttab=\"daily\"].on{background-image:url(assets/crops/tasks144-tab-daily-on-en.png)!important}html[lang=\"zh-CN\"].hk-pg-tasks #phone .tabs button[data-ttab=\"daily\"].on{background-image:url(assets/crops/tasks144-tab-daily-on-sc.png)!important}html[lang=\"en\"].hk-pg-tasks #phone .tabs button[data-ttab=\"daily\"]:not(.on){background-image:url(assets/crops/tasks144-tab-daily-off-en.png)!important}html[lang=\"zh-CN\"].hk-pg-tasks #phone .tabs button[data-ttab=\"daily\"]:not(.on){background-image:url(assets/crops/tasks144-tab-daily-off-sc.png)!important}html[lang=\"en\"].hk-pg-tasks #phone .tabs button[data-ttab=\"weekly\"].on{background-image:url(assets/crops/tasks144-tab-weekly-on-en.png)!important}html[lang=\"zh-CN\"].hk-pg-tasks #phone .tabs button[data-ttab=\"weekly\"].on{background-image:url(assets/crops/tasks144-tab-weekly-on-sc.png)!important}html[lang=\"en\"].hk-pg-tasks #phone .tabs button[data-ttab=\"weekly\"]:not(.on){background-image:url(assets/crops/tasks144-tab-weekly-off-en.png)!important}html[lang=\"zh-CN\"].hk-pg-tasks #phone .tabs button[data-ttab=\"weekly\"]:not(.on){background-image:url(assets/crops/tasks144-tab-weekly-off-sc.png)!important}html[lang=\"en\"].hk-pg-tasks #phone .tabs button[data-ttab=\"newbie\"].on{background-image:url(assets/crops/tasks144-tab-newbie-on-en.png)!important}html[lang=\"zh-CN\"].hk-pg-tasks #phone .tabs button[data-ttab=\"newbie\"].on{background-image:url(assets/crops/tasks144-tab-newbie-on-sc.png)!important}html[lang=\"en\"].hk-pg-tasks #phone .tabs button[data-ttab=\"newbie\"]:not(.on){background-image:url(assets/crops/tasks144-tab-newbie-off-en.png)!important}html[lang=\"zh-CN\"].hk-pg-tasks #phone .tabs button[data-ttab=\"newbie\"]:not(.on){background-image:url(assets/crops/tasks144-tab-newbie-off-sc.png)!important}html[lang=\"en\"].hk-pg-tasks #phone .tabs button[data-ttab=\"achieve\"].on{background-image:url(assets/crops/tasks144-tab-achieve-on-en.png)!important}html[lang=\"en\"].hk-pg-tasks #phone .tabs button[data-ttab=\"achieve\"]:not(.on){background-image:url(assets/crops/tasks144-tab-achieve-off-en.png)!important}html[lang=\"en\"].hk-pg-tasks #phone .task .gbtn.claim{background-image:url(assets/crops/tasks144-btn-claim-en.png)!important}html[lang=\"zh-CN\"].hk-pg-tasks #phone .task .gbtn.claim{background-image:url(assets/crops/tasks144-btn-claim-sc.png)!important}html[lang=\"en\"].hk-pg-tasks #phone .task .gbtn.go{background-image:url(assets/crops/tasks144-btn-go-en.png)!important}html[lang=\"en\"].hk-pg-tasks #phone .task .gbtn.doing:not([data-locked=\"1\"]){background-image:url(assets/crops/tasks144-btn-doing-en.png)!important}html[lang=\"zh-CN\"].hk-pg-tasks #phone .task .gbtn.doing:not([data-locked=\"1\"]){background-image:url(assets/crops/tasks144-btn-doing-sc.png)!important}html[lang=\"zh-HK\"].hk-pg-tasks #phone .task .gbtn.doing[data-locked=\"1\"]{background-image:url(assets/crops/tasks144-btn-locked.png)!important}html[lang=\"en\"].hk-pg-tasks #phone .task .gbtn.doing[data-locked=\"1\"]{background-image:url(assets/crops/tasks144-btn-locked-en.png)!important}html[lang=\"zh-CN\"].hk-pg-tasks #phone .task .gbtn.doing[data-locked=\"1\"]{background-image:url(assets/crops/tasks144-btn-locked-sc.png)!important}html[lang=\"en\"].hk-pg-settings #phone #supportBtn.bigbtn.support{background-image:url(assets/crops/settings163-btn-support-en.png)!important}html[lang=\"en\"].hk-pg-settings #phone #logoutBtn.bigbtn.logout:not(.loginmode){background-image:url(assets/crops/settings163-btn-logout-en.png)!important}html[lang=\"zh-CN\"].hk-pg-settings #phone #logoutBtn.bigbtn.logout:not(.loginmode){background-image:url(assets/crops/settings163-btn-logout-sc.png)!important}html[lang=\"en\"].hk-pg-terms #phone #agreeBtn.bigbtn{background-image:url(assets/crops/settings163-btn-agree-en.png)!important}html[lang=\"zh-CN\"].hk-pg-terms #phone #agreeBtn.bigbtn{background-image:url(assets/crops/settings163-btn-agree-sc.png)!important}html[lang=\"en\"].hk-pg-gacha #phone #singleBtn{background-image:url(assets/crops/g136-pull-dark-en.png)!important}html[lang=\"zh-CN\"].hk-pg-gacha #phone #singleBtn{background-image:url(assets/crops/g136-pull-dark-sc.png)!important}html[lang=\"en\"].hk-pg-gacha #phone #tenBtn{background-image:url(assets/crops/g136-pull-gold-en.png)!important}html[lang=\"zh-CN\"].hk-pg-gacha #phone #tenBtn{background-image:url(assets/crops/g136-pull-gold-sc.png)!important}html[lang=\"en\"].hk-pg-gacha-star #phone #singleBtn{background-image:url(assets/crops/gachastar162-pull-dark-en.png)!important}html[lang=\"zh-CN\"].hk-pg-gacha-star #phone #singleBtn{background-image:url(assets/crops/gachastar162-pull-dark-sc.png)!important}html[lang=\"en\"].hk-pg-gacha-star #phone #tenBtn{background-image:url(assets/crops/gachastar162-pull-gold-en.png)!important}html[lang=\"zh-CN\"].hk-pg-gacha-star #phone #tenBtn{background-image:url(assets/crops/gachastar162-pull-gold-sc.png)!important}html[lang=\"en\"].hk-pg-lobby-12 #phone #dodgeBtnHost.dodge{background-image:url(assets/crops/lobby139-dodge-card-en.png)!important}html[lang=\"zh-CN\"].hk-pg-lobby-12 #phone #dodgeBtnHost.dodge{background-image:url(assets/crops/lobby139-dodge-card-sc.png)!important}html[lang=\"en\"].hk-pg-mail #phone .backrow a.back{background-image:url(assets/crops/settings163-back-en.png)!important}html.hk-pg-settings #phone #logoutBtn.bigbtn.logout.loginmode{background-image:url(assets/crops/settings163-btn-logout-blank.png)!important;background-size:100% 100%!important;background-position:center!important;background-color:transparent!important;border:0!important;color:#fff3d6!important;text-shadow:0 1px 2px rgba(0,0,0,.65)!important;font-size:15px!important;font-weight:900!important;letter-spacing:0!important;line-height:1.1!important;white-space:normal!important;padding:0 8px!important}html[lang=\"en\"].hk-pg-settings #phone #logoutBtn.bigbtn.logout.loginmode{font-size:12.5px!important}html[lang=\"en\"].hk-pg-friends #phone .fbtn .fbtntxt{font-size:9px!important;letter-spacing:0!important}html[lang=\"en\"].hk-pg-friends #phone #addBtn .addtxt{font-size:11px!important;letter-spacing:0!important}";
   function inject(){
     if(document.getElementById("hk-plaque-i18n")) return;
     var st=document.createElement("style"); st.id="hk-plaque-i18n"; st.textContent=CSS;
@@ -539,7 +540,143 @@ window.addEventListener("storage",function(e){ if(e.key===KEY){ lang=norm(e.newV
       });
     });
   }
-  function run(){ inject(); swapImgs(); topbar(); setTimeout(topbar,1200); setTimeout(topbar,3200); }
-  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",run); else run();
+  function run(){ inject(); swapImgs(); topbar();
+    setTimeout(function(){swapImgs();topbar();},1200);
+    setTimeout(function(){swapImgs();topbar();},3200); }
+  /* dynamic renders (friends buttons, task rows, shop panes) insert <img>
+     after load: observe and re-swap, debounced; swapImgs only writes when
+     the target differs, so our own src writes cannot loop. */
+  function watch(){
+    if(!window.MutationObserver||!document.body) return;
+    new MutationObserver(function(){
+      if(applying||queued) return;
+      queued=true;
+      setTimeout(function(){ queued=false; swapImgs(); },60);
+    }).observe(document.body,{childList:true,subtree:true,
+      attributes:true,attributeFilter:["src"]});
+  }
+  function start(){ run(); watch(); }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",start);
+  else start();
   window.addEventListener("hk-lang-change",run);
+})();
+
+/* G4 candidate 2026-12-29 — append to assets/i18n.js after the baked-plaque IIFE.
+   login217-bg / settle216-topbar: EN/SC same-size re-lettered variants
+   (logo HK狼人殺 untouched; only baked text zones erased + rewritten).
+   night213-bg pills: HTML overlay labels, because #skillBtn text is dynamic
+   (role skill label) and cannot be baked. zh-HK keeps originals everywhere. */
+(function () {
+  "use strict";
+  var page = (location.pathname.split("/").pop() || "").toLowerCase();
+  var isLogin = page === "login.html";
+  var isNight = page === "night.html";
+  var isSettle = page === "settlement.html";
+  if (!isLogin && !isNight && !isSettle) return;
+  document.documentElement.classList.add(
+    isLogin ? "hk-g4-login" : isNight ? "hk-g4-night" : "hk-g4-settle");
+
+  var CSS =
+    /* login full-page background variants */
+    'html[lang="en"].hk-g4-login #phone{background-image:url(assets/crops/login217-bg-en.webp)!important}' +
+    'html[lang="zh-CN"].hk-g4-login #phone{background-image:url(assets/crops/login217-bg-sc.webp)!important}' +
+    /* terms/privacy hotspots follow the re-lettered words (measured, see mapping.json) */
+    'html[lang="en"].hk-g4-login #termsLink{left:54%!important;width:9%!important}' +
+    'html[lang="en"].hk-g4-login #privacyLink{left:64%!important;width:18.5%!important}' +
+    'html[lang="zh-CN"].hk-g4-login #termsLink{left:43%!important;width:19%!important}' +
+    'html[lang="zh-CN"].hk-g4-login #privacyLink{left:63.5%!important;width:19%!important}' +
+    /* settlement topbar variants */
+    'html[lang="en"].hk-g4-settle .settop{background-image:url(assets/crops/settle216-topbar-en.jpg)!important}' +
+    'html[lang="zh-CN"].hk-g4-settle .settop{background-image:url(assets/crops/settle216-topbar-sc.jpg)!important}' +
+    /* night pills overlay (EN/SC only; zh-HK baked pills stay) */
+    '.hk-g4-pill{position:absolute;top:81.25%;width:15.5%;height:3.1%;z-index:7;' +
+    'display:none;align-items:center;justify-content:center;gap:.7cqw;padding:0 .9cqw;' +
+    'border:1px solid #c9a227;border-radius:999px;color:#ffe9c8;pointer-events:none;' +
+    'font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:700;line-height:1;white-space:nowrap;' +
+    'box-shadow:inset 0 1px 0 rgba(255,233,168,.45),0 1px 3px rgba(0,0,0,.55)}' +
+    'html[lang="en"] .hk-g4-pill,html[lang="zh-CN"] .hk-g4-pill{display:flex}' +
+    '.hk-g4-pill.pass{left:1.8%;background:linear-gradient(180deg,#6f5c3d,#46371f)}' +
+    '.hk-g4-pill.skill{left:17.9%;background:linear-gradient(180deg,#b0823c,#7a551f)}' +
+    '.hk-g4-pill svg{flex:none;width:2.7cqw;height:2.7cqw;fill:#f5d76e}' +
+    '.hk-g4-pill .lb{flex:none;overflow:hidden}';
+
+  function injectCss() {
+    if (document.getElementById("hk-g4-i18n")) return;
+    var st = document.createElement("style");
+    st.id = "hk-g4-i18n"; st.textContent = CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  /* EN dictionary skill labels that cannot fit a pill at readable size.
+     Keys are the exact dictionary outputs for SKILL_LABELS values. */
+  var SHORT_EN = {
+    "made their kill": "Strike", "Self-Destruct": "Blast",
+    "Reflect Damage": "Reflect", "Save / Poison": "Save/Poison",
+    "Choose Role Model": "Role Model", "role model": "Role Model",
+    "Demon Hunter": "Hunt", "Time Shuttle": "Shuttle",
+    "Shadow Strike": "Strike", "Link Lovers": "Link",
+    "Gift Item": "Gift", "Dance Step": "Dance", "Gravekeeper": "Tomb",
+    "Make Your Case": "Speak", "Wolf Team": "Wolves"
+  };
+  var MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-11.3 2.8H5a7.5 7.5 0 0 0 6 7.3V23h2v-1.7a7.5 7.5 0 0 0 6-7.3h-1.7A6 6 0 0 1 18 11.5z" transform="scale(0.92) translate(1,0)"/></svg>';
+  var SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2l1.6 6.2L19 10l-6.4 1.8L11 18l-1.6-6.2L3 10l6.4-1.8L11 2zm7 11l.9 3.1L22 17l-3.1.9L18 21l-.9-3.1L14 17l3.1-.9L18 13z"/></svg>';
+
+  function fitLabel(pill) {
+    var lb = pill.querySelector(".lb");
+    if (!lb) return;
+    var icon = pill.querySelector("svg");
+    var avail = pill.clientWidth - (icon ? icon.clientWidth : 0)
+      - pill.clientWidth * 0.045 - 6; /* gap + padding + border */
+    var size = 2.9; /* cqw, = 11.3px at 390px phone width */
+    lb.style.fontSize = size + "cqw";
+    while (size > 1.8 && lb.scrollWidth > avail) {
+      size -= 0.12;
+      lb.style.fontSize = size + "cqw";
+    }
+  }
+
+  function syncPills() {
+    if (!isNight) return;
+    var lang = (window.HKI18n && window.HKI18n.get()) || document.documentElement.lang;
+    [["passBtn", "pass"], ["skillBtn", "skill"]].forEach(function (pair) {
+      var btn = document.getElementById(pair[0]);
+      var pill = document.querySelector(".hk-g4-pill." + pair[1]);
+      if (!btn || !pill) return;
+      var text = (btn.textContent || "").trim();
+      if (lang === "en" && SHORT_EN[text]) text = SHORT_EN[text];
+      var lb = pill.querySelector(".lb");
+      if (lb.textContent !== text) lb.textContent = text;
+      fitLabel(pill);
+    });
+  }
+
+  function buildPills() {
+    if (!isNight) return;
+    var phone = document.getElementById("phone");
+    if (!phone || phone.querySelector(".hk-g4-pill")) { syncPills(); return; }
+    [["pass", MIC], ["skill", SPARK]].forEach(function (pair) {
+      var pill = document.createElement("div");
+      pill.className = "hk-g4-pill " + pair[0];
+      pill.setAttribute("aria-hidden", "true"); /* button keeps the accessible name */
+      pill.innerHTML = pair[1] + '<span class="lb"></span>';
+      phone.appendChild(pill);
+    });
+    ["passBtn", "skillBtn"].forEach(function (id) {
+      var btn = document.getElementById(id);
+      if (btn && window.MutationObserver) {
+        new MutationObserver(syncPills).observe(btn,
+          { childList: true, characterData: true, subtree: true });
+      }
+    });
+    syncPills();
+  }
+
+  function run() { injectCss(); buildPills(); syncPills(); }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", run);
+  } else run();
+  window.addEventListener("hk-lang-change", function () {
+    run(); setTimeout(syncPills, 350); setTimeout(syncPills, 1200);
+  });
+  window.addEventListener("resize", syncPills);
 })();
