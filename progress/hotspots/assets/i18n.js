@@ -941,3 +941,107 @@ window.addEventListener("storage",function(e){ if(e.key===KEY){ lang=norm(e.newV
     tcFix: TC_FIX
   };
 })();
+
+/* ============================================================================
+   HK狼人殺 pet-card i18n (2026-12-29, candidate, NOT live)
+   Append verbatim to END of progress/hotspots/assets/i18n.js, after the
+   role-card IIFE. Leung approved the sample texture + two-line long names.
+   - en    -> assets/pets-i18n/<slug>-en.jpg   (18) + codex-moonwolf-en.jpg
+   - zh-CN -> assets/pets-i18n/<slug>-sc.jpg   (18) + codex-moonwolf-sc.jpg
+   - zh-HK -> original card untouched.
+   Only <img> srcs matching assets/crops/pet-card-<slug>.jpg or
+   assets/crops/petcodex152-card-moonwolf.jpg are swapped (pet-codex /
+   pet-detail / pet-nest / pet-dispatch / gacha / index). Variant 404
+   restores the exact original src and marks (slug,lang) failed for the
+   session, mirroring the role-card fallback.
+   ============================================================================ */
+(function () {
+  "use strict";
+  if (window.HKPetCardI18n) return;
+  var BASE = (function () {
+    var c = document.currentScript;
+    return c && c.src ? c.src.replace(/i18n\.js.*$/, "") : "assets/";
+  })();
+  var failed = {};
+  var orig = new WeakMap();
+  var applying = false;
+  function lang() {
+    return (window.HKI18n && window.HKI18n.get()) ||
+           document.documentElement.lang || "zh-HK";
+  }
+  function variant() {
+    var l = lang();
+    return l === "en" ? "en" : (l === "zh-CN" ? "sc" : null);
+  }
+  function parseSrc(src) {
+    var m = src.match(/(?:^|\/)assets\/crops\/pet-card-([a-z-]+)\.jpg(?:[?#].*)?$/) ||
+            src.match(/\/pets-i18n\/(codex-moonwolf|[a-z-]+)-(?:en|sc)\.jpg(?:[?#].*)?$/);
+    if (m) return m[1];
+    if (/(?:^|\/)assets\/crops\/petcodex152-card-moonwolf\.jpg(?:[?#].*)?$/.test(src))
+      return "codex-moonwolf";
+    return null;
+  }
+  function isVariantSrc(src) { return /\/pets-i18n\//.test(src); }
+  function variantUrl(slug) {
+    var v = variant();
+    if (!v || failed[slug + "|" + v]) return null;
+    return BASE + "pets-i18n/" + slug + "-" + v + ".jpg";
+  }
+  function swapImg(img) {
+    var src = img.getAttribute("src") || "";
+    if (!src || src.indexOf("data:") === 0) return;
+    var slug = parseSrc(src);
+    if (!slug) return;
+    var rec = orig.get(img);
+    if (!isVariantSrc(src)) { rec = {slug: slug, src: src}; orig.set(img, rec); }
+    else if (!rec) { rec = {slug: slug, src: null}; orig.set(img, rec); }
+    var target = variantUrl(slug) || rec.src;
+    if (target && target !== src) {
+      applying = true;
+      img.setAttribute("src", target);
+      applying = false;
+    }
+  }
+  document.addEventListener("error", function (e) {
+    var img = e.target;
+    if (!img || img.tagName !== "IMG") return;
+    var src = img.getAttribute("src") || "";
+    if (!isVariantSrc(src)) return;
+    var slug = parseSrc(src);
+    var rec = orig.get(img);
+    if (!slug || !rec || !rec.src) return;
+    var v = variant();
+    if (v) failed[slug + "|" + v] = 1;
+    e.stopPropagation();
+    applying = true;
+    img.setAttribute("src", rec.src);
+    applying = false;
+  }, true);
+  function runAll() { document.querySelectorAll("img").forEach(swapImg); }
+  function watch() {
+    if (!window.MutationObserver || !document.body) return;
+    new MutationObserver(function (muts) {
+      if (applying) return;
+      muts.forEach(function (mu) {
+        if (mu.type === "attributes") {
+          if (mu.target.tagName === "IMG") swapImg(mu.target);
+        } else {
+          mu.addedNodes.forEach(function (n) {
+            if (n.nodeType !== 1) return;
+            if (n.tagName === "IMG") swapImg(n);
+            if (n.querySelectorAll) n.querySelectorAll("img").forEach(swapImg);
+          });
+        }
+      });
+    }).observe(document.body, {childList: true, subtree: true,
+      attributes: true, attributeFilter: ["src"]});
+  }
+  function start() { runAll(); watch(); }
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", start);
+  else start();
+  window.addEventListener("hk-lang-change", runAll);
+  window.HKPetCardI18n = {
+    url: function (slug, originalSrc) { return variantUrl(slug) || originalSrc; }
+  };
+})();
