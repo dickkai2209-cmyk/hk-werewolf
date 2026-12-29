@@ -680,3 +680,264 @@ window.addEventListener("storage",function(e){ if(e.key===KEY){ lang=norm(e.newV
   });
   window.addEventListener("resize", syncPills);
 })();
+
+/* ============================================================================
+   HK狼人殺 role-card i18n — PATCH DRAFT (2026-12-29, candidate, NOT live)
+   Append verbatim to the END of progress/hotspots/assets/i18n.js
+   (base: i18n-plaque2-push/progress/hotspots/assets/i18n.js, plaque batch 2),
+   AFTER the baked-plaque IIFE and the g4 overlay IIFE. No other file changes.
+
+   What it does
+   - en    -> assets/roles-i18n/NNN-en.webp   (all 150)
+   - zh-CN -> assets/roles-i18n/NNN-sc.webp   (all 150; faction ribbon differs
+              on every card, so no SC "same glyph, keep original" shortcut)
+   - zh-HK -> original card, EXCEPT the 17 renamed roles below, which swap to
+              assets/roles-i18n/NNN-tc.webp (new name re-lettered). The remote
+              originals under progress/assets/.../official/ are NOT overwritten.
+   - Only full-card <img> srcs are swapped (remote official card, local
+     assets/roles/NNN.webp 001-007, assets/roles/150_*.jpg). set-art /
+     role-standee crops carry no baked name and are left untouched.
+   - roles.html grid paints cards as CSS background data-URIs (roles-hd-*.js),
+     role-detail.html first paints an HD/thumb data-URI: both get page-guarded
+     handling below. Everywhere else the generic img swap covers the page
+     (boards / draw-card / settlement / identity-card / skill-fx / tutorial).
+   - Fallback: a variant 404 restores the exact original src the page set,
+     marks that (no,lang) failed for the session, and stops the error from
+     reaching the page's own fallback chain (so the chain does not skip past
+     the original card). If the restored original ALSO fails, that second
+     error is not intercepted and the page chain proceeds as today.
+   ============================================================================ */
+(function () {
+  "use strict";
+  if (window.HKRoleCardI18n) return;
+
+  /* 17 TC repair cards (tc_repair_needed in data.json, rendered
+     NNN-tc.webp): 031 邱比特->丘比特, 035 小紅帽->緋紅信使, 036 狼外婆->假面狼婆,
+     037 孫悟空->靈猴守護者, 038 白骨精->骨魅, 052 美羊羊->雪絨少女,
+     053 紅太狼->緋紅狼后, 063 黑寡婦->毒蛛夫人, 068 金剛狼->鋼爪孤狼,
+     077 愛麗絲->夢境少女, 078 紅心女王->心紋女王, 081 灰姑娘->灰燼舞者,
+     093 混血兒->混子, 103 桃樂斯->旋風旅人, 133 項少龍->穿越劍客,
+     143 白雪公主->雪冕傳承者, 148 瘋狂黑市->瘋狂黑商. */
+  var TC_FIX = {31:1, 35:1, 36:1, 37:1, 38:1, 52:1, 53:1, 63:1, 68:1,
+                77:1, 78:1, 81:1, 93:1, 103:1, 133:1, 143:1, 148:1};
+
+  /* roles.html grid thumb tier: false = grid uses the same 832px file as
+     everywhere else (simplest, matches the 317-file candidate list).
+     Flip to true ONLY if roles-i18n/thumb/NNN-{en,sc,tc}.webp (288px) are
+     also generated; grid scroll then costs ~5MB instead of ~20MB. */
+  var USE_THUMB = false;
+
+  var BASE = (function () {
+    var c = document.currentScript;
+    return c && c.src ? c.src.replace(/i18n\.js.*$/, "") : "assets/";
+  })();
+  var page = (location.pathname.split("/").pop() || "").toLowerCase()
+               .replace(/\.html$/, "");
+  var failed = {};              /* "35|en" -> 1, session-only */
+  var orig = new WeakMap();     /* img -> {no, src} page-set original */
+  var bgOrig = new WeakMap();   /* .rthumb -> original backgroundImage */
+  var applying = false;
+
+  function pad(no) { return String(no).padStart(3, "0"); }
+  function lang() {
+    return (window.HKI18n && window.HKI18n.get()) ||
+           document.documentElement.lang || "zh-HK";
+  }
+  function variant(no) {
+    var l = lang();
+    if (l === "en") return "en";
+    if (l === "zh-CN") return "sc";
+    return TC_FIX[no] ? "tc" : null;
+  }
+  function variantUrl(no, thumb) {
+    var v = variant(no);
+    if (!v || failed[no + "|" + v]) return null;
+    return BASE + "roles-i18n/" + (thumb && USE_THUMB ? "thumb/" : "") +
+           pad(no) + "-" + v + ".webp";
+  }
+  /* Full-card src patterns only. Returns role no or 0. */
+  function parseCardSrc(src) {
+    var m = src.match(/\/official\/(\d{3})_[^/?#]+\.webp(?:[?#].*)?$/) ||
+            src.match(/(?:^|\/)assets\/roles\/(\d{3})\.webp(?:[?#].*)?$/) ||
+            src.match(/(?:^|\/)assets\/roles\/150_[^/?#]+\.jpg(?:[?#].*)?$/) ||
+            src.match(/\/roles-i18n\/(?:thumb\/)?(\d{3})-(?:en|sc|tc)\.webp(?:[?#].*)?$/);
+    if (!m) return 0;
+    var no = m[1] ? parseInt(m[1], 10) : 150;
+    return no >= 1 && no <= 150 ? no : 0;
+  }
+  function isVariantSrc(src) { return /\/roles-i18n\//.test(src); }
+
+  function swapImg(img) {
+    var src = img.getAttribute("src") || "";
+    if (!src || src.indexOf("data:") === 0) return;
+    var no = parseCardSrc(src);
+    if (!no) return;
+    var rec = orig.get(img);
+    if (!isVariantSrc(src)) { rec = {no: no, src: src}; orig.set(img, rec); }
+    else if (!rec) { rec = {no: no, src: null}; orig.set(img, rec); }
+    var target = variantUrl(no) || rec.src;
+    if (target && target !== src) {
+      applying = true;
+      img.setAttribute("src", target);
+      applying = false;
+    }
+  }
+
+  /* Variant 404 -> restore original, swallow this one error so the page's
+     own onerror chain (identity-card / draw-card / skill-fx / boards inline /
+     settlement data-cands) does not advance past the original card.
+     Capture phase on document runs before target-phase handlers. */
+  document.addEventListener("error", function (e) {
+    var img = e.target;
+    if (!img || img.tagName !== "IMG") return;
+    var src = img.getAttribute("src") || "";
+    var m = src.match(/\/roles-i18n\/(?:thumb\/)?(\d{3})-(en|sc|tc)\.webp/);
+    if (!m) return;
+    failed[parseInt(m[1], 10) + "|" + m[2]] = 1;
+    var rec = orig.get(img);
+    if (rec && rec.src && rec.src !== src) {
+      e.stopPropagation();
+      applying = true;
+      img.setAttribute("src", rec.src);
+      applying = false;
+    }
+    /* rec.src unknown (page set a variant directly): let the page chain run */
+  }, true);
+
+  /* ---- roles.html grid: .rthumb background data-URI (roles-hd-*.js) ---- */
+  function swapThumb(el) {
+    var no = parseInt(el.getAttribute("data-i"), 10) + 1;
+    if (!(no >= 1 && no <= 150)) return;
+    var cur = el.style.backgroundImage || "";
+    var url = variantUrl(no, true);
+    if (!url) {                       /* zh-HK non-fix, or variant failed */
+      var o = bgOrig.get(el);
+      if (o && isVariantSrc(cur)) el.style.backgroundImage = o;
+      else if (!o && isVariantSrc(cur)) {
+        el.style.backgroundImage = "";
+        el.classList.remove("on");    /* HD chunk repaints TC when it lands */
+      }
+      return;
+    }
+    if (cur.indexOf(url) !== -1) return;
+    if (cur && cur.indexOf("data:") !== -1) bgOrig.set(el, cur);
+    /* Probe first: a background 404 is not observable, and the TC HD
+       placeholder must stay up until the variant is known good. */
+    var probe = new Image();
+    probe.onload = function () {
+      if (variantUrl(no, true) !== url) return;   /* language moved on */
+      el.style.backgroundImage = 'url("' + url + '")';
+      el.classList.add("on");
+    };
+    probe.onerror = function () {
+      failed[no + "|" + variant(no)] = 1;          /* keep TC HD placeholder */
+    };
+    probe.src = url;
+  }
+  var thumbIO = null;
+  function watchThumbs() {
+    if (page !== "roles" || !window.IntersectionObserver) return;
+    if (!thumbIO) {
+      thumbIO = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          en.target.dataset.hkCardNear = "1";
+          var th = en.target.querySelector(".rthumb");
+          if (th) swapThumb(th);
+          thumbIO.unobserve(en.target);
+        });
+      }, {root: document.getElementById("scroller"), rootMargin: "250px 0px"});
+    }
+    document.querySelectorAll(".rcard:not([data-hk-card-obs])")
+      .forEach(function (card) {
+        card.setAttribute("data-hk-card-obs", "1");
+        thumbIO.observe(card);
+      });
+  }
+  function swapNearThumbs() {
+    if (page !== "roles") return;
+    document.querySelectorAll(".rcard[data-hk-card-near] .rthumb")
+      .forEach(swapThumb);
+  }
+
+  /* ---- role-detail.html: #art may hold an HD/thumb/150 data-URI ---- */
+  function swapDetailArt() {
+    if (page !== "role-detail") return;
+    var art = document.getElementById("art");
+    if (!art) return;
+    var no = parseInt(new URLSearchParams(location.search).get("no"), 10);
+    if (!(no >= 1 && no <= 150)) return;
+    var src = art.getAttribute("src") || "";
+    var url = variantUrl(no);
+    if (!url) {
+      var rec = orig.get(art);
+      if (rec && rec.src && isVariantSrc(src)) {
+        applying = true; art.setAttribute("src", rec.src); applying = false;
+      }
+      return;
+    }
+    if (src === url) return;
+    if (src && !isVariantSrc(src)) orig.set(art, {no: no, src: src});
+    applying = true;
+    art.setAttribute("src", url);
+    applying = false;
+    art.style.display = "block";
+    var load = document.getElementById("artload");
+    if (load) load.style.display = "none";
+  }
+
+  function runAll() {
+    document.querySelectorAll("img").forEach(swapImg);
+    swapDetailArt();
+    watchThumbs();
+    swapNearThumbs();
+  }
+
+  /* Targeted observer (no full-page scan per mutation, no debounce:
+     MutationObserver microtask runs before paint, so a page setting the TC
+     original is re-pointed at the variant before the TC frame is shown). */
+  function watch() {
+    if (!window.MutationObserver || !document.body) return;
+    new MutationObserver(function (muts) {
+      if (applying) return;
+      muts.forEach(function (mu) {
+        if (mu.type === "attributes") {
+          var t = mu.target;
+          if (t.tagName === "IMG") {
+            if (page === "role-detail" && t.id === "art") swapDetailArt();
+            else swapImg(t);
+          } else if (mu.attributeName === "style" &&
+                     t.classList && t.classList.contains("rthumb")) {
+            /* HD chunk just painted TC over us: re-apply variant if near */
+            var card = t.closest(".rcard");
+            if (card && card.dataset.hkCardNear) swapThumb(t);
+          }
+        } else {
+          mu.addedNodes.forEach(function (n) {
+            if (n.nodeType !== 1) return;
+            if (n.tagName === "IMG") swapImg(n);
+            if (n.querySelectorAll) n.querySelectorAll("img").forEach(swapImg);
+          });
+          if (page === "roles") watchThumbs();
+        }
+      });
+    }).observe(document.body, {childList: true, subtree: true,
+      attributes: true, attributeFilter: ["src", "style"]});
+  }
+
+  function start() { runAll(); watch(); }
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", start);
+  else start();
+  window.addEventListener("hk-lang-change", runAll);
+
+  /* Optional phase-2 hook: call sites that build a card URL themselves
+     (draw-card preload, identity-card/skill-fx candidate chains,
+     role-detail head preload) can ask for the variant up front and skip
+     the TC download + swap entirely. Phase 1 does not need this. */
+  window.HKRoleCardI18n = {
+    url: function (no, originalSrc) { return variantUrl(no) || originalSrc; },
+    variant: variant,
+    tcFix: TC_FIX
+  };
+})();
