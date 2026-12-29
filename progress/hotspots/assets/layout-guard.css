@@ -559,3 +559,25 @@ html body #phone .seat .no{width:36px !important;height:36px !important;font-siz
 
 /* ninefix45: keyboard focus indicator for text inputs that reset outline (friends #fq, guild-search #gq, profile #editName/#editTitle) */
 input:focus-visible,[role="button"]:focus-visible{outline:2px solid #ffe9a8!important;outline-offset:1px}
+/* ipadwide1: iPad/闊屏版面 (>=700px)。手機 (<700px) 零影響:全部規則包喺 media query 入面。
+   做法:#phone 由置中手機比例欄改全闊全高;主要列表/格仔加欄用盡闊度;
+   主頁右欄模式卡放大;底欄/topbar 跟全闊。 */
+@media (min-width:700px){
+  html body div#phone,html body div#phone.hk-subpage{width:100vw !important;max-width:none !important;height:100vh !important;height:100dvh !important;margin:0 !important}
+  html body div#hkHomeBg,html body #phone canvas.hk-scenefx{left:0 !important;right:0 !important;width:100vw !important;max-width:none !important;transform:none !important;background-size:cover !important;background-position:center bottom !important}
+  /* 商城格仔 2 欄 -> 3 欄 */
+  html body .grid2{grid-template-columns:repeat(3,1fr) !important}
+  /* 板子列表:兩欄並排 */
+  html body #list{display:grid !important;grid-template-columns:1fr 1fr !important;gap:10px !important;align-content:start !important}
+  /* 大廳房間列:兩欄 */
+  html body #phone main:has(>.roomrow){display:grid !important;grid-template-columns:1fr 1fr !important;gap:10px !important;align-content:start !important}
+  html body #phone main:has(>.roomrow)>:not(.roomrow){grid-column:1/-1 !important}
+  /* 主頁模式卡右欄放大 */
+  html body .mode{width:min(46vw,520px) !important}
+  /* 角色格仔加欄(若用 grid) */
+  html body .rolegrid{grid-template-columns:repeat(6,1fr) !important}
+  /* 任務列唔好拉太闊:內容置中限闊 */
+  html body .task,html body .eventcard{max-width:920px !important;margin-left:auto !important;margin-right:auto !important;width:100% !important}
+  /* 排行榜列限闊置中 */
+  html body .hrow,html body .rankrow{max-width:920px !important;margin-left:auto !important;margin-right:auto !important}
+}
