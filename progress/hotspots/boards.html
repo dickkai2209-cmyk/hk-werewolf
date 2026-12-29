@@ -426,7 +426,7 @@ function hkBoardImgFallback(img) {
   }
   hkBoardImgFinal(img);
 }
-const DISPLAY = { "守衞": "守衛", "白痴": "白癡", "邱比特": "丘比特", "鳥鴉": "烏鴉" };
+const DISPLAY = { "守衞": "守衛", "白痴": "白癡", "邱比特": "丘比特", "鳥鴉": "烏鴉", "桃樂斯": "旋風旅人", "桃樂絲": "旋風旅人", "項少龍": "穿越劍客", "混血兒": "混子", "瘋狂黑市": "瘋狂黑商" };
 function displayName(r) { return DISPLAY[r.file] || r.file; }
 function withCount(r, count) { return { no: r.no, file: r.file, count: count }; }
 function civ(n) { return withCount(ROLE.civ, n); }
@@ -448,8 +448,8 @@ const BOARDS = [
     wolves: [ROLE.wolf, ROLE.wolfking],
     gods: [ROLE.seer, ROLE.hunter, ROLE.guard],
     civs: [civ(3)], third: [] },
-  { id: "8-fool", name: "混血兒娛樂", cat: "8", tag: "娛樂", short: "2狼｜預女獵｜2民1混子", sheriff: "none",
-    desc: "8 人混血兒娛樂板：2 狼，預言家、女巫、獵人入神隊，另加 1 張混子。預設不設警長，屠邊勝利。",
+  { id: "8-fool", name: "混子娛樂", cat: "8", tag: "娛樂", short: "2狼｜預女獵｜2民1混子", sheriff: "none",
+    desc: "8 人混子娛樂板：2 狼，預言家、女巫、獵人入神隊，另加 1 張混子。預設不設警長，屠邊勝利。",
     wolves: [withCount(ROLE.wolf, 2)],
     gods: [ROLE.seer, ROLE.witch, ROLE.hunter],
     civs: [civ(2)], third: [ROLE.fool] },
@@ -480,8 +480,8 @@ const BOARDS = [
     wolves: [withCount(ROLE.wolf, 3)],
     gods: [ROLE.seer, ROLE.witch, ROLE.hunter, ROLE.cupid],
     civs: [civ(3)], third: [] },
-  { id: "10-fool", name: "混血兒局", cat: "10", tag: "娛樂", short: "3狼｜預女獵｜3民1混子", sheriff: "optional",
-    desc: "10 人混血兒局：3 狼，預言家、女巫、獵人入神隊，另加 1 張混子。可選開警長，警長 1.5 票。",
+  { id: "10-fool", name: "混子局", cat: "10", tag: "娛樂", short: "3狼｜預女獵｜3民1混子", sheriff: "optional",
+    desc: "10 人混子局：3 狼，預言家、女巫、獵人入神隊，另加 1 張混子。可選開警長，警長 1.5 票。",
     wolves: [withCount(ROLE.wolf, 3)],
     gods: [ROLE.seer, ROLE.witch, ROLE.hunter],
     civs: [civ(3)], third: [ROLE.fool] },
@@ -570,7 +570,7 @@ const BOARDS = [
     gods: [ROLE.seer, ROLE.witch, ROLE.lion, ROLE.panda],
     civs: [civ(4)], third: [] },
   { id: "12-oz", name: "綠野仙蹤", cat: "12-special", tag: "特別板", short: "2狼壞女巫｜預女桃｜3民3白牌",
-    desc: "壞女巫入狼隊，桃樂斯入神隊，另加 3 張白牌，平民 3 張，齊 12 人。",
+    desc: "壞女巫入狼隊，旋風旅人入神隊，另加 3 張白牌，平民 3 張，齊 12 人。",
     wolves: [withCount(ROLE.wolf, 2), ROLE.badwitch],
     gods: [ROLE.seer, ROLE.witch, ROLE.dorothy],
     civs: [civ(3)], third: [withCount(ROLE.whitecard, 3)] },
@@ -590,7 +590,7 @@ const BOARDS = [
     gods: [ROLE.seer, ROLE.witch, ROLE.guard],
     civs: [civ(4)], third: [ROLE.supertrader] },
   { id: "12-qin", name: "尋秦記", cat: "12-special", tag: "特別板", short: "2狼夢魘秦始皇｜預女攝項｜4民",
-    desc: "夢魘、秦始皇入狼隊，項少龍入神隊。",
+    desc: "夢魘、秦始皇入狼隊，穿越劍客入神隊。",
     wolves: [withCount(ROLE.wolf, 2), ROLE.nightmare, ROLE.qin],
     gods: [ROLE.seer, ROLE.witch, ROLE.dreamer, ROLE.xiang],
     civs: [civ(4)], third: [] },

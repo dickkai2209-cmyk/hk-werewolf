@@ -633,9 +633,9 @@
   };
   var BOARD_NAMES = {
     "6-rookie": "新手局", "8-standard": "8人 · 預女獵（標準）", "8-wolfking-guard": "8人 · 狼王守衛",
-    "8-fool": "8人 · 混血兒娛樂", "8-idiot-fun": "8人 · 白痴歡樂局",
+    "8-fool": "8人 · 混子娛樂", "8-idiot-fun": "8人 · 白痴歡樂局",
     "10-standard": "10人 · 預女獵白（標準）", "10-wolfking-guard": "10人 · 狼王守衛",
-    "10-knight-dreamer": "10人 · 騎士攝夢人", "10-cupids": "10人 · 丘比特情侶", "10-fool": "10人 · 混血兒局",
+    "10-knight-dreamer": "10人 · 騎士攝夢人", "10-cupids": "10人 · 丘比特情侶", "10-fool": "10人 · 混子局",
     "12-standard": "標準場", "12-fool": "混子", "12-wolfking-guard": "狼王守衛", "12-wolfking-dreamer": "狼王攝夢人",
     "12-gargoyle": "石像鬼守墓人", "12-wolfbeauty": "狼美人騎士", "12-bloodmoon": "血月獵魔人",
     "12-nightmare": "夢魘攝夢", "12-mechwolf": "單機械狼", "12-wolflady": "狼妃王子",
