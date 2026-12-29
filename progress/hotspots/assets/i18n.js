@@ -493,3 +493,53 @@ window.addEventListener("storage",function(e){ if(e.key===KEY){ lang=norm(e.newV
   if(!dictReady(lang)) loadDict(lang); apply(); watch();
   if(dictReady(lang)) dispatch(); } });
 })();
+
+/* 2026-12-29 baked-plaque language variants: mode cards + hall/create plaque
+   buttons carry baked Traditional text that dictionary translation cannot
+   reach. EN/SC swap to same-size re-lettered variants (frame/art unchanged);
+   zh-HK keeps originals. SC plaques whose characters are identical
+   (快速配對/加入) keep the original file. */
+(function(){
+  function swapImgs(){
+    var cur=(window.HKI18n&&window.HKI18n.get())||document.documentElement.lang||"zh-HK";
+    var suf=cur==="en"?"-en":cur==="zh-CN"?"-sc":"";
+    document.querySelectorAll("img").forEach(function(img){
+      var src=img.getAttribute("src")||"";
+      var m=src.match(/(modecard-(?:rookie|fun|adv))(?:-en|-sc)?\.png/);
+      if(!m) return;
+      var next=src.replace(/modecard-(?:rookie|fun|adv)(?:-en|-sc)?\.png/,m[1]+suf+".png");
+      if(next!==src) img.setAttribute("src",next);
+    });
+  }
+  var CSS=
+    'html[lang="en"] #phone .duobtn .goldbig{background-image:url(assets/crops/qaA-hall-duo-gold-en.png)!important}'+
+    'html[lang="en"] #phone .duobtn .darkbig{background-image:url(assets/crops/qaA-hall-duo-dark-en.png)!important}'+
+    'html[lang="zh-CN"] #phone .duobtn .darkbig{background-image:url(assets/crops/qaA-hall-duo-dark-sc.png)!important}'+
+    'html[lang="en"] #phone .roomrow .join{background-image:url(assets/crops/qaA-hall-join-en.png)!important}'+
+    'html[lang="en"] #phone #panel-join .roomrow .join{background-image:url(assets/crops/cr98-join-en.png)!important}'+
+    'html[lang="en"] #phone .bigbtn{background-image:url(assets/crops/hall166-create-plaque-en.png)!important}'+
+    'html[lang="zh-CN"] #phone .bigbtn{background-image:url(assets/crops/hall166-create-plaque-sc.png)!important}'+
+    'html[lang="en"] #phone .hallhead .titlebar .back{background-image:url(assets/crops/hall166-back-en.png)!important}'+
+    'html[lang="en"] body #phone#phone .topbar.hk-topbar.hk-topbar .taskbtn-hp.taskbtn-hp{background-image:url(assets/crops/topbar-taskbtn-en.png)!important}'+
+    'html[lang="zh-CN"] body #phone#phone .topbar.hk-topbar.hk-topbar .taskbtn-hp.taskbtn-hp{background-image:url(assets/crops/topbar-taskbtn-sc.png)!important}'+
+    'html[lang="en"] body #phone#phone .topbar.hk-topbar.hk-topbar .spectatebtn-hp.spectatebtn-hp{background-image:url(assets/crops/topbar-spectatebtn-en.png)!important}'+
+    'html[lang="zh-CN"] body #phone#phone .topbar.hk-topbar.hk-topbar .spectatebtn-hp.spectatebtn-hp{background-image:url(assets/crops/topbar-spectatebtn-sc.png)!important}'+
+    'html[lang="en"] body #phone#phone .topbar.hk-topbar.hk-topbar .msgbtn-hp.msgbtn-hp{background-image:url(assets/crops/topbar-msgbtn-en.png)!important}'+
+    'html[lang="zh-CN"] body #phone#phone .topbar.hk-topbar.hk-topbar .msgbtn-hp.msgbtn-hp{background-image:url(assets/crops/topbar-msgbtn-sc.png)!important}';
+  function inject(){
+    if(document.getElementById("hk-plaque-i18n")) return;
+    var st=document.createElement("style"); st.id="hk-plaque-i18n"; st.textContent=CSS;
+    (document.head||document.documentElement).appendChild(st);
+  }
+  function topbar(){
+    if(!window.HKI18n) return;
+    document.querySelectorAll(".taskbtn-hp,.spectatebtn-hp,.msgbtn-hp").forEach(function(el){
+      el.childNodes.forEach(function(n){
+        if(n.nodeType===3&&/[\u4e00-\u9fff]/.test(n.nodeValue)) n.nodeValue=window.HKI18n.t(n.nodeValue);
+      });
+    });
+  }
+  function run(){ inject(); swapImgs(); topbar(); setTimeout(topbar,1200); setTimeout(topbar,3200); }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",run); else run();
+  window.addEventListener("hk-lang-change",run);
+})();
