@@ -288,6 +288,93 @@ main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e8c95e,#8a6d1f)
 #pane-back .item .art,#pane-featured .item .art:has(>img[src*="cardback"]),#pane-featured .item .art:has(>img.hk-cb-hd){height:118px}
 .item .art>img[src*="cardback"],.item .art>img.hk-cb-hd{object-fit:contain}
 #pane-featured .item .art>img{background:transparent}
+</style><style>/* 核心頁全局 design system 2026-12-31 Leung：頂欄真數據膠囊、底導覽當前亮金、玻璃卡、金掣 */
+#phone{height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom)}
+#phone .tester-badge{display:none!important}
+#phone .topbar{background:rgba(10,14,30,.55)!important;backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(200,169,110,.35)}
+#phone .topbar .pill{background:rgba(18,22,42,.78)!important;border:1px solid rgba(200,169,110,.55)!important;
+  border-radius:999px!important;color:#F5E6C8!important}
+#phone .topbar .pill b{color:#F5E6C8!important}
+#phone .topbar .who .nm{color:#F5E6C8!important}
+#phone .std-title span{color:#F6D88C!important;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+/* 底導覽當前頁亮金＋底線 */
+#phone .bottomnav{background:rgba(12,16,34,.94)!important;border-top:1px solid rgba(200,169,110,.4)!important;
+  backdrop-filter:blur(10px)}
+#phone .bottomnav .navrow a{color:#B8C0D4!important;position:relative}
+#phone .bottomnav .navrow a.on{color:#F6D88C!important;background:rgba(200,169,110,.14)!important}
+#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:22%;right:22%;bottom:3px;
+  height:3px;border-radius:999px;background:linear-gradient(90deg,#F6D88C,#C8933A)}
+/* tabs 膠囊金選中 */
+#phone .tabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
+  border-radius:999px;padding:4px;backdrop-filter:blur(10px)}
+#phone .tabs button,#phone .tabs a{border-radius:999px!important;color:#B8C0D4!important;
+  background:transparent!important;border:0!important}
+#phone .tabs button.on,#phone .tabs a.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
+  color:#3A2204!important;box-shadow:0 4px 14px rgba(200,147,58,.5)}
+#phone .subtabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
+  border-radius:12px;padding:3px}
+#phone .subtabs button{border-radius:9px!important;color:#B8C0D4!important;background:transparent!important}
+#phone .subtabs button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
+/* 玻璃卡 */
+#phone .game,#phone .card,#phone #list>*{
+  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
+  border-radius:16px!important;backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.4)}
+#phone .gname{color:#F6D88C!important}
+#phone .desc{color:#E8DCC0!important}
+#phone .mpill{background:rgba(60,48,20,.6)!important;border:1px solid rgba(200,169,110,.7)!important;
+  color:#F6D88C!important;border-radius:999px!important}
+#phone .gbtn,#phone .gbtnrow button{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
+  color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:999px!important;
+  box-shadow:0 6px 18px rgba(200,147,58,.45)}
+#phone .mg-reward{background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.75)!important;
+  border-radius:999px!important;color:#F5E6C8!important;backdrop-filter:blur(10px)}
+/* 板子：搜尋圓掣、共40板、行內插畫淡出 */
+#phone .hksearch-btn{border-radius:50%!important;background:rgba(18,22,42,.85)!important;
+  border:1px solid rgba(200,169,110,.75)!important;color:#F6D88C!important}
+#phone #modelLegend{color:#E8DCC0!important;text-align:center}
+#phone #list img{mask-image:linear-gradient(90deg,transparent,#000 28%);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 28%)}
+/* 好友 */
+#phone .searchbox,#phone .searchrow input{background:rgba(18,22,42,.85)!important;
+  border:1px solid rgba(200,169,110,.55)!important;border-radius:12px!important;color:#F5E6C8!important}
+#phone #addBtn{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
+  border:1.5px solid #F6D88C!important;border-radius:12px!important}
+#phone .visitbar{display:block;text-align:center;padding:14px;border-radius:14px;
+  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
+  color:#F6D88C!important;font-weight:900;text-decoration:none}
+#phone #flist>*{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
+  border-radius:16px!important;backdrop-filter:blur(10px)}
+/* 個人檔案 */
+#phone .editrow input{background:rgba(10,14,30,.75)!important;border:1px solid rgba(150,165,200,.45)!important;
+  border-radius:12px!important;color:#F5E6C8!important;min-height:52px;font-size:17px!important}
+#phone #copyId{border-radius:9px!important;padding:6px 16px!important;font-size:13px!important;
+  background:rgba(60,48,20,.55)!important;color:#F6D88C!important}
+#phone #saveProfile{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
+  border:1.5px solid #F6D88C!important;border-radius:14px!important;min-height:56px;
+  font-size:18px!important;font-weight:900;box-shadow:0 8px 22px rgba(200,147,58,.5)}
+#phone #ownedTitles button{border-radius:999px!important}
+</style>
+<style>/* 商城/公會 design system 2026-12-31：分類tab膠囊、2欄玻璃卡、真價唔改、金掣 */
+#phone *{scrollbar-width:none}
+#phone *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#phone .card,#phone .item,#phone .product,#phone .guildcard{
+  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
+  border-radius:16px!important;backdrop-filter:blur(10px)}
+#phone button.buy,#phone .buybtn,#phone button.gold{
+  background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
+  border:1.5px solid #F6D88C!important;border-radius:12px!important;
+  box-shadow:0 6px 18px rgba(200,147,58,.45)}
+</style><style>input,textarea,select{font-size:16px!important}
+#spectateBack:not(.on) input{pointer-events:none!important}
+input[readonly]{pointer-events:none!important}</style><style>
+[class*="grid"]>[class*="card"],[class*="grid"]>button,[class*="grid"]>a{
+ aspect-ratio:2/3!important;overflow:hidden}
+[class*="grid"] img{width:100%!important;height:100%!important;
+ object-fit:contain!important;object-position:center}
+.rcell{aspect-ratio:2/3!important}
+.rcell img{object-fit:contain!important}
 </style></head>
 <body>
 <div id="phone">
@@ -805,5 +892,60 @@ html body #phone #pane-items .pricebtn{font-size:15.9px !important}
 #phone #pane-items .pricebtn{padding-left:48px!important;text-align:center!important;white-space:nowrap!important}
 #phone .pricebtn{background-position:left center!important}
 
-</style></body>
+</style><script>/* 板子每行刪真人可玩標籤（保留頂部共40板說明）；底導覽當前頁保險亮金 */
+(function(){
+  function tick(){
+    document.querySelectorAll("#list .modepill,#list .realpill").forEach(function(e){e.remove();});
+    var page=location.pathname.split("/").pop();
+    document.querySelectorAll(".bottomnav .navrow a").forEach(function(a){
+      if(a.getAttribute("href")===page)a.classList.add("on");});
+  }
+  tick();setInterval(tick,900);
+})();
+</script><script>(function(){
+document.querySelectorAll('input,textarea').forEach(function(el){
+ el.setAttribute('autocomplete','off');el.setAttribute('autocorrect','off');
+ el.setAttribute('autocapitalize','off');el.setAttribute('spellcheck','false');});
+var name=document.getElementById('editName'),title=document.getElementById('editTitle');
+if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
+ var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
+ btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
+  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
+ name.parentNode.insertBefore(btn,name);
+ btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
+  btn.textContent='編輯中…改完撳儲存';name.focus();});}
+})();</script><style>/* hk-final-fix-20261231 shop 對參考圖：分類文字膠囊去六角框、卡圖統一比例唔空白 */
+#phone .tabs{display:flex!important;gap:6px!important;padding:6px 10px!important;overflow-x:auto;scrollbar-width:none}
+#phone .tabs::-webkit-scrollbar{display:none!important}
+#phone .tabs button{flex:1 1 0!important;min-width:0;padding:9px 4px!important;clip-path:none!important;border-radius:999px!important;background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.65)!important;color:#E8DCC0!important;font-size:14px!important;font-weight:900;white-space:nowrap}
+#phone .tabs button img{display:none!important}
+#phone .tabs button.on,#phone .tabs button[aria-selected="true"]{background:linear-gradient(135deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
+#phone .grid2 .item .art,#phone .grid3 .item .art{aspect-ratio:1/1!important;width:78%!important;margin:0 auto!important;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#phone .grid2 .item .art img,#phone .grid3 .item .art img{width:100%!important;height:100%!important;object-fit:contain!important}
+#phone .item .nm{background:transparent!important;color:#F6D88C!important}
+</style>
+<script>(function(){document.querySelectorAll('.tabs button').forEach(function(b){
+ var label=b.getAttribute('aria-label')||'';if(label&&!b.querySelector('.hk-tab-label')){
+ var sp=document.createElement('span');sp.className='hk-tab-label';sp.textContent=label;b.appendChild(sp);}
+ function sync(){document.querySelectorAll('.tabs button').forEach(function(x){
+   x.classList.toggle('on',x===b);});}
+ b.addEventListener('click',sync);});
+ var first=document.querySelector('.tabs button');if(first)first.classList.add('on');})();</script><style>/* hk-deviation-fix-20261231b Leung偏差修正 */
+#phone{height:100dvh!important;max-height:100dvh!important}
+
+/* shop: 分類圓角膠囊去六角、商品圖放大照參考圖 */
+#phone .tabs{background:transparent!important;border:0!important;padding:8px 12px 6px!important;gap:6px!important}
+#phone .tabs button{height:38px!important;border-radius:999px!important;clip-path:none!important;
+ background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.65)!important;color:#E8DCC0!important}
+#phone .tabs button::before,#phone .tabs button::after{content:none!important;display:none!important}
+#phone .tabs button.on{background:linear-gradient(135deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
+ box-shadow:0 0 14px rgba(246,216,140,.45)}
+#phone .hk-tab-label{font-size:14px;font-weight:900;white-space:nowrap}
+#phone .grid2 .item{padding:12px 10px 14px!important}
+#phone .grid2 .item .art{height:128px!important;width:96%!important;aspect-ratio:auto!important;margin:4px auto 6px!important}
+#phone .grid2 .item .art img{width:100%!important;height:100%!important;object-fit:contain!important}
+#phone .grid3 .item .art{height:96px!important;width:96%!important}
+#phone .item .nm{font-size:16px!important;min-height:0!important}
+#phone .item .pr{font-size:15px!important}
+</style><style>/* hk-deviation-fix2 */html body #phone{height:100dvh!important;max-height:100dvh!important;width:100vw!important;margin:0!important}html body #phone .tabs{border:0!important;background:transparent!important}html body #phone .tabs button::before,html body #phone .tabs button::after{content:none!important;display:none!important;background:none!important;clip-path:none!important}html body #phone .tabs button{background-image:none!important}</style><style>/* hk-deviation-fix5 */html body #phone{height:100vh!important;height:100dvh!important;min-height:100dvh!important;align-self:stretch!important}body{align-items:stretch!important}</style></body>
 </html>

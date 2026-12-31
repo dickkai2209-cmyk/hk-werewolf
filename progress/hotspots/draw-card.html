@@ -336,7 +336,9 @@ html:not([data-seg2-tester="1"]) .tester-badge{display:none!important}
 #dodgeSheet .drole:disabled{opacity:.45;cursor:not-allowed}
 #dodgeSheet .dclose{display:block;width:100%;margin-top:4cqw;min-height:46px;border:1.5px solid #c9a227;border-radius:2.6cqw;background:transparent;color:#ffe9a8;font-size:4.2cqw;font-weight:900;cursor:pointer}
 </style>
-</head>
+<style>input,textarea,select{font-size:16px!important}
+#spectateBack:not(.on) input{pointer-events:none!important}
+input[readonly]{pointer-events:none!important}</style></head>
 <body>
 <div id="phone">
   <div class="gamebar">
@@ -830,10 +832,12 @@ persistDraw(drawnRole, drawDeadline);
     cineRevealed = true;
     role = drawnRole;
     var db = document.getElementById("dodgeBtn");
-    if (db) { /* ninefix70-B: dodge only before game starts; after reveal no use, no redraw */
-      db.textContent = "迴避卡（開局前先可用）";
-      db.disabled = true;
-      db.style.filter = "grayscale(1)"; db.style.opacity = ".55";
+    if (db) { /* 2026-12-31 Leung 參考圖：揭示後底左迴避卡重抽（每局限1、排除原身份、真數） */
+      var _dn = window.HKDodge ? HKDodge.count() : 0;
+      db.textContent = "迴避卡重抽 ×" + _dn;
+      db.disabled = _dn < 1 || dodgeUsedThisGame;
+      db.style.filter = db.disabled ? "grayscale(1)" : "";
+      db.style.opacity = db.disabled ? ".55" : "";
     }
     drawn = true;
     /* 計時繼續行，到期自動入夜（唔停表凍結） */
@@ -888,7 +892,7 @@ persistDraw(drawnRole, drawDeadline);
   if (!btn || !sheet) return;
   function count() { return window.HKDodge ? HKDodge.count() : 0; }
   function paint() {
-    if (typeof cineRevealed !== "undefined" && cineRevealed) { btn.textContent = "迴避卡（開局前先可用）"; btn.disabled = true; btn.style.filter = "grayscale(1)"; btn.style.opacity = ".55"; } /* ninefix70-B */
+    if (typeof cineRevealed !== "undefined" && cineRevealed) { btn.textContent = "迴避卡重抽 ×" + count(); btn.disabled = count() < 1 || dodgeUsedThisGame; btn.style.filter = btn.disabled ? "grayscale(1)" : ""; btn.style.opacity = btn.disabled ? ".55" : ""; }
     else if (dodgedRole || dodgeUsedThisGame) { btn.textContent = dodgedRole ? "已迴避「" + dodgedRole + "」" : "迴避卡已使用"; btn.disabled = true; }
     else {
       btn.textContent = "迴避卡 ×" + count();
@@ -911,9 +915,7 @@ persistDraw(drawnRole, drawDeadline);
     e.stopPropagation();
     if (dodgedRole || dodgeUsedThisGame) return;
     if (cineRevealed) {
-      /* ninefix70-B: after start dodge cannot be used / no redraw */
-      showToast("迴避卡只能喺遊戲開始之前使用。"); return;
-      /* 翻牌後迴避重抽：扣 1、排除原身份、每局限 1 */
+      /* 2026-12-31 Leung 參考圖：翻牌後迴避重抽：扣 1、排除原身份、每局限 1 */
       if (count() < 1) { showToast("未有迴避卡，去商城買咗先用得。"); return; }
       var orig = drawnRole;
       var next = window.HKDodge ? HKDodge.redrawExclude(boardId, roomCode, deck, orig) : "";
@@ -921,7 +923,7 @@ persistDraw(drawnRole, drawDeadline);
       dodgeUsedThisGame = true;
       drawnRole = next;
       if (window.__hkDrawPersist) window.__hkDrawPersist(drawnRole, drawDeadline);
-      btn.style.display = "none";
+      btn.textContent = "迴避卡重抽 ×" + count(); btn.disabled = true; btn.style.opacity = ".55"; btn.style.filter = "grayscale(1)";
       var cs = document.getElementById("cineSkill");
       cs.innerHTML = skillHtml(next);
       document.getElementById("revealSkill").innerHTML = skillHtml(next);
@@ -991,5 +993,83 @@ persistDraw(drawnRole, drawDeadline);
 #phone .gamebar .room{left:36px !important;top:36px !important}#phone .sys{padding:16px 20px !important}#cine .cine-skill{font-size:3.0cqw !important;max-height:26cqh !important;overflow-y:auto !important}
 }
 </style>
-</body>
+<style>/* 抽牌底牌揭示重構 2026-12-31 Leung 參考圖：頂玻璃條、玩家 tag 卡上方、中央大卡金藍微光、技能玻璃卡、底雙掣 */
+html body #phone{width:min(100vw,430px)!important;height:100dvh!important;margin:0 auto}
+html body #phone>.gamebar,html body #phone>.stage,html body #phone>.sys,html body #phone>.bottom{visibility:hidden!important}
+html body #cine .cine-bg{display:none!important}
+html body #cine{background:radial-gradient(ellipse at 50% 0%,#1b1438 0%,#0d0a24 55%,#08061a 100%)!important}
+html body #cine .cine-top{left:3cqw;right:3cqw;top:calc(env(safe-area-inset-top) + 8px);height:62px;
+  background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.7);border-radius:14px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+html body #cine .cine-top .topbarbg{display:none!important}
+html body #cine .cine-room{left:14px;top:50%;transform:translateY(-50%);font-size:12px;line-height:1.45;color:#F5E6C8;z-index:2}
+html body #cine .cine-plaque{left:54%;top:50%;transform:translate(-50%,-50%);width:auto;height:auto;padding:6px 11px;
+  border:1px solid #C8A96E;border-radius:999px;background:rgba(10,14,30,.65);color:#F6D88C;font-size:13.5px;font-weight:900;letter-spacing:1px}
+html body #cine #cineTimer{display:none!important}
+html body #cine .cine-icons{right:9px;top:50%;transform:translateY(-50%);gap:7px}
+html body #cine .cine-icons .sigimg{width:19px;height:16px}
+html body #cine .cine-icons a{width:24px;height:24px}
+html body #cine .cine-icons a img{width:24px;height:24px}
+html body #cine #hkDrawPlayerTag{position:absolute;left:5cqw;top:calc(env(safe-area-inset-top) + 78px);z-index:10;
+  padding:6px 16px;border-radius:999px;background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.6);
+  color:#F5E6C8;font-size:14px;font-weight:700;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);white-space:nowrap}
+html body #cine .cine-reveal{top:15.8cqh!important;width:62cqw!important;border-radius:14px;
+  box-shadow:0 0 34px rgba(246,216,140,.45),0 0 64px rgba(90,140,255,.35),0 14px 34px rgba(0,0,0,.55)}
+html body #cine .cine-reveal .cart{object-fit:cover!important}
+html body #cineArt{opacity:1!important} /* 卡圖必須顯示，唔等 loaded class */
+html body #cine .cine-skill{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 86px);left:50%;width:88cqw;
+  max-height:19cqh!important;overflow-y:auto;padding:14px 16px;border-radius:14px;
+  background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.7);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  color:#F5E6C8;font-size:14.5px!important;line-height:1.65;text-align:left;scrollbar-width:none}
+html body #cine .cine-skill::-webkit-scrollbar{display:none}
+html body #cine .cine-skill b{color:#F6D88C;font-size:16px}
+html body #cine #dodgeBtn{left:4cqw;bottom:calc(env(safe-area-inset-bottom) + 18px);width:40cqw;min-height:54px;
+  padding:8px 6px;border-radius:12px;border:1px solid rgba(200,169,110,.8);background:rgba(18,22,42,.85);
+  color:#F5E6C8;font-size:15.5px;font-weight:900;backdrop-filter:blur(10px);white-space:normal;line-height:1.3}
+html body #cine .cine-go{left:auto;right:4cqw;bottom:calc(env(safe-area-inset-bottom) + 18px);width:48cqw;min-height:54px;
+  padding:8px 6px;border-radius:12px;border:1.5px solid #F6D88C;font-size:16.5px;font-weight:900;letter-spacing:0;
+  background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;
+  box-shadow:0 6px 22px rgba(200,147,58,.5);animation:none!important;opacity:1!important;transform:none!important}
+html body #cine .cine-go:active,html body #cine #dodgeBtn:active:not(:disabled){transform:scale(.96)!important}
+</style>
+<script>/* 底牌揭示重構：玩家 tag（真信譽分）、倒數膠囊同步、重抽掣真數 */
+(function(){
+  var cine=document.getElementById("cine"); if(!cine)return;
+  var rep=100;
+  try{var v=parseInt(localStorage.getItem("hk-reputation"),10);if(!isNaN(v))rep=v;}catch(e){}
+  var name="阿傑";
+  try{name=localStorage.getItem("hk-player-name")||name;}catch(e){}
+  var tag=document.createElement("div");tag.id="hkDrawPlayerTag";
+  tag.textContent=name+" · Lv.1 · 信譽分 "+rep;
+  cine.appendChild(tag);
+  var plaque=document.querySelector(".cine-plaque");
+  var timer=document.getElementById("cineTimer");
+  var btn=document.getElementById("dodgeBtn");
+  function sync(){
+    if(plaque&&timer)plaque.textContent="抽取底牌 · "+(timer.textContent||"00:15");
+    var skill=document.getElementById("cineSkill");
+    var revealed=!!(skill&&skill.innerHTML.trim());
+    if(btn&&revealed&&!btn.disabled&&btn.textContent.indexOf("重抽")===-1){
+      var n=window.HKDodge?HKDodge.count():0;
+      btn.textContent="迴避卡重抽 ×"+n;
+      if(n<1){btn.disabled=true;btn.style.opacity=".55";btn.style.filter="grayscale(1)";}
+    }
+  }
+  sync();setInterval(sync,250);
+})();
+</script>
+<script>(function(){
+document.querySelectorAll('input,textarea').forEach(function(el){
+ el.setAttribute('autocomplete','off');el.setAttribute('autocorrect','off');
+ el.setAttribute('autocapitalize','off');el.setAttribute('spellcheck','false');});
+var name=document.getElementById('editName'),title=document.getElementById('editTitle');
+if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
+ var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
+ btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
+  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
+ name.parentNode.insertBefore(btn,name);
+ btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
+  btn.textContent='編輯中…改完撳儲存';name.focus();});}
+})();</script></body>
 </html>

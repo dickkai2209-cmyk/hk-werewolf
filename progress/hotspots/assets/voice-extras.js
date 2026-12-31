@@ -286,6 +286,8 @@
     } catch (e) {}
   }
   function sttStart() {
+    return false; /* Leung 2026-12-31: 按住發言純語音，唔做語音轉文字，
+                     唔出「未獲麥克風權限」提示，唔出字幕 */
     if (!sttEnabled()) return false;
     if (!RecCtor) {
       showCaption("此瀏覽器不支援語音轉文字", 3600);
@@ -319,7 +321,7 @@
         var err = e && e.error;
         if (err === "not-allowed" || err === "service-not-allowed") {
           stt.fatal = true; stt.wanted = false;
-          showCaption("語音轉文字未獲麥克風權限", 3600);
+          /* 權限提示已移除 */
         } else if (err === "language-not-supported") {
           /* 粵語碼唔支援就退 zh-HK 再試一次，唔卡流程 */
           if (rec.lang === "yue-Hant-HK" && stt.wanted) {

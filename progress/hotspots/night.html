@@ -175,7 +175,182 @@ background:linear-gradient(180deg,rgba(42,58,102,0) 0%,rgba(44,60,104,.97) 18%,r
 #phone .panel .hist{font-size:2.45cqw !important;line-height:1.5}
 #phone .panel .more{font-size:2.35cqw !important}
 </style>
-</head>
+<style>/* 黑夜/白晝重構 2026-12-31 Leung 參考圖：同座標零跳動、頂玻璃條、46%中央面板、紅月卡、等待/法官膠囊 */
+html body #phone{width:min(100vw,430px)!important;height:100dvh!important;margin:0 auto}
+html body #phone .gamebar{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);height:62px;z-index:46;
+  background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.7);border-radius:14px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:none}
+html body #phone .gamebar .topbarbg{display:none!important}
+html body #phone .gamebar .room{position:absolute;left:14px;top:50%;transform:translateY(-50%);padding:0;
+  font-size:13px;line-height:1.45;color:#F5E6C8;white-space:nowrap;text-shadow:none}
+html body #phone .gamebar .phase{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;
+  display:flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid #C8A96E;border-radius:999px;
+  background:rgba(10,14,30,.68);white-space:nowrap}
+html body #phone .gamebar .phase b{font-size:13.5px;color:#F6D88C;font-weight:900;white-space:nowrap;text-shadow:none}
+html body #phone .gamebar .phase span{font-size:13.5px;color:#F5E6C8;font-weight:900;letter-spacing:1px;text-shadow:none}
+html body #phone .gamebar .phase span::before{content:"· "}
+html body #phone .gamebar .phase span.low{color:#ff7a7a}
+html body #phone .gamebar .icons{position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  display:flex;align-items:center;gap:9px;pointer-events:auto}
+html body #phone .gamebar .icons .sigimg{width:20px;height:16px;display:block}
+html body #phone .gamebar .icons a{position:static;width:24px;height:24px;display:flex;align-items:center;justify-content:center;
+  background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:auto}
+html body #phone .gamebar .icons a img{width:24px;height:24px;display:block}
+/* 12座橢圓環：夜日同一座標（POS213），2px金環＋座號圓點 */
+html body #phone .stage .seat{width:88px!important;height:88px!important;margin:0!important;transform:translate(-50%,-50%)!important}
+html body #phone .stage .seat .av{width:64px!important;height:64px!important;margin:12px auto 0!important;aspect-ratio:1/1;
+  border:2px solid #C8A96E!important;border-radius:50%!important;overflow:hidden;background:#141a30;
+  box-shadow:0 4px 14px rgba(0,0,0,.5)}
+html body #phone .stage .seat .av img{width:100%!important;height:100%!important;object-fit:cover!important;
+  object-position:center top;transform:scale(1.18)!important;display:block}
+html body #phone .stage .seat .ring,html body #phone .stage .seat .ringimg{display:none!important}
+html body #phone .stage .seat .badge,html body #phone .stage .seat .no{position:absolute;top:2px;left:4px;width:23px;height:23px;
+  border-radius:50%;background:#141a30!important;border:1.5px solid #C8A96E!important;color:#F5E6C8!important;
+  font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;z-index:5}
+html body #phone .stage .seat .badge b{position:static;font-size:12px;color:#F5E6C8;font-family:inherit}
+html body #phone .stage .seat.me .av{border-color:#F6D88C!important;box-shadow:0 0 16px rgba(246,216,140,.65)}
+html body #phone .stage .seat.selgold .av,html body #phone .stage .seat.sel .av{border-color:#ff5a5a!important;
+  box-shadow:0 0 0 3px rgba(255,90,90,.5),0 0 16px rgba(255,90,90,.75)}
+html body #phone .stage .seat .rib,html body #phone .stage .seat .ribwrap,html body #phone .stage .seat .tlabel{
+  position:absolute;left:50%;transform:translateX(-50%);top:78px;white-space:nowrap;z-index:6;
+  font-size:11px;font-weight:900;color:#F5E6C8;background:rgba(18,22,42,.85);border:1px solid rgba(200,169,110,.7);
+  border-radius:999px;padding:1px 8px}
+html body #phone .stage .seat .rib.sheriff,html body #phone .stage .seat .ribwrap.gold{
+  background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204}
+/* 中央面板 46% 寬收細 */
+html body #phone .stage .panel{position:absolute;left:27%!important;top:33.5%!important;width:46%!important;height:auto!important;
+  max-height:40%;z-index:8;display:flex;flex-direction:column;padding:0!important;text-align:left;
+  background:rgba(18,22,42,.84)!important;border:1px solid rgba(200,169,110,.8)!important;border-radius:14px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 28px rgba(0,0,0,.45)}
+html body #phone .stage .panel h2{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:12px 10px 8px;margin:0;font-size:16px;color:#F6D88C!important;letter-spacing:1px;text-align:center;
+  border-bottom:1px solid rgba(200,169,110,.35);white-space:normal;height:auto}
+html body #phone .stage .panel h2 .pic{display:none!important}
+html body #phone .stage .panel #panelBody{flex:1;overflow-y:auto;padding:10px 14px 4px;scrollbar-width:none}
+html body #phone .stage .panel #panelBody::-webkit-scrollbar{display:none}
+html body #phone .stage .panel p{font-size:13.5px;line-height:1.65;color:#F5E6C8;margin:0 0 8px;text-align:left}
+html body #phone .stage .panel .btnrow{display:flex;flex-direction:column;gap:8px;padding:6px 14px 4px}
+html body #phone .stage .panel .btnrow button{width:100%;min-height:46px;border-radius:11px;font-size:16px;font-weight:900;cursor:pointer}
+html body #phone .goldbtn{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1.5px solid #F6D88C!important}
+html body #phone .ghostbtn{background:rgba(18,22,42,.72)!important;color:#F5E6C8!important;border:1px solid rgba(200,169,110,.7)!important}
+html body #phone .stage .panel .more{flex:none;display:flex;align-items:center;justify-content:center;gap:5px;
+  padding:8px 6px 11px;font-size:12.5px;color:#B8C0D4;white-space:nowrap;height:auto}
+html body #phone .stage .panel .more:not(:empty)::before{content:"▼";font-size:10px;color:#C8A96E}
+/* 左下紅月卡＋上方一排小掣（6px） */
+html body #phone .bottom .idcard,html body #phone .idcard{position:absolute!important;left:12px!important;
+  bottom:calc(env(safe-area-inset-bottom) + 12px)!important;top:auto!important;width:72px!important;height:104px!important;
+  z-index:30;cursor:pointer;overflow:visible!important;background:none!important}
+html body #phone .idcard::before{content:"";position:absolute;left:0;top:0;width:72px;height:80px;border-radius:8px;
+  background:url(assets/crops/cardback-hd-bloodwolf.webp) center/cover no-repeat;
+  border:1.5px solid #C8A96E;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+html body #phone .idcard #idImg,html body #phone .idcard .art{position:absolute;left:3px;top:3px;width:66px;height:74px;
+  object-fit:cover;border-radius:6px;display:none}
+html body #phone .idcard.peek #idImg,html body #phone .idcard.peek .art{display:block}
+html body #phone .idcard .cap,html body #phone .idcard .hk-idcap{position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+  white-space:nowrap;padding:3px 10px;border-radius:8px;background:rgba(24,20,58,.92);
+  border:1px solid rgba(200,169,110,.8);color:#F5E6C8;font-size:12px;font-weight:900}
+html body #phone .idcard .peekname{bottom:26px!important}
+html body #phone .midbtns{position:absolute!important;left:12px;bottom:calc(env(safe-area-inset-bottom) + 122px);
+  display:flex;gap:6px;z-index:30}
+html body #phone .midbtns button{min-height:34px;padding:0 13px;border-radius:999px;cursor:pointer;
+  background:rgba(18,22,42,.82);border:1px solid rgba(200,169,110,.75);color:#F5E6C8;
+  font-size:13.5px;font-weight:900;backdrop-filter:blur(10px)}
+html body #phone .midbtns button:active{transform:scale(.96)}
+/* 中間人物寵物／右下膠囊 */
+html body #phone .standee{position:absolute!important;right:14px!important;bottom:calc(env(safe-area-inset-bottom) + 44px)!important;
+  width:118px!important;height:168px!important;z-index:20;pointer-events:none;display:block!important}
+html body #phone .standee .fig{position:absolute;right:0;bottom:0;height:168px;width:auto}
+html body #phone .standee .petimg,html body #phone .standee .pet{position:absolute;left:0;bottom:0;width:52px}
+html body #phone .standee .pet img{width:100%;height:auto;display:block}
+html body #phone .standee .who,html body #phone .hk-waitcapsule{position:absolute;right:0;bottom:-38px;white-space:nowrap;
+  padding:8px 18px;border-radius:999px;background:rgba(18,22,42,.82);border:1px solid rgba(200,169,110,.8);
+  color:#F5E6C8;font-size:14.5px;font-weight:900;backdrop-filter:blur(10px)}
+html body #phone .hk-petplate{position:absolute;left:-6px;bottom:56px;white-space:nowrap;padding:3px 12px;border-radius:999px;
+  background:rgba(24,20,58,.92);border:1px solid rgba(200,169,110,.8);color:#F6D88C;font-size:12.5px;font-weight:900;z-index:3}
+/* 夜晚行動掣／等待中呼吸光膠囊右下 */
+html body #phone .actionbtns{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:32;
+  display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+html body #phone .actionbtns button{min-width:132px;min-height:48px;padding:0 20px;border-radius:999px;
+  font-size:16px;font-weight:900;cursor:pointer}
+html body #phone .actionbtns button.status{background:rgba(18,22,42,.82)!important;color:#F5E6C8!important;
+  border:1px solid rgba(200,169,110,.8)!important;backdrop-filter:blur(10px);
+  animation:hkWaitBreath 2.2s ease-in-out infinite}
+@keyframes hkWaitBreath{0%,100%{box-shadow:0 0 0 rgba(246,216,140,0)}50%{box-shadow:0 0 18px rgba(246,216,140,.55)}}
+html body #phone #hkNightHoldTalk{left:auto!important;right:12px;transform:none!important;
+  bottom:calc(env(safe-area-inset-bottom) + 128px)!important;min-width:132px!important;min-height:48px!important;
+  font-size:16px!important;padding:0 20px!important}
+/* 白天左上存活膠囊、刪右上重複 */
+html body #phone #dayBadge{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 80px);z-index:45;
+  display:flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;
+  background:rgba(18,22,42,.82);border:1px solid rgba(200,169,110,.75);color:#F5E6C8;
+  font-size:13.5px;font-weight:900;backdrop-filter:blur(10px);pointer-events:none}
+html body #phone #speakerBadge{display:none!important}
+</style>
+<style>/* 投票頁 2026-12-31 Leung 參考圖：放逐/警長同座標、46%面板修正、狀態色、紅準星、確認/棄票右下 */
+html body #phone .stage .panel{width:min(46vw,198px)!important;max-width:198px!important;left:50%!important;
+  transform:translateX(-50%);background-image:none!important;max-height:44dvh}
+html body #phone .stage .panel::before,html body #phone .stage .panel::after{display:none!important;content:none!important}
+html body #phone .gamebar{background-image:none!important}
+html body #phone .hk-panel-toggle{position:absolute!important;top:8px!important;right:8px!important;
+  width:26px!important;height:26px!important;border-radius:50%!important;font-size:11px!important;z-index:9}
+html body #phone .hk-panel-frame-patch{display:none!important}
+/* 出局灰階骷髏 */
+html body #phone .stage .seat.dead .av{border-color:#5a5f6e!important;filter:grayscale(1);
+  background:radial-gradient(circle at 50% 42%,#3a3a44,#101014 72%)!important;
+  display:flex;align-items:center;justify-content:center}
+html body #phone .stage .seat .skull{font-size:32px!important;line-height:1;filter:grayscale(1)}
+html body #phone .stage .seat.dead .ribwrap{background:rgba(30,32,40,.92)!important;color:#B8C0D4!important;
+  border-color:rgba(150,155,170,.6)!important}
+/* 警長金圈＋徽章 */
+html body #phone .stage .seat:has(.ribimg.badge) .av{border:3px solid #F6D88C!important;
+  box-shadow:0 0 18px rgba(246,216,140,.8)}
+html body #phone .stage .seat .ribimg.badge{position:absolute;left:50%;transform:translateX(-50%);
+  top:72px;width:40px;height:auto;z-index:7;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+/* 已選紅準星 */
+html body #phone .stage .seat.sel .av{border-color:#ff4d4d!important;
+  box-shadow:0 0 0 3px rgba(255,60,60,.55),0 0 20px rgba(255,60,60,.8)}
+html body #phone .stage .seat.sel::before,html body #phone .stage .seat.sel::after{
+  content:"";position:absolute;left:50%;top:44px;z-index:8;background:#ff5a5a;pointer-events:none}
+html body #phone .stage .seat.sel::before{width:76px;height:2px;transform:translate(-50%,-50%)}
+html body #phone .stage .seat.sel::after{width:2px;height:76px;transform:translate(-50%,-50%)}
+html body #phone .stage .seat.sel .ribwrap{background:linear-gradient(180deg,#c0392b,#8e2418)!important;
+  color:#fff!important;border-color:#ff8a7a!important}
+html body #phone .stage .seat .target{display:none!important}
+/* 警長狀態色：上警亮金舉手、退水灰紫、警下暗藍灰 */
+html body #phone .stage .seat .sheriff-up-label{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
+html body #phone .stage .seat .sheriff-withdrawn-label{background:#5a4a72!important;color:#EDE6F5!important;border-color:rgba(200,180,230,.6)!important}
+html body #phone .stage .seat .sheriff-down-label{background:#2c3e55!important;color:#D7E3F2!important;border-color:rgba(150,175,205,.55)!important}
+html body #phone .stage .seat .sic.hand{position:absolute;top:0;right:2px;width:22px;height:22px;z-index:7;
+  border-radius:50%;background:#141a30;border:1.5px solid #C8A96E;display:flex;align-items:center;justify-content:center}
+html body #phone .stage .seat .sic.hand img{width:14px;height:14px;display:block}
+html body #phone .stage .seat .sic.mic{display:none!important}
+/* 右下確認投票/棄票 */
+html body #phone .voteplaques{position:absolute!important;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);
+  z-index:34;display:flex;flex-direction:column;gap:8px;width:152px}
+html body #phone .voteplaques[hidden]{display:none!important}
+html body #phone .voteplaques button{min-height:48px;border-radius:12px;font-size:16.5px;font-weight:900;
+  cursor:pointer;font-family:inherit;background-image:none!important}
+html body #phone .voteplaques .vp-gold{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
+  color:#3A2204!important;border:1.5px solid #F6D88C!important;box-shadow:0 6px 18px rgba(200,147,58,.45)}
+html body #phone .voteplaques .vp-dark{background:rgba(18,22,42,.85)!important;color:#F5E6C8!important;
+  border:1px solid rgba(200,169,110,.75)!important;backdrop-filter:blur(10px)}
+html body #phone .voteplaques button:active{transform:scale(.96)}
+html body #phone .voteplaques button:disabled{opacity:.55}
+/* 加速膠囊（原測試掣改參考圖樣，唔再係測試標籤樣） */
+html body #phone #hkSpeedBtn{top:calc(env(safe-area-inset-top) + 80px)!important;height:32px!important;
+  min-width:0!important;padding:0 14px!important;border-radius:999px!important;
+  background:rgba(18,22,42,.82)!important;color:#F5E6C8!important;border:1px solid rgba(200,169,110,.75)!important;
+  font-size:13.5px!important;backdrop-filter:blur(10px)}
+</style><style>.midbtns{display:flex!important;gap:6px}
+.midbtns button,#noteFloatBtn{position:static!important;writing-mode:horizontal-tb!important;
+ width:auto!important;height:34px!important;padding:0 12px!important;border-radius:999px!important;
+ font-size:13px!important;white-space:nowrap}
+.panel .body,#panelBody{line-height:1.55!important}
+.standee .petname,.pet-plate{display:none!important}</style>
+<style>.gamebar{flex:none!important;height:58px!important}
+.stage{flex:none!important;height:calc(100dvh - 208px)!important;position:relative!important}</style><style>input,textarea,select{font-size:16px!important}
+#spectateBack:not(.on) input{pointer-events:none!important}
+input[readonly]{pointer-events:none!important}</style></head>
 <body>
 <div id="phone">
 <div id="hkNightOwlPatch" aria-hidden="true"></div>
@@ -1019,5 +1194,159 @@ html body .gamebar .timer,html body .timer{font-variant-numeric:tabular-nums}
   document.querySelectorAll('.pet-nameplate,.standee .petname').forEach(function(e){e.remove();});
 })();
 
-</script></body>
+</script><script>/* Leung 2026-12-31: 全部按住發言唔打字，狼隊都係大按住發言掣，純語音 */
+(function(){
+  if(document.getElementById("hkNightHoldTalk"))return;
+  var phone=document.getElementById("phone")||document.body;
+  var btn=document.createElement("button");
+  btn.type="button";btn.id="hkNightHoldTalk";btn.textContent="按住發言";
+  btn.style.cssText="position:absolute;left:50%;transform:translateX(-50%);bottom:96px;z-index:72;"+
+    "min-height:60px;min-width:200px;padding:0 32px;border-radius:999px;font-size:19px;font-weight:900;"+
+    "letter-spacing:2px;border:1.5px solid #F6D88C;color:#3A2204;cursor:pointer;touch-action:none;"+
+    "user-select:none;-webkit-user-select:none;background:linear-gradient(180deg,#F6D88C,#C8933A);"+
+    "box-shadow:0 6px 22px rgba(0,0,0,.5)";
+  phone.appendChild(btn);
+  var want=false;
+  function setMic(on){
+    want=!!on;
+    btn.textContent=on?"發言中…放手靜音":"按住發言";
+    btn.style.transform="translateX(-50%) scale("+(on?".96":"1")+")";
+    try{window.dispatchEvent(new CustomEvent("hk-mic-open",{detail:{open:!!on,source:"mic-night-ptt"}}));}catch(e){}
+    if(window.HKVoice&&HKVoice.isStarted&&HKVoice.isStarted()){HKVoice.setMuted(!on);return;}
+    if(on&&window.HKVoice&&window.HKServer&&HKServer.isOnline&&HKServer.isOnline()&&HKServer.room&&HKServer.room()){
+      HKVoice.start().then(function(r){if(r&&r.ok)HKVoice.setMuted(!want);});
+    }
+  }
+  btn.addEventListener("pointerdown",function(e){e.preventDefault();setMic(true);});
+  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
+    btn.addEventListener(ev,function(){setMic(false);});});
+})();
+</script>
+<script>/* 黑夜/白晝重構：訊號圖、紅月卡標籤、Bot頭像去重、筆記掣入排、寵物名牌 */
+(function(){
+  var icons=document.querySelector(".gamebar .icons");
+  if(icons&&!icons.querySelector(".sigimg")){
+    var sig=document.createElement("img");sig.className="sigimg";
+    sig.src="assets/crops/lobby139-ic-signal.png";sig.alt="訊號";
+    icons.insertBefore(sig,icons.firstChild);
+  }
+  var idc=document.getElementById("idcard");
+  if(idc&&!idc.querySelector(".cap,.hk-idcap")){
+    var cap=document.createElement("div");cap.className="hk-idcap";cap.textContent="撳卡睇身份";
+    idc.appendChild(cap);
+  }
+  var mid=document.querySelector(".midbtns");
+  var note=document.getElementById("noteFloatBtn");
+  if(mid&&note&&note.parentNode!==mid){note.textContent="筆記";mid.insertBefore(note,mid.firstChild);}
+  var standee=document.querySelector(".standee");
+  if(standee&&!standee.querySelector(".hk-petplate")){
+    var petName="";try{petName=localStorage.getItem("hk-equipped-pet")||"";}catch(e){}
+    if(petName){var plate=document.createElement("div");plate.className="hk-petplate";
+      plate.textContent=petName;standee.appendChild(plate);}
+  }
+  var POOL=["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp","assets/crops/avatar10-03.webp",
+    "assets/crops/avatar10-04.webp","assets/crops/avatar10-05.webp","assets/crops/avatar10-06.webp",
+    "assets/crops/avatar10-07.webp","assets/crops/avatar10-08.webp","assets/crops/avatar10-09.webp",
+    "assets/crops/avatar10-10.webp","assets/crops/ajie-avatar-256.webp",
+    "assets/crops/char10-01-512.webp","assets/crops/char10-02-512.webp","assets/crops/char10-03-512.webp",
+    "assets/crops/char10-04-512.webp","assets/crops/char10-05-512.webp"];
+  function dedupe(){
+    var imgs=[].slice.call(document.querySelectorAll(".stage .seat .av img"));
+    if(!imgs.length)return;
+    var used={};imgs.forEach(function(im){var s=im.getAttribute("src")||"";used[s]=(used[s]||0)+1;});
+    var seen={};
+    imgs.forEach(function(im){
+      var s=im.getAttribute("src")||"";
+      if(!seen[s]){seen[s]=1;return;}
+      var next=POOL.filter(function(u){return !used[u];})[0];
+      if(next){used[s]--;used[next]=1;seen[next]=1;im.src=next;}
+    });
+  }
+  dedupe();setInterval(dedupe,300);
+})();
+</script>
+<script>/* 投票頁：Bot頭像去重加強、加速膠囊跟存活膠囊排、階段掣標籤、身份卡長按標籤 */
+(function(){
+  var POOL=["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp","assets/crops/avatar10-03.webp",
+    "assets/crops/avatar10-04.webp","assets/crops/avatar10-05.webp","assets/crops/avatar10-06.webp",
+    "assets/crops/avatar10-07.webp","assets/crops/avatar10-08.webp","assets/crops/avatar10-09.webp",
+    "assets/crops/avatar10-10.webp","assets/crops/ajie-avatar-256.webp",
+    "assets/crops/char10-01-512.webp","assets/crops/char10-02-512.webp","assets/crops/char10-03-512.webp",
+    "assets/crops/char10-04-512.webp","assets/crops/char10-05-512.webp",
+    "assets/crops/char10-06-512.webp","assets/crops/char10-07-512.webp","assets/crops/char10-08-512.webp"];
+  function dedupe(){
+    var imgs=[].slice.call(document.querySelectorAll(".stage .seat .av img"));
+    if(imgs.length<2)return;
+    var used={},seen={};
+    imgs.forEach(function(im){var s=im.getAttribute("src")||"";used[s]=(used[s]||0)+1;});
+    imgs.forEach(function(im){
+      var s=im.getAttribute("src")||"";
+      if(!seen[s]){seen[s]=1;return;}
+      var next=POOL.filter(function(u){return !used[u];})[0];
+      if(next){used[s]--;used[next]=1;seen[next]=1;im.setAttribute("src",next);}
+    });
+  }
+  [100,500,1200,2500].forEach(function(t){setTimeout(dedupe,t);});
+  setInterval(dedupe,300);
+  var stage=document.getElementById("stage");
+  if(stage&&window.MutationObserver){
+    var pending=false;
+    new MutationObserver(function(){if(pending)return;pending=true;
+      setTimeout(function(){pending=false;dedupe();},60);})
+      .observe(stage,{childList:true,subtree:true});
+  }
+  function tick(){
+    var badge=document.getElementById("dayBadge"),sp=document.getElementById("hkSpeedBtn");
+    if(sp){
+      var m=(sp.textContent||"").match(/(\d+)\s*×/);
+      var want="加速 "+(m?m[1]:"1")+"×";
+      if(sp.textContent!==want)sp.textContent=want;
+      if(badge){var r=badge.getBoundingClientRect(),pr=document.getElementById("phone").getBoundingClientRect();
+        sp.style.left=Math.round(r.right-pr.left+8)+"px";}
+    }
+    var phase=(document.getElementById("phaseName")||{}).textContent||"";
+    var skill=document.getElementById("skillBtn");
+    if(skill){
+      if(/警長.*投票/.test(phase)&&skill.textContent!=="報查驗")skill.textContent="報查驗";
+      else if(/放逐投票/.test(phase)&&skill.textContent!=="技能")skill.textContent="技能";
+    }
+    var cap=document.querySelector("#idcard .cap,#idcard .hk-idcap");
+    if(cap&&/投票/.test(phase)&&cap.textContent!=="長按睇身份")cap.textContent="長按睇身份";
+  }
+  tick();setInterval(tick,700);
+})();
+</script><script>(function(){function fix(){var c=document.querySelector('.hk-phase-capsule,.phase-capsule');
+if(c&&/^\s*·/.test(c.textContent)){var t=document.querySelector('.panel .title,#panelTitle');
+ if(t)c.textContent=t.textContent.trim().split('·')[0]+c.textContent;}}
+[800,2000,4000].forEach(function(ms){setTimeout(fix,ms);});})();</script><script>(function(){
+document.querySelectorAll('input,textarea').forEach(function(el){
+ el.setAttribute('autocomplete','off');el.setAttribute('autocorrect','off');
+ el.setAttribute('autocapitalize','off');el.setAttribute('spellcheck','false');});
+var name=document.getElementById('editName'),title=document.getElementById('editTitle');
+if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
+ var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
+ btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
+  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
+ name.parentNode.insertBefore(btn,name);
+ btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
+  btn.textContent='編輯中…改完撳儲存';name.focus();});}
+})();</script><style>/* hk-deviation-fix-20261231b Leung偏差修正 */
+#phone{height:100dvh!important;max-height:100dvh!important}
+
+/* night 圈3: 中央面板收高唔留空、站立角色唔擠投票/行動掣 */
+html body #phone .stage .panel{top:31%!important;max-height:30%!important;height:auto!important}
+html body #phone .stage .panel h2{padding:9px 10px 6px!important}
+html body #phone .stage .panel #panelBody{flex:none!important;max-height:96px;padding:8px 14px 2px!important}
+html body #phone .stage .panel .more{padding:5px 6px 8px!important}
+html body #phone .standee{width:86px!important;height:128px!important;right:10px!important;
+ bottom:calc(env(safe-area-inset-bottom) + 118px)!important;z-index:18!important}
+html body #phone .standee .fig{height:128px!important;width:auto!important;right:0!important}
+html body #phone .standee .petimg,html body #phone .standee .pet{width:40px!important;height:auto!important;left:-4px!important}
+html body #phone .standee .who{left:auto!important;right:0!important;bottom:-34px!important;width:auto!important;
+ max-width:150px;height:auto!important;padding:6px 14px!important;font-size:13px!important}
+html body #phone .hk-petplate{display:none!important}
+html body #phone .midbtns{left:10px!important;width:auto!important;gap:6px!important;flex-wrap:nowrap!important}
+html body #phone .midbtns button{flex:none!important;width:auto!important;min-width:54px!important;height:36px!important;
+ min-height:36px!important;padding:0 12px!important;white-space:nowrap!important}
+</style><style>/* hk-deviation-fix2 */html body #phone{height:100dvh!important;max-height:100dvh!important;width:100vw!important;margin:0!important}html body #phone .standee .fig,html body #phone .standee .petimg,html body #phone .standee .pet,html body #phone .hk-petplate,html body #phone .pet-plate{display:none!important}html body #phone .standee{height:0!important;bottom:calc(env(safe-area-inset-bottom) + 132px)!important}html body #phone .stage .panel{max-height:26%!important}</style><style>/* hk-deviation-fix3 */html body #phone .standee{right:196px!important;bottom:calc(env(safe-area-inset-bottom) + 18px)!important}html body #phone .standee .who{right:0!important;bottom:0!important;white-space:nowrap}</style><style>/* hk-deviation-fix4 */html body #phone .hk-equipped,html body #phone .hk-equipped-pet{display:none!important}</style><style>/* hk-deviation-fix6 */html body #phone .standee{display:none!important}</style><style>/* hk-deviation-fix7 */html body #phone{background-position:50% 100%!important}</style></body>
 </html>

@@ -228,12 +228,13 @@ var HK62D_ALIAS={"小紅帽":"緋紅信使","狼外婆":"假面狼婆","孫悟�
       seen[src] = 1;
       list.push({src: src, contain: !!contain});
     }
-    /* 線上原卡優先：本地 assets/roles/001-007.webp 未上線(404),
-       放第一會令彈窗先空白/破圖先 fallback,Leung 2026-12-15 顯示唔到卡片。 */
-    if (info.no !== 150) add(REMOTE + encodeURIComponent(no3 + "_" + info.file + ".webp"), false);
+    /* 2026-12-31 Leung 真機平民卡空白：遠端原卡 495KB 放第一＋2.5 秒
+       超時逐個 abort 候選，慢網成條鏈餓死得 placeholder。本地原卡/
+       set-art 已上線，放前面先出圖，遠端原卡做後備。 */
     if (info.local) add(info.local, false);
     if (info.no >= 1 && info.no <= 7) add("assets/roles/" + no3 + ".webp", false);
     if (SET_ART_OK.indexOf(info.no) !== -1) add("assets/crops/set-art-" + no3 + ".webp", false);
+    if (info.no !== 150) add(REMOTE + encodeURIComponent(no3 + "_" + info.file + ".webp"), false);
     if (STANDEE_OK.indexOf(info.no) !== -1) add("assets/role-standee/" + no3 + ".webp", true);
     list.push({hd: info.no, contain: false}); /* ninefix30: roles-hd 原卡,卡背之前 */
     add(FINAL_ART, false);
@@ -259,7 +260,7 @@ var HK62D_ALIAS={"小紅帽":"緋紅信使","狼外婆":"假面狼婆","孫悟�
       img.style.objectFit = cand.contain ? "contain" : "cover";
       if (cand.hd) {
         if (idx < candidates.length - 1) {
-          timer = setTimeout(function () { if (gen === artGen) next(); }, 2500);
+          timer = setTimeout(function () { if (gen === artGen) next(); }, 6000);
         }
         hkRoleHdArt30(cand.hd, function (uri) {
           if (gen !== artGen) return;
@@ -281,11 +282,14 @@ var HK62D_ALIAS={"小紅帽":"緋紅信使","狼外婆":"假面狼婆","孫悟�
         if (img.naturalWidth > 0) img.classList.add("on"); else next();
       };
       img.onerror = function () { if (gen === artGen) next(); };
+      try { img.fetchPriority = "high"; } catch (e) {}
       img.src = cand.src;
+      var nx = candidates[idx + 1];
+      if (nx && nx.src) { var pre = new Image(); pre.src = nx.src; }
       if (img.complete && img.naturalWidth > 0) { clearTimer(); img.classList.add("on"); return; }
       if (idx < candidates.length - 1) {
         timer = setTimeout(function () { if (gen === artGen) next(); },
-          /^https?:/.test(cand.src) ? 2500 : 1500);
+          /^https?:/.test(cand.src) ? 8000 : 4000);
       }
     }
     show();

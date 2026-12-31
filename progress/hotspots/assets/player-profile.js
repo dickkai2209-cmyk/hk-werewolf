@@ -25,9 +25,7 @@
     var st = loadJSON(localStorage, friendsKey(), null);
     if (!st || typeof st !== "object") st = {};
     ["friends", "incoming", "outgoing", "blacklist"].forEach(function (k) {
-      /* ninefix57-B: null 行唔好令開檔案讀 .id 死（實證） */
-      st[k] = Array.isArray(st[k]) ? st[k].filter(function (f) {
-        return f && typeof f === "object" && !Array.isArray(f); }).slice(0, 200) : []; /* ninefix62-B */
+      if (!Array.isArray(st[k])) st[k] = [];
     });
     return st;
   }
@@ -63,12 +61,22 @@
     var name = "", avatar = "";
     var g = loadJSON(sessionStorage, "hk-game-v1", null);
     if (g && Array.isArray(g.players)) {
-      var p = g.players.filter(function (x) {
-        return x && typeof x === "object" && x.seat === seat; })[0]; /* ninefix57-B: null 行 */
+      var p = g.players.filter(function (x) { return x.seat === seat; })[0];
       if (p) {
         if (p.isMe) return null;
-        name = typeof p.name === "string" ? p.name : "";
-        avatar = typeof p.avatar === "string" ? p.avatar : "";
+        name = p.name || "";
+        avatar = p.avatar || "";
+        var real = { id: p.id || p.playerId || "", lv: p.lv || p.level || null,
+          guildName: p.guildName || p.guild || "", score: (p.score != null ? p.score : null),
+          games: (p.games != null ? p.games : null),
+          winRate: (p.winRate != null ? p.winRate : null),
+          rank: p.rank || 0, statusText: p.statusText || "" };
+        var demo0 = demoByName(name);
+        return { seat: seat, name: name,
+          avatar: avatar || (demo0 && demo0.av) || "assets/crops/avatar10-01.webp",
+          demo: null, id: real.id, lv: real.lv, guildName: real.guildName,
+          score: real.score, games: real.games, winRate: real.winRate,
+          rank: real.rank, statusText: real.statusText || "對局中" };
       }
     }
     if (!name) {
@@ -125,7 +133,30 @@
       "#hkPlayerProfileSheet .pp-tags button{min-height:32px;padding:4px 10px;border-radius:8px;border:1px solid rgba(212,175,55,.7);background:rgba(14,8,28,.9);color:#e8d9a8;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer}",
       "#hkPlayerProfileSheet .pp-tags button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04}",
       "#hkPlayerProfileSheet textarea{width:100%;box-sizing:border-box;min-height:54px;padding:8px;border-radius:8px;border:1px solid #c9a227;background:#150b26;color:#fff6d8;font-size:16px;font-family:inherit}",
-      "#hkPlayerProfileSheet .pp-msg{min-height:20px;margin-top:7px;font-size:12.5px;line-height:1.5;color:#ffe9a8;text-align:center}"
+      "#hkPlayerProfileSheet .pp-msg{min-height:20px;margin-top:7px;font-size:12.5px;line-height:1.5;color:#ffe9a8;text-align:center}",
+      /* 2026-12-31 Leung 參考圖 Bottom Sheet：遮罩blur、圓角金邊drag handle、刪scrollbar */
+      "#phone>#hkPlayerProfileBack{background:rgba(5,2,14,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}",
+      "#hkPlayerProfileSheet{max-height:88%;overflow-y:auto;scrollbar-width:none;padding:22px 16px calc(16px + env(safe-area-inset-bottom));background:rgba(18,22,42,.94);border:1px solid #C8A96E;border-bottom:0;border-radius:22px 22px 0 0;color:#F5E6C8;position:relative}",
+      "#hkPlayerProfileSheet::-webkit-scrollbar{display:none}",
+      "#hkPlayerProfileSheet::before{content:'';position:absolute;top:8px;left:50%;transform:translateX(-50%);width:44px;height:5px;border-radius:999px;background:rgba(200,169,110,.55)}",
+      "#hkPlayerProfileSheet .pp-avwrap{position:relative;flex:none}",
+      "#hkPlayerProfileSheet .pp-av{width:76px;height:76px;border:2px solid #C8A96E}",
+      "#hkPlayerProfileSheet .pp-seatbadge{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:#141a30;border:1.5px solid #C8A96E;color:#F5E6C8;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}",
+      "#hkPlayerProfileSheet h2{font-size:23px;color:#F6D88C}",
+      "#hkPlayerProfileSheet .pp-sub{font-size:13.5px;color:#B8C0D4}",
+      "#hkPlayerProfileSheet .pp-online{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3ddc74;box-shadow:0 0 8px rgba(61,220,116,.9);vertical-align:1px}",
+      "#hkPlayerProfileSheet .pp-close{width:40px;height:40px;border:1px solid rgba(200,169,110,.8);background:rgba(18,22,42,.8);color:#F5E6C8}",
+      "#hkPlayerProfileSheet .pp-actions{gap:8px;margin:16px 0 4px}",
+      "#hkPlayerProfileSheet .pp-actions button{min-height:46px;border-radius:11px;border:1px solid rgba(200,169,110,.75);background:rgba(24,28,52,.85);color:#F5E6C8;font-size:14px}",
+      "#hkPlayerProfileSheet .pp-actions .gold{background:rgba(120,90,30,.45);color:#F6D88C;border-color:#C8A96E}",
+      "#hkPlayerProfileSheet .pp-actions .pp-danger{background:rgba(90,18,24,.55);border-color:rgba(229,72,77,.75);color:#ff9d9d}",
+      "#hkPlayerProfileSheet section{margin-top:14px;padding:15px 16px;border:1px solid rgba(200,169,110,.55);border-radius:14px;background:rgba(24,28,52,.65)}",
+      "#hkPlayerProfileSheet h3{font-size:16.5px;color:#F6D88C;margin-bottom:11px}",
+      "#hkPlayerProfileSheet .pp-stat{padding:13px 2px;border-radius:11px;background:rgba(38,44,78,.75);border:1px solid rgba(200,169,110,.3)}",
+      "#hkPlayerProfileSheet .pp-stat b{font-size:23px;color:#F5E6C8}",
+      "#hkPlayerProfileSheet .pp-stat span{font-size:12.5px;color:#B8C0D4}",
+      "#hkPlayerProfileSheet .pp-line{font-size:14.5px;line-height:1.7;color:#F5E6C8}",
+      "#hkPlayerProfileSheet .pp-line a{color:#F6D88C;float:right}"
     ].join("");
     document.head.appendChild(st);
   }
@@ -203,10 +234,9 @@
     try { localStorage.setItem("hk-reports", JSON.stringify(list.slice(0, 50))); } catch (e) {}
     return rec;
   }
-  function mutedList() { /* ninefix57-B: null 行守衛 */
+  function mutedList() {
     var list = loadJSON(localStorage, "hk-muted-players", []);
-    return Array.isArray(list) ? list.filter(function (m) {
-      return m && typeof m === "object" && !Array.isArray(m); }).slice(0, 100) : []; /* ninefix62-B */
+    return Array.isArray(list) ? list : [];
   }
   function isMuted(p) {
     return mutedList().some(function (m) {
@@ -241,26 +271,7 @@
   }
 
   var NOTE_TAGS = ["好人", "狼", "神職", "平民", "金水", "查殺", "警長", "悍跳", "倒鉤", "表水差"];
-  function notes() { /* ninefix57-B: 筆記錯型（字串等）唔好撳 tag/打字 throw */
-    var n = loadJSON(sessionStorage, "hk-seat-notes", {});
-    if (!n || typeof n !== "object" || Array.isArray(n)) return {};
-    var out = {}; /* ninefix62-B: 只留1-12座位、tag白名單、text120，巨量筆記唔好每次打字成MB重寫 */
-    for (var seat = 1; seat <= 12; seat++) {
-      var v = n[seat]; if (!v || typeof v !== "object" || Array.isArray(v)) continue;
-      out[seat] = { tags: (Array.isArray(v.tags) ? v.tags : []).filter(function (t) {
-          return NOTE_TAGS.indexOf(t) >= 0; }).slice(0, 10),
-        text: typeof v.text === "string" ? v.text.slice(0, 120) : "" };
-    }
-    return out;
-  }
-  function noteOf(all, seat) {
-    var n = all[seat];
-    if (!n || typeof n !== "object" || Array.isArray(n)) n = { tags: [], text: "" };
-    if (!Array.isArray(n.tags)) n.tags = [];
-    n.tags = n.tags.filter(function (t) { return typeof t === "string"; });
-    if (typeof n.text !== "string") n.text = "";
-    return n;
-  }
+  function notes() { return loadJSON(sessionStorage, "hk-seat-notes", {}); }
   function saveNotes(n) {
     try { sessionStorage.setItem("hk-seat-notes", JSON.stringify(n)); } catch (e) {}
     if (window.__paintNotes) window.__paintNotes();
@@ -276,7 +287,7 @@
     if (!st.you.host)
       return { ok: false, why: "只有房主可以踢人，你唔係呢間房房主。" +
         "你可以靜音、封鎖或舉報「" + p.name + "」；緊急請電郵 Joybok@wolfkingculture.com。" };
-    var target = (Array.isArray(st.players) ? st.players : []).filter(function (x) { return x && typeof x === "object" && x.seat === p.seat; })[0]; /* ninefix57-B */
+    var target = (st.players || []).filter(function (x) { return x.seat === p.seat; })[0];
     if (!target)
       return { ok: false, why: "呢位玩家已經唔喺房入面，唔使踢。" };
     if (target.isBot)
@@ -288,19 +299,12 @@
     ensureDom();
     var sheet = document.getElementById("hkPlayerProfileSheet");
     var guild = guildByName(p.guildName);
-    var rank = rankOf(p.demo);
+    var rank = p.rank || 0;
     var fs = friendState(p);
     var friendLabel = fs === "friend" ? "已是好友" : fs === "sent" ? "申請已送出" :
       fs === "blacklist" ? "黑名單中" : "加好友";
-    /* ninefix62-B: 顯示欄截長/頭像白名單，巨長名/data圖唔撐爆sheet */
-    p = Object.assign({}, p, { name: String(p.name == null ? "" : p.name).slice(0, 60) || "玩家",
-      id: String(p.id == null ? "" : p.id).slice(0, 128),
-      avatar: (typeof p.avatar === "string" && p.avatar.length <= 2048 && /^(assets\/|data:image\/)/.test(p.avatar))
-        ? p.avatar : "assets/crops/avatar10-01.webp",
-      guildName: typeof p.guildName === "string" ? p.guildName.slice(0, 60) : "",
-      statusText: typeof p.statusText === "string" ? p.statusText.slice(0, 80) : "對局中" });
-    var note = noteOf(notes(), p.seat);
-    var statsHtml = p.demo
+    var note = notes()[p.seat] || { tags: [], text: "" };
+    var statsHtml = (p.games != null && p.winRate != null && p.score != null)
       ? '<div class="pp-grid">' +
         '<div class="pp-stat"><b>' + esc(p.games) + '</b><span>總場數</span></div>' +
         '<div class="pp-stat"><b>' + esc(p.winRate) + '%</b><span>勝率</span></div>' +
@@ -318,10 +322,11 @@
       : '<div class="pp-line">暫時未上天梯排行榜。<br><a href="ranking.html">查看排行榜 ›</a></div>';
 
     sheet.innerHTML =
-      '<div class="pp-head"><img class="pp-av" src="' + esc(p.avatar) + '" alt="' + esc(p.name) + '">' +
+      '<div class="pp-head"><span class="pp-avwrap"><img class="pp-av" src="' + esc(p.avatar) + '" alt="' + esc(p.name) + '">' +
+      '<span class="pp-seatbadge">' + esc(p.seat) + '</span></span>' +
       '<div><h2>' + esc(p.seat) + '號 · ' + esc(p.name) + '</h2><div class="pp-sub">' +
       (p.lv ? "LV." + esc(p.lv) + " · " : "") + (p.id ? "ID " + esc(p.id) + " · " : "") +
-      esc(p.statusText || "對局中") + '</div></div>' +
+      esc(p.statusText || "對局中") + ' <span class="pp-online"></span></div></div>' +
       '<button type="button" class="pp-close" data-pp="close" aria-label="關閉">×</button></div>' +
       '<div class="pp-actions">' +
       '<button type="button" class="gold" data-pp="friend"' +
@@ -329,10 +334,10 @@
       '<button type="button" data-pp="goto" data-target="ppGuild">公會</button>' +
       '<button type="button" data-pp="goto" data-target="ppRecord">戰績</button>' +
       '<button type="button" data-pp="goto" data-target="ppRank">排行榜</button>' +
+      '<button type="button" data-pp="mute">' + (isMuted(p) ? "解除靜音" : "靜音") + '</button>' +
       '<button type="button" data-pp="report">舉報</button>' +
       '<button type="button" data-pp="block">' + (fs === "blacklist" ? "解除封鎖" : "封鎖") + '</button>' +
-      '<button type="button" data-pp="mute">' + (isMuted(p) ? "解除靜音" : "靜音") + '</button>' +
-      '<button type="button" data-pp="kick">踢人（房主）</button></div>' +
+      '<button type="button" class="pp-danger" data-pp="kick">踢人（房主）</button></div>' +
       '<div class="pp-tags" id="ppReportReasons" style="display:none" aria-label="揀舉報原因">' +
       REPORT_REASONS.map(function (r) {
         return '<button type="button" data-pp-reason="' + esc(r) + '">' + esc(r) + '</button>';
@@ -443,7 +448,7 @@
     sheet.querySelectorAll("[data-pp-tag]").forEach(function (b) {
       b.onclick = function () {
         var all = notes();
-        var n = noteOf(all, p.seat); /* ninefix57-B */
+        var n = all[p.seat] || { tags: [], text: "" };
         var tag = b.getAttribute("data-pp-tag");
         var ix = n.tags.indexOf(tag);
         if (ix >= 0) n.tags.splice(ix, 1); else n.tags.push(tag);
@@ -455,7 +460,7 @@
     var text = document.getElementById("ppNoteText");
     text.addEventListener("input", function () {
       var all = notes();
-      var n = noteOf(all, p.seat); /* ninefix57-B */
+      var n = all[p.seat] || { tags: [], text: "" };
       n.text = text.value.slice(0, 120);
       all[p.seat] = n;
       saveNotes(all);

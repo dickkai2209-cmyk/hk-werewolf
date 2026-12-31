@@ -12,7 +12,7 @@
   if (!window.HKServer) return;
   var params = new URLSearchParams(location.search);
   var page = (location.pathname.split("/").pop() || "").toLowerCase();
-  /* 真人支援 40 板（ninefix63）：以 local-room.js 單一真源為準；night/day 未載
+  /* 真人支援 39 板：以 local-room.js 單一真源為準；night/day 未載
      local-room 時用同一份後備清單（改板要兩邊一齊改）。 */
   var SUPPORTED = (window.HKLocalRoom && HKLocalRoom.REAL_BOARDS)
     ? HKLocalRoom.REAL_BOARDS.slice()
@@ -25,8 +25,8 @@
       "12-masquerade","12-trickster",
       "12-doublemech","12-phantom","12-darknight","12-wolffamily",
       "12-narnia","12-supertrader","12-qin","10-cupids",
-      "12-oz","12-bride","12-shadow","12-zombie","12-wolf-spirit"]; /* ninefix63 */
-  /* 後備清單同 local-room.js REAL_BOARDS（40 板）同步；加板改嗰邊
+      "12-oz","12-bride","12-shadow","12-zombie","12-wolf-spirit"];
+  /* 後備清單同 local-room.js REAL_BOARDS（39 板）同步；加板改嗰邊
      REAL_BOARDS_EXTRA 一行，呢度後備清單跟住補同一 id。 */
   var AVS = ["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp",
     "assets/crops/avatar10-03.webp","assets/crops/avatar10-04.webp",
@@ -48,104 +48,11 @@
   /* 第八批面板暫存：禮物/模式/多揀/兩段選擇（showPrompt keepSel 時保留） */
   var b8 = { gift: null, picks: [], mode: null, stage: 0,
     checkTarget: 0, swapFirst: 0, items: [] };
-  var pendingEnter = null, pendingEnterDone = false;
-  var wsFirstKnife = 0; /* ninefix63 火狼王第二刀：先揀第一刀再揀第二刀 */
-  var seerResultSeenKey = ""; /* ninefix64 查驗結果 state resync 去重 */ /* 斷線重連後補入房動作 */
+  var pendingEnter = null, pendingEnterDone = false; /* 斷線重連後補入房動作 */
 
   function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s == null ? "" : s).replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "").replace(/[&<>"']/g, function (c) {
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-  /* ninefix56-B: server 事件中央消毒——數字欄只認有限整數（座位/日數等
-     直入 panel innerHTML，字串 payload 會 XSS）、陣列欄只認陣列、
-     step 只認 [a-z0-9_]。正常 server 數字/陣列完全唔受影響。 */
-  function num56(v) { var n = Math.floor(+v); return isFinite(n) ? n : 0; }
-  function arr56(v) { return Array.isArray(v) ? v : []; }
-  /* ninefix56-C: players 防線——state 未經 normalize（錯型/null 行）都唔死渲染 */
-  function rrPlayers() { return arr56(state && state.players).filter(function (p) {
-    return p && typeof p === "object" && !Array.isArray(p); }); }
-  function seatList56(v) {
-    return arr56(v).map(function (x) { return num56(x && typeof x === "object" ? x.seat : x); })
-      .filter(function (x) { return x >= 1 && x <= 24; });
-  }
-  var NUM_KEYS56 = ["seat", "target", "day", "exiled", "fromSeat", "toSeat",
-    "sheriffSeat", "currentSpeaker", "wolfTarget", "lastDreamTarget",
-    "lastCrowTarget", "lastCharmTarget", "lastFearTarget", "lastMaskCheck",
-    "lastMechGuardTarget", "guardLast", "familyMate", "lastTarget",
-    "lastSanction", "modelSeat", "burnedSeat", "whiteCatDelayed",
-    "princeReversed", "princeImmune", "princeDeclined", "idiotFlipped",
-    "giftSaved", "linkedExile", "trickSwappedFrom", "crowBonus",
-    "loversDeath", "shooter", "fromSeat", "badgeFromSeat", "seconds",
-    "attempt", "maxAttempts", "livesLeft", "size", "score"];
-  var ARR_KEYS56 = ["deaths", "candidates", "seats", "roles", "wolfTeammates",
-    "order", "swappedSeats", "learned", "gaze", "targets", "robotBlast",
-    "checkedSeats", "usedSeats", "sheriffCandidates", "whiteSeats",
-    "results", "log", "gifts", "items", "giftStock", "giftOptions"];
-  function sanitizeEvent56(ev) {
-    if (!ev || typeof ev !== "object" || Array.isArray(ev)) return null;
-    NUM_KEYS56.forEach(function (k) {
-      if (ev[k] !== undefined && ev[k] !== null) ev[k] = num56(ev[k]);
-    });
-    ARR_KEYS56.forEach(function (k) {
-      if (ev[k] !== undefined && ev[k] !== null && !Array.isArray(ev[k])) ev[k] = [];
-    });
-    if (ev.step !== undefined)
-      ev.step = /^[a-z0-9_]+$/.test(String(ev.step)) ? String(ev.step) : "unknown";
-    if (ev.kind !== undefined && typeof ev.kind !== "string") ev.kind = "";
-    if (ev.mvp !== undefined) { /* ninefix56-merge: mvp nested 消毒（C endPanel 守衛之外） */
-      if (ev.mvp && typeof ev.mvp === "object" && !Array.isArray(ev.mvp)) {
-        ev.mvp.seat = num56(ev.mvp.seat); ev.mvp.score = num56(ev.mvp.score);
-        ev.mvp.name = typeof ev.mvp.name === "string" ? ev.mvp.name.slice(0, 40) : "";
-      } else ev.mvp = null;
-    }
-    if (ev.type === "room_state") normalizeState56(ev);
-    return ev;
-  }
-  function normalizeState56(st) {
-    /* ninefix56-B: room_state 錯型（players 字串/null 行、size 2000）
-       唔死座位圈、唔整 2000 個 DOM 凍結頁面 */
-    var seen = {};
-    st.players = arr56(st.players).filter(function (p) {
-      return p && typeof p === "object" && !Array.isArray(p);
-    }).filter(function (p) {
-      p.seat = num56(p.seat);
-      if (p.seat < 1 || p.seat > 24 || seen[p.seat]) return false;
-      seen[p.seat] = 1;
-      p.name = typeof p.name === "string" ? p.name.slice(0, 40) : ("玩家" + p.seat);
-      if (typeof p.avatar !== "string") p.avatar = "";
-      return true;
-    });
-    var sz = num56(st.size);
-    st.size = (sz === 6 || sz === 8 || sz === 10 || sz === 12) ? sz
-      : (st.players.length >= 6 && st.players.length <= 12 ? st.players.length : 12);
-    if (!st.you || typeof st.you !== "object" || Array.isArray(st.you)) st.you = {};
-    if (st.you.seat !== undefined) st.you.seat = num56(st.you.seat);
-    st.day = Math.max(0, Math.min(99, num56(st.day)));
-    st.code = typeof st.code === "string" ? st.code.slice(0, 16) : "";
-    st.phase = typeof st.phase === "string" ? st.phase : "";
-    st.board = typeof st.board === "string" ? st.board : "";
-    st.roles = arr56(st.roles).filter(function (r) {
-      return r && typeof r === "object" && !Array.isArray(r);
-    }).map(function (r) {
-      r.seat = num56(r.seat);
-      r.name = typeof r.name === "string" ? r.name.slice(0, 40) : "";
-      r.role = typeof r.role === "string" ? r.role.slice(0, 24) : "";
-      return r;
-    });
-    st.log = arr56(st.log).filter(function (l) {
-      return l && typeof l === "object" && !Array.isArray(l);
-    }).map(function (l) {
-      l.text = typeof l.text === "string" ? l.text.slice(0, 300) : "";
-      return l;
-    });
-    if (st.mvp && typeof st.mvp === "object" && !Array.isArray(st.mvp)) {
-      st.mvp.seat = num56(st.mvp.seat);
-      st.mvp.score = num56(st.mvp.score);
-      st.mvp.name = typeof st.mvp.name === "string" ? st.mvp.name.slice(0, 40) : "";
-    } else if (st.mvp !== undefined) st.mvp = null;
-    st.sheriffCandidates = seatList56(st.sheriffCandidates);
-    if (st.currentSpeaker !== undefined) st.currentSpeaker = num56(st.currentSpeaker);
-    return st;
-  }
   function myName() {
     try { return localStorage.getItem("hk-player-name") || "阿傑"; } catch (e) { return "阿傑"; }
   }
@@ -158,7 +65,7 @@
     if (p.avatar === "ajie") return "assets/crops/ajie-avatar-256.webp";
     if (p.avatar && /^a(0[1-9]|10)$/.test(p.avatar))
       return "assets/crops/avatar10-" + p.avatar.slice(1) + ".webp";
-    return AVS[((num56(p.seat) - 1) % 12 + 12) % 12]; /* ninefix56-B */
+    return AVS[(p.seat - 1) % 12];
   }
   function toast(msg) {
     var t = $("toast");
@@ -206,7 +113,7 @@
     try {
       var list = JSON.parse(localStorage.getItem("hk-muted-players") || "[]");
       if (!Array.isArray(list)) return false;
-      return list.some(function (m) { if (!m || typeof m !== "object") return false; /* ninefix56-B */
+      return list.some(function (m) {
         if (id && m.id === id) return true;
         if (id && m.id && m.id !== m.name) return false; /* 穩定ID優先，同名唔誤傷 */
         return !!(name && (m.name === name || m.id === name));
@@ -246,11 +153,6 @@
     ".seat.rr-seat .ring{position:absolute !important;left:0 !important;top:0 !important;width:67px !important;height:67px !important;margin:0 !important;pointer-events:none;z-index:2}" +
     ".seat.rr-seat .no{position:absolute;top:0;left:7px;width:21px;height:21px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a2a5e,#150b26 72%);border:2px solid #d4af37;color:#ffe9a8;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:4;box-sizing:border-box}" +
     ".seat.rr-seat .readypill{display:block;width:54px;height:16px;margin:-8px auto 0;position:relative;z-index:4}" +
-    ".readypill-wrap{position:relative;display:block;width:54px;height:16px;margin:-8px auto 0;z-index:4}" +
-    ".seat .readypill-wrap img.readypill{display:block;width:100%;height:100%;margin:0}" +
-    ".i18n-plate{display:none}" +
-    "html[lang=en] .i18n-plate{display:flex;align-items:center;justify-content:center;position:absolute;z-index:3;box-sizing:border-box;text-align:center;pointer-events:none;font-family:'Noto Serif TC','Noto Sans TC',serif;font-weight:900;line-height:1.05}" +
-    "html[lang=en] .plate-ready{left:12%;right:12%;top:9%;bottom:9%;border-radius:3px;z-index:5;background:linear-gradient(180deg,#2e7d32,#175c22 58%,#0f4a1a);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55);font-size:9.5px;letter-spacing:.2px}" +
     ".seat.rr-seat .hostplaque{display:block;width:40px;height:16px;margin:-7px auto 0;position:relative;z-index:4}" +
     ".seat.rr-seat .emptyimg{width:67px;height:67px;display:block}" +
     ".seat .rr-nm{display:block;margin-top:1px;font-size:10px;line-height:1.15;color:#f3e9c8;" +
@@ -280,7 +182,7 @@
     "#rrPanel .rr-row button{min-height:34px;font-size:12px;padding:4px 10px}" +
     "#rrPanel .rr-choice{display:block;width:100%;margin:7px 0;text-align:left;line-height:1.45;border-radius:12px}" +
     "#rrPanel .rr-choice small{display:block;font-size:12px;font-weight:700;opacity:.85;margin-top:2px}" +
-    "#rrPanel textarea{width:100%;box-sizing:border-box;min-height:74px;border-radius:10px;padding:9px 11px;border:1px solid rgba(212,175,55,.8);background:rgba(0,0,0,.45);color:#f3e9c8;font-family:inherit;font-size:16px;line-height:1.6}" +
+    "#rrPanel textarea{width:100%;box-sizing:border-box;min-height:74px;border-radius:10px;padding:9px 11px;border:1px solid rgba(212,175,55,.8);background:rgba(0,0,0,.45);color:#f3e9c8;font-family:inherit;font-size:13px;line-height:1.6}" +
     "#rrMicBtn{position:absolute;right:10px;top:108px;z-index:61;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(212,175,55,.85);background:rgba(24,10,40,.92);color:#f5d76e;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:13px;font-weight:700}" +
     ".seat .rr-badge{position:absolute;top:-2px;right:2px;z-index:6;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#c9a227 72%);border:1.5px solid #8a6d1f;color:#241a05;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-sizing:border-box}" +
     "#rrBoomBtn{position:absolute;right:10px;top:156px;z-index:61;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer;border:1px solid rgba(255,150,150,.9);background:linear-gradient(180deg,rgba(120,20,20,.95),rgba(60,8,8,.95));color:#ffe1e1;font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:13px;font-weight:900}" +
@@ -299,8 +201,8 @@
     var stage = $("stage");
     if (!stage || !state) return;
     stage.querySelectorAll(".seat").forEach(function (el) { el.remove(); });
-    var n = Math.max(1, Math.min(12, num56(state.size) || 12)), bySeat = {}; /* ninefix56-C size clamp */
-    rrPlayers().forEach(function (p) { bySeat[p.seat] = p; });
+    var n = state.size, bySeat = {};
+    state.players.forEach(function (p) { bySeat[p.seat] = p; });
     var mySeat = state.you && state.you.seat;
     for (var s = 1; s <= n; s++) {
       /* 6人房：六角形上三下三（-150 起順時針等距60°）；其他人數維持原角度 */
@@ -323,7 +225,7 @@
         var under = "";
         if (p.host) under = '<img class="hostplaque" src="assets/crops/lobby139-host-plaque.png" alt="房主">';
         else if (!state.started && p.ready)
-          under = '<span class="readypill-wrap"><img class="readypill" src="assets/crops/lobby139-ready-pill.png" alt="已準備"><span class="i18n-plate plate-ready" aria-hidden="true">已準備</span></span>';
+          under = '<img class="readypill" src="assets/crops/lobby139-ready-pill.png" alt="已準備">';
         var tags = "";
         if (p.isBot) tags += '<span class="rr-tag">Bot</span> ';
         if (p.botTakeover) tags += '<span class="rr-tag">Bot代打</span> ';
@@ -341,13 +243,7 @@
         var mute = (!p.isBot && (p.hostMuted || p.micAllowed === false ||
           (mutedMap[s] !== undefined ? mutedMap[s] : p.muted)))
           ? '<span class="rr-mute" aria-label="靜音">靜</span>' : "";
-        /* ninefix70-B: render other players' equipped effect from room_state players[].effect */
-        var fx70Img = "";
-        var FX70MAP = {"血月登場特效":"assets/crops/shop142-fx-bloodmoon.png","星辰降臨特效":"assets/crops/shop142-fx-galaxy.png","金色聲浪":"assets/crops/shop142-fx-speak-1.png","紫晶光環":"assets/crops/shop142-fx-speak-2.png","暗影狼嘯":"assets/crops/shop142-fx-speak-3.png"};
-        if (p.effect && FX70MAP[p.effect] && state.started && state.phase === "speech" && state.currentSpeaker === s)
-          /* ninefix71: halo BEHIND avatar (z0 under .av z1) + donut mask, never over face */
-          fx70Img = '<div class="hk71-seatfx" aria-hidden="true" style="position:absolute;left:50%;top:32px;transform:translate(-50%,-50%);width:160px;pointer-events:none;z-index:0"><img src="' + FX70MAP[p.effect] + '" alt="" style="width:100%;height:auto;display:block;-webkit-mask-image:radial-gradient(ellipse 21% 48% at 50% 50%,transparent 0 76%,#000 100%);mask-image:radial-gradient(ellipse 21% 48% at 50% 50%,transparent 0 76%,#000 100%)"></div>';
-        d.innerHTML = fx70Img +
+        d.innerHTML =
           ((p.alive === false && !p.idiotFlipped)
             ? '<div class="av"><span class="rr-skull" role="img" aria-label="已出局">☠️</span></div>'
             : '<div class="av"><img src="' + avatarSrc(p) + '" alt="' + esc(p.name) + '" class="botimg"></div>') +
@@ -363,7 +259,7 @@
     if (window.__paintNotes) window.__paintNotes();
     var occ = $("occCount");
     if (occ) occ.textContent = (state.started ? "遊戲中 " : "等待開局 ") +
-      rrPlayers().length + "/" + num56(state.size); /* ninefix56-C */
+      state.players.length + "/" + state.size;
     var rn = $("roomNo"); if (rn) rn.textContent = state.code;
     updateBoomBtn(); updateDuelBtn();
   }
@@ -437,7 +333,7 @@
   function hidePanel() { var el = $("rrPanel"); if (el) el.style.display = "none"; }
   function aliveOthers() {
     if (!state) return [];
-    return rrPlayers().filter(function (p) { return p.alive !== false; }); /* ninefix56-C */
+    return state.players.filter(function (p) { return p.alive !== false; });
   }
   function targetButtons(kind, label, allowSelf, excludeSeats) {
     var mySeat = state.you.seat;
@@ -494,19 +390,16 @@
     "oz_check", "oz_convert", "white_card_form", "scarecrow_guard", "oz_lion_hunt",
     "bride_choose", "bride_trio_kill", "shadow_master", "shadow_co_kill",
     "avenger_assassinate", "zombie_infect"];
-  var KNOWN_STEPS = ["guard", "wolves", "witch", "seer", "gargoyle", "dreamer", "poisoner", /* ninefix63 毒師 */
+  var KNOWN_STEPS = ["guard", "wolves", "witch", "seer", "gargoyle", "dreamer",
     "crow", "wolf_beauty", "hybrid", "magician", "black_market", "gift_use",
     "nightmare", "wolf_lady", "hunter_demon", "psychic", "mech_learn",
     "mech_skill", "dancer", "mask", "trickster", "bloodmoon_return",
     "mech2_learn", "mech2_skill", "phantom", "wolf_father", "wolf_daughter",
     "saint", "monk", "priest", "demon"].concat(B8_STEPS);
-  function b8Canon(step) { /* ninefix56-B: 原型名唔當 alias */
-    return (typeof step === "string" &&
-      Object.prototype.hasOwnProperty.call(B8_ALIAS, step)) ? B8_ALIAS[step] : step; }
+  function b8Canon(step) { return B8_ALIAS[step] || step; }
   function b8IsB8(step) { return B8_STEPS.indexOf(b8Canon(step)) !== -1; }
   function b8GiftList(ev, fallback) {
     var raw = ev.giftStock || ev.gifts || ev.items || ev.giftOptions || fallback || [];
-    if (!Array.isArray(raw)) raw = []; /* ninefix56-B */
     return raw.map(function (g) {
       return (g && typeof g === "object")
         ? { id: String(g.id || g.name || ""), name: String(g.name || g.id || "") }
@@ -819,7 +712,7 @@
       panel("<h3>夜晚行動</h3><p>等法官指示…</p>");
       return;
     }
-    prompt = ev; acted = false; magicianFirst = 0; if (!keepSel) wsFirstKnife = 0; /* ninefix63 */
+    prompt = ev; acted = false; magicianFirst = 0;
     multiPicks = []; maskCheckSel = 0;
     if (!keepSel) {
       mech2Sel = { identityIdx: null, form: "guard" };
@@ -828,7 +721,7 @@
         checkTarget: 0, swapFirst: 0, items: [] };
     }
     var stepName = { guard: "守衛守護", wolves: "狼人刀人", witch: "女巫行動", seer: "預言家查驗",
-      gargoyle: "石像鬼查驗身份", dreamer: "攝夢人揀夢遊者", poisoner: "毒師用毒", /* ninefix63 */ crow: "烏鴉誹謗", wolf_beauty: "狼美人魅惑",
+      gargoyle: "石像鬼查驗身份", dreamer: "攝夢人揀夢遊者", crow: "烏鴉誹謗", wolf_beauty: "狼美人魅惑",
       hybrid: "混子認榜樣", magician: "魔術師交換", black_market: "黑市商人贈道具",
       gift_use: "幸運兒用道具", nightmare: "夢魘恐懼", wolf_lady: "狼妃封鎖",
       hunter_demon: "獵魔人狩獵", psychic: "通靈師查驗身份",
@@ -852,7 +745,7 @@
       avenger_assassinate: "復仇者刺殺", zombie_infect: "殭屍感染"
       }[b8Canon(ev.step)] || ev.step;
     if (ev.step === "mech_skill" && ev.learnedRole)
-      stepName = "機械狼 · 模仿" + esc(ev.learnedRole); /* ninefix56-B */
+      stepName = "機械狼 · 模仿" + ev.learnedRole;
     var extra = "";
     if (ev.step === "witch") {
       extra = "<p>今晚被刀：" + (ev.wolfTarget ? ev.wolfTarget + "號" : "無") +
@@ -875,8 +768,8 @@
       '<button type="button" data-rr-act="hybrid-pass">唔認榜樣</button></div>';
     if (ev.step === "magician") extra = "<p>揀兩位玩家交換：今晚所有夜行動目標會喺佢哋之間轉嫁。" +
       "每人每局最多被換一次" +
-      (seatList56(ev.swappedSeats).length
-        ? "（已換過：" + seatList56(ev.swappedSeats).join("、") + "號，唔可以再換）" : "") + /* ninefix56-B */
+      ((ev.swappedSeats && ev.swappedSeats.length)
+        ? "（已換過：" + ev.swappedSeats.join("、") + "號，唔可以再換）" : "") +
       '。</p><p id="rrMagFirst">先揀第一位…</p><div class="rr-btns">' +
       '<button type="button" data-rr-act="magician-pass">唔交換</button></div>';
     if (ev.step === "black_market") extra = "<p>贈一件道具俾一位玩家（成局一次）：贈中狼人你會出局。" +
@@ -1009,42 +902,26 @@
     if (ev.step === "demon") extra = "<p>附身揀 1 個未附身過嘅玩家（包括自己）；" +
       "守衛守護或女巫毒落喺佢身上會失效，施放者反噬死亡。你唔可以自爆，" +
       "第二晚起唔再跟狼隊落刀。</p>";
-    /* ninefix63 狼靈幻境真人（平衡版）：毒師/首夜唔刀/火第二刀/冰封/攝夢可守自己連守 */
-    var isWS63 = state && state.board === "12-wolf-spirit";
-    if (ev.step === "poisoner") extra = "<p>你係毒師：全程得 1 瓶毒（無解藥），揀一位玩家毒殺，或者留返。毒藥" +
-      (ev.poisonLeft ? "可用" : "已用") + "。</p>" +
-      (ev.sealed ? "<p>冰封之夜：預言家同毒師今晚被封印，揀咗都唔消耗、唔生效。</p>" : "") +
-      '<div class="rr-btns"><button type="button" data-rr-act="poisoner-pass">唔用毒，留返</button></div>';
-    if (ev.step === "wolves" && ev.firstNightNoKnife)
-      extra = "<p>首夜狼隊只相認，唔可以刀人。確認隊友後撳下面等天亮。</p>" +
-        '<div class="rr-btns"><button type="button" class="rr-gold" data-rr-act="wolves-first-pass">首夜唔刀，確認</button></div>';
-    if (ev.step === "wolves" && ev.fireExtraKnife)
-      extra = "<p>火狼王效果夜：狼隊今晚有兩刀。先揀第一刀目標，再揀第二刀目標（第二刀只刀平民，刀中神職唔生效；可以唔落第二刀）。</p>" +
-        '<p id="rrWsKnife">' + (wsFirstKnife ? "第一刀：" + wsFirstKnife + "號；再揀第二刀…" : "先揀第一刀…") + "</p>" +
-        (wsFirstKnife ? '<div class="rr-btns"><button type="button" data-rr-act="wolves-second-pass">唔落第二刀，提交第一刀</button></div>' : "");
-    if (ev.step === "seer" && isWS63 && ev.sealed)
-      extra = "<p>冰封之夜：預言家今晚被封印，查唔到。可以照揀一位查（結果查唔到），或者唔查。</p>" +
-        '<div class="rr-btns"><button type="button" data-rr-act="seer-pass">唔查驗</button></div>';
-    if (ev.step === "dreamer" && isWS63)
-      extra = "<p>攝夢人：每晚必揀一位夢遊者（呢板可以守自己、可以連守同一人；連夢同一人第二晚夢死）。夢遊者今晚免疫狼刀同毒。</p>";
     if (b8IsB8(ev.step)) extra += b8Extra(ev);
     else if (KNOWN_STEPS.indexOf(ev.step) === -1) {
       extra += "<p>" + esc(ev.text ||
         "法官安排緊你嘅行動，請等候指示…") + "</p>";
     }
     var b8Cfg = b8TargetCfg(ev);
-    var wolfBox = ""; /* ninefix70-B: voice only, wolf text chat UI removed */
+    var wolfBox = ev.step === "wolves"
+      ? '<p style="text-align:left">🐺 狼隊頻道<span id="rrWolfLog"></span></p>' +
+        '<div class="rr-btns"><input id="rrWolfText" maxlength="200" placeholder="同狼隊友講…" ' +
+        'style="flex:1;min-height:40px;border-radius:999px;padding:6px 12px;border:1px solid rgba(212,175,55,.8);background:rgba(0,0,0,.4);color:#f3e9c8;font-size:16px">' +
+        '<button type="button" data-rr-wolfsend="1">傳送</button></div>' : "";
     panel("<h3>第" + ev.day + "夜 · " + stepName + "</h3>" +
       "<p>你係「" + esc(ev.role) + "」" +
       (KNOWN_STEPS.indexOf(ev.step) === -1 && !b8IsB8(ev.step)
         ? "，等法官指示…</p>" : "，揀目標（經伺服器結算）。</p>") + extra +
-      ((b8Cfg && b8Cfg.hide) || (ev.step === "wolves" && ev.firstNightNoKnife) ||
-        (ev.step === "poisoner" && !ev.poisonLeft) ? "" : /* ninefix63 首夜唔出刀人掣；ninefix64 毒師無毒唔出目標掣（撳咗 error 會卡面板） */
+      (b8Cfg && b8Cfg.hide ? "" :
       targetButtons(b8Cfg ? b8Cfg.kind :
           ev.step === "witch" ? "witch-poison" : ev.step, stepName,
         b8Cfg ? b8Cfg.allowSelf :
-        ev.step === "guard" || ev.step === "magician" || ev.step === "poisoner" ||
-        (ev.step === "dreamer" && state && state.board === "12-wolf-spirit") || /* ninefix63 */
+        ev.step === "guard" || ev.step === "magician" ||
         ev.step === "dancer" || ev.step === "mask" ||
         ev.step === "trickster" ||
         (ev.step === "mech_skill" && ev.skillKind === "guard") ||
@@ -1056,7 +933,7 @@
            (mech2Slot.skillKind === "phantom" && mech2Sel.form === "guard"))),
         b8Cfg ? b8Cfg.exclude :
         ev.step === "gargoyle" ? (ev.checkedSeats || []) :
-        ev.step === "dreamer" ? ((state && state.board === "12-wolf-spirit") ? [] : (ev.lastDreamTarget ? [ev.lastDreamTarget] : [])) : /* ninefix63 可連守 */
+        ev.step === "dreamer" ? (ev.lastDreamTarget ? [ev.lastDreamTarget] : []) :
         ev.step === "crow" ? (ev.lastCrowTarget ? [ev.lastCrowTarget] : []) :
         ev.step === "magician" ? (ev.swappedSeats || []) :
         ev.step === "wolf_beauty" ? (ev.lastCharmTarget ? [ev.lastCharmTarget] : []) :
@@ -1093,7 +970,14 @@
              ? (mech2Slot.guardLast ? [mech2Slot.guardLast] : []) : []) :
         null)) + wolfBox);
     wirePanelButtons();
-    /* ninefix70-B: wolf text send removed (voice only) */
+    var ws = $("rrPanel").querySelector("[data-rr-wolfsend]");
+    if (ws) ws.addEventListener("click", function () {
+      var inp = $("rrWolfText");
+      if (inp && inp.value.trim()) {
+        if (HKServer.wolfChat(inp.value.trim())) inp.value = "";
+        else toast("未連接伺服器，狼隊訊息未傳出，請再試。");
+      }
+    });
   }
   function wirePanelButtons() {
     var el = $("rrPanel"); if (!el) return;
@@ -1485,32 +1369,11 @@
           panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
           return;
         }
-        /* ninefix63 狼靈真人提交 */
-        if ((act === "poisoner-pass" || act === "seer-pass" || act === "wolves-first-pass") && !acted) {
-          acted = true;
-          HKServer.nightAction(act === "poisoner-pass" ? { kind: "poisoner_poison", target: null }
-            : act === "seer-pass" ? { kind: "seer_check", target: null }
-            : { kind: "wolf_kill", target: null });
-          panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>"); return;
-        }
-        if (act === "wolves-second-pass" && !acted && wsFirstKnife) {
-          acted = true;
-          HKServer.nightAction({ kind: "wolf_kill", target: wsFirstKnife, secondTarget: null });
-          panel("<h3>已提交</h3><p>第一刀 " + wsFirstKnife + "號，唔落第二刀，等其他狼隊友…</p>"); return;
-        }
-        if (act === "wolves" && prompt && prompt.fireExtraKnife && !acted) {
-          if (!wsFirstKnife) { wsFirstKnife = seat; showPrompt(prompt, true); return; }
-          if (seat === wsFirstKnife) { toast("第二刀要揀唔同目標。"); return; }
-          acted = true;
-          HKServer.nightAction({ kind: "wolf_kill", target: wsFirstKnife, secondTarget: seat });
-          panel("<h3>已提交</h3><p>第一刀 " + wsFirstKnife + "號、第二刀 " + seat + "號，等其他狼隊友…</p>"); return;
-        }
         if (acted) return; acted = true;
         var action = null;
         if (act === "guard") action = { kind: "guard", target: seat };
         else if (act === "wolves") action = { kind: "wolf_kill", target: seat };
         else if (act === "seer") action = { kind: "seer_check", target: seat };
-        else if (act === "poisoner") action = { kind: "poisoner_poison", target: seat }; /* ninefix63 */
         else if (act === "witch-save") action = { kind: "witch", save: true };
         else if (act === "witch-poison") action = { kind: "witch", poison: seat };
         else if (act === "witch-pass") action = { kind: "witch" };
@@ -1582,13 +1445,13 @@
   }
   function showMicPanel() {
     if (!state || !state.you || !state.you.host) return;
-    var rows = rrPlayers().filter(function (p) { return !p.isBot; }).map(function (p) { /* ninefix56-C */
+    var rows = state.players.filter(function (p) { return !p.isBot; }).map(function (p) {
       var me = p.seat === state.you.seat;
       var st = p.hostMuted ? "房主靜音中" : (p.micAllowed === false ? "控麥靜音" :
         (p.muted ? "已靜音" : "開麥中"));
-      return '<div class="rr-row"><span>' + num56(p.seat) + "號 " + esc(p.name) + /* ninefix56-C */
+      return '<div class="rr-row"><span>' + p.seat + "號 " + esc(p.name) +
         (me ? "（我）" : "") + " · " + st + "</span>" +
-        (me ? "" : '<button type="button" data-rr-mute="' + num56(p.seat) + '" data-on="' + /* ninefix56-merge */
+        (me ? "" : '<button type="button" data-rr-mute="' + p.seat + '" data-on="' +
           (p.hostMuted ? "0" : "1") + '">' + (p.hostMuted ? "解除靜音" : "靜音") + "</button>") +
         "</div>";
     }).join("");
@@ -1638,14 +1501,12 @@
       window.open(wa, "_blank"); });
     el.querySelector("[data-rr-copy]").addEventListener("click", function () {
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () {
-        toast("邀請連結已複製。"); }).catch(function () { toast("複製唔到，請手動複製邀請連結。"); });
-      else toast("複製唔到，請手動複製邀請連結。");
+        toast("邀請連結已複製。"); });
     });
     el.querySelector("[data-rr-share]").addEventListener("click", function () {
       if (navigator.share) navigator.share({ title: "HK狼人殺", text: text }).catch(function () {});
       else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () {
-        toast("邀請連結已複製。"); }).catch(function () { toast("複製唔到，請手動複製邀請連結。"); });
-      else toast("複製唔到，請手動複製邀請連結。");
+        toast("邀請連結已複製。"); });
     });
     el.querySelector("[data-rr-close]").addEventListener("click", hidePanel);
   }
@@ -1655,12 +1516,9 @@
   var PHRASES = ["我係好人，唔好投我。", "我有身份，今晚會自證。",
     "跟住預言家查殺走。", "呢個發言好狼，重點聽。", "過咪，聽埋其他人先。"];
   function showReplay() {
-    var log = arr56(state && state.log).filter(function (l) {
-      return l && typeof l === "object"; }); /* ninefix56-B */
-    var roles = arr56(state && state.roles).filter(function (r) {
-      return r && typeof r === "object";
-    }).map(function (r) {
-      return num56(r.seat) + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>");
+    var log = (state && state.log) || [];
+    var roles = state && state.roles ? state.roles.map(function (r) {
+      return r.seat + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>") : "";
     panel("<h3>📜 覆盤</h3><p style='text-align:left'>" +
       (log.length ? log.map(function (l) { return "· " + esc(l.text); }).join("<br>")
         : "未有記錄。") + (roles ? "<br><br>" + roles : "") + "</p>" +
@@ -1668,10 +1526,6 @@
     $("rrPanel").querySelector("[data-rr-close]").addEventListener("click", hidePanel);
   }
   function shareImage() {
-    /* ninefix43: canvas share image follows UI language (EN branch only;
-       zh-HK/zh-CN keep the original strings/layout exactly). */
-    var _en = !!(window.HKI18n && HKI18n.get() === "en");
-    var T = function (t) { return window.HKI18n ? HKI18n.t(t) : t; };
     var c = document.createElement("canvas"); c.width = 720; c.height = 960;
     var x = c.getContext("2d");
     var g = x.createLinearGradient(0, 0, 0, 960);
@@ -1680,41 +1534,35 @@
     x.strokeStyle = "#d4af37"; x.lineWidth = 6; x.strokeRect(24, 24, 672, 912);
     x.textAlign = "center"; x.fillStyle = "#f5d76e";
     x.font = "900 54px 'Noto Serif TC',serif";
-    x.fillText(_en ? T("HK狼人殺") : "HK狼人殺", 360, 120);
+    x.fillText("HK狼人殺", 360, 120);
     x.font = "900 64px 'Noto Serif TC',serif"; x.fillStyle = "#fff3c4";
-    x.fillText(_en ? T(state && state.winner === "wolf" ? "狼人勝" : "好人勝") : (state && state.winner === "wolf" ? "狼人勝" : "好人勝"), 360, 220);
+    x.fillText(state && state.winner === "wolf" ? "狼人勝" : "好人勝", 360, 220);
     if (state && state.mvp) {
       x.font = "700 36px 'Noto Serif TC',serif"; x.fillStyle = "#f5d76e";
-      x.fillText(_en ? ("🏆 MVP No. " + state.mvp.seat + " " + state.mvp.name +
-        " (" + state.mvp.score + " pts)") : ("🏆 MVP " + state.mvp.seat + "號 " + state.mvp.name +
-        "（" + state.mvp.score + "分）"), 360, 300);
+      x.fillText("🏆 MVP " + state.mvp.seat + "號 " + state.mvp.name +
+        "（" + state.mvp.score + "分）", 360, 300);
     }
     x.font = "28px 'Noto Serif TC',serif"; x.fillStyle = "#f3e9c8";
-    arr56(state && state.roles).filter(function (r) { return r && typeof r === "object"; }).slice(0, 12).forEach(function (r, i) { /* ninefix56-merge */
-      var line = _en ? ("No. " + r.seat + " " + r.name + " \u201C" + T(r.role) + "\u201D")
-                     : (r.seat + "號 " + r.name + "「" + r.role + "」");
-      if (_en) { var fs = 28; x.font = fs + "px 'Noto Serif TC',serif";
-        while (x.measureText(line).width > 640 && fs > 16) { fs -= 2; x.font = fs + "px 'Noto Serif TC',serif"; } }
-      x.fillText(line, 360, 380 + i * 42);
-      if (_en) x.font = "28px 'Noto Serif TC',serif";
+    ((state && state.roles) || []).slice(0, 12).forEach(function (r, i) {
+      x.fillText(r.seat + "號 " + r.name + "「" + r.role + "」", 360, 380 + i * 42);
     });
     x.font = "24px 'Noto Serif TC',serif"; x.fillStyle = "#b9a86a";
-    x.fillText(_en ? T("香港廣東話狼人殺 · 一齊湊局") : "香港廣東話狼人殺 · 一齊湊局", 360, 900);
+    x.fillText("香港廣東話狼人殺 · 一齊湊局", 360, 900);
     c.toBlob(function (blob) {
       var file = new File([blob], "hk-werewolf-result.png", { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: _en ? T("HK狼人殺戰績") : "HK狼人殺戰績" }).catch(function () {});
+        navigator.share({ files: [file], title: "HK狼人殺戰績" }).catch(function () {});
       } else {
         var a = document.createElement("a");
         a.href = URL.createObjectURL(blob); a.download = "hk-werewolf-result.png";
-        a.click(); toast(_en ? T("分享圖已下載。") : "分享圖已下載。");
+        a.click(); toast("分享圖已下載。");
       }
     }, "image/png");
   }
   function endPanel(winner, rolesHtml) {
-    var mvp = state && state.mvp && typeof state.mvp === "object"
-      ? "<p>🏆 MVP：" + num56(state.mvp.seat) + "號 " + esc(state.mvp.name) +
-        "（" + num56(state.mvp.score) + "分）</p>" : ""; /* ninefix56-C */
+    var mvp = state && state.mvp
+      ? "<p>🏆 MVP：" + state.mvp.seat + "號 " + esc(state.mvp.name) +
+        "（" + state.mvp.score + "分）</p>" : "";
     panel("<h3>" + (winner === "wolf" ? "狼人勝" : "好人勝") + "</h3>" + mvp +
       "<p>" + rolesHtml + "</p>" +
       '<div class="rr-btns"><button type="button" data-rr-replay="1">📜 覆盤</button>' +
@@ -1738,7 +1586,7 @@
   }
   function myPlayer() {
     if (!state || !state.you) return null;
-    return rrPlayers().filter(function (p) { return p.seat === state.you.seat; })[0] || null; /* ninefix56-C */
+    return state.players.filter(function (p) { return p.seat === state.you.seat; })[0] || null;
   }
   function amAlive() { var me = myPlayer(); return !!(me && me.alive !== false); }
   var WOLF_ROLES = ["狼人", "狼王", "白狼王", "惡靈騎士", "石像鬼", "狼美人",
@@ -1753,11 +1601,10 @@
     return ok;
   }
   function seatName(seat) {
-    seat = num56(seat); /* ninefix56-B: seat 字串 payload 唔入 panel */
-    var p = state && rrPlayers().filter(function (x) { return x.seat === seat; })[0]; /* ninefix56-B+C */
+    var p = state && state.players.filter(function (x) { return x.seat === seat; })[0];
     return seat + "號" + (p ? " " + esc(p.name) : "");
   }
-  function secsText(sec) { sec = num56(sec); return sec ? "（" + sec + "秒）" : ""; } /* ninefix56-B */
+  function secsText(sec) { return sec ? "（" + sec + "秒）" : ""; }
   function boomEligible() {
     if (!hasSheriff() || !state || !state.started) return false;
     if (page !== "day.html" && page !== "night.html") return false;
@@ -1795,7 +1642,7 @@
       b = document.createElement("button");
       b.id = "rrDuelBtn"; b.type = "button"; b.textContent = "⚔ 騎士決鬥";
       b.addEventListener("click", function () {
-        panel("<h3>騎士決鬥（每局一次）</h3><p>白天發言、投票前可發動，唔使有警長。<!-- ninefix62-D -->決鬥狼人：狼死即入夜；決鬥好人：你出局，發言繼續。揀目標：</p>" +
+        panel("<h3>騎士決鬥（每局一次）</h3><p>有存活警長先可發動。決鬥狼人：狼死即入夜；決鬥好人：你出局，發言繼續。揀目標：</p>" +
           targetButtons("knight-duel", "決鬥", false, null));
         wirePanelButtons();
       });
@@ -1855,7 +1702,7 @@
   }
   function showSheriffVote(candidates, seconds, pk) {
     if (!hasSheriff()) return;
-    sheriffCandidates = seatList56(candidates && candidates.length ? candidates : sheriffCandidates); /* ninefix56-B */
+    sheriffCandidates = (candidates || sheriffCandidates || []).slice();
     sheriffVoted = false;
     var me = myPlayer();
     var iAmCandidate = state && state.you &&
@@ -1882,15 +1729,11 @@
     wirePanelButtons();
   }
   function votesText(votes) {
-    if (!votes || typeof votes !== "object") return ""; /* ninefix56-B */
-    if (Array.isArray(votes)) return votes.filter(function (v) {
-      return v && typeof v === "object";
-    }).map(function (v) {
-      return num56(v.seat || v.target) + "號 " +
-        num56(v.count != null ? v.count : v.votes) + "票";
+    if (!votes) return "";
+    if (Array.isArray(votes)) return votes.map(function (v) {
+      return (v.seat || v.target) + "號 " + (v.count != null ? v.count : v.votes) + "票";
     }).join("；");
-    return Object.keys(votes).filter(function (k) { return num56(k) >= 1; })
-      .map(function (k) { return num56(k) + "號 " + num56(votes[k]) + "票"; }).join("；");
+    return Object.keys(votes).map(function (k) { return k + "號 " + votes[k] + "票"; }).join("；");
   }
   function showBadgeTransfer(fromSeat, seconds) {
     if (!hasSheriff()) return;
@@ -2037,8 +1880,6 @@
 
   /* ---------- server 事件 ---------- */
   function onEvent(ev) {
-    ev = sanitizeEvent56(ev); /* ninefix56-B */
-    if (!ev) return;
     if (ev.type === "status") {
       if (ev.status === "reconnecting") {
         showReconnectBanner("⚠ 斷線，自動重連中（第 " + (ev.attempt || 1) +
@@ -2057,21 +1898,6 @@
       toast(ev.autoRejoined ? "已重連並返入房間，恢復狀態中…"
                              : "已重連伺服器。");
       runPendingEnter();
-    } else if (ev.type === "queue_left" || ev.type === "queue_timeout" ||
-        ev.type === "queue_cancelled") {
-      /* ninefix47: 配對已完結（斷線認領唔到/逾時/取消）唔好再顯示「配對中」 */
-      var qq = $("rrPanel");
-      if (qq && qq.querySelector("[data-qq-waiting]")) {
-        panel("<h3>一鍵湊局已取消</h3><p>" +
-          (ev.type === "queue_timeout" ? "等太耐未湊夠人，配對已逾時。"
-            : "配對已中斷（可能係斷線），未入到真人房。") +
-          "可以再試一鍵湊局，或者開房邀請朋友。</p>" +
-          '<div class="rr-btns"><button type="button" data-qq-back="1">返大廳</button></div>');
-        var qb = $("rrPanel").querySelector("[data-qq-back]");
-        if (qb) qb.addEventListener("click", function () {
-          location.href = hallFor(params.get("board") || "12-wolfking-guard");
-        });
-      }
     } else if (ev.type === "room_state") {
       hideReconnectBanner();
       state = ev;
@@ -2081,23 +1907,11 @@
       var qqWait = $("rrPanel");
       if (qqWait && qqWait.querySelector("[data-qq-waiting]")) hidePanel();
       if (ev.you && ev.you.role) myRole = ev.you.role;
-      /* ninefix64 預言家重連/跳頁錯過 seer_result：state.you.seerResult 補 toast（去重） */
-      if (ev.you && ev.you.seerResult) {
-        var sr64 = ev.you.seerResult;
-        var srKey = sr64.day + "/" + sr64.target + "/" + sr64.isWolf + "/" + !!sr64.unknown;
-        if (srKey !== seerResultSeenKey) {
-          seerResultSeenKey = srKey;
-          toast("查驗結果：" + (sr64.target ? sr64.target + "號" : "") +
-            (sr64.unknown || sr64.isWolf === null || sr64.isWolf === undefined
-              ? "查唔到" + (sr64.sealed ? "（冰封之夜）" : "")
-              : "係「" + (sr64.isWolf ? "狼人" : "好人") + "」"));
-        }
-      }
       renderSeats(); updateLobbyChrome(); applyMicPolicy();
       if (page === "night.html" || page === "day.html") ensureVoice();
       if (page === "night.html" || page === "day.html") {
         var ph = $("phaseName");
-        var phaseMap56 = { night: "第" + ev.day + "夜", day: "第" + ev.day + "日",
+        var phaseText = { night: "第" + ev.day + "夜", day: "第" + ev.day + "日",
           speech: "第" + ev.day + "日 · 發言", vote: "第" + ev.day + "日 · 放逐投票",
           sheriff_signup: "第" + ev.day + "日 · 警長上警",
           sheriff_speech: "第" + ev.day + "日 · 警上發言",
@@ -2110,30 +1924,21 @@
           prince_choice: "第" + ev.day + "日 · 王子逆轉選擇",
           badge_transfer: "第" + ev.day + "日 · 警徽移交",
           boom_last_words: "第" + ev.day + "日 · 自爆遺言",
-          ended: "遊戲結束", lobby: "等待開局" };
-        var phaseText = Object.prototype.hasOwnProperty.call(phaseMap56, ev.phase)
-          ? phaseMap56[ev.phase] : ev.phase; /* ninefix56-merge 原型 phase 唔拎函數 */
+          ended: "遊戲結束", lobby: "等待開局" }[ev.phase] || ev.phase;
         if (ph) ph.textContent = phaseText;
         if (window.__dayTopbar && page === "day.html") __dayTopbar(ev.day,
           ev.phase === "speech" ? ((state.currentSpeaker || currentSpeechSeat) ? (state.currentSpeaker || currentSpeechSeat) + "號發言中" : "發言")
-          : (Object.prototype.hasOwnProperty.call({ day: 1, vote: 1, ended: 1, lobby: 1 }, ev.phase)
-            ? { day: "公佈死訊", vote: "放逐投票", ended: "遊戲結束", lobby: "等待開局" }[ev.phase]
-            : ev.phase)); /* ninefix56-merge */
+          : ({ day: "公佈死訊", vote: "放逐投票", ended: "遊戲結束", lobby: "等待開局" }[ev.phase] || ev.phase));
         var ml = $("modeLabel"); if (ml) ml.textContent = ev.size + "人真人房";
         var el = $("rrPanel");
         if (ev.phase === "ended") {
           /* game_over 可能喺跳頁期間錯過（重連只收到 room_state）：
              用 state.winner/roles 補返結算面板，唔好卡「等法官指示」。 */
-          var roles = arr56(ev.roles).filter(function (r) {
-            return r && typeof r === "object"; }).map(function (r) {
-            return num56(r.seat) + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>"); /* ninefix56-B */
-          /* ninefix64 錯過 game_over 重連：state 附身揭曉補返 */
-          if (ev.wolfSpiritPossessedSeat) roles += "<br>狼靈附身：" +
-            num56(ev.wolfSpiritPossessedSeat) + "號「" +
-            esc(ev.wolfSpiritPossessedRole || "") + "」（完局揭曉）";
+          var roles = (ev.roles || []).map(function (r) {
+            return r.seat + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>");
           endPanel(ev.winner, roles);
         } else if (el && el.innerText.indexOf("連接伺服器中") !== -1)
-          panel("<h3>真人局</h3><p>" + esc(phaseText) + "，等法官指示…" + /* ninefix56-C phase payload 唔入 innerHTML */
+          panel("<h3>真人局</h3><p>" + phaseText + "，等法官指示…" +
             (myRole ? "你係「" + esc(myRole) + "」。" : "") + "</p>");
         /* 警長 phase 變化先補面板（重連/跳頁），同 phase 唔重畫免洗走選擇 */
         if (ev.phase !== lastPhase) sheriffPhasePanel(ev);
@@ -2176,7 +1981,7 @@
       myRole = ev.role;
       try { sessionStorage.setItem("hk-server-role", JSON.stringify(ev)); } catch (e) {}
       toast("你嘅身份係「" + ev.role + "」" +
-        (seatList56(ev.wolfTeammates).length ? "，狼隊友：" + seatList56(ev.wolfTeammates).join("、") + "號" : "") + /* ninefix56-B */
+        (ev.wolfTeammates ? "，狼隊友：" + ev.wolfTeammates.join("、") + "號" : "") +
         (ev.familyMate ? "，家人喺 " + ev.familyMate + "號" : ""));
     } else if (ev.type === "game_started") {
       if (window.HKDodge) HKDodge.consumeForServer(ev.board || (state && state.board) || "");
@@ -2193,12 +1998,7 @@
     } else if (ev.type === "night_prompt") {
       showPrompt(ev);
     } else if (ev.type === "seer_result") {
-      seerResultSeenKey = ev.day + "/" + ev.target + "/" + ev.isWolf + "/" + !!ev.unknown; /* ninefix64 */
-      /* ninefix63 附身/冰封查唔到，唔當好人 */
-      if (ev.unknown || ev.isWolf === null || ev.isWolf === undefined)
-        panel("<h3>查驗結果</h3><p>" + (ev.target ? ev.target + "號" : "") + "查唔到" +
-          (ev.sealed ? "（冰封之夜，預言家被封印）" : "") + "。</p>");
-      else panel("<h3>查驗結果</h3><p>" + ev.target + "號係「" + (ev.isWolf ? "狼人" : "好人") + "」。</p>");
+      panel("<h3>查驗結果</h3><p>" + ev.target + "號係「" + (ev.isWolf ? "狼人" : "好人") + "」。</p>");
     } else if (ev.type === "gargoyle_result") {
       panel("<h3>石像鬼查驗</h3><p>" + ev.target + "號嘅身份係「" + esc(ev.role) + "」。</p>");
     } else if (ev.type === "psychic_result") {
@@ -2288,8 +2088,8 @@
       panel("<h3>熊咆哮</h3><p>" + esc(ev.text || (ev.roar ? "熊咆哮了！" : "熊沒有咆哮。")) +
         "</p><p>熊左右鄰座有存活狼人先會咆哮。</p>");
     } else if (ev.type === "shot_prompt") {
-      var cands = seatList56(ev.candidates).map(function (s) { /* ninefix56-B */
-        var pp = state && rrPlayers().filter(function (p) { return p.seat === s; })[0]; /* ninefix56-C */
+      var cands = (ev.candidates || []).map(function (s) {
+        var pp = state && state.players.filter(function (p) { return p.seat === s; })[0];
         return '<button type="button" data-rr-act="shot" data-seat="' + s + '">' +
           s + "號" + (pp ? " " + esc(pp.name) : "") + "</button>"; }).join("");
       panel("<h3>開槍</h3><p>你係「" + esc(ev.role || "") + "」，出局可以開槍帶走一位玩家，或者壓槍。</p>" +
@@ -2306,28 +2106,12 @@
       if (state && state.you) state.you.seat = ev.seat;
       toast("座位重排，你而家係 " + ev.seat + "號。");
     } else if (ev.type === "wolf_vote") {
-      /* ninefix64 首夜 pass 唔好出「刀 null號」；火夜顯示埋第二刀 */
-      toast(ev.firstNightNoKnife || !ev.target
-        ? "狼隊友 " + ev.fromSeat + "號確認首夜唔刀"
-        : "狼隊友 " + ev.fromSeat + "號想刀 " + ev.target + "號" +
-          (ev.secondTarget ? "，第二刀 " + ev.secondTarget + "號" : ""));
-    } else if (ev.type === "poisoner_result") { /* ninefix63 */
-      panel("<h3>毒師</h3><p>" + (ev.sealed
-        ? "冰封之夜，毒藥被封印，唔消耗、唔生效。"
-        : ev.target ? "已落毒 " + ev.target + "號（天亮結算先知結果；目標若今晚已刀死，毒藥唔消耗）。" /* ninefix64 poisonLeft 係結算前數字，唔好寫剩幾瓶 */
-        : "今晚唔用毒，留返之後。") + "</p>");
-    } else if (ev.type === "wolf_spirit_flip") { /* ninefix63 翻牌暗示 */
-      panel("<h3>狼王翻牌</h3><p>" + ev.seat + "號翻牌為「" + esc(ev.role || "") + "」。" +
-        (ev.effect === "ice_seal" ? "下一晚預言家同毒師被冰封，狼隊唔可以自爆。"
-         : ev.effect === "fire_extra_knife" ? "佢留多一晚，下一晚狼隊有兩刀（第二刀只刀平民），狼隊唔可以自爆；點完刀先退出。"
-         : "最後一狼，冇死後效果。") + "</p>");
-      toast(ev.seat + "號翻牌「" + (ev.role || "") + "」");
+      toast("狼隊友 " + ev.fromSeat + "號想刀 " + ev.target + "號");
     } else if (ev.type === "day_announce") {
-      var deaths = (seatList56(ev.deaths).length ? seatList56(ev.deaths).join("、") + "號出局" : "平安夜，無人出局") + /* ninefix56-B */
+      var deaths = (ev.deaths && ev.deaths.length ? ev.deaths.map(function (d) { return d.seat || d; }).join("、") + "號出局" : "平安夜，無人出局") +
         (ev.bearRoar === true ? "。熊咆哮了！" : ev.bearRoar === false ? "。熊沒有咆哮。" : "") +
         (ev.burnedSeat ? "。" + ev.burnedSeat + "號被焚書焚中，今日可發言唔可投票" : "") +
-        (ev.whiteCatDelayed ? "。" + ev.whiteCatDelayed + "號白貓延遲死亡，今日投票後出局" : "") +
-        (ev.poisonHint ? "。" + esc(ev.poisonHintText || "昨晚有人中毒，但毒藥似乎失效了。") : ""); /* ninefix63 毒失效暗示 */
+        (ev.whiteCatDelayed ? "。" + ev.whiteCatDelayed + "號白貓延遲死亡，今日投票後出局" : "");
       if (page === "night.html") {
         try { sessionStorage.setItem("hk-server-day", JSON.stringify(ev)); } catch (e) {}
         location.href = "day.html?srv=1&room=" + encodeURIComponent(state ? state.code : "");
@@ -2358,7 +2142,7 @@
         })();
       } else panel("<h3>" + ev.seat + "號發言中</h3><p>聽緊…</p>");
     } else if (ev.type === "vote_begin") {
-      var meP = state && rrPlayers().filter(function (p) { /* ninefix56-C */
+      var meP = state && state.players.filter(function (p) {
         return state.you && p.seat === state.you.seat; })[0];
       if (meP && meP.idiotFlipped) {
         panel("<h3>放逐投票</h3><p>你已翻牌出局，失去投票權（發言階段仍可發言），觀戰等結果…</p>"); return;
@@ -2399,20 +2183,18 @@
         (ev.loversDeath ? "<br>情侶殉情：" + ev.loversDeath + "號出局。" : "") +
         (ev.assassinMark ? "<br>刺客單票已標記，目標翌晚出局。" : "") + "</p>");
     } else if (ev.type === "game_over") {
-      var roles = arr56(ev.roles).filter(function (r) {
-        return r && typeof r === "object"; }).map(function (r) {
-        return num56(r.seat) + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>"); /* ninefix56-B */
+      var roles = (ev.roles || []).map(function (r) {
+        return r.seat + "號 " + esc(r.name) + "「" + esc(r.role) + "」"; }).join("<br>");
       markNewbie("finished");
       if (ev.mvp && state) state.mvp = ev.mvp;
       if (ev.log && state) state.log = ev.log;
       if (ev.roles && state) state.roles = ev.roles;
       if (state) state.winner = ev.winner;
-      if (ev.wolfSpiritPossessedSeat) roles += "<br>狼靈附身：" + num56(ev.wolfSpiritPossessedSeat) + "號「" + esc(ev.wolfSpiritPossessedRole || "") + "」（完局揭曉）"; /* ninefix63 */
       endPanel(ev.winner, roles);
     } else if (ev.type === "sheriff_signup_begin") {
       mySignup = null; showSheriffSignup(ev);
     } else if (ev.type === "sheriff_candidates") {
-      sheriffCandidates = seatList56(ev.seats && ev.seats.length ? ev.seats : ev.candidates); /* ninefix56-B */
+      sheriffCandidates = (ev.seats || ev.candidates || []).slice();
       renderSeats();
       panel("<h3>警上名單</h3><p>" + (sheriffCandidates.length
         ? sheriffCandidates.map(function (x) { return seatName(x); }).join("、")
@@ -2467,8 +2249,8 @@
         (ev.direction === "reverse" ? "逆序" : "順序") + "發言，警長最後歸票。");
       panel("<h3>發言方向</h3><p>" + seatName(ev.sheriffSeat) + " 警長揀咗" +
         (ev.direction === "reverse" ? "逆序" : "順序") + "發言" +
-        (seatList56(ev.order).length
-          ? "，順序：" + seatList56(ev.order).map(function (x) { return x + "號"; }).join(" → ") : "") + /* ninefix56-B */
+        (ev.order && ev.order.length
+          ? "，順序：" + ev.order.map(function (x) { return x + "號"; }).join(" → ") : "") +
         "。</p>");
     } else if (ev.type === "last_words_begin") {
       showLastWords(ev.seat, ev.seconds, ev.kind || "");
@@ -2479,7 +2261,7 @@
       var wolfMuted = isMutedPlayer(ev.playerId || ev.id, ev.name);
       if (!wolfMuted) toast("🐺狼隊 " + ev.seat + "號：" + ev.text);
       var wl = $("rrWolfLog");
-      if (wl) wl.innerHTML += "<br>" + num56(ev.seat) + "號：" + /* ninefix56-C */
+      if (wl) wl.innerHTML += "<br>" + ev.seat + "號：" +
         (wolfMuted ? "已靜音玩家訊息" : esc(ev.text));
     } else if (ev.type === "presence") {
       toast(ev.seat + "號" + (ev.connected ? "已連接" : "斷線（Bot代打）"));
@@ -2531,17 +2313,8 @@
         bad_gift: "揀返一份未派嘅禮物先。",
         bad_mode: "揀返技能先。",
         infect_limit: "最多感染 2 人。",
-        cannot_vote: "你今日唔可以投票（可以發言）。",
-        wolf_spirit_first_night_no_knife: "首夜狼隊只相認，唔可以刀人。",
-        wolf_spirit_boom_banned: "冰／火狼王效果日，狼隊唔可以自爆。",
-        no_poison_left: "毒藥已經用咗，今晚唔可以再毒。" }; /* ninefix64 */
-      toast(ev.message || (Object.prototype.hasOwnProperty.call(msgs, ev.code)
-        ? msgs[ev.code] : ("伺服器錯誤：" + ev.code))); /* ninefix56-B: code=toString 唔出 function */
-      /* ninefix64 夜晚行動被拒（未記錄）：恢復 prompt 俾玩家重揀，
-         唔好卡「已提交」等逾時。已記錄/唔係你步就唔恢復。 */
-      if (prompt && state && state.phase === "night" && acted &&
-          ["already_acted", "not_your_step", "not_night"].indexOf(ev.code) === -1)
-        showPrompt(prompt, true);
+        cannot_vote: "你今日唔可以投票（可以發言）。" };
+      toast(ev.message || msgs[ev.code] || ("伺服器錯誤：" + ev.code));
       /* 密碼私房：彈窗入密碼再重試入房／觀戰，密碼唔入 URL */
       if ((ev.code === "password_required" || ev.code === "wrong_password") &&
           (params.get("srv") === "join" || params.get("srv") === "spectate")) {
@@ -2587,12 +2360,12 @@
   function updateLobbyChrome() {
     if (!state || page.indexOf("lobby") !== 0) return;
     var st = $("statusText");
-    var humans = rrPlayers().filter(function (p) { return !p.isBot; }); /* ninefix56-C */
+    var humans = state.players.filter(function (p) { return !p.isBot; });
     var ready = humans.filter(function (p) { return p.ready; }).length;
     if (st) st.textContent = (state.hasPassword ? "密碼私房 " :
       state.public ? "公開真人房 " : "真人房 ") + state.code + " · 真人 " + humans.length +
       " 人，已準備 " + ready + "/" + humans.length +
-      (rrPlayers().length < num56(state.size) ? "，空位開局時 Bot 填補" : ""); /* ninefix56-C */
+      (state.players.length < state.size ? "，空位開局時 Bot 填補" : "");
     var btn = $("mainBtn");
     if (btn && state.you) {
       btn.textContent = state.you.host ? "開始遊戲"
@@ -2603,7 +2376,7 @@
     if (r2 && params.get("view") !== "player")
       r2.textContent = (state.hasPassword ? "密碼私房" : state.public ? "公開房" : "真人房") +
         " · " + (params.get("speak") === "free" ? "自由麥" : "輪流發言");
-    var host = rrPlayers().filter(function (p) { return p.host; })[0]; /* ninefix56-C */
+    var host = state.players.filter(function (p) { return p.host; })[0];
     var r1 = $("row1Text");
     if (r1 && host && params.get("view") === "player")
       r1.textContent = host.name + " · 真人房";
@@ -2651,27 +2424,15 @@
      真人房全線連唔到。呢度將 http(s) base 轉做 ws(s)://host/ws 先 connect，
      唔改 localStorage（login/settings/topup 仲要用 http base）。 */
   function wsUrl() {
-    /* ninefix47-B: 同 server-client 同一安全閘（https/wss 照用、http/ws 只准本機、
-       >512/帳密/query/hash 唔用）；唔合規 return null，HKServer 跌返預設。 */
-    var cand = [params.get("server")];
-    try { cand.push(localStorage.getItem("hk-server-url")); } catch (e) {}
-    for (var i = 0; i < cand.length; i++) {
-      var v = cand[i];
-      if (!v || typeof v !== "string" || v.length > 512 || /[\s\u0000-\u001F\u007F]/.test(v)) continue;
-      try {
-        var u = new URL(v.trim());
-        var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname);
-        if (u.protocol === "https:") u.protocol = "wss:";
-        else if (u.protocol === "http:" && local) u.protocol = "ws:";
-        else if (u.protocol === "ws:" && !local) continue;
-        else if (u.protocol !== "wss:" && u.protocol !== "ws:") continue;
-        if (u.username || u.password || u.search || u.hash) continue;
-        var path = u.pathname.replace(/\/+$/, "");
-        if (!/\/ws$/.test(path)) path += "/ws";
-        return u.protocol + "//" + u.host + path;
-      } catch (e) {}
-    }
-    return null;
+    var v = params.get("server");
+    if (!v) { try { v = localStorage.getItem("hk-server-url"); } catch (e) {} }
+    if (!v) return null;
+    if (/^wss?:\/\//.test(v)) return v;
+    var m = /^(https?):\/\/([^\/]+)(\/.*)?$/.exec(v.replace(/\/+$/, ""));
+    if (!m) return null;
+    var path = m[3] || "";
+    if (!/\/ws$/.test(path)) path += "/ws";
+    return (m[1] === "https" ? "wss://" : "ws://") + m[2] + path;
   }
   window.HKWsUrl = wsUrl;
 
@@ -2814,10 +2575,6 @@
     ["quickRoom", "joinRoom"].forEach(function (id) {
       var inp = $(id);
       if (inp) { inp.maxLength = 6; inp.removeAttribute("inputmode");
-        /* ninefix23: 真人房號係英數，type=tel 喺 iPhone 得數字鍵盤打唔到字母 */
-        inp.type = "text"; inp.setAttribute("autocapitalize", "characters");
-        inp.setAttribute("autocorrect", "off"); inp.setAttribute("spellcheck", "false");
-        inp.setAttribute("enterkeyhint", "go");
         inp.placeholder = "輸入 6 位真人房號（或 4 位本機房號）"; }
     });
     [["quickJoin", "quickRoom"], ["joinBtn", "joinRoom"]].forEach(function (pair) {
@@ -2838,9 +2595,6 @@
       if (params.get("auto") === "1") { goJoin(preRoom); return; }
     }
     if (inp) { inp.maxLength = 6; inp.removeAttribute("inputmode");
-      inp.type = "text"; inp.setAttribute("autocapitalize", "characters");
-      inp.setAttribute("autocorrect", "off"); inp.setAttribute("spellcheck", "false");
-      inp.setAttribute("enterkeyhint", "go");
       inp.placeholder = "輸入 6 位真人房號（或 4 位本機房號）"; }
     var b = $("jgo");
     if (b) b.addEventListener("click", function (e) {
@@ -2969,7 +2723,7 @@
     showInvitePanel: showInvitePanel, showMicPanel: showMicPanel,
     showReplay: showReplay, shareImage: shareImage, phrases: PHRASES.slice(),
     /* headless 測試注入（唔影響正常流程） */
-    _test: { setState: function (st) { state = st && typeof st === "object" ? normalizeState56(st) : st; syncSheriffFromState(st || {}); },
+    _test: { setState: function (st) { state = st; syncSheriffFromState(st || {}); },
       onEvent: onEvent, renderSeats: renderSeats, updateBoomBtn: updateBoomBtn,
       setRole: function (r) { myRole = r; },
       showPrompt: showPrompt, showDayChoice: showDayChoice,

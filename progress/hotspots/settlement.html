@@ -271,7 +271,197 @@ body[data-tab="reward"] #rewardPanel{margin-top:14px}
 #emptyPanel{margin:14px 36px 4px;padding:16px}
 </style>
 <script src="assets/scene-fx.js"></script><script src="assets/scene-apply.js"></script><!-- 裝備場景套用主頁/大廳/遊戲中 -->
-</head>
+<style>/* 遊戲覆盤 2026-12-31 (Leung)：覆盤做大標題入口，左手邊細項保留評分細項。
+   入面按日分頁、夜/天分段、逐行行動者頭像座位→箭頭動作→目標、投票流向。
+   資料只讀真局 r.timeline / r.players，唔抄參考圖美術（深紫金邊跟本站）。 */
+/* Leung 2026-12-31 指位：唔要成行入口列，遊戲覆盤掣放結算左上、標題左邊；
+   畫面照 flow-all 23-settlement（無狗、大卡格、無分頁列）。 */
+.settabs{display:none!important}
+#hkRecap,#hkShare916{display:none!important}
+#hkGameRecapBtn{position:absolute;left:7px;top:50px;z-index:6;min-width:70px;height:27px;
+  border-radius:999px;cursor:pointer;font-family:inherit;text-align:center;white-space:nowrap;
+  border:1.5px solid rgba(245,215,110,.9);color:#ffeec0;padding:0 9px;
+  font-size:12.5px;font-weight:900;letter-spacing:1.5px;line-height:25px;
+  background:linear-gradient(180deg,rgba(88,52,140,.96),rgba(38,20,72,.97));
+  box-shadow:0 3px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,238,192,.35)}
+#hkGameRecapBtn:active{transform:scale(.96)}
+/* 還原 23 圖大卡格（覆蓋後加嘅縮細覆盤 block） */
+.secbanner.wolf{height:36px!important;margin-top:0!important}
+.secbanner.wolf img.plaque{width:330px!important;height:35.7px!important}
+.secbanner.wolf .wtext{height:36px!important}
+.secbanner.wolf .wicon{width:19px!important;height:18px!important}
+.secbanner.wolf span{font-size:17px!important}
+.sgrid{gap:7px!important;padding:0 13px!important}
+.sgrid .scard{flex:0 0 calc((100% - 21px)/4)!important;min-width:0!important}
+
+#goodGrid{margin-top:6px!important;row-gap:11px!important}
+.scard{height:134px!important}
+.scard .art{top:15px!important;bottom:17px!important;height:102px!important}
+.scard .band{height:15px!important}
+.scard .seat{width:23px!important;height:23px!important;font-size:10px!important}
+.scard .seat.s3{width:31px!important;font-size:10px!important}
+.scard .score,.scard.has2 .score,.scard.mvp .score{left:auto!important;right:2px!important;top:2px!important;width:48px!important;height:14px!important;line-height:14px!important;font-size:9.5px!important}
+.scard .role{left:50%!important;right:auto!important;top:19px!important;transform:translateX(-50%)!important;width:auto!important;height:auto!important;min-width:36px!important;padding:2px 7px!important;font-size:11px!important;letter-spacing:1px!important;writing-mode:horizontal-tb!important;white-space:nowrap!important}
+.scard .tag{top:42px!important;font-size:9.5px!important}
+.scard .tag.long{font-size:9px!important}
+.scard .who{left:3px!important;right:3px!important;bottom:3px!important;height:20px!important}
+.scard .who img{width:16px!important;height:16px!important}
+.scard .who .nm{font-size:11px!important}
+.scard .like{right:3px!important;bottom:3px!important;width:20px!important;height:20px!important;font-size:10px!important}
+.mvpbadge{width:36px!important;height:38px!important;top:16px!important}
+.secbanner.gold{height:50px!important;margin-top:3px!important}
+.secbanner.gold img.plaque{width:306px!important;height:47.2px!important}
+.secbanner.gold span{left:calc(50% + 16px)!important;right:auto!important;width:272px!important;max-width:calc(100% - 28px)!important;transform:translate(-50%,-50%)!important;top:30px!important;font-size:14px!important;text-align:center!important}
+.countdown{display:block!important;font-size:12.5px!important;margin:6px 0 0!important;position:relative;text-align:center}
+.btnrow{padding:0 12px!important;margin:10px 0 6px!important}
+.setbtn{height:40px!important}
+.setbtn span{font-size:16px!important}
+#hkSettleLinks{position:absolute;right:10px;top:0;font-size:11px}
+body[data-tab="chat"] .countdown{display:block!important;height:24px;font-size:0!important}
+body[data-tab="chat"] #hkSettleLinks{font-size:11px}
+#hkSettleLinks button{background:none;border:0;color:#b7a26a;font-family:inherit;
+  font-size:11px;font-weight:700;cursor:pointer;padding:2px 3px;text-decoration:underline}
+#hkRecapOverlay{position:fixed;inset:0;z-index:120;display:none;align-items:flex-end;justify-content:center;
+  background:rgba(6,3,14,.72)}
+#hkRecapOverlay.on{display:flex}
+.hkr-sheet{width:min(430px,100%);max-height:92dvh;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#2a1848,#170d2e 55%,#120826);
+  border:2px solid rgba(201,162,39,.8);border-bottom:none;border-radius:22px 22px 0 0;
+  box-shadow:0 -10px 40px rgba(0,0,0,.6);color:#f3e9c8}
+.hkr-head{flex:none;display:flex;align-items:center;gap:8px;padding:14px 16px 8px}
+.hkr-head h2{flex:1;margin:0;text-align:center;font-size:24px;font-weight:900;letter-spacing:5px;color:#ffeec0}
+.hkr-x{flex:none;width:36px;height:36px;border-radius:50%;cursor:pointer;font-family:inherit;
+  border:1.5px solid rgba(201,162,39,.7);background:rgba(22,12,40,.9);color:#ffe9a8;font-size:17px;font-weight:900}
+.hkr-days{flex:none;display:flex;gap:6px;padding:4px 14px 10px;overflow-x:auto;scrollbar-width:none}
+.hkr-days::-webkit-scrollbar{display:none}
+.hkr-day{flex:none;border-radius:999px;cursor:pointer;font-family:inherit;padding:7px 16px;
+  border:1.5px solid rgba(201,162,39,.55);background:rgba(22,12,40,.85);color:#d9c68a;
+  font-size:13.5px;font-weight:800}
+.hkr-day.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;border-color:#ffe9a3}
+.hkr-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 14px 20px;scrollbar-width:none}
+.hkr-body::-webkit-scrollbar{display:none}
+.hkr-sec{margin:0 0 14px;border:1.5px solid rgba(201,162,39,.45);border-radius:16px;
+  background:rgba(16,8,32,.66);padding:10px 10px 12px}
+.hkr-sec>h3{margin:0 0 10px;text-align:center;font-size:16px;font-weight:900;letter-spacing:3px;color:#f5d76e}
+.hkr-row{display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:12px;
+  background:rgba(52,32,92,.55);margin-bottom:7px}
+.hkr-row:last-child{margin-bottom:0}
+.hkr-who{flex:1;min-width:0;display:flex;align-items:center;gap:7px}
+.hkr-who.r{flex-direction:row-reverse;text-align:right}
+.hkr-av{position:relative;flex:none;width:44px;height:44px}
+.hkr-av img{width:44px;height:44px;border-radius:50%;object-fit:cover;display:block;
+  border:2px solid rgba(245,215,110,.85);background:#241243;box-sizing:border-box}
+.hkr-av b{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);min-width:17px;height:17px;
+  border-radius:999px;background:#f5d76e;color:#2a1c04;font-size:11px;font-weight:900;
+  display:flex;align-items:center;justify-content:center;padding:0 3px;box-sizing:border-box}
+.hkr-meta{min-width:0}
+.hkr-role{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:10.5px;font-weight:900;color:#ffeec0;background:rgba(122,32,48,.85);
+  border-radius:999px;padding:1px 7px;vertical-align:top}
+.hkr-role.good{background:rgba(28,84,120,.9)}
+.hkr-role.neutral{background:rgba(90,84,64,.9)}
+.hkr-name{display:block;font-size:12px;font-weight:700;color:#e8d9a8;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.hkr-act{flex:none;width:86px;text-align:center}
+.hkr-act .ar{display:block;font-size:19px;line-height:1;color:#7ee08a;font-weight:900}
+.hkr-act.bad .ar{color:#ff9a5c}
+.hkr-act .lb{display:block;font-size:11.5px;font-weight:900;color:#cfe8c9;margin-top:2px}
+.hkr-act.bad .lb{color:#ffc9a3}
+.hkr-note{text-align:center;font-size:12.5px;font-weight:700;color:#d9c68a;padding:6px 4px;line-height:1.6}
+.hkr-votes{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:6px;margin-bottom:7px}
+.hkr-vote{text-align:center;border-radius:12px;background:rgba(52,32,92,.55);padding:8px 2px 7px}
+.hkr-vote .n{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;
+  border-radius:50%;background:#f3e9c8;color:#2a1c04;font-size:13px;font-weight:900}
+.hkr-vote .d{display:block;color:#b7a26a;font-size:13px;line-height:1.25}
+.hkr-vote .to{background:#e8b93e}
+.hkr-vote small{display:block;font-size:10px;color:#b7a26a;font-weight:700;margin-top:2px}
+.hkr-score-row{display:flex;align-items:center;gap:9px;padding:8px;border-radius:12px;
+  background:rgba(52,32,92,.55);margin-bottom:7px}
+.hkr-score-row .grow{flex:1;min-width:0}
+.hkr-score-row .pts{flex:none;text-align:right;font-size:15px;font-weight:900;color:#ffeec0}
+.hkr-score-row .pts small{display:block;font-size:10.5px;color:#b7a26a;font-weight:700}
+</style>
+<style>/* 最佳評選＋覆盤/評分Sheet 2026-12-31 Leung 參考圖 */
+.scard .role{left:3px!important;right:auto!important;top:26px!important;transform:none!important;
+  writing-mode:vertical-rl!important;min-width:0!important;padding:5px 2px!important;
+  font-size:11.5px!important;letter-spacing:2px!important;border-radius:4px!important}
+.scard .score{left:50%!important;right:auto!important;transform:translateX(-50%);width:56px!important;
+  font-size:11px!important}
+.scard .tag{top:19px!important;left:auto!important;right:3px!important;transform:none!important}
+.scard.mvp{box-shadow:0 0 0 2px #F6D88C,0 0 22px rgba(246,216,140,.85)!important;z-index:2}
+.mvpbadge{filter:drop-shadow(0 0 8px rgba(246,216,140,.95))}
+.scard .who{right:30px!important}
+.scard .like{bottom:2px!important;right:2px!important;background:rgba(10,10,24,.55);
+  border-radius:6px;color:#F6D88C!important}
+.btnrow .setbtn:first-child{background-image:none!important;background:rgba(18,22,42,.85)!important;
+  border:1px solid rgba(200,169,110,.75)!important;border-radius:12px}
+.btnrow .setbtn:first-child span{color:#F5E6C8!important}
+.btnrow .setbtn.dark{background-image:none!important;
+  background:linear-gradient(180deg,#F6D88C,#C8933A)!important;border:1.5px solid #F6D88C!important;
+  border-radius:12px;box-shadow:0 6px 18px rgba(200,147,58,.45)}
+.btnrow .setbtn.dark span{color:#3A2204!important;text-shadow:none!important}
+/* Sheet：遮罩blur、抽屜、drag、隱scrollbar */
+#hkRecapOverlay{background:rgba(4,6,16,.55)!important;backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px)}
+.hkr-sheet{background:rgba(16,22,42,.96)!important;border:1px solid rgba(200,169,110,.8)!important;
+  border-bottom:none!important;border-radius:26px 26px 0 0!important;max-height:88dvh!important}
+.hkr-drag{flex:none;width:44px;height:5px;border-radius:999px;background:rgba(200,169,110,.65);
+  margin:10px auto 2px}
+.hkr-head{padding:8px 16px 4px!important}
+.hkr-head h2{flex:1;text-align:left!important;font-size:23px!important;letter-spacing:2px!important;color:#F6D88C!important}
+.hkr-sub{flex:none;text-align:center;color:#C8A96E;font-size:13.5px;font-weight:800;padding:0 16px 8px}
+.hkr-days{margin:6px 14px 4px;padding:4px!important;border:1px solid rgba(200,169,110,.45);
+  border-radius:999px;background:rgba(10,14,30,.6)}
+.hkr-day{flex:1;border:0!important;background:transparent!important;color:#B8C0D4!important;padding:9px 4px!important}
+.hkr-day.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
+  box-shadow:0 4px 14px rgba(200,147,58,.5)}
+.hkr-sec{border:0!important;background:transparent!important;padding:4px 0 8px!important}
+.hkr-sec>h3{display:flex;align-items:center;gap:10px;color:#F6D88C!important;font-size:17px!important}
+.hkr-sec>h3::before,.hkr-sec>h3::after{content:"";flex:1;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(200,169,110,.7),transparent)}
+.hkr-row{background:rgba(24,30,54,.82)!important;border:1px solid rgba(120,135,180,.35);
+  border-radius:14px!important;padding:10px!important}
+.hkr-av{width:52px!important;height:52px!important}
+.hkr-av img{width:52px!important;height:52px!important;border-color:#C8A96E!important}
+.hkr-av b{left:-4px!important;bottom:auto!important;top:-4px;transform:none!important;
+  background:#141a30!important;color:#F5E6C8!important;border:1.5px solid #C8A96E}
+.hkr-role{font-size:11.5px!important;padding:2px 9px!important}
+.hkr-name{font-size:15px!important;color:#F5E6C8!important;margin-top:4px!important}
+.hkr-act .ar{font-size:22px!important}
+.hkr-note{color:#B8C0D4!important}
+.hkr-note:only-child{color:#7ee08a!important}
+.hkr-foot{flex:none;padding:10px 16px calc(env(safe-area-inset-bottom) + 14px);
+  border-top:1px solid rgba(200,169,110,.3);background:rgba(12,16,34,.95)}
+.hkr-confirm{display:block;width:min(280px,80%);margin:0 auto;min-height:52px;border-radius:999px;
+  border:1.5px solid #F6D88C;cursor:pointer;font-family:inherit;font-size:18px;font-weight:900;
+  letter-spacing:4px;color:#3A2204;background:linear-gradient(180deg,#F6D88C,#C8933A);
+  box-shadow:0 8px 22px rgba(200,147,58,.5)}
+.hkr-confirm:active{transform:scale(.96)}
+/* 評分三欄行 */
+.hkr-score-row{background:transparent!important;border-radius:0!important;margin:0!important;
+  padding:10px 4px!important;border-bottom:1px solid rgba(200,169,110,.28)}
+.hkr-score-row .hkr-who{flex:1.4}
+.hkr-score-row .hkr-meta{display:flex;align-items:center;gap:8px}
+.hkr-score-row .hkr-name{margin-top:0!important;font-size:15.5px!important}
+.hkr-result{flex:none;min-width:58px;text-align:center;padding:3px 12px;border-radius:999px;
+  border:1px solid rgba(150,165,200,.55);color:#D7E3F2;font-size:13px;font-weight:800;
+  background:rgba(24,30,54,.7)}
+.hkr-score-row .pts{min-width:64px;color:#F6D88C!important;font-size:18px!important}
+.hkr-score-row .pts small{color:#B8C0D4!important;font-size:12px!important;margin-top:2px}
+.hkr-mvp{color:#F6D88C;font-weight:900;letter-spacing:1px}
+</style>
+<style>.secbanner.gold.hk-good-win img.plaque{filter:hue-rotate(52deg) saturate(.85) brightness(.92)}</style><style>.wtext{font-size:15px!important;padding:0 36px!important;white-space:nowrap}
+[class*="score"],.rcell .pts{padding-left:28px!important}
+.hkr-name{max-width:64px!important}</style><style>input,textarea,select{font-size:16px!important}
+#spectateBack:not(.on) input{pointer-events:none!important}
+input[readonly]{pointer-events:none!important}</style><style>
+[class*="grid"]>[class*="card"],[class*="grid"]>button,[class*="grid"]>a{
+ aspect-ratio:2/3!important;overflow:hidden}
+[class*="grid"] img{width:100%!important;height:100%!important;
+ object-fit:contain!important;object-position:center}
+.rcell{aspect-ratio:2/3!important}
+.rcell img{object-fit:contain!important}
+</style></head>
 <body data-tab="review">
 <div id="phone">
 <div class="settop"><div class="settitle" id="setTitle">覆盤結算</div>
@@ -1320,5 +1510,354 @@ body:not([data-tab="chat"]) main::-webkit-scrollbar{display:none;width:0;height:
 }
 </style>
 <style>/* ninefix21 sweep: iOS Safari input zoom guard */body #reportSeat,body #reportReason,body #reportNote{font-size:16px!important}</style>
-</body>
+<script>/* 遊戲覆盤 overlay 2026-12-31：只讀 window.__setResult 真局資料 */
+(function(){
+var r = window.__setResult || null;
+var tabs = document.querySelector(".settabs");
+if (!tabs) return;
+function lang(){
+  try { var l = (window.HKI18n && HKI18n.get) ? String(HKI18n.get()) : "";
+    if (l.indexOf("en") === 0) return "en";
+    if (l === "zh-CN" || l === "sc") return "sc";
+  } catch(e){}
+  return "tc";
+}
+var L = {
+  tc:{recap:"遊戲覆盤",sub:"按日查看每夜行動同票型 ›",score:"評分細項",scoreSub:"逐座明細",
+    day:function(n){var c=["一","二","三","四","五","六","七","八","九","十"][n-1];return c?("第"+c+"天"):("第"+n+"天");},
+    night:function(n){return "第 "+n+" 夜";},daySec:function(n){return "第 "+n+" 天";},
+    guard:"守護",seer:"查驗",psychic:"查驗",dream:"攝夢",wolf:"狼刀",save:"解藥救人",
+    poison:"毒出局",peace:"平安夜，無人死亡",deaths:"死者",wolves:"狼人陣營",
+    sheriffVote:"警長投票",sheriffWin:"當選警長",noSheriff:"無人當選警長",
+    exileVote:"放逐投票",exiled:"放逐出局",noExile:"無人放逐",abstain:"棄票",
+    boom:"自爆身份",swallowed:"警徽流失（雙爆吞警徽）",shot:"開槍帶走",
+    pass:"移交警徽",tear:"撕掉警徽",votes:"票",empty:"呢局未有時間線紀錄，下一局開始會完整記錄。",
+    noResult:"完成一局之後，呢度會顯示遊戲覆盤。",alive:"存活",scorePts:"評分",likes:"讚",
+    idiot:"白癡翻牌已出局 · 可發言 · 無投票權"},
+  sc:{recap:"游戏复盘",sub:"按日查看每夜行动同票型 ›",score:"评分细项",scoreSub:"逐座明细",
+    day:function(n){var c=["一","二","三","四","五","六","七","八","九","十"][n-1];return c?("第"+c+"天"):("第"+n+"天");},
+    night:function(n){return "第 "+n+" 夜";},daySec:function(n){return "第 "+n+" 天";},
+    guard:"守护",seer:"查验",psychic:"查验",dream:"摄梦",wolf:"狼刀",save:"解药救人",
+    poison:"毒出局",peace:"平安夜，无人死亡",deaths:"死者",wolves:"狼人阵营",
+    sheriffVote:"警长投票",sheriffWin:"当选警长",noSheriff:"无人当选警长",
+    exileVote:"放逐投票",exiled:"放逐出局",noExile:"无人放逐",abstain:"弃票",
+    boom:"自爆身份",swallowed:"警徽流失（双爆吞警徽）",shot:"开枪带走",
+    pass:"移交警徽",tear:"撕掉警徽",votes:"票",empty:"这局未有时间线纪录，下一局开始会完整记录。",
+    noResult:"完成一局之后，这里会显示游戏复盘。",alive:"存活",scorePts:"评分",likes:"赞",
+    idiot:"白痴翻牌已出局 · 可发言 · 无投票权"},
+  en:{recap:"Game Recap",sub:"Night actions & votes by day ›",score:"Scores",scoreSub:"By seat",
+    day:function(n){return "Day "+n;},
+    night:function(n){return "Night "+n;},daySec:function(n){return "Day "+n;},
+    guard:"Guard",seer:"Check",psychic:"Check",dream:"Dream",wolf:"Wolf kill",save:"Saved",
+    poison:"Poisoned",peace:"Peaceful night",deaths:"Deaths",wolves:"Wolves",
+    sheriffVote:"Sheriff vote",sheriffWin:"Elected sheriff",noSheriff:"No sheriff elected",
+    exileVote:"Exile vote",exiled:"Exiled",noExile:"No exile",abstain:"Abstain",
+    boom:"Self-detonated",swallowed:"Badge lost (double detonation)",shot:"Shot",
+    pass:"Badge passed",tear:"Badge torn",votes:"votes",empty:"No timeline recorded for this game yet.",
+    noResult:"Finish a game to see the recap here.",alive:"Alive",scorePts:"Score",likes:"likes",
+    idiot:"Idiot flipped: out, may speak, no vote"}
+}[lang()];
+function esc(s){return String(s==null?"":s).replace(/[&<>\"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function seat(v){var n=parseInt(v,10);return (n>=1&&n<=24)?n:0;}
+var players = (r && Array.isArray(r.players)) ? r.players : [];
+function bySeat(s){s=seat(s);for(var i=0;i<players.length;i++)if(seat(players[i].seat)===s)return players[i];return null;}
+function byRole(role){for(var i=0;i<players.length;i++)if(players[i].role===role)return players[i];return null;}
+var AV_FB=["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp","assets/crops/avatar10-03.webp",
+ "assets/crops/avatar10-04.webp","assets/crops/avatar10-05.webp","assets/crops/avatar10-06.webp",
+ "assets/crops/avatar10-07.webp","assets/crops/avatar10-08.webp","assets/crops/avatar10-09.webp",
+ "assets/crops/avatar10-10.webp"];
+function avSrc(pl){
+  var a=String((pl&&pl.avatar)||"");
+  if(a==="ajie")return "assets/crops/ajie-avatar-256.webp";
+  if(/^a(0[1-9]|10)$/.test(a))return "assets/crops/avatar10-"+a.slice(1)+".webp";
+  if(/^https?:\/\//.test(a)||/^data:image\//.test(a))return a;
+  return AV_FB[(Math.max(1,seat(pl&&pl.seat)||1)-1)%AV_FB.length];
+}
+function roleCls(pl){
+  var f=String((pl&&pl.faction)||"");
+  if(f==="wolf"||f==="狼人")return "";
+  if(f==="third"||f==="neutral"||f==="第三方"||f==="中立")return " neutral";
+  return " good";
+}
+function who(pl,right){
+  if(!pl)return '<div class="hkr-who'+(right?" r":"")+'"><div class="hkr-meta"><span class="hkr-name">—</span></div></div>';
+  return '<div class="hkr-who'+(right?" r":"")+'">'+
+    '<span class="hkr-av"><img loading="lazy" decoding="async" src="'+esc(avSrc(pl))+'" alt="" onerror="this.onerror=null;this.src=\''+AV_FB[(Math.max(1,seat(pl.seat)||1)-1)%AV_FB.length]+'\'"><b>'+seat(pl.seat)+'</b></span>'+
+    '<span class="hkr-meta"><span class="hkr-role'+roleCls(pl)+'">'+esc(pl.role||"")+'</span>'+
+    '<span class="hkr-name">'+esc(pl.name||"")+'</span></span></div>';
+}
+function row(actor,action,target,bad){
+  return '<div class="hkr-row">'+who(actor,false)+
+    '<div class="hkr-act'+(bad?" bad":"")+'"><span class="ar">➜</span><span class="lb">'+esc(action)+'</span></div>'+
+    who(target,true)+'</div>';
+}
+function noteRow(t){return '<div class="hkr-note">'+esc(t)+'</div>';}
+function voteGrid(pairs){ /* pairs: [{from,to,label}] */
+  if(!pairs.length)return "";
+  return '<div class="hkr-votes">'+pairs.map(function(p){
+    return '<div class="hkr-vote"><span class="n">'+p.from+'</span><span class="d">↓</span>'+
+      '<span class="n to">'+(p.to||"—")+'</span>'+(p.label?'<small>'+esc(p.label)+'</small>':"")+'</div>';
+  }).join("")+'</div>';
+}
+function nightRows(ev){
+  var out=[];
+  if(seat(ev.guardProtect))out.push(row(byRole("守衛"),L.guard,bySeat(ev.guardProtect),false));
+  if(seat(ev.seerTarget))out.push(row(byRole("預言家"),L.seer,bySeat(ev.seerTarget),false));
+  if(seat(ev.psychicTarget))out.push(row(byRole("通靈師"),L.psychic,bySeat(ev.psychicTarget),false));
+  if(seat(ev.dreamTarget))out.push(row(byRole("攝夢人"),L.dream,bySeat(ev.dreamTarget),false));
+  if(seat(ev.wolfVictim)){
+    var wolves=players.filter(function(p){return roleCls(p)==="";});
+    var lead=wolves[0]||null;
+    out.push('<div class="hkr-row"><div class="hkr-who">'+
+      (lead?'<span class="hkr-av"><img loading="lazy" decoding="async" src="'+esc(avSrc(lead))+'" alt="" onerror="this.onerror=null;this.src=\''+AV_FB[0]+'\'"><b>'+wolves.map(function(p){return seat(p.seat);}).join("·")+'</b></span>':"")+
+      '<span class="hkr-meta"><span class="hkr-role">'+esc(L.wolves)+'</span>'+
+      '<span class="hkr-name" style="white-space:normal;line-height:1.45">'+wolves.map(function(p){return seat(p.seat)+"號"+esc(p.name||"");}).join("、")+'</span></span></div>'+
+      '<div class="hkr-act bad"><span class="ar">➜</span><span class="lb">'+esc(L.wolf)+'</span></div>'+
+      who(bySeat(ev.wolfVictim),true)+'</div>');
+  }
+  if(ev.witchSave&&seat(ev.wolfVictim))out.push(row(byRole("女巫"),L.save,bySeat(ev.wolfVictim),false));
+  if(seat(ev.witchPoison))out.push(row(byRole("女巫"),L.poison,bySeat(ev.witchPoison),true));
+  (Array.isArray(ev.notes)?ev.notes.slice(0,12):[]).forEach(function(t){
+    if(typeof t==="string"&&t)out.push(noteRow(t.slice(0,200)));});
+  var deaths=(Array.isArray(ev.deaths)?ev.deaths:[]).map(seat).filter(Boolean);
+  out.push(noteRow(deaths.length?L.deaths+"："+deaths.map(function(s){
+    var p=bySeat(s);return s+"號"+(p?" "+p.name+"（"+p.role+"）":"");}).join("、"):L.peace));
+  return out.join("");
+}
+function dayRows(ev){
+  var out=[];
+  if(ev.kind==="sheriff"){
+    var pairs=[];
+    var votes=(ev.votes&&typeof ev.votes==="object"&&!Array.isArray(ev.votes))?ev.votes:{};
+    Object.keys(votes).slice(0,24).forEach(function(v){
+      if(seat(v)&&seat(votes[v]))pairs.push({from:seat(v),to:seat(votes[v])});});
+    pairs.sort(function(a,b){return a.to-b.to||a.from-b.from;});
+    out.push(noteRow(L.sheriffVote));
+    out.push(voteGrid(pairs));
+    out.push(seat(ev.winner)?row(bySeat(ev.winner),L.sheriffWin+" · "+(((ev.tally||{})[ev.winner])||0)+" "+L.votes,bySeat(ev.winner),false)
+                             :noteRow(L.noSheriff));
+  }else if(ev.kind==="exile"){
+    var pairs2=[];
+    var voters=(ev.voters&&typeof ev.voters==="object"&&!Array.isArray(ev.voters))?ev.voters:{};
+    Object.keys(voters).slice(0,24).forEach(function(t){
+      (Array.isArray(voters[t])?voters[t]:[]).slice(0,24).forEach(function(v){
+        if(seat(v))pairs2.push({from:seat(v),to:seat(t),label:seat(t)?"":L.abstain});});});
+    pairs2.sort(function(a,b){return (a.to||99)-(b.to||99)||a.from-b.from;});
+    out.push(noteRow(L.exileVote));
+    out.push(voteGrid(pairs2));
+    out.push(seat(ev.exiled)?row(bySeat(ev.exiled),L.exiled,bySeat(ev.exiled),true):noteRow(L.noExile));
+    if(ev.idiotFlipped)out.push(noteRow(L.idiot));
+  }else if(ev.kind==="wolf-boom"){
+    out.push(row(bySeat(ev.seat),L.boom,bySeat(ev.seat),true));
+    if(ev.sheriffSwallowed)out.push(noteRow(L.swallowed));
+  }else if(ev.kind==="shot"){
+    out.push(row(bySeat(ev.shooter),L.shot,bySeat(ev.target),true));
+  }else if(ev.kind==="sheriff-pass"){
+    out.push(seat(ev.to)?row(bySeat(ev.from),L.pass,bySeat(ev.to),false)
+                        :row(bySeat(ev.from),L.tear,bySeat(ev.from),true));
+  }else if(ev.text){
+    out.push(noteRow(String(ev.text).slice(0,200)));
+  }
+  return out.join("");
+}
+function buildDays(){
+  var tl=(r&&Array.isArray(r.timeline))?r.timeline.slice(0,60):[];
+  var days={};
+  tl.forEach(function(ev){
+    if(!ev||typeof ev!=="object"||Array.isArray(ev))return;
+    var d=Math.max(1,parseInt(ev.day,10)||1);
+    if(!days[d])days[d]={night:"",day:""};
+    if(ev.kind==="night")days[d].night+=nightRows(ev);
+    else days[d].day+=dayRows(ev);
+  });
+  return days;
+}
+/* ---- 入口：左細項（評分細項）＋大標題（遊戲覆盤） ---- */
+/* Leung 2026-12-31 指位：遊戲覆盤放結算左上、標題左邊，唔係成行入口列 */
+var recapBtn=document.createElement("button");
+recapBtn.type="button";recapBtn.id="hkGameRecapBtn";recapBtn.textContent=L.recap;
+recapBtn.setAttribute("aria-label",L.recap);
+var settop=document.querySelector(".settop");
+if(settop)settop.appendChild(recapBtn);
+/* 23 圖版式：標題覆盤結算・最佳評選，勝方寫入金牌匾；分享掣照 23 圖 */
+if(r){
+  var st=document.getElementById("setTitle");
+  if(st)st.textContent="覆盤結算・最佳評選";
+  var bt=document.getElementById("bestText");
+  if(bt&&bt.textContent.indexOf("勝利")===-1)
+    bt.textContent=bt.textContent.replace(/板$/,"")+"（"+(r.winner==="good"?"神民勝利":r.winner==="third"?"第三方勝利":"狼人勝利")+"）";
+  var sh=document.querySelector("#shareBtn span");
+  if(sh)sh.textContent="分享";
+}
+/* 分頁列隱藏照 23 圖；收益/聊天保留細連結喺倒數行右邊，唔失功能 */
+var cdBox=document.querySelector(".countdown");
+if(cdBox&&!document.getElementById("hkSettleLinks")){
+  var links=document.createElement("span");links.id="hkSettleLinks";
+  links.innerHTML='<button type="button" id="hkLinkReward">收益</button>'+
+    '<button type="button" id="hkLinkChat">聊天</button>'+
+    '<button type="button" id="hkLinkReview" style="display:none">覆盤</button>';
+  cdBox.appendChild(links);
+  var syncLinks=function(){
+    var t=document.body.dataset.tab;
+    links.querySelector("#hkLinkReview").style.display=(t==="review")?"none":"";
+    links.querySelector("#hkLinkReward").style.display=(t==="reward")?"none":"";
+    links.querySelector("#hkLinkChat").style.display=(t==="chat")?"none":"";
+  };
+  links.querySelector("#hkLinkReward").addEventListener("click",function(){
+    var b=document.getElementById("tabReward");if(b)b.click();syncLinks();});
+  links.querySelector("#hkLinkChat").addEventListener("click",function(){
+    var b=document.getElementById("tabChat");if(b)b.click();syncLinks();});
+  links.querySelector("#hkLinkReview").addEventListener("click",function(){
+    var b=document.getElementById("tabReview");if(b)b.click();syncLinks();});
+  syncLinks();
+}
+/* 隻狗來源：commercial.js MVP 慶祝 overlay（出戰寵月影狼寶）fixed 中央遮卡。
+   Leung：結算無狗——攔截移除呢個 overlay，唔郁其他頁 highlight。 */
+try{if(window.HKCommercial)HKCommercial.highlight=function(){};}catch(e){}
+var killHl=function(node){
+  if(node&&node.nodeType===1&&node.getAttribute&&node.getAttribute("role")==="status"&&
+     node.style&&node.style.zIndex==="9998")node.remove();
+};
+Array.prototype.forEach.call(document.body.children,killHl);
+new MutationObserver(function(ms){ms.forEach(function(m){
+  Array.prototype.forEach.call(m.addedNodes,killHl);});})
+  .observe(document.body,{childList:true});
+/* ---- overlay ---- */
+var ov=document.createElement("div");
+ov.id="hkRecapOverlay";ov.setAttribute("role","dialog");ov.setAttribute("aria-label",L.recap);
+ov.innerHTML='<div class="hkr-sheet"><div class="hkr-drag" aria-hidden="true"></div>'+
+  '<div class="hkr-head"><h2 id="hkrTitle">'+esc(L.recap)+'</h2>'+
+  '<button type="button" class="hkr-x" id="hkrClose" aria-label="Close">✕</button></div>'+
+  '<div class="hkr-sub" id="hkrSub" hidden></div>'+
+  '<div class="hkr-days" id="hkrDays"></div><div class="hkr-body" id="hkrBody"></div>'+
+  '<div class="hkr-foot"><button type="button" class="hkr-confirm" id="hkrConfirm">確認</button></div></div>';
+document.body.appendChild(ov);
+var titleEl=ov.querySelector("#hkrTitle"),daysEl=ov.querySelector("#hkrDays"),bodyEl=ov.querySelector("#hkrBody");
+function openOv(){ov.classList.add("on");}
+function closeOv(){ov.classList.remove("on");}
+ov.querySelector("#hkrClose").addEventListener("click",closeOv);
+ov.querySelector("#hkrConfirm").addEventListener("click",closeOv);
+var subEl=ov.querySelector("#hkrSub");
+ov.addEventListener("click",function(e){if(e.target===ov)closeOv();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeOv();});
+function showRecap(){
+  titleEl.textContent="🎬 "+L.recap;subEl.hidden=true;daysEl.style.display="";
+  var days=buildDays(),keys=Object.keys(days).map(Number).sort(function(a,b){return a-b;});
+  if(!r){daysEl.innerHTML="";bodyEl.innerHTML=noteRow(L.noResult);openOv();return;}
+  if(!keys.length){daysEl.innerHTML="";bodyEl.innerHTML=noteRow(L.empty);openOv();return;}
+  function render(d){
+    daysEl.querySelectorAll(".hkr-day").forEach(function(b){
+      b.classList.toggle("on",parseInt(b.dataset.day,10)===d);});
+    var sec="";
+    if(days[d].night)sec+='<section class="hkr-sec"><h3>☾ '+esc(L.night(d))+' ☾</h3>'+days[d].night+'</section>';
+    if(days[d].day)sec+='<section class="hkr-sec"><h3>☀ '+esc(L.daySec(d))+' ☀</h3>'+days[d].day+'</section>';
+    bodyEl.innerHTML=sec||noteRow(L.empty);
+    bodyEl.scrollTop=0;
+  }
+  daysEl.innerHTML=keys.map(function(d){
+    return '<button type="button" class="hkr-day" data-day="'+d+'">'+esc(L.day(d))+'</button>';}).join("");
+  daysEl.querySelectorAll(".hkr-day").forEach(function(b){
+    b.addEventListener("click",function(){render(parseInt(b.dataset.day,10));});});
+  render(keys[0]);
+  openOv();
+}
+function showScores(){
+  titleEl.textContent=L.score;
+  daysEl.innerHTML="";daysEl.style.display="none";
+  subEl.hidden=false;
+  subEl.textContent=((r&&r.boardName)?r.boardName+" · ":"")+"本局得分明細";
+  if(!r||!players.length){bodyEl.innerHTML=noteRow(L.noResult);openOv();return;}
+  var maxPts=Math.max.apply(null,players.map(function(pl){
+    return (typeof pl.score==="number"&&isFinite(pl.score))?pl.score:0;}).concat([0]));
+  bodyEl.innerHTML=players.slice().sort(function(a,b){return seat(a.seat)-seat(b.seat);}).map(function(pl){
+    var pts=(typeof pl.score==="number"&&isFinite(pl.score))?pl.score:0;
+    var likes=(typeof pl.likes==="number"&&isFinite(pl.likes))?pl.likes:0;
+    return '<div class="hkr-score-row">'+who(pl,false)+
+      '<div class="hkr-result">'+esc(pl.alive?L.alive:(pl.deathReason||""))+'</div>'+
+      '<div class="pts">'+(pts>0?"+":"")+pts+'<small>'+
+      (pts>0&&pts===maxPts?'<b class="hkr-mvp">MVP</b> ':"")+'👍 '+likes+'</small></div></div>';
+  }).join("");
+  bodyEl.scrollTop=0;
+  openOv();
+}
+recapBtn.addEventListener("click",showRecap);
+var scoreBtnEl=document.getElementById("scoreBtn");
+if(scoreBtnEl)scoreBtnEl.addEventListener("click",showScores);
+
+/* Leung 2026-12-31: 賽後聊天唔打字，改大按住發言掣，純語音 */
+(function(){
+  var form=document.getElementById("hkChatForm");
+  if(!form||document.getElementById("hkSettleHoldTalk"))return;
+  form.style.display="none";
+  var btn=document.createElement("button");
+  btn.type="button";btn.id="hkSettleHoldTalk";btn.textContent="按住發言";
+  btn.style.cssText="display:block;width:100%;min-height:60px;margin-top:10px;border-radius:999px;"+
+    "font-size:19px;font-weight:900;letter-spacing:2px;border:1.5px solid #F6D88C;color:#3A2204;"+
+    "cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;"+
+    "background:linear-gradient(180deg,#F6D88C,#C8933A)";
+  form.parentNode.appendChild(btn);
+  var want=false;
+  function setMic(on){
+    want=!!on;
+    btn.textContent=on?"發言中…放手靜音":"按住發言";
+    btn.style.transform=on?"scale(.96)":"";
+    if(window.HKVoice&&HKVoice.isStarted&&HKVoice.isStarted()){HKVoice.setMuted(!on);return;}
+    if(on&&window.HKVoice&&window.HKServer&&HKServer.isOnline&&HKServer.isOnline()&&HKServer.room&&HKServer.room()){
+      HKVoice.start().then(function(r){if(r&&r.ok)HKVoice.setMuted(!want);});
+    }
+  }
+  btn.addEventListener("pointerdown",function(e){e.preventDefault();setMic(true);});
+  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
+    btn.addEventListener(ev,function(){setMic(false);});});
+})();
+window.__hkRecap={showRecap:showRecap,showScores:showScores};
+})();
+</script>
+<script>/* 最佳評選橫幅動態勝負：上=敗方陣營・失敗，下=勝方陣營・勝利＋板名・最佳評選 */
+(function(){
+  function paint(){
+    var lose=document.getElementById("loseText"),best=document.getElementById("bestText");
+    if(!lose||!best)return;
+    var lt=(lose.textContent||"").trim();
+    if(lt&&lt.indexOf("・")===-1)lose.textContent=lt.replace(/\s+/g,"・");
+    var bt=(best.textContent||"").trim();
+    if(bt.indexOf("陣營・勝利")===-1&&bt.indexOf("最佳評選")!==-1){
+      var board=bt.replace("最佳評選","").replace(/（.*?）/g,"").replace(/[·・\s]/g,"").replace(/板$/,"");
+      var winFaction=/狼人/.test(lt)?"神民陣營":(/神民/.test(lt)?"狼人陣營":"");
+      if(winFaction)best.textContent=winFaction+"・勝利"+(board?"　"+board+"・最佳評選":"");
+    }
+    var gold=document.querySelector(".secbanner.gold");
+    if(gold&&/神民陣營・勝利/.test(best.textContent))gold.classList.add("hk-good-win");
+  }
+  paint();setTimeout(paint,600);setTimeout(paint,1800);
+})();
+</script><script>(function(){
+document.querySelectorAll('input,textarea').forEach(function(el){
+ el.setAttribute('autocomplete','off');el.setAttribute('autocorrect','off');
+ el.setAttribute('autocapitalize','off');el.setAttribute('spellcheck','false');});
+var name=document.getElementById('editName'),title=document.getElementById('editTitle');
+if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
+ var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
+ btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
+  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
+ name.parentNode.insertBefore(btn,name);
+ btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
+  btn.textContent='編輯中…改完撳儲存';name.focus();});}
+})();</script><style>/* hk-final-fix-20261231 評分細項星飾CSS，標題文字準確 */
+#hkrTitle::before{content:"✦ ";color:#F6D88C}#hkrTitle::after{content:" ✦";color:#F6D88C}
+</style><style>/* hk-deviation-fix-20261231b Leung偏差修正 */
+#phone{height:100dvh!important;max-height:100dvh!important}
+
+/* settlement: 卡字放大照參考圖 */
+#phone .scard .score{font-size:14.5px!important;top:1px!important}
+#phone .scard .seat{width:27px!important;height:27px!important;font-size:11.5px!important}
+#phone .scard .seat.s3{width:33px!important;font-size:11px!important}
+#phone .scard .role{font-size:14.5px!important;width:22px!important}
+#phone .scard .tag{font-size:12px!important}
+#phone .scard .who .nm{font-size:13.5px!important}
+#phone .scard .who img{width:26px!important;height:26px!important}
+#phone .scard .like{font-size:12.5px!important;width:36px!important;height:18px!important}
+#phone .sgrid{gap:8px!important;padding:0 12px!important}
+</style><style>/* hk-deviation-fix2 */html body #phone{height:100dvh!important;max-height:100dvh!important;width:100vw!important;margin:0!important}</style><style>/* hk-deviation-fix5 */html body #phone{height:100vh!important;height:100dvh!important;min-height:100dvh!important;align-self:stretch!important}body{align-items:stretch!important}</style><style>/* hk-deviation-fix8 */html body #phone .scard .score{font-size:12.5px!important;right:3px!important;top:3px!important}html body #phone .scard .seat{font-size:20px!important}html body #phone .scard .role{font-size:13px!important}html body #phone .scard .who .nm,html body #phone .scard .nm{font-size:12px!important}html body #phone *{scrollbar-width:none!important}html body #phone *::-webkit-scrollbar{display:none!important;width:0!important}</style></body>
 </html>

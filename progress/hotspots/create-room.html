@@ -197,7 +197,9 @@ html body #phone .tabs button.on{color:#241a05 !important;text-shadow:none}
 #phone .modepill.bot{background:linear-gradient(180deg,rgba(61,35,102,.96),rgba(23,11,48,.96));
   border:1px solid rgba(212,175,55,.65);color:#d8c690}
 </style>
-</head>
+<style>input,textarea,select{font-size:16px!important}
+#spectateBack:not(.on) input{pointer-events:none!important}
+input[readonly]{pointer-events:none!important}</style></head>
 <body>
 <div id="phone">
 <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
@@ -464,5 +466,168 @@ html body #phone .mini-gold{height:30px !important}
 html body #phone #createBtn{width:200px !important;height:48px !important;margin-top:7px !important}
 }
 </style>
-</body>
+<style>/* 開房/跟房重構 2026-12-31 Leung 參考圖：同大廳 design system，深藍紫玻璃＋香檳金，素材唔換 */
+html body #phone{height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+html body #phone main{display:flex;flex-direction:column;overflow-y:auto!important;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 14px 10px!important}
+html body #phone main::-webkit-scrollbar{display:none}
+html body #phone .topbar{display:flex!important;align-items:center;gap:7px;padding:8px 10px 6px}
+html body #phone .topbar .avatar{position:relative;flex:none}
+html body #phone .topbar .who{flex:none;margin-right:2px}
+html body #phone .topbar .pills{display:flex;gap:6px;flex:1;min-width:0;justify-content:flex-end}
+html body #phone .topbar .pill{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;
+  background:rgba(18,22,42,.72)!important;border:1px solid rgba(200,169,110,.65)!important;color:#F5E6C8!important;
+  font-size:12px;white-space:nowrap;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+html body #phone .topbar .pill b{color:#F5E6C8;font-weight:800}
+html body #phone .topbar .ic{position:relative;flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+  border-radius:50%;background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.65);backdrop-filter:blur(10px)}
+html body #phone .topbar a.ic[href="mail.html"]{order:5!important}
+html body #phone .topbar a.ic[href="settings.html"]{order:6!important}
+html body #phone .topbar .sig{display:none!important}
+html body #phone .topbar a.ic.hk-mail-dot::after{content:"";position:absolute;top:-2px;right:-2px;width:11px;height:11px;
+  border-radius:50%;background:#e63946;border:2px solid #141a30}
+html body #phone .topdiv{display:none!important}
+html body #phone .hallhead .titlebar,html body #phone>.titlebar{display:flex;align-items:center;gap:10px;padding:6px 14px 8px;background:none!important}
+html body #phone .backrow{position:absolute}
+html body #phone .back{flex:none;padding:7px 14px;border-radius:999px;background:rgba(18,22,42,.72)!important;
+  border:1px solid rgba(200,169,110,.7)!important;color:#F5E6C8!important;font-weight:800;backdrop-filter:blur(10px);text-decoration:none}
+html body #phone .std-title{flex:1;text-align:center;color:#F5E6C8!important;font-size:24px;letter-spacing:2px;margin:0;background:none!important}
+html body #phone .std-title span{background:none!important;color:#F5E6C8!important}
+/* segmented tabs */
+html body #phone .tabs{display:flex!important;gap:4px;margin:4px 14px 12px!important;padding:4px!important;height:auto!important;
+  background:rgba(18,22,42,.72)!important;border:1px solid rgba(200,169,110,.7);border-radius:999px;backdrop-filter:blur(10px)}
+html body #phone .tabs button{flex:1;padding:11px 0!important;border:0;border-radius:999px;cursor:pointer;background:transparent!important;
+  color:#B8C0D4!important;font-size:18px;font-weight:900;letter-spacing:1px;text-shadow:none!important}
+html body #phone .tabs button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
+  box-shadow:0 3px 14px rgba(200,147,58,.45)}
+html body #phone .tabs button:active{transform:scale(.96)}
+html body #phone .tabs.join-on{background:rgba(18,22,42,.72)!important;background-image:none!important}
+html body #phone .tabs button{background-image:none!important}
+/* 建立卡：一張玻璃卡包板子/權限/發言 */
+html body #phone #panel-create{display:flex;flex:none;flex-direction:column;gap:0;padding:6px 16px 10px;border-radius:14px;
+  background:rgba(18,22,42,.72);border:1px solid #C8A96E;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+html body #phone #panel-create .crow{display:flex;align-items:center;gap:10px;padding:14px 0!important;margin:0!important;
+  background:none!important;border:0!important;border-radius:0!important}
+html body #phone #panel-create .crow::before{display:none!important}
+html body #phone #panel-create .crow+.crow{border-top:1px solid rgba(200,169,110,.35)!important}
+html body #phone #crowQuick{display:none!important} /* 去重複快速跟房/測試列，跟房 tab 先有 */
+html body #phone .crow .clab{color:#F5E6C8!important;font-size:18px!important;font-weight:900;flex:none}
+html body #phone #crowBoard{display:grid!important;grid-template-columns:1fr auto;align-items:center;column-gap:10px}
+html body #phone #crowBoard .clab{grid-column:1/-1;margin-bottom:8px}
+html body #phone #crowBoard .cctl{display:contents}
+html body #phone #boardLine{color:#F5E6C8!important;font-size:20px!important;font-weight:900;white-space:nowrap}
+html body #phone #crowBoard .mini-gold{grid-row:2;grid-column:2;padding:9px 20px;border-radius:9px;
+  background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;font-weight:900;font-size:16px;
+  border:1px solid #F6D88C;text-decoration:none;white-space:nowrap}
+html body #phone #modeLine{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px;
+  color:#B8C0D4!important;font-size:13.5px!important}
+html body #phone .modepill{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;font-weight:900;
+  padding:3px 12px;border-radius:999px;border:1px solid #F6D88C;font-size:13px}
+html body #phone #sheriffLine{grid-column:1/-1;color:#F6D88C!important}
+html body #phone #crowPerm .cctl,html body #phone #crowSpeak .cctl{flex:1;display:flex;justify-content:flex-end}
+html body #phone .seg{display:flex;width:196px!important;max-width:196px!important;height:42px!important;padding:3px;
+  background:rgba(10,14,30,.65)!important;border:1px solid rgba(200,169,110,.55);border-radius:999px;overflow:hidden}
+html body #phone .seg button{flex:1;border:0;background:transparent;color:#B8C0D4!important;font-size:15.5px!important;
+  font-weight:900;border-radius:999px;cursor:pointer;white-space:nowrap;padding:0 4px}
+html body #phone .seg button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
+html body #phone #pwWrap .cctl{flex:1;display:flex;justify-content:flex-end}
+html body #phone input[type="tel"],html body #phone input[type="text"]{background:rgba(10,14,30,.65)!important;
+  border:1px solid rgba(200,169,110,.6)!important;border-radius:10px;color:#F5E6C8!important;font-size:16px!important;
+  padding:11px 14px;outline:none}
+html body #phone input::placeholder{color:#8b93ad!important}
+html body #phone #pw{width:196px;text-align:center;letter-spacing:4px}
+/* 底立即建立房間金掣（沿用原金牌匾素材放大） */
+html body #phone #createBtn{width:min(88%,340px)!important;height:64px!important;margin:auto auto 4px!important;
+  border-radius:14px;box-shadow:0 6px 22px rgba(200,147,58,.5)}
+html body #phone #createBtn:active{transform:scale(.96)}
+/* 跟房 tab / 跟房頁 */
+html body #phone #panel-join{display:flex;flex-direction:column;gap:10px}
+html body #phone #panel-join>.crow{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch;gap:10px;padding:16px!important;margin:0!important;
+  background:rgba(18,22,42,.72)!important;border:1px solid #C8A96E!important;border-radius:14px!important;backdrop-filter:blur(10px)}
+html body #phone #panel-join>.crow::before{display:none!important}
+html body #phone #panel-join .cctl{display:flex!important;flex-direction:column;gap:10px;width:100%;flex:none!important}
+html body #phone #panel-join .clab{width:100%;flex:none!important}
+html body #phone #joinRoom{box-sizing:border-box}
+html body #phone #joinRoom::placeholder{letter-spacing:1px;font-size:15px}
+html body #phone #joinRoom{width:100%;text-align:center;font-size:20px!important;letter-spacing:6px;padding:13px}
+html body #phone #joinBtn{width:100%;padding:14px 0;border-radius:12px;border:1.5px solid #F6D88C;cursor:pointer;
+  background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;font-size:19px;font-weight:900;letter-spacing:2px}
+html body #phone #joinBtn:active{transform:scale(.96)}
+html body #phone .roomrow{display:flex;align-items:center;gap:10px;border-radius:12px;padding:12px 14px;margin:0;
+  background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.75);backdrop-filter:blur(10px)}
+html body #phone .roomrow .rinfo{flex:1;min-width:0;color:#F5E6C8;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #phone .roomrow .join{flex:none;width:auto!important;height:auto!important;min-width:0!important;padding:9px 22px!important;font-size:15px!important;color:#3A2204!important;background:linear-gradient(180deg,#F6D88C,#C8933A)!important;border-radius:9px;background:linear-gradient(180deg,#F6D88C,#C8933A);
+  color:#3A2204;font-weight:900;border:1px solid #F6D88C;text-decoration:none}
+html body #phone .note{color:#B8C0D4!important;font-size:13px;line-height:1.6;padding:2px 4px}
+html body #phone .note a{color:#F6D88C!important}
+/* join-room.html 獨立頁同 system */
+html body #phone main>.card{border-radius:14px;padding:16px;margin:0 0 10px;background:rgba(18,22,42,.72)!important;
+  border:1px solid rgba(200,169,110,.75)!important;backdrop-filter:blur(10px);color:#F5E6C8}
+html body #phone main>.card .lab{color:#F5E6C8;font-size:17px;font-weight:900;margin-bottom:10px}
+html body #phone #jr{width:100%;text-align:center;font-size:20px!important;letter-spacing:4px;padding:13px;box-sizing:border-box}
+html body #phone #jgo{display:block;width:100%;margin-top:12px;padding:13px 0;min-height:54px;border-radius:12px;border:1.5px solid #F6D88C;cursor:pointer;
+  background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;font-size:19px;font-weight:900;letter-spacing:2px;height:auto!important}
+html body #phone #jgo:active{transform:scale(.96)}
+html body #phone .modeline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;color:#B8C0D4;font-size:13.5px}
+html body #phone .qrow{display:flex;align-items:center;gap:10px}
+html body #phone .qrow .qi{flex:1;min-width:0;color:#F5E6C8}
+html body #phone .goldbtn{flex:none;padding:9px 22px;border-radius:9px;background:linear-gradient(180deg,#F6D88C,#C8933A);
+  color:#3A2204;font-weight:900;border:1px solid #F6D88C;text-decoration:none}
+html body #phone #hkQuickLabel{color:#B8C0D4!important}
+/* 底導覽 5 分頁 */
+html body #phone .bottomnav{background:rgba(14,18,36,.92)!important;border-top:1px solid rgba(200,169,110,.5)}
+html body #phone .bottomnav .navdiv{display:none!important}
+html body #phone .bottomnav .navrow{display:flex}
+html body #phone .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;
+  color:#B8C0D4!important;text-decoration:none;font-size:12.5px;position:relative;background:none!important;border:0!important}
+html body #phone .bottomnav .navrow a img{height:30px;width:auto}
+html body #phone .bottomnav .navrow a.on{color:#F6D88C!important;font-weight:900}
+html body #phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:2.5px;
+  background:linear-gradient(90deg,transparent,#F6D88C,transparent)}
+</style>
+<script>/* 開房/跟房重構 2026-12-31：真資料紅點、跟房掣字、獨立跟房頁 tabs */
+(function(){
+  try{
+    var mail=JSON.parse(localStorage.getItem("hk-mail")||"[]");
+    if(Array.isArray(mail)&&mail.some(function(x){return x&&!x.read;})){
+      var ic=document.querySelector('.topbar a.ic[href="mail.html"]');
+      if(ic)ic.classList.add("hk-mail-dot");
+    }
+  }catch(e){}
+  var jb=document.getElementById("joinBtn");
+  if(jb)jb.textContent="立即加入";
+  var jg=document.getElementById("jgo");
+  if(jg){
+    jg.textContent="立即加入";
+    var title=document.querySelector(".std-title span");
+    if(title)title.textContent="開房 / 跟房";
+    var bar=document.querySelector("#phone>.titlebar");
+    if(bar&&!document.getElementById("ctabs")){
+      var back=document.querySelector(".backrow .back");
+      if(back)bar.insertBefore(back,bar.firstChild);
+      var br=document.querySelector(".backrow"); if(br)br.remove();
+      var tabs=document.createElement("div");tabs.className="tabs";tabs.id="ctabs";
+      tabs.innerHTML='<button type="button" data-t="create">建立房間</button>'+
+        '<button type="button" data-t="join" class="on" aria-pressed="true">跟房加入</button>';
+      tabs.addEventListener("click",function(e){
+        var b=e.target.closest("button[data-t]");if(!b)return;
+        if(b.getAttribute("data-t")==="create")location.href="create-room.html";
+      });
+      bar.after(tabs);
+    }
+  }
+})();
+</script>
+<script>(function(){
+document.querySelectorAll('input,textarea').forEach(function(el){
+ el.setAttribute('autocomplete','off');el.setAttribute('autocorrect','off');
+ el.setAttribute('autocapitalize','off');el.setAttribute('spellcheck','false');});
+var name=document.getElementById('editName'),title=document.getElementById('editTitle');
+if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
+ var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
+ btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
+  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
+ name.parentNode.insertBefore(btn,name);
+ btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
+  btn.textContent='編輯中…改完撳儲存';name.focus();});}
+})();</script></body>
 </html>

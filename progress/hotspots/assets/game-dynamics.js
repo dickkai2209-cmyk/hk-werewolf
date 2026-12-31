@@ -118,9 +118,26 @@
     charBox.style.cssText = "position:absolute;right:0;bottom:18px;width:86px;height:154px;z-index:1;display:none";
     standee.appendChild(charBox);
     var cur = "";
+    function mySeat() {
+      try {
+        var g = JSON.parse(sessionStorage.getItem("hk-game-v1") ||
+          localStorage.getItem("hk-game-v1") || "null");
+        if (g && g.mySeat) return +g.mySeat;
+      } catch (e) {}
+      return 0;
+    }
     function sync() {
-      var mine = (fig.getAttribute("src") || "").indexOf("ajie-fullbody") !== -1;
-      var key = mine ? charSlug() : "";
+      /* Leung 2026-12-31: 右下人物/寵物跟當前發言者。
+         自己發言先出自己造型 mesh＋自己出戰寵 rig；
+         其他人發言收起自己寵，show 返嗰位玩家嘅寵物 sprite（setStandee 俾）。 */
+      var seat = +(standee.dataset.seat || 0);
+      var mine = seat ? (seat === mySeat()) :
+        (fig.getAttribute("src") || "").indexOf("ajie-fullbody") !== -1;
+      petBox.style.display = mine ? "" : "none";
+      if (oldPet && !mine && oldPet.getAttribute("src")) {
+        oldPet.hidden = false; oldPet.style.display = "";
+      } else if (oldPet) { oldPet.hidden = true; oldPet.style.display = "none"; }
+      var key = (mine ? charSlug() : "") + "|" + seat;
       if (key === cur) return;
       cur = key;
       if (mine) {
@@ -136,6 +153,8 @@
       }
     }
     new MutationObserver(sync).observe(fig, { attributes: true, attributeFilter: ["src"] });
+    new MutationObserver(sync).observe(standee, { attributes: true, attributeFilter: ["data-seat"] });
+    if (oldPet) new MutationObserver(sync).observe(oldPet, { attributes: true, attributeFilter: ["src"] });
     sync();
   }
 

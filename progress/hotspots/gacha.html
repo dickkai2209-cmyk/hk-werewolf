@@ -288,7 +288,101 @@ h1,h2,h3,h4{font-weight:900 !important}
 #skipBtn[hidden]{display:none}
 #resultModal.skip-anim .res,#resultModal.skip-anim .sheet{animation:none !important}
 </style>
-</head>
+<style>/* 核心頁全局 design system 2026-12-31 Leung：頂欄真數據膠囊、底導覽當前亮金、玻璃卡、金掣 */
+#phone{height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom)}
+#phone .tester-badge{display:none!important}
+#phone .topbar{background:rgba(10,14,30,.55)!important;backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(200,169,110,.35)}
+#phone .topbar .pill{background:rgba(18,22,42,.78)!important;border:1px solid rgba(200,169,110,.55)!important;
+  border-radius:999px!important;color:#F5E6C8!important}
+#phone .topbar .pill b{color:#F5E6C8!important}
+#phone .topbar .who .nm{color:#F5E6C8!important}
+#phone .std-title span{color:#F6D88C!important;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+/* 底導覽當前頁亮金＋底線 */
+#phone .bottomnav{background:rgba(12,16,34,.94)!important;border-top:1px solid rgba(200,169,110,.4)!important;
+  backdrop-filter:blur(10px)}
+#phone .bottomnav .navrow a{color:#B8C0D4!important;position:relative}
+#phone .bottomnav .navrow a.on{color:#F6D88C!important;background:rgba(200,169,110,.14)!important}
+#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:22%;right:22%;bottom:3px;
+  height:3px;border-radius:999px;background:linear-gradient(90deg,#F6D88C,#C8933A)}
+/* tabs 膠囊金選中 */
+#phone .tabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
+  border-radius:999px;padding:4px;backdrop-filter:blur(10px)}
+#phone .tabs button,#phone .tabs a{border-radius:999px!important;color:#B8C0D4!important;
+  background:transparent!important;border:0!important}
+#phone .tabs button.on,#phone .tabs a.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
+  color:#3A2204!important;box-shadow:0 4px 14px rgba(200,147,58,.5)}
+#phone .subtabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
+  border-radius:12px;padding:3px}
+#phone .subtabs button{border-radius:9px!important;color:#B8C0D4!important;background:transparent!important}
+#phone .subtabs button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
+/* 玻璃卡 */
+#phone .game,#phone .card,#phone #list>*{
+  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
+  border-radius:16px!important;backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.4)}
+#phone .gname{color:#F6D88C!important}
+#phone .desc{color:#E8DCC0!important}
+#phone .mpill{background:rgba(60,48,20,.6)!important;border:1px solid rgba(200,169,110,.7)!important;
+  color:#F6D88C!important;border-radius:999px!important}
+#phone .gbtn,#phone .gbtnrow button{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
+  color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:999px!important;
+  box-shadow:0 6px 18px rgba(200,147,58,.45)}
+#phone .mg-reward{background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.75)!important;
+  border-radius:999px!important;color:#F5E6C8!important;backdrop-filter:blur(10px)}
+/* 板子：搜尋圓掣、共40板、行內插畫淡出 */
+#phone .hksearch-btn{border-radius:50%!important;background:rgba(18,22,42,.85)!important;
+  border:1px solid rgba(200,169,110,.75)!important;color:#F6D88C!important}
+#phone #modelLegend{color:#E8DCC0!important;text-align:center}
+#phone #list img{mask-image:linear-gradient(90deg,transparent,#000 28%);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 28%)}
+/* 好友 */
+#phone .searchbox,#phone .searchrow input{background:rgba(18,22,42,.85)!important;
+  border:1px solid rgba(200,169,110,.55)!important;border-radius:12px!important;color:#F5E6C8!important}
+#phone #addBtn{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
+  border:1.5px solid #F6D88C!important;border-radius:12px!important}
+#phone .visitbar{display:block;text-align:center;padding:14px;border-radius:14px;
+  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
+  color:#F6D88C!important;font-weight:900;text-decoration:none}
+#phone #flist>*{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
+  border-radius:16px!important;backdrop-filter:blur(10px)}
+/* 個人檔案 */
+#phone .editrow input{background:rgba(10,14,30,.75)!important;border:1px solid rgba(150,165,200,.45)!important;
+  border-radius:12px!important;color:#F5E6C8!important;min-height:52px;font-size:17px!important}
+#phone #copyId{border-radius:9px!important;padding:6px 16px!important;font-size:13px!important;
+  background:rgba(60,48,20,.55)!important;color:#F6D88C!important}
+#phone #saveProfile{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
+  border:1.5px solid #F6D88C!important;border-radius:14px!important;min-height:56px;
+  font-size:18px!important;font-weight:900;box-shadow:0 8px 22px rgba(200,147,58,.5)}
+#phone #ownedTitles button{border-radius:999px!important}
+</style>
+<style>/* 萌寵/更換人物/扭蛋 design system 2026-12-31 Leung 參考圖：隱scrollbar、玻璃卡、稀有度邊、金掣 */
+#phone *{scrollbar-width:none}
+#phone *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#phone .card,#phone .petcard,#phone .taskcard,#phone .outfitcard{
+  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
+  border-radius:16px!important;backdrop-filter:blur(10px)}
+#phone .ssr{border-color:#F6D88C!important;box-shadow:0 0 16px rgba(246,216,140,.45)}
+#phone .sr{border-color:#9b7ed9!important}
+#phone .r{border-color:#7a8aa8!important}
+#phone button.gold,#phone .goldbtn,#phone .draw10{
+  background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
+  border:1.5px solid #F6D88C!important;border-radius:14px!important;
+  box-shadow:0 8px 22px rgba(200,147,58,.5)}
+#phone .progress,#phone .bar{background:rgba(10,14,30,.8)!important;border-radius:999px!important;
+  border:1px solid rgba(200,169,110,.5)}
+#phone .progress>i,#phone .bar>i{background:linear-gradient(90deg,#b388ff,#F6D88C)!important;
+  border-radius:999px}
+</style><style>input,textarea,select{font-size:16px!important}
+#spectateBack:not(.on) input{pointer-events:none!important}
+input[readonly]{pointer-events:none!important}</style><style>
+[class*="grid"]>[class*="card"],[class*="grid"]>button,[class*="grid"]>a{
+ aspect-ratio:2/3!important;overflow:hidden}
+[class*="grid"] img{width:100%!important;height:100%!important;
+ object-fit:contain!important;object-position:center}
+.rcell{aspect-ratio:2/3!important}
+.rcell img{object-fit:contain!important}
+</style></head>
 <body>
 <div id="phone">
   <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><span class="pill"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b id="crystals">0</b></span><span class="pill"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></span><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
@@ -624,5 +718,53 @@ html body #phone .topbar .ic img{width:17px!important;height:17px!important}
 #phone .pity{width:461px !important;height:35px !important;line-height:35px !important;padding:0 44px 0 12px !important}#phone .pity .chest{width:44px !important}#phone .bigbtn{padding:17px 0 !important}
 }
 </style>
-</body>
+<script>/* 板子每行刪真人可玩標籤（保留頂部共40板說明）；底導覽當前頁保險亮金 */
+(function(){
+  function tick(){
+    document.querySelectorAll("#list .modepill,#list .realpill").forEach(function(e){e.remove();});
+    var page=location.pathname.split("/").pop();
+    document.querySelectorAll(".bottomnav .navrow a").forEach(function(a){
+      if(a.getAttribute("href")===page)a.classList.add("on");});
+  }
+  tick();setInterval(tick,900);
+})();
+</script><script>(function(){
+document.querySelectorAll('input,textarea').forEach(function(el){
+ el.setAttribute('autocomplete','off');el.setAttribute('autocorrect','off');
+ el.setAttribute('autocapitalize','off');el.setAttribute('spellcheck','false');});
+var name=document.getElementById('editName'),title=document.getElementById('editTitle');
+if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
+ var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
+ btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
+  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
+ name.parentNode.insertBefore(btn,name);
+ btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
+  btn.textContent='編輯中…改完撳儲存';name.focus();});}
+})();</script><style>/* hk-final-fix-20261231 gacha 對參考圖：真文字抽掣、保底入框、緊湊下段 */
+#phone .pity{width:min(92%,358px)!important;box-sizing:border-box}
+#phone .pull{position:relative;background-image:none!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px!important;font-family:inherit}
+#phone #singleBtn{background:rgba(18,22,42,.85)!important;border:1px solid #C8A96E!important;color:#F5E6C8!important}
+#phone #tenBtn{background:linear-gradient(135deg,#F6D88C,#C8933A)!important;border:1px solid #F6D88C!important;color:#3A2204!important;box-shadow:0 0 18px rgba(246,216,140,.45)}
+#phone .pull .hk-pull-main{font-size:21px;font-weight:900;line-height:1.15}
+#phone .pull .hk-pull-sub{font-size:15px;font-weight:800;line-height:1.15}
+#phone .pull .hk-off{position:absolute;top:-10px;right:-4px;background:#d93a3a;color:#fff;font-size:13px;font-weight:900;padding:3px 10px;border-radius:6px;transform:rotate(6deg);box-shadow:0 4px 10px rgba(0,0,0,.4)}
+</style>
+<script>(function(){var s=document.getElementById('singleBtn'),t=document.getElementById('tenBtn');
+if(s&&!s.querySelector('.hk-pull-main'))s.innerHTML='<span class="hk-pull-main">單抽 ×1</span><span class="hk-pull-sub">◆ 60 水晶</span>';
+if(t&&!t.querySelector('.hk-pull-main'))t.innerHTML='<span class="hk-off">9折</span><span class="hk-pull-main">十連抽 ×10</span><span class="hk-pull-sub">◆ 540 水晶</span>';})();</script><style>/* hk-deviation-fix-20261231b Leung偏差修正 */
+#phone{height:100dvh!important;max-height:100dvh!important}
+
+/* gacha: 保底同抽掣空位收窄、保底卡照參考圖高 */
+#phone .stage{flex:none!important}
+#phone .shrine{width:98%!important}
+#phone .chips{padding-top:10px!important}
+#phone .pity{width:min(92%,360px)!important;height:52px!important;margin-top:12px!important;
+ font-size:15px!important;line-height:52px!important;border-radius:14px!important;
+ background:rgba(18,22,42,.88)!important;border:1px solid rgba(200,169,110,.7)!important}
+#phone .pity::before{left:14px!important;right:44px!important;top:auto!important;bottom:9px!important;height:7px!important;
+ background:rgba(255,255,255,.16)!important;border-radius:999px!important}
+#phone .pity .fill{left:14px!important;top:auto!important;bottom:9px!important;height:7px!important;border-radius:999px!important}
+#phone .pity .ptext{position:relative;top:-7px}
+#phone .pullrow{margin-top:12px!important;padding:0 14px 12px!important}
+</style><style>/* hk-deviation-fix2 */html body #phone{height:100dvh!important;max-height:100dvh!important;width:100vw!important;margin:0!important}</style><style>/* hk-deviation-fix5 */html body #phone{height:100vh!important;height:100dvh!important;min-height:100dvh!important;align-self:stretch!important}body{align-items:stretch!important}</style></body>
 </html>

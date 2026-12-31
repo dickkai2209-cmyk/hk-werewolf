@@ -637,7 +637,19 @@ html body .mode::after{inset:4px 5px!important;border-radius:4px!important;z-ind
 #homePet.ssr-blood .petaura{background:radial-gradient(ellipse at center,rgba(255,150,150,.5) 0%,rgba(255,70,70,.26) 42%,rgba(255,70,70,0) 72%)!important}
 @keyframes hk-aura-breathe61{0%,100%{opacity:.45;transform:translateX(-50%) scale(.94)}50%{opacity:.8;transform:translateX(-50%) scale(1.05)}}
 </style>
-</head>
+<style>
+#spectateBack,[class*="backdrop"],[class*="overlay"]{backdrop-filter:blur(8px)}
+#spectateSheet,[id*="Sheet"],[class*="modal"],[class*="pop"],[class*="dialog"]{
+ background:rgba(18,22,42,.92)!important;border:1px solid #C8A96E!important;
+ border-radius:20px!important;color:#F5E6C8!important;backdrop-filter:blur(12px)}
+#spectateGo{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
+ border-radius:999px!important;font-weight:900}
+#spectateCode{background:rgba(10,14,30,.8)!important;border:1px solid rgba(200,169,110,.6)!important;
+ color:#F5E6C8!important;border-radius:12px!important}
+.sel,.selected,[aria-selected="true"]{box-shadow:0 0 0 2px #E8C87E!important}
+</style><style>input,textarea,select{font-size:16px!important}
+#spectateBack:not(.on) input{pointer-events:none!important}
+input[readonly]{pointer-events:none!important}</style></head>
 <body>
 <div id="hkHomeBg" aria-hidden="true"></div>
 <div id="phone">
@@ -923,7 +935,7 @@ html body #phone .topbar .spectatebtn-hp:active{transform:scale(.96)}
 #spectateGo{border:1px solid #8a6d1f;background:linear-gradient(180deg,#ffe9a8,#eec95c 55%,#d9a83e);color:#241a05}
 #spectateCancel{border:1px solid rgba(212,175,55,.75);background:transparent;color:#ffe9a8}
 </style>
-<div id="spectateBack"><div id="spectateSheet" role="dialog" aria-modal="true" aria-label="觀戰真人局"><h2>觀戰</h2><p>輸入朋友嘅房號，入去睇真人局。<br>觀戰唔會見到任何人身份。</p><input id="spectateCode" maxlength="8" autocomplete="off" autocapitalize="characters" aria-label="觀戰房號" placeholder="輸入房號"><div id="spectateErr"></div><div class="spectate-btns"><button type="button" id="spectateCancel">取消</button><button type="button" id="spectateGo">開始觀戰</button></div></div></div>
+<div id="spectateBack"><div id="spectateSheet" role="dialog" aria-modal="true" aria-label="觀戰真人局"><h2>觀戰</h2><p>輸入朋友嘅房號，入去睇真人局。<br>觀戰唔會見到任何人身份。</p><input id="spectateCode" maxlength="8" autocomplete="off" autocorrect="off" spellcheck="false" style="font-size:16px" autocapitalize="characters" aria-label="觀戰房號" placeholder="輸入房號"><div id="spectateErr"></div><div class="spectate-btns"><button type="button" id="spectateCancel">取消</button><button type="button" id="spectateGo">開始觀戰</button></div></div></div>
 <script>
 (function(){
   var btn=document.getElementById("spectateBtn"),back=document.getElementById("spectateBack"),
@@ -1109,5 +1121,17 @@ html body #phone .home-lower{transform:translateY(-150px) !important}
    低過spectate140/hkAv9990)。觸發掣homePetSetBtn display:none係有意移除牌匾,唔郁。 */
 #phone>#petPickBack{z-index:85!important}
 </style>
-</body>
+<script>(function(){
+document.querySelectorAll('input,textarea').forEach(function(el){
+ el.setAttribute('autocomplete','off');el.setAttribute('autocorrect','off');
+ el.setAttribute('autocapitalize','off');el.setAttribute('spellcheck','false');});
+var name=document.getElementById('editName'),title=document.getElementById('editTitle');
+if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
+ var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
+ btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
+  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
+ name.parentNode.insertBefore(btn,name);
+ btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
+  btn.textContent='編輯中…改完撳儲存';name.focus();});}
+})();</script></body>
 </html>

@@ -163,7 +163,16 @@ font-size:10px;letter-spacing:0;text-indent:0;color:#8a6d1f;text-shadow:0 1px 0 
 </style>
 <script src="assets/i18n.js" defer></script>
 <style>[role="button"]:focus-visible{outline:2px solid #ffe9a8;outline-offset:1px}</style>
-</head>
+<style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none!important}
+body{background:radial-gradient(120% 90% at 50% 0%,#1c2450,#070b1e 70%)!important;color:#F5E6C8}
+[class*="card"],[class*="intro"],[class*="desc"],[class*="skill"]{
+ background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
+ border-radius:16px!important;backdrop-filter:blur(10px);max-height:38dvh;overflow-y:auto}
+button{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
+ border-radius:999px!important;font-weight:900;border:0!important}
+img{filter:drop-shadow(0 0 18px rgba(232,200,126,.35))}</style><style>input,textarea,select{font-size:16px!important}
+#spectateBack:not(.on) input{pointer-events:none!important}
+input[readonly]{pointer-events:none!important}</style></head>
 <body>
 <div id="phone">
 <div class="cardart">
@@ -525,5 +534,22 @@ requestAnimationFrame(upd);setTimeout(upd,300);setTimeout(upd,1000);})();</scrip
 #phone #okBtn{min-height:58px !important;padding:10px 34px !important}#phone .panel{padding:22px !important}
 }
 </style>
-</body>
+<script>(function(){function paint(){var t=document.body.innerText||'';
+var m=t.match(/陣營[:：]?\s*(狼人|神職|平民|中立|第三方)/);if(!m)return;
+var c={'狼人':'#E5484D','神職':'#5B8DEF','平民':'#4CC38A','中立':'#9E8CFC','第三方':'#9E8CFC'}[m[1]];
+document.querySelectorAll('[class*="card"],[class*="intro"]').forEach(function(el){
+ el.style.borderColor=c;});}
+[300,1000,2200].forEach(function(ms){setTimeout(paint,ms);});})();</script><script>(function(){
+document.querySelectorAll('input,textarea').forEach(function(el){
+ el.setAttribute('autocomplete','off');el.setAttribute('autocorrect','off');
+ el.setAttribute('autocapitalize','off');el.setAttribute('spellcheck','false');});
+var name=document.getElementById('editName'),title=document.getElementById('editTitle');
+if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
+ var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
+ btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
+  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
+ name.parentNode.insertBefore(btn,name);
+ btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
+  btn.textContent='編輯中…改完撳儲存';name.focus();});}
+})();</script></body>
 </html>

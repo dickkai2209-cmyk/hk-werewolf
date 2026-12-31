@@ -185,7 +185,94 @@ h1,h2,h3,h4{font-weight:900 !important}
 #phone .seclabel::after{background:linear-gradient(90deg,rgba(212,175,55,.75),transparent) !important}
 #phone .seclabel span{font-size:14px !important;color:#f5d76e !important;font-weight:900 !important;white-space:nowrap !important}
 </style>
-</head>
+<style>/* 大廳重構 2026-12-31 Leung 參考圖：深藍紫玻璃＋香檳金，素材唔換 */
+#phone{height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#phone main{overflow-y:auto!important;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 14px 8px}
+#phone main::-webkit-scrollbar{display:none}
+.hk-topbar{display:flex!important;align-items:center;gap:7px;padding:8px 10px 6px}
+.hk-topbar .avatar{position:relative;flex:none}
+.hk-topbar .who{flex:none;margin-right:2px}
+.hk-topbar .pills{display:flex;gap:6px;flex:1;min-width:0;justify-content:flex-end}
+.hk-topbar .pill{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;
+  background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.65);color:#F5E6C8;
+  font-size:12px;white-space:nowrap;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.hk-topbar .pill b{color:#F5E6C8;font-weight:800}
+.hk-topbar .ic{position:relative;flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+  border-radius:50%;background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.65);backdrop-filter:blur(10px)}
+.hk-topbar{display:flex!important}.hk-topbar a.ic[href="mail.html"]{order:5!important}.hk-topbar a.ic[href="settings.html"]{order:6!important}
+.hk-topbar a.ic.hk-mail-dot::after{content:"";position:absolute;top:-2px;right:-2px;width:11px;height:11px;
+  border-radius:50%;background:#e63946;border:2px solid #141a30}
+.hallhead .titlebar{display:flex;align-items:center;gap:10px;padding:4px 2px 8px}
+.hallhead .back{flex:none;padding:7px 14px;border-radius:999px;background:rgba(18,22,42,.72);
+  border:1px solid rgba(200,169,110,.7);color:#F5E6C8;font-weight:800;backdrop-filter:blur(10px)}
+.hallhead .std-title{flex:1;text-align:center;color:#F5E6C8;font-size:21px;letter-spacing:2px;margin:0}
+.introcard{position:relative;border-radius:14px;padding:14px 16px;margin:2px 0 10px;overflow:hidden;
+  background:rgba(18,22,42,.72);border:1px solid #C8A96E;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.introcard h2{color:#F5E6C8;font-size:25px;margin:0 0 5px;letter-spacing:1px}
+.introcard .sub,.introcard .online{color:#B8C0D4;font-size:13.5px;line-height:1.55}
+.introcard .modeline{display:flex;align-items:center;gap:10px;margin-top:8px;color:#F5E6C8;font-size:14px}
+.introcard .modepill{background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;
+  padding:4px 14px;border-radius:999px;border:1px solid #F6D88C}
+#phone .introcard .introart{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:104px;height:104px;
+  border-radius:50%!important;overflow:hidden!important;border:1.5px solid rgba(200,169,110,.8)!important;
+  box-shadow:0 0 24px rgba(246,216,140,.35)}
+#phone .introcard .introart img{width:100%!important;height:100%!important;object-fit:cover!important;display:block;border-radius:50%!important}
+.seclabel{text-align:center;color:#F5E6C8;font-size:15px;letter-spacing:2px;margin:8px 0}
+.roomrow{display:flex;align-items:center;gap:10px;border-radius:12px;padding:12px 14px;margin:0 0 10px;
+  background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.75);backdrop-filter:blur(10px)}
+.roomrow .rinfo{flex:1;min-width:0;color:#F5E6C8;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roomrow .rcount{flex:none;padding:2px 9px;border-radius:7px;border:1px solid rgba(184,192,212,.55);color:#B8C0D4;font-size:13px}
+.roomrow .join{flex:none;padding:9px 22px;border-radius:9px;background:linear-gradient(180deg,#F6D88C,#C8933A);
+  color:#3A2204;font-weight:900;border:1px solid #F6D88C;text-decoration:none}
+.roomrow .join:active{transform:scale(.96)}
+#hkQueuePanel{background:rgba(18,22,42,.72)!important;border:1px solid rgba(200,169,110,.75)!important;
+  border-radius:12px!important;backdrop-filter:blur(10px);padding:10px!important;margin:0 0 6px!important}
+#hkQueuePanel .qrow{display:flex}
+#hkQueueBoard{flex:1;width:100%;appearance:none;-webkit-appearance:none;padding:12px 38px 12px 14px!important;
+  border-radius:10px;background-color:rgba(18,22,42,.85)!important;color:#F5E6C8!important;
+  border:1px solid rgba(200,169,110,.6)!important;font-size:16px!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='18'%3E%3Cpath d='M2 6l5-4 5 4M2 12l5 4 5-4' stroke='%23C8A96E' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center}
+#hkQueueBtn{display:none!important}
+#hkQueueStatus{color:#B8C0D4!important;font-size:12.5px!important;margin-top:7px!important}
+.duobtn{display:flex;gap:12px;padding:4px 0 8px!important;background:none!important}
+.duobtn .goldbig,.duobtn .darkbig{flex:1 1 0;min-height:56px;display:flex;align-items:center;justify-content:center;
+  border-radius:12px;font-size:19px;font-weight:900;letter-spacing:2px;text-decoration:none;cursor:pointer}
+.duobtn .goldbig{background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;border:1.5px solid #F6D88C;
+  box-shadow:0 4px 18px rgba(200,147,58,.45)}
+.duobtn .darkbig{background:rgba(18,22,42,.72);color:#F5E6C8;border:1.5px solid #C8A96E;backdrop-filter:blur(10px)}
+.duobtn .goldbig:active,.duobtn .darkbig:active{transform:scale(.96)}
+.bottomnav{background:rgba(14,18,36,.92);border-top:1px solid rgba(200,169,110,.5)}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;
+  color:#B8C0D4;text-decoration:none;font-size:12.5px;position:relative}
+.bottomnav .navrow a.on{color:#F6D88C;font-weight:900}
+.bottomnav .navrow a.on::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:2.5px;
+  background:linear-gradient(90deg,transparent,#F6D88C,transparent)}
+</style>
+<style>/* 新手大廳引導浮卡 2026-12-31 Leung 參考圖（只 hall-6） */
+#hkGuideCard{position:relative;z-index:20;margin:10px 14px 4px;padding:16px 18px 18px;
+  background:rgba(18,22,42,.88);border:1px solid rgba(200,169,110,.85);border-radius:18px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 14px 34px rgba(0,0,0,.5);color:#F5E6C8}
+#hkGuideCard .hg-top{display:flex;align-items:center;justify-content:space-between}
+#hkGuideCard .hg-pill{padding:4px 14px;border-radius:999px;border:1px solid rgba(200,169,110,.8);
+  background:rgba(60,48,20,.55);color:#F6D88C;font-size:13.5px;font-weight:900}
+#hkGuideCard .hg-skip{background:none;border:0;cursor:pointer;font-family:inherit;
+  color:#F6D88C;font-size:15px;font-weight:800;text-decoration:underline;padding:4px}
+#hkGuideCard h3{margin:14px 0 6px;font-size:21px;font-weight:900;letter-spacing:1px;color:#F6D88C}
+#hkGuideCard p{margin:0 0 16px;font-size:15.5px;line-height:1.65;color:#F5E6C8}
+#hkGuideCard .hg-next{display:block;width:100%;min-height:54px;border-radius:999px;cursor:pointer;
+  font-family:inherit;font-size:18px;font-weight:900;letter-spacing:3px;color:#3A2204;
+  border:1.5px solid #F6D88C;background:linear-gradient(180deg,#F6D88C,#C8933A);
+  box-shadow:0 8px 22px rgba(200,147,58,.5)}
+#hkGuideCard .hg-next:active{transform:scale(.96)}
+</style>
+<style>/* 大廳刪紅色測試掣 2026-12-31 */
+#phone .tester-badge{display:none!important}
+</style><style>input,textarea,select{font-size:16px!important}
+#spectateBack:not(.on) input{pointer-events:none!important}
+input[readonly]{pointer-events:none!important}</style></head>
 <body>
 <div id="phone">
 <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
@@ -559,5 +646,86 @@ body.hk-guide-inflow #phone .introcard h2{font-size:25.2px !important}
 }
 </style>
 <style>/* ninefix21 sweep: iOS Safari input zoom guard */body #phone #hkQueuePanel select#hkQueueBoard{font-size:16px!important}</style>
-</body>
+<script>/* 大廳重構 2026-12-31：房卡人數、去重複 tag、主掣快速配對接真人隊列 */
+(function(){
+  var size=(document.querySelector(".std-title")||{}).textContent||"";
+  var m=size.match(/(\d+)\s*人/);
+  var cap=m?m[1]:(location.pathname.indexOf("hall-6")!==-1?"6":"12");
+  document.querySelectorAll(".roomrow").forEach(function(row){
+    if(row.querySelector(".rcount"))return;
+    var info=row.querySelector(".rinfo"); if(!info)return;
+    info.textContent=info.textContent.replace(/\s*·\s*本機 Bot 房\s*$/,"");
+    var join=row.querySelector(".join");
+    var tag=document.createElement("span");tag.className="rcount";
+    var bm=((join&&join.getAttribute("href"))||"").match(/board=(\d+)-/);
+    tag.textContent="1/"+(bm?bm[1]:cap);
+    row.insertBefore(tag,join||null);
+  });
+  document.querySelectorAll(".modeline span:not(.modepill)").forEach(function(sp){
+    sp.textContent=sp.textContent.replace(/\s*·\s*全真人可玩\s*$/,"").replace(/全真人可玩/,"");
+  });
+  try{
+    var mail=JSON.parse(localStorage.getItem("hk-mail")||"[]");
+    var unread=Array.isArray(mail)&&mail.some(function(x){return x&&!x.read;});
+    if(unread){var ic=document.querySelector('.hk-topbar a.ic[href="mail.html"]');
+      if(ic)ic.classList.add("hk-mail-dot");}
+  }catch(e){}
+  var main=document.getElementById("quickMatch");
+  if(main){
+    main.textContent="快速配對";main.setAttribute("aria-label","快速配對");
+    main.addEventListener("click",function(e){
+      var q=document.getElementById("hkQueueBtn");
+      if(q){e.preventDefault();e.stopImmediatePropagation();q.click();}
+    },true);
+    var sync=function(){
+      var q=document.getElementById("hkQueueBtn");
+      if(q)main.textContent=q.textContent.indexOf("取消")!==-1?"取消排隊":"快速配對";
+    };
+    setInterval(sync,800);
+  }
+})();
+</script>
+<script>/* 新手引導 1/3：跳過/完成後記住唔再出（hk-guide-done） */
+(function(){
+  if(location.pathname.indexOf("hall-6")===-1)return;
+  try{if(localStorage.getItem("hk-guide-done")==="1")return;}catch(e){}
+  var STEPS=[
+    {t:"第 1 步・偷窺底牌 ✦",b:"開局後長按左下角身份卡，即可偷睇自己底牌。"},
+    {t:"第 2 步・夜晚行動 ✦",b:"入夜後跟法官提示行動，唔好出聲暴露自己身份。"},
+    {t:"第 3 步・發言投票 ✦",b:"天亮輪流按住發言，撳頭像投票放逐可疑玩家。"}];
+  var i=0;
+  var card=document.createElement("section");card.id="hkGuideCard";
+  card.setAttribute("aria-label","新手引導");
+  function render(){
+    card.innerHTML='<div class="hg-top"><span class="hg-pill">新手引導 '+(i+1)+'/3</span>'+
+      '<button type="button" class="hg-skip">跳過</button></div>'+
+      '<h3>'+STEPS[i].t+'</h3><p>'+STEPS[i].b+'</p>'+
+      '<button type="button" class="hg-next">'+(i===2?"完成":"下一步")+'</button>';
+    card.querySelector(".hg-skip").addEventListener("click",done);
+    card.querySelector(".hg-next").addEventListener("click",function(){
+      if(i<2){i++;render();}else done();});
+  }
+  function done(){
+    try{localStorage.setItem("hk-guide-done","1");}catch(e){}
+    card.remove();
+  }
+  render();
+  var main=document.querySelector("#phone main")||document.getElementById("phone")||document.body;
+  var anchor=main.querySelector(".roomlist,.rooms,.hall-list");
+  if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(card,anchor.nextSibling);
+  else main.appendChild(card);
+})();
+</script><script>(function(){
+document.querySelectorAll('input,textarea').forEach(function(el){
+ el.setAttribute('autocomplete','off');el.setAttribute('autocorrect','off');
+ el.setAttribute('autocapitalize','off');el.setAttribute('spellcheck','false');});
+var name=document.getElementById('editName'),title=document.getElementById('editTitle');
+if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
+ var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
+ btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
+  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
+ name.parentNode.insertBefore(btn,name);
+ btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
+  btn.textContent='編輯中…改完撳儲存';name.focus();});}
+})();</script><style>/* hk-final-fix-20261231 新手引導只留一張（新卡），舊commercial卡隱藏 */#hkRookieGuide{display:none!important}</style></body>
 </html>

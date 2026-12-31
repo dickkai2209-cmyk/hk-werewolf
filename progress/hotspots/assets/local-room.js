@@ -7,7 +7,7 @@
    開房設定（權限／密碼）存 sessionStorage，密碼唔入 URL。 */
 (function () {
   /* 真人房支援板子（單一真源，2026-12-18 查證）：
-     real-room.js 開房分流同 server unsupported_board 錯誤都以呢 40 板為準（ninefix63 狼靈幻境真人）
+     real-room.js 開房分流同 server unsupported_board 錯誤都以呢 39 板為準
      （server game-engine DECKS 同步，engine-batch6.test.js 有交叉核對）；
      第八批 Leung 定案 64 條跟建議，餘下 8 板入齊真人，共 39/39。
      6 人新手局鎖定：2 狼、預言家+獵人、2 民，無女巫、無警長。
@@ -47,7 +47,7 @@
     "12-masquerade", "12-trickster",
     "12-doublemech", "12-phantom", "12-darknight", "12-wolffamily",
     "12-narnia", "12-supertrader", "12-qin", "10-cupids",
-    "12-oz", "12-bride", "12-shadow", "12-zombie", "12-wolf-spirit"]; /* ninefix63 第40板狼靈幻境真人（進階·偏狼，平衡版） */
+    "12-oz", "12-bride", "12-shadow", "12-zombie", "12-wolf-spirit"];
   var REAL_BOARDS = REAL_BOARDS_BASE.concat(REAL_BOARDS_EXTRA.filter(function (b) {
     return REAL_BOARDS_BASE.indexOf(b) === -1; }));
   function isRealBoard(board) { return REAL_BOARDS.indexOf(board) !== -1; }
@@ -57,36 +57,24 @@
   var KEY = "hk-local-room";
   function save(rec) { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) {} return rec; }
   function load() {
-    /* ninefix54-B: 存檔錯型正規化，code/board/view 只認字串 */
-    try { var v = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (!v || typeof v !== "object" || Array.isArray(v)) return null;
-      if (typeof v.code !== "string" || !v.code) return null;
-      return { code: v.code, board: typeof v.board === "string" ? v.board : "",
-        view: typeof v.view === "string" ? v.view : "host",
-        source: typeof v.source === "string" ? v.source : "local",
-        local: true, ts: typeof v.ts === "number" ? v.ts : 0 };
-    } catch (e) { return null; }
+    try { var v = JSON.parse(localStorage.getItem(KEY) || "null"); return v && v.code ? v : null; }
+    catch (e) { return null; }
   }
   function newCode() { return String(Math.floor(1000 + Math.random() * 9000)); }
   /* 登記一間本機 Bot 房；code 唔畀就隨機 4 位 */
   function register(board, view, source, code) {
-    return save({ code: (typeof code === "string" && code) ? code : newCode(),
-      board: typeof board === "string" ? board : "",
-      view: typeof view === "string" && view ? view : "host",
-      source: typeof source === "string" && source ? source : "local",
-      local: true, ts: Date.now() });
+    return save({ code: code || newCode(), board: board || "", view: view || "host",
+      source: source || "local", local: true, ts: Date.now() });
   }
   function lobbyFor(board) {
-    if (!board || typeof board !== "string") return "lobby-12.html";
+    if (!board) return "lobby-12.html";
     if (board.indexOf("6-") === 0) return "lobby-6.html";
     if (board.indexOf("8-") === 0 || board.indexOf("10-") === 0) return "lobby-fun.html";
     return "lobby-12.html";
   }
   function url(rec, extra) {
-    rec = (rec && typeof rec === "object" && !Array.isArray(rec)) ? rec : {};
-    var u = lobbyFor(rec.board) + "?room=" + encodeURIComponent(rec.code || "") +
-      "&board=" + encodeURIComponent(rec.board || "") +
-      "&view=" + encodeURIComponent(rec.view || "host") + "&local=1";
+    var u = lobbyFor(rec.board) + "?room=" + encodeURIComponent(rec.code) +
+      "&board=" + encodeURIComponent(rec.board) + "&view=" + encodeURIComponent(rec.view) + "&local=1";
     if (extra) u += extra;
     return u;
   }
@@ -99,11 +87,7 @@
   function loadRoster(board, room) {
     try {
       var r = JSON.parse(sessionStorage.getItem(ROSTER_KEY) || "null");
-      if (!r || typeof r !== "object" || Array.isArray(r) ||
-          !Array.isArray(r.players) || !r.players.length) return null;
-      r.players = r.players.filter(function (x) {
-        return x && typeof x === "object" && !Array.isArray(x); });
-      if (!r.players.length) return null;
+      if (!r || !Array.isArray(r.players) || !r.players.length) return null;
       if (board && r.board !== board) return null;
       if (room && String(r.room) !== String(room)) return null;
       return r;
@@ -120,9 +104,7 @@
   function loadCreate(board) {
     try {
       var r = JSON.parse(sessionStorage.getItem(CREATE_KEY) || "null");
-      if (!r || typeof r !== "object" || Array.isArray(r)) return null;
-      if (typeof r.ts !== "number" || !isFinite(r.ts) ||
-          Date.now() - r.ts < 0 || Date.now() - r.ts > 30 * 60 * 1000) return null; /* ninefix57-B: 未來 ts 過期 */
+      if (!r || Date.now() - (r.ts || 0) > 30 * 60 * 1000) return null;
       if (board && r.board && r.board !== board) return null;
       return r;
     } catch (e) { return null; }
