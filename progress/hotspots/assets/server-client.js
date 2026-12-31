@@ -172,6 +172,14 @@
       try { fx70 = localStorage.getItem("hk-equipped-effect") || null; } catch (e) {}
       obj = Object.assign({}, obj, { effect: fx70 });
     }
+    /* hk-next: outfit/pet slug sync (server allowlists) */
+    if (obj && ["create_room","join_room","quick_match","queue_join","presence_hello","reconnect","spectate_room"].indexOf(obj.type) !== -1 && !("outfit" in obj)) {
+      var CH={"預設造型":"ajie","阿傑":"ajie","血月伯爵":"char10-01","星辰占卜師":"char10-02","霓虹夜行者":"char10-03","緋紅女武神":"char10-04","銀翼審判官":"char10-05","翡翠蝶姬":"char10-06","幽藍魔導士":"char10-07","黑玫瑰大小姐":"char10-08","機械狼獵手":"char10-09","月見巫女":"char10-10"};
+      var PT={"月影狼寶":"moonwolf","血月狼皇":"bloodmoon-king","幻夜獨角":"unicorn","血月蝙仔":"bat","占星貓頭鷹":"owl","女巫黑貓":"blackcat","翡翠小鹿":"deer","黃金幼獅":"lion","幽靈小狐":"fox","機械狼崽":"mechwolf","蜜絨絨":"bee","聖光白鴿":"dove","熊貓":"panda","企鵝":"penguin","暗影烏鴉":"crow","月餅兔寶":"moonrabbit","熊啤啤":"bear","招財柴犬":"shiba"};
+      var on="",pn=""; try{on=localStorage.getItem("hk-equipped")||"";pn=localStorage.getItem("hk-equipped-pet")||"";}catch(e){}
+      obj = Object.assign({}, obj, { outfit: Object.prototype.hasOwnProperty.call(CH,on)?CH[on]:"ajie",
+        pet: Object.prototype.hasOwnProperty.call(PT,pn)?PT[pn]:null });
+    }
     if (obj && obj.type === "reconnect" && !obj.name) {
       var nm70 = "";
       try { nm70 = (JSON.parse(localStorage.getItem("hk-profile") || "{}").name) || localStorage.getItem("hk-player-name") || ""; } catch (e) {}

@@ -350,6 +350,11 @@ const GUEST_TOKEN_HASH_RE = /^[a-f0-9]{64}$/;
 const EQUIPPED_EFFECTS = ["血月登場特效", "星辰降臨特效", "金色聲浪",
   "紫晶光環", "暗影狼嘯", "古金卷軸框", "血月霓虹框", "星空流光框"];
 const cleanEffect = (v) => EQUIPPED_EFFECTS.includes(v) ? v : null;
+/* hk-next: outfit/pet slug allowlists (mirror rooms.js) */
+const EQUIPPED_OUTFITS = ["ajie","char10-01","char10-02","char10-03","char10-04","char10-05","char10-06","char10-07","char10-08","char10-09","char10-10"];
+const EQUIPPED_PETS = ["moonwolf","bloodmoon-king","unicorn","bat","owl","blackcat","deer","lion","fox","mechwolf","bee","dove","panda","penguin","crow","moonrabbit","bear","shiba"];
+const cleanOutfit = (v) => EQUIPPED_OUTFITS.includes(v) ? v : null;
+const cleanPet = (v) => EQUIPPED_PETS.includes(v) ? v : null;
 function queueEntryNorm(e) {
   if (!e) return null;
   /* Batch 9C: a guest entry persists only via its token HASH
@@ -368,7 +373,7 @@ function queueEntryNorm(e) {
     key: String(e.key || e.board || ""),
     name: String(e.name || "玩家").slice(0, 24),
     avatar: e.avatar ? String(e.avatar).slice(0, 16) : null,
-    effect: cleanEffect(e.effect), /* ninefix70-C */
+    effect: cleanEffect(e.effect), outfit: cleanOutfit(e.outfit), pet: cleanPet(e.pet),
     sheriffOpt: e.sheriffOpt === undefined ? null : e.sheriffOpt,
     enqueuedAt: Number(e.enqueuedAt) || 0,
     expiresAt: Number(e.expiresAt) || 0 };
@@ -384,7 +389,7 @@ function queueEntryPublic(e) {
   return { userId: guestTokenHash ? null : (e.userId || null),
     guestTokenHash: guestTokenHash || null,
     board: e.board, key: e.key, name: e.name, avatar: e.avatar,
-    effect: cleanEffect(e.effect), /* ninefix70-C */
+    effect: cleanEffect(e.effect), outfit: cleanOutfit(e.outfit), pet: cleanPet(e.pet),
     sheriffOpt: e.sheriffOpt === undefined ? null : e.sheriffOpt,
     enqueuedAt: e.enqueuedAt, expiresAt: e.expiresAt };
 }
@@ -566,7 +571,7 @@ function initSqlite(db, file) {
     " user_id TEXT PRIMARY KEY, board TEXT NOT NULL, queue_key TEXT NOT NULL," +
     " name TEXT, avatar TEXT, sheriff_opt TEXT," +
     " enqueued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL," +
-    " guest_token_hash TEXT, effect TEXT);" +
+    " guest_token_hash TEXT, effect TEXT, outfit TEXT, pet TEXT);" +
     "CREATE INDEX IF NOT EXISTS match_queue_expires ON match_queue(expires_at);" +
     /* ninefix70: match_queue_guest_token index must NOT be created
        here. On a pre-9C database file match_queue already exists
@@ -613,6 +618,8 @@ function initSqlite(db, file) {
   if (!queueCols.includes("effect")) {
     db.exec("ALTER TABLE match_queue ADD COLUMN effect TEXT");
   }
+  if (!queueCols.includes("outfit")) db.exec("ALTER TABLE match_queue ADD COLUMN outfit TEXT");
+  if (!queueCols.includes("pet")) db.exec("ALTER TABLE match_queue ADD COLUMN pet TEXT");
   /* Index only after the column is guaranteed to exist (ninefix70). */
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS match_queue_guest_token" +
     " ON match_queue(guest_token_hash) WHERE guest_token_hash IS NOT NULL");
@@ -1494,17 +1501,17 @@ function sqliteStore(db, file) {
       const e = queueEntryNorm(entry);
       if (!e) return null; /* no userId + no guest hash: never persisted */
       db.prepare("INSERT INTO match_queue(user_id,board,queue_key,name," +
-        "avatar,sheriff_opt,enqueued_at,expires_at,guest_token_hash,effect)" +
-        " VALUES(?,?,?,?,?,?,?,?,?,?)" +
+        "avatar,sheriff_opt,enqueued_at,expires_at,guest_token_hash,effect,outfit,pet)" +
+        " VALUES(?,?,?,?,?,?,?,?,?,?,?,?)" +
         " ON CONFLICT(user_id) DO UPDATE SET board=excluded.board," +
         " queue_key=excluded.queue_key, name=excluded.name," +
         " avatar=excluded.avatar, sheriff_opt=excluded.sheriff_opt," +
         " enqueued_at=excluded.enqueued_at, expires_at=excluded.expires_at," +
         " guest_token_hash=excluded.guest_token_hash," +
-        " effect=excluded.effect")
+        " effect=excluded.effect, outfit=excluded.outfit, pet=excluded.pet")
         .run(e.userId, e.board, e.key, e.name, e.avatar,
              JSON.stringify(e.sheriffOpt), e.enqueuedAt, e.expiresAt,
-             e.guestTokenHash, e.effect);
+             e.guestTokenHash, e.effect, e.outfit, e.pet);
       return queueEntryPublic(e);
     },
     removeQueueEntry(idOrEntry) {
@@ -1521,7 +1528,7 @@ function sqliteStore(db, file) {
         return queueEntryPublic({ userId: r.user_id,
           guestTokenHash: r.guest_token_hash || null,
           board: r.board, key: r.queue_key,
-          name: r.name, avatar: r.avatar, effect: r.effect || null,
+          name: r.name, avatar: r.avatar, effect: r.effect || null, outfit: r.outfit || null, pet: r.pet || null,
           sheriffOpt,
           enqueuedAt: r.enqueued_at, expiresAt: r.expires_at });
       });

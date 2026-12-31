@@ -50,8 +50,9 @@
     });
   }
 
-  function mountPet(box, heightPx) {
-    var n = petName();
+  var PET_BY_SLUG={}; Object.keys(PETS).forEach(function(k){PET_BY_SLUG[PETS[k]]=k;});
+  function mountPet(box, heightPx, slug) {
+    var n = slug && PET_BY_SLUG[slug] ? PET_BY_SLUG[slug] : petName();
     if (!n || !window.mountRig) { box.style.display = "none"; return; }
     box.style.display = "";
     box.innerHTML = '<img alt="' + n + '" style="width:100%;height:100%;object-fit:contain">';
@@ -69,10 +70,10 @@
     box.style.overflow = "visible";
     box.appendChild(plate);
   }
-  function mountChar(box, heightPx) {
+  function mountChar(box, heightPx, slug) {
     if (!window.mountCharMesh) return;
     box.innerHTML = '<img alt="" style="width:100%;height:100%;object-fit:contain">';
-    mountCharMesh(box, charSlug(), heightPx);
+    mountCharMesh(box, slug || charSlug(), heightPx);
   }
 
   /* 大廳/夜晚：露台中間人物+寵物企位 */
@@ -84,14 +85,14 @@
     var isNight = page === "night";
     stage.style.cssText = "position:absolute;z-index:4;pointer-events:none;" +
       (isNight
-        ? "left:50%;bottom:2px;transform:translateX(-60%);width:150px;height:138px;"
+        ? "left:50%;bottom:10px;transform:translateX(-50%);width:96px;height:100px;"
         : "left:45%;bottom:40px;transform:translateX(-50%);width:100px;height:78px;");
     stage.innerHTML =
-      '<div class="gd-char" style="position:absolute;left:0;bottom:0;width:86px;height:100%;pointer-events:auto"></div>' +
-      '<div class="gd-pet" style="position:absolute;right:0;bottom:0;width:58px;height:58px;pointer-events:auto"></div>';
+      '<div class="gd-char" style="position:absolute;left:0;bottom:0;width:56px;height:100%;pointer-events:auto"></div>' +
+      '<div class="gd-pet" style="position:absolute;right:0;bottom:0;width:40px;height:40px;pointer-events:auto"></div>';
     phone.appendChild(stage);
-    mountChar(stage.querySelector(".gd-char"), isNight ? 138 : 78);
-    var pb=stage.querySelector(".gd-pet"); if(!isNight){pb.style.width="40px";pb.style.height="40px";} mountPet(pb, isNight ? 58 : 40);
+    mountChar(stage.querySelector(".gd-char"), isNight ? 100 : 78);
+    var pb=stage.querySelector(".gd-pet"); if(!isNight){pb.style.width="40px";pb.style.height="40px";} mountPet(pb, isNight ? 40 : 40);
     /* 夜晚舊寵物 sprite 位（設計213隱藏）保持隱藏，唔同新寵物重疊 */
     var old = document.querySelector(".standee");
     if (old && isNight) old.style.display = "none";
@@ -109,13 +110,13 @@
     if (oldPet) { oldPet.hidden = true; oldPet.style.display = "none"; }
     var petBox = document.createElement("div");
     petBox.className = "gd-daypet";
-    petBox.style.cssText = "position:absolute;left:-6px;bottom:22px;width:56px;height:56px;z-index:2";
+    petBox.style.cssText = "position:absolute;left:0;bottom:24px;width:38px;height:38px;z-index:2";
     standee.appendChild(petBox);
-    mountPet(petBox, 56);
+    mountPet(petBox, 38);
     /* 人物：自己/法官企位用 mesh（跟裝備造型）；Bot 發言保留原 fig，mesh 清走唔重疊 */
     var charBox = document.createElement("div");
     charBox.className = "gd-daychar";
-    charBox.style.cssText = "position:absolute;right:0;bottom:18px;width:86px;height:154px;z-index:1;display:none";
+    charBox.style.cssText = "position:absolute;right:2px;bottom:24px;width:54px;height:94px;z-index:1;display:none";
     standee.appendChild(charBox);
     var cur = "";
     function mySeat() {
@@ -133,17 +134,21 @@
       var seat = +(standee.dataset.seat || 0);
       var mine = seat ? (seat === mySeat()) :
         (fig.getAttribute("src") || "").indexOf("ajie-fullbody") !== -1;
-      petBox.style.display = mine ? "" : "none";
-      if (oldPet && !mine && oldPet.getAttribute("src")) {
+      var outfit = standee.dataset.outfit || "", petSlug = standee.dataset.pet || "";
+      var hasLook = !mine && seat && (outfit || petSlug);
+      petBox.style.display = (mine || petSlug) ? "" : "none";
+      if (oldPet && !mine && !petSlug && oldPet.getAttribute("src")) {
         oldPet.hidden = false; oldPet.style.display = "";
       } else if (oldPet) { oldPet.hidden = true; oldPet.style.display = "none"; }
-      var key = (mine ? charSlug() : "") + "|" + seat;
+      var key = (mine ? charSlug() : outfit) + "|" + seat + "|" + petSlug;
       if (key === cur) return;
       cur = key;
-      if (mine) {
+      if (mine || hasLook) {
         charBox.style.display = "";
         fig.style.opacity = "0"; fig.style.visibility = "hidden"; fig.style.animation = "none";
-        mountChar(charBox, 154);
+        mountChar(charBox, 94, mine ? "" : outfit);
+        if (petSlug) mountPet(petBox, 38, petSlug);
+        else if (mine) mountPet(petBox, 38);
       } else {
         charBox.style.display = "none";
         charBox.querySelectorAll(".charmesh,.petrig").forEach(function (x) {
@@ -153,7 +158,7 @@
       }
     }
     new MutationObserver(sync).observe(fig, { attributes: true, attributeFilter: ["src"] });
-    new MutationObserver(sync).observe(standee, { attributes: true, attributeFilter: ["data-seat"] });
+    new MutationObserver(sync).observe(standee, { attributes: true, attributeFilter: ["data-seat","data-outfit","data-pet"] });
     if (oldPet) new MutationObserver(sync).observe(oldPet, { attributes: true, attributeFilter: ["src"] });
     sync();
   }

@@ -395,7 +395,7 @@
     "nightmare", "wolf_lady", "hunter_demon", "psychic", "mech_learn",
     "mech_skill", "dancer", "mask", "trickster", "bloodmoon_return",
     "mech2_learn", "mech2_skill", "phantom", "wolf_father", "wolf_daughter",
-    "saint", "monk", "priest", "demon"].concat(B8_STEPS);
+    "saint", "monk", "priest", "demon", "poisoner"].concat(B8_STEPS);
   function b8Canon(step) { return B8_ALIAS[step] || step; }
   function b8IsB8(step) { return B8_STEPS.indexOf(b8Canon(step)) !== -1; }
   function b8GiftList(ev, fallback) {
@@ -731,7 +731,7 @@
       mech2_learn: "機械狼模仿", mech2_skill: "機械狼技能",
       phantom: "幻影侍衞形態", wolf_father: "狼父凝視/噬殺",
       wolf_daughter: "狼女凝視", saint: "聖徒救贖", monk: "聖僧聖盾/聖裁",
-      priest: "神父聖光", demon: "夜魘附身",
+      priest: "神父聖光", demon: "夜魘附身", poisoner: "毒師用毒",
       lion_gift: "獅子派禮物", white_witch_gift: "白女巫派禮物",
       gift_holder_use: "用禮物", bomb_pass: "傳遞炸彈",
       super_trader_gift: "超級黑商派禮物", trader_gift_use: "幸運兒用禮物",
@@ -784,7 +784,13 @@
        "揀一位玩家查驗陣營，或者留返之後用。") +
       '</p><div class="rr-btns">' +
       '<button type="button" data-rr-act="gift-use-pass">唔用，留返</button></div>';
-    if (ev.sealed) extra += "<p>血月封印：今晚神職技能失效（女巫解藥除外）。</p>";
+    if (ev.step === "poisoner") extra = "<p>毒師：成局一瓶毒，揀一位玩家毒殺，或者留返之後用。</p>" +
+      '<div class="rr-btns"><button type="button" data-rr-act="poisoner-pass">唔用毒</button></div>';
+    if (ev.step === "wolves" && ev.firstNightNoKnife) extra = "<p>首夜狼隊相認，唔可以刀人。</p>" +
+      '<div class="rr-btns"><button type="button" class="rr-gold" data-rr-act="wolves-confirm">確認相認</button></div>';
+    else if (ev.step === "wolves" && ev.fireExtraKnife) extra = "<p>火狼效果夜：先揀主刀目標，再揀第二刀（只可刀平民，唔揀第二刀撳跳過）。</p>" +
+      '<p id="rrMultiPick"></p><div class="rr-btns"><button type="button" data-rr-act="wolves-skip-second">跳過第二刀</button></div>';
+    if (ev.sealed) extra += "<p>封印：今晚神職技能失效（女巫解藥除外）。</p>";
     if (ev.step === "nightmare") extra = "<p>先獨自恐懼一位玩家，佢今晚技能失效；" +
       "唔可以連續兩晚恐懼同一人" +
       (ev.lastFearTarget ? "（昨晚恐懼咗 " + ev.lastFearTarget + "號）" : "") +
@@ -908,6 +914,7 @@
         "法官安排緊你嘅行動，請等候指示…") + "</p>";
     }
     var b8Cfg = b8TargetCfg(ev);
+    if (ev.step === "wolves" && ev.firstNightNoKnife) b8Cfg = { kind: "wolves", allowSelf: false, exclude: [], hide: true };
     var wolfBox = ev.step === "wolves"
       ? '<p style="text-align:left">🐺 狼隊頻道<span id="rrWolfLog"></span></p>' +
         '<div class="rr-btns"><input id="rrWolfText" maxlength="200" placeholder="同狼隊友講…" ' +
@@ -922,6 +929,7 @@
           ev.step === "witch" ? "witch-poison" : ev.step, stepName,
         b8Cfg ? b8Cfg.allowSelf :
         ev.step === "guard" || ev.step === "magician" ||
+        (ev.step === "dreamer" && state && state.board === "12-wolf-spirit") ||
         ev.step === "dancer" || ev.step === "mask" ||
         ev.step === "trickster" ||
         (ev.step === "mech_skill" && ev.skillKind === "guard") ||
@@ -1369,6 +1377,20 @@
           panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
           return;
         }
+        if (act === "wolves" && prompt && prompt.fireExtraKnife && !acted) {
+          if (!multiPicks.length) { multiPicks.push(seat);
+            var mp3 = $("rrMultiPick"); if (mp3) mp3.textContent = "主刀 " + seat + "號，再揀第二刀（平民）或撳跳過。";
+            return; }
+          acted = true;
+          HKServer.nightAction({ kind: "wolf_kill", target: multiPicks[0], secondTarget: seat });
+          panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>"); return;
+        }
+        if (act === "wolves-skip-second" && !acted) {
+          if (!multiPicks.length) { toast("先揀主刀目標。"); return; }
+          acted = true;
+          HKServer.nightAction({ kind: "wolf_kill", target: multiPicks[0], secondTarget: null });
+          panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>"); return;
+        }
         if (acted) return; acted = true;
         var action = null;
         if (act === "guard") action = { kind: "guard", target: seat };
@@ -1408,6 +1430,9 @@
           targets: monkShieldPicks, target: seat };
         else if (act === "priest") action = { kind: "priest_holy", target: seat };
         else if (act === "demon") action = { kind: "demon_possess", target: seat };
+        else if (act === "poisoner") action = { kind: "poisoner_poison", target: seat };
+        else if (act === "poisoner-pass") action = { kind: "poisoner_poison", target: null };
+        else if (act === "wolves-confirm") action = { kind: "wolf_kill", target: null };
         if (action) HKServer.nightAction(action);
         panel("<h3>已提交</h3><p>等其他玩家夜晚行動…</p>");
       });
@@ -1901,6 +1926,11 @@
     } else if (ev.type === "room_state") {
       hideReconnectBanner();
       state = ev;
+      window.__hkRealPlayers = ev.players || [];
+      if (window.__hkRealSpeaker && ev.currentSpeaker) {
+        var sp = (ev.players||[]).filter(function(x){return x.seat===ev.currentSpeaker;})[0];
+        __hkRealSpeaker(ev.currentSpeaker, sp, ev.you && ev.you.seat);
+      }
       if (ev.spectator) showSpectateDelay(ev.spectateDelayMs);
       else if (ev.you && ev.you.seat) hideSpectateDelay();
       syncSheriffFromState(ev);
@@ -2118,6 +2148,10 @@
       } else panel("<h3>第" + ev.day + "日</h3><p>" + deaths + "。</p>");
     } else if (ev.type === "speech_turn") {
       currentSpeechSeat = ev.seat;
+      if (window.__hkRealSpeaker) {
+        var sp2 = state && (state.players||[]).filter(function(x){return x.seat===ev.seat;})[0];
+        __hkRealSpeaker(ev.seat, sp2, state && state.you && state.you.seat);
+      }
       if (window.__dayTopbar && page === "day.html") __dayTopbar(state && state.day, ev.seat + "號發言中");
       var myToken = ++speechToken;
       var mine = state && state.you && ev.seat === state.you.seat;

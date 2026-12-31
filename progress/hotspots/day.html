@@ -1131,7 +1131,10 @@ function figForSeat(seat) {
 }
 function setStandee(who, petSrc, seat) {
   var standeeEl = document.getElementById("standee");
-  if (standeeEl) standeeEl.dataset.seat = seat || "";
+  if (standeeEl) { standeeEl.dataset.seat = seat || "";
+    var lp = seat ? (G.player(g, seat) || {}) : {};
+    standeeEl.dataset.outfit = lp.outfit || lp.charSlug || "";
+    standeeEl.dataset.pet = lp.petSlug || lp.pet || lp.equippedPet || ""; }
   /* 發言者寵物跟嗰位玩家資料；無資料先用 Bot 座位寵 */
   if (seat && seat !== g.mySeat) {
     var sp = G.player(g, seat) || {};
@@ -2867,5 +2870,29 @@ html body #phone .midbtns button{flex:none!important;width:auto!important;min-wi
  min-height:36px!important;padding:0 12px!important;font-size:13.5px!important;white-space:nowrap!important}
 html body #phone .stage .panel{max-height:34%!important}
 html body #phone .stage .panel #panelBody{flex:none!important;max-height:150px}
-</style><style>/* hk-deviation-fix2 */html body #phone{height:100dvh!important;max-height:100dvh!important;width:100vw!important;margin:0!important}html body #phone .standee .fig,html body #phone .standee .petimg,html body #phone .standee .pet,html body #phone .hk-petplate,html body #phone .pet-plate{display:none!important}html body #phone .standee{height:0!important;bottom:calc(env(safe-area-inset-bottom) + 132px)!important}</style><style>/* hk-deviation-fix3 */html body #phone .standee{right:196px!important;bottom:calc(env(safe-area-inset-bottom) + 18px)!important}html body #phone .standee .who{right:0!important;bottom:0!important;white-space:nowrap}</style><style>/* hk-deviation-fix4 */html body #phone .hk-equipped,html body #phone .hk-equipped-pet{display:none!important}</style><style>/* hk-deviation-fix6 */html body #phone .standee{display:none!important}</style></body>
+</style><style>/* hk-deviation-fix2 */html body #phone{height:100dvh!important;max-height:100dvh!important;width:100vw!important;margin:0!important}html body #phone .standee .fig,html body #phone .standee .petimg,html body #phone .standee .pet,html body #phone .hk-petplate,html body #phone .pet-plate{display:none!important}html body #phone .standee{height:0!important;bottom:calc(env(safe-area-inset-bottom) + 132px)!important}</style><style>/* hk-deviation-fix3 */html body #phone .standee{right:196px!important;bottom:calc(env(safe-area-inset-bottom) + 18px)!important}html body #phone .standee .who{right:0!important;bottom:0!important;white-space:nowrap}</style><style>/* hk-deviation-fix4 */html body #phone .hk-equipped,html body #phone .hk-equipped-pet{display:none!important}</style><style>/* hk-deviation-fix6 */html body #phone .standee{display:none!important}</style><style>/* hk-next-speaker-rig 2027-01-01 恢復發言者站立角色/寵物縮細移位 */
+html body #phone .standee{display:block!important;width:80px!important;height:118px!important;right:8px!important;left:auto!important;bottom:-64px!important;z-index:18!important;pointer-events:none!important}
+html body #phone .standee[hidden]{display:none!important}
+html body #phone .standee .fig{display:block!important;height:94px!important;width:auto!important;right:2px!important;bottom:24px!important}
+html body #phone .standee .petimg,html body #phone .standee .pet{display:block!important;width:38px!important;height:38px!important;left:0!important;bottom:24px!important}
+html body #phone .standee .who{display:block!important;right:0!important;bottom:0!important;height:24px!important;font-size:12px!important;padding:4px 10px!important;max-width:132px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #phone .standee .hk-petplate,html body #phone .standee .pet-plate,html body #phone .standee .gd-petname{display:none!important}
+@media (min-width:768px){html body #phone .standee{width:110px!important;height:160px!important;bottom:calc(env(safe-area-inset-bottom) + 150px)!important}html body #phone .standee .fig{height:130px!important}}
+</style><script>/* hk-next real-room speaker bridge: server state -> standee outfit/pet */
+window.__hkRealSpeaker=function(seat,player,mySeat){
+  var el=document.getElementById("standee"); if(!el||!seat) return;
+  el.hidden=false; el.dataset.seat=seat;
+  el.dataset.outfit=(player&&(player.outfit||player.charSlug))||"";
+  el.dataset.pet=(player&&(player.pet||player.petSlug))||"";
+  var who=document.getElementById("standeeWho");
+  if(who) who.textContent=seat+"號 · "+((player&&player.name)||"")+(seat===mySeat?"（你）":"");
+  var fig=document.getElementById("standeeFig");
+  if(fig && typeof figForSeat==="function" && el.dataset.outfit){
+    var m={"ajie":"ajie-fullbody-standee","char10-01":"chg-blood-earl","char10-02":"chg-star-diviner","char10-03":"chg-neon-walker","char10-04":"chg-crimson-valkyrie","char10-05":"chg-silver-judge","char10-06":"chg-jade-butterfly","char10-07":"chg-deep-mage","char10-08":"chg-jade-butterfly","char10-09":"chg-silver-judge","char10-10":"chg-moon-miko"};
+    if(m[el.dataset.outfit]) fig.src="assets/crops/"+m[el.dataset.outfit]+(el.dataset.outfit==="ajie"?".webp":".png");
+  }
+  var pet=document.getElementById("standeePet");
+  if(pet && el.dataset.pet){ pet.src="assets/crops/pet-"+el.dataset.pet+".png"; pet.hidden=false; }
+};
+</script></body>
 </html>
