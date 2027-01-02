@@ -33,399 +33,205 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="HK狼人殺">
 <link rel="manifest" href="manifest.json">
-<style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}html{background:#000}
-body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100vh*607/1080));width:min(100vw,calc(100dvh*607/1080));height:min(100vh,calc(100vw*1080/607));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,20,.8),rgba(10,6,28,.72) 38%,rgba(8,4,16,.45) 78%,rgba(8,4,16,.6)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#241243 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
-.avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.pill .pic{height:16px;width:auto;display:block}
-.ic{text-decoration:none;display:flex;align-items:center}
-.ic img{width:22px;height:22px;display:block}
-.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px;flex:none;z-index:3}
-.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
-.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}
-.pills{display:flex;gap:4px}
-.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}
-.pill b{color:#f5d76e}
-.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
-/* ---- 199 好友列表：直接裁圖（friends199-*），完整邊、透明底 ---- */
-.framewrap{position:relative;flex:1;display:flex;flex-direction:column;min-height:0}
-.frame-corner{position:absolute;top:22px;width:66px;height:38px;object-fit:contain;object-position:top center;z-index:1;pointer-events:none}
-.frame-corner.l{left:5px}.frame-corner.r{right:5px}
-.frame-side{position:absolute;top:74px;bottom:0;width:2px;background:linear-gradient(180deg,rgba(201,162,39,.75),rgba(201,162,39,.35));z-index:1;pointer-events:none}
-.frame-side.l{left:11px}.frame-side.r{right:11px}
-.titleimg{display:block;width:234px;height:auto;margin:4px auto 0;position:relative;z-index:2;flex:none}
-.searchrow{display:flex;gap:8px;padding:8px 26px 0;flex:none;position:relative;z-index:2}
-.searchbox{flex:1;display:flex;align-items:center;gap:6px;height:31px;padding:0 10px;border:1px solid rgba(190,170,225,.5);border-radius:8px;background:rgba(18,12,38,.78)}
-.searchbox svg{flex:none}
-#fq{flex:1;min-width:0;border:0;background:transparent;color:#f3e9c8;font-size:13px;outline:none;font-family:inherit}
-#fq::placeholder{color:#a99bc4}
-#addBtn{flex:none;border:0;background:transparent;padding:0;cursor:pointer;line-height:0}
-#addBtn img{height:31px;width:auto;display:block}
-#addBtn:active{transform:scale(.96)}
-.addform{display:none;margin:8px 26px 0;padding:10px 12px;background:url(assets/crops/friends199-row.png) center/100% 100% no-repeat;position:relative;z-index:2;flex:none}
-.addform.open{display:block}
-.addform input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid rgba(212,175,55,.5);background:rgba(0,0,0,.45);color:#f3e9c8;font-size:13px;outline:none;font-family:inherit}
-.addform .btns{display:flex;gap:8px;margin-top:8px}
-.addform .btns button{flex:1;height:30px;border:0;cursor:pointer;font-weight:700;font-size:13px;font-family:inherit;background:url(assets/crops/friends199-tab-dark.png) center/100% 100% no-repeat;color:#f3e9c8}
-.addform .btns button.gold{background-image:url(assets/crops/friends199-tab-gold.png);color:#2a1c04}
-.divider{height:1px;margin:10px 26px 0;background:linear-gradient(90deg,transparent,rgba(212,175,55,.55),transparent);flex:none}
-.tabs{display:flex;gap:6px;padding:9px 26px 0;flex:none;position:relative;z-index:2}
-.tabs button{flex:1;height:27px;border:0;cursor:pointer;background:url(assets/crops/friends199-tab-dark.png) center/100% 100% no-repeat;color:#e8d9ae;font-size:13px;font-weight:700;white-space:nowrap;font-family:inherit;padding:0 2px}
-.tabs button.on{background-image:url(assets/crops/friends199-tab-gold.png);color:#2a1c04}
-.tabs button:active{transform:scale(.96)}
-main{flex:1;overflow-y:auto;padding:12px 26px 14px;-webkit-overflow-scrolling:touch;position:relative;z-index:2;scrollbar-width:none}
-main::-webkit-scrollbar{display:none}
-.frow-card{background:url(assets/crops/friends199-row.png) center/100% 100% no-repeat;height:64px;margin-bottom:10px;padding:6px 14px 6px 16px;display:flex;align-items:center}
-.frow{display:flex;align-items:center;gap:8px;width:100%}
-.fav{width:48px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;font-size:19px;color:#f5d76e;font-weight:700}
-.fav img{width:48px;height:48px;display:block}
-.finfo{flex:1;min-width:0}
-.fname{font-size:16px;font-weight:700;color:#f3e9c8;line-height:1.22;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fsub{font-size:11.5px;letter-spacing:-.3px;color:#d8c9a3;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dot{font-size:12px;margin-top:1px;line-height:1.2}
-.dot.gaming,.dot.online{color:#3ddc74}.dot.ready{color:#ffb84d}.dot.off{color:#9a8fb5}
-.fbtn{flex:none;border:0;background:transparent;padding:0;cursor:pointer;line-height:0;text-decoration:none}
-.fbtn img{width:67px;height:auto;display:block}
-.fbtn:active{transform:scale(.96)}
-.chatbtn{flex:none;background:transparent;border:0;padding:4px 0 4px 6px;display:inline-flex;align-items:center;cursor:pointer;line-height:0}
-.chatbtn img{width:21px;height:auto;display:block}
-.chatbtn:active{transform:scale(.92)}
-.reqbtn{flex:none;height:27px;padding:0 14px;border:0;cursor:pointer;font-weight:700;font-size:13px;font-family:inherit;background:url(assets/crops/friends199-tab-gold.png) center/100% 100% no-repeat;color:#2a1c04}
-.reqbtn.ghost{color:#e8d9ae}
-/* qaE: 申請行名唔再省略號截斷——細字＋窄頭像位＋掣收窄，文字完整入框 */
-.frow-card.reqcard{padding:6px 10px 6px 12px}
-.frow-card.reqcard .fav{width:38px;height:38px;font-size:17px}
-.frow-card.reqcard .fname{font-size:14.5px}
-.frow-card.reqcard .reqbtn{padding:0 10px}
-.empty{background:url(assets/crops/friends199-row.png) center/100% 100% no-repeat;min-height:64px;display:flex;align-items:center;justify-content:center;text-align:center;color:#cbbd92;font-size:13px;line-height:1.7;padding:14px 22px;margin-bottom:10px}
-.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom);z-index:3}
-.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
-.bottomnav .navrow{display:flex}
-.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
-.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
-.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
-.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
-.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
-
-/* Leung 19:00: tab plaques CSS fine gold frame (old crops had moon/white fragments, stretched blurry) */
-.tabs button,.addform .btns button,.reqbtn{position:relative;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border:1px solid #c9a227;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.65),inset 0 0 0 2px rgba(212,175,55,.35);color:#e8d9ae}
-.tabs button::before,.tabs button::after,.reqbtn::before,.reqbtn::after{content:"";position:absolute;top:50%;width:5px;height:5px;background:#d4af37;transform:translateY(-50%) rotate(45deg)}
-.tabs button::before,.reqbtn::before{left:5px}.tabs button::after,.reqbtn::after{right:5px}
-.tabs button.on,.addform .btns button.gold,.reqbtn:not(.ghost){background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04}
-.tabs button.on::before,.tabs button.on::after{background:#7a5a08}
-.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
-
-/* auditE 2026-12-12: friend avatars circular gold ring like design 199 (were square);
-   tab text clear of diamond nails */
-.fav img{border-radius:50%;border:2px solid #d4af37;object-fit:cover;background:#1a0f2e}
-.frow-card.reqcard .fav{border:2px solid #d4af37;border-radius:50%;background:rgba(0,0,0,.35)}
-.tabs button{font-size:12.5px;padding:0 13px}
-.addform .btns button{padding:0 13px}
-
-.std-title,.std-title>span{filter:none!important} /* auditE: no title shadow, like other pages */
-</style>
-<link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
-<link rel="stylesheet" href="assets/layout-guard.css">
 <link rel="stylesheet" href="assets/topbar.css">
 <script defer src="assets/topbar.js"></script>
-<script defer src="assets/subpage-layout.js"></script>
-<link rel="stylesheet" href="assets/title-standard.css">
-<script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
-<style>
-/* taskB 2026-12-13: pet-nest visit entry (friends -> pet-nest.html?view=visit) */
-.visitbar{display:flex;align-items:center;justify-content:center;gap:6px;height:30px;margin:9px 26px 0;flex:none;position:relative;z-index:2;text-decoration:none;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border:1px solid #c9a227;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.65),inset 0 0 0 2px rgba(212,175,55,.35);color:#f5d76e;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:13.5px;font-weight:900;letter-spacing:2px}
-.visitbar::before,.visitbar::after{content:"";width:5px;height:5px;background:#d4af37;transform:rotate(45deg);flex:none}
-.visitbar:active{transform:scale(.98)}
-</style>
-<style>/* audit2E 2026-12-13 round2: borders/fineness/text/font/colour/consistency */
+<style id="refactor-r3">
 
-.tabs button,.addform .btns button,.reqbtn{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
-.tabs button{height:32px;font-size:13px;padding:0 13px}
-.visitbar{height:32px}
-.searchbox{height:34px;border:1px solid rgba(201,162,39,.6);border-radius:3px;background:rgba(18,12,38,.88)}
-#fq{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:700}
-#fq::placeholder{color:#a99bc4}
-#addBtn img{height:34px}
-.fname{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;color:#f7ead0}
-.fsub{color:#cbbd92}
-.dot{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:700}
-.dot.gaming,.dot.online{color:#6fd598}.dot.ready{color:#e8b93e}.dot.off{color:#9a8fb5}
-.empty{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:700;color:#d8c690}
-.frow-card,.empty{background-color:#17102e}
+/* HK狼人殺 全面重構 R3（2027-01-01）：單層玻璃、清舊框/舊DOM、無 override 疊加。
+   規格：100dvh overflow hidden safe-area、列表內捲藏 scrollbar、
+   玻璃 rgba(18,22,42,.58) modal .85 blur12、邊 1px rgba(200,169,110,.75) radius16、
+   字 #F5E6C8 / #B8C0D4、唯一發光琥珀主掣 999 glow active .96、次要玻璃掣。 */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#070b1e;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;color:#f5e6c8}
+#phone{position:relative;width:min(100vw,430px);height:100vh;height:100dvh;margin:0 auto;overflow:hidden;display:flex;flex-direction:column;
+ padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+ background:linear-gradient(180deg,rgba(6,10,28,.58),rgba(6,10,28,.16) 38%,rgba(6,10,28,.22) 68%,rgba(6,10,28,.62)),
+ url(assets/crops/qaB-cine-bg.webp) center 18%/cover no-repeat,#0a1026}
+#phone *{scrollbar-width:none}
+#phone *::-webkit-scrollbar{display:none;width:0;height:0}
+button,a{-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer}
+button:active,a:active{transform:scale(.96)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #f6d88c;outline-offset:2px}
+input,textarea,select{font-size:16px;font-family:inherit}
+img{user-select:none;-webkit-user-drag:none}
+/* 統一標題列：月亮 + 翼線 + 金字（參考圖留白通透） */
+.titlebar{position:relative;flex:none;display:flex;align-items:center;justify-content:center;min-height:64px;padding:18px 16px 8px}
+.titlebar::before{content:"☾";position:absolute;top:2px;left:50%;transform:translateX(-50%);color:#f6d88c;font-size:17px;line-height:1;text-shadow:0 0 12px rgba(246,216,140,.8)}
+h1.std-title{position:relative;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:29px;font-weight:900;letter-spacing:.14em;text-indent:.14em;color:#f6d88c;text-shadow:0 2px 10px rgba(0,0,0,.7),0 0 20px rgba(246,216,140,.35);white-space:nowrap}
+h1.std-title::before,h1.std-title::after{content:"";position:absolute;top:50%;width:38px;height:1px;pointer-events:none}
+h1.std-title::before{right:calc(100% + 12px);background:linear-gradient(90deg,transparent,rgba(200,169,110,.9))}
+h1.std-title::after{left:calc(100% + 12px);background:linear-gradient(90deg,rgba(200,169,110,.9),transparent)}
+.titlebar .backbtn,.titlebar .back163{position:absolute;left:14px;top:50%;transform:translateY(-38%);display:inline-flex;align-items:center;gap:2px;height:38px;padding:0 16px 0 12px;border-radius:999px;
+ background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+ color:#f5e6c8;font-size:15px;font-weight:700;text-decoration:none;z-index:3}
+.titlebar .backbtn::before,.titlebar .back163::before{content:"‹";font-size:20px;line-height:1;color:#f6d88c}
+.titlebar .back163 img{display:none}
+.titlebar .back163::after{content:"返回"}
+/* 單層玻璃卡 */
+.glass,.card,.sec,.signpanel,.eventcard,.task,.frow-card,.empty,.panel,.visitbar,.addform,.demonote,.hk-demo-banner{
+ background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);border-radius:16px;
+ backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}
+/* 唯一發光主掣 / 次要玻璃掣 */
+.btn-primary,.gbtn.claim,#saveProfile,.bigbtn.support,#addBtn,.fbtn,.choose,.evgo,.tabs button.on,.subtabs button.on{
+ background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;border:1px solid rgba(255,232,168,.65);border-radius:999px;
+ box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45);font-weight:700}
+.btn-glass,.gbtn.go,.gbtn.doing,.gbtn.claimed,.bigbtn.logout,.nestbtn,.detailbtn,.reqbtn,.titlechip{
+ background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);color:#f5e6c8;border-radius:999px;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-weight:700}
+/* 底導覽：固定 5 格，亮金 + 底線 */
+.bottomnav{flex:none;position:relative;background:rgba(10,14,30,.88);border-top:1px solid rgba(200,169,110,.45);
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1 1 0;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;
+ color:#b8c0d4;font-size:14px;font-weight:700;text-decoration:none}
+.bottomnav .navrow a img{height:32px;width:auto;opacity:.92}
+.bottomnav .navrow a.on{color:#f6d88c;background:linear-gradient(180deg,rgba(200,147,58,.26),rgba(200,147,58,.05))}
+.bottomnav .navrow a.on img{opacity:1;filter:drop-shadow(0 0 8px rgba(246,216,140,.65))}
+.bottomnav .navrow a.on::after{content:"";position:absolute;left:22%;right:22%;bottom:3px;height:3px;border-radius:3px;background:#f6d88c;box-shadow:0 0 10px rgba(246,216,140,.9)}
+/* toast / modal */
+#toast,.toast{position:absolute;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(12px);z-index:60;
+ max-width:88%;padding:11px 18px;border-radius:999px;background:rgba(18,22,42,.85);border:1px solid rgba(200,169,110,.75);
+ color:#f5e6c8;font-size:14px;font-weight:700;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#toast.show,.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.modal,.invback{position:absolute;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(4,6,18,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.modal.show,.invback.on{display:flex}
+.sheet,.invbox{width:min(340px,100%);max-height:86%;overflow-y:auto;background:rgba(18,22,42,.85);border:1px solid rgba(200,169,110,.75);border-radius:16px;
+ padding:24px 20px;text-align:center;backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}
+.sheet h2,.invbox h2{font-family:"Noto Serif TC",serif;font-size:20px;color:#f6d88c;margin-bottom:12px;letter-spacing:2px}
+.sheet p,.invbox p{font-size:14.5px;line-height:1.75;color:#f5e6c8;margin-bottom:14px}
+.sheet p a{color:#f6d88c}
+.mbtn{display:block;width:100%;height:50px;margin-top:10px;border-radius:999px;border:1px solid #f9e29a;
+ background:linear-gradient(180deg,#f9e29a,#efc25e 55%,#c8933a);color:#3a2204;font-size:16px;font-weight:900;
+ box-shadow:0 6px 22px rgba(239,194,94,.45);line-height:50px;text-decoration:none}
+.mbtn.ghost{background:rgba(18,22,42,.58);border-color:rgba(200,169,110,.75);color:#f5e6c8;box-shadow:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.mbtn:disabled{opacity:.45;box-shadow:none}
+.sheet input,.invbox input{width:100%;height:48px;margin-top:10px;padding:0 14px;border-radius:12px;border:1px solid rgba(200,169,110,.75);
+ background:rgba(8,12,28,.72);color:#f5e6c8;text-align:center;outline:none}
+@media (prefers-reduced-motion:reduce){*{transition:none;animation:none}}
 
-#phone,.framewrap{overflow-x:clip}
-.searchbox{min-width:0}#fq{width:100%}
+.framewrap{flex:1;min-height:0;display:flex;flex-direction:column}
+.searchrow{flex:none;display:flex;gap:10px;padding:10px 14px 0}
+.searchbox{flex:1;min-width:0;height:52px;display:flex;align-items:center;gap:9px;padding:0 16px;border-radius:14px;
+ background:rgba(18,22,42,.58);border:1px solid rgba(150,165,200,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.searchbox svg{flex:none}
+.searchbox input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#f5e6c8}
+.searchbox input::placeholder{color:#8d97b2}
+#addBtn{flex:none;width:116px;height:52px;border-radius:14px;font-size:16.5px;letter-spacing:1px}
+#addBtn .addtxt{display:flex;align-items:center;justify-content:center;height:100%}
+.addform{display:none;margin:12px 14px 0;padding:16px}
+.addform.open{display:block}
+.addform input{width:100%;height:48px;padding:0 15px;border-radius:12px;border:1px solid rgba(150,165,200,.55);
+ background:rgba(8,12,28,.68);color:#f5e6c8;outline:none}
+#myIdNote{color:#b8c0d4;font-size:12.5px;line-height:1.65;margin-top:9px}
+#addCandidates{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+.addform .btns{display:flex;gap:10px;margin-top:14px}
+.addform .btns button{flex:1;height:48px;border-radius:999px;font-size:15.5px;font-weight:900}
+.addform .btns .gold{background:linear-gradient(180deg,#f9e29a,#c8933a);border:1px solid #f9e29a;color:#3a2204;box-shadow:0 6px 20px rgba(239,194,94,.45)}
+.addform .btns button:not(.gold){background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);color:#f5e6c8}
+.tabs{flex:none;display:flex;margin:14px 14px 0;padding:4px;border-radius:999px;background:rgba(18,22,42,.58);
+ border:1px solid rgba(200,169,110,.65);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.tabs button{flex:1;height:44px;border-radius:999px;border:0;background:transparent;color:#dbe2f2;font-size:14.5px;font-weight:900;white-space:nowrap;padding:0 1px}
+.tabs button.on{background:linear-gradient(180deg,#f9e29a,#c8933a);color:#3a2204;box-shadow:0 4px 16px rgba(239,194,94,.45)}
+.visitbar{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;height:52px;margin:14px 14px 0;
+ color:#f6d88c;font-size:16px;font-weight:900;letter-spacing:2px;text-decoration:none}
+.visitbar::before,.visitbar::after{content:"◆";font-size:10px;color:#c8a96e}
+.hk-demo-banner{flex:none;margin:0;padding:11px 14px;text-align:center;font-size:13.5px;font-weight:900;letter-spacing:1px;color:#f6d88c}
+main#flist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 26px;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
+.frow-card{flex:none;min-height:84px;padding:12px;display:flex;align-items:center}
+.frow{display:flex;align-items:center;gap:9px;width:100%;min-width:0}
+.fav{flex:none;width:54px;height:54px;border-radius:50%;border:2px solid rgba(200,169,110,.9);overflow:hidden;background:rgba(10,14,32,.6);
+ display:flex;align-items:center;justify-content:center;font-size:20px;color:#f6d88c}
+.fav img{width:100%;height:100%;object-fit:cover;display:block}
+.finfo{flex:1;min-width:0}
+.fname{font-size:18px;font-weight:900;color:#f5e6c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hk-demo-tag{display:inline-block;margin-left:7px;padding:1px 8px;border-radius:999px;background:rgba(60,48,20,.65);
+ border:1px solid rgba(200,169,110,.8);color:#f6d88c;font-size:10.5px;font-weight:900;vertical-align:2px}
+.fsub{margin-top:3px;font-size:12.5px;color:#d8c9a3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{margin-top:3px;font-size:13px;font-weight:700;color:#b8c0d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot.online,.dot.gaming,.dot.ready{color:#4ade80}
+.dot.off{color:#8d97b2}
+.fbtn{flex:none;width:60px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:15px;letter-spacing:2px;text-indent:2px}
+.nestbtn{flex:none;width:48px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:15px;color:#f5e6c8}
+.morebtn{flex:none;width:36px;height:36px;border-radius:50%;background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);
+ color:#f6d88c;font-size:17px;line-height:1;padding-bottom:7px}
+.actbar{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-radius:16px;
+ background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.65);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.actbar button,.actbar a{flex:1 1 28%;height:42px;display:flex;align-items:center;justify-content:center;border-radius:999px;
+ background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.7);color:#f5e6c8;font-size:14px;font-weight:900;text-decoration:none;white-space:nowrap}
+.actbar .danger{color:#ff9a8a;border-color:rgba(255,138,138,.55)}
+.actbar .danger.confirm{background:rgba(120,30,30,.55);color:#ffd9d4}
+.reasonbar{flex:none;padding:14px;border-radius:16px;background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.65)}
+.reasonlab{font-size:14px;font-weight:900;color:#f6d88c;margin-bottom:10px}
+.reasonbar button{height:40px;padding:0 16px;margin:0 7px 8px 0;border-radius:999px;background:rgba(18,22,42,.58);
+ border:1px solid rgba(200,169,110,.7);color:#f5e6c8;font-size:13.5px;font-weight:700}
+.sechead2{flex:none;font-size:15px;font-weight:900;letter-spacing:1px;color:#f6d88c;padding:6px 4px 0}
+.empty{flex:none;padding:34px 22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.empty b{font-size:17px;color:#f5e6c8}
+.empty span{font-size:14px;line-height:1.75;color:#b8c0d4}
+.demonote{flex:none;padding:15px 17px;font-size:13px;line-height:1.8;color:#b8c0d4;text-align:center}
+.demonote b{color:#f6d88c;font-size:14.5px}
+.demonote select{max-width:100%;height:44px;margin:10px 0;padding:0 12px;border-radius:10px;background:rgba(8,12,28,.8);
+ color:#f6d88c;border:1px solid rgba(200,169,110,.75);font-size:15px}
+.reqbtn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 18px;font-size:14.5px;text-decoration:none;color:#f6d88c}
+.reqbtn.ghost{color:#dbe2f2}
+.reqcard .reqbtn{flex:none;padding:0 14px}
+.invbox .row{display:flex;gap:10px;margin-top:12px}
+.invbox .row button,.invbox .row a{flex:1;height:48px;display:flex;align-items:center;justify-content:center;border-radius:999px;
+ font-size:15.5px;font-weight:900;text-decoration:none}
+#invSend{background:linear-gradient(180deg,#f9e29a,#c8933a);border:1px solid #f9e29a;color:#3a2204;box-shadow:0 6px 20px rgba(239,194,94,.45)}
+#invGo,#invCancel{background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);color:#f5e6c8}
+
+.nestbtn,.fbtn{white-space:nowrap!important;min-width:54px!important;text-align:center!important}
+.fsub{font-size:12.5px!important;letter-spacing:0!important}
+.hk-demo-tag{font-size:10px!important;padding:0 6px!important}
+.fbtn,.nestbtn{min-width:48px!important;padding:8px 8px!important}
+.morebtn{width:30px!important}
+.fav{width:46px!important;height:46px!important}
+.fsub{font-size:12px!important}
+.frow-card{min-height:76px!important;padding:10px 12px!important}
+.visitbar{padding:11px!important}
+.searchrow{margin-bottom:8px!important}
+.tabs{margin:8px 0!important}
+.titlebar{min-height:42px!important}
+.hk-demo-banner{padding:5px 10px!important;font-size:11.5px!important}
+main#flist{gap:8px!important;padding-top:8px!important}
+.frow-card{min-height:72px!important}
+.visitbar{padding:9px!important}
+.tabs button{padding:8px 4px!important}
+html body #phone .frow-card{min-height:68px!important;padding:8px 12px!important}
+html body #phone .searchbox,html body #phone #addBtn{min-height:44px!important}
+html body #phone .visitbar{padding:8px!important}
 </style>
-<style>
-.morebtn{flex:none;width:26px;height:26px;padding:0;background:transparent;border:1px solid rgba(201,162,39,.7);border-radius:3px;color:#f0d98c;font-weight:900;cursor:pointer;box-shadow:none}
-.actbar{display:flex;gap:8px;margin:-4px 2px 10px}
-.actbar button{flex:1;height:30px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1px solid #c9a227;border-radius:3px;color:#e8d9ae;font-family:"Noto Serif TC",serif;font-weight:900;font-size:13px;cursor:pointer;box-shadow:none;text-shadow:none}
-.actbar button.danger{color:#ff9a8a;border-color:#a84a3a}
-.actbar button.confirm{background:linear-gradient(180deg,#e8b93e,#b8860b);color:#2a1c04}
-.demonote{text-align:center;color:#8f83ad;font-size:11.5px;padding:2px 10px 10px;line-height:1.6}
-.invback{position:absolute;inset:0;z-index:98;background:rgba(8,4,20,.72);display:none;align-items:center;justify-content:center}
-.invback.on{display:flex}
-.invbox{width:min(320px,calc(100% - 40px));padding:16px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:4px;font-family:"Noto Serif TC",serif;box-shadow:none}
-.invbox h2{color:#ffe9a8;font-size:16px;text-align:center;margin-bottom:8px}
-.invbox p{color:#d8c690;font-size:12.5px;line-height:1.7;text-align:center;margin-bottom:10px}
-.invbox input{width:100%;padding:9px;text-align:center;font-size:20px;font-weight:900;letter-spacing:6px;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.6);border-radius:3px;color:#ffe9a8;outline:none;font-family:inherit}
-.invbox .row{display:flex;gap:8px;margin-top:12px}
-.invbox .row button,.invbox .row a{flex:1;height:34px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;border-radius:3px;color:#2a1c04;font-family:inherit;font-weight:900;font-size:13.5px;cursor:pointer;text-decoration:none;box-shadow:none;text-shadow:none}
-.invbox .row .ghost{background:transparent;border-color:#c9a227;color:#f0d98c}
-</style>
-<style>/* ux-audit-E 2026-12-13: 44px targets, input 16px, reduced-motion */
-body .tabs button{height:44px}
-body .visitbar{height:44px}
-body .searchbox{height:44px}
-body #fq{height:44px;font-size:16px} /* iOS no auto-zoom */
-body .searchrow .gold,body .searchrow button{min-height:44px}
-body .fbtn{padding:9px 0} /* hit 44+, plaque art unchanged */
-body .morebtn{width:44px;height:44px}
-body .reqbtn{height:44px}
-body .actbar button{height:44px}
-body .addform input{height:48px;font-size:16px;box-sizing:border-box}
-body .addform .btns button{height:44px}
-body .invbox .row button,body .invbox .row a{height:48px}
-@media (prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important}}
-</style>
-<style>
-/* auditB 2026-12-13 corner/text (page-local; visual height down, touch kept via ::after) */
-.searchrow{padding:9px 26px 0;gap:9px}
-body .searchbox{height:38px;padding:0 12px}
-body #fq{height:36px;font-size:14px;line-height:1.4}
-#addBtn img{height:36px}
-body .searchrow button{min-height:38px}
-.tabs{gap:6px;padding:10px 26px 0}
-body .tabs button{height:36px;font-size:12px;padding:0 10px;line-height:1.3;text-align:center;position:relative}
-.tabs button::before{left:4px}.tabs button::after{right:4px}
-.tabs button::before,.tabs button::after{width:4px;height:4px}
-body .visitbar{height:38px;font-size:13px;letter-spacing:1.5px;margin-top:10px;line-height:1.35}
-main{padding:12px 26px 16px}
-.empty{padding:16px 26px;font-size:13px;line-height:1.75}
-.frow-card{padding:7px 16px}
-.fname{font-size:15px;line-height:1.3}
-.fsub{font-size:11px;line-height:1.4;margin-top:2px}
-.frame-side{bottom:8px}
-</style>
-<style id="font-audit-a-2026-12-13">
-/* 字體審計A組 2026-12-13：暗黑哥德金統一家族 Noto Serif TC（自架只有700/900真字重，
-   故正文700、標題/金字900，唔用400/500/600/800假配重）；數字英文同家族。
-   fallback Sans TC→PingFang HK→微軟正黑，唔落 generic serif/系統預設/Arial。 */
-html body,html body *,html body *::before,html body *::after{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif !important}
-html body{font-weight:700}
-:where(button,a,input,select,textarea,label){font-weight:700}
-input::placeholder,textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-weight:700}
-h1,h2,h3,h4{font-weight:900 !important}
-#phone .pill,#phone .short,#phone .cval,#phone .empty,#phone .atext,#phone .pline,#phone .pity{font-weight:700}
-#phone .pill,#phone .bdg,#phone .hk-mail-badge{font-variant-numeric:tabular-nums}
-:where(button){text-align:center}
-</style>
-<link rel="stylesheet" href="assets/mobile-375-430.css">
-<style>/* task4 2026-12-14: 加好友掣唔靠單張圖——金牌文字底層常駐，圖載入到就蓋面，圖失敗/未載入都見到掣 */
-#phone #addBtn{position:relative;min-width:108px;min-height:38px;border-radius:3px}
-#phone #addBtn .addtxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;border-radius:3px;color:#2a1c04;font-size:14px;font-weight:900;letter-spacing:1px;line-height:1}
-#phone #addBtn img{position:relative;z-index:1;margin:0 auto}
-</style>
-<style>/* Leung 2026-12-14: 好友卡最右「...」縮細為精緻方形小按鈕（視覺 24×24，
-   透明 ::after 保留約 44px 高觸控區）；狀態行單行唔換行唔壓掣 */
-#phone .morebtn{position:relative;width:24px;height:24px;flex:none;padding:0 0 4px;
-  display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);
-  border:1px solid rgba(201,162,39,.85);border-radius:4px;
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 2px rgba(212,175,55,.28);
-  color:#f0d98c;font-size:13px;font-weight:900;line-height:1;letter-spacing:1px;cursor:pointer}
-#phone .morebtn::after{content:"";position:absolute;inset:-10px -6px -10px -4px}
-#phone .morebtn:active{transform:scale(.92)}
-#phone .dot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;letter-spacing:-.2px}
-</style>
-<style id="friends-polish-2026-12-15">
-/* 子任務E 2026-12-15 好友頁優化（只本頁 inline，唔改共用）：
-   #phone 填滿視窗同 index 基準線對齊（舊版 607/1080 比例上下黑帶、底導航浮空）；
-   名牌移至 Lv.1 右邊唔重疊；頭像深紫底唔閃白；底金線 11px。 */
-#phone{width:min(100vw,430px)!important;height:100vh!important;height:100dvh!important;margin:0 auto}
-html body #phone .topbar{display:flex!important;justify-content:flex-end!important;height:99px!important;min-height:99px;align-items:flex-start!important;padding:14px 12px 0!important;gap:6px!important;position:relative;z-index:6}
-html body #phone .topbar .avatar{position:absolute!important;left:26px;top:20.5px;width:62px!important;height:62px!important;margin:0!important;align-self:flex-start!important;background:#1c1033!important;border-radius:50%}
-#phone .topbar .avatar img{background:#1c1033!important;border-radius:50%}
-html body #phone .topbar .avatar .lv{right:-9px!important;bottom:-3px!important;width:21px!important;height:23px!important;z-index:7!important}
-#phone .topbar .avatar .lv i{font-size:8.5px!important}
-html body #phone .topbar .who{position:absolute!important;left:72px!important;top:55px!important /* +共用margin-left:30 = 102，Lv.1右緣97右邊5px */;width:86px!important;height:30px!important;margin:0!important;padding:0 10px!important;transform:none!important;display:flex!important;align-items:center;justify-content:center;z-index:5}
-html body #phone .topbar .pills,html body #phone .topbar .ic{align-self:flex-start!important;margin-top:0!important}
-html body #phone .topbar .pills{margin-left:auto!important}
-#phone .topbar .who .nm{font-size:14px!important;letter-spacing:2px;white-space:nowrap}
-#phone .topbar .pills{gap:3px!important;margin-left:auto!important;position:relative;z-index:6}
-#phone .topbar .pill{font-size:10.5px!important;padding:2px 5px!important;gap:3px}
-#phone .topbar .pill .pic{width:11px!important;height:11px!important}
-#phone .topbar .ic{width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid rgba(212,175,55,.75);border-radius:50%;background:rgba(18,10,36,.88);position:relative;z-index:6}
-#phone .topbar .ic img{width:20px!important;height:20px!important}
-/* 標題列：返回掣同標題同一基準線（置中對齊），唔俾 tester 徽章壓住 */
-#phone .titlebar{position:relative;flex:none;z-index:3}
-#phone .titlebar .std-title{margin:0 auto}
-#phone .backbtn{position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:6;width:54px;height:32px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:3px;color:#ffe9a8;font-size:13px;font-weight:900;letter-spacing:1px;text-decoration:none;white-space:nowrap}
-#phone .backbtn::after{content:"";position:absolute;inset:-6px -4px}
-#phone .backbtn:active{transform:translateY(-50%) scale(.96)}
-#phone .tester-badge{top:106px!important;right:8px!important;left:auto!important;bottom:auto!important;pointer-events:none!important;z-index:5!important}
-#phone .frame-corner{top:70px}
-#phone .frame-side{top:118px;bottom:12px}
-/* 好友列：文字入框唔貼邊，頭像深底唔閃白 */
-#phone main{padding:12px 26px 12px;scroll-padding-bottom:12px}
-#phone .frow-card{height:68px;padding:8px 14px 8px 16px}
-#phone .frow{gap:8px}
-#phone .fav{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#3d2366,#1c1033 72%)}
-#phone .fav img{width:46px;height:46px;background:#1c1033}
-#phone .finfo{padding-right:2px}
-#phone .fname{font-size:15px;line-height:1.25}
-#phone .fsub{font-size:11px;line-height:1.35;margin-top:2px;color:#d8c690}
-#phone .dot{font-size:11.5px;line-height:1.3;margin-top:2px}
-#phone .fbtn{position:relative;width:67px;height:30px;padding:0!important;flex:none}
-#phone .fbtn .fbtntxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;border-radius:3px;color:#2a1c04;font-size:13px;font-weight:900;letter-spacing:2px;line-height:1}
-#phone .fbtn img{position:relative;z-index:1;width:67px;height:30px;object-fit:contain}
-#phone .fbtn::after{content:"";position:absolute;inset:-7px -2px}
-#phone .morebtn{color:#ffe9a8}
-/* 操作列：邀局/聊天/舉報 + 刪除/封鎖，邊完整、高對比、44px 觸控 */
-#phone .actbar{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:-4px 2px 10px}
-#phone .actbar button,#phone .actbar a{grid-column:span 2;height:40px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#33205c,#1c1038);border:1px solid #c9a227;border-radius:3px;color:#ffe9a8;font-size:13px;font-weight:900;letter-spacing:1px;text-decoration:none;cursor:pointer;padding:0 4px;white-space:nowrap}
-#phone .actbar button:nth-child(4),#phone .actbar button:nth-child(5){grid-column:span 2}
-#phone .actbar.reqact{grid-template-columns:1fr 1fr 1fr}
-#phone .reasonbar{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 2px 10px}
-#phone .reasonbar button{flex:1 1 30%;height:38px;background:linear-gradient(180deg,#33205c,#1c1038);border:1px solid #c05a44;border-radius:3px;color:#ffb0a0;font-size:12.5px;font-weight:900;cursor:pointer;padding:0 4px;white-space:nowrap}
-#phone .reasonbar .reasonlab{flex:1 1 100%;font-size:12px;color:#d8c690;line-height:1.5}
-#phone .sechead2{margin:14px 2px 8px;font-size:14px;font-weight:900;color:#ffe9a8;letter-spacing:1px}
-#phone .reportrow{margin:0 2px 8px;padding:9px 12px;border:1px solid rgba(201,162,39,.5);border-radius:4px;background:rgba(20,12,40,.85);font-size:12.5px;line-height:1.65;color:#e8dcc0}
-#phone .actbar.reqact{grid-template-columns:1fr 1fr}
-#phone .actbar.reqact button{grid-column:auto}
-#phone .actbar .danger{color:#ffb0a0;border-color:#c05a44}
-#phone .actbar .confirm{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04;border-color:#8a6d1f}
-#phone .actbar button:active,#phone .actbar a:active{transform:scale(.97)}
-#phone .reqbtn{height:40px;min-width:56px;padding:0 12px;position:relative}
-#phone .reqbtn.ghost{background:linear-gradient(180deg,#33205c,#1c1038);color:#ffe9a8}
-#phone .frow-card.reqcard{padding:8px 10px 8px 12px}
-#phone .frow-card.reqcard .fav{width:38px;height:38px}
-#phone .frow-card.reqcard .fav img{width:38px;height:38px}
-#phone .frow-card.reqcard .fname{font-size:14.5px}
-#phone .frow-card.reqcard .fsub{font-size:10.5px;white-space:normal;line-height:1.35}
-#phone .frow-card.reqcard .reqbtn{min-width:52px;padding:0 8px}
-/* 空狀態/載入：金框深紫牌，唔係黑塊空白 */
-#phone .empty{min-height:96px;flex-direction:column;gap:4px;border:1px solid rgba(201,162,39,.65);border-radius:4px;background:linear-gradient(180deg,rgba(43,27,77,.92),rgba(23,13,48,.94));color:#e8d9ae;padding:18px 24px}
-#phone .empty b{color:#ffe9a8;font-size:14px;letter-spacing:1px}
-#phone .empty span{font-size:12.5px;line-height:1.65;color:#cbbd92}
-#phone .demonote{color:#b3a6cf;padding-bottom:2px}
-/* 底部：金線 11px，底導航同 index 高 70px 貼底 */
-#phone .bottomnav{height:70px!important;flex:none}
-#phone .bottomnav .navdiv{height:11px!important;width:100%}
-#phone .bottomnav .navrow{height:59px!important}
-#phone .bottomnav .navrow a{justify-content:center;padding:0;gap:1px;font-size:15px}
-#phone .toast{bottom:82px;border:1px solid rgba(212,175,55,.7);line-height:1.55;padding:10px 16px}
-@media (max-width:380px){
-  #phone .topbar .pill{font-size:10px!important;padding:2px 4px!important}
-  html body #phone .topbar .who{left:70px!important;width:82px!important}
-  #phone .backbtn{left:8px;width:52px}
-}
-</style>
-<link rel="stylesheet" href="assets/subpage-layout.css">
-<style>/* 核心頁全局 design system 2026-12-31 Leung：頂欄真數據膠囊、底導覽當前亮金、玻璃卡、金掣 */
-#phone{height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);
-  padding-bottom:env(safe-area-inset-bottom)}
-#phone .tester-badge{display:none!important}
-#phone .topbar{background:rgba(10,14,30,.55)!important;backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(200,169,110,.35)}
-#phone .topbar .pill{background:rgba(18,22,42,.78)!important;border:1px solid rgba(200,169,110,.55)!important;
-  border-radius:999px!important;color:#F5E6C8!important}
-#phone .topbar .pill b{color:#F5E6C8!important}
-#phone .topbar .who .nm{color:#F5E6C8!important}
-#phone .std-title span{color:#F6D88C!important;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-/* 底導覽當前頁亮金＋底線 */
-#phone .bottomnav{background:rgba(12,16,34,.94)!important;border-top:1px solid rgba(200,169,110,.4)!important;
-  backdrop-filter:blur(10px)}
-#phone .bottomnav .navrow a{color:#B8C0D4!important;position:relative}
-#phone .bottomnav .navrow a.on{color:#F6D88C!important;background:rgba(200,169,110,.14)!important}
-#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:22%;right:22%;bottom:3px;
-  height:3px;border-radius:999px;background:linear-gradient(90deg,#F6D88C,#C8933A)}
-/* tabs 膠囊金選中 */
-#phone .tabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
-  border-radius:999px;padding:4px;backdrop-filter:blur(10px)}
-#phone .tabs button,#phone .tabs a{border-radius:999px!important;color:#B8C0D4!important;
-  background:transparent!important;border:0!important}
-#phone .tabs button.on,#phone .tabs a.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;box-shadow:0 4px 14px rgba(200,147,58,.5)}
-#phone .subtabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
-  border-radius:12px;padding:3px}
-#phone .subtabs button{border-radius:9px!important;color:#B8C0D4!important;background:transparent!important}
-#phone .subtabs button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
-/* 玻璃卡 */
-#phone .game,#phone .card,#phone #list>*{
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.4)}
-#phone .gname{color:#F6D88C!important}
-#phone .desc{color:#E8DCC0!important}
-#phone .mpill{background:rgba(60,48,20,.6)!important;border:1px solid rgba(200,169,110,.7)!important;
-  color:#F6D88C!important;border-radius:999px!important}
-#phone .gbtn,#phone .gbtnrow button{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:999px!important;
-  box-shadow:0 6px 18px rgba(200,147,58,.45)}
-#phone .mg-reward{background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.75)!important;
-  border-radius:999px!important;color:#F5E6C8!important;backdrop-filter:blur(10px)}
-/* 板子：搜尋圓掣、共40板、行內插畫淡出 */
-#phone .hksearch-btn{border-radius:50%!important;background:rgba(18,22,42,.85)!important;
-  border:1px solid rgba(200,169,110,.75)!important;color:#F6D88C!important}
-#phone #modelLegend{color:#E8DCC0!important;text-align:center}
-#phone #list img{mask-image:linear-gradient(90deg,transparent,#000 28%);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 28%)}
-/* 好友 */
-#phone .searchbox,#phone .searchrow input{background:rgba(18,22,42,.85)!important;
-  border:1px solid rgba(200,169,110,.55)!important;border-radius:12px!important;color:#F5E6C8!important}
-#phone #addBtn{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:12px!important}
-#phone .visitbar{display:block;text-align:center;padding:14px;border-radius:14px;
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
-  color:#F6D88C!important;font-weight:900;text-decoration:none}
-#phone #flist>*{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px)}
-/* 個人檔案 */
-#phone .editrow input{background:rgba(10,14,30,.75)!important;border:1px solid rgba(150,165,200,.45)!important;
-  border-radius:12px!important;color:#F5E6C8!important;min-height:52px;font-size:17px!important}
-#phone #copyId{border-radius:9px!important;padding:6px 16px!important;font-size:13px!important;
-  background:rgba(60,48,20,.55)!important;color:#F6D88C!important}
-#phone #saveProfile{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:14px!important;min-height:56px;
-  font-size:18px!important;font-weight:900;box-shadow:0 8px 22px rgba(200,147,58,.5)}
-#phone #ownedTitles button{border-radius:999px!important}
-</style><style>input,textarea,select{font-size:16px!important}
-#spectateBack:not(.on) input{pointer-events:none!important}
-input[readonly]{pointer-events:none!important}</style></head>
+</head>
 <body>
-<div id="phone" class="hk-subpage">
-<div class="topbar"><div class="avatar"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div id="phone">
+<div class="topbar"><div class="avatar"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a></div>
 <script>/* sys-legal 2026-12-15: 同步預填頂欄真餘額，入頁唔閃0；頭像深底唔閃白 */
 (function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
 var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
 document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
 var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';av.fetchPriority='high';}
 }catch(e){}})();</script>
-<div class="topdiv"></div>
 <div class="framewrap">
-<img loading="lazy" decoding="async" class="frame-corner l" src="assets/crops/friends199-frame-tl.png" alt="" aria-hidden="true">
-<img loading="lazy" decoding="async" class="frame-corner r" src="assets/crops/friends199-frame-tr.png" alt="" aria-hidden="true">
-<div class="frame-side l" aria-hidden="true"></div>
-<div class="frame-side r" aria-hidden="true"></div>
 <div class="titlebar"><h1 class="std-title"><span>好友列表</span></h1></div>
 <div class="searchrow">
-  <label class="searchbox"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#a99bc4" stroke-width="2.4"/><path d="M15.5 15.5 L21 21" stroke="#a99bc4" stroke-width="2.4" stroke-linecap="round"/></svg><input type="search" id="fq" maxlength="30" enterkeyhint="search" placeholder="搜尋玩家暱稱或ID..." aria-label="搜尋好友"></label>
-  <button id="addBtn" type="button" aria-label="加好友"><span class="addtxt" aria-hidden="true">＋ 加好友</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-add.png" alt="" onerror="this.remove()"></button>
+  <label class="searchbox"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#a99bc4" stroke-width="2.4"/><path d="M15.5 15.5 L21 21" stroke="#a99bc4" stroke-width="2.4" stroke-linecap="round"/></svg><input type="search" id="fq" maxlength="30" enterkeyhint="search" placeholder="搜尋玩家暱稱或ID..." aria-label="搜尋好友" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+  <button id="addBtn" type="button" aria-label="加好友"><span class="addtxt">＋ 加好友</span></button>
 </div>
 <div class="addform" id="addForm">
-  <input type="text" id="addName" maxlength="30" enterkeyhint="done" placeholder="輸入玩家暱稱或 ID" aria-label="輸入玩家暱稱或 ID">
-  <div id="myIdNote" style="color:#b3a6cf;font-size:12px;line-height:1.6"></div>
+  <input type="text" id="addName" maxlength="30" enterkeyhint="done" placeholder="輸入玩家暱稱或 ID" aria-label="輸入玩家暱稱或 ID" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <div id="myIdNote"></div>
   <div id="addCandidates"></div>
   <div class="btns">
     <button class="gold" id="sendReq">送出申請</button>
     <button id="cancelAdd">取消</button>
   </div>
 </div>
-<div class="divider" aria-hidden="true"></div>
 <div class="tabs" id="ftabs">
   <button data-t="all" class="on">全部 (0)</button>
   <button data-t="online">在線 (0)</button>
@@ -436,14 +242,13 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
 <main id="flist"><div class="empty" role="status"><b>載入好友列表…</b><span>正在讀取伺服器好友記錄</span></div></main>
 </div>
 <nav class="bottomnav">
-    <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
-    <div class="navrow"><a href="index.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html" class="on"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
+    <div class="navrow"><a href="index.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html" class="on" aria-current="page"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
   </nav>
 <div class="invback" id="invBack"><div class="invbox" role="dialog" aria-label="邀請好友入房">
 <h2 id="invTitle">邀請好友</h2>
 <p><span id="invNote">填你而家所在真人房嘅 6 位房號，邀請會經伺服器送俾好友（5 分鐘內有效）。未開房就先去開房。</span></p>
-<input id="invCode" maxlength="6" autocapitalize="characters" aria-label="真人房號（6 位）" placeholder="6 位真人房號">
-<input id="invPw" maxlength="4" inputmode="numeric" autocomplete="off" aria-label="房間密碼（密碼私房先填）" placeholder="房間密碼（密碼私房先填 4 位）">
+<input id="invCode" maxlength="6" autocapitalize="characters" aria-label="真人房號（6 位）" placeholder="6 位真人房號" autocomplete="off" autocorrect="off" spellcheck="false">
+<input id="invPw" maxlength="4" inputmode="numeric" autocomplete="off" aria-label="房間密碼（密碼私房先填）" placeholder="房間密碼（密碼私房先填 4 位）" autocorrect="off" autocapitalize="off" spellcheck="false">
 <div class="row"><button id="invSend" type="button">送出邀請</button><a id="invGo" href="create-room.html">去開房 ›</a></div>
 <div class="row"><button id="invCancel" class="ghost" type="button">取消</button></div>
 </div></div>
@@ -612,7 +417,7 @@ function queuePanelHtml(){
     : "揀板子排隊，湊齊真人先自動開房入房；排隊人數係伺服器真數" +
       (cur ? "，而家 " + cur.queued + "/" + cur.size + " 人" : "") + "。";
   return '<div class="demonote" id="queuePanel"><b>快速配對隊列</b><br>' +
-    '<select id="queueBoardSel" aria-label="揀排隊板子" style="max-width:100%;padding:8px;border-radius:8px;background:#241243;color:#ffe9a8;border:1px solid rgba(212,175,55,.7)">' +
+    '<select id="queueBoardSel" aria-label="揀排隊板子" >' +
     opts + '</select><br><span id="queueStatus">' + H.esc(status) + '</span><br>' +
     (queueState
       ? '<button class="reqbtn" type="button" id="queueLeaveBtn">取消排隊</button>'
@@ -754,17 +559,17 @@ function roomStatusText(f){
 function friendRow(f){
   var btn = "";
   if (f.server && f.presence === "in_room" && f.roomCode)
-    btn = '<a class="fbtn" href="lobby-12.html?srv=join&room=' + encodeURIComponent(f.roomCode) + '&view=player" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
+    btn = '<a class="fbtn" href="lobby-12.html?srv=join&room=' + encodeURIComponent(f.roomCode) + '&view=player" aria-label="跟 ' + H.esc(f.name) + ' 房">跟房</a>';
   else if (f.server && f.presence === "online")
-    btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '"><span class="fbtntxt" aria-hidden="true">邀局</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-btn-invite.png" alt="" onerror="this.remove()"></button>';
+    btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '">邀局</button>';
   else if (formalFriends() && f.demo) btn = "";
   else if (f.room && (f.status === "gaming" || f.status === "ready"))
-    btn = '<a class="fbtn" href="join-room.html?room=' + encodeURIComponent(f.room) + '" aria-label="跟 ' + H.esc(f.name) + ' 房"><span class="fbtntxt" aria-hidden="true">跟房</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-btn-join.png" alt="" onerror="this.remove()"></a>';
+    btn = '<a class="fbtn" href="join-room.html?room=' + encodeURIComponent(f.room) + '" aria-label="跟 ' + H.esc(f.name) + ' 房">跟房</a>';
   else if (f.status !== "off")
-    btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '"><span class="fbtntxt" aria-hidden="true">邀局</span><img loading="lazy" decoding="async" decoding="async" src="assets/crops/friends199-btn-invite.png" alt="" onerror="this.remove()"></button>';
+    btn = '<button class="fbtn" data-invite="' + H.esc(f.id) + '" aria-label="邀請 ' + H.esc(f.name) + '">邀局</button>';
   var html = '<div class="frow-card"><div class="frow">' +
     '<div class="fav"><img loading="lazy" decoding="async" src="' + H.esc(f.av || "assets/crops/avatar10-01.webp") + '" alt="' + H.esc(f.name) + '" onerror="this.onerror=null;this.src=\'assets/crops/avatar10-01.webp\'"></div>' +
-    '<div class="finfo"><div class="fname">' + H.esc(f.name) + '</div>' +
+    '<div class="finfo"><div class="fname">' + H.esc(f.name) + (f.demo ? '<span class="hk-demo-tag">示範</span>' : '') + '</div>' +
     '<div class="fsub">LV.' + (parseInt(f.lv,10) || 1) + ' · ID ' + H.esc(f.id) + (isMuted(f) ? ' · 已靜音' : '') + '</div>' +
     '<div class="dot ' + H.esc(f.status || "online") + '">● ' + H.esc(roomStatusText(f)) + '</div></div>' +
     btn + (f.server ? "" : '<a class="nestbtn" href="pet-nest.html?view=visit&friend=' + encodeURIComponent(f.id) + '" aria-label="探訪 ' + H.esc(f.name) + ' 嘅萌寵小窩">小窩</a>') +
@@ -876,7 +681,7 @@ function render(){
       }).join("；");
       if (outNote) inviteCards += '<div class="demonote">' + H.esc(outNote) + '</div>';
     }
-    list.innerHTML = inviteCards + (rows.map(friendRow).join("") ||
+    list.innerHTML = inviteCards + (rows.some(function(f){return f.demo;}) ? '<div class="hk-demo-banner">示範好友（本機演示，未連伺服器）</div>' : '') + (rows.map(friendRow).join("") ||
       '<div class="empty">' + (q ? "<b>搵唔到符合嘅好友</b><span>試吓改搜尋字，或者清除搜尋睇返全部好友。</span>" : "<b>暫時未有好友</b><span>撳「加好友」輸入玩家暱稱或 ID。</span>") + '</div>') +
       queuePanelHtml() +
       '<div class="demonote">' + (formalFriends() ? '好友名單、申請、在線狀態同邀局都經伺服器；邀請 5 分鐘過期。' : (st.friends.some(function(f){return f.demo;}) ? '演示好友嘅房間狀態只作示範，未即時連線更新；真人好友狀態以伺服器 presence 為準。' : '撳「小窩」可以探訪好友嘅萌寵；房間狀態以大廳顯示為準。')) + '</div>';
@@ -1284,113 +1089,145 @@ if (formalFriends()) refreshServerFriends();
 })();
 </script>
 <script src="assets/avatar-apply.js"></script>
-<style>/* sys-legal-common 2026-12-15 */
-html{background:#0d0820!important}body{background:#0d0820!important}
-#phone .topbar .avatar{background:#241243!important}
-#phone .topbar .avatar img{background:#241243}
-</style>
-<style>/* sys-legal friends 2026-12-15: 小窩快捷掣 + 底部提示可讀 */
-#phone .nestbtn{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:30px;border:1px solid rgba(212,175,55,.85);border-radius:3px;background:linear-gradient(180deg,#2b1b4d,#170d30);color:#ffe9a8;font-size:13px;font-weight:900;letter-spacing:1px;text-decoration:none}
-#phone .nestbtn:active{transform:scale(.96)}
-#phone .demonote{margin:4px 6px 10px;padding:8px 12px;border:1px solid rgba(212,175,55,.4);border-radius:8px;background:rgba(24,12,46,.92);color:#d9d4e8!important;font-size:12.5px;line-height:1.6;text-align:center}
-@media (max-width:380px){#phone .nestbtn{width:36px;font-size:12px}#phone .fbtn{width:54px}#phone .fbtn img{width:54px}#phone .finfo{min-width:0}#phone .dot{font-size:11.5px;white-space:nowrap}#phone .frow{gap:5px}}
-</style>
-<style>/* fix-pages divider 2026-12-16 */
-html body #phone .divider{width:calc(100% - 52px)!important;max-width:calc(100% - 52px)!important}
-</style>
 
-<style>/* ninefix18 B路 iPad>=768:列表/正文字按~1.45倍放大(標題>16px按1.3倍),容器同步放大,唔拉變形原圖。手機<768不變。 */
-@media (min-width:768px){
-#fq{font-size:18.8px !important}
-#phone #addBtn .addtxt{font-size:20.3px !important}
-#phone .actbar a{font-size:18.8px !important}
-#phone .actbar button{font-size:18.8px !important}
-#phone .backbtn{font-size:18.8px !important}
-#phone .demonote{font-size:18.1px !important}
-#phone .dot{font-size:16.7px !important}
-#phone .empty b{font-size:20.3px !important}
-#phone .empty span{font-size:18.1px !important}
-#phone .fbtn .fbtntxt{font-size:18.8px !important}
-#phone .fname{font-size:21.8px !important}
-#phone .frow-card.reqcard .fname{font-size:21.0px !important}
-#phone .frow-card.reqcard .fsub{font-size:15.2px !important}
-#phone .fsub{font-size:15.9px !important}
-#phone .morebtn{font-size:18.8px !important}
-#phone .nestbtn{font-size:18.8px !important}
-#phone .reasonbar .reasonlab{font-size:17.4px !important}
-#phone .reasonbar button{font-size:18.1px !important}
-#phone .reportrow{font-size:18.1px !important}
-#phone .sechead2{font-size:20.3px !important}
-.actbar button{font-size:18.8px !important}
-.addform .btns button{font-size:18.8px !important}
-.addform input{font-size:18.8px !important}
-.demonote{font-size:16.7px !important}
-.dot{font-size:17.4px !important}
-.empty{font-size:18.8px !important}
-.fav{font-size:24.7px !important}
-.fname{font-size:21.8px !important}
-.frow-card.reqcard .fav{font-size:22.1px !important}
-.frow-card.reqcard .fname{font-size:21.0px !important}
-.fsub{font-size:15.9px !important}
-.invbox .row a{font-size:19.6px !important}
-.invbox .row button{font-size:19.6px !important}
-.invbox h2{font-size:23.2px !important}
-.invbox input{font-size:26.0px !important}
-.invbox p{font-size:18.1px !important}
-.reqbtn{font-size:18.8px !important}
-.tabs button{font-size:18.8px !important}
-.toast{font-size:18.8px !important}
-.visitbar{font-size:19.6px !important}
-body #fq{font-size:20.3px !important}
-body .addform input{font-size:23.2px !important}
-body .tabs button{font-size:17.4px !important}
-body .visitbar{font-size:18.8px !important}
-#phone .tabs button{height:52px !important}#phone .visitbar{height:64px !important}#phone .reqbtn{height:64px !important;padding:0 20px !important}#phone .frow-card{height:93px !important;padding:9px 20px 9px 23px !important}#phone .fav,#phone .fav img{width:70px !important;height:70px !important}#phone .frow-card.reqcard .fav{width:55px !important;height:55px !important}#phone .empty{min-height:93px !important;padding:20px 32px !important}#phone .addform .btns button{height:44px !important}#phone .addform input{padding:12px 15px !important}#phone .invbox{width:min(464px,calc(100% - 40px)) !important;padding:23px !important}#phone #fq{height:52px !important}#phone .reqbtn{display:inline-flex !important;align-items:center !important;justify-content:center !important}
+<style id="devfix-F">
+/* devfix-F common: topbar one line, glass, gold primary, bottom tab */
+#phone .topbar{flex-wrap:nowrap!important}
+#phone .topbar .pills{flex-wrap:nowrap!important;white-space:nowrap!important}
+#phone .topbar .pill{white-space:nowrap!important}
+#phone input,#phone select,#phone textarea{font-size:16px!important}
+#phone .bottomnav{background:rgba(12,16,34,.94)!important;border-top:1px solid rgba(200,169,110,.45)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#phone .bottomnav .navrow a.on{color:#F6D88C!important}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+main#flist{scrollbar-width:none!important;padding-top:10px!important;gap:10px!important}
+.hk-demo-banner{padding:7px 12px!important;font-size:12.5px!important;border-radius:12px!important}
+.frow{gap:9px!important}
+.finfo{min-width:0!important;flex:1!important}
+.fsub,.dot{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.fbtn{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;font-weight:700!important;border:1px solid rgba(255,232,168,.65)!important;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)!important;flex:none!important}
+.nestbtn{flex:none!important;background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.7)!important;color:#F5E6C8!important}
+.morebtn{flex:none!important;width:34px!important;padding:0!important}
+.fbtn,.nestbtn{padding:8px 11px!important;font-size:15px!important}
+.fav{flex:none!important;width:50px!important;height:50px!important}
+.fav img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+#addBtn{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;font-weight:700!important;border:1px solid rgba(255,232,168,.65)!important;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)!important}
+.tabs button{white-space:nowrap!important}
+/* devfix2-F: 100% ref bounding-box pass */
+
+/* ref: 4 rows visible, search/add, tabs, visit bar; demo banner slim labelled */
+html body #phone .titlebar{min-height:66px!important;padding:24px 16px 6px!important}
+html body #phone h1.std-title{font-size:28px!important}
+html body #phone .searchrow{padding:12px 16px 0!important;gap:12px!important}
+html body #phone .searchbox{height:50px!important;border-radius:14px!important}
+html body #phone #addBtn{width:112px!important;height:50px!important;border-radius:14px!important}
+html body #phone .tabs{margin:14px 16px 0!important;padding:4px!important}
+html body #phone .tabs button{height:42px!important;font-size:14px!important}
+html body #phone .visitbar{height:48px!important;margin:12px 16px 0!important;padding:0!important;font-size:16px!important}
+html body #phone main#flist{padding:10px 16px 26px!important;gap:9px!important}
+html body #phone .hk-demo-banner{padding:4px 10px!important;font-size:11.5px!important;border-radius:999px!important}
+html body #phone .frow-card{min-height:80px!important;padding:10px 12px!important;border-radius:16px!important}
+html body #phone .fav{width:50px!important;height:50px!important}
+html body #phone .fname{font-size:17px!important}
+html body #phone .fbtn{width:60px!important;height:40px!important}
+html body #phone .nestbtn{width:50px!important;height:40px!important}
+html body #phone .morebtn{width:34px!important;height:34px!important}
+
+
+html body #phone .titlebar{min-height:60px!important;padding:18px 16px 4px!important}
+html body #phone .searchrow{padding-top:8px!important}
+html body #phone .searchbox,html body #phone #addBtn{height:46px!important}
+html body #phone .tabs{margin-top:10px!important}
+html body #phone .tabs button{height:40px!important}
+html body #phone .visitbar{height:44px!important;margin-top:10px!important}
+html body #phone main#flist{gap:8px!important;padding-top:8px!important}
+html body #phone .frow-card{min-height:76px!important}
+html body #phone .fav{width:46px!important;height:46px!important}
+html body #phone .fname{font-size:16px!important}
+html body #phone .fsub{font-size:11.5px!important}
+html body #phone .fbtn{width:54px!important}
+html body #phone .nestbtn{width:46px!important}
+html body #phone .morebtn{width:30px!important;height:30px!important}
+
+</style>
+<style id="devfix3-I">
+/* devfix3-I 2027-01-02: 100% ref (1206x2144 /3) bounding-box pass, page-local only */
+html body #phone#phone,html body #phone#phone button,html body #phone#phone input{font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
+html body #phone#phone input{font-size:16px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar{height:90px!important;min-height:90px!important;padding:6px 10px 0 8px!important;grid-template-columns:78px minmax(0,1fr) 28px 28px!important;column-gap:4px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .avatar{width:56px!important;height:56px!important;margin:4px 0 0 6px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .who{left:74px!important;top:52px!important;width:104px!important;height:28px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .who .nm{font-size:15px!important;letter-spacing:2px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pills{gap:5px!important;margin:6px 0 0 0!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pill{height:25px!important;font-size:11.5px!important;padding:0 8px!important;gap:3px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pill b{font-size:11.5px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pill .pic{width:14px!important;height:14px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar a.ic{width:27px!important;height:27px!important;margin:5px 0 0 0!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar a.ic img{width:16px!important;height:16px!important}
+html body #phone#phone .bottomnav .navrow a{font-size:15px!important;padding:7px 0 9px!important;gap:2px!important}
+html body #phone#phone .bottomnav .navrow a img{height:30px!important}
+@media (max-width:380px){
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar{grid-template-columns:72px minmax(0,1fr) 25px 25px!important;padding-right:7px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .who{left:68px!important;width:96px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pill{font-size:10.5px!important;padding:0 6px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pill b{font-size:10.5px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar a.ic{width:25px!important;height:25px!important}
 }
-</style>
-<style>/* ninefix21 sweep: iOS Safari input zoom guard */body #fq{font-size:16px!important}</style>
-<script>/* 板子每行刪真人可玩標籤（保留頂部共40板說明）；底導覽當前頁保險亮金 */
-(function(){
-  function tick(){
-    document.querySelectorAll("#list .modepill,#list .realpill").forEach(function(e){e.remove();});
-    var page=location.pathname.split("/").pop();
-    document.querySelectorAll(".bottomnav .navrow a").forEach(function(a){
-      if(a.getAttribute("href")===page)a.classList.add("on");});
-  }
-  tick();setInterval(tick,900);
-})();
-</script><script>(function(){
-document.querySelectorAll('input,textarea').forEach(function(el){
- el.setAttribute('autocomplete','off');el.setAttribute('autocorrect','off');
- el.setAttribute('autocapitalize','off');el.setAttribute('spellcheck','false');});
-var name=document.getElementById('editName'),title=document.getElementById('editTitle');
-if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
- var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
- btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
-  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
- name.parentNode.insertBefore(btn,name);
- btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
-  btn.textContent='編輯中…改完撳儲存';name.focus();});}
-})();</script><style>/* hk-deviation-fix-20261231b Leung偏差修正 */
-#phone{height:100dvh!important;max-height:100dvh!important}
 
-/* friends: 示範好友標示清楚 */
-#phone .hk-demo-banner{margin:8px 12px 2px;padding:9px 14px;border-radius:12px;text-align:center;
- background:rgba(60,48,20,.55);border:1px solid rgba(200,169,110,.75);color:#F6D88C;
- font-size:13.5px;font-weight:900}
-#phone .hk-demo-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;
- background:rgba(200,169,110,.22);border:1px solid rgba(200,169,110,.7);color:#F6D88C;
- font-size:11px;font-weight:900;vertical-align:1px}
-</style><script>/* hk-deviation-fix-20261231b */
-(function(){function tag(){var list=document.getElementById('flist');if(!list)return;
- var cards=[...list.querySelectorAll(':scope>*')].filter(function(e){return /ID\s*100/.test(e.textContent)});
- if(cards.length&&!document.querySelector('.hk-demo-banner')){
-  var b=document.createElement('div');b.className='hk-demo-banner';
-  b.textContent='示範好友（本機演示，未連伺服器）';
-  list.parentNode.insertBefore(b,list);}
- cards.forEach(function(c){var nm=c.querySelector('.fname,.nm,b,strong')||c;
-  if(!c.querySelector('.hk-demo-tag')){var t=document.createElement('span');
-   t.className='hk-demo-tag';t.textContent='示範';nm.appendChild(t);}});}
- tag();setInterval(tag,800);})();
-</script><style>/* hk-deviation-fix2 */html body #phone{height:100dvh!important;max-height:100dvh!important;width:100vw!important;margin:0!important}</style><style>/* hk-deviation-fix5 */html body #phone{height:100vh!important;height:100dvh!important;min-height:100dvh!important;align-self:stretch!important}body{align-items:stretch!important}</style></body>
+html body #phone#phone .titlebar{min-height:58px!important;padding:20px 16px 6px!important;background-image:linear-gradient(90deg,transparent,rgba(200,169,110,.85),transparent)!important;background-size:230px 1px!important;background-position:center bottom!important;background-repeat:no-repeat!important}
+html body #phone#phone .titlebar::before{font-size:22px!important;top:0!important}
+html body #phone#phone h1.std-title{font-family:"Noto Serif TC","Noto Sans TC",serif!important;font-size:30px!important;letter-spacing:.16em!important;text-indent:.16em!important}
+html body #phone#phone h1.std-title::before,html body #phone#phone h1.std-title::after{width:54px!important}
+@media (max-width:380px){html body #phone#phone h1.std-title{font-size:27px!important}html body #phone#phone h1.std-title::before,html body #phone#phone h1.std-title::after{width:38px!important}}
+
+html body #phone#phone .searchrow{padding:10px 16px 0!important;gap:12px!important}
+html body #phone#phone .searchbox{height:50px!important;border-radius:13px!important}
+html body #phone#phone .searchbox input{font-size:16px!important}
+html body #phone#phone #addBtn{width:114px!important;height:50px!important;border-radius:13px!important;font-size:17px!important}
+html body #phone#phone .tabs{margin:12px 16px 0!important;padding:4px!important;gap:0!important}
+html body #phone#phone .tabs button{height:40px!important;font-size:15px!important;position:relative!important}
+html body #phone#phone .tabs button+button::before{content:""!important;position:absolute!important;left:0!important;top:22%!important;height:56%!important;width:1px!important;background:rgba(184,192,212,.35)!important}
+html body #phone#phone .tabs button.on::before,html body #phone#phone .tabs button.on+button::before{display:none!important}
+html body #phone#phone .visitbar{height:48px!important;margin:12px 16px 0!important;font-size:16.5px!important;border-radius:13px!important}
+html body #phone#phone main#flist{padding:10px 16px 24px!important;gap:11px!important}
+html body #phone#phone .hk-demo-banner{padding:5px 10px!important;font-size:11.5px!important}
+html body #phone#phone .frow-card{min-height:88px!important;padding:12px 14px!important;border-radius:15px!important}
+html body #phone#phone .fav{width:56px!important;height:56px!important}
+html body #phone#phone .fname{font-size:18px!important}
+html body #phone#phone .fsub{font-size:13px!important}
+html body #phone#phone .dot{font-size:13.5px!important}
+html body #phone#phone .fbtn{width:62px!important;height:38px!important;border-radius:11px!important;font-size:15px!important;padding:0!important}
+html body #phone#phone .nestbtn{width:50px!important;height:38px!important;border-radius:11px!important;font-size:15px!important;padding:0!important}
+html body #phone#phone .morebtn{width:32px!important;height:32px!important}
+@media (max-width:380px){html body #phone#phone .fav{width:50px!important;height:50px!important}html body #phone#phone .fbtn{width:56px!important}html body #phone#phone .nestbtn{width:45px!important}html body #phone#phone #addBtn{width:104px!important}html body #phone#phone .tabs button{font-size:14px!important}}
+</style>
+<script>/* devfix3-I: ref topbar label 金幣 (shared topbar.js writes 幣; page-local fix only) */
+document.addEventListener('DOMContentLoaded',function(){var p=document.querySelectorAll('#phone .topbar .pill');if(p[1]){for(var i=0;i<p[1].childNodes.length;i++){var n=p[1].childNodes[i];if(n.nodeType===3&&n.textContent.indexOf('幣')>-1)n.textContent=n.textContent.replace('幣','金幣');}}});
+</script>
+<style id="batch4">
+/* batch4 friends: full ID/status, 4 rows visible, slim demo banner */
+html body #phone#phone .visitbar{height:42px!important;margin-top:10px!important;font-size:15.5px!important}
+html body #phone#phone main#flist{padding-top:8px!important;gap:8px!important}
+html body #phone#phone .hk-demo-banner{padding:3px 8px!important;font-size:10.5px!important;line-height:1.3!important}
+html body #phone#phone .frow-card{min-height:76px!important;padding:9px 12px!important;gap:9px!important}
+html body #phone#phone .fav{width:52px!important;height:52px!important;flex:none!important}
+html body #phone#phone .fname{font-size:17px!important}
+html body #phone#phone .fsub{font-size:12px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+html body #phone#phone .dot{font-size:12.5px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+html body #phone#phone .fbtn{width:56px!important;height:36px!important;font-size:14px!important}
+html body #phone#phone .nestbtn{width:46px!important;height:36px!important;font-size:14px!important}
+html body #phone#phone .morebtn{width:30px!important;height:30px!important;flex:none!important}
+@media (max-width:380px){html body #phone#phone .fsub{font-size:11px!important}html body #phone#phone .dot{font-size:11.5px!important}html body #phone#phone .fbtn{width:50px!important}html body #phone#phone .nestbtn{width:42px!important}}
+
+html body #phone#phone main#flist{padding-left:14px!important;padding-right:14px!important}
+html body #phone#phone .frow-card{width:100%!important;margin-left:0!important;margin-right:0!important;padding:9px 10px!important;gap:7px!important}
+html body #phone#phone .fav{width:48px!important;height:48px!important}
+html body #phone#phone .fbtn{width:52px!important}
+html body #phone#phone .nestbtn{width:44px!important}
+html body #phone#phone .morebtn{width:28px!important;height:28px!important}
+html body #phone#phone .dot{font-size:11.5px!important}
+@media (max-width:380px){html body #phone#phone .fav{width:44px!important;height:44px!important}html body #phone#phone .fbtn{width:48px!important}html body #phone#phone .nestbtn{width:40px!important}html body #phone#phone .dot{font-size:10.5px!important}html body #phone#phone .fsub{font-size:10.5px!important}}
+html body #phone#phone .dot{font-size:10.5px!important;letter-spacing:-.3px!important}
+</style>
+</body>
 </html>

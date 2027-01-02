@@ -64,7 +64,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 12px}
 .goldbtn{border:0;background-color:transparent;background-size:100% 100%;background-repeat:no-repeat;background-position:center;color:#3a2703;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;cursor:pointer;text-align:center;text-shadow:0 1px 0 rgba(255,240,190,.6);display:flex;align-items:center;justify-content:center;text-decoration:none}
 .goldbtn:active{transform:scale(.96)}
 /* 卡框：197 行框 9-slice（240×160，slice 48／顯示邊 17px），全頁統一 */
-.card{position:relative;border:20px solid transparent;border-image:url(assets/crops/guild197-card-frame.png) 48 fill / 20px stretch}
+.card{position:relative;border:20px solid transparent;border-image:none;}
 .headcard{flex:none;height:97px}
 .headring{position:absolute;right:-6px;top:50%;transform:translateY(-50%);width:108px;height:auto;display:block;pointer-events:none}
 .headcrest{position:absolute;left:1px;top:50%;transform:translateY(-50%);width:70px;height:70px;object-fit:contain;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
@@ -95,7 +95,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 12px}
 .roomrow .goldbtn{position:absolute;right:1px;top:50%;transform:translateY(-50%);width:72px;height:30px;background-image:url(assets/crops/guild197-btn-gold.png);font-size:15px;letter-spacing:3px;padding-left:3px}
 .roomrow .goldbtn:active{transform:translateY(-50%) scale(.95)}
 .panelcard{flex:1;min-height:0;padding:4px 7px;overflow-y:auto;scrollbar-width:none}
-.panelcard::-webkit-scrollbar{display:none}
+.panelcard::-webkit-scrollbar{display:none;width:0;height:0}
 .panelcard .ptitle{font-family:"Noto Serif TC",serif;font-weight:900;color:#f5d76e;font-size:16px;letter-spacing:2px;margin-bottom:8px;text-shadow:0 2px 3px rgba(0,0,0,.8)}
 .panelcard .pline{font-size:14px;line-height:2.05;color:#e8dcc0;text-shadow:0 1px 3px rgba(0,0,0,.85)}
 .panelcard .pempty{text-align:center;color:#b9a86a;line-height:1.9;font-size:14px;padding-top:34px}
@@ -112,29 +112,29 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 12px}
 .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
 
 /* Leung 19:01: no shadows, plaque text font matches frame */
-body .goldbtn,body .tabs button,body .ghostbtn{position:relative;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b)!important;border:1px solid #8a6d1f;outline:1px solid rgba(122,90,8,.55);outline-offset:-4px;border-radius:3px;color:#2a1c04;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:1px!important;text-indent:1px!important;line-height:1;padding:0;text-shadow:none!important;box-shadow:none!important;filter:none!important;display:flex;align-items:center;justify-content:center}
-body .tabs button,body .ghostbtn{background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243)!important;border-color:#c9a227;outline-color:rgba(212,175,55,.35);color:#e8d9ae}
-body .tabs button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b)!important;border-color:#8a6d1f;outline-color:rgba(122,90,8,.55);color:#2a1c04}
+body .goldbtn,body .tabs button,body .ghostbtn{position:relative;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;outline:none;border-radius:3px;color:#2a1c04;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:1px;text-indent:1px;line-height:1;padding:0;text-shadow:none;box-shadow:none;filter:none;display:flex;align-items:center;justify-content:center}
+body .tabs button,body .ghostbtn{background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border-color:#c9a227;outline-color:rgba(212,175,55,.35);color:#e8d9ae}
+body .tabs button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border-color:#8a6d1f;outline-color:rgba(122,90,8,.55);color:#2a1c04}
 body .goldbtn::before,body .tabs button::before,body .ghostbtn::before{content:"";position:absolute;left:6px;top:50%;width:5px;height:5px;background:#7a5a08;transform:translateY(-50%) rotate(45deg)}
-body .goldbtn::after,body .tabs button::after,body .ghostbtn::after{content:""!important;position:absolute!important;right:6px;left:auto;top:50%;width:5px;height:5px;background:#7a5a08;transform:translateY(-50%) rotate(45deg);box-shadow:none!important;animation:none!important;opacity:1!important;border-radius:0}
+body .goldbtn::after,body .tabs button::after,body .ghostbtn::after{content:"";position:absolute;right:6px;left:auto;top:50%;width:5px;height:5px;background:#7a5a08;transform:translateY(-50%) rotate(45deg);box-shadow:none;animation:none;opacity:1;border-radius:0}
 body .tabs button::before,body .ghostbtn::before{background:#d4af37}
 body .tabs button::after,body .ghostbtn::after{background:#d4af37}
 body .tabs button.on::before,body .tabs button.on::after{background:#7a5a08}
-body .headname,body .headsub,body .atitle,body .atext,body .findlink,body .roomname,body .roomcount,body .ptitle,body .pline,body .pempty,body .gname,body .gsub,body .ft{text-shadow:none!important}
+body .headname,body .headsub,body .atitle,body .atext,body .findlink,body .roomname,body .roomcount,body .ptitle,body .pline,body .pempty,body .gname,body .gsub,body .ft{text-shadow:none}
 body .roomname{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
-body .headcrest,body .gcrest,body .divider img{filter:none!important}
-body .std-title,body .std-title>span{filter:none!important}
-body .bottomnav .navrow a img,body .bottomnav .navrow a.on img{filter:none!important}
+body .headcrest,body .gcrest,body .divider img{filter:none}
+body .std-title,body .std-title>span{filter:none}
+body .bottomnav .navrow a img,body .bottomnav .navrow a.on img{filter:none}
 body .bottomnav .navrow a.on{background:none}
-body .searchrow input,body .newform input{box-shadow:none!important}
-.backbtn{width:64px;height:30px;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:3px;color:#e8d9ae;font-family:"Noto Serif TC",serif;font-weight:900;font-size:14px;letter-spacing:1px;text-decoration:none;display:flex;align-items:center;justify-content:center}
+body .searchrow input,body .newform input{box-shadow:none}
+.backbtn{width:64px;height:30px;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border:1px solid #c9a227;outline:none;border-radius:3px;color:#e8d9ae;font-family:"Noto Serif TC",serif;font-weight:900;font-size:14px;letter-spacing:1px;text-decoration:none;display:flex;align-items:center;justify-content:center}
 .divider .divtext{display:flex;align-items:center;gap:10px;color:#f5d76e;font-family:"Noto Serif TC",serif;font-weight:900;font-size:16px;letter-spacing:2px;text-indent:2px;white-space:nowrap}
 .divider .divtext::before,.divider .divtext::after{content:"";width:64px;height:1px;background:linear-gradient(90deg,transparent,#c9a227)}
 .divider .divtext::after{background:linear-gradient(90deg,#c9a227,transparent)}
-body .titlebar h1.std-title{background-image:url(assets/crops/qa-guild-title-blank.png)!important}
+body .titlebar h1.std-title{background-image:url(assets/crops/qa-guild-title-blank.png)}
 
 /* auditE 2026-12-12: tab text clear of diamond nails */
-.tabs button{font-size:14px!important;padding:0 13px!important}
+.tabs button{font-size:14px;padding:0 13px}
 
 </style>
 <link rel="stylesheet" href="assets/motion.css">
@@ -156,7 +156,7 @@ body .titlebar h1.std-title{background-image:url(assets/crops/qa-guild-title-bla
 .guildfoot .goldbtn{height:40px}
 
 
-body .card.roomrow{background:linear-gradient(180deg,#1d1238,#120826)!important;border:20px solid transparent!important;border-image:url(assets/crops/guild197-card-frame.png) 48 fill / 20px stretch!important;border-radius:0!important;padding:0!important;display:block!important}
+body .card.roomrow{background:linear-gradient(180deg,#1d1238,#120826);border:20px solid transparent;border-image:none;border-radius:0;padding:0;display:block}
 body .card.roomrow .roomname{left:2px}
 body .card.roomrow .roomcount{right:80px}
 body .card.roomrow .roomname{font-size:13.5px;letter-spacing:0}
@@ -182,11 +182,11 @@ body .headcard .goldbtn{min-height:44px}
 body .guildfoot .goldbtn{height:48px}
 body .donaterow .goldbtn{height:44px}
 body .ghostbtn{min-height:44px}
-body a.findlink{display:inline-flex!important;align-items:center;min-height:44px!important;padding:0 4px}
+body a.findlink{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
 body .card.roomrow .goldbtn{height:44px}
-body .panelcard a.goldbtn{display:inline-flex!important;align-items:center;justify-content:center;min-height:44px;min-width:150px;padding:0 18px}
+body .panelcard a.goldbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:150px;padding:0 18px}
 body #gbody{padding-bottom:22px;mask-image:linear-gradient(180deg,#000 calc(100% - 10px),rgba(0,0,0,.78));-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 10px),rgba(0,0,0,.78))} /* scroll hint fade */
-@media (prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){body *{animation:none;transition:none}}
 </style>
 <style>
 /* auditB 2026-12-13 corner/text (page-local; visual height down, touch kept via min-height where safe) */
@@ -198,7 +198,7 @@ main{padding:0 14px}
 .headsub{font-size:11px;line-height:1.45;margin-top:4px}
 #checkin{right:6px;width:78px;height:38px;min-height:38px;font-size:13.5px;letter-spacing:.5px;padding:0 12px;line-height:1.3;white-space:nowrap}
 .tabs{gap:5px;margin-top:10px}
-body .tabs button{height:38px;font-size:13px!important;padding:0 11px!important;letter-spacing:0;line-height:1.3;text-align:center}
+body .tabs button{height:38px;font-size:13px;padding:0 11px;letter-spacing:0;line-height:1.3;text-align:center}
 body .goldbtn::before,body .tabs button::before,body .ghostbtn::before{left:5px;width:4px;height:4px}
 body .goldbtn::after,body .tabs button::after,body .ghostbtn::after{right:5px;width:4px;height:4px}
 #gbody{margin-top:10px}
@@ -210,15 +210,15 @@ body .panelcard a.goldbtn{min-height:40px;padding:0 20px;font-size:14px;letter-s
 body .guildfoot .goldbtn{height:44px;font-size:15px;letter-spacing:1px;padding:0 16px;line-height:1.35}
 .backbtn{font-size:13px;letter-spacing:.5px;padding:0 10px;line-height:1.3}
 </style>
-<style id="font-audit-a-2026-12-13">
+<style>
 /* 字體審計A組 2026-12-13：暗黑哥德金統一家族 Noto Serif TC（自架只有700/900真字重，
    故正文700、標題/金字900，唔用400/500/600/800假配重）；數字英文同家族。
    fallback Sans TC→PingFang HK→微軟正黑，唔落 generic serif/系統預設/Arial。 */
-html body,html body *,html body *::before,html body *::after{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif !important}
+html body,html body *,html body *::before,html body *::after{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif }
 html body{font-weight:700}
 :where(button,a,input,select,textarea,label){font-weight:700}
 input::placeholder,textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-weight:700}
-h1,h2,h3,h4{font-weight:900 !important}
+h1,h2,h3,h4{font-weight:900 }
 #phone .pill,#phone .short,#phone .cval,#phone .empty,#phone .atext,#phone .pline,#phone .pity{font-weight:700}
 #phone .pill,#phone .bdg,#phone .hk-mail-badge{font-variant-numeric:tabular-nums}
 :where(button){text-align:center}
@@ -226,14 +226,14 @@ h1,h2,h3,h4{font-weight:900 !important}
 <link rel="stylesheet" href="assets/mobile-375-430.css">
 <style>/* guild-mini 2026-12-14: 共用 guard main padding-bottom:86px 擠爆內容區令公告底字被切；
    本頁底掣+底欄在流內，唔需要預留；同時殺橫向捲軸金條 */
-#phone main{padding-bottom:0!important}
-#phone .headcard{margin-top:6px!important}
+#phone main{padding-bottom:0}
+#phone .headcard{margin-top:6px}
 #gbody{overflow-x:hidden}
 #gbody>*{max-width:100%;box-sizing:border-box}
 </style>
 <style>/* guild-not-joined 2026-12-14: 未加入完整畫面 */
-body.not-joined #gtabs{display:none!important}
-body.not-joined .headcrest{filter:grayscale(.55) brightness(.72)!important;opacity:.82}
+body.not-joined #gtabs{display:none}
+body.not-joined .headcrest{filter:grayscale(.55) brightness(.72);opacity:.82}
 body.not-joined .headinfo{right:112px}
 body.not-joined .headsub{font-size:10.5px;letter-spacing:0}
 body.not-joined #checkin{width:92px;font-size:13px;letter-spacing:.5px;padding:0 12px}
@@ -247,9 +247,9 @@ body.not-joined #checkin{width:92px;font-size:13px;letter-spacing:.5px;padding:0
 .nj-benefit span{display:block;font-size:11px;color:#d8c690;line-height:1.5;margin-top:3px}
 .nj-actions{display:flex;gap:9px;margin-top:10px}
 .nj-actions .goldbtn{flex:1;height:42px;font-size:14.5px}
-.nj-actions .nj-create{background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243)!important;border-color:#c9a227;outline-color:rgba(212,175,55,.35);color:#e8d9ae}
+.nj-actions .nj-create{background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border-color:#c9a227;outline-color:rgba(212,175,55,.35);color:#e8d9ae}
 .nj-actions .nj-create::before,.nj-actions .nj-create::after{background:#d4af37}
-.recrow{height:64px!important}
+.recrow{height:64px}
 .recrow .reccrest{position:absolute;left:2px;top:50%;transform:translateY(-50%);width:52px;height:52px;object-fit:contain;display:block}
 .recrow .recinfo{position:absolute;left:60px;right:92px;top:50%;transform:translateY(-50%);min-width:0;text-align:left}
 .recrow .recname{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:16px;font-weight:900;color:#f7ead0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
@@ -258,97 +258,117 @@ body.not-joined #checkin{width:92px;font-size:13px;letter-spacing:.5px;padding:0
 .nj-more{display:flex;justify-content:center;margin:12px 0 4px}
 .nj-more .goldbtn{min-width:190px;height:44px;padding:0 20px;font-size:14.5px}
 </style>
-<style>/* 核心頁全局 design system 2026-12-31 Leung：頂欄真數據膠囊、底導覽當前亮金、玻璃卡、金掣 */
-#phone{height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);
-  padding-bottom:env(safe-area-inset-bottom)}
-#phone .tester-badge{display:none!important}
-#phone .topbar{background:rgba(10,14,30,.55)!important;backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(200,169,110,.35)}
-#phone .topbar .pill{background:rgba(18,22,42,.78)!important;border:1px solid rgba(200,169,110,.55)!important;
-  border-radius:999px!important;color:#F5E6C8!important}
-#phone .topbar .pill b{color:#F5E6C8!important}
-#phone .topbar .who .nm{color:#F5E6C8!important}
-#phone .std-title span{color:#F6D88C!important;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-/* 底導覽當前頁亮金＋底線 */
-#phone .bottomnav{background:rgba(12,16,34,.94)!important;border-top:1px solid rgba(200,169,110,.4)!important;
-  backdrop-filter:blur(10px)}
-#phone .bottomnav .navrow a{color:#B8C0D4!important;position:relative}
-#phone .bottomnav .navrow a.on{color:#F6D88C!important;background:rgba(200,169,110,.14)!important}
-#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:22%;right:22%;bottom:3px;
-  height:3px;border-radius:999px;background:linear-gradient(90deg,#F6D88C,#C8933A)}
-/* tabs 膠囊金選中 */
-#phone .tabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
-  border-radius:999px;padding:4px;backdrop-filter:blur(10px)}
-#phone .tabs button,#phone .tabs a{border-radius:999px!important;color:#B8C0D4!important;
-  background:transparent!important;border:0!important}
-#phone .tabs button.on,#phone .tabs a.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;box-shadow:0 4px 14px rgba(200,147,58,.5)}
-#phone .subtabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
-  border-radius:12px;padding:3px}
-#phone .subtabs button{border-radius:9px!important;color:#B8C0D4!important;background:transparent!important}
-#phone .subtabs button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
-/* 玻璃卡 */
-#phone .game,#phone .card,#phone #list>*{
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.4)}
-#phone .gname{color:#F6D88C!important}
-#phone .desc{color:#E8DCC0!important}
-#phone .mpill{background:rgba(60,48,20,.6)!important;border:1px solid rgba(200,169,110,.7)!important;
-  color:#F6D88C!important;border-radius:999px!important}
-#phone .gbtn,#phone .gbtnrow button{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:999px!important;
-  box-shadow:0 6px 18px rgba(200,147,58,.45)}
-#phone .mg-reward{background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.75)!important;
-  border-radius:999px!important;color:#F5E6C8!important;backdrop-filter:blur(10px)}
-/* 板子：搜尋圓掣、共40板、行內插畫淡出 */
-#phone .hksearch-btn{border-radius:50%!important;background:rgba(18,22,42,.85)!important;
-  border:1px solid rgba(200,169,110,.75)!important;color:#F6D88C!important}
-#phone #modelLegend{color:#E8DCC0!important;text-align:center}
-#phone #list img{mask-image:linear-gradient(90deg,transparent,#000 28%);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 28%)}
-/* 好友 */
-#phone .searchbox,#phone .searchrow input{background:rgba(18,22,42,.85)!important;
-  border:1px solid rgba(200,169,110,.55)!important;border-radius:12px!important;color:#F5E6C8!important}
-#phone #addBtn{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:12px!important}
-#phone .visitbar{display:block;text-align:center;padding:14px;border-radius:14px;
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
-  color:#F6D88C!important;font-weight:900;text-decoration:none}
-#phone #flist>*{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px)}
-/* 個人檔案 */
-#phone .editrow input{background:rgba(10,14,30,.75)!important;border:1px solid rgba(150,165,200,.45)!important;
-  border-radius:12px!important;color:#F5E6C8!important;min-height:52px;font-size:17px!important}
-#phone #copyId{border-radius:9px!important;padding:6px 16px!important;font-size:13px!important;
-  background:rgba(60,48,20,.55)!important;color:#F6D88C!important}
-#phone #saveProfile{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:14px!important;min-height:56px;
-  font-size:18px!important;font-weight:900;box-shadow:0 8px 22px rgba(200,147,58,.5)}
-#phone #ownedTitles button{border-radius:999px!important}
+<style>
+/* R2 全面重構 2027-01-01：單層玻璃/統一頂底欄（原 design-system 區塊重寫，無 ） */
+html,body{height:100dvh;overflow:hidden}
+html body #phone{height:100dvh;max-height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);color:#F5E6C8}
+html body #phone#phone main,html body #phone#phone #scroll,html body #phone#phone .panelcard{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html body #phone#phone main::-webkit-scrollbar,html body #phone#phone #scroll::-webkit-scrollbar,html body #phone#phone .panelcard::-webkit-scrollbar{display:none;width:0;height:0}
+html body #phone#phone *{scrollbar-width:none}
+html body #phone#phone *::-webkit-scrollbar{display:none;width:0;height:0}
+/* topbar：頭像Lv名 8px + 3膠囊 + 設定/信件紅點 */
+html body #phone#phone .topbar{display:flex;align-items:flex-start;gap:8px;padding:8px 12px 4px;background:transparent;backdrop-filter:none;border:0}
+html body #phone#phone .topbar .avatar{flex:none}
+html body #phone#phone .topbar .who{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;padding:4px 12px}
+html body #phone#phone .topbar .who .nm,html body #phone#phone .topbar .nm{color:#F5E6C8}
+html body #phone#phone .topbar .pills{display:flex;gap:8px;flex:1;justify-content:flex-end}
+html body #phone#phone .topbar .pill{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;box-shadow:none}
+html body #phone#phone .topbar .pill b{color:#F5E6C8}
+html body #phone#phone .topbar .ic{position:relative;flex:none;background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:50%;backdrop-filter:blur(12px);box-shadow:none}
+html body #phone#phone .topbar .mail-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#e63946;border:1.5px solid #fff3;z-index:3;pointer-events:none}
+/* title */
+html body #phone#phone .titlebar{flex:none}
+html body #phone#phone .std-title{background-image:none;background:transparent;border:0;box-shadow:none}
+html body #phone#phone .std-title span{color:#F6D88C;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+html body #phone#phone .backbtn,html body #phone#phone .back,html body #phone#phone .backchev,html body #phone#phone .plaquebtn{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;box-shadow:none;outline:none}
+html body #phone#phone .plaquebtn .plaque-tx{color:#F5E6C8}
+/* tabs 膠囊 */
+html body #phone#phone .tabs{flex:none;display:flex;gap:6px;padding:10px 14px 6px;background:transparent;border:0;overflow-x:auto;scrollbar-width:none}
+html body #phone#phone .tabs::-webkit-scrollbar{display:none;width:0;height:0}
+html body #phone#phone .tabs button,html body #phone#phone .tabs a{flex:1 1 0;min-width:0;height:38px;padding:0 4px;border-radius:999px;background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);backdrop-filter:blur(12px);color:#B8C0D4;font-weight:700;font-size:13.5px;box-shadow:none;outline:none;white-space:nowrap}
+html body #phone#phone .tabs button.on,html body #phone#phone .tabs a.on{background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;border-color:#F6D88C;box-shadow:0 4px 16px rgba(200,147,58,.55)}
+html body #phone#phone .tabs button:active,html body #phone#phone .tabs a:active{transform:scale(.96)}
+html body #phone#phone .seasonbtn{border-radius:999px;background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);color:#B8C0D4;backdrop-filter:blur(12px)}
+html body #phone#phone .seasonbtn.on{background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;box-shadow:0 4px 16px rgba(200,147,58,.55)}
+/* 單層玻璃卡 */
+html body #phone#phone .card,html body #phone#phone .item,html body #phone#phone .hrow,html body #phone#phone .mebar,html body #phone#phone .headcard,html body #phone#phone .panelcard,html body #phone#phone .announce,html body #phone#phone .recrow,html body #phone#phone .roomrow,html body #phone#phone .slot,html body #phone#phone .nj-hero,html body #phone#phone .emptybox{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:16px;backdrop-filter:blur(12px);box-shadow:0 10px 26px rgba(0,0,0,.35);outline:none}
+html body #phone#phone .item .art,html body #phone#phone .item .cardart{background:transparent;border:0;box-shadow:none;outline:none}
+html body #phone#phone .item .nm,html body #phone#phone .gname,html body #phone#phone .rname,html body #phone#phone .recname,html body #phone#phone .roomname{color:#F5E6C8;background:transparent}
+html body #phone#phone .desc,html body #phone#phone .gsub,html body #phone#phone .recsub,html body #phone#phone .atext,html body #phone#phone .pline,html body #phone#phone .note{color:#B8C0D4}
+html body #phone#phone .note{background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px)}
+/* modal 0.85 */
+html body #phone#phone .modal,html body #phone#phone .pick-card,html body #phone#phone #picker .pick-card,html body #phone#phone .sheet,html body #phone#phone .dialog{background:rgba(18,22,42,.85);border:1px solid rgba(200,169,110,.75);border-radius:16px;backdrop-filter:blur(12px)}
+/* 主掣：唯一發光琥珀 999 */
+html body #phone#phone .goldbtn,html body #phone#phone .buy,html body #phone#phone .claimall,html body #phone#phone .gbtn{background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;border:1px solid #F6D88C;border-radius:999px;box-shadow:0 4px 18px rgba(200,147,58,.55);outline:none;font-weight:900}
+html body #phone#phone .goldbtn:active,html body #phone#phone .buy:active,html body #phone#phone .claimall:active,html body #phone#phone .gbtn:active{transform:scale(.96)}
+html body #phone#phone .buy:disabled{background:rgba(46,90,64,.75);color:#D8F0DC;border-color:rgba(140,200,150,.7);box-shadow:none}
+/* 次要：玻璃幼金邊 */
+html body #phone#phone .ghostbtn,html body #phone#phone .pricebtn,html body #phone#phone .mbtn,html body #phone#phone .pick-close,html body #phone#phone .linkbtn{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;box-shadow:none;outline:none}
+html body #phone#phone .pricebtn.coin{background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;border-color:#F6D88C;box-shadow:0 4px 16px rgba(200,147,58,.5)}
+html body #phone#phone .ghostbtn:active,html body #phone#phone .pricebtn:active,html body #phone#phone .mbtn:active{transform:scale(.96)}
+/* shop 2欄卡：名頂/圖中/價/掣，留白照參考圖 */
+html body #phone#phone .grid2,html body #phone#phone .grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:6px 14px 14px}
+html body #phone#phone .item{padding:14px 12px 16px;text-align:center}
+html body #phone#phone .item .nm{font-size:16px;font-weight:800;padding:0 2px 10px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #phone#phone .item .art{height:150px;display:flex;align-items:center;justify-content:center}
+html body #phone#phone .item .art img{max-width:100%;max-height:100%;object-fit:contain}
+html body #phone#phone .item.person .art{height:190px}
+html body #phone#phone .item .pr{color:#F5E6C8;font-weight:800;padding:10px 0 8px}
+html body #phone#phone .item .buy{min-width:118px;height:40px;padding:0 22px}
+html body #phone#phone .item.row{text-align:left}
+html body #phone#phone .sec,html body #phone#phone .divider,html body #phone#phone .mydivider{color:#F6D88C}
+/* ranking 頒獎台+列 */
+html body #phone#phone .podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;padding:14px 14px 4px}
+html body #phone#phone .pod{flex:1;text-align:center}
+html body #phone#phone .podav{display:block;margin:0 auto;border-radius:50%;overflow:hidden;border:2px solid rgba(200,169,110,.75)}
+html body #phone#phone .pod1 .podav{width:92px;height:92px;border-color:#F6D88C;box-shadow:0 0 22px rgba(246,216,140,.55)}
+html body #phone#phone .pod2 .podav,html body #phone#phone .pod3 .podav{width:76px;height:76px}
+html body #phone#phone .podav img{width:100%;height:100%;object-fit:cover}
+html body #phone#phone .podbase{background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);border-radius:16px;backdrop-filter:blur(12px);padding:10px 4px;margin-top:8px}
+html body #phone#phone .pod1 .podbase{background:rgba(120,86,28,.55)}
+html body #phone#phone .podname{color:#F5E6C8;font-weight:800}
+html body #phone#phone .podscore,html body #phone#phone .rscore{color:#F6D88C;font-weight:800}
+html body #phone#phone .hrow{display:flex;align-items:center;gap:10px;margin:0 14px 10px;padding:12px 14px}
+html body #phone#phone .mebar{margin:6px 14px 10px;padding:12px 14px}
+html body #phone#phone .rguild{background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);border-radius:999px;color:#B8C0D4;padding:2px 10px}
+/* bottom tab 固定5 亮金底線 */
+html body #phone#phone .bottomnav{flex:none;position:relative;background:rgba(12,16,34,.92);background-image:none;border-top:1px solid rgba(200,169,110,.75);backdrop-filter:blur(12px);padding-bottom:env(safe-area-inset-bottom);box-shadow:none}
+html body #phone#phone .bottomnav .navrow{display:flex}
+html body #phone#phone .bottomnav .navrow a{flex:1;color:#B8C0D4;position:relative;border:0;background:transparent}
+html body #phone#phone .bottomnav .navrow a.on{color:#F6D88C;background:rgba(200,169,110,.14)}
+html body #phone#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#F6D88C,transparent);box-shadow:0 0 10px rgba(246,216,140,.8)}
+
+html body #phone#phone .tabs{padding:10px 12px 6px;gap:5px;overflow:visible}
+html body #phone#phone .tabs button,html body #phone#phone .tabs a{font-size:11.5px;height:38px;padding:0 2px;overflow:hidden}
+html body #phone#phone .titlebar .backbtn,html body #phone#phone .titlebar .back,html body #phone#phone .titlebar .backchev,html body #phone#phone .titlebar .plaquebtn{width:auto;min-width:64px;height:36px;padding:0 12px;font-size:14px;overflow:visible;white-space:nowrap}
+html body #phone#phone .item .art{border:0;background:transparent;box-shadow:none}
+html body #phone#phone .buy{background:linear-gradient(180deg,#F6D88C,#C8933A);border-radius:999px}
+html body #phone#phone .bottomnav .navrow a.on::after{bottom:2px}
+
+html body #phone#phone .tabs button::before,html body #phone#phone .tabs button::after,html body #phone#phone .tabs a::before,html body #phone#phone .tabs a::after{content:none;display:none}
+html body #phone#phone .mebar{position:relative;flex:none;height:64px;display:flex;align-items:center;gap:10px;overflow:hidden}
+html body #phone#phone .mebar .mn,html body #phone#phone .mebar .ms{position:static;color:#F6D88C;font-weight:900;white-space:nowrap}
+html body #phone#phone .mebar .ms{margin-left:auto}
+html body #phone#phone .mebar .meav{position:static;width:44px;height:44px;flex:none;border-radius:50%;object-fit:cover;border:1px solid rgba(200,169,110,.75)}
+html body #phone#phone .mebar .meinfo{position:static;color:#F5E6C8;font-weight:800;white-space:nowrap}
+html body #phone#phone .podcrown{width:44px;height:auto;display:block;margin:0 auto -4px}
+html body #phone#phone .goldbtn::before,html body #phone#phone .goldbtn::after{content:none;display:none}
+
+html body #phone#phone #guildFootB{background:rgba(18,22,42,.58);color:#F5E6C8;border:1px solid rgba(200,169,110,.75);box-shadow:none}
 </style>
-<style>/* 商城/公會 design system 2026-12-31：分類tab膠囊、2欄玻璃卡、真價唔改、金掣 */
-#phone *{scrollbar-width:none}
-#phone *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
-#phone .card,#phone .item,#phone .product,#phone .guildcard{
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px)}
-#phone button.buy,#phone .buybtn,#phone button.gold{
-  background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:12px!important;
-  box-shadow:0 6px 18px rgba(200,147,58,.45)}
-</style><style>input,textarea,select{font-size:16px!important}
-#spectateBack:not(.on) input{pointer-events:none!important}
-input[readonly]{pointer-events:none!important}</style></head>
+<style>input,textarea,select{font-size:16px}
+#spectateBack:not(.on) input{pointer-events:none}
+input[readonly]{pointer-events:none}</style></head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a></div>
 <script>/* sys-legal 2026-12-15: 同步預填頂欄真餘額，入頁唔閃0；頭像深底唔閃白 */
 (function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
 var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
 document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
 var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';av.fetchPriority='high';}
 }catch(e){}})();</script>
-<div class="topdiv"></div>
+
 <div class="titlebar"><a class="backbtn" href="index.html" aria-label="返回">‹ 返回</a><h1 class="std-title"><span>公會</span></h1></div>
 <main>
   <div class="card headcard">
@@ -371,7 +391,7 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
   <a class="goldbtn" id="guildFootB" href="shop-dynamic.html">公會商店</a>
 </div>
 <nav class="bottomnav">
-    <img loading="lazy" decoding="async" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    
     <div class="navrow"><a href="index.html" class="on"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
   </nav>
 <div class="toast" id="toast"></div>
@@ -623,7 +643,7 @@ function renderServerGuild(el){
         ? '你而家未加入任何公會。可以搜尋加入現有公會，或者建立自己嘅公會（一人一會）。'
         : '要登入註冊帳號先用到公會。登入後可以加入或者建立公會。') + '</div>' +
       '</div>' +
-      '<div class="divider"><span class="divtext">☾ 伺服器公會 ☽</span></div>' +
+      '<div class="divider"><span class="divtext">《 伺服器公會 》</span></div>' +
       (serverGuildList.length ? serverGuildList.slice(0, 3).map(function(x){
         return '<div class="card roomrow recrow">' +
           '<img loading="lazy" decoding="async" class="reccrest" src="assets/crops/qaE-guild-crest-big.png" alt="' + H.esc(x.name) + '會徽">' +
@@ -769,19 +789,19 @@ function render(){
         '<div class="nj-title">搵到你嘅狼群</div>' +
         '<div class="nj-copy">你而家未加入任何公會。加入公會可以組隊上分、做每日任務，仲可以入公會專屬房。</div>' +
         '<div class="nj-benefits">' +
-        '<div class="nj-benefit"><b>每日簽到</b><span>50 金幣<br>貢獻 +5</span></div>' +
-        '<div class="nj-benefit"><b>公會任務</b><span>水晶獎勵<br>每日更新</span></div>' +
-        '<div class="nj-benefit"><b>專屬房間</b><span>公會組隊<br>一齊上分</span></div>' +
+        '<div class="nj-benefit"><svg class="nj-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M8 3v4M16 3v4M8.5 15.5l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><b>每日簽到</b><span>50金幣 · 貢獻+5</span></div>' +
+        '<div class="nj-benefit"><svg class="nj-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h11a3 3 0 0 1 0 6H9M7 4a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h11a3 3 0 0 0 0-6H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>公會任務</b><span>水晶獎勵 · 每日更新</span></div>' +
+        '<div class="nj-benefit"><svg class="nj-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10l2-1V5h3v3h6V5h3v4l2 1v11zM4 21h16M10 21v-4a2 2 0 0 1 4 0v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><b>專屬房間</b><span>公會組隊 · 一齊上分</span></div>' +
         '</div>' +
         '</div>' +
-        '<div class="divider"><span class="divtext">' + (formalGuild ? '☾ 公會 ☽' : '☾ 推薦公會 ☽') + '</span></div>' +
+        '<div class="divider"><span class="divtext">' + (formalGuild ? '《 公會 》' : '《 推薦公會 》') + '</span></div>' +
         (recs.length ? recs.map(function(x){
           var applied = g.applied.indexOf(x.id) !== -1;
           var btn = applied ? '<button class="goldbtn" type="button" disabled>已申請</button>'
             : '<button class="goldbtn" type="button" data-nj-join="' + H.esc(x.id) + '">' + (x.mode === "join" ? "加入" : "申請") + '</button>';
           return '<div class="card roomrow recrow"><img loading="lazy" decoding="async" class="reccrest" src="' + H.esc(x.crest) + '" alt="' + H.esc(x.name) + '會徽">' +
             '<div class="recinfo"><div class="recname">' + H.esc(x.name) + '</div>' +
-            '<div class="recsub">LV.' + numN(x.lv) + ' · ' + numN(x.members) + '/' + numN(x.cap) + ' 人 · ' + H.esc(x.note) + ' · 活躍 ' + H.fmt(x.activity) + '</div></div>' + btn + '</div>';
+            '<div class="recsub">人數：' + numN(x.members) + '/' + numN(x.cap) + ' · 等級：Lv.' + numN(x.lv) + '</div></div>' + btn + '</div>';
         }).join("") : '<div class="card panelcard"><div class="pline">未連伺服器，暫無推薦公會。你可以撳下面「建立新公會」建立自己嘅公會。</div></div>') +
         (formalGuild ? '' : '<div class="nj-more"><a class="goldbtn" href="guild-search.html">查看全部公會 →</a></div>');
       el.querySelectorAll("[data-nj-join]").forEach(function(b){
@@ -1009,13 +1029,13 @@ if (formalGuildMode()) refreshServerGuild();
 #phone{background-color:#17102e}
 #phone .titlebar{height:70px;display:flex;align-items:center;justify-content:center}
 #phone .titlebar h1.std-title{margin:0 auto}
-#phone .titlebar .backbtn{position:absolute!important;left:12px;top:50%;transform:translateY(-50%);width:64px;height:44px;z-index:5}
+#phone .titlebar .backbtn{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:64px;height:44px;z-index:5}
 #phone .titlebar .backbtn:active{transform:translateY(-50%) scale(.96)}
 #phone main{padding:0 14px}
-#phone .headcard{margin-top:8px!important;height:96px}
-#phone .card,#phone .card.roomrow{border:16px solid transparent!important;
-  border-image:url(assets/crops/guild197-card-frame.png) 48 / 16px stretch!important;
-  background:linear-gradient(180deg,rgba(42,28,80,.72),rgba(18,11,40,.80))!important;background-clip:border-box!important}
+#phone .headcard{margin-top:8px;height:96px}
+#phone .card,#phone .card.roomrow{border:16px solid transparent;
+  border-image:none;
+  background:linear-gradient(180deg,rgba(42,28,80,.72),rgba(18,11,40,.80));background-clip:border-box}
 #phone .headcrest{left:4px;width:62px;height:62px}
 #phone .headring{right:-2px;width:96px;opacity:.5}
 #phone .headinfo{left:74px;right:94px}
@@ -1025,12 +1045,12 @@ body.not-joined #phone .headinfo{right:112px}
 #phone #checkin{right:6px;width:80px;height:44px;min-height:44px;font-size:14px;padding:0 12px}
 #phone #checkin.done{opacity:.88}
 #phone .tabs{gap:4px;margin-top:9px}
-#phone .tabs button{flex:1 1 0;min-width:0;height:42px;font-size:12.5px!important;padding:0 7px!important;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}
-#phone #gbody{margin-top:9px;padding-bottom:12px!important;overflow-x:hidden!important;-webkit-mask-image:none!important;mask-image:none!important;scrollbar-width:thin}
+#phone .tabs button{flex:1 1 0;min-width:0;height:42px;font-size:12.5px;padding:0 7px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}
+#phone #gbody{margin-top:9px;padding-bottom:12px;overflow-x:hidden;-webkit-mask-image:none;mask-image:none;scrollbar-width:none}
 #phone #gbody .announce{height:auto;min-height:0;padding:0 4px 6px}
 #phone .announce .ahead{min-height:36px}
 #phone .announce .atitle{font-size:16px;letter-spacing:1px}
-#phone a.findlink{min-height:40px!important;font-size:11.5px}
+#phone a.findlink{min-height:40px;font-size:11.5px}
 #phone .announce .atext{font-size:13.5px;line-height:1.6;margin-top:4px;overflow-wrap:anywhere}
 #phone .divider{padding:8px 2px 5px}
 #phone .divider .divtext{width:100%;justify-content:center;font-size:14.5px;letter-spacing:1px;text-indent:1px;white-space:normal;text-align:center}
@@ -1054,92 +1074,92 @@ body.not-joined #phone .headinfo{right:112px}
 #phone .nj-benefit{background:rgba(12,7,28,.62)}
 #phone .nj-actions .goldbtn{height:44px}
 #phone .nj-more .goldbtn{height:44px}
-#phone .ghostbtn{min-width:156px;height:44px;padding:0 22px;background:linear-gradient(180deg,#3a1630,#200d24 55%,#2c1226)!important;border-color:#c96a55;color:#ffb9a6}
-#phone .goldbtn:disabled{opacity:.66;filter:saturate(.72)!important;cursor:default}
+#phone .ghostbtn{min-width:156px;height:44px;padding:0 22px;background:linear-gradient(180deg,#3a1630,#200d24 55%,#2c1226);border-color:#c96a55;color:#ffb9a6}
+#phone .goldbtn:disabled{opacity:.66;filter:saturate(.72);cursor:default}
 #phone .guildfoot{gap:10px;padding:10px 14px 11px}
 #phone .guildfoot .goldbtn{height:46px;font-size:15.5px}
 #phone .toast{bottom:152px;max-width:86%;padding:9px 14px;border-radius:12px;line-height:1.5;background:rgba(12,7,28,.94)}
 @media (max-width:380px){
-  #phone .tabs button{font-size:12px!important;padding:0 5px!important}
+  #phone .tabs button{font-size:12px;padding:0 5px}
   #phone .headinfo{left:70px;right:92px}
   #phone .headname{font-size:19px}
   #phone .card.roomrow .roomname{max-width:calc(100% - 158px);font-size:13px}
 }
-@media (prefers-reduced-motion:reduce){#phone *{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){#phone *{animation:none;transition:none}}
 </style>
 <style>/* sys-legal-common 2026-12-15 */
-html{background:#0d0820!important}body{background:#0d0820!important}
-#phone .topbar .avatar{background:#241243!important}
+html{background:#0d0820}body{background:#0d0820}
+#phone .topbar .avatar{background:#241243}
 #phone .topbar .avatar img{background:#241243}
 </style>
 <style>/* sys-legal-phone-full 2026-12-15: header同index，唔好上下大空白 */
-html body #phone{width:min(100vw,430px)!important;height:100vh!important;height:100dvh!important;margin:0 auto!important}
+html body #phone{width:min(100vw,430px);height:100vh;height:100dvh;margin:0 auto}
 </style>
 <style>/* fix-pages guild-tabs375 2026-12-16 */
 /* 375 tab首尾唔貼邊、字唔俾菱形裁 */
 @media (max-width:380px){
- html body #phone .tabs{gap:3px!important;padding:0 2px!important;box-sizing:border-box!important}
- html body #phone .tabs button{font-size:11.5px!important;padding:0 2px!important;letter-spacing:0!important}
+ html body #phone .tabs{gap:3px;padding:0 2px;box-sizing:border-box}
+ html body #phone .tabs button{font-size:11.5px;padding:0 2px;letter-spacing:0}
 }
 </style>
 
 <style>/* ninefix18 B路 iPad>=768:列表/正文字按~1.45倍放大(標題>16px按1.3倍),容器同步放大,唔拉變形原圖。手機<768不變。 */
 @media (min-width:768px){
-#checkin{font-size:19.6px !important}
-#checkin.done{font-size:20.3px !important}
-#phone #checkin{font-size:20.3px !important}
-#phone .announce .atext{font-size:19.6px !important}
-#phone .announce .atitle{font-size:23.2px !important}
-#phone .card.roomrow .goldbtn{font-size:20.3px !important}
-#phone .card.roomrow .roomcount{font-size:18.8px !important}
-#phone .card.roomrow .roomname{font-size:19.6px !important}
-#phone .divider .divtext{font-size:21.0px !important}
-#phone .donaterow .goldbtn{font-size:19.6px !important}
-#phone .guildfoot .goldbtn{font-size:22.5px !important}
-#phone .headname{font-size:26.0px !important}
-#phone .headsub{font-size:15.2px !important}
-#phone .panelcard .pline{font-size:19.6px !important}
-#phone .panelcard .ptitle{font-size:22.5px !important}
-#phone .recrow .recname{font-size:22.5px !important}
-#phone .recrow .recsub{font-size:15.2px !important}
-#phone .tabs button{font-size:18.1px !important}
-#phone a.findlink{font-size:16.7px !important}
-.announce .atext{font-size:19.7px !important}
-.announce .atitle{font-size:21.4px !important}
-.announce .findlink{font-size:16.7px !important}
-.backbtn{font-size:18.8px !important}
-.divider .divtext{font-size:23.2px !important}
-.ghostbtn{font-size:18.8px !important}
-.guildfoot .goldbtn{font-size:21.4px !important}
-.headname{font-size:27.3px !important}
-.headsub{font-size:15.9px !important}
-.nj-actions .goldbtn{font-size:21.0px !important}
-.nj-benefit b{font-size:18.8px !important}
-.nj-benefit span{font-size:15.9px !important}
-.nj-copy{font-size:17.4px !important}
-.nj-more .goldbtn{font-size:21.0px !important}
-.nj-title{font-size:23.4px !important}
-.panelcard .pempty{font-size:20.3px !important}
-.panelcard .pline{font-size:19.6px !important}
-.panelcard .ptitle{font-size:22.5px !important}
-.recrow .recname{font-size:23.2px !important}
-.recrow .recsub{font-size:15.9px !important}
-.roomcount{font-size:19.6px !important}
-.roomname{font-size:21.8px !important}
-.roomrow .goldbtn{font-size:21.8px !important}
-.tabs button{font-size:20.3px !important}
-.toast{font-size:18.8px !important}
-body .card.roomrow .roomname{font-size:19.6px !important}
-body .guildfoot .goldbtn{font-size:21.8px !important}
-body .panelcard a.goldbtn{font-size:20.3px !important}
-body .tabs button{font-size:18.8px !important}
-body.not-joined #checkin{font-size:18.8px !important}
-body.not-joined .headsub{font-size:15.2px !important}
-#phone .goldbtn{min-height:50px !important;padding:8px 20px !important}#phone .tabs button{min-height:50px !important}#phone .recrow,#phone .donaterow{padding-top:14px !important;padding-bottom:14px !important}#phone .panelcard .pline{padding-top:10px !important;padding-bottom:10px !important}#phone#phone .goldbtn{font-size:17.4px !important}#phone .backbtn{width:93px !important;height:64px !important;white-space:nowrap !important;display:inline-flex !important;align-items:center !important;justify-content:center !important}
+#checkin{font-size:19.6px }
+#checkin.done{font-size:20.3px }
+#phone #checkin{font-size:20.3px }
+#phone .announce .atext{font-size:19.6px }
+#phone .announce .atitle{font-size:23.2px }
+#phone .card.roomrow .goldbtn{font-size:20.3px }
+#phone .card.roomrow .roomcount{font-size:18.8px }
+#phone .card.roomrow .roomname{font-size:19.6px }
+#phone .divider .divtext{font-size:21.0px }
+#phone .donaterow .goldbtn{font-size:19.6px }
+#phone .guildfoot .goldbtn{font-size:22.5px }
+#phone .headname{font-size:26.0px }
+#phone .headsub{font-size:15.2px }
+#phone .panelcard .pline{font-size:19.6px }
+#phone .panelcard .ptitle{font-size:22.5px }
+#phone .recrow .recname{font-size:22.5px }
+#phone .recrow .recsub{font-size:15.2px }
+#phone .tabs button{font-size:18.1px }
+#phone a.findlink{font-size:16.7px }
+.announce .atext{font-size:19.7px }
+.announce .atitle{font-size:21.4px }
+.announce .findlink{font-size:16.7px }
+.backbtn{font-size:18.8px }
+.divider .divtext{font-size:23.2px }
+.ghostbtn{font-size:18.8px }
+.guildfoot .goldbtn{font-size:21.4px }
+.headname{font-size:27.3px }
+.headsub{font-size:15.9px }
+.nj-actions .goldbtn{font-size:21.0px }
+.nj-benefit b{font-size:18.8px }
+.nj-benefit span{font-size:15.9px }
+.nj-copy{font-size:17.4px }
+.nj-more .goldbtn{font-size:21.0px }
+.nj-title{font-size:23.4px }
+.panelcard .pempty{font-size:20.3px }
+.panelcard .pline{font-size:19.6px }
+.panelcard .ptitle{font-size:22.5px }
+.recrow .recname{font-size:23.2px }
+.recrow .recsub{font-size:15.9px }
+.roomcount{font-size:19.6px }
+.roomname{font-size:21.8px }
+.roomrow .goldbtn{font-size:21.8px }
+.tabs button{font-size:20.3px }
+.toast{font-size:18.8px }
+body .card.roomrow .roomname{font-size:19.6px }
+body .guildfoot .goldbtn{font-size:21.8px }
+body .panelcard a.goldbtn{font-size:20.3px }
+body .tabs button{font-size:18.8px }
+body.not-joined #checkin{font-size:18.8px }
+body.not-joined .headsub{font-size:15.2px }
+#phone .goldbtn{min-height:50px ;padding:8px 20px }#phone .tabs button{min-height:50px }#phone .recrow,#phone .donaterow{padding-top:14px ;padding-bottom:14px }#phone .panelcard .pline{padding-top:10px ;padding-bottom:10px }#phone#phone .goldbtn{font-size:17.4px }#phone .backbtn{width:93px ;height:64px ;white-space:nowrap ;display:inline-flex ;align-items:center ;justify-content:center }
 }
 </style>
 <style>/* ninefix20 sweep: server-error retry button was squeezed to 25-29px (vertical text) */
-body #guildRetry{flex:none!important;min-width:84px!important;height:40px!important;padding:0 20px!important;margin:6px 0 6px 12px!important;white-space:nowrap!important;font-size:16px!important}
+body #guildRetry{flex:none;min-width:84px;height:40px;padding:0 20px;margin:6px 0 6px 12px;white-space:nowrap;font-size:16px}
 </style>
 <script>/* 板子每行刪真人可玩標籤（保留頂部共40板說明）；底導覽當前頁保險亮金 */
 (function(){
@@ -1164,28 +1184,254 @@ if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
  btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
   btn.textContent='編輯中…改完撳儲存';name.focus();});}
 })();</script><style>/* hk-deviation-fix-20261231b Leung偏差修正 */
-#phone{height:100dvh!important;max-height:100dvh!important}
+#phone{height:100dvh;max-height:100dvh}
 
 /* guild 未入會照參考圖: 主玻璃卡大盾徽+3福利+推薦+底雙掣 */
-body.not-joined .headcard{display:none!important}
-body.not-joined #gbody{padding:4px 12px 8px!important}
-body.not-joined .nj-hero{background:rgba(18,22,42,.72)!important;border:1px solid rgba(200,169,110,.65)!important;
- border-radius:18px!important;backdrop-filter:blur(10px);padding:20px 16px 16px!important}
-body.not-joined .nj-crest{width:104px!important;height:104px!important;filter:none!important}
-body.not-joined .nj-title{font-size:26px!important;color:#F6D88C!important;margin-top:8px}
-body.not-joined .nj-copy{font-size:14.5px!important;line-height:1.65!important;color:#F5E6C8!important;max-width:330px!important}
-body.not-joined .nj-benefits{gap:10px!important;margin-top:16px!important}
-body.not-joined .nj-benefit{background:rgba(24,30,58,.85)!important;border:1px solid rgba(200,169,110,.45)!important;
- border-radius:14px!important;padding:14px 6px 12px!important}
-body.not-joined .nj-benefit b{font-size:16px!important;color:#F6D88C!important}
-body.not-joined .nj-benefit span{font-size:12px!important;color:#B8C0D4!important}
-body.not-joined .recrow{height:78px!important;background:rgba(18,22,42,.82)!important;
- border:1px solid rgba(200,169,110,.6)!important;border-radius:16px!important;margin-top:10px}
-body.not-joined .guildfoot{gap:12px!important;padding:10px 12px 12px!important}
-body.not-joined .guildfoot .goldbtn{height:54px!important;border-radius:14px!important;font-size:17px!important}
-body.not-joined #guildFootA{background:linear-gradient(135deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
- border:1.5px solid #F6D88C!important;box-shadow:0 0 18px rgba(246,216,140,.45)}
-body.not-joined #guildFootB{background:rgba(18,22,42,.85)!important;color:#F5E6C8!important;
- border:1px solid rgba(200,169,110,.7)!important}
-</style><style>/* hk-deviation-fix2 */html body #phone{height:100dvh!important;max-height:100dvh!important;width:100vw!important;margin:0!important}</style><style>/* hk-deviation-fix5 */html body #phone{height:100vh!important;height:100dvh!important;min-height:100dvh!important;align-self:stretch!important}body{align-items:stretch!important}</style><style>/* hk-deviation-fix6 */#phone *{scrollbar-width:none!important}#phone *::-webkit-scrollbar{display:none!important;width:0!important}</style></body>
+body.not-joined .headcard{display:none}
+body.not-joined #gbody{padding:4px 12px 8px}
+body.not-joined .nj-hero{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.65);
+ border-radius:18px;backdrop-filter:blur(10px);padding:20px 16px 16px}
+body.not-joined .nj-crest{width:104px;height:104px;filter:none}
+body.not-joined .nj-title{font-size:26px;color:#F6D88C;margin-top:8px}
+body.not-joined .nj-copy{font-size:14.5px;line-height:1.65;color:#F5E6C8;max-width:330px}
+body.not-joined .nj-benefits{gap:10px;margin-top:16px}
+body.not-joined .nj-benefit{background:rgba(24,30,58,.85);border:1px solid rgba(200,169,110,.45);
+ border-radius:14px;padding:14px 6px 12px}
+body.not-joined .nj-benefit b{font-size:16px;color:#F6D88C}
+body.not-joined .nj-benefit span{font-size:12px;color:#B8C0D4}
+body.not-joined .recrow{height:78px;background:rgba(18,22,42,.82);
+ border:1px solid rgba(200,169,110,.6);border-radius:16px;margin-top:10px}
+body.not-joined .guildfoot{gap:12px;padding:10px 12px 12px}
+body.not-joined .guildfoot .goldbtn{height:54px;border-radius:14px;font-size:17px}
+body.not-joined #guildFootA{background:linear-gradient(135deg,#F6D88C,#C8933A);color:#3A2204;
+ border:1.5px solid #F6D88C;box-shadow:0 0 18px rgba(246,216,140,.45)}
+body.not-joined #guildFootB{background:rgba(18,22,42,.85);color:#F5E6C8;
+ border:1px solid rgba(200,169,110,.7)}
+</style><style>/* hk-deviation-fix2 */html body #phone{height:100dvh;max-height:100dvh;width:100vw;margin:0}</style><style>/* hk-deviation-fix5 */html body #phone{height:100vh;height:100dvh;min-height:100dvh;align-self:stretch}body{align-items:stretch}</style><style>/* hk-deviation-fix6 */#phone *{scrollbar-width:none}#phone *::-webkit-scrollbar{display:none;width:0;height:0}</style>
+<style>
+/* devfix-E 2027-01-01 對參考圖: topbar一行/標題/底tab/玻璃膠囊 (只本頁) */
+html body #phone#phone#phone{height:100dvh!important;max-height:100dvh!important;width:100vw!important;margin:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+html body #phone#phone#phone *{scrollbar-width:none!important}
+html body #phone#phone#phone *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+html body #phone#phone#phone .topbar.hk-topbar,html body #phone#phone#phone .topbar{display:grid!important;grid-template-columns:60px minmax(0,1fr) 28px 28px!important;grid-template-rows:30px 32px!important;column-gap:4px!important;row-gap:0!important;height:74px!important;min-height:74px!important;flex:none!important;padding:6px 8px 2px!important;align-items:center!important;background:transparent!important;border:none!important;box-shadow:none!important;position:relative!important;overflow:visible!important;z-index:20!important}
+html body #phone#phone#phone .topbar::after{content:""!important;position:absolute!important;left:0!important;right:0!important;top:68px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(200,169,110,.75) 18%,rgba(200,169,110,.75) 82%,transparent)!important;z-index:0!important}
+html body #phone#phone#phone .topbar .avatar{grid-column:1!important;grid-row:1/3!important;width:58px!important;height:58px!important;margin:0!important;align-self:start!important;position:relative!important;background:none!important;border:none!important;box-shadow:none!important;overflow:visible!important;z-index:2!important}
+html body #phone#phone#phone .topbar .avatar img{width:58px!important;height:58px!important;border-radius:50%!important;object-fit:cover!important;border:2px solid #C8A96E!important;box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+html body #phone#phone#phone .topbar .avatar .lv{position:absolute!important;right:-9px!important;bottom:0!important;left:auto!important;top:auto!important;padding:1px 6px!important;border-radius:6px!important;background:rgba(18,22,42,.92)!important;border:1px solid rgba(200,169,110,.85)!important;color:#F6D88C!important;font-size:10.5px!important;line-height:1.3!important;clip-path:none!important;z-index:3!important}
+html body #phone#phone#phone .topbar .pills{grid-column:2!important;grid-row:1!important;display:flex!important;gap:4px!important;justify-content:space-between!important;align-items:center!important;margin:0!important;min-width:0!important;z-index:2!important}
+html body #phone#phone#phone .topbar .pill{display:inline-flex!important;align-items:center!important;gap:2px!important;height:27px!important;padding:0 5px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;color:#F5E6C8!important;font-size:11px!important;font-weight:700!important;letter-spacing:-.3px!important;white-space:nowrap!important;text-decoration:none!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;box-shadow:none!important;flex:none!important;overflow:visible!important;max-width:none!important}
+html body #phone#phone#phone .topbar .pill .pic{width:13px!important;height:13px!important;object-fit:contain!important}
+html body #phone#phone#phone .topbar .pill b{color:#F5E6C8!important;font-size:11.5px!important;font-weight:800!important}
+html body #phone#phone#phone .topbar .pill-main{display:inline-flex!important;align-items:center!important;gap:2px!important;color:#F5E6C8!important;text-decoration:none!important}
+html body #phone#phone#phone .topbar .pill-plus,html body #phone#phone#phone .topbar .who-title,html body #phone#phone#phone .topbar .expbar,html body #phone#phone#phone .topbar .who-pen,html body #phone#phone#phone .topbar .taskbtn,html body #phone#phone#phone .topbar .sig,html body #phone#phone#phone .topdiv{display:none!important}
+html body #phone#phone#phone .topbar .who{grid-column:2!important;grid-row:2!important;justify-self:start!important;align-self:center!important;width:auto!important;min-width:112px!important;height:27px!important;margin:0!important;padding:0 16px!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)!important;backdrop-filter:blur(12px)!important;z-index:2!important;text-decoration:none!important}
+html body #phone#phone#phone .topbar .who .nm,html body #phone#phone#phone .topbar .who .nm-row{color:#F5E6C8!important;-webkit-text-fill-color:#F5E6C8!important;background:none!important;font-size:15px!important;font-weight:900!important;letter-spacing:2px!important;margin:0!important;padding:0!important;white-space:nowrap!important}
+html body #phone#phone#phone .topbar a.ic{grid-row:1!important;width:28px!important;height:28px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.55)!important;border-radius:50%!important;box-shadow:none!important;position:relative!important;z-index:2!important;backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone .topbar a.ic[href="settings.html"]{grid-column:3!important}
+html body #phone#phone#phone .topbar a.ic[href="mail.html"]{grid-column:4!important}
+html body #phone#phone#phone .topbar a.ic img{width:19px!important;height:19px!important;object-fit:contain!important}
+html body #phone#phone#phone .topbar a.ic.hk-mail-dot::after{content:attr(data-unread)!important;display:block!important;position:absolute!important;top:-6px!important;right:-6px!important;min-width:15px!important;height:15px!important;padding:0 3px!important;border-radius:999px!important;background:#e63946!important;color:#fff!important;font-size:10px!important;font-weight:900!important;line-height:15px!important;text-align:center!important;border:1.5px solid #141a30!important;z-index:4!important}
+@media (max-width:380px){html body #phone#phone#phone .topbar .pill{font-size:10px!important;padding:0 4px!important}html body #phone#phone#phone .topbar .pill b{font-size:10.5px!important}}
+html body #phone#phone#phone .topbar .pill::before,html body #phone#phone#phone .topbar .pill::after{content:none!important;display:none!important}
+/* 標題行: 返回膠囊 + 置中金字牌匾感, 一行唔疊 */
+html body #phone#phone#phone .titlebar{flex:none!important;display:flex!important;align-items:center!important;gap:8px!important;height:56px!important;min-height:56px!important;margin:0!important;padding:4px 12px 2px!important;position:relative!important;background:transparent!important}
+html body #phone#phone#phone .titlebar .backbtn,html body #phone#phone#phone .titlebar .backchev,html body #phone#phone#phone .titlebar .plaquebtn,html body #phone#phone#phone .titlebar .ratebtn{position:static!important;transform:none!important;flex:none!important;width:auto!important;min-width:66px!important;height:36px!important;padding:0 14px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.75)!important;color:#F5E6C8!important;font-size:14.5px!important;font-weight:800!important;text-decoration:none!important;backdrop-filter:blur(12px)!important;box-shadow:none!important;white-space:nowrap!important}
+html body #phone#phone#phone .titlebar .plaquebtn .plaque-tx{color:#F5E6C8!important;font-size:14.5px!important;font-weight:800!important}
+html body #phone#phone#phone .titlebar h1.std-title{flex:1!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:8px 0 0!important;background:none!important;background-image:none!important;filter:none!important;text-align:center!important;position:relative!important;overflow:visible!important;clip:auto!important;white-space:nowrap!important}
+html body #phone#phone#phone .titlebar h1.std-title::before{content:"☾";position:absolute;top:-2px;left:50%;transform:translateX(-50%);font-size:15px;color:#F6D88C;line-height:1}
+html body #phone#phone#phone .titlebar h1.std-title span{font-size:29px!important;font-weight:900!important;letter-spacing:5px!important;text-indent:5px;color:#F6D88C!important;-webkit-text-fill-color:#F6D88C!important;background:none!important;text-shadow:0 2px 12px rgba(0,0,0,.65)!important}
+/* 底tab */
+html body #phone#phone#phone .bottomnav{flex:none!important;position:relative!important;background:rgba(12,16,34,.94)!important;background-image:none!important;border-top:1px solid rgba(200,169,110,.75)!important;backdrop-filter:blur(12px)!important;padding:0 0 env(safe-area-inset-bottom)!important;box-shadow:none!important;margin-top:auto!important}
+html body #phone#phone#phone .bottomnav .navdiv{display:none!important}
+html body #phone#phone#phone .bottomnav .navrow{display:flex!important;height:70px!important}
+html body #phone#phone#phone .bottomnav .navrow a{flex:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:6px 0 8px!important;color:#B8C0D4!important;font-size:13.5px!important;line-height:1.15!important;text-decoration:none!important;border:0!important;background:transparent!important;position:relative!important}
+html body #phone#phone#phone .bottomnav .navrow a img{height:33px!important;width:auto!important;display:block!important;opacity:.75!important;filter:brightness(1.05)!important}
+html body #phone#phone#phone .bottomnav .navrow a.on{color:#F6D88C!important;font-weight:900!important;background:rgba(200,169,110,.14)!important}
+html body #phone#phone#phone .bottomnav .navrow a.on img{opacity:1!important;filter:brightness(1.18)!important}
+html body #phone#phone#phone .bottomnav .navrow a.on::after{content:""!important;position:absolute!important;left:18%!important;right:18%!important;bottom:2px!important;height:3px!important;border-radius:3px!important;background:linear-gradient(90deg,transparent,#F6D88C,transparent)!important;box-shadow:0 0 10px rgba(246,216,140,.8)!important}
+html body #phone#phone#phone main{flex:1!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important}
+
+html body #phone#phone#phone main{padding:8px 14px 10px!important;display:flex!important;flex-direction:column!important}
+html body #phone#phone#phone .headcard{flex:none!important;height:auto!important;min-height:92px!important;display:flex!important;align-items:center!important;gap:12px!important;margin:0 0 12px!important;padding:14px 16px!important;border-radius:16px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;backdrop-filter:blur(12px)!important;position:relative!important;overflow:hidden!important}
+html body #phone#phone#phone .headring{display:none!important}
+html body #phone#phone#phone .headcrest{flex:none!important;width:62px!important;height:62px!important;object-fit:contain!important;position:static!important}
+html body #phone#phone#phone .headinfo{flex:1!important;min-width:0!important;position:static!important}
+html body #phone#phone#phone .headname{font-size:21px!important;font-weight:900!important;color:#F5E6C8!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #phone#phone#phone .headsub{font-size:13px!important;color:#B8C0D4!important;margin-top:4px!important;white-space:nowrap!important}
+html body #phone#phone#phone .headcard .goldbtn{flex:none!important;min-width:76px!important;height:42px!important;padding:0 18px!important;border-radius:999px!important;background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1px solid #F6D88C!important;font-size:16px!important;font-weight:900!important;box-shadow:0 4px 16px rgba(200,147,58,.5)!important}
+html body #phone#phone#phone #gtabs{flex:none!important;display:flex!important;gap:6px!important;padding:0 0 12px!important;background:transparent!important;border:0!important;overflow:visible!important}
+html body #phone#phone#phone #gtabs button{flex:1 1 0!important;min-width:0!important;height:40px!important;padding:0 2px!important;border-radius:999px!important;background:rgba(18,22,42,.58)!important;background-image:none!important;border:1px solid rgba(200,169,110,.65)!important;color:#D8DEEC!important;font-size:13.5px!important;font-weight:800!important;white-space:nowrap!important;backdrop-filter:blur(12px)!important;box-shadow:none!important}
+html body #phone#phone#phone #gtabs button::before,html body #phone#phone#phone #gtabs button::after{content:none!important;display:none!important}
+html body #phone#phone#phone #gtabs button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border-color:#F6D88C!important;box-shadow:0 4px 16px rgba(200,147,58,.5)!important}
+html body #phone#phone#phone #gbody{flex:1!important;min-height:0!important;display:flex!important;flex-direction:column!important;gap:10px!important;overflow-y:auto!important;overflow-x:hidden!important;padding-bottom:6px!important;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent)!important;mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent)!important}
+html body #phone#phone#phone .announce,html body #phone#phone#phone .panelcard,html body #phone#phone#phone .task,html body #phone#phone#phone .roomrow{border-radius:16px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.65)!important;backdrop-filter:blur(12px)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html body #phone#phone#phone .announce{padding:13px 16px!important}
+html body #phone#phone#phone #gbody>*{flex:none!important}
+html body #phone#phone#phone .task{padding:11px 14px!important}
+html body #phone#phone#phone .announce .atitle{font-size:17px!important;font-weight:900!important;color:#F6D88C!important}
+html body #phone#phone#phone .announce .atext{font-size:14.5px!important;line-height:1.65!important;color:#F5E6C8!important;margin-top:6px!important}
+html body #phone#phone#phone .divider{flex:none!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;padding:1px 0!important}
+html body #phone#phone#phone .divider .divtext{font-size:17px!important;font-weight:900!important;color:#F6D88C!important;white-space:nowrap!important;display:flex!important;align-items:center!important;gap:10px!important}
+html body #phone#phone#phone .divider .divtext::before,html body #phone#phone#phone .divider .divtext::after{content:""!important;width:56px!important;height:1px!important;background:linear-gradient(90deg,transparent,#C8A96E)!important}
+html body #phone#phone#phone .divider .divtext::after{background:linear-gradient(90deg,#C8A96E,transparent)!important}
+html body #phone#phone#phone .panelcard{padding:13px 16px!important}
+html body #phone#phone#phone .pline{font-size:14px!important;line-height:1.55!important;color:#F5E6C8!important}
+html body #phone#phone#phone .donaterow{display:flex!important;gap:10px!important;margin-top:11px!important}
+html body #phone#phone#phone .donaterow .goldbtn{flex:1!important;height:44px!important;border-radius:999px!important;background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1px solid #F6D88C!important;font-size:15px!important;font-weight:900!important}
+html body #phone#phone#phone .task{display:flex!important;align-items:center!important;gap:10px!important}
+html body #phone#phone#phone .guildfoot{flex:none!important;display:flex!important;gap:12px!important;padding:10px 14px 12px!important}
+html body #phone#phone#phone .guildfoot .goldbtn{flex:1!important;height:54px!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:14px!important;font-size:17px!important;font-weight:900!important;text-decoration:none!important;background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1px solid #F6D88C!important;box-shadow:0 4px 18px rgba(200,147,58,.5)!important}
+html body #phone#phone#phone .guildfoot #guildFootB{background:rgba(18,22,42,.68)!important;color:#F5E6C8!important;border:1px solid rgba(200,169,110,.75)!important;box-shadow:none!important;backdrop-filter:blur(12px)!important}
+/* 未加入: 單卡+三福利+推薦一列+尋找/建立 (body.not-joined 由真狀態toggle) */
+html body.not-joined #phone#phone#phone .headcard,html body.not-joined #phone#phone#phone #gtabs{display:none!important}
+html body.not-joined #phone#phone#phone main{padding-top:6px!important}
+html body.not-joined #phone#phone#phone #gbody{justify-content:flex-start!important;gap:12px!important}
+html body.not-joined #phone#phone#phone .nj-hero{flex:1!important;display:flex!important;flex-direction:column!important;justify-content:center!important;text-align:center!important;padding:20px 16px 18px!important;border-radius:18px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;backdrop-filter:blur(12px)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html body.not-joined #phone#phone#phone .nj-crest{width:104px!important;height:104px!important;object-fit:contain!important;display:block!important;margin:0 auto!important;filter:none!important}
+html body.not-joined #phone#phone#phone .nj-title{font-size:27px!important;font-weight:900!important;color:#F6D88C!important;margin-top:10px!important;letter-spacing:1px!important}
+html body.not-joined #phone#phone#phone .nj-copy{font-size:15px!important;line-height:1.65!important;color:#F5E6C8!important;margin:10px auto 0!important;max-width:330px!important}
+html body.not-joined #phone#phone#phone .nj-benefits{display:flex!important;gap:10px!important;margin-top:18px!important}
+html body.not-joined #phone#phone#phone .nj-benefit{flex:1!important;min-width:0!important;padding:14px 4px 12px!important;border-radius:14px!important;background:rgba(24,30,58,.72)!important;border:1px solid rgba(200,169,110,.5)!important;color:#F6D88C!important}
+html body.not-joined #phone#phone#phone .nj-benefit .nj-ic{width:30px!important;height:30px!important;display:block!important;margin:0 auto 6px!important;color:#F6D88C!important}
+html body.not-joined #phone#phone#phone .nj-benefit b{display:block!important;font-size:16px!important;font-weight:900!important;color:#F6D88C!important;white-space:nowrap!important}
+html body.not-joined #phone#phone#phone .nj-benefit span{display:block!important;font-size:11.5px!important;white-space:nowrap!important;line-height:1.45!important;color:#B8C0D4!important;margin-top:4px!important}
+html body.not-joined #phone#phone#phone .recrow{flex:none!important;height:86px!important;display:flex!important;align-items:center!important;gap:12px!important;padding:12px 16px!important;margin:0!important}
+html body.not-joined #phone#phone#phone .recrow ~ .recrow,html body.not-joined #phone#phone#phone .nj-more{display:none!important}
+html body.not-joined #phone#phone#phone .reccrest{flex:none!important;width:58px!important;height:58px!important;object-fit:contain!important}
+html body.not-joined #phone#phone#phone .recinfo{flex:1!important;min-width:0!important;text-align:left!important}
+html body.not-joined #phone#phone#phone .recname{font-size:20px!important;font-weight:900!important;color:#F5E6C8!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body.not-joined #phone#phone#phone .recsub{font-size:13.5px!important;color:#B8C0D4!important;margin-top:4px!important;white-space:nowrap!important}
+html body.not-joined #phone#phone#phone .recrow .goldbtn{flex:none!important;min-width:80px!important;height:42px!important;padding:0 18px!important;border-radius:12px!important;background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1px solid #F6D88C!important;font-size:16px!important;font-weight:900!important}
+@media (max-width:380px){html body.not-joined #phone#phone#phone .nj-benefit span{white-space:normal!important}}
+@media (max-height:820px){html body.not-joined #phone#phone#phone .nj-crest{width:84px!important;height:84px!important}html body.not-joined #phone#phone#phone .nj-hero{padding:14px 14px 12px!important}}
+</style><style>/* devfix2-E */
+/* devfix2-E 2027-01-01 二次對圖: 附圖1206x2144量度 %W字體/%H位置 (只本頁) */
+html body #phone#phone#phone#phone .topbar{grid-template-columns:17.5vw minmax(0,1fr) 7.2vw 7.2vw!important;grid-template-rows:4.6dvh 4.8dvh!important;column-gap:1vw!important;height:11.4dvh!important;min-height:11.4dvh!important;padding:1.1dvh 3.2vw 0!important}
+html body #phone#phone#phone#phone .topbar::after{top:10.6dvh!important}
+html body #phone#phone#phone#phone .topbar .avatar,html body #phone#phone#phone#phone .topbar .avatar img{width:16.8vw!important;height:16.8vw!important}
+html body #phone#phone#phone#phone .topbar .avatar .lv{right:-2.6vw!important;padding:.2dvh 1.6vw!important;font-size:2.9vw!important;border-radius:1.6vw!important}
+html body #phone#phone#phone#phone .topbar .pill{height:3.5dvh!important;padding:0 1.7vw!important;font-size:3.55vw!important;gap:.7vw!important}
+html body #phone#phone#phone#phone .topbar .pill b{font-size:3.7vw!important}
+html body #phone#phone#phone#phone .topbar .pill .pic{width:3.6vw!important;height:3.6vw!important}
+html body #phone#phone#phone#phone .topbar .who{min-width:23vw!important;height:3.7dvh!important;padding:0 4vw!important}
+html body #phone#phone#phone#phone .topbar .who .nm,html body #phone#phone#phone#phone .topbar .who .nm-row{font-size:4.5vw!important;letter-spacing:.6vw!important}
+html body #phone#phone#phone#phone .topbar a.ic{width:7.2vw!important;height:7.2vw!important}
+html body #phone#phone#phone#phone .topbar a.ic img{width:4.9vw!important;height:4.9vw!important}
+html body #phone#phone#phone#phone .titlebar{height:7.6dvh!important;min-height:7.6dvh!important;padding:.6dvh 4.3vw 0!important;justify-content:space-between!important}
+html body #phone#phone#phone#phone .titlebar .backbtn,html body #phone#phone#phone#phone .titlebar .backchev,html body #phone#phone#phone#phone .titlebar .plaquebtn,html body #phone#phone#phone#phone .titlebar .ratebtn{min-width:16.5vw!important;height:4.7dvh!important;padding:0 3.4vw!important;font-size:4.3vw!important;position:relative!important;z-index:3!important}
+html body #phone#phone#phone#phone .titlebar .plaquebtn .plaque-tx{font-size:4.3vw!important}
+html body #phone#phone#phone#phone .titlebar h1.std-title{position:absolute!important;left:0!important;right:0!important;top:50%!important;transform:translateY(-46%)!important;padding:0!important;pointer-events:none!important;z-index:1!important}
+html body #phone#phone#phone#phone .titlebar h1.std-title::before{top:-2.4dvh!important;font-size:4.4vw!important}
+html body #phone#phone#phone#phone .titlebar h1.std-title span{font-size:8.8vw!important;letter-spacing:1.6vw!important;text-indent:1.6vw!important}
+html body #phone#phone#phone#phone .bottomnav .navrow{height:8.7dvh!important}
+html body #phone#phone#phone#phone .bottomnav .navrow a{font-size:4.25vw!important;gap:.35dvh!important;padding:.7dvh 0 .9dvh!important}
+html body #phone#phone#phone#phone .bottomnav .navrow a img{height:3.9dvh!important}
+
+html body #phone#phone#phone#phone main{padding:.6dvh 4.3vw 1dvh!important}
+html body #phone#phone#phone#phone .nj-hero{padding:2.2dvh 4vw 2.4dvh!important;border-radius:4vw!important}
+html body #phone#phone#phone#phone .nj-crest{height:11.5dvh!important;width:auto!important;max-width:34vw!important;margin:0 auto .8dvh!important}
+html body #phone#phone#phone#phone .nj-title{font-size:6.9vw!important;letter-spacing:1vw!important}
+html body #phone#phone#phone#phone .nj-copy{font-size:4.25vw!important;line-height:1.55!important;max-width:82vw!important;margin-top:1dvh!important}
+html body #phone#phone#phone#phone .nj-benefits{gap:2.6vw!important;margin-top:2dvh!important}
+html body #phone#phone#phone#phone .nj-benefit{padding:1.5dvh 1vw 1.6dvh!important;border-radius:3vw!important}
+html body #phone#phone#phone#phone .nj-benefit .nj-ic{width:7vw!important;height:7vw!important}
+html body #phone#phone#phone#phone .nj-benefit b{font-size:4.8vw!important;margin-top:.5dvh!important}
+html body #phone#phone#phone#phone .nj-benefit span{font-size:3.05vw!important;letter-spacing:-.04em!important;white-space:nowrap!important;margin-top:.45dvh!important}
+html body #phone#phone#phone#phone .divider{margin:1.9dvh 0 1.5dvh!important}
+html body #phone#phone#phone#phone .divider .divtext{font-size:5.2vw!important}
+html body #phone#phone#phone#phone .recrow{height:9.6dvh!important;border-radius:3.6vw!important}
+html body #phone#phone#phone#phone .recrow .reccrest{width:15vw!important;height:15vw!important;left:3vw!important}
+html body #phone#phone#phone#phone .recrow .recinfo{left:20vw!important;right:24vw!important}
+html body #phone#phone#phone#phone .recrow .recname{font-size:5.7vw!important}
+html body #phone#phone#phone#phone .recrow .recsub{font-size:3.9vw!important;margin-top:.5dvh!important}
+html body #phone#phone#phone#phone .recrow .goldbtn{right:3.4vw!important;width:19vw!important;height:5dvh!important;font-size:4.9vw!important;border-radius:2.6vw!important}
+html body #phone#phone#phone#phone .guildfoot{padding:1.6dvh 4.3vw 1.8dvh!important;gap:3.4vw!important}
+html body #phone#phone#phone#phone .guildfoot .goldbtn{height:6.6dvh!important;font-size:5.4vw!important;border-radius:3vw!important}
+</style><style>/* devfix2b-E */
+html body #phone#phone#phone#phone .nj-hero{padding:1.8dvh 3.6vw 2dvh!important} html body #phone#phone#phone#phone .nj-crest{height:10.2dvh!important}
+html body #phone#phone#phone#phone .nj-benefits{margin-top:1.6dvh!important} html body #phone#phone#phone#phone .nj-benefit{padding:1.2dvh .6vw 1.3dvh!important}
+html body #phone#phone#phone#phone .nj-benefit span{font-size:2.88vw!important}
+html body #phone#phone#phone#phone .divider{margin:1.5dvh 0 1.2dvh!important} html body #phone#phone#phone#phone .recrow{height:9dvh!important}
+</style><style>/* devfix2c-E */
+html body #phone#phone#phone#phone .topbar{grid-template-columns:16.2vw minmax(0,1fr) 6.8vw 6.8vw!important;padding-left:2.6vw!important;padding-right:2.6vw!important}
+html body #phone#phone#phone#phone .topbar .pill{font-size:3.05vw!important;padding:0 1.15vw!important;gap:.55vw!important}
+html body #phone#phone#phone#phone .topbar .pill b{font-size:3.2vw!important} html body #phone#phone#phone#phone .topbar .pill .pic{width:3.1vw!important;height:3.1vw!important}
+html body #phone#phone#phone#phone .topbar a.ic{width:6.8vw!important;height:6.8vw!important}
+html body #phone#phone#phone#phone .titlebar{position:relative!important}
+html body #phone#phone#phone#phone .titlebar .backbtn,html body #phone#phone#phone#phone .titlebar .backchev,html body #phone#phone#phone#phone .titlebar .plaquebtn:first-child{position:absolute!important;left:4.3vw!important;top:50%!important;transform:translateY(-50%)!important}
+html body #phone#phone#phone#phone .titlebar .plaquebtn:last-child,html body #phone#phone#phone#phone .titlebar .ratebtn{position:absolute!important;right:4.3vw!important;left:auto!important;top:50%!important;transform:translateY(-50%)!important}
+html body #phone#phone#phone#phone .bottomnav{height:8.7dvh!important;flex:none!important} html body #phone#phone#phone#phone .bottomnav .navrow{height:100%!important}
+
+html body #phone#phone#phone#phone .nj-hero{padding:1.5dvh 3.2vw 1.7dvh!important} html body #phone#phone#phone#phone .nj-crest{height:9.2dvh!important}
+html body #phone#phone#phone#phone .nj-title{font-size:6.4vw!important} html body #phone#phone#phone#phone .nj-copy{font-size:3.95vw!important;max-width:86vw!important}
+html body #phone#phone#phone#phone .nj-benefit b{font-size:4.5vw!important} html body #phone#phone#phone#phone .nj-benefit span{font-size:2.72vw!important}
+html body #phone#phone#phone#phone .divider{margin:1.15dvh 0 1dvh!important} html body #phone#phone#phone#phone .recrow{height:8.6dvh!important}
+html body #phone#phone#phone#phone .guildfoot{padding:1.2dvh 4.3vw 1.4dvh!important} html body #phone#phone#phone#phone .guildfoot .goldbtn{height:6.2dvh!important}
+</style><style>/* devfix2d-E */html body #phone#phone#phone#phone .recrow .goldbtn{padding:0!important;white-space:nowrap!important} html body #phone#phone#phone#phone .recrow .recsub{font-size:3.55vw!important} html body #phone#phone#phone#phone .recrow .recinfo{right:23vw!important}</style><style>/* devfix2e-E */html body #phone#phone#phone#phone .recrow .recsub{font-size:3.3vw!important}</style>
+<style>/* devfix3-G 2027-01-02 對附圖1206x2144: %H縱向/%W橫向, 只本頁 */
+html body #phone#phone#phone#phone#phone .topbar{grid-template-columns:19.5vw minmax(0,1fr) 7.6vw 7.6vw!important;grid-template-rows:5.4dvh 5.6dvh!important;column-gap:.8vw!important;height:12.2dvh!important;min-height:12.2dvh!important;padding:1.2dvh 3.4vw 0!important}
+html body #phone#phone#phone#phone#phone .topbar::after{top:11.4dvh!important}
+html body #phone#phone#phone#phone#phone .topbar .avatar,html body #phone#phone#phone#phone#phone .topbar .avatar img{width:19vw!important;height:19vw!important}
+html body #phone#phone#phone#phone#phone .topbar .avatar{z-index:5!important}
+html body #phone#phone#phone#phone#phone .topbar .avatar .lv{right:-3.4vw!important;bottom:.4dvh!important;padding:.25dvh 1.7vw!important;font-size:2.9vw!important;background:linear-gradient(180deg,#6b4a1f,#3a2708)!important;border:1px solid #C8A96E!important;border-radius:1.4vw!important;clip-path:polygon(18% 0,82% 0,100% 50%,82% 100%,18% 100%,0 50%)!important;z-index:6!important}
+html body #phone#phone#phone#phone#phone .topbar .pill{height:3.7dvh!important;font-size:3.25vw!important;padding:0 1.5vw!important;gap:.6vw!important;background:rgba(10,14,32,.66)!important}
+html body #phone#phone#phone#phone#phone .topbar .pill b{font-size:3.4vw!important}
+html body #phone#phone#phone#phone#phone .topbar .pill .pic{width:3.4vw!important;height:3.4vw!important}
+html body #phone#phone#phone#phone#phone .topbar .who{min-width:27vw!important;height:4.3dvh!important;margin-left:-2.2vw!important;padding:0 3vw 0 5.5vw!important;justify-content:flex-start!important;background:linear-gradient(180deg,rgba(24,28,52,.92),rgba(10,13,30,.92))!important;box-shadow:inset 0 0 0 1px rgba(200,169,110,.85),inset 0 0 0 3px rgba(10,13,30,.9),inset 0 0 0 4px rgba(200,169,110,.35)!important;z-index:1!important}
+html body #phone#phone#phone#phone#phone .topbar .who .nm,html body #phone#phone#phone#phone#phone .topbar .who .nm-row{font-size:4.6vw!important;letter-spacing:.4vw!important}
+html body #phone#phone#phone#phone#phone .topbar a.ic{width:7.6vw!important;height:7.6vw!important;background:rgba(10,14,32,.66)!important}
+html body #phone#phone#phone#phone#phone .topbar a.ic img{width:5.6vw!important;height:5.6vw!important}
+html body #phone#phone#phone#phone#phone .titlebar{height:8dvh!important;min-height:8dvh!important;padding:.4dvh 4.1vw 0!important}
+html body #phone#phone#phone#phone#phone .titlebar .backbtn{min-width:17.5vw!important;height:4.6dvh!important;padding:0 3vw!important;font-size:4.4vw!important;background:rgba(10,14,32,.66)!important;border:1px solid rgba(200,169,110,.65)!important;border-radius:999px!important;color:#F5E6C8!important;display:flex!important;align-items:center!important;justify-content:center!important;text-decoration:none!important}
+html body #phone#phone#phone#phone#phone .titlebar h1.std-title span{font-size:8.4vw!important;letter-spacing:1.3vw!important;text-indent:1.3vw!important}
+html body #phone#phone#phone#phone#phone .titlebar h1.std-title::before{top:-2.2dvh!important;font-size:4.6vw!important}
+html body #phone#phone#phone#phone#phone .bottomnav{height:8.7dvh!important}
+html body #phone#phone#phone#phone#phone .bottomnav .navrow a{font-size:4.4vw!important;gap:.3dvh!important;color:#D8C69A!important}
+html body #phone#phone#phone#phone#phone .bottomnav .navrow a img{height:4.1dvh!important}
+html body #phone#phone#phone#phone#phone .bottomnav .navrow a.on{background:linear-gradient(180deg,rgba(246,216,140,.20),rgba(200,147,58,.10))!important;box-shadow:inset 0 1px 0 rgba(246,216,140,.8)!important}
+</style>
+<style>/* devfix3-G guild-notjoined */
+html body #phone#phone#phone#phone#phone .titlebar{height:9.6dvh!important;min-height:9.6dvh!important}
+html body #phone#phone#phone#phone#phone .titlebar h1.std-title{width:63vw!important;height:17vw!important;left:50%!important;right:auto!important;transform:translate(-50%,-50%)!important;background:url(assets/crops/qa-guild-title-blank.png) center/100% 100% no-repeat!important;display:flex!important;align-items:center!important;justify-content:center!important}
+html body #phone#phone#phone#phone#phone .titlebar h1.std-title::before{content:none!important;display:none!important}
+html body #phone#phone#phone#phone#phone .titlebar h1.std-title span{font-size:7.6vw!important;letter-spacing:2.2vw!important;text-indent:2.2vw!important;padding-bottom:1.2vw!important}
+html body #phone#phone#phone#phone#phone main{padding:.4dvh 4.1vw 0!important}
+html body #phone#phone#phone#phone#phone #gbody{padding:0!important;margin:0!important}
+html body #phone#phone#phone#phone#phone .nj-hero{margin:0!important;padding:1.7dvh 4.4vw 1.9dvh!important;border-radius:3.6vw!important;background:rgba(14,18,40,.52)!important;border:1px solid rgba(200,169,110,.7)!important;box-shadow:inset 0 0 0 3px rgba(10,13,30,.55),inset 0 0 0 4px rgba(200,169,110,.28)!important}
+html body #phone#phone#phone#phone#phone .nj-crest{height:10.6dvh!important;width:auto!important;max-width:36vw!important;margin:0 auto .7dvh!important;filter:grayscale(1) brightness(1.32) contrast(.92)!important}
+html body #phone#phone#phone#phone#phone .nj-title{font-size:6.7vw!important;letter-spacing:.8vw!important;color:#F6D88C!important}
+html body #phone#phone#phone#phone#phone .nj-copy{font-size:4.18vw!important;line-height:1.62!important;max-width:84vw!important;margin-top:1dvh!important;color:#F3E9C8!important}
+html body #phone#phone#phone#phone#phone .nj-benefits{gap:2.6vw!important;margin-top:1.9dvh!important}
+html body #phone#phone#phone#phone#phone .nj-benefit{padding:1.35dvh .8vw 1.45dvh!important;border-radius:2.8vw!important;background:rgba(16,20,44,.78)!important;border:1px solid rgba(200,169,110,.55)!important}
+html body #phone#phone#phone#phone#phone .nj-benefit .nj-ic{width:7.2vw!important;height:7.2vw!important;color:#F6D88C!important}
+html body #phone#phone#phone#phone#phone .nj-benefit b{font-size:4.7vw!important;margin-top:.45dvh!important;color:#F6D88C!important}
+html body #phone#phone#phone#phone#phone .nj-benefit span{font-size:3.08vw!important;margin-top:.4dvh!important;color:#D8DEEA!important}
+html body #phone#phone#phone#phone#phone .divider{margin:1.55dvh 0 1.35dvh!important}
+html body #phone#phone#phone#phone#phone .divider .divtext{font-size:5.1vw!important;gap:3vw!important;color:#F6D88C!important}
+html body #phone#phone#phone#phone#phone .divider .divtext::before,html body #phone#phone#phone#phone#phone .divider .divtext::after{width:27vw!important;background:linear-gradient(90deg,transparent,rgba(200,169,110,.9))!important}
+html body #phone#phone#phone#phone#phone .divider .divtext::after{background:linear-gradient(90deg,rgba(200,169,110,.9),transparent)!important}
+html body #phone#phone#phone#phone#phone .recrow{height:9.2dvh!important;margin:0!important;border-radius:3.4vw!important;background:rgba(16,20,44,.82)!important;border:1px solid rgba(200,169,110,.6)!important}
+html body #phone#phone#phone#phone#phone .recrow .reccrest{width:16.5vw!important;height:16.5vw!important;left:3.2vw!important}
+html body #phone#phone#phone#phone#phone .recrow .recinfo{left:21.5vw!important;right:25vw!important}
+html body #phone#phone#phone#phone#phone .recrow .recname{font-size:5.6vw!important;color:#FFF6DE!important}
+html body #phone#phone#phone#phone#phone .recrow .recsub{font-size:3.7vw!important;margin-top:.5dvh!important;color:#D8DEEA!important}
+html body #phone#phone#phone#phone#phone .recrow .goldbtn{right:3.6vw!important;width:19.5vw!important;height:5.2dvh!important;font-size:4.9vw!important;border-radius:2.4vw!important;background:linear-gradient(180deg,#F8DE9A,#E3B95C 60%,#C8933A)!important;border:1px solid #F6D88C!important;color:#3A2204!important}
+html body #phone#phone#phone#phone#phone .guildfoot{padding:1.7dvh 4.1vw 1.9dvh!important;gap:3.4vw!important}
+html body #phone#phone#phone#phone#phone .guildfoot .goldbtn{height:6.5dvh!important;font-size:5.3vw!important;border-radius:2.8vw!important;letter-spacing:.6vw!important}
+html body #phone#phone#phone#phone#phone .guildfoot .goldbtn:first-child{background:url(assets/crops/guild197-btn-foot.png) center/100% 100% no-repeat!important;border:0!important;color:#3A2204!important;box-shadow:0 4px 18px rgba(200,147,58,.45)!important}
+html body #phone#phone#phone#phone#phone .guildfoot .goldbtn:last-child{background:rgba(16,20,44,.85)!important;border:1px solid rgba(200,169,110,.8)!important;color:#F6D88C!important;box-shadow:inset 0 0 0 3px rgba(10,13,30,.6),inset 0 0 0 4px rgba(200,169,110,.3)!important}
+</style><style>/* batch7 */
+html body #phone#phone#phone#phone#phone#phone .nj-hero{padding:1.2dvh 4vw 1.3dvh!important}
+html body #phone#phone#phone#phone#phone#phone .nj-crest{height:8.6dvh!important;margin-bottom:.4dvh!important}
+html body #phone#phone#phone#phone#phone#phone .nj-copy{font-size:3.95vw!important;line-height:1.5!important;margin-top:.6dvh!important}
+html body #phone#phone#phone#phone#phone#phone .nj-benefits{margin-top:1.2dvh!important}
+html body #phone#phone#phone#phone#phone#phone .nj-benefit{padding:1dvh .4vw 1.1dvh!important}
+html body #phone#phone#phone#phone#phone#phone .nj-benefit span{font-size:2.78vw!important;white-space:nowrap!important}
+html body #phone#phone#phone#phone#phone#phone .divider{margin:1.1dvh 0 .9dvh!important}
+html body #phone#phone#phone#phone#phone#phone .recrow{height:8.4dvh!important}
+html body #phone#phone#phone#phone#phone#phone .recrow .recsub{white-space:nowrap!important;overflow:visible!important}
+html body #phone#phone#phone#phone#phone#phone .guildfoot{padding:1.2dvh 4.1vw 1.3dvh!important}
+html body #phone#phone#phone#phone#phone#phone .guildfoot .goldbtn{height:5.8dvh!important}
+html body #phone#phone#phone#phone#phone#phone .guildfoot .goldbtn:first-child{background:linear-gradient(180deg,#F8DE9A,#E3B95C 60%,#C8933A)!important;border:1px solid #F6D88C!important;border-radius:2.8vw!important}
+</style></body>
 </html>

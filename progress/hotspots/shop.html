@@ -57,7 +57,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Serif TC","Noto Sans TC",
 .ic{text-decoration:none;display:flex;align-items:center}.ic img{width:22px;height:22px;display:block}
 .sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
 .titlebar{display:flex;align-items:center;gap:0;padding:17px 14px 0}
-#phone .titlebar h1.std-title.shop-title{background-image:url(assets/crops/shop-title-standard-clean.png) !important;background-size:246px 63px !important}
+#phone .titlebar h1.std-title.shop-title{background-image:url(assets/crops/shop-title-standard-clean.png) ;background-size:246px 63px }
 .plaquebtn{flex:none;display:block;text-decoration:none;margin-top:0}
 .plaquebtn img{display:block;width:58px;height:auto}
 .plaquebox{flex:1;min-width:0;text-align:center;height:63px}
@@ -73,7 +73,7 @@ main{flex:1;overflow-y:auto;padding:8px 31px 12px; /* auditC */-webkit-overflow-
 .sec:first-child{margin-top:0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 13px} /* auditC */
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.item{border:5px solid transparent;border-image:url(assets/crops/lobby-panel-frame.png) 140 fill / 5px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.90),rgba(16,8,24,.95));padding:1px 2px 3px;text-align:center;overflow:hidden;position:relative;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.item{border:5px solid transparent;border-image:none;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.90),rgba(16,8,24,.95));padding:1px 2px 3px;text-align:center;overflow:hidden;position:relative;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
 .item .nm{font-size:15px;color:#f3e2ae;font-weight:700;line-height:1.3;min-height:20px;letter-spacing:.5px;white-space:nowrap;margin:0 8px;padding-bottom:2px;border-bottom:1px solid rgba(212,175,55,.35)}
 .grid3 .item .nm{font-size:12.5px;letter-spacing:0;margin:0 4px} /* auditC: 黑玫瑰大小姐 81>74 超框 */
 #pane-scene .item .nm{font-size:13.5px;letter-spacing:0} /* qaC: 台灣・台北101星空 137>128 超框 */
@@ -89,7 +89,7 @@ main{flex:1;overflow-y:auto;padding:8px 31px 12px; /* auditC */-webkit-overflow-
 .item .pr{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:2px;min-height:17px;font-size:13px;font-weight:700;color:#f5d76e;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.9)}
 .item .pr .pic{height:16px;width:auto;display:block}
 .item .st{display:none}
-.buy{width:80px;height:23px;line-height:23px;padding:0;margin:3px auto 0;display:block;border:0;cursor:pointer;background:url(assets/crops/shop142-buy.png) center/100% 100% no-repeat transparent;color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55);font-weight:700;font-size:14px;font-family:inherit}
+.buy{width:80px;height:23px;line-height:23px;padding:0;margin:3px auto 0;display:block;border:0;cursor:pointer;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#241a05;text-shadow:0 1px 2px rgba(255,243,196,.55);font-weight:700;font-size:14px;font-family:inherit}
 .grid3 .buy{width:74px}
 .buy:disabled{opacity:.72;cursor:default}
 .dntoggle{position:absolute;top:3px;right:3px;z-index:3;padding:1px 6px;border-radius:999px;border:1px solid rgba(212,175,55,.75);background:rgba(0,0,0,.68);color:#f5d76e;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit}
@@ -123,7 +123,7 @@ main{flex:1;overflow-y:auto;padding:8px 31px 12px; /* auditC */-webkit-overflow-
 #toast.show{display:block}#toast a{color:#8ecbff}
 
 /* audit2C 2026-12-13: borders/font/colour/no-shadow consistency (page-local) */
-.titlebar h1.std-title,.titlebar h1.std-title>span{filter:none !important}
+.titlebar h1.std-title,.titlebar h1.std-title>span{filter:none }
 .tabs button.on img{filter:none}
 .item{box-shadow:none}
 .item .nm{font-family:var(--hk-font-title);font-weight:900;height:22.5px}
@@ -158,7 +158,7 @@ main{flex:1;overflow-y:auto;padding:8px 31px 12px; /* auditC */-webkit-overflow-
 <style>/* unfinishedC 2026-12-13 shop purchase sheet (page-local, no shadow) */
 #buySheet{position:absolute;inset:0;z-index:130;display:none;align-items:flex-end;justify-content:center;background:rgba(5,3,14,.72)}
 #buySheet.show{display:flex}
-#buySheet .sheet{width:calc(100% - 24px);max-width:366px;margin-bottom:74px;padding:16px 16px 14px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:6px;font-family:var(--hk-font-title);text-align:center}
+#buySheet .sheet{width:calc(100% - 24px);max-width:366px;margin-bottom:74px;padding:16px 16px 14px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1px solid #c9a227;outline:none;border-radius:6px;font-family:var(--hk-font-title);text-align:center}
 #buySheet h2{font-size:19px;font-weight:900;letter-spacing:2px;color:#f5d76e;margin-bottom:8px}
 #buySheet .row{display:flex;justify-content:space-between;gap:12px;padding:6px 4px;border-top:1px solid rgba(212,175,55,.3);font-size:14px;color:#e8dcc0}
 #buySheet .row b{color:#f5d76e}
@@ -173,7 +173,7 @@ main{flex:1;overflow-y:auto;padding:8px 31px 12px; /* auditC */-webkit-overflow-
 .pill{position:relative}.pill::after{content:"";position:absolute;inset:-10px -2px}
 .ic{position:relative}.ic::after{content:"";position:absolute;inset:-10px -8px}
 button:focus-visible,a:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
-@media (prefers-reduced-motion: reduce){.pill,.ic,.plaquebtn,.ratebtn,.chipbtn,.bannerbtn,.pity,.pull,.buy,.pricebtn,.passbtn,.backbtn,.tabs button{transition:none !important}}
+@media (prefers-reduced-motion: reduce){.pill,.ic,.plaquebtn,.ratebtn,.chipbtn,.bannerbtn,.pity,.pull,.buy,.pricebtn,.passbtn,.backbtn,.tabs button{transition:none }}
 </style>
 <style>/* uxC shop */
 .plaquebtn{position:relative}.plaquebtn::after{content:"";position:absolute;inset:-9px -4px}
@@ -208,76 +208,76 @@ main{padding:10px 28px 16px}
 main{padding-bottom:40px;scroll-padding-bottom:40px}
 </style>
 <style>/* fix23 2026-12-13: 商城捲軸深紫暗金細捲軸（唔用預設白灰） */
-main{scrollbar-width:thin;scrollbar-color:#8a6d1f #1c1038}
-main::-webkit-scrollbar{width:4px}
-main::-webkit-scrollbar-track{background:#1c1038;border-radius:2px}
-main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#c9a227,#6b5316);border-radius:2px}
+main{scrollbar-width:none;}
+main::-webkit-scrollbar{display:none;width:0;height:0}
+main::-webkit-scrollbar-track{display:none;width:0;height:0}
+main::-webkit-scrollbar-thumb{display:none;width:0;height:0}
 </style>
 <style>/* recheck-2026-12-13-1725 shop decor/scrollbar */
 
 /* 裝飾線壓字：item 框頂卷草線原本穿過商品名，名下移避線 */
-.item{padding:13px 6px 8px !important}
-.item .nm{padding:2px 2px 5px !important;margin:0 8px !important}
-.item.row{padding:12px !important}
-.item.row .meta .nm{padding:0 0 5px !important;margin:0 !important}
+.item{padding:13px 6px 8px }
+.item .nm{padding:2px 2px 5px ;margin:0 8px }
+.item.row{padding:12px }
+.item.row .meta .nm{padding:0 0 5px ;margin:0 }
 /* 捲軸深紫暗金（加闊少少睇得見，唔用預設白灰） */
-main{scrollbar-width:thin !important;scrollbar-color:#8a6d1f #160a2e !important;padding-bottom:44px !important;scroll-padding-bottom:44px !important}
-main::-webkit-scrollbar{width:6px !important}
-main::-webkit-scrollbar-track{background:#160a2e !important;border-radius:3px !important}
-main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a8842a,#5e470f) !important;border-radius:3px !important;border:1px solid #2a1a4d !important}
+main{scrollbar-width:none ;padding-bottom:44px ;scroll-padding-bottom:44px }
+main::-webkit-scrollbar{display:none;width:0;height:0}
+main::-webkit-scrollbar-track{display:none;width:0;height:0}
+main::-webkit-scrollbar-thumb{display:none;width:0;height:0}
 
 </style>
 <style>/* recheck2 shop nm mask */
 
-.item .nm{position:relative !important;z-index:1 !important;background:#21143c !important;border-radius:3px !important}
-.item.row .meta .nm{background:transparent !important}
+.item .nm{position:relative ;z-index:1 ;background:#21143c ;border-radius:3px }
+.item.row .meta .nm{background:transparent }
 
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
 <style>/* mobile-375-430 shop: 分頁橫滑/2欄/標題裁切/底部留白金捲軸 */
 @media (max-width:430px){
-.titlebar{padding:12px 8px 0 !important}
-.plaquebtn img{width:50px !important}
-#phone .titlebar h1.std-title.shop-title{width:min(246px,calc(100vw - 116px)) !important;background-size:100% auto !important}
-.tabs{overflow-x:auto !important;overflow-y:hidden !important;flex-wrap:nowrap !important;gap:6px !important;padding:10px 12px 4px !important;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding:0 12px}
-.tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:0 0 76px !important;height:44px !important;scroll-snap-align:start}
-.grid2,.grid3{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+.titlebar{padding:12px 8px 0 }
+.plaquebtn img{width:50px }
+#phone .titlebar h1.std-title.shop-title{width:min(246px,calc(100vw - 116px)) ;background-size:100% auto }
+.tabs{overflow-x:auto ;overflow-y:hidden ;flex-wrap:nowrap ;gap:6px ;padding:10px 12px 4px ;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding:0 12px}
+.tabs::-webkit-scrollbar{display:none;width:0;height:0}
+.tabs button{flex:0 0 76px ;height:44px ;scroll-snap-align:start}
+.grid2,.grid3{grid-template-columns:repeat(2,minmax(0,1fr)) }
 .item{min-width:0}
-.item .nm{overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;max-width:100%}
-.grid3 .item.person .art{height:auto !important;aspect-ratio:3/2}
+.item .nm{overflow:hidden ;text-overflow:ellipsis ;white-space:nowrap ;max-width:100%}
+.grid3 .item.person .art{height:auto ;aspect-ratio:3/2}
 .grid3 .buy{width:80px}
-main{padding:10px 16px calc(56px + env(safe-area-inset-bottom)) !important;scroll-padding-bottom:calc(56px + env(safe-area-inset-bottom)) !important;scrollbar-width:thin !important;scrollbar-color:#c9a227 #160a2e !important}
-main::-webkit-scrollbar{display:block !important;width:6px !important}
-main::-webkit-scrollbar-track{background:#160a2e !important;border-radius:3px !important}
-main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e8c95e,#8a6d1f) !important;border-radius:3px !important;border:1px solid #2a1a4d !important}
+main{padding:10px 16px calc(56px + env(safe-area-inset-bottom)) ;scroll-padding-bottom:calc(56px + env(safe-area-inset-bottom)) ;scrollbar-width:none ;}
+main::-webkit-scrollbar{display:none;width:0;height:0}
+main::-webkit-scrollbar-track{display:none;width:0;height:0}
+main::-webkit-scrollbar-thumb{display:none;width:0;height:0}
 }
 </style>
 <style>/* Leung 2026-12-13: 商城分頁框修返,一屏睇晒唔使滾 */
-.tabs{overflow:visible !important;flex-wrap:nowrap !important;gap:4px !important;padding:10px 12px 2px !important;scroll-snap-type:none !important}
-.tabs button{flex:1 1 0 !important;min-width:0 !important;height:38px !important}
-.tabs button img{width:100% !important;height:100% !important;object-fit:fill !important;display:block}
+.tabs{overflow:visible ;flex-wrap:nowrap ;gap:4px ;padding:10px 12px 2px ;scroll-snap-type:none }
+.tabs button{flex:1 1 0 ;min-width:0 ;height:38px }
+.tabs button img{width:100% ;height:100% ;object-fit:fill ;display:block}
 </style><style>/* Leung 2026-12-13: 商城人物分頁(精選唔出人物),7分頁一屏 */
 .tabs button.persontab{background:linear-gradient(180deg,#3d2366,#261344 55%,#170b30);border:1px solid #c9a227;border-radius:6px;color:#ffe9a8;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:14px;letter-spacing:2px}
 .tabs button.persontab.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04;border-color:#8a6d1f}
 /* fix-audit-2026-12-14-b 商城tab對版：人物未選時壓暗（之前金邊似已選、內容係精選）、
    精選tab唔貼邊（左右留白加大） */
-.tabs{padding-left:16px !important;padding-right:16px !important}
+.tabs{padding-left:16px ;padding-right:16px }
 .tabs button.persontab:not(.on){background:linear-gradient(180deg,#241243,#170b30);border-color:rgba(201,162,39,.45);color:#b9a86a;opacity:.82}
 .tabs button.persontab.on{opacity:1;box-shadow:0 0 0 1px #ffe9a3,0 0 10px rgba(245,215,110,.55)}
 #pane-char .sec{margin:2px 0}
 </style><style>/* shop-fix 2026-12-14: 分頁雕花統一/道具價錢對比/場景預視日夜掣（page-local） */
 .tabs button[data-tab="char"]:not(.on) img{filter:brightness(.64) saturate(.42) hue-rotate(215deg) contrast(1.05)}
 .tabs button[data-tab="char"].on img{filter:none}
-.pricebtn.crystal{color:#ffe9a8 !important}
-.pricebtn.coin{color:#fff7d6 !important;text-shadow:0 1px 2px rgba(74,50,0,.95),0 0 4px rgba(74,50,0,.85) !important}
-#phone #pane-items .pricebtn{font-size:10.5px !important;letter-spacing:0;width:128px !important;padding:0 8px 0 42px !important;justify-content:center !important}
+.pricebtn.crystal{color:#ffe9a8 }
+.pricebtn.coin{color:#fff7d6 ;text-shadow:0 1px 2px rgba(74,50,0,.95),0 0 4px rgba(74,50,0,.85) }
+#phone #pane-items .pricebtn{font-size:10.5px ;letter-spacing:0;width:128px ;padding:0 8px 0 42px ;justify-content:center }
 #scenePreview .dn{position:absolute;right:14px;bottom:44px;padding:7px 14px;border-radius:999px;border:1px solid rgba(245,215,110,.85);background:rgba(0,0,0,.62);color:#ffe9a8;font-size:13px;font-weight:900;cursor:pointer;font-family:inherit}
 </style>
 <style>/* shop-tabs-symmetric 2026-12-14: 7分頁同一對稱牌框,上/下邊完整,人物同其他一致(唔再用裁圖頂邊/灰濾鏡) */
-#phone .tabs{position:relative;z-index:3;overflow:visible !important;padding:12px 14px 4px !important;gap:4px !important;align-items:stretch}
-#phone .tabs button{position:relative;flex:1 1 0 !important;min-width:0 !important;height:40px !important;padding:0 !important;border:0 !important;background:transparent !important;box-shadow:none !important;opacity:1 !important;filter:none !important}
-#phone .tabs button img{display:none !important}
+#phone .tabs{position:relative;z-index:3;overflow:visible ;padding:12px 14px 4px ;gap:4px ;align-items:stretch}
+#phone .tabs button{position:relative;flex:1 1 0 ;min-width:0 ;height:40px ;padding:0 ;border:0 ;background:transparent ;box-shadow:none ;opacity:1 ;filter:none }
+#phone .tabs button img{display:none }
 #phone .tabs button::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#f3d67c,#a8842a 45%,#6e5410 55%,#d9b64a);clip-path:polygon(9% 7%,43% 7%,50% 0,57% 7%,91% 7%,100% 50%,91% 93%,57% 93%,50% 100%,43% 93%,9% 93%,0 50%)}
 #phone .tabs button::after{content:attr(aria-label);position:absolute;inset:2px;display:grid;place-items:center;background:linear-gradient(180deg,#3a2166,#211040 55%,#150a2c);clip-path:polygon(9% 7%,43% 7%,50% 0,57% 7%,91% 7%,100% 50%,91% 93%,57% 93%,50% 100%,43% 93%,9% 93%,0 50%);color:#f0d48a;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:12.5px;font-weight:900;letter-spacing:0;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
 #phone .tabs button.on::before{background:linear-gradient(180deg,#fff0b0,#e8b93e 45%,#9a7414 55%,#ffe9a3);filter:drop-shadow(0 0 5px rgba(245,215,110,.55))}
@@ -288,100 +288,120 @@ main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e8c95e,#8a6d1f)
 #pane-back .item .art,#pane-featured .item .art:has(>img[src*="cardback"]),#pane-featured .item .art:has(>img.hk-cb-hd){height:118px}
 .item .art>img[src*="cardback"],.item .art>img.hk-cb-hd{object-fit:contain}
 #pane-featured .item .art>img{background:transparent}
-</style><style>/* 核心頁全局 design system 2026-12-31 Leung：頂欄真數據膠囊、底導覽當前亮金、玻璃卡、金掣 */
-#phone{height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);
-  padding-bottom:env(safe-area-inset-bottom)}
-#phone .tester-badge{display:none!important}
-#phone .topbar{background:rgba(10,14,30,.55)!important;backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(200,169,110,.35)}
-#phone .topbar .pill{background:rgba(18,22,42,.78)!important;border:1px solid rgba(200,169,110,.55)!important;
-  border-radius:999px!important;color:#F5E6C8!important}
-#phone .topbar .pill b{color:#F5E6C8!important}
-#phone .topbar .who .nm{color:#F5E6C8!important}
-#phone .std-title span{color:#F6D88C!important;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-/* 底導覽當前頁亮金＋底線 */
-#phone .bottomnav{background:rgba(12,16,34,.94)!important;border-top:1px solid rgba(200,169,110,.4)!important;
-  backdrop-filter:blur(10px)}
-#phone .bottomnav .navrow a{color:#B8C0D4!important;position:relative}
-#phone .bottomnav .navrow a.on{color:#F6D88C!important;background:rgba(200,169,110,.14)!important}
-#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:22%;right:22%;bottom:3px;
-  height:3px;border-radius:999px;background:linear-gradient(90deg,#F6D88C,#C8933A)}
-/* tabs 膠囊金選中 */
-#phone .tabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
-  border-radius:999px;padding:4px;backdrop-filter:blur(10px)}
-#phone .tabs button,#phone .tabs a{border-radius:999px!important;color:#B8C0D4!important;
-  background:transparent!important;border:0!important}
-#phone .tabs button.on,#phone .tabs a.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;box-shadow:0 4px 14px rgba(200,147,58,.5)}
-#phone .subtabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
-  border-radius:12px;padding:3px}
-#phone .subtabs button{border-radius:9px!important;color:#B8C0D4!important;background:transparent!important}
-#phone .subtabs button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
-/* 玻璃卡 */
-#phone .game,#phone .card,#phone #list>*{
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.4)}
-#phone .gname{color:#F6D88C!important}
-#phone .desc{color:#E8DCC0!important}
-#phone .mpill{background:rgba(60,48,20,.6)!important;border:1px solid rgba(200,169,110,.7)!important;
-  color:#F6D88C!important;border-radius:999px!important}
-#phone .gbtn,#phone .gbtnrow button{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:999px!important;
-  box-shadow:0 6px 18px rgba(200,147,58,.45)}
-#phone .mg-reward{background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.75)!important;
-  border-radius:999px!important;color:#F5E6C8!important;backdrop-filter:blur(10px)}
-/* 板子：搜尋圓掣、共40板、行內插畫淡出 */
-#phone .hksearch-btn{border-radius:50%!important;background:rgba(18,22,42,.85)!important;
-  border:1px solid rgba(200,169,110,.75)!important;color:#F6D88C!important}
-#phone #modelLegend{color:#E8DCC0!important;text-align:center}
-#phone #list img{mask-image:linear-gradient(90deg,transparent,#000 28%);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 28%)}
-/* 好友 */
-#phone .searchbox,#phone .searchrow input{background:rgba(18,22,42,.85)!important;
-  border:1px solid rgba(200,169,110,.55)!important;border-radius:12px!important;color:#F5E6C8!important}
-#phone #addBtn{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:12px!important}
-#phone .visitbar{display:block;text-align:center;padding:14px;border-radius:14px;
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
-  color:#F6D88C!important;font-weight:900;text-decoration:none}
-#phone #flist>*{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px)}
-/* 個人檔案 */
-#phone .editrow input{background:rgba(10,14,30,.75)!important;border:1px solid rgba(150,165,200,.45)!important;
-  border-radius:12px!important;color:#F5E6C8!important;min-height:52px;font-size:17px!important}
-#phone #copyId{border-radius:9px!important;padding:6px 16px!important;font-size:13px!important;
-  background:rgba(60,48,20,.55)!important;color:#F6D88C!important}
-#phone #saveProfile{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:14px!important;min-height:56px;
-  font-size:18px!important;font-weight:900;box-shadow:0 8px 22px rgba(200,147,58,.5)}
-#phone #ownedTitles button{border-radius:999px!important}
+</style><style>
+/* R2 全面重構 2027-01-01：單層玻璃/統一頂底欄（原 design-system 區塊重寫，無 ） */
+html,body{height:100dvh;overflow:hidden}
+html body #phone{height:100dvh;max-height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);color:#F5E6C8}
+html body #phone#phone main,html body #phone#phone #scroll,html body #phone#phone .panelcard{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html body #phone#phone main::-webkit-scrollbar,html body #phone#phone #scroll::-webkit-scrollbar,html body #phone#phone .panelcard::-webkit-scrollbar{display:none;width:0;height:0}
+html body #phone#phone *{scrollbar-width:none}
+html body #phone#phone *::-webkit-scrollbar{display:none;width:0;height:0}
+/* topbar：頭像Lv名 8px + 3膠囊 + 設定/信件紅點 */
+html body #phone#phone .topbar{display:flex;align-items:flex-start;gap:8px;padding:8px 12px 4px;background:transparent;backdrop-filter:none;border:0}
+html body #phone#phone .topbar .avatar{flex:none}
+html body #phone#phone .topbar .who{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;padding:4px 12px}
+html body #phone#phone .topbar .who .nm,html body #phone#phone .topbar .nm{color:#F5E6C8}
+html body #phone#phone .topbar .pills{display:flex;gap:8px;flex:1;justify-content:flex-end}
+html body #phone#phone .topbar .pill{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;box-shadow:none}
+html body #phone#phone .topbar .pill b{color:#F5E6C8}
+html body #phone#phone .topbar .ic{position:relative;flex:none;background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:50%;backdrop-filter:blur(12px);box-shadow:none}
+html body #phone#phone .topbar .mail-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#e63946;border:1.5px solid #fff3;z-index:3;pointer-events:none}
+/* title */
+html body #phone#phone .titlebar{flex:none}
+html body #phone#phone .std-title{background-image:none;background:transparent;border:0;box-shadow:none}
+html body #phone#phone .std-title span{color:#F6D88C;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+html body #phone#phone .backbtn,html body #phone#phone .back,html body #phone#phone .backchev,html body #phone#phone .plaquebtn{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;box-shadow:none;outline:none}
+html body #phone#phone .plaquebtn .plaque-tx{color:#F5E6C8}
+/* tabs 膠囊 */
+html body #phone#phone .tabs{flex:none;display:flex;gap:6px;padding:10px 14px 6px;background:transparent;border:0;overflow-x:auto;scrollbar-width:none}
+html body #phone#phone .tabs::-webkit-scrollbar{display:none;width:0;height:0}
+html body #phone#phone .tabs button,html body #phone#phone .tabs a{flex:1 1 0;min-width:0;height:38px;padding:0 4px;border-radius:999px;background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);backdrop-filter:blur(12px);color:#B8C0D4;font-weight:700;font-size:13.5px;box-shadow:none;outline:none;white-space:nowrap}
+html body #phone#phone .tabs button.on,html body #phone#phone .tabs a.on{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;border-color:#F6D88C;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)}
+html body #phone#phone .tabs button:active,html body #phone#phone .tabs a:active{transform:scale(.96)}
+html body #phone#phone .seasonbtn{border-radius:999px;background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);color:#B8C0D4;backdrop-filter:blur(12px)}
+html body #phone#phone .seasonbtn.on{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)}
+/* 單層玻璃卡 */
+html body #phone#phone .card,html body #phone#phone .item,html body #phone#phone .hrow,html body #phone#phone .mebar,html body #phone#phone .headcard,html body #phone#phone .panelcard,html body #phone#phone .announce,html body #phone#phone .recrow,html body #phone#phone .roomrow,html body #phone#phone .slot,html body #phone#phone .nj-hero,html body #phone#phone .emptybox{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:16px;backdrop-filter:blur(12px);box-shadow:0 10px 26px rgba(0,0,0,.35);outline:none}
+html body #phone#phone .item .art,html body #phone#phone .item .cardart{background:transparent;border:0;box-shadow:none;outline:none}
+html body #phone#phone .item .nm,html body #phone#phone .gname,html body #phone#phone .rname,html body #phone#phone .recname,html body #phone#phone .roomname{color:#F5E6C8;background:transparent}
+html body #phone#phone .desc,html body #phone#phone .gsub,html body #phone#phone .recsub,html body #phone#phone .atext,html body #phone#phone .pline,html body #phone#phone .note{color:#B8C0D4}
+html body #phone#phone .note{background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px)}
+/* modal 0.85 */
+html body #phone#phone .modal,html body #phone#phone .pick-card,html body #phone#phone #picker .pick-card,html body #phone#phone .sheet,html body #phone#phone .dialog{background:rgba(18,22,42,.85);border:1px solid rgba(200,169,110,.75);border-radius:16px;backdrop-filter:blur(12px)}
+/* 主掣：唯一發光琥珀 999 */
+html body #phone#phone .goldbtn,html body #phone#phone .buy,html body #phone#phone .claimall,html body #phone#phone .gbtn{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;border:1px solid #F6D88C;border-radius:999px;box-shadow:0 4px 18px rgba(200,147,58,.55);outline:none;font-weight:900}
+html body #phone#phone .goldbtn:active,html body #phone#phone .buy:active,html body #phone#phone .claimall:active,html body #phone#phone .gbtn:active{transform:scale(.96)}
+html body #phone#phone .buy:disabled{background:rgba(46,90,64,.75);color:#D8F0DC;border-color:rgba(140,200,150,.7);box-shadow:none}
+/* 次要：玻璃幼金邊 */
+html body #phone#phone .ghostbtn,html body #phone#phone .pricebtn,html body #phone#phone .mbtn,html body #phone#phone .pick-close,html body #phone#phone .linkbtn{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;box-shadow:none;outline:none}
+html body #phone#phone .pricebtn.coin{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;border-color:#F6D88C;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)}
+html body #phone#phone .ghostbtn:active,html body #phone#phone .pricebtn:active,html body #phone#phone .mbtn:active{transform:scale(.96)}
+/* shop 2欄卡：名頂/圖中/價/掣，留白照參考圖 */
+html body #phone#phone .grid2,html body #phone#phone .grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:6px 14px 14px}
+html body #phone#phone .item{padding:14px 12px 16px;text-align:center}
+html body #phone#phone .item .nm{font-size:16px;font-weight:800;padding:0 2px 10px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #phone#phone .item .art{height:150px;display:flex;align-items:center;justify-content:center}
+html body #phone#phone .item .art img{max-width:100%;max-height:100%;object-fit:contain}
+html body #phone#phone .item.person .art{height:190px}
+html body #phone#phone .item .pr{color:#F5E6C8;font-weight:800;padding:10px 0 8px}
+html body #phone#phone .item .buy{min-width:118px;height:40px;padding:0 22px}
+html body #phone#phone .item.row{text-align:left}
+html body #phone#phone .sec,html body #phone#phone .divider,html body #phone#phone .mydivider{color:#F6D88C}
+/* ranking 頒獎台+列 */
+html body #phone#phone .podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;padding:14px 14px 4px}
+html body #phone#phone .pod{flex:1;text-align:center}
+html body #phone#phone .podav{display:block;margin:0 auto;border-radius:50%;overflow:hidden;border:2px solid rgba(200,169,110,.75)}
+html body #phone#phone .pod1 .podav{width:92px;height:92px;border-color:#F6D88C;box-shadow:0 0 22px rgba(246,216,140,.55)}
+html body #phone#phone .pod2 .podav,html body #phone#phone .pod3 .podav{width:76px;height:76px}
+html body #phone#phone .podav img{width:100%;height:100%;object-fit:cover}
+html body #phone#phone .podbase{background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);border-radius:16px;backdrop-filter:blur(12px);padding:10px 4px;margin-top:8px}
+html body #phone#phone .pod1 .podbase{background:rgba(120,86,28,.55)}
+html body #phone#phone .podname{color:#F5E6C8;font-weight:800}
+html body #phone#phone .podscore,html body #phone#phone .rscore{color:#F6D88C;font-weight:800}
+html body #phone#phone .hrow{display:flex;align-items:center;gap:10px;margin:0 14px 10px;padding:12px 14px}
+html body #phone#phone .mebar{margin:6px 14px 10px;padding:12px 14px}
+html body #phone#phone .rguild{background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);border-radius:999px;color:#B8C0D4;padding:2px 10px}
+/* bottom tab 固定5 亮金底線 */
+html body #phone#phone .bottomnav{flex:none;position:relative;background:rgba(12,16,34,.92);background-image:none;border-top:1px solid rgba(200,169,110,.75);backdrop-filter:blur(12px);padding-bottom:env(safe-area-inset-bottom);box-shadow:none}
+html body #phone#phone .bottomnav .navrow{display:flex}
+html body #phone#phone .bottomnav .navrow a{flex:1;color:#B8C0D4;position:relative;border:0;background:transparent}
+html body #phone#phone .bottomnav .navrow a.on{color:#F6D88C;background:rgba(200,169,110,.14)}
+html body #phone#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#F6D88C,transparent);box-shadow:0 0 10px rgba(246,216,140,.8)}
+
+html body #phone#phone .tabs{padding:10px 12px 6px;gap:5px;overflow:visible}
+html body #phone#phone .tabs button,html body #phone#phone .tabs a{font-size:11.5px;height:38px;padding:0 2px;overflow:hidden}
+html body #phone#phone .titlebar .backbtn,html body #phone#phone .titlebar .back,html body #phone#phone .titlebar .backchev,html body #phone#phone .titlebar .plaquebtn{width:auto;min-width:64px;height:36px;padding:0 12px;font-size:14px;overflow:visible;white-space:nowrap}
+html body #phone#phone .item .art{border:0;background:transparent;box-shadow:none}
+html body #phone#phone .buy{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);border-radius:999px}
+html body #phone#phone .bottomnav .navrow a.on::after{bottom:2px}
+html body #phone#phone .item.scene .art{height:96px}
+html body #phone#phone .item.scene .art img{width:100%;height:100%;object-fit:cover;border-radius:12px}
+html body #phone#phone .item.scene .nm{font-size:15px}
+html body #phone#phone .item .art img{border:0;box-shadow:none}
+html body #phone#phone .tabs button::before,html body #phone#phone .tabs button::after,html body #phone#phone .tabs a::before,html body #phone#phone .tabs a::after{content:none;display:none}
+html body #phone#phone .mebar{position:relative;flex:none;height:64px;display:flex;align-items:center;gap:10px;overflow:hidden}
+html body #phone#phone .mebar .mn,html body #phone#phone .mebar .ms{position:static;color:#F6D88C;font-weight:900;white-space:nowrap}
+html body #phone#phone .mebar .ms{margin-left:auto}
+html body #phone#phone .mebar .meav{position:static;width:44px;height:44px;flex:none;border-radius:50%;object-fit:cover;border:1px solid rgba(200,169,110,.75)}
+html body #phone#phone .mebar .meinfo{position:static;color:#F5E6C8;font-weight:800;white-space:nowrap}
+html body #phone#phone .podcrown{width:44px;height:auto;display:block;margin:0 auto -4px}
 </style>
-<style>/* 商城/公會 design system 2026-12-31：分類tab膠囊、2欄玻璃卡、真價唔改、金掣 */
-#phone *{scrollbar-width:none}
-#phone *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
-#phone .card,#phone .item,#phone .product,#phone .guildcard{
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px)}
-#phone button.buy,#phone .buybtn,#phone button.gold{
-  background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:12px!important;
-  box-shadow:0 6px 18px rgba(200,147,58,.45)}
-</style><style>input,textarea,select{font-size:16px!important}
-#spectateBack:not(.on) input{pointer-events:none!important}
-input[readonly]{pointer-events:none!important}</style><style>
+<style>input,textarea,select{font-size:16px}
+#spectateBack:not(.on) input{pointer-events:none}
+input[readonly]{pointer-events:none}</style><style>
 [class*="grid"]>[class*="card"],[class*="grid"]>button,[class*="grid"]>a{
- aspect-ratio:2/3!important;overflow:hidden}
-[class*="grid"] img{width:100%!important;height:100%!important;
- object-fit:contain!important;object-position:center}
-.rcell{aspect-ratio:2/3!important}
-.rcell img{object-fit:contain!important}
+ aspect-ratio:2/3;overflow:hidden}
+[class*="grid"] img{width:100%;height:100%;
+ object-fit:contain;object-position:center}
+.rcell{aspect-ratio:2/3}
+.rcell img{object-fit:contain}
 </style></head>
 <body>
 <div id="phone">
 <div class="topbar"><a class="avatar" href="player-card.html" aria-label="玩家頭像／阿傑"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></a>
 <div class="who"><div class="nm">阿傑 </div></div>
-<div class="pills"><span class="pill"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></span><span class="pill"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></span><a class="pill" href="shop.html?tab=items"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
-<div class="topdiv"></div>
+<div class="pills"><span class="pill"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></span><span class="pill"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></span><a class="pill" href="shop.html?tab=items"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+
 <script>/* 資源同一份狀態（2026-12-15 首頁萌寵商城組，跟 roles/boards 同法）：
    同 hk-state／avatar-apply 同一組 key（全開放 -tester 後綴、預設 99999/99999/99；
    正式版 hk-crystals 等），頂欄一出即同步畫真值，唔再先閃寫死嘅 0。 */
@@ -393,16 +413,16 @@ document.querySelectorAll(".topbar .pill").forEach(function(p){var b=p.querySele
 var tx=p.textContent||"";var v=tx.indexOf("迴避卡")!==-1?vals.dodge:(tx.indexOf("水晶")!==-1?vals.crystal:vals.coin);
 b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
 
-<div class="titlebar"><a class="plaquebtn" href="index.html" aria-label="返回"><img loading="lazy" decoding="async" src="assets/crops/shop208-back.png" alt="返回"></a><h1 class="std-title shop-title"><span>商城</span></h1><a class="plaquebtn" href="gacha.html" aria-label="扭蛋"><img loading="lazy" decoding="async" src="assets/crops/shop208-gacha.png" alt="扭蛋"></a></div>
-<div class="tabs"><button type="button" data-tab="featured" aria-label="精選"><img loading="lazy" decoding="async" src="assets/crops/shop142-tab-featured-on.png" alt="精選"></button><button type="button" data-tab="char" aria-label="人物"><img loading="lazy" decoding="async" src="assets/crops/shop142-tab-char-on.png" alt="人物"></button><button type="button" data-tab="frame" aria-label="頭像框"><img loading="lazy" decoding="async" src="assets/crops/shop142-tab-frame-off.png" alt="頭像框"></button><button type="button" data-tab="back" aria-label="卡背"><img loading="lazy" decoding="async" src="assets/crops/shop142-tab-back-off.png" alt="卡背"></button><button type="button" data-tab="scene" aria-label="場景"><img loading="lazy" decoding="async" src="assets/crops/shop142-tab-scene-off.png" alt="場景"></button><button type="button" data-tab="effect" aria-label="特效"><img loading="lazy" decoding="async" src="assets/crops/shop142-tab-effect-off.png" alt="特效"></button><button type="button" data-tab="items" aria-label="道具"><img loading="lazy" decoding="async" src="assets/crops/shop142-tab-items-off.png" alt="道具"></button></div>
-<main><div class="tabpane" id="pane-featured"><div class="grid2 tall"><div class="item "><div class="nm">狼王金冠框</div><div class="art"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/shop208-frame-1.png" alt="狼王金冠框"></div><div class="pr"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 500 水晶</div><button class="buy" data-buy="狼王金冠框" data-price="500" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">星夜維港卡背</div><div class="art"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/cardback-old-starry-harbour.png" alt="星夜維港卡背"></div><div class="pr"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="星夜維港卡背" data-price="480" data-cur="crystal" data-cardback="starry-harbour">購買</button><div class="st"></div></div><div class="item "><div class="nm">迴避卡 x3</div><div class="art"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/shop142-item-4.png" onerror="this.onerror=null;this.src='assets/crops/shop142-item-1.png'" alt="迴避卡 x3"></div><div class="pr"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 300 水晶</div><button class="buy" data-buy="迴避卡 x3" data-price="300" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月登場特效</div><div class="art"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/shop142-fx-bloodmoon.png" onerror="this.onerror=null;this.src='assets/crops/shop142-featured-bloodmoon.png'" alt="血月登場特效"></div><div class="pr"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 880 水晶</div><button class="buy" data-buy="血月登場特效" data-price="880" data-cur="crystal">購買</button><div class="st"></div></div></div></div><div class="tabpane" id="pane-char" style="display:none"><div class="sec"><img loading="lazy" decoding="async" class="secfull" src="assets/crops/shop-div-limited-full.png" alt="限定人物"></div>
+<div class="titlebar"><a class="plaquebtn" href="index.html" aria-label="返回"><span class="plaque-tx">‹ 返回</span></a><h1 class="std-title shop-title"><span>商城</span></h1><a class="plaquebtn" href="gacha.html" aria-label="扭蛋"><span class="plaque-tx">扭蛋</span></a></div>
+<div class="tabs"><button type="button" data-tab="featured" aria-label="精選"></button><button type="button" data-tab="char" aria-label="人物"></button><button type="button" data-tab="frame" aria-label="頭像框"></button><button type="button" data-tab="back" aria-label="卡背"></button><button type="button" data-tab="scene" aria-label="場景"></button><button type="button" data-tab="effect" aria-label="特效"></button><button type="button" data-tab="items" aria-label="道具"></button></div>
+<main><div class="tabpane" id="pane-featured"><div class="grid2 tall"><div class="item "><div class="nm">狼王金冠框</div><div class="art"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/shop208-frame-1.png" alt="狼王金冠框"></div><div class="pr"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 500 水晶</div><button class="buy" data-buy="狼王金冠框" data-price="500" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">星夜維港卡背</div><div class="art"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/cardback-old-starry-harbour.png" alt="星夜維港卡背"></div><div class="pr"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="星夜維港卡背" data-price="480" data-cur="crystal" data-cardback="starry-harbour">購買</button><div class="st"></div></div><div class="item "><div class="nm">迴避卡 x3</div><div class="art"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/shop142-featured-escape3.png" alt="迴避卡 x3"></div><div class="pr"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 300 水晶</div><button class="buy" data-buy="迴避卡 x3" data-price="300" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月登場特效</div><div class="art"><img loading="eager" fetchpriority="high" decoding="async" src="assets/crops/shop142-featured-bloodmoon.png" alt="血月登場特效"></div><div class="pr"><img loading="eager" fetchpriority="high" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 880 水晶</div><button class="buy" data-buy="血月登場特效" data-price="880" data-cur="crystal">購買</button><div class="st"></div></div></div></div><div class="tabpane" id="pane-char" style="display:none"><div class="sec"><img loading="lazy" decoding="async" class="secfull" src="assets/crops/shop-div-limited-full.png" alt="限定人物"></div>
 <div class="grid2"><div class="item person"><div class="nm">血月伯爵</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-01-512.webp" alt="血月伯爵"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="血月伯爵" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">星辰占卜師</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-02-512.webp" alt="星辰占卜師"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="星辰占卜師" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div></div>
 <div class="sec"><img loading="lazy" decoding="async" class="secfull" src="assets/crops/shop-div-popular-full.png" alt="人氣造型"></div>
 <div class="grid3"><div class="item person"><div class="nm">霓虹夜行者</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-03-512.webp" alt="霓虹夜行者"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 280 水晶</div><button class="buy" data-buy="霓虹夜行者" data-price="280" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">緋紅女武神</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-04-512.webp" alt="緋紅女武神"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="緋紅女武神" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">銀翼審判官</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-05-512.webp" alt="銀翼審判官"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="銀翼審判官" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div></div>
 <div class="sec" id="sec-featured"><img loading="lazy" decoding="async" class="secfull" src="assets/crops/shop-div-featured-full.png" alt="精選造型"></div>
-<div class="grid3"><div class="item person"><div class="nm">翡翠蝶姬</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-06-512.webp" alt="翡翠蝶姬"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 280 水晶</div><button class="buy" data-buy="翡翠蝶姬" data-price="280" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">幽藍魔導士</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-07-512.webp" alt="幽藍魔導士"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 280 水晶</div><button class="buy" data-buy="幽藍魔導士" data-price="280" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">月見巫女</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-10-512.webp" alt="月見巫女"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="月見巫女" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">黑玫瑰大小姐</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-08-512.webp" alt="黑玫瑰大小姐"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="黑玫瑰大小姐" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">機械狼獵手</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-09-512.webp" alt="機械狼獵手"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="機械狼獵手" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div></div></div><div class="tabpane" id="pane-frame" style="display:none"><div class="grid2"><div class="item "><div class="nm">狼王金冠框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop208-frame-1.png" alt="狼王金冠框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 500 水晶</div><button class="buy" data-buy="狼王金冠框" data-price="500" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月狼瞳框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop208-frame-2.png" alt="血月狼瞳框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 680 水晶</div><button class="buy" data-buy="血月狼瞳框" data-price="680" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">星月法陣框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop208-frame-3.png" alt="星月法陣框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 420 水晶</div><button class="buy" data-buy="星月法陣框" data-price="420" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">幻影羽翼框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop208-frame-4.png" alt="幻影羽翼框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 580 水晶</div><button class="buy" data-buy="幻影羽翼框" data-price="580" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">翡翠秘境框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop208-frame-5.png" alt="翡翠秘境框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="翡翠秘境框" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">經典銀月框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop208-frame-6.png" alt="經典銀月框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 1,200 幣</div><button class="buy" data-buy="經典銀月框" data-price="1200" data-cur="coin">購買</button><div class="st"></div></div></div></div><div class="tabpane" id="pane-back" style="display:none"><div class="grid2"><div class="item "><div class="nm">星夜維港卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-old-starry-harbour.png" alt="星夜維港卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="星夜維港卡背" data-price="480" data-cur="crystal" data-cardback="starry-harbour">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月狼皇卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-old-bloodmoon-wolfking.png" alt="血月狼皇卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 680 水晶</div><button class="buy" data-buy="血月狼皇卡背" data-price="680" data-cur="crystal" data-cardback="bloodmoon-wolfking">購買</button><div class="st"></div></div><div class="item "><div class="nm">紫金法陣卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-old-violet-gold-array.png" alt="紫金法陣卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="紫金法陣卡背" data-price="380" data-cur="crystal" data-cardback="violet-gold-array">購買</button><div class="st"></div></div><div class="item "><div class="nm">幻影羽翼卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-old-phantom-wings.png" alt="幻影羽翼卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 520 水晶</div><button class="buy" data-buy="幻影羽翼卡背" data-price="520" data-cur="crystal" data-cardback="phantom-wings">購買</button><div class="st"></div></div><div class="item "><div class="nm">翡翠秘境卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-old-jade-secret.png" alt="翡翠秘境卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="翡翠秘境卡背" data-price="320" data-cur="crystal" data-cardback="jade-secret">購買</button><div class="st"></div></div><div class="item "><div class="nm">經典暗紋卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-old-classic-darkpattern.png" alt="經典暗紋卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 1,200 幣</div><button class="buy" data-buy="經典暗紋卡背" data-price="1200" data-cur="coin" data-cardback="classic-darkpattern">購買</button><div class="st"></div></div><div class="item "><div class="nm">原始卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-original.webp" alt="原始卡背"></div><div class="pr">免費 · 預設卡背</div><button class="buy" data-buy="原始卡背" data-cardback="original">購買</button><div class="st"></div></div><div class="item "><div class="nm">月亮星辰卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-01-moonstars.png" alt="月亮星辰卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="月亮星辰卡背" data-price="480" data-cur="crystal" data-cardback="moonstars">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月狼卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-02-bloodwolf.png" alt="血月狼卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="血月狼卡背" data-price="480" data-cur="crystal" data-cardback="bloodwolf">購買</button><div class="st"></div></div><div class="item "><div class="nm">金玫瑰卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-03-goldrose.png" alt="金玫瑰卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="金玫瑰卡背" data-price="480" data-cur="crystal" data-cardback="goldrose">購買</button><div class="st"></div></div><div class="item "><div class="nm">紫水晶卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-04-amethyst.png" alt="紫水晶卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="紫水晶卡背" data-price="480" data-cur="crystal" data-cardback="amethyst">購買</button><div class="st"></div></div><div class="item "><div class="nm">齒輪時鐘卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-05-clockwork.png" alt="齒輪時鐘卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="齒輪時鐘卡背" data-price="480" data-cur="crystal" data-cardback="clockwork">購買</button><div class="st"></div></div><div class="item "><div class="nm">星盤卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-06-zodiac.png" alt="星盤卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="星盤卡背" data-price="480" data-cur="crystal" data-cardback="zodiac">購買</button><div class="st"></div></div></div></div><div class="tabpane" id="pane-scene" style="display:none"><div class="grid2"><div class="item scene"><div class="nm">香港・山頂景</div><div class="art"><img loading="lazy" decoding="async" class="sceneimg" data-night="assets/scenes/scene-peak-night.webp" data-day="assets/scenes/scene-peak-day.webp" src="assets/crops/shop142-scene-1.jpg" alt="香港・山頂景"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 680 水晶</div><button class="buy" data-buy="香港・山頂景" data-price="680" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">香港・霓虹旺角</div><div class="art"><img loading="lazy" decoding="async" class="sceneimg" data-night="assets/scenes/scene-mongkok-night.webp" data-day="assets/scenes/scene-mongkok-day.webp" src="assets/crops/shop142-scene-2.jpg" alt="香港・霓虹旺角"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 580 水晶</div><button class="buy" data-buy="香港・霓虹旺角" data-price="580" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">台灣・九份山城</div><div class="art"><img loading="lazy" decoding="async" class="sceneimg" data-night="assets/scenes/scene-jiufen-night.webp" data-day="assets/scenes/scene-jiufen-day.webp" src="assets/crops/shop142-scene-3.jpg" alt="台灣・九份山城"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 680 水晶</div><button class="buy" data-buy="台灣・九份山城" data-price="680" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">台灣・台北101星空</div><div class="art"><img loading="lazy" decoding="async" class="sceneimg" data-night="assets/scenes/scene-taipei101-night.webp" data-day="assets/scenes/scene-taipei101-day.webp" src="assets/crops/shop142-scene-4.jpg" alt="台灣・台北101星空"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 620 水晶</div><button class="buy" data-buy="台灣・台北101星空" data-price="620" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">日本・京都鳥居</div><div class="art"><img loading="lazy" decoding="async" class="sceneimg" data-night="assets/scenes/scene-kyoto-night.webp" data-day="assets/scenes/scene-kyoto-day.webp" src="assets/crops/shop142-scene-5.jpg" alt="日本・京都鳥居"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 780 水晶</div><button class="buy" data-buy="日本・京都鳥居" data-price="780" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">日本・富士山月</div><div class="art"><img loading="lazy" decoding="async" class="sceneimg" data-night="assets/scenes/scene-fuji-night.webp" data-day="assets/scenes/scene-fuji-day.webp" src="assets/crops/shop142-scene-6.jpg" alt="日本・富士山月"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 880 水晶</div><button class="buy" data-buy="日本・富士山月" data-price="880" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">維多利亞港</div><div class="art"><img loading="lazy" decoding="async" class="sceneimg" data-night="assets/scenes/scene-victoria-night.webp" data-day="assets/scenes/scene-victoria-day.webp" src="assets/crops/petrace165-scene-harbour.jpg" alt="維多利亞港"></div><div class="pr">免費 · 預設場景</div><button class="buy" data-buy="維多利亞港" disabled>使用中</button><div class="st">使用中 · 預設場景</div></div></div></div><div class="tabpane" id="pane-effect" style="display:none"><div class="sec"><img loading="lazy" decoding="async" src="assets/crops/shop142-div-entrance.png" alt="出場特效"></div><div class="grid2"><div class="item "><div class="nm">血月登場特效</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-bloodmoon.png" alt="血月登場特效"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 880 水晶</div><button class="buy" data-buy="血月登場特效" data-price="880" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">星辰降臨特效</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-galaxy.png" alt="星辰降臨特效"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 780 水晶</div><button class="buy" data-buy="星辰降臨特效" data-price="780" data-cur="crystal">購買</button><div class="st"></div></div></div><div class="sec"><img loading="lazy" decoding="async" src="assets/crops/shop142-div-speaking.png" alt="發言中特效"></div><div class="grid3"><div class="item "><div class="nm">金色聲浪</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-speak-1.png" alt="金色聲浪"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="金色聲浪" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">紫晶光環</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-speak-2.png" alt="紫晶光環"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 420 水晶</div><button class="buy" data-buy="紫晶光環" data-price="420" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">暗影狼嘯</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-speak-3.png" alt="暗影狼嘯"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="暗影狼嘯" data-price="480" data-cur="crystal">購買</button><div class="st"></div></div></div><div class="sec"><img loading="lazy" decoding="async" src="assets/crops/shop142-div-chatframe.png" alt="文字框特效"></div><div class="grid3"><div class="item "><div class="nm">古金卷軸框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-chat-1.png" alt="古金卷軸框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="古金卷軸框" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月霓虹框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-chat-2.png" alt="血月霓虹框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 360 水晶</div><button class="buy" data-buy="血月霓虹框" data-price="360" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">星空流光框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-chat-3.png" alt="星空流光框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 400 水晶</div><button class="buy" data-buy="星空流光框" data-price="400" data-cur="crystal">購買</button><div class="st"></div></div></div></div><div class="tabpane" id="pane-items" style="display:none"><div class="item row"><img loading="lazy" decoding="async" class="icon" src="assets/crops/shop142-item-1.png" alt="身份迴避卡"><div class="meta"><div class="nm">身份迴避卡</div><div class="desc">開局前避開指定身份</div></div><div class="prices"><button class="pricebtn crystal" data-buy="身份迴避卡" data-price="120" data-cur="crystal">購買 120 水晶</button><button class="pricebtn coin" data-buy="身份迴避卡" data-price="1200" data-cur="coin">購買 1,200 幣</button></div><div class="st"></div></div><div class="item row"><img loading="lazy" decoding="async" class="icon" src="assets/crops/shop142-item-2.png" alt="雙倍經驗卡"><div class="meta"><div class="nm">雙倍經驗卡</div><div class="desc">對局結束經驗值 ×2</div></div><div class="prices"><button class="pricebtn crystal" data-buy="雙倍經驗卡" data-price="100" data-cur="crystal">購買 100 水晶</button><button class="pricebtn coin" data-buy="雙倍經驗卡" data-price="1000" data-cur="coin">購買 1,000 幣</button></div><div class="st"></div></div><div class="item row"><img loading="lazy" decoding="async" class="icon" src="assets/crops/shop142-item-3.png" alt="幸運金幣袋"><div class="meta"><div class="nm">幸運金幣袋</div><div class="desc">隨機開出 500–2,000 幣</div></div><div class="prices"><button class="pricebtn crystal" data-buy="幸運金幣袋" data-price="80" data-cur="crystal">購買 80 水晶</button><button class="pricebtn coin" data-buy="幸運金幣袋" data-price="800" data-cur="coin">購買 800 幣</button></div><div class="st"></div></div><div class="item row"><img loading="lazy" decoding="async" class="icon" src="assets/crops/shop142-item-4.png" alt="超值道具禮包"><div class="meta"><div class="nm">超值道具禮包</div><div class="desc">含迴避卡×3 + 經驗卡×3</div></div><div class="prices"><button class="pricebtn crystal" data-buy="超值道具禮包" data-price="300" data-cur="crystal">購買 300 水晶</button><button class="pricebtn coin" data-buy="超值道具禮包" data-price="3000" data-cur="coin">購買 3,000 幣</button></div><div class="st"></div></div></div></main>
+<div class="grid3"><div class="item person"><div class="nm">翡翠蝶姬</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-06-512.webp" alt="翡翠蝶姬"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 280 水晶</div><button class="buy" data-buy="翡翠蝶姬" data-price="280" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">幽藍魔導士</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-07-512.webp" alt="幽藍魔導士"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 280 水晶</div><button class="buy" data-buy="幽藍魔導士" data-price="280" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">月見巫女</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-10-512.webp" alt="月見巫女"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="月見巫女" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">黑玫瑰大小姐</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-08-512.webp" alt="黑玫瑰大小姐"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="黑玫瑰大小姐" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div><div class="item person"><div class="nm">機械狼獵手</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/char10-09-512.webp" alt="機械狼獵手"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="機械狼獵手" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div></div></div><div class="tabpane" id="pane-frame" style="display:none"><div class="grid2"><div class="item "><div class="nm">狼王金冠框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop208-frame-1.png" alt="狼王金冠框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 500 水晶</div><button class="buy" data-buy="狼王金冠框" data-price="500" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月狼瞳框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop208-frame-2.png" alt="血月狼瞳框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 680 水晶</div><button class="buy" data-buy="血月狼瞳框" data-price="680" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">星月法陣框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop208-frame-3.png" alt="星月法陣框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 420 水晶</div><button class="buy" data-buy="星月法陣框" data-price="420" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">幻影羽翼框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop208-frame-4.png" alt="幻影羽翼框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 580 水晶</div><button class="buy" data-buy="幻影羽翼框" data-price="580" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">翡翠秘境框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop208-frame-5.png" alt="翡翠秘境框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="翡翠秘境框" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">經典銀月框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop208-frame-6.png" alt="經典銀月框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 1,200 幣</div><button class="buy" data-buy="經典銀月框" data-price="1200" data-cur="coin">購買</button><div class="st"></div></div></div></div><div class="tabpane" id="pane-back" style="display:none"><div class="grid2"><div class="item "><div class="nm">星夜維港卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-old-starry-harbour.png" alt="星夜維港卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="星夜維港卡背" data-price="480" data-cur="crystal" data-cardback="starry-harbour">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月狼皇卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-old-bloodmoon-wolfking.png" alt="血月狼皇卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 680 水晶</div><button class="buy" data-buy="血月狼皇卡背" data-price="680" data-cur="crystal" data-cardback="bloodmoon-wolfking">購買</button><div class="st"></div></div><div class="item "><div class="nm">紫金法陣卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-old-violet-gold-array.png" alt="紫金法陣卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="紫金法陣卡背" data-price="380" data-cur="crystal" data-cardback="violet-gold-array">購買</button><div class="st"></div></div><div class="item "><div class="nm">幻影羽翼卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-old-phantom-wings.png" alt="幻影羽翼卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 520 水晶</div><button class="buy" data-buy="幻影羽翼卡背" data-price="520" data-cur="crystal" data-cardback="phantom-wings">購買</button><div class="st"></div></div><div class="item "><div class="nm">翡翠秘境卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-old-jade-secret.png" alt="翡翠秘境卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="翡翠秘境卡背" data-price="320" data-cur="crystal" data-cardback="jade-secret">購買</button><div class="st"></div></div><div class="item "><div class="nm">經典暗紋卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-old-classic-darkpattern.png" alt="經典暗紋卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 1,200 幣</div><button class="buy" data-buy="經典暗紋卡背" data-price="1200" data-cur="coin" data-cardback="classic-darkpattern">購買</button><div class="st"></div></div><div class="item "><div class="nm">原始卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-original.webp" alt="原始卡背"></div><div class="pr">免費 · 預設卡背</div><button class="buy" data-buy="原始卡背" data-cardback="original">購買</button><div class="st"></div></div><div class="item "><div class="nm">月亮星辰卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-01-moonstars.png" alt="月亮星辰卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="月亮星辰卡背" data-price="480" data-cur="crystal" data-cardback="moonstars">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月狼卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-02-bloodwolf.png" alt="血月狼卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="血月狼卡背" data-price="480" data-cur="crystal" data-cardback="bloodwolf">購買</button><div class="st"></div></div><div class="item "><div class="nm">金玫瑰卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-03-goldrose.png" alt="金玫瑰卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="金玫瑰卡背" data-price="480" data-cur="crystal" data-cardback="goldrose">購買</button><div class="st"></div></div><div class="item "><div class="nm">紫水晶卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-04-amethyst.png" alt="紫水晶卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="紫水晶卡背" data-price="480" data-cur="crystal" data-cardback="amethyst">購買</button><div class="st"></div></div><div class="item "><div class="nm">齒輪時鐘卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-05-clockwork.png" alt="齒輪時鐘卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="齒輪時鐘卡背" data-price="480" data-cur="crystal" data-cardback="clockwork">購買</button><div class="st"></div></div><div class="item "><div class="nm">星盤卡背</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/cardback-06-zodiac.png" alt="星盤卡背"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="星盤卡背" data-price="480" data-cur="crystal" data-cardback="zodiac">購買</button><div class="st"></div></div></div></div><div class="tabpane" id="pane-scene" style="display:none"><div class="grid2"><div class="item scene"><div class="nm">香港・山頂景</div><div class="art"><img loading="lazy" decoding="async" class="sceneimg" data-night="assets/scenes/scene-peak-night.webp" data-day="assets/scenes/scene-peak-day.webp" src="assets/crops/shop142-scene-1.jpg" alt="香港・山頂景"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 680 水晶</div><button class="buy" data-buy="香港・山頂景" data-price="680" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">香港・霓虹旺角</div><div class="art"><img loading="lazy" decoding="async" class="sceneimg" data-night="assets/scenes/scene-mongkok-night.webp" data-day="assets/scenes/scene-mongkok-day.webp" src="assets/crops/shop142-scene-2.jpg" alt="香港・霓虹旺角"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 580 水晶</div><button class="buy" data-buy="香港・霓虹旺角" data-price="580" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">台灣・九份山城</div><div class="art"><img loading="lazy" decoding="async" class="sceneimg" data-night="assets/scenes/scene-jiufen-night.webp" data-day="assets/scenes/scene-jiufen-day.webp" src="assets/crops/shop142-scene-3.jpg" alt="台灣・九份山城"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 680 水晶</div><button class="buy" data-buy="台灣・九份山城" data-price="680" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">台灣・台北101星空</div><div class="art"><img loading="lazy" decoding="async" class="sceneimg" data-night="assets/scenes/scene-taipei101-night.webp" data-day="assets/scenes/scene-taipei101-day.webp" src="assets/crops/shop142-scene-4.jpg" alt="台灣・台北101星空"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 620 水晶</div><button class="buy" data-buy="台灣・台北101星空" data-price="620" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">日本・京都鳥居</div><div class="art"><img loading="lazy" decoding="async" class="sceneimg" data-night="assets/scenes/scene-kyoto-night.webp" data-day="assets/scenes/scene-kyoto-day.webp" src="assets/crops/shop142-scene-5.jpg" alt="日本・京都鳥居"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 780 水晶</div><button class="buy" data-buy="日本・京都鳥居" data-price="780" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">日本・富士山月</div><div class="art"><img loading="lazy" decoding="async" class="sceneimg" data-night="assets/scenes/scene-fuji-night.webp" data-day="assets/scenes/scene-fuji-day.webp" src="assets/crops/shop142-scene-6.jpg" alt="日本・富士山月"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 880 水晶</div><button class="buy" data-buy="日本・富士山月" data-price="880" data-cur="crystal">購買</button><div class="st"></div></div><div class="item scene"><div class="nm">維多利亞港</div><div class="art"><img loading="lazy" decoding="async" class="sceneimg" data-night="assets/scenes/scene-victoria-night.webp" data-day="assets/scenes/scene-victoria-day.webp" src="assets/crops/petrace165-scene-harbour.jpg" alt="維多利亞港"></div><div class="pr">免費 · 預設場景</div><button class="buy" data-buy="維多利亞港" disabled>使用中</button><div class="st">使用中 · 預設場景</div></div></div></div><div class="tabpane" id="pane-effect" style="display:none"><div class="sec"><img loading="lazy" decoding="async" src="assets/crops/shop142-div-entrance.png" alt="出場特效"></div><div class="grid2"><div class="item "><div class="nm">血月登場特效</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-bloodmoon.png" alt="血月登場特效"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 880 水晶</div><button class="buy" data-buy="血月登場特效" data-price="880" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">星辰降臨特效</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-galaxy.png" alt="星辰降臨特效"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 780 水晶</div><button class="buy" data-buy="星辰降臨特效" data-price="780" data-cur="crystal">購買</button><div class="st"></div></div></div><div class="sec"><img loading="lazy" decoding="async" src="assets/crops/shop142-div-speaking.png" alt="發言中特效"></div><div class="grid2"><div class="item "><div class="nm">金色聲浪</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-speak-1.png" alt="金色聲浪"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 380 水晶</div><button class="buy" data-buy="金色聲浪" data-price="380" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">紫晶光環</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-speak-2.png" alt="紫晶光環"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 420 水晶</div><button class="buy" data-buy="紫晶光環" data-price="420" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">暗影狼嘯</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-speak-3.png" alt="暗影狼嘯"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 480 水晶</div><button class="buy" data-buy="暗影狼嘯" data-price="480" data-cur="crystal">購買</button><div class="st"></div></div></div><div class="sec"><img loading="lazy" decoding="async" src="assets/crops/shop142-div-chatframe.png" alt="文字框特效"></div><div class="grid2"><div class="item "><div class="nm">古金卷軸框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-chat-1.png" alt="古金卷軸框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 320 水晶</div><button class="buy" data-buy="古金卷軸框" data-price="320" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">血月霓虹框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-chat-2.png" alt="血月霓虹框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 360 水晶</div><button class="buy" data-buy="血月霓虹框" data-price="360" data-cur="crystal">購買</button><div class="st"></div></div><div class="item "><div class="nm">星空流光框</div><div class="art"><img loading="lazy" decoding="async" src="assets/crops/shop142-fx-chat-3.png" alt="星空流光框"></div><div class="pr"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 400 水晶</div><button class="buy" data-buy="星空流光框" data-price="400" data-cur="crystal">購買</button><div class="st"></div></div></div></div><div class="tabpane" id="pane-items" style="display:none"><div class="item row"><img loading="lazy" decoding="async" class="icon" src="assets/crops/shop142-item-1.png" alt="身份迴避卡"><div class="meta"><div class="nm">身份迴避卡</div><div class="desc">開局前避開指定身份</div></div><div class="prices"><button class="pricebtn crystal" data-buy="身份迴避卡" data-price="120" data-cur="crystal">120 水晶</button><button class="pricebtn coin" data-buy="身份迴避卡" data-price="1200" data-cur="coin">1,200 幣</button></div><div class="st"></div></div><div class="item row"><img loading="lazy" decoding="async" class="icon" src="assets/crops/shop142-item-2.png" alt="雙倍經驗卡"><div class="meta"><div class="nm">雙倍經驗卡</div><div class="desc">對局結束經驗值 ×2</div></div><div class="prices"><button class="pricebtn crystal" data-buy="雙倍經驗卡" data-price="100" data-cur="crystal">100 水晶</button><button class="pricebtn coin" data-buy="雙倍經驗卡" data-price="1000" data-cur="coin">1,000 幣</button></div><div class="st"></div></div><div class="item row"><img loading="lazy" decoding="async" class="icon" src="assets/crops/shop142-item-3.png" alt="幸運金幣袋"><div class="meta"><div class="nm">幸運金幣袋</div><div class="desc">隨機開出 500–2,000 幣</div></div><div class="prices"><button class="pricebtn crystal" data-buy="幸運金幣袋" data-price="80" data-cur="crystal">80 水晶</button><button class="pricebtn coin" data-buy="幸運金幣袋" data-price="800" data-cur="coin">800 幣</button></div><div class="st"></div></div><div class="item row"><img loading="lazy" decoding="async" class="icon" src="assets/crops/shop142-item-4.png" alt="超值道具禮包"><div class="meta"><div class="nm">超值道具禮包</div><div class="desc">含迴避卡×3 + 經驗卡×3</div></div><div class="prices"><button class="pricebtn crystal" data-buy="超值道具禮包" data-price="300" data-cur="crystal">300 水晶</button><button class="pricebtn coin" data-buy="超值道具禮包" data-price="3000" data-cur="coin">3,000 幣</button></div><div class="st"></div></div></div></main>
 <nav class="bottomnav">
-    <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    
     <div class="navrow"><a class="on" href="index.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
   </nav>
 <div id="scenePreview" role="dialog" aria-label="場景預視"><img loading="lazy" decoding="async" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="><div class="cap"></div><div class="hint">撳任何位置關閉預視</div><button class="dn" type="button" aria-label="切換日／夜">切換日／夜</button><button class="x" type="button" aria-label="關閉預視">✕</button></div>
@@ -692,23 +712,23 @@ if (sec) sec.scrollIntoView();
 </script>
 <script src="assets/avatar-apply.js"></script>
 <script src="assets/char-solid.js"></script>
-<style id="font-audit-d-20261213">
+<style>
 /* 字體統一 D組收尾 2026-12-13：跟 A/B/C 同一家族 Noto Serif TC，
    標題/金字 900、正文 700、長文 700 行高 1.65；禁用 600/Sans900/Georgia/Arial。 */
-html body,html body *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important}
+html body,html body *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif }
 html body{font-weight:700;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-synthesis:none}
 html body button,html body input,html body textarea,html body select{font-weight:700}
 html body h1,html body h2,html body h3{font-weight:900}
-html body .topbar .who .nm{font-weight:900 !important}
-html body .bottomnav .navrow a{font-weight:700 !important}
-html body .bottomnav .navrow a.on{font-weight:900 !important}
-html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important;font-weight:700}
-html body .item .nm,html body .buy,html body .pricebtn{font-weight:900 !important}
+html body .topbar .who .nm{font-weight:900 }
+html body .bottomnav .navrow a{font-weight:700 }
+html body .bottomnav .navrow a.on{font-weight:900 }
+html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif ;font-weight:700}
+html body .item .nm,html body .buy,html body .pricebtn{font-weight:900 }
 </style>
 <!-- ninefix9: scene-art.js 改切「場景」分頁先懶載，見 loadSceneArt() -->
 <style>/* seven-pages 2026-12-14 Leung: 主體預留足夠padding-bottom,首充橫幅捲到底完整露出唔俾底欄遮(page-local);
    tabpane內距確保scroll container padding喺各瀏覽器都計入捲動範圍 */
-html body #phone main{padding-bottom:0!important;scroll-padding-bottom:12px!important}
+html body #phone main{padding-bottom:0;scroll-padding-bottom:12px}
 html body main .tabpane{padding-bottom:12px}
 html body main .banner{margin-bottom:0}
 </style>
@@ -716,24 +736,24 @@ html body main .banner{margin-bottom:0}
    1) header 跟 index.html:圓形金框齒輪/信封28px、名牌避 Lv.1、頭像深底唔閃白
    2) 亮金掣深棕黑字 #1A1005 加粗;價錢圖示/數字間距唔擠
    3) 捲到底橫幅/最尾掣同底導航金線保留12px(見 tabpane padding-bottom) */
-html body #phone .topbar .ic{width:28px!important;height:28px!important;border-radius:50%!important;background:rgba(38,20,66,.72)!important;border:1px solid rgba(212,175,55,.75)!important;display:grid!important;place-items:center!important;flex:none!important;box-sizing:border-box!important}
-html body #phone .topbar .ic img{width:17px!important;height:17px!important;filter:brightness(1.3) saturate(1.1)!important}
-html body #phone .topbar:not(.single) .who{width:80px!important;height:30px!important;margin-left:84px!important;padding:0 10px 0 18px!important;justify-content:center!important;background:radial-gradient(ellipse at 50% 0%,rgba(255,233,168,.28),rgba(255,233,168,0) 62%),linear-gradient(180deg,#4a2a7d 0%,#2c1852 52%,#1a0e36 100%)!important;border:1.5px solid #d4af37!important;border-radius:5px 14px 14px 5px!important;box-shadow:inset 0 0 0 1px rgba(18,8,36,.9),inset 0 1px 0 rgba(255,233,168,.5),inset 0 -6px 10px rgba(0,0,0,.35)!important;box-sizing:border-box!important}
-html body #phone .topbar:not(.single) .who .nm{font-size:15px!important;letter-spacing:3px!important;text-indent:3px!important;background:linear-gradient(180deg,#fff6cf,#ffe9a3 45%,#e8c55c)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
-html body #phone .topbar:not(.single) .who::after{content:""!important;display:block!important;position:absolute!important;right:5px!important;top:50%!important;width:5px!important;height:5px!important;margin-top:-3px!important;background:linear-gradient(160deg,#ffe9a8,#c9a227)!important;transform:rotate(45deg)!important;border:1px solid #8a6d1f!important}
-html body #phone .topbar .avatar{background:#1a0e36!important}
-html body #phone .topbar .avatar img{background:#1a0e36!important}
-html body #phone .buy,html body #phone .pricebtn.coin,html body #phone .tabs button.on::after,html body #buySheet .confirm{color:#1A1005!important;font-weight:900!important;text-shadow:none!important}
-html body #phone .item .pr{gap:7px!important;letter-spacing:.5px!important}
-html body #phone .item.row .prices{gap:10px!important}
-html body #phone #pane-featured .banner{margin-top:10px!important}
-html body #phone main{padding-bottom:0!important;scroll-padding-bottom:12px!important}
-html body #phone main .tabpane{padding-bottom:12px!important}
-html body #phone main .banner{margin-bottom:0!important}
-html body #phone #pane-items .item.row:last-child{margin-bottom:0!important}
+html body #phone .topbar .ic{width:28px;height:28px;border-radius:50%;background:rgba(38,20,66,.72);border:1px solid rgba(212,175,55,.75);display:grid;place-items:center;flex:none;box-sizing:border-box}
+html body #phone .topbar .ic img{width:17px;height:17px;filter:brightness(1.3) saturate(1.1)}
+html body #phone .topbar:not(.single) .who{width:80px;height:30px;margin-left:84px;padding:0 10px 0 18px;justify-content:center;background:radial-gradient(ellipse at 50% 0%,rgba(255,233,168,.28),rgba(255,233,168,0) 62%),linear-gradient(180deg,#4a2a7d 0%,#2c1852 52%,#1a0e36 100%);border:1.5px solid #d4af37;border-radius:5px 14px 14px 5px;box-shadow:inset 0 0 0 1px rgba(18,8,36,.9),inset 0 1px 0 rgba(255,233,168,.5),inset 0 -6px 10px rgba(0,0,0,.35);box-sizing:border-box}
+html body #phone .topbar:not(.single) .who .nm{font-size:15px;letter-spacing:3px;text-indent:3px;background:linear-gradient(180deg,#fff6cf,#ffe9a3 45%,#e8c55c);-webkit-background-clip:text;background-clip:text;color:transparent}
+html body #phone .topbar:not(.single) .who::after{content:"";display:block;position:absolute;right:5px;top:50%;width:5px;height:5px;margin-top:-3px;background:linear-gradient(160deg,#ffe9a8,#c9a227);transform:rotate(45deg);border:1px solid #8a6d1f}
+html body #phone .topbar .avatar{background:#1a0e36}
+html body #phone .topbar .avatar img{background:#1a0e36}
+html body #phone .buy,html body #phone .pricebtn.coin,html body #phone .tabs button.on::after,html body #buySheet .confirm{color:#1A1005;font-weight:900;text-shadow:none}
+html body #phone .item .pr{gap:7px;letter-spacing:.5px}
+html body #phone .item.row .prices{gap:10px}
+html body #phone #pane-featured .banner{margin-top:10px}
+html body #phone main{padding-bottom:0;scroll-padding-bottom:12px}
+html body #phone main .tabpane{padding-bottom:12px}
+html body #phone main .banner{margin-bottom:0}
+html body #phone #pane-items .item.row:last-child{margin-bottom:0}
 @media (max-width:380px){
- html body #phone .topbar .pill{padding:2px 4px!important;gap:2px!important}
- html body #phone .topbar .pills{gap:2px!important}
+ html body #phone .topbar .pill{padding:2px 4px;gap:2px}
+ html body #phone .topbar .pills{gap:2px}
 }
 </style>
 <script>/* shop-polish-2026-12-15 精選圖防空白 + shop-tabs-polish-2026-12-15 擴至全部分頁(唔用假圖):
@@ -817,28 +837,28 @@ document.querySelectorAll('[data-tab]').forEach(function(btn){
 </script>
 <style>/* 2026-12-15 首頁萌寵商城組：子頁同 index 一樣滿版，header/底欄統一，
    唔再上下深紫邊帶（#phone 694 置中）；底欄同 index 實色紫+金線。 */
-html,body{background:#14102a!important}
-html body #phone{width:100vw!important;height:100vh!important;height:100dvh!important}
-html body #phone .topbar .avatar{margin-left:18px!important}
-html body #phone nav.bottomnav{height:70px!important;box-sizing:border-box!important;background:linear-gradient(180deg,#1a1338,#0d0920)!important;border-top:1px solid rgba(212,175,55,.55)!important;overflow:hidden!important}
-html body #phone nav.bottomnav::before{display:none!important;content:none!important;background:none!important}
-html body #phone nav.bottomnav .navdiv{display:none!important}
-html body #phone nav.bottomnav .navrow{height:69px!important;align-items:stretch!important}
-html body #phone nav.bottomnav .navrow a{justify-content:center!important;padding:4px 0 6px!important;font-size:15px!important;gap:1px!important}
-html body #phone nav.bottomnav .navrow a img{width:34px!important;height:34px!important}
-html body #phone nav.bottomnav .navrow a.on{background:radial-gradient(ellipse at 50% 42%,rgba(255,196,66,.30) 0%,rgba(255,180,60,.10) 55%,rgba(255,180,60,0) 78%)!important}
+html,body{background:#14102a}
+html body #phone{width:100vw;height:100vh;height:100dvh}
+html body #phone .topbar .avatar{margin-left:18px}
+html body #phone nav.bottomnav{height:70px;box-sizing:border-box;background:linear-gradient(180deg,#1a1338,#0d0920);border-top:1px solid rgba(212,175,55,.55);overflow:hidden}
+html body #phone nav.bottomnav::before{display:none;content:none;background:none}
+html body #phone nav.bottomnav .navdiv{display:none}
+html body #phone nav.bottomnav .navrow{height:69px;align-items:stretch}
+html body #phone nav.bottomnav .navrow a{justify-content:center;padding:4px 0 6px;font-size:15px;gap:1px}
+html body #phone nav.bottomnav .navrow a img{width:34px;height:34px}
+html body #phone nav.bottomnav .navrow a.on{background:radial-gradient(ellipse at 50% 42%,rgba(255,196,66,.30) 0%,rgba(255,180,60,.10) 55%,rgba(255,180,60,0) 78%)}
 </style>
 <style>/* 2026-12-15 首頁萌寵商城組：頂欄同 index 收窄，右邊圖示唔貼邊唔切 */
-html body #phone .topbar{padding-right:8px!important}
-html body #phone .topbar .pills{gap:3px!important}
-html body #phone .topbar .pill{padding:2px 5px!important;gap:3px!important}
-html body #phone .topbar .ic{width:28px!important;height:28px!important;border-radius:50%!important;background:rgba(38,20,66,.72)!important;border:1px solid rgba(212,175,55,.75)!important;display:grid!important;place-items:center!important;flex:none!important}
-html body #phone .topbar .ic img{width:17px!important;height:17px!important}
+html body #phone .topbar{padding-right:8px}
+html body #phone .topbar .pills{gap:3px}
+html body #phone .topbar .pill{padding:2px 5px;gap:3px}
+html body #phone .topbar .ic{width:28px;height:28px;border-radius:50%;background:rgba(38,20,66,.72);border:1px solid rgba(212,175,55,.75);display:grid;place-items:center;flex:none}
+html body #phone .topbar .ic img{width:17px;height:17px}
 </style>
 <style>/* fix-pages shop-tabs375 2026-12-16 */
 /* 375 tab列左右留16px，精選/道具唔貼邊 */
 @media (max-width:380px){
- html body #phone .tabs{padding-left:16px!important;padding-right:16px!important;gap:3px!important;box-sizing:border-box!important}
+ html body #phone .tabs{padding-left:16px;padding-right:16px;gap:3px;box-sizing:border-box}
 }
 </style>
 <style>/* ninefix 2026-12-17 商城道具購買掣折行/貼邊修復（page-local）：
@@ -846,51 +866,51 @@ html body #phone .topbar .ic img{width:17px!important;height:17px!important}
    改132px、左38右16、flex置中+nowrap，文字四邊留位唔貼框；
    道具列圖示54->48、gap10->8，補返掣加闊食咗嘅說明文字闊度，
    375說明唔再孤字折行（份/幣），名稱唔再貼框。 */
-html body #phone #pane-items .pricebtn{width:132px!important;height:30px!important;box-sizing:border-box!important;padding:0 16px 0 38px!important;font-size:11px!important;line-height:1!important;letter-spacing:0!important;white-space:nowrap!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important}
-html body #phone #pane-items .item.row{gap:8px!important}
-html body #phone #pane-items .item.row .icon{width:48px!important;height:48px!important}
+html body #phone #pane-items .pricebtn{width:132px;height:30px;box-sizing:border-box;padding:0 16px 0 38px;font-size:11px;line-height:1;letter-spacing:0;white-space:nowrap;display:flex;align-items:center;justify-content:center;text-align:center}
+html body #phone #pane-items .item.row{gap:8px}
+html body #phone #pane-items .item.row .icon{width:48px;height:48px}
 @media (max-width:380px){
- html body #phone #pane-items .item.row{padding:12px 10px!important}
- html body #phone #pane-items .item.row .desc{font-size:10.5px!important;letter-spacing:0!important}
+ html body #phone #pane-items .item.row{padding:12px 10px}
+ html body #phone #pane-items .item.row .desc{font-size:10.5px;letter-spacing:0}
 }
 </style>
 
 <style>/* ninefix18 B路 iPad>=768:列表/正文字按~1.45倍放大(標題>16px按1.3倍),容器同步放大,唔拉變形原圖。手機<768不變。 */
 @media (min-width:768px){
-#buySheet .acts a{font-size:21.8px !important}
-#buySheet .acts button{font-size:21.8px !important}
-#buySheet .note{font-size:18.1px !important}
-#buySheet .row{font-size:20.3px !important}
-#buySheet h2{font-size:24.7px !important}
-#pane-scene .item .nm{font-size:18.8px !important}
-#phone #pane-items .pricebtn{font-size:15.2px !important}
-#phone .tabs button::after{font-size:18.1px !important}
-#scenePreview .cap{font-size:22.1px !important}
-#scenePreview .dn{font-size:18.8px !important}
-#scenePreview .hint{font-size:15.9px !important}
-#scenePreview .x{font-size:23.4px !important}
-#toast{font-size:18.8px !important}
-.buy{font-size:19.6px !important}
-.dntoggle{font-size:14.5px !important}
-.grid3 .item .nm{font-size:17.4px !important}
-.item .nm{font-size:21.0px !important}
-.item .pr{font-size:18.1px !important}
-.item.row .desc{font-size:16.7px !important}
-.item.row .meta .nm{font-size:21.8px !important}
-.pricebtn{font-size:16.7px !important}
-.tabs button.persontab{font-size:20.3px !important}
-html body #phone #pane-items .pricebtn{font-size:15.9px !important}
-#phone .tabs button{height:41px !important}#phone .item .art{height:70px !important}#phone .grid3 .item .art{height:75px !important}#phone .grid3 .item.person .art{height:96px !important}#phone .item .nm{min-height:29px !important;height:auto !important}#phone .buy{width:116px !important;height:33px !important;line-height:33px !important}#phone .grid3 .buy{width:107px !important}#phone .pricebtn{width:151px !important;height:39px !important;padding:0 15px 0 38px !important}#phone .item.row{min-height:136px !important;padding:10px 13px !important}#phone .item.row .icon{width:78px !important;height:78px !important}#phone .item .pr{min-height:25px !important}#phone .item .pr .pic{height:23px !important}html body #phone#phone #pane-items .pricebtn{width:191px !important;height:44px !important;padding:0 23px 0 55px !important}
+#buySheet .acts a{font-size:21.8px }
+#buySheet .acts button{font-size:21.8px }
+#buySheet .note{font-size:18.1px }
+#buySheet .row{font-size:20.3px }
+#buySheet h2{font-size:24.7px }
+#pane-scene .item .nm{font-size:18.8px }
+#phone #pane-items .pricebtn{font-size:15.2px }
+#phone .tabs button::after{font-size:18.1px }
+#scenePreview .cap{font-size:22.1px }
+#scenePreview .dn{font-size:18.8px }
+#scenePreview .hint{font-size:15.9px }
+#scenePreview .x{font-size:23.4px }
+#toast{font-size:18.8px }
+.buy{font-size:19.6px }
+.dntoggle{font-size:14.5px }
+.grid3 .item .nm{font-size:17.4px }
+.item .nm{font-size:21.0px }
+.item .pr{font-size:18.1px }
+.item.row .desc{font-size:16.7px }
+.item.row .meta .nm{font-size:21.8px }
+.pricebtn{font-size:16.7px }
+.tabs button.persontab{font-size:20.3px }
+html body #phone #pane-items .pricebtn{font-size:15.9px }
+#phone .tabs button{height:41px }#phone .item .art{height:70px }#phone .grid3 .item .art{height:75px }#phone .grid3 .item.person .art{height:96px }#phone .item .nm{min-height:29px ;height:auto }#phone .buy{width:116px ;height:33px ;line-height:33px }#phone .grid3 .buy{width:107px }#phone .pricebtn{width:151px ;height:39px ;padding:0 15px 0 38px }#phone .item.row{min-height:136px ;padding:10px 13px }#phone .item.row .icon{width:78px ;height:78px }#phone .item .pr{min-height:25px }#phone .item .pr .pic{height:23px }html body #phone#phone #pane-items .pricebtn{width:191px ;height:44px ;padding:0 23px 0 55px }
 }
 </style>
 <style>/* ninefix70-B shop person/use/price */
 
-#phone .item.person .art>img{object-fit:cover!important;object-position:50% 0!important;transform:translateX(4%)}
-#phone .buy{white-space:nowrap!important;overflow:visible!important}
-#phone .grid3 .buy{width:88px!important;max-width:100%!important}
-#phone .item .pr .pic{height:20px!important;width:auto!important;flex:none!important}
-#phone #pane-items .pricebtn{padding-left:48px!important;text-align:center!important;white-space:nowrap!important}
-#phone .pricebtn{background-position:left center!important}
+#phone .item.person .art>img{object-fit:cover;object-position:50% 0;transform:translateX(4%)}
+#phone .buy{white-space:nowrap;overflow:visible}
+#phone .grid3 .buy{width:88px;max-width:100%}
+#phone .item .pr .pic{height:20px;width:auto;flex:none}
+#phone #pane-items .pricebtn{padding-left:48px;text-align:center;white-space:nowrap}
+#phone .pricebtn{background-position:left center}
 
 </style><script>/* 板子每行刪真人可玩標籤（保留頂部共40板說明）；底導覽當前頁保險亮金 */
 (function(){
@@ -910,19 +930,19 @@ var name=document.getElementById('editName'),title=document.getElementById('edit
 if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
  var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
  btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
-  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
+  'background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;font-weight:900;font-size:15px';
  name.parentNode.insertBefore(btn,name);
  btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
   btn.textContent='編輯中…改完撳儲存';name.focus();});}
 })();</script><style>/* hk-final-fix-20261231 shop 對參考圖：分類文字膠囊去六角框、卡圖統一比例唔空白 */
-#phone .tabs{display:flex!important;gap:6px!important;padding:6px 10px!important;overflow-x:auto;scrollbar-width:none}
-#phone .tabs::-webkit-scrollbar{display:none!important}
-#phone .tabs button{flex:1 1 0!important;min-width:0;padding:9px 4px!important;clip-path:none!important;border-radius:999px!important;background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.65)!important;color:#E8DCC0!important;font-size:14px!important;font-weight:900;white-space:nowrap}
-#phone .tabs button img{display:none!important}
-#phone .tabs button.on,#phone .tabs button[aria-selected="true"]{background:linear-gradient(135deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
-#phone .grid2 .item .art,#phone .grid3 .item .art{aspect-ratio:1/1!important;width:78%!important;margin:0 auto!important;display:flex;align-items:center;justify-content:center;overflow:hidden}
-#phone .grid2 .item .art img,#phone .grid3 .item .art img{width:100%!important;height:100%!important;object-fit:contain!important}
-#phone .item .nm{background:transparent!important;color:#F6D88C!important}
+#phone .tabs{display:flex;gap:6px;padding:6px 10px;overflow-x:auto;scrollbar-width:none}
+#phone .tabs::-webkit-scrollbar{display:none;width:0;height:0}
+#phone .tabs button{flex:1 1 0;min-width:0;padding:9px 4px;clip-path:none;border-radius:999px;background:rgba(18,22,42,.85);border:1px solid rgba(200,169,110,.65);color:#E8DCC0;font-size:14px;font-weight:900;white-space:nowrap}
+#phone .tabs button img{display:none}
+#phone .tabs button.on,#phone .tabs button[aria-selected="true"]{background:linear-gradient(135deg,#F6D88C,#C8933A);color:#3A2204}
+#phone .grid2 .item .art,#phone .grid3 .item .art{aspect-ratio:1/1;width:78%;margin:0 auto;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#phone .grid2 .item .art img,#phone .grid3 .item .art img{width:100%;height:100%;object-fit:contain}
+#phone .item .nm{background:transparent;color:#F6D88C}
 </style>
 <script>(function(){document.querySelectorAll('.tabs button').forEach(function(b){
  var label=b.getAttribute('aria-label')||'';if(label&&!b.querySelector('.hk-tab-label')){
@@ -930,22 +950,275 @@ if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
  function sync(){document.querySelectorAll('.tabs button').forEach(function(x){
    x.classList.toggle('on',x===b);});}
  b.addEventListener('click',sync);});
- var first=document.querySelector('.tabs button');if(first)first.classList.add('on');})();</script><style>/* hk-deviation-fix-20261231b Leung偏差修正 */
-#phone{height:100dvh!important;max-height:100dvh!important}
+})();</script><style>/* hk-deviation-fix-20261231b Leung偏差修正 */
+#phone{height:100dvh;max-height:100dvh}
 
 /* shop: 分類圓角膠囊去六角、商品圖放大照參考圖 */
-#phone .tabs{background:transparent!important;border:0!important;padding:8px 12px 6px!important;gap:6px!important}
-#phone .tabs button{height:38px!important;border-radius:999px!important;clip-path:none!important;
- background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.65)!important;color:#E8DCC0!important}
-#phone .tabs button::before,#phone .tabs button::after{content:none!important;display:none!important}
-#phone .tabs button.on{background:linear-gradient(135deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
+#phone .tabs{background:transparent;border:0;padding:8px 12px 6px;gap:6px}
+#phone .tabs button{height:38px;border-radius:999px;clip-path:none;
+ background:rgba(18,22,42,.85);border:1px solid rgba(200,169,110,.65);color:#E8DCC0}
+#phone .tabs button::before,#phone .tabs button::after{content:none;display:none}
+#phone .tabs button.on{background:linear-gradient(135deg,#F6D88C,#C8933A);color:#3A2204;
  box-shadow:0 0 14px rgba(246,216,140,.45)}
 #phone .hk-tab-label{font-size:14px;font-weight:900;white-space:nowrap}
-#phone .grid2 .item{padding:12px 10px 14px!important}
-#phone .grid2 .item .art{height:128px!important;width:96%!important;aspect-ratio:auto!important;margin:4px auto 6px!important}
-#phone .grid2 .item .art img{width:100%!important;height:100%!important;object-fit:contain!important}
-#phone .grid3 .item .art{height:96px!important;width:96%!important}
-#phone .item .nm{font-size:16px!important;min-height:0!important}
-#phone .item .pr{font-size:15px!important}
-</style><style>/* hk-deviation-fix2 */html body #phone{height:100dvh!important;max-height:100dvh!important;width:100vw!important;margin:0!important}html body #phone .tabs{border:0!important;background:transparent!important}html body #phone .tabs button::before,html body #phone .tabs button::after{content:none!important;display:none!important;background:none!important;clip-path:none!important}html body #phone .tabs button{background-image:none!important}</style><style>/* hk-deviation-fix5 */html body #phone{height:100vh!important;height:100dvh!important;min-height:100dvh!important;align-self:stretch!important}body{align-items:stretch!important}</style></body>
+#phone .grid2 .item{padding:12px 10px 14px}
+#phone .grid2 .item .art{height:128px;width:96%;aspect-ratio:auto;margin:4px auto 6px}
+#phone .grid2 .item .art img{width:100%;height:100%;object-fit:contain}
+#phone .grid3 .item .art{height:96px;width:96%}
+#phone .item .nm{font-size:16px;min-height:0}
+#phone .item .pr{font-size:15px}
+</style><style>/* hk-deviation-fix2 */html body #phone{height:100dvh;max-height:100dvh;width:100vw;margin:0}html body #phone .tabs{border:0;background:transparent}html body #phone .tabs button::before,html body #phone .tabs button::after{content:none;display:none;background:none;clip-path:none}html body #phone .tabs button{background-image:none}</style><style>/* hk-deviation-fix5 */html body #phone{height:100vh;height:100dvh;min-height:100dvh;align-self:stretch}body{align-items:stretch}</style><style>
+/* devfix-E 2027-01-01 對參考圖: topbar一行/標題/底tab/玻璃膠囊 (只本頁) */
+html body #phone#phone#phone{height:100dvh!important;max-height:100dvh!important;width:100vw!important;margin:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+html body #phone#phone#phone *{scrollbar-width:none!important}
+html body #phone#phone#phone *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+html body #phone#phone#phone .topbar.hk-topbar,html body #phone#phone#phone .topbar{display:grid!important;grid-template-columns:60px minmax(0,1fr) 28px 28px!important;grid-template-rows:30px 32px!important;column-gap:4px!important;row-gap:0!important;height:74px!important;min-height:74px!important;flex:none!important;padding:6px 8px 2px!important;align-items:center!important;background:transparent!important;border:none!important;box-shadow:none!important;position:relative!important;overflow:visible!important;z-index:20!important}
+html body #phone#phone#phone .topbar::after{content:""!important;position:absolute!important;left:0!important;right:0!important;top:68px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(200,169,110,.75) 18%,rgba(200,169,110,.75) 82%,transparent)!important;z-index:0!important}
+html body #phone#phone#phone .topbar .avatar{grid-column:1!important;grid-row:1/3!important;width:58px!important;height:58px!important;margin:0!important;align-self:start!important;position:relative!important;background:none!important;border:none!important;box-shadow:none!important;overflow:visible!important;z-index:2!important}
+html body #phone#phone#phone .topbar .avatar img{width:58px!important;height:58px!important;border-radius:50%!important;object-fit:cover!important;border:2px solid #C8A96E!important;box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+html body #phone#phone#phone .topbar .avatar .lv{position:absolute!important;right:-9px!important;bottom:0!important;left:auto!important;top:auto!important;padding:1px 6px!important;border-radius:6px!important;background:rgba(18,22,42,.92)!important;border:1px solid rgba(200,169,110,.85)!important;color:#F6D88C!important;font-size:10.5px!important;line-height:1.3!important;clip-path:none!important;z-index:3!important}
+html body #phone#phone#phone .topbar .pills{grid-column:2!important;grid-row:1!important;display:flex!important;gap:4px!important;justify-content:space-between!important;align-items:center!important;margin:0!important;min-width:0!important;z-index:2!important}
+html body #phone#phone#phone .topbar .pill{display:inline-flex!important;align-items:center!important;gap:2px!important;height:27px!important;padding:0 5px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;color:#F5E6C8!important;font-size:11px!important;font-weight:700!important;letter-spacing:-.3px!important;white-space:nowrap!important;text-decoration:none!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;box-shadow:none!important;flex:none!important;overflow:visible!important;max-width:none!important}
+html body #phone#phone#phone .topbar .pill .pic{width:13px!important;height:13px!important;object-fit:contain!important}
+html body #phone#phone#phone .topbar .pill b{color:#F5E6C8!important;font-size:11.5px!important;font-weight:800!important}
+html body #phone#phone#phone .topbar .pill-main{display:inline-flex!important;align-items:center!important;gap:2px!important;color:#F5E6C8!important;text-decoration:none!important}
+html body #phone#phone#phone .topbar .pill-plus,html body #phone#phone#phone .topbar .who-title,html body #phone#phone#phone .topbar .expbar,html body #phone#phone#phone .topbar .who-pen,html body #phone#phone#phone .topbar .taskbtn,html body #phone#phone#phone .topbar .sig,html body #phone#phone#phone .topdiv{display:none!important}
+html body #phone#phone#phone .topbar .who{grid-column:2!important;grid-row:2!important;justify-self:start!important;align-self:center!important;width:auto!important;min-width:112px!important;height:27px!important;margin:0!important;padding:0 16px!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)!important;backdrop-filter:blur(12px)!important;z-index:2!important;text-decoration:none!important}
+html body #phone#phone#phone .topbar .who .nm,html body #phone#phone#phone .topbar .who .nm-row{color:#F5E6C8!important;-webkit-text-fill-color:#F5E6C8!important;background:none!important;font-size:15px!important;font-weight:900!important;letter-spacing:2px!important;margin:0!important;padding:0!important;white-space:nowrap!important}
+html body #phone#phone#phone .topbar a.ic{grid-row:1!important;width:28px!important;height:28px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.55)!important;border-radius:50%!important;box-shadow:none!important;position:relative!important;z-index:2!important;backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone .topbar a.ic[href="settings.html"]{grid-column:3!important}
+html body #phone#phone#phone .topbar a.ic[href="mail.html"]{grid-column:4!important}
+html body #phone#phone#phone .topbar a.ic img{width:19px!important;height:19px!important;object-fit:contain!important}
+html body #phone#phone#phone .topbar a.ic.hk-mail-dot::after{content:attr(data-unread)!important;display:block!important;position:absolute!important;top:-6px!important;right:-6px!important;min-width:15px!important;height:15px!important;padding:0 3px!important;border-radius:999px!important;background:#e63946!important;color:#fff!important;font-size:10px!important;font-weight:900!important;line-height:15px!important;text-align:center!important;border:1.5px solid #141a30!important;z-index:4!important}
+@media (max-width:380px){html body #phone#phone#phone .topbar .pill{font-size:10px!important;padding:0 4px!important}html body #phone#phone#phone .topbar .pill b{font-size:10.5px!important}}
+html body #phone#phone#phone .topbar .pill::before,html body #phone#phone#phone .topbar .pill::after{content:none!important;display:none!important}
+/* 標題行: 返回膠囊 + 置中金字牌匾感, 一行唔疊 */
+html body #phone#phone#phone .titlebar{flex:none!important;display:flex!important;align-items:center!important;gap:8px!important;height:56px!important;min-height:56px!important;margin:0!important;padding:4px 12px 2px!important;position:relative!important;background:transparent!important}
+html body #phone#phone#phone .titlebar .backbtn,html body #phone#phone#phone .titlebar .backchev,html body #phone#phone#phone .titlebar .plaquebtn,html body #phone#phone#phone .titlebar .ratebtn{position:static!important;transform:none!important;flex:none!important;width:auto!important;min-width:66px!important;height:36px!important;padding:0 14px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.75)!important;color:#F5E6C8!important;font-size:14.5px!important;font-weight:800!important;text-decoration:none!important;backdrop-filter:blur(12px)!important;box-shadow:none!important;white-space:nowrap!important}
+html body #phone#phone#phone .titlebar .plaquebtn .plaque-tx{color:#F5E6C8!important;font-size:14.5px!important;font-weight:800!important}
+html body #phone#phone#phone .titlebar h1.std-title{flex:1!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:8px 0 0!important;background:none!important;background-image:none!important;filter:none!important;text-align:center!important;position:relative!important;overflow:visible!important;clip:auto!important;white-space:nowrap!important}
+html body #phone#phone#phone .titlebar h1.std-title::before{content:"☾";position:absolute;top:-2px;left:50%;transform:translateX(-50%);font-size:15px;color:#F6D88C;line-height:1}
+html body #phone#phone#phone .titlebar h1.std-title span{font-size:29px!important;font-weight:900!important;letter-spacing:5px!important;text-indent:5px;color:#F6D88C!important;-webkit-text-fill-color:#F6D88C!important;background:none!important;text-shadow:0 2px 12px rgba(0,0,0,.65)!important}
+/* 底tab */
+html body #phone#phone#phone .bottomnav{flex:none!important;position:relative!important;background:rgba(12,16,34,.94)!important;background-image:none!important;border-top:1px solid rgba(200,169,110,.75)!important;backdrop-filter:blur(12px)!important;padding:0 0 env(safe-area-inset-bottom)!important;box-shadow:none!important;margin-top:auto!important}
+html body #phone#phone#phone .bottomnav .navdiv{display:none!important}
+html body #phone#phone#phone .bottomnav .navrow{display:flex!important;height:70px!important}
+html body #phone#phone#phone .bottomnav .navrow a{flex:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:6px 0 8px!important;color:#B8C0D4!important;font-size:13.5px!important;line-height:1.15!important;text-decoration:none!important;border:0!important;background:transparent!important;position:relative!important}
+html body #phone#phone#phone .bottomnav .navrow a img{height:33px!important;width:auto!important;display:block!important;opacity:.75!important;filter:brightness(1.05)!important}
+html body #phone#phone#phone .bottomnav .navrow a.on{color:#F6D88C!important;font-weight:900!important;background:rgba(200,169,110,.14)!important}
+html body #phone#phone#phone .bottomnav .navrow a.on img{opacity:1!important;filter:brightness(1.18)!important}
+html body #phone#phone#phone .bottomnav .navrow a.on::after{content:""!important;position:absolute!important;left:18%!important;right:18%!important;bottom:2px!important;height:3px!important;border-radius:3px!important;background:linear-gradient(90deg,transparent,#F6D88C,transparent)!important;box-shadow:0 0 10px rgba(246,216,140,.8)!important}
+html body #phone#phone#phone main{flex:1!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important}
+
+html body #phone#phone#phone .titlebar{display:grid!important;grid-template-columns:72px minmax(0,1fr) 72px!important}
+html body #phone#phone#phone .titlebar .plaquebtn{min-width:0!important;width:72px!important;padding:0 6px!important}
+html body #phone#phone#phone .tabs{flex:none!important;display:flex!important;gap:5px!important;padding:8px 12px 10px!important;background:transparent!important;border:0!important;overflow:visible!important}
+html body #phone#phone#phone .tabs button{flex:1 1 0!important;min-width:0!important;height:42px!important;padding:0 2px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;color:#E8DCC0!important;font-size:14.5px!important;font-weight:900!important;white-space:nowrap!important;backdrop-filter:blur(12px)!important;box-shadow:none!important;clip-path:none!important}
+html body #phone#phone#phone .tabs button::before,html body #phone#phone#phone .tabs button::after{content:none!important;display:none!important}
+html body #phone#phone#phone .tabs button.on{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;border-color:#F6D88C!important;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)!important}
+html body #phone#phone#phone .hk-tab-label{font-size:14.5px!important;font-weight:900!important;white-space:nowrap!important}
+html body #phone#phone#phone main{padding:2px 0 14px!important;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 24px),transparent)!important;mask-image:linear-gradient(180deg,#000 calc(100% - 24px),transparent)!important}
+html body #phone#phone#phone .grid2,html body #phone#phone#phone .grid3{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;padding:6px 14px 14px!important}
+html body #phone#phone#phone .item{border-radius:16px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;backdrop-filter:blur(12px)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important;padding:14px 12px 14px!important;text-align:center!important;display:flex!important;flex-direction:column!important;align-items:center!important}
+html body #phone#phone#phone .item .nm{font-size:18px!important;font-weight:900!important;color:#F5E6C8!important;background:transparent!important;padding:0 2px 6px!important;margin:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important;min-height:0!important}
+html body #phone#phone#phone .item .art{height:116px!important;width:100%!important;aspect-ratio:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:hidden!important;margin:0!important}
+html body #phone#phone#phone .item .art img{max-width:100%!important;max-height:100%!important;width:auto!important;height:auto!important;object-fit:contain!important}
+html body #phone#phone#phone .item.person .art{height:122px!important}
+html body #phone#phone#phone .item .pr{display:flex!important;align-items:center!important;gap:6px!important;font-size:17px!important;font-weight:900!important;color:#F5E6C8!important;padding:9px 0 8px!important}
+html body #phone#phone#phone .item .pr .pic{width:18px!important;height:18px!important;object-fit:contain!important}
+html body #phone#phone#phone .item .buy{min-width:124px!important;height:44px!important;padding:0 24px!important;border-radius:12px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;border:1px solid #F6D88C!important;font-size:16.5px!important;font-weight:900!important;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)!important;margin-top:auto!important}
+html body #phone#phone#phone .item .buy:disabled{background:rgba(46,90,64,.85)!important;color:#D8F0DC!important;border-color:rgba(140,200,150,.7)!important;box-shadow:none!important}
+html body #phone#phone#phone .item .st{font-size:12px!important;color:#B8C0D4!important;min-height:0!important}
+html body #phone#phone#phone .sec{flex:none!important;display:flex!important;align-items:center!important;justify-content:center!important;height:40px!important;padding:2px 14px 0!important}
+html body #phone#phone#phone .sec img{height:34px!important;width:auto!important;max-width:92%!important;object-fit:contain!important}
+/* 特效兩區: 名牌+寬圖+價+掣, 兩區一屏 */
+html body #phone#phone#phone #pane-effect .item .nm{width:100%!important;padding:8px 4px!important;border-radius:10px!important;background:rgba(10,14,32,.72)!important;border:1px solid rgba(200,169,110,.45)!important;font-size:16.5px!important}
+html body #phone#phone#phone #pane-effect .item .art{height:68px!important;margin-top:10px!important;border-radius:12px!important;border:1px solid rgba(200,169,110,.55)!important;background:rgba(10,14,32,.55)!important}
+html body #phone#phone#phone #pane-effect .item .art img{width:100%!important;height:100%!important;object-fit:cover!important}
+html body #phone#phone#phone #pane-effect .grid2,html body #phone#phone#phone #pane-effect .grid3{padding-bottom:8px!important}
+/* 道具單列雙價掣對齊 */
+html body #phone#phone#phone #pane-items{display:flex!important;flex-direction:column!important;gap:14px!important;padding:8px 14px 14px!important}
+html body #phone#phone#phone #pane-items .item.row{flex:none!important;height:118px!important;min-height:118px!important;display:grid!important;grid-template-columns:82px minmax(0,1fr) 122px!important;align-items:center!important;gap:12px!important;padding:16px!important;text-align:left!important}
+html body #phone#phone#phone #pane-items .item.row .icon{width:82px!important;height:82px!important;object-fit:contain!important;padding:2px!important;border-radius:12px!important;border:1px solid rgba(200,169,110,.6)!important;background:rgba(10,14,32,.5)!important}
+html body #phone#phone#phone #pane-items .meta{min-width:0!important}
+html body #phone#phone#phone #pane-items .meta .nm{font-size:19px!important;padding:0!important;text-align:left!important;width:auto!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important}
+html body #phone#phone#phone #pane-items .meta .desc{font-size:13.5px!important;line-height:1.5!important;color:#B8C0D4!important;margin-top:6px!important}
+html body #phone#phone#phone #pane-items .prices{display:flex!important;flex-direction:column!important;gap:10px!important}
+html body #phone#phone#phone #pane-items .pricebtn{width:122px!important;height:44px!important;padding:0 8px!important;border-radius:999px!important;font-size:15.5px!important;font-weight:900!important;white-space:nowrap!important}
+html body #phone#phone#phone #pane-items .pricebtn.crystal{background:rgba(24,30,58,.85)!important;color:#F5E6C8!important;border:1px solid rgba(200,169,110,.7)!important;backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone #pane-items .pricebtn.coin{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;border:1px solid #F6D88C!important;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)!important}
+html body #phone#phone#phone #pane-items .item.row .st{display:none!important}
+@media (max-width:380px){html body #phone#phone#phone .tabs button,html body #phone#phone#phone .hk-tab-label{font-size:13px!important}html body #phone#phone#phone #pane-items .item.row{grid-template-columns:68px minmax(0,1fr) 108px!important;padding:12px!important}html body #phone#phone#phone #pane-items .pricebtn{width:108px!important;font-size:14px!important}}
+@media (max-height:820px){html body #phone#phone#phone .item .art{height:104px!important}html body #phone#phone#phone #pane-effect .item .art{height:58px!important}html body #phone#phone#phone #pane-items .item.row{min-height:112px!important}}
+</style><style>/* devfix2-E */
+/* devfix2-E 2027-01-01 二次對圖: 附圖1206x2144量度 %W字體/%H位置 (只本頁) */
+html body #phone#phone#phone#phone .topbar{grid-template-columns:17.5vw minmax(0,1fr) 7.2vw 7.2vw!important;grid-template-rows:4.6dvh 4.8dvh!important;column-gap:1vw!important;height:11.4dvh!important;min-height:11.4dvh!important;padding:1.1dvh 3.2vw 0!important}
+html body #phone#phone#phone#phone .topbar::after{top:10.6dvh!important}
+html body #phone#phone#phone#phone .topbar .avatar,html body #phone#phone#phone#phone .topbar .avatar img{width:16.8vw!important;height:16.8vw!important}
+html body #phone#phone#phone#phone .topbar .avatar .lv{right:-2.6vw!important;padding:.2dvh 1.6vw!important;font-size:2.9vw!important;border-radius:1.6vw!important}
+html body #phone#phone#phone#phone .topbar .pill{height:3.5dvh!important;padding:0 1.7vw!important;font-size:3.55vw!important;gap:.7vw!important}
+html body #phone#phone#phone#phone .topbar .pill b{font-size:3.7vw!important}
+html body #phone#phone#phone#phone .topbar .pill .pic{width:3.6vw!important;height:3.6vw!important}
+html body #phone#phone#phone#phone .topbar .who{min-width:23vw!important;height:3.7dvh!important;padding:0 4vw!important}
+html body #phone#phone#phone#phone .topbar .who .nm,html body #phone#phone#phone#phone .topbar .who .nm-row{font-size:4.5vw!important;letter-spacing:.6vw!important}
+html body #phone#phone#phone#phone .topbar a.ic{width:7.2vw!important;height:7.2vw!important}
+html body #phone#phone#phone#phone .topbar a.ic img{width:4.9vw!important;height:4.9vw!important}
+html body #phone#phone#phone#phone .titlebar{height:7.6dvh!important;min-height:7.6dvh!important;padding:.6dvh 4.3vw 0!important;justify-content:space-between!important}
+html body #phone#phone#phone#phone .titlebar .backbtn,html body #phone#phone#phone#phone .titlebar .backchev,html body #phone#phone#phone#phone .titlebar .plaquebtn,html body #phone#phone#phone#phone .titlebar .ratebtn{min-width:16.5vw!important;height:4.7dvh!important;padding:0 3.4vw!important;font-size:4.3vw!important;position:relative!important;z-index:3!important}
+html body #phone#phone#phone#phone .titlebar .plaquebtn .plaque-tx{font-size:4.3vw!important}
+html body #phone#phone#phone#phone .titlebar h1.std-title{position:absolute!important;left:0!important;right:0!important;top:50%!important;transform:translateY(-46%)!important;padding:0!important;pointer-events:none!important;z-index:1!important}
+html body #phone#phone#phone#phone .titlebar h1.std-title::before{top:-2.4dvh!important;font-size:4.4vw!important}
+html body #phone#phone#phone#phone .titlebar h1.std-title span{font-size:8.8vw!important;letter-spacing:1.6vw!important;text-indent:1.6vw!important}
+html body #phone#phone#phone#phone .bottomnav .navrow{height:8.7dvh!important}
+html body #phone#phone#phone#phone .bottomnav .navrow a{font-size:4.25vw!important;gap:.35dvh!important;padding:.7dvh 0 .9dvh!important}
+html body #phone#phone#phone#phone .bottomnav .navrow a img{height:3.9dvh!important}
+
+html body #phone#phone#phone#phone .titlebar h1.std-title span{font-size:8.8vw!important}
+html body #phone#phone#phone#phone .tabs{margin:.5dvh 3.4vw 0!important;padding:0!important;gap:1.8vw!important;background:transparent!important;border:0!important;backdrop-filter:none!important}
+html body #phone#phone#phone#phone .tabs button{height:4.9dvh!important;font-size:4.45vw!important;padding:0 .4vw!important;background:rgba(18,22,42,.58)!important;border:1px solid rgba(200,169,110,.65)!important}
+html body #phone#phone#phone#phone .tabs button.on{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border-color:#F6D88C!important;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)!important}
+html body #phone#phone#phone#phone main{padding:1.6dvh 4.3vw 1.4dvh!important}
+html body #phone#phone#phone#phone .grid2,html body #phone#phone#phone#phone .grid3{gap:3.4vw!important}
+html body #phone#phone#phone#phone .item{padding:2dvh 2.6vw 1.9dvh!important;border-radius:3.8vw!important}
+html body #phone#phone#phone#phone .item .nm{font-size:5.25vw!important;line-height:1.25!important}
+html body #phone#phone#phone#phone .item .art{height:14.5dvh!important;margin:1.2dvh 0 .8dvh!important}
+html body #phone#phone#phone#phone .item .art img{max-height:14.5dvh!important}
+html body #phone#phone#phone#phone .item .pr{font-size:5vw!important}
+html body #phone#phone#phone#phone .item .pr .pic{width:5vw!important;height:5vw!important}
+html body #phone#phone#phone#phone .item .buy{width:62%!important;height:4.9dvh!important;font-size:5vw!important;margin-top:1dvh!important;border-radius:2.6vw!important}
+html body #phone#phone#phone#phone .item .st{font-size:4.2vw!important}
+html body #phone#phone#phone#phone .sec{margin:.4dvh 0 1.6dvh!important}
+html body #phone#phone#phone#phone .sec img{height:4.6dvh!important}
+html body #phone#phone#phone#phone #pane-effect .item{padding:1.5dvh 2.6vw 1.7dvh!important}
+html body #phone#phone#phone#phone #pane-effect .item .nm{font-size:4.9vw!important;padding:.8dvh 1vw!important}
+html body #phone#phone#phone#phone #pane-effect .item .art{height:7.6dvh!important;margin:1.1dvh 0 .7dvh!important}
+html body #phone#phone#phone#phone #pane-effect .item .art img{max-height:7.6dvh!important;width:100%!important;object-fit:cover!important;border-radius:2.4vw!important}
+html body #phone#phone#phone#phone #pane-items .item.row{height:14.6dvh!important;padding:1.6dvh 3.6vw!important;margin-bottom:1.7dvh!important;border-radius:3.8vw!important;gap:3vw!important}
+html body #phone#phone#phone#phone #pane-items .item.row .icon{width:16.5vw!important;height:16.5vw!important}
+html body #phone#phone#phone#phone #pane-items .meta .nm{font-size:5.7vw!important;text-align:left!important}
+html body #phone#phone#phone#phone #pane-items .meta .desc{font-size:3.85vw!important;margin-top:.7dvh!important;white-space:nowrap!important}
+html body #phone#phone#phone#phone #pane-items .prices{gap:1.1dvh!important}
+html body #phone#phone#phone#phone #pane-items .pricebtn{width:29vw!important;height:4.7dvh!important;font-size:4.7vw!important}
+</style><style>/* devfix2b-E */
+html body #phone#phone#phone#phone .tabs button{font-size:4.2vw!important}
+html body #phone#phone#phone#phone .item .nm{width:100%!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:4.95vw!important}
+html body #phone#phone#phone#phone .item .art{height:13.2dvh!important} html body #phone#phone#phone#phone .item .art img{max-height:13.2dvh!important;object-fit:contain!important}
+html body #phone#phone#phone#phone #pane-effect .item .art{height:6.9dvh!important} html body #phone#phone#phone#phone #pane-effect .item .art img{max-height:6.9dvh!important;object-fit:cover!important}
+html body #phone#phone#phone#phone .sec{margin:.2dvh 0 1.2dvh!important} html body #phone#phone#phone#phone .sec img{height:4.2dvh!important}
+html body #phone#phone#phone#phone #pane-items .item.row{display:flex!important;align-items:center!important}
+html body #phone#phone#phone#phone #pane-items .meta{flex:1 1 0!important;min-width:0!important;position:static!important}
+html body #phone#phone#phone#phone #pane-items .meta .nm{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+html body #phone#phone#phone#phone #pane-items .meta .desc{font-size:3.6vw!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #phone#phone#phone#phone #pane-items .prices{flex:none!important;position:static!important;display:flex!important;flex-direction:column!important}
+html body #phone#phone#phone#phone #pane-items .item.row .icon{flex:none!important;position:static!important}
+</style><style>/* devfix2c-E */
+html body #phone#phone#phone#phone .topbar{grid-template-columns:16.2vw minmax(0,1fr) 6.8vw 6.8vw!important;padding-left:2.6vw!important;padding-right:2.6vw!important}
+html body #phone#phone#phone#phone .topbar .pill{font-size:3.05vw!important;padding:0 1.15vw!important;gap:.55vw!important}
+html body #phone#phone#phone#phone .topbar .pill b{font-size:3.2vw!important} html body #phone#phone#phone#phone .topbar .pill .pic{width:3.1vw!important;height:3.1vw!important}
+html body #phone#phone#phone#phone .topbar a.ic{width:6.8vw!important;height:6.8vw!important}
+html body #phone#phone#phone#phone .titlebar{position:relative!important}
+html body #phone#phone#phone#phone .titlebar .backbtn,html body #phone#phone#phone#phone .titlebar .backchev,html body #phone#phone#phone#phone .titlebar .plaquebtn:first-child{position:absolute!important;left:4.3vw!important;top:50%!important;transform:translateY(-50%)!important}
+html body #phone#phone#phone#phone .titlebar .plaquebtn:last-child,html body #phone#phone#phone#phone .titlebar .ratebtn{position:absolute!important;right:4.3vw!important;left:auto!important;top:50%!important;transform:translateY(-50%)!important}
+html body #phone#phone#phone#phone .bottomnav{height:8.7dvh!important;flex:none!important} html body #phone#phone#phone#phone .bottomnav .navrow{height:100%!important}
+
+html body #phone#phone#phone#phone .tabs button:nth-child(3){flex:1.35 1 0!important}
+html body #phone#phone#phone#phone .item{padding:1.6dvh 2.6vw 1.5dvh!important} html body #phone#phone#phone#phone .item .art{height:12.2dvh!important;margin:.9dvh 0 .6dvh!important}
+html body #phone#phone#phone#phone .item .art img{max-height:12.2dvh!important} html body #phone#phone#phone#phone .item .buy{height:4.6dvh!important;margin-top:.8dvh!important}
+html body #phone#phone#phone#phone #pane-effect .item .art{height:6.2dvh!important} html body #phone#phone#phone#phone #pane-effect .item .art img{max-height:6.2dvh!important}
+html body #phone#phone#phone#phone .sec img{height:3.8dvh!important}
+html body #phone#phone#phone#phone #pane-items .item.row{flex-direction:row!important}
+</style><style>/* devfix2d-E */
+html body #phone#phone#phone#phone #pane-items .item.row .icon{width:14.5vw!important;height:14.5vw!important}
+html body #phone#phone#phone#phone #pane-items .meta .nm{font-size:5.15vw!important} html body #phone#phone#phone#phone #pane-items .meta .desc{font-size:3.35vw!important}
+html body #phone#phone#phone#phone #pane-items .pricebtn{width:27vw!important;font-size:4.4vw!important}
+html body #phone#phone#phone#phone #pane-effect .item{padding:1.3dvh 2.6vw 1.4dvh!important}
+html body #phone#phone#phone#phone #pane-effect .item .art{height:5.8dvh!important} html body #phone#phone#phone#phone #pane-effect .item .art img{max-height:5.8dvh!important}
+html body #phone#phone#phone#phone .sec{margin:.1dvh 0 .9dvh!important}
+</style><style>/* devfix2e-E */html body #phone#phone#phone#phone #pane-items .meta .nm{font-size:4.9vw!important} html body #phone#phone#phone#phone #pane-items .meta .desc{font-size:3.12vw!important;letter-spacing:-.02em!important}</style><style>/* devfix2f-E */html body #phone#phone#phone#phone #pane-items .meta .desc{font-size:2.98vw!important}</style><style>/* devfix2g-E */html body #phone#phone#phone#phone #pane-items .item.row .icon{width:13vw!important;height:13vw!important} html body #phone#phone#phone#phone #pane-items .pricebtn{width:25.5vw!important}</style>
+<style>/* devfix3-H 2027-01-02 對附圖1206x2144量度: 牌匾/膠囊/底tab比例 (只本頁) */
+html body #phone#phone#phone#phone#phone .topbar{grid-template-columns:16.5vw minmax(0,1fr) 6.6vw 6.6vw!important;grid-template-rows:4.5dvh 4.7dvh!important;height:12.6dvh!important;min-height:12.6dvh!important;padding:1.2dvh 3vw 0!important;column-gap:1.2vw!important}
+html body #phone#phone#phone#phone#phone .topbar::after{top:11.7dvh!important}
+html body #phone#phone#phone#phone#phone .topbar .avatar,html body #phone#phone#phone#phone#phone .topbar .avatar img{width:16.5vw!important;height:16.5vw!important}
+html body #phone#phone#phone#phone#phone .topbar .pill{height:2.9dvh!important;font-size:3vw!important;padding:0 1.5vw!important}
+html body #phone#phone#phone#phone#phone .topbar .pill b{font-size:3.15vw!important}
+html body #phone#phone#phone#phone#phone .topbar .pill .pic{width:3.4vw!important;height:3.4vw!important}
+html body #phone#phone#phone#phone#phone .topbar .who{min-width:25vw!important;height:3.5dvh!important}
+html body #phone#phone#phone#phone#phone .topbar .who .nm,html body #phone#phone#phone#phone#phone .topbar .who .nm-row{font-size:4.4vw!important}
+html body #phone#phone#phone#phone#phone .topbar a.ic{width:6.6vw!important;height:6.6vw!important}
+html body #phone#phone#phone#phone#phone .topbar a.ic img{width:4.6vw!important;height:4.6vw!important}
+html body #phone#phone#phone#phone#phone .titlebar{height:10.5dvh!important;min-height:10.5dvh!important;padding:0 4.3vw!important}
+html body #phone#phone#phone#phone#phone .titlebar h1.std-title{width:64vw!important;height:17.3vw!important;max-height:8.6dvh!important;display:flex!important;align-items:center!important;justify-content:center!important;background:url(assets/crops/shop-title-standard-clean.png) center/contain no-repeat!important}
+html body #phone#phone#phone#phone#phone .titlebar h1.std-title::before{content:none!important;display:none!important}
+html body #phone#phone#phone#phone#phone .titlebar h1.std-title span{font-size:6.3vw!important;letter-spacing:1.1vw!important;text-indent:1.1vw!important;padding-top:.6dvh!important;color:#F6D88C!important;-webkit-text-fill-color:#F6D88C!important;text-shadow:0 2px 8px rgba(0,0,0,.7)!important}
+html body #phone#phone#phone#phone#phone .titlebar .backbtn,html body #phone#phone#phone#phone#phone .titlebar .plaquebtn{min-width:15.5vw!important;height:3.7dvh!important;padding:0 3vw!important;font-size:4vw!important;background:rgba(18,22,42,.66)!important}
+html body #phone#phone#phone#phone#phone .titlebar .plaquebtn .plaque-tx{font-size:4vw!important}
+html body #phone#phone#phone#phone#phone .bottomnav{height:9.4dvh!important}
+html body #phone#phone#phone#phone#phone .bottomnav .navrow a{font-size:3.9vw!important;gap:.4dvh!important;padding:.8dvh 0 1dvh!important}
+html body #phone#phone#phone#phone#phone .bottomnav .navrow a img{height:3.7dvh!important}
+</style>
+<style>/* devfix3-H shop: tabs橢圓/卡26dvh/buy素材掣/道具icon+價錢素材 */
+html body #phone#phone#phone#phone#phone .titlebar .plaquebtn:last-child .plaque-tx::before{content:"";display:inline-block;width:4.6vw;height:4.6vw;margin-right:1.2vw;vertical-align:-1.2vw;background:url(assets/crops/ic-coin.png) center/contain no-repeat}
+html body #phone#phone#phone#phone#phone .tabs{margin:1.5dvh 3.4vw 0!important;padding:0!important;gap:1.7vw!important}
+html body #phone#phone#phone#phone#phone .tabs button{height:3.9dvh!important;font-size:3.8vw!important;border-radius:999px!important}
+html body #phone#phone#phone#phone#phone .hk-tab-label{font-size:3.8vw!important}
+html body #phone#phone#phone#phone#phone main{padding:2.1dvh 4.3vw 1.6dvh!important;-webkit-mask-image:none!important;mask-image:none!important}
+html body #phone#phone#phone#phone#phone .grid2,html body #phone#phone#phone#phone#phone .grid3{gap:1.9dvh 3.2vw!important;padding:0!important}
+html body #phone#phone#phone#phone#phone .item{position:relative!important;padding:1.7dvh 2.4vw 1.6dvh!important;border-radius:3.4vw!important;background:rgba(18,22,42,.58)!important;backdrop-filter:blur(12px)!important;border:1px solid rgba(200,169,110,.72)!important;box-shadow:inset 0 0 0 1px rgba(200,169,110,.18),0 10px 26px rgba(0,0,0,.35)!important}
+html body #phone#phone#phone#phone#phone .item::before,html body #phone#phone#phone#phone#phone .item::after{content:"";position:absolute;width:3.4vw;height:3.4vw;pointer-events:none;z-index:2}
+html body #phone#phone#phone#phone#phone .item::before{left:1.1vw;top:1.1vw;border-left:1.5px solid rgba(246,216,140,.85);border-top:1.5px solid rgba(246,216,140,.85);border-top-left-radius:2.4vw}
+html body #phone#phone#phone#phone#phone .item::after{right:1.1vw;bottom:1.1vw;border-right:1.5px solid rgba(246,216,140,.85);border-bottom:1.5px solid rgba(246,216,140,.85);border-bottom-right-radius:2.4vw}
+html body #phone#phone#phone#phone#phone .item .nm{font-size:4.6vw!important;line-height:1.3!important;color:#F0D08A!important;border:0!important;background:transparent!important;padding:0 1vw!important}
+html body #phone#phone#phone#phone#phone .item .art{height:13.6dvh!important;margin:1dvh 0 .3dvh!important}
+html body #phone#phone#phone#phone#phone .item .art img{max-height:13.6dvh!important}
+html body #phone#phone#phone#phone#phone .item .pr{font-size:4.4vw!important;padding:.6dvh 0 .9dvh!important;color:#F5E6C8!important}
+html body #phone#phone#phone#phone#phone .item .pr .pic{width:4.8vw!important;height:4.8vw!important}
+html body #phone#phone#phone#phone#phone .item .buy{width:50%!important;height:4.1dvh!important;margin-top:0!important;font-size:4.5vw!important;color:#3A2204!important;background:url(assets/crops/shop142-buy.png) center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:0 4px 16px rgba(200,147,58,.45)!important}
+html body #phone#phone#phone#phone#phone#phone .item .buy:disabled{width:58%!important;background:linear-gradient(135deg,#3E7A52,#24543A)!important;color:#E4F5E8!important;border:1px solid rgba(150,210,165,.75)!important;border-radius:999px!important;box-shadow:none!important;opacity:1!important}
+html body #phone#phone#phone#phone#phone .item .st{display:none!important}
+html body #phone#phone#phone#phone#phone .sec{height:auto!important;margin:.2dvh 0 1.5dvh!important;padding:0!important}
+html body #phone#phone#phone#phone#phone .sec img{width:100%!important;height:auto!important;max-width:100%!important}
+html body #phone#phone#phone#phone#phone #pane-effect .item{padding:1.5dvh 2.4vw 1.5dvh!important}
+html body #phone#phone#phone#phone#phone #pane-effect .item .nm{font-size:4.65vw!important;padding:.85dvh 1vw!important;border-radius:2.6vw!important;background:rgba(9,13,30,.78)!important;border:1px solid rgba(200,169,110,.45)!important;color:#F5E6C8!important}
+html body #phone#phone#phone#phone#phone #pane-effect .item .art{height:7.4dvh!important;margin:1.2dvh 0 .3dvh!important;border-radius:2.8vw!important;border:1px solid rgba(200,169,110,.6)!important;background:rgba(9,13,30,.6)!important;overflow:hidden!important}
+html body #phone#phone#phone#phone#phone #pane-effect .item .art img{width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important}
+html body #phone#phone#phone#phone#phone #pane-effect .item .buy{width:56%!important}
+html body #phone#phone#phone#phone#phone #pane-effect .item .buy:disabled{width:62%!important}
+html body #phone#phone#phone#phone#phone #pane-items{display:flex!important;flex-direction:column!important;gap:1.7dvh!important;padding:0!important}
+html body #phone#phone#phone#phone#phone #pane-items .item.row{height:14.6dvh!important;min-height:14.6dvh!important;margin:0!important;padding:1.6dvh 3.8vw!important;gap:3.4vw!important;text-align:left!important}
+html body #phone#phone#phone#phone#phone #pane-items .item.row .icon{width:16.8vw!important;height:16.8vw!important;padding:1.2vw!important;border-radius:2.6vw!important;border:1px solid rgba(200,169,110,.65)!important;background:rgba(9,13,30,.55)!important;object-fit:contain!important}
+html body #phone#phone#phone#phone#phone #pane-items .meta .nm{font-size:4.95vw!important;color:#F0D08A!important;text-align:left!important;padding:0!important}
+html body #phone#phone#phone#phone#phone #pane-items .meta .desc{font-size:3.45vw!important;margin-top:.8dvh!important;color:#D8DEEC!important}
+html body #phone#phone#phone#phone#phone #pane-items .prices{gap:1.2dvh!important}
+html body #phone#phone#phone#phone#phone #pane-items .pricebtn{width:27.5vw!important;height:4.1dvh!important;padding:0 2vw 0 7vw!important;font-size:4.35vw!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html body #phone#phone#phone#phone#phone #pane-items .pricebtn.crystal{background:url(assets/crops/shop142-price-crystal.png) center/100% 100% no-repeat!important;color:#F5E6C8!important}
+html body #phone#phone#phone#phone#phone #pane-items .pricebtn.coin{background:url(assets/crops/shop142-price-coin.png) center/100% 100% no-repeat!important;color:#3A2204!important}
+</style><style>/* batch7 */
+html body #phone#phone#phone#phone#phone#phone #pane-featured .item{padding:1.3dvh 2.6vw 1.2dvh!important}
+html body #phone#phone#phone#phone#phone#phone #pane-featured .item .art{height:11.4dvh!important;margin:.8dvh 0 .2dvh!important;display:flex!important;align-items:center!important;justify-content:center!important}
+html body #phone#phone#phone#phone#phone#phone #pane-featured .item .art img{height:100%!important;width:auto!important;max-width:100%!important;max-height:11.4dvh!important;object-fit:contain!important}
+html body #phone#phone#phone#phone#phone#phone .item .buy{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;border-radius:2.4vw!important;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)!important}
+</style><style>/* batch7b */html body #phone#phone#phone#phone#phone#phone #pane-featured .item .art img{display:block!important;opacity:1!important;visibility:visible!important;height:11.4dvh!important;width:auto!important}</style><style>/* batch8 shop effects/items 對附圖 */ 
+html body #phone#phone#phone#phone#phone#phone#phone .titlebar{height:8.6dvh!important;min-height:8.6dvh!important}
+html body #phone#phone#phone#phone#phone#phone#phone .titlebar h1.std-title{width:57vw!important}
+html body #phone#phone#phone#phone#phone#phone#phone .tabs{margin-top:.8dvh!important}
+html body #phone#phone#phone#phone#phone#phone#phone .tabs button{height:3.6dvh!important;border-radius:2.6vw!important}
+html body #phone#phone#phone#phone#phone#phone#phone main{padding-top:1.2dvh!important}
+html body #phone#phone#phone#phone#phone#phone#phone .sec{margin:.1dvh 0 .9dvh!important}
+html body #phone#phone#phone#phone#phone#phone#phone #pane-effect .item{padding:1.1dvh 2.4vw 1.1dvh!important}
+html body #phone#phone#phone#phone#phone#phone#phone #pane-effect .item .nm{padding:.55dvh 1vw!important}
+html body #phone#phone#phone#phone#phone#phone#phone #pane-effect .item .art{height:6.1dvh!important;margin:.9dvh 0 .2dvh!important}
+html body #phone#phone#phone#phone#phone#phone#phone #pane-effect .item .pr{padding:.35dvh 0 .55dvh!important}
+html body #phone#phone#phone#phone#phone#phone#phone #pane-effect .item .buy{height:3.7dvh!important}
+html body #phone#phone#phone#phone#phone#phone#phone #pane-items .item.row{height:13.9dvh!important;min-height:13.9dvh!important}
+html body #phone#phone#phone#phone#phone#phone#phone #pane-items .meta .desc{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.35!important}
+html body #phone#phone#phone#phone#phone#phone#phone #pane-items .pricebtn{padding:0 2vw!important;font-size:4.1vw!important;border-radius:999px!important}
+html body #phone#phone#phone#phone#phone#phone#phone #pane-items .pricebtn.crystal{background:linear-gradient(180deg,#4A4470,#322C52)!important;border:1px solid rgba(200,169,110,.65)!important;color:#F5E6C8!important}
+html body #phone#phone#phone#phone#phone#phone#phone #pane-items .pricebtn.coin{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)!important}
+</style><style>/* batch8b title centre */
+html body #phone#phone#phone#phone#phone#phone#phone#phone .titlebar{position:relative!important}
+html body #phone#phone#phone#phone#phone#phone#phone#phone .titlebar h1.std-title{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:56vw!important;margin:0!important}
+html body #phone#phone#phone#phone#phone#phone#phone#phone .titlebar .backbtn,html body #phone#phone#phone#phone#phone#phone#phone#phone .titlebar .plaquebtn{position:relative!important;z-index:3!important}
+</style><style>/* batch8c */
+html body #phone#phone#phone#phone#phone#phone#phone#phone#phone .titlebar{justify-content:space-between!important}
+</style><style>/* batch8d */html body #phone#phone#phone#phone#phone#phone#phone#phone#phone#phone .titlebar{display:flex!important;justify-content:space-between!important;align-items:center!important}</style></body>
 </html>

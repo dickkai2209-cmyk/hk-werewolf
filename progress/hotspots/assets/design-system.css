@@ -1,0 +1,140 @@
+/*
+ * HK狼人殺 — Global CSS design system (shared)
+ *
+ * NOTE / 待 Leung 核對:
+ * Leung 原文 CSS 未隨 handoff 附上。已 grep workspace
+ * (~/workspace/flutter-game, *.css/*.md/*.txt/*.html) 搵
+ * design-system / app-shell / scroll-area / glass-panel /
+ * btn-primary-gold / btn-secondary-glass / pill-copy,
+ * 搵唔到原文 (只有既有頁面 inline 嘅金色樣式, 角度/寫法唔同)。
+ * 本檔按 handoff 規格數值重建, 規格數值唔改;
+ * 規格未俾嘅數值 (padding / font-size / gap 等) 係重建暫定值,
+ * 等 Leung 核對原文後再對齊。未接入任何頁面, 未推 live。
+ */
+
+:root {
+  /* Text */
+  --text-primary: #F5E6C8;
+  --text-secondary: #B8C0D4;
+
+  /* Glass panel */
+  --glass-bg: rgba(18, 22, 42, 0.58);
+  --glass-bg-modal: rgba(18, 22, 42, 0.85);
+  --glass-blur: 12px;
+  --glass-border: 1px solid rgba(200, 169, 110, .75);
+  --glass-radius: 16px;
+
+  /* Primary gold button */
+  --gold-gradient: linear-gradient(135deg, #F6D88C, #C8933A);
+  --gold-text: #3A2204;
+  --gold-glow: 0 0 18px rgba(246, 216, 140, .45);
+  --pill-radius: 999px;
+
+  /* Safe area */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Full-height app frame: page itself never scrolls. */
+.app-shell {
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding-top: var(--safe-top);
+  padding-right: var(--safe-right);
+  padding-bottom: var(--safe-bottom);
+  padding-left: var(--safe-left);
+  color: var(--text-primary);
+}
+
+/* The one scrolling region inside .app-shell. */
+.scroll-area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* legacy Edge/IE */
+  -webkit-overflow-scrolling: touch;
+}
+.scroll-area::-webkit-scrollbar {
+  display: none; /* Chrome / Safari */
+  width: 0;
+  height: 0;
+}
+
+/* Glass panel. Modal variant: .glass-panel--modal (alias .glass-panel.modal). */
+.glass-panel {
+  background: rgba(18, 22, 42, 0.58);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(200, 169, 110, .75);
+  border-radius: 16px;
+  color: var(--text-primary);
+  box-sizing: border-box;
+}
+.glass-panel--modal,
+.glass-panel.modal {
+  background: rgba(18, 22, 42, 0.85);
+}
+
+/* Primary action: amber/gold gradient pill with glow. */
+.btn-primary-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #F6D88C, #C8933A);
+  color: #3A2204;
+  border: none;
+  border-radius: 999px;
+  box-shadow: 0 0 18px rgba(246, 216, 140, .45);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s ease;
+}
+.btn-primary-gold:active {
+  transform: scale(.96);
+}
+
+/* Secondary action: glass with thin gold border. */
+.btn-secondary-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(18, 22, 42, 0.58);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(200, 169, 110, .75);
+  border-radius: 999px;
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s ease;
+}
+.btn-secondary-glass:active {
+  transform: scale(.96);
+}
+
+/* Small capsule label / copy pill. */
+.pill-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(18, 22, 42, 0.58);
+  border: 1px solid rgba(200, 169, 110, .75);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-sizing: border-box;
+}

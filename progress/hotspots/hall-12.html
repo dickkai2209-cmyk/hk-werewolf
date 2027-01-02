@@ -31,22 +31,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="HK狼人殺">
 <link rel="manifest" href="manifest.json">
-<style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}html{background:#000}
-body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100vh*607/1080));width:min(100vw,calc(100dvh*607/1080));height:min(100vh,calc(100vw*1080/607));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
-.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
-.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
-.bottomnav .navrow{display:flex}
-.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
-.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
-.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
-.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
-.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
-main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px 14px;overflow:hidden}
-.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
-</style>
+
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/layout-guard.css">
@@ -55,223 +40,371 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12p
 <link rel="stylesheet" href="assets/title-standard.css">
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
-<style>
-/* hall rebuild vs design 166 (288x512 low-res layout ref) using hi-res twin
-   design 104 (1206x2144; css = design px x 390/1206) direct crops
-   assets/crops/hall166-* (transparent, complete edges). Shared chrome for
-   hall-12/6/fun: title 213x51 / back 62x28 / intro 118 / divider 24 /
-   rows 44 / join 70x32 / duo 164x54 / nav 62 (layout-guard) /
-   topbar two-row 128x19 ribbon (layout-guard). */
-#phone{background:linear-gradient(rgba(8,4,16,.32),rgba(8,4,16,.18) 45%,rgba(8,4,16,.30)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%) !important}
-#phone .hallhead{position:relative !important;padding:16px 14px 0 !important}
-#phone .hallhead .titlebar{width:246px !important;height:63px !important;min-height:63px !important;padding:0 !important;margin:0 auto !important;background:none !important;position:relative !important}
 
-#phone .hallhead .titlebar .back{position:absolute !important;left:-56px !important;top:50% !important;transform:translateY(-50%) !important;width:62px !important;height:28px !important;padding:0 !important;display:block !important;background:url(assets/crops/hall166-back.png) center/100% 100% no-repeat !important;border:0 !important;color:transparent !important;font-size:0 !important;text-shadow:none !important}
-#phone main{gap:0 !important;padding:8px 16px 8px !important}
-#phone .introcard{height:118px !important;min-height:118px !important;border:1.5px solid rgba(212,175,55,.85) !important;border-image:none !important;border-radius:4px !important;padding:10px 132px 10px 22px !important;background:url(assets/crops/hall166-corner-tl.png) left top/34px 34px no-repeat,url(assets/crops/hall166-corner-tr.png) right top/34px 34px no-repeat,url(assets/crops/hall166-corner-bl.png) left bottom/34px 34px no-repeat,url(assets/crops/hall166-corner-br.png) right bottom/34px 34px no-repeat,linear-gradient(100deg,rgba(24,16,48,.96) 0%,rgba(38,18,54,.96) 55%,rgba(74,24,40,.96) 100%) !important;overflow:visible !important}
-#phone .introcard h2{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-size:30px !important;letter-spacing:1px !important;line-height:1.25 !important;white-space:nowrap !important}
-#phone .introcard .sub{font-size:11px !important;line-height:1.4 !important;margin-top:3px !important;white-space:nowrap !important;color:#e8dcc0 !important}
-#phone .introcard .online{font-size:14px !important;line-height:1.4 !important;margin-top:3px !important;white-space:nowrap !important;color:#f5d76e !important}
-#phone .introcard img{width:146px !important;height:auto !important;right:0 !important;top:-13px !important;bottom:auto !important}
-#phone .seclabel{height:24px !important;margin:10px 0 6px !important;background:url(assets/crops/hall166-divider.png) center/contain no-repeat !important}
-#phone .seclabel::before,#phone .seclabel::after{display:none !important}
-#phone .seclabel span{font-size:0 !important;color:transparent !important}
-#phone .roomrow{height:44px !important;min-height:44px !important;margin:0 0 7px !important;border:1.5px solid rgba(212,175,55,.8) !important;border-image:none !important;border-radius:4px !important;padding:0 10px 0 20px !important;background:url(assets/crops/hall166-corner-tl.png) left top/26px 26px no-repeat,url(assets/crops/hall166-corner-tr.png) right top/26px 26px no-repeat,url(assets/crops/hall166-corner-bl.png) left bottom/26px 26px no-repeat,url(assets/crops/hall166-corner-br.png) right bottom/26px 26px no-repeat,linear-gradient(180deg,rgba(34,22,62,.95),rgba(16,10,34,.97)) !important}
-#phone .roomrow .rinfo{font-size:15px !important}
-#phone .roomrow .join{width:70px !important;height:32px !important;min-width:70px !important;padding:0 !important;background:url(assets/crops/hall166-join.png) center/100% 100% no-repeat !important;color:transparent !important;text-shadow:none !important;font-size:0 !important}
-#phone .hallhead .titlebar h1.std-title>span{transform:translateY(6px) !important;text-indent:.06em !important}
-#phone .hallhead .titlebar h1.std-title.len7>span{transform:translateY(6px) scaleX(.68) !important;font-size:24px !important}
-#phone .duobtn{justify-content:center !important;gap:14px !important}
-#phone .duobtn .goldbig{flex:none !important;width:164px !important;height:46px !important;border:0 !important;border-radius:0 !important;background:url(assets/crops/hall166-duo-gold.png) center 4px/164px 54px no-repeat !important;color:transparent !important;text-shadow:none !important;font-size:0 !important}
-#phone .duobtn .darkbig{flex:none !important;width:164px !important;height:46px !important;border:0 !important;border-radius:0 !important;background:url(assets/crops/hall166-duo-dark.png) center 4px/164px 54px no-repeat !important;color:transparent !important;text-shadow:none !important;font-size:0 !important}
-</style>
-<style>
-/* audit-2026-12-12 Group A page-local fixes (no shared CSS change) */
-#phone .topbar .avatar{margin-left:5px !important}
-#phone .bottomnav .navrow a{font-size:15.5px !important;gap:1px !important}
-#phone .bottomnav .navrow a img{width:27px !important;height:27px !important}
-html[data-tester="1"] #phone .topbar .pills{gap:1px !important}
-html[data-tester="1"] #phone .topbar .pill{font-size:9px !important;padding:2px 2px !important;gap:2px !important}
-html[data-tester="1"] #phone .topbar .pill .pic{width:11px !important;height:11px !important}
-</style>
-<style>
-/* audit A hall: clean duo/join plaques (scene residue + stray line removed), tester badge clear of buttons */
-#phone .roomrow .join{background-image:url(assets/crops/qaA-hall-join.png) !important}
-#phone .duobtn .goldbig{background:url(assets/crops/qaA-hall-duo-gold.png) center 1px/164px 44px no-repeat !important}
-#phone .duobtn .darkbig{background:url(assets/crops/qaA-hall-duo-dark.png) center 1px/164px 44px no-repeat !important}
-#phone .tester-badge{right:8px !important;bottom:126px !important;top:auto !important}
-</style>
-<style>/* audit A shadow sweep */
-#phone .tester-badge{box-shadow:none !important}
-#phone .std-title,#phone .std-title>span{filter:none !important;text-shadow:none !important}
-#phone .introcard img{filter:none !important}
-#phone .taskbtn-hp .bdg{box-shadow:none !important}
-#homePet .petplate{padding:2px 14px !important;font-size:10.5px !important}
-</style>
-<style>/* audit2-2026-12-13 Group A */
-#phone .topbar .who .nm{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:900 !important}
-#phone .topbar .avatar .lv i{font-family:"Noto Serif TC","Noto Sans TC",serif !important}
-#phone .introcard .online{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:900 !important}
-#phone .duobtn .goldbig,#phone .duobtn .darkbig{font-family:"Noto Serif TC","Noto Sans TC",serif !important}
-</style>
-<style>/* ux-audit-2026-12-13 Group A: hit areas (invisible, no visual/layout change), focus, touch */
-#phone a,#phone button{touch-action:manipulation}
-#phone a:focus-visible,#phone button:focus-visible,#phone input:focus-visible{outline:2px solid #f5d76e !important;outline-offset:2px}
-#phone .topbar .pill,#phone .topbar .ic,#phone .topbar .taskbtn-hp{position:relative}
+<link rel="stylesheet" href="assets/mobile-375-430.css">
+<script src="assets/scene-fx.js"></script><script src="assets/scene-apply.js"></script><!-- 裝備場景套用主頁/大廳/遊戲中 -->
+
+<style>/* HK狼人殺 R1：頁面原有 CSS（單一 stylesheet，effect/deviation 覆寫已寫入） */
+/* R1 design tokens: single glass / amber primary / hidden scrollbar */
+:root{--hk-glass:rgba(18,22,42,.62);--hk-modal:rgba(18,22,42,0.85);--hk-gold:rgba(200,169,110,0.75);--hk-text:#F5E6C8;--hk-sub:#B8C0D4}
+html,body{height:100dvh;overflow:hidden}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+#phone{height:100dvh;max-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+main{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%;background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+.bottomnav{flex:none;padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navrow a{line-height:1.2}
+.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
+.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
+.bottomnav .navrow a.on{background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
+.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px 14px;overflow:hidden}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
+#phone{background:linear-gradient(rgba(8,4,16,.32),rgba(8,4,16,.18) 45%,rgba(8,4,16,.30)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%)!important}
+#phone .hallhead{position:relative!important;padding:16px 14px 0!important}
+#phone .hallhead .titlebar{width:246px!important;height:63px!important;min-height:63px!important;padding:0!important;margin:0 auto!important;background:none!important;position:relative!important}
+#phone .hallhead .titlebar .back{position:absolute!important;left:-56px!important;top:50%!important;transform:translateY(-50%)!important;width:62px!important;height:28px!important;padding:0!important;display:block!important;background:url(assets/crops/hall166-back.png) center/100% 100% no-repeat!important;border:0!important;color:transparent!important;font-size:0!important;text-shadow:none!important}
+#phone main{gap:0!important}
+#phone .introcard{border:1.5px solid rgba(212,175,55,.85)!important;border-image:none!important;border-radius:4px!important;background:url(assets/crops/hall166-corner-tl.png) left top/34px 34px no-repeat,url(assets/crops/hall166-corner-tr.png) right top/34px 34px no-repeat,url(assets/crops/hall166-corner-bl.png) left bottom/34px 34px no-repeat,url(assets/crops/hall166-corner-br.png) right bottom/34px 34px no-repeat,linear-gradient(100deg,rgba(24,16,48,.96) 0%,rgba(38,18,54,.96) 55%,rgba(74,24,40,.96) 100%)!important}
+#phone .introcard h2{font-family:"Noto Serif TC","Noto Sans TC",serif!important;letter-spacing:1px!important;white-space:nowrap!important}
+#phone .introcard .sub{color:#e8dcc0!important}
+#phone .introcard .online{color:#f5d76e!important}
+#phone .introcard img{width:146px!important;height:auto!important;right:0!important;top:-13px!important;bottom:auto!important}
+#phone .roomrow{border:1.5px solid rgba(212,175,55,.8)!important;border-image:none!important;border-radius:4px!important;padding:0 10px 0 20px!important;background:url(assets/crops/hall166-corner-tl.png) left top/26px 26px no-repeat,url(assets/crops/hall166-corner-tr.png) right top/26px 26px no-repeat,url(assets/crops/hall166-corner-bl.png) left bottom/26px 26px no-repeat,url(assets/crops/hall166-corner-br.png) right bottom/26px 26px no-repeat,linear-gradient(180deg,rgba(34,22,62,.95),rgba(16,10,34,.97))!important}
+#phone .roomrow .join{width:70px!important;height:32px!important;min-width:70px!important;padding:0!important;background:url(assets/crops/hall166-join.png) center/100% 100% no-repeat!important;color:transparent!important;text-shadow:none!important;font-size:0!important}
+#phone .hallhead .titlebar h1.std-title>span{transform:translateY(6px)!important;text-indent:.06em!important}
+#phone .hallhead .titlebar h1.std-title.len7>span{transform:translateY(6px) scaleX(.68)!important;font-size:24px!important}
+#phone .duobtn{justify-content:center!important;gap:14px!important}
+#phone .duobtn .goldbig{flex:none!important;width:164px!important;height:46px!important;border:0!important;border-radius:0!important;color:transparent!important;text-shadow:none!important;font-size:0!important}
+#phone .duobtn .darkbig{flex:none!important;width:164px!important;height:46px!important;border:0!important;border-radius:0!important;color:transparent!important;text-shadow:none!important;font-size:0!important}
+#phone .topbar .avatar{margin-left:5px!important}
+#phone .bottomnav .navrow a{font-size:15.5px!important;gap:1px!important}
+#phone .bottomnav .navrow a img{width:27px!important;height:27px!important}
+html[data-tester="1"] #phone .topbar .pills{gap:1px!important}
+html[data-tester="1"] #phone .topbar .pill{font-size:9px!important;padding:2px 2px!important;gap:2px!important}
+html[data-tester="1"] #phone .topbar .pill .pic{width:11px!important;height:11px!important}
+#phone .roomrow .join{background-image:url(assets/crops/qaA-hall-join.png)!important}
+#phone .duobtn .goldbig{background:url(assets/crops/qaA-hall-duo-gold.png) center 1px/164px 44px no-repeat!important}
+#phone .duobtn .darkbig{background:url(assets/crops/qaA-hall-duo-dark.png) center 1px/164px 44px no-repeat!important}
+#phone .tester-badge{right:8px!important;bottom:126px!important;top:auto!important;box-shadow:none!important}
+#phone .std-title{filter:none!important;text-shadow:none!important}
+#phone .std-title>span{filter:none!important;text-shadow:none!important}
+#phone .introcard img{filter:none!important}
+#phone .taskbtn-hp .bdg{box-shadow:none!important}
+#homePet .petplate{padding:2px 14px!important;font-size:10.5px!important}
+#phone .topbar .who .nm{font-family:"Noto Serif TC","Noto Sans TC",serif!important;font-weight:900!important}
+#phone .topbar .avatar .lv i{font-family:"Noto Serif TC","Noto Sans TC",serif!important}
+#phone .introcard .online{font-family:"Noto Serif TC","Noto Sans TC",serif!important;font-weight:900!important}
+#phone .duobtn .goldbig{font-family:"Noto Serif TC","Noto Sans TC",serif!important}
+#phone .duobtn .darkbig{font-family:"Noto Serif TC","Noto Sans TC",serif!important}
+#phone a{touch-action:manipulation}
+#phone button{touch-action:manipulation}
+#phone a:focus-visible{outline:2px solid #f5d76e!important;outline-offset:2px}
+#phone button:focus-visible{outline:2px solid #f5d76e!important;outline-offset:2px}
+#phone input:focus-visible{outline:2px solid #f5d76e!important;outline-offset:2px}
+#phone .topbar .pill{position:relative}
+#phone .topbar .ic{position:relative}
+#phone .topbar .taskbtn-hp{position:relative}
 #phone .topbar .pill::after{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
 #phone .topbar .ic::after{content:"";position:absolute;left:-4px;right:-4px;top:-10px;bottom:-10px}
-#phone .topbar .taskbtn-hp::after{content:"" !important;background:none !important;transform:none !important;width:auto !important;height:auto !important;position:absolute;left:0;right:0;top:-7px;bottom:-7px}
-@media (prefers-reduced-motion:reduce){#phone *,#phone *::before,#phone *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
-</style>
-<style>/* ux-audit A hall: title<=26, body>=12, room text no truncation, 44px hit */
-#phone .introcard h2{font-size:26px !important}
-#phone .introcard .sub{font-size:12px !important}
-#phone .roomrow .rinfo{font-size:13.5px !important;letter-spacing:-.2px !important;white-space:nowrap}
+#phone .topbar .taskbtn-hp::after{content:""!important;background:none!important;transform:none!important;width:auto!important;height:auto!important;position:absolute;left:0;right:0;top:-7px;bottom:-7px}
+@media (prefers-reduced-motion:reduce){
+#phone *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+#phone *::before{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+#phone *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+#phone .roomrow .rinfo{font-size:13.5px!important;letter-spacing:-.2px!important;white-space:nowrap}
 #phone .hallhead .titlebar .back::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}
 #phone .roomrow .join{position:relative}
 #phone .roomrow .join::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
-</style>
-<style>/* corner-text-audit A 2026-12-13: text centred with breathing room, frame corners complete (page-local only) */
-#phone .introcard{padding-left:20px !important}
-#phone .introcard .sub{font-size:11.5px !important;letter-spacing:-.2px !important}
-#phone .tutrow{padding-left:16px !important;padding-right:16px !important}
-</style>
-<style id="font-audit-a-2026-12-13">
-/* 字體審計A組 2026-12-13：暗黑哥德金統一家族 Noto Serif TC（自架只有700/900真字重，
-   故正文700、標題/金字900，唔用400/500/600/800假配重）；數字英文同家族。
-   fallback Sans TC→PingFang HK→微軟正黑，唔落 generic serif/系統預設/Arial。 */
-html body,html body *,html body *::before,html body *::after{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif !important}
+#phone .introcard{padding-left:20px!important}
+#phone .introcard .sub{letter-spacing:-.2px!important}
+html body{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
+*{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
+*::before{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
+*::after{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
 html body{font-weight:700}
 :where(button,a,input,select,textarea,label){font-weight:700}
-input::placeholder,textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-weight:700}
-h1,h2,h3,h4{font-weight:900 !important}
-#phone .pill,#phone .short,#phone .cval,#phone .empty,#phone .atext,#phone .pline,#phone .pity{font-weight:700}
-#phone .pill,#phone .bdg,#phone .hk-mail-badge{font-variant-numeric:tabular-nums}
+input::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-weight:700}
+textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-weight:700}
+h1{font-weight:900!important}
+h2{font-weight:900!important}
+h3{font-weight:900!important}
+h4{font-weight:900!important}
+#phone .pill{font-weight:700}
+#phone .short{font-weight:700}
+#phone .cval{font-weight:700}
+#phone .empty{font-weight:700}
+#phone .atext{font-weight:700}
+#phone .pline{font-weight:700}
+#phone .pity{font-weight:700}
+#phone .pill{font-variant-numeric:tabular-nums}
+#phone .bdg{font-variant-numeric:tabular-nums}
+#phone .hk-mail-badge{font-variant-numeric:tabular-nums}
 :where(button){text-align:center}
-</style>
-<style>/* fix6-2026-12-13: 大廳插畫入框裁切(三頁一致110x110),唔溢出框/唔遮字;
-   introart overflow:hidden 裁走狼圖左邊殘字+右邊角飾/框邊,文字z-index喺圖上面,長句可換行唔走入圖底 */
-#phone .introcard{overflow:hidden !important;padding-right:126px !important}
-#phone .introcard .introart{position:absolute !important;right:4px !important;bottom:4px !important;width:110px !important;height:110px !important;overflow:hidden !important;border-radius:6px !important;pointer-events:none}
-#phone .introcard .introart img{position:absolute !important;width:141px !important;height:130px !important;left:-9px !important;top:-1px !important;right:auto !important;bottom:auto !important;max-width:none !important;object-fit:fill !important;border-radius:0 !important}
-#phone .introcard h2,#phone .introcard .sub,#phone .introcard .online{position:relative;z-index:1}
-#phone .introcard .sub,#phone .introcard .online{white-space:normal !important}
-#phone .introcard .online{font-size:13px !important}
-@media (max-width:380px){#phone .introcard .sub{font-size:11px !important}}
-</style>
-<link rel="stylesheet" href="assets/mobile-375-430.css">
-<script src="assets/scene-fx.js"></script><script src="assets/scene-apply.js"></script><!-- 裝備場景套用主頁/大廳/遊戲中 -->
-<style id="ninefix-b-hall-20261217">
-/* 真人板收口 2026-12-17：大廳介紹卡加模式行（金牌真人可玩），
-   限寬唔遮右邊角色圖；列表講明係本機 Bot 練習房。 */
-#phone .introcard .modeline{position:relative;z-index:1;display:flex;align-items:center;
-  gap:6px;flex-wrap:wrap;max-width:218px;margin-top:7px;font-size:12px;
-  line-height:1.5;color:#e8d9ae}
-#phone .modepill{display:inline-block;padding:1px 8px;border-radius:999px;flex:none;
-  font-size:11px;font-weight:900;line-height:1.55;letter-spacing:.5px;white-space:nowrap}
-#phone .modepill.real{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);
-  border:1px solid #8a6d1f;color:#2a1c04}
-/* 介紹卡跟內容長高，文字唔出框；列表標籤用真文字＋金線，
-   唔再用焗住「推薦房間」嘅分隔圖扮真人房列表。 */
-#phone .introcard{height:auto !important;min-height:118px !important}
-#phone .seclabel{background:none !important;display:flex !important;align-items:center !important;gap:8px !important}
-#phone .seclabel::before,#phone .seclabel::after{display:block !important;content:"" !important;flex:1 !important;height:1px !important}
-#phone .seclabel::before{background:linear-gradient(90deg,transparent,rgba(212,175,55,.75)) !important}
-#phone .seclabel::after{background:linear-gradient(90deg,rgba(212,175,55,.75),transparent) !important}
-#phone .seclabel span{font-size:14px !important;color:#f5d76e !important;font-weight:900 !important;white-space:nowrap !important}
-</style>
-<style>/* 大廳重構 2026-12-31 Leung 參考圖：深藍紫玻璃＋香檳金，素材唔換 */
+#phone .introcard{overflow:hidden!important;padding-right:126px!important}
+#phone .introcard .introart{position:absolute!important;pointer-events:none}
+#phone .introcard .introart img{position:absolute!important;right:auto!important;bottom:auto!important;max-width:none!important}
+#phone .introcard h2{position:relative;z-index:1}
+#phone .introcard .sub{position:relative;z-index:1}
+#phone .introcard .online{position:relative;z-index:1}
+#phone .introcard .sub{white-space:normal!important}
+#phone .introcard .online{white-space:normal!important}
+@media (max-width:380px){
+#phone .introcard .sub{font-size:11px!important}
+}
+#phone .introcard .modeline{position:relative;z-index:1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#e8d9ae}
+#phone .modepill{display:inline-block;padding:1px 8px;border-radius:999px;flex:none;font-size:11px;font-weight:900;line-height:1.55;letter-spacing:.5px;white-space:nowrap}
+#phone .modepill.real{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;color:#2a1c04}
+#phone .introcard{height:auto!important}
+#phone .seclabel{background:none!important;display:flex!important;align-items:center!important;gap:8px!important}
+#phone .seclabel::before{display:block!important;content:""!important;flex:1!important;height:1px!important}
+#phone .seclabel::after{display:block!important;content:""!important;flex:1!important;height:1px!important}
+#phone .seclabel::before{background:linear-gradient(90deg,transparent,rgba(212,175,55,.75))!important}
+#phone .seclabel::after{background:linear-gradient(90deg,rgba(212,175,55,.75),transparent)!important}
+#phone .seclabel span{color:#f5d76e!important;font-weight:900!important;white-space:nowrap!important}
 #phone{height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
-#phone main{overflow-y:auto!important;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 14px 8px}
-#phone main::-webkit-scrollbar{display:none}
-.hk-topbar{display:flex!important;align-items:center;gap:7px;padding:8px 10px 6px}
+#phone main{-webkit-overflow-scrolling:touch}
+.hk-topbar{align-items:center;gap:7px;padding:8px 10px 6px}
 .hk-topbar .avatar{position:relative;flex:none}
 .hk-topbar .who{flex:none;margin-right:2px}
 .hk-topbar .pills{display:flex;gap:6px;flex:1;min-width:0;justify-content:flex-end}
-.hk-topbar .pill{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;
-  background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.65);color:#F5E6C8;
-  font-size:12px;white-space:nowrap;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.hk-topbar .pill{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:rgba(18,22,42,.62);border:1px solid rgba(200,169,110,0.75);color:#F5E6C8;font-size:12px;white-space:nowrap;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .hk-topbar .pill b{color:#F5E6C8;font-weight:800}
-.hk-topbar .ic{position:relative;flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;
-  border-radius:50%;background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.65);backdrop-filter:blur(10px)}
-.hk-topbar{display:flex!important}.hk-topbar a.ic[href="mail.html"]{order:5!important}.hk-topbar a.ic[href="settings.html"]{order:6!important}
-.hk-topbar a.ic.hk-mail-dot::after{content:"";position:absolute;top:-2px;right:-2px;width:11px;height:11px;
-  border-radius:50%;background:#e63946;border:2px solid #141a30}
+.hk-topbar .ic{position:relative;flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(18,22,42,.62);border:1px solid rgba(200,169,110,0.75);backdrop-filter:blur(12px)}
+.hk-topbar{display:flex!important}
+.hk-topbar a.ic[href="mail.html"]{order:5!important}
+.hk-topbar a.ic[href="settings.html"]{order:6!important}
+.hk-topbar a.ic.hk-mail-dot::after{content:"";position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#e63946;border:2px solid #141a30}
 .hallhead .titlebar{display:flex;align-items:center;gap:10px;padding:4px 2px 8px}
-.hallhead .back{flex:none;padding:7px 14px;border-radius:999px;background:rgba(18,22,42,.72);
-  border:1px solid rgba(200,169,110,.7);color:#F5E6C8;font-weight:800;backdrop-filter:blur(10px)}
+.hallhead .back{flex:none;padding:7px 14px;border-radius:999px;background:rgba(18,22,42,.62);border:1px solid rgba(200,169,110,0.75);color:#F5E6C8;font-weight:800;backdrop-filter:blur(12px)}
 .hallhead .std-title{flex:1;text-align:center;color:#F5E6C8;font-size:21px;letter-spacing:2px;margin:0}
-.introcard{position:relative;border-radius:14px;padding:14px 16px;margin:2px 0 10px;overflow:hidden;
-  background:rgba(18,22,42,.72);border:1px solid #C8A96E;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.introcard{position:relative;border-radius:14px;padding:14px 16px;margin:2px 0 10px;overflow:hidden;background:rgba(18,22,42,.62);border:1px solid #C8A96E;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .introcard h2{color:#F5E6C8;font-size:25px;margin:0 0 5px;letter-spacing:1px}
-.introcard .sub,.introcard .online{color:#B8C0D4;font-size:13.5px;line-height:1.55}
+.introcard .sub{color:#B8C0D4;font-size:13.5px;line-height:1.55}
+.introcard .online{color:#B8C0D4;font-size:13.5px;line-height:1.55}
 .introcard .modeline{display:flex;align-items:center;gap:10px;margin-top:8px;color:#F5E6C8;font-size:14px}
-.introcard .modepill{background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;
-  padding:4px 14px;border-radius:999px;border:1px solid #F6D88C}
-#phone .introcard .introart{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:104px;height:104px;
-  border-radius:50%!important;overflow:hidden!important;border:1.5px solid rgba(200,169,110,.8)!important;
-  box-shadow:0 0 24px rgba(246,216,140,.35)}
-#phone .introcard .introart img{width:100%!important;height:100%!important;object-fit:cover!important;display:block;border-radius:50%!important}
+.introcard .modepill{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;font-weight:900;padding:4px 14px;border-radius:999px;border:1px solid #F6D88C}
+#phone .introcard .introart{top:50%;transform:translateY(-50%);border-radius:50%!important;overflow:hidden!important;border:1.5px solid rgba(200,169,110,0.75)!important;box-shadow:0 0 24px rgba(246,216,140,.35)}
+#phone .introcard .introart img{object-fit:cover!important;display:block;border-radius:50%!important}
 .seclabel{text-align:center;color:#F5E6C8;font-size:15px;letter-spacing:2px;margin:8px 0}
-.roomrow{display:flex;align-items:center;gap:10px;border-radius:12px;padding:12px 14px;margin:0 0 10px;
-  background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.75);backdrop-filter:blur(10px)}
+.roomrow{display:flex;align-items:center;gap:10px;border-radius:12px;padding:12px 14px;margin:0 0 10px;background:rgba(18,22,42,.62);border:1px solid rgba(200,169,110,.75);backdrop-filter:blur(12px)}
 .roomrow .rinfo{flex:1;min-width:0;color:#F5E6C8;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .roomrow .rcount{flex:none;padding:2px 9px;border-radius:7px;border:1px solid rgba(184,192,212,.55);color:#B8C0D4;font-size:13px}
-.roomrow .join{flex:none;padding:9px 22px;border-radius:9px;background:linear-gradient(180deg,#F6D88C,#C8933A);
-  color:#3A2204;font-weight:900;border:1px solid #F6D88C;text-decoration:none}
+.roomrow .join{flex:none;padding:9px 22px;border-radius:9px;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;font-weight:900;border:1px solid #F6D88C;text-decoration:none}
 .roomrow .join:active{transform:scale(.96)}
-#hkQueuePanel{background:rgba(18,22,42,.72)!important;border:1px solid rgba(200,169,110,.75)!important;
-  border-radius:12px!important;backdrop-filter:blur(10px);padding:10px!important;margin:0 0 6px!important}
-#hkQueuePanel .qrow{display:flex}
-#hkQueueBoard{flex:1;width:100%;appearance:none;-webkit-appearance:none;padding:12px 38px 12px 14px!important;
-  border-radius:10px;background-color:rgba(18,22,42,.85)!important;color:#F5E6C8!important;
-  border:1px solid rgba(200,169,110,.6)!important;font-size:16px!important;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='18'%3E%3Cpath d='M2 6l5-4 5 4M2 12l5 4 5-4' stroke='%23C8A96E' stroke-width='2' fill='none'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 14px center}
-#hkQueueBtn{display:none!important}
+#hkQueuePanel{background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,.75)!important;border-radius:12px!important;backdrop-filter:blur(12px);padding:10px!important;margin:0 0 6px!important}
+#hkQueueBoard{flex:1;width:100%;appearance:none;-webkit-appearance:none;padding:12px 38px 12px 14px!important;border-radius:10px;background-color:rgba(18,22,42,.85)!important;color:#F5E6C8!important;border:1px solid rgba(200,169,110,0.75)!important;font-size:16px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='18'%3E%3Cpath d='M2 6l5-4 5 4M2 12l5 4 5-4' stroke='%23C8A96E' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
 #hkQueueStatus{color:#B8C0D4!important;font-size:12.5px!important;margin-top:7px!important}
 .duobtn{display:flex;gap:12px;padding:4px 0 8px!important;background:none!important}
-.duobtn .goldbig,.duobtn .darkbig{flex:1 1 0;min-height:56px;display:flex;align-items:center;justify-content:center;
-  border-radius:12px;font-size:19px;font-weight:900;letter-spacing:2px;text-decoration:none;cursor:pointer}
-.duobtn .goldbig{background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;border:1.5px solid #F6D88C;
-  box-shadow:0 4px 18px rgba(200,147,58,.45)}
-.duobtn .darkbig{background:rgba(18,22,42,.72);color:#F5E6C8;border:1.5px solid #C8A96E;backdrop-filter:blur(10px)}
-.duobtn .goldbig:active,.duobtn .darkbig:active{transform:scale(.96)}
+.duobtn .goldbig{flex:1 1 0;min-height:56px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-size:19px;font-weight:900;letter-spacing:2px;text-decoration:none;cursor:pointer}
+.duobtn .darkbig{flex:1 1 0;min-height:56px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-size:19px;font-weight:900;letter-spacing:2px;text-decoration:none;cursor:pointer}
+.duobtn .goldbig{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;border:1.5px solid #F6D88C;box-shadow:0 4px 18px rgba(200,147,58,.45)}
+.duobtn .darkbig{background:rgba(18,22,42,.62);color:#F5E6C8;border:1.5px solid #C8A96E;backdrop-filter:blur(12px)}
+.duobtn .goldbig:active{transform:scale(.96)}
+.duobtn .darkbig:active{transform:scale(.96)}
 .bottomnav{background:rgba(14,18,36,.92);border-top:1px solid rgba(200,169,110,.5)}
 .bottomnav .navrow{display:flex}
-.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;
-  color:#B8C0D4;text-decoration:none;font-size:12.5px;position:relative}
+.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;color:#B8C0D4;text-decoration:none;font-size:12.5px;position:relative}
 .bottomnav .navrow a.on{color:#F6D88C;font-weight:900}
-.bottomnav .navrow a.on::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:2.5px;
-  background:linear-gradient(90deg,transparent,#F6D88C,transparent)}
-</style>
-<style>/* 新手大廳引導浮卡 2026-12-31 Leung 參考圖（只 hall-6） */
-#hkGuideCard{position:relative;z-index:20;margin:10px 14px 4px;padding:16px 18px 18px;
-  background:rgba(18,22,42,.88);border:1px solid rgba(200,169,110,.85);border-radius:18px;
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  box-shadow:0 14px 34px rgba(0,0,0,.5);color:#F5E6C8}
-#hkGuideCard .hg-top{display:flex;align-items:center;justify-content:space-between}
-#hkGuideCard .hg-pill{padding:4px 14px;border-radius:999px;border:1px solid rgba(200,169,110,.8);
-  background:rgba(60,48,20,.55);color:#F6D88C;font-size:13.5px;font-weight:900}
-#hkGuideCard .hg-skip{background:none;border:0;cursor:pointer;font-family:inherit;
-  color:#F6D88C;font-size:15px;font-weight:800;text-decoration:underline;padding:4px}
-#hkGuideCard h3{margin:14px 0 6px;font-size:21px;font-weight:900;letter-spacing:1px;color:#F6D88C}
-#hkGuideCard p{margin:0 0 16px;font-size:15.5px;line-height:1.65;color:#F5E6C8}
-#hkGuideCard .hg-next{display:block;width:100%;min-height:54px;border-radius:999px;cursor:pointer;
-  font-family:inherit;font-size:18px;font-weight:900;letter-spacing:3px;color:#3A2204;
-  border:1.5px solid #F6D88C;background:linear-gradient(180deg,#F6D88C,#C8933A);
-  box-shadow:0 8px 22px rgba(200,147,58,.5)}
-#hkGuideCard .hg-next:active{transform:scale(.96)}
-</style>
-<style>/* 大廳刪紅色測試掣 2026-12-31 */
+.bottomnav .navrow a.on::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:2.5px;background:linear-gradient(90deg,transparent,#F6D88C,transparent)}
 #phone .tester-badge{display:none!important}
-</style><style>input,textarea,select{font-size:16px!important}
+input{font-size:16px!important}
+textarea{font-size:16px!important}
+select{font-size:16px!important}
 #spectateBack:not(.on) input{pointer-events:none!important}
-input[readonly]{pointer-events:none!important}</style></head>
+input[readonly]{pointer-events:none!important}
+#hkQueuePanel{flex:none;color:#ffe9a8}
+#hkQueuePanel .qrow{display:flex;gap:8px;align-items:center}
+#hkQueuePanel select{flex:1;min-width:0;padding:8px;border-radius:8px;background:#241243;color:#ffe9a8;border:1px solid rgba(212,175,55,.7);font-size:13px}
+#hkQueuePanel button{flex:none;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid #d4af37;background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font-weight:900;cursor:pointer}
+#hkQueuePanel button.ghost{background:transparent;color:#ffe9a8}
+#hkQueueStatus{line-height:1.4}
+#phone main{overflow-y:auto!important;scrollbar-width:none}
+#phone main::-webkit-scrollbar{display:none}
+#phone #hkQueuePanel{position:sticky;z-index:5}
+#phone .duobtn{position:sticky;bottom:0;z-index:5;background:linear-gradient(180deg,rgba(16,10,34,.92),rgba(16,10,34,.98))}
+#phone .hallhead{padding-top:2px!important}
+#phone main{padding:4px 14px 6px!important}
+#phone .introcard{min-height:0!important;padding:8px 92px 8px 18px!important}
+#phone .introcard h2{font-size:23px!important;line-height:1.2!important}
+#phone .introcard .sub{font-size:11px!important;line-height:1.35!important;margin-top:2px!important}
+#phone .introcard .online{font-size:11.5px!important;line-height:1.35!important;margin-top:2px!important}
+#phone .introcard .modeline{margin-top:4px!important;font-size:11.5px!important;line-height:1.4!important;max-width:242px!important}
+#phone .introcard .introart{width:80px!important;height:80px!important;right:6px!important;bottom:6px!important}
+#phone .introcard .introart img{width:103px!important;height:95px!important;left:-7px!important;top:-1px!important}
+#phone .seclabel{height:20px!important;margin:5px 0 3px!important}
+#phone .seclabel span{font-size:13px!important}
+#phone .roomrow{height:40px!important;min-height:40px!important;margin:0 0 5px!important}
+#phone #hkQueuePanel{margin:0 0 4px!important;padding:5px 8px!important;bottom:50px!important}
+#phone #hkQueuePanel select{padding:6px 8px!important;font-size:12.5px!important}
+#phone #hkQueuePanel button{min-height:36px!important;padding:6px 12px!important}
+#phone #hkQueueStatus{margin-top:3px!important;font-size:11px!important;line-height:1.35!important}
+#phone .duobtn{padding:2px 0!important}
+@media (min-width:768px){
+#phone .introcard{padding:20px 22px!important}
+#phone .introcard h2{font-size:26px!important}
+#phone .introart{width:116px!important;height:116px!important}
+#phone .sub{font-size:15px!important;line-height:1.5!important}
+#phone .online{font-size:16px!important;line-height:1.5!important}
+#phone .modeline{font-size:16px!important}
+#phone .modepill{font-size:15px!important;padding:4px 12px!important}
+#phone #hkRoomSecLabel{font-size:18px!important}
+#phone .rinfo{font-size:18px!important;line-height:1.5!important}
+#phone .join{width:100px!important;height:46px!important}
+#phone .qrow{height:52px!important}
+#phone #hkQueueBoard{height:44px!important;font-size:17px!important}
+#phone #hkQueueStatus{font-size:15px!important}
+#phone .duobtn .goldbig{width:236px!important;height:66px!important;background-size:236px 66px!important}
+#phone .duobtn .darkbig{width:236px!important;height:66px!important;background-size:236px 66px!important}
+}
+@media (min-width:1600px) and (min-height:1400px){
+#hkQueuePanel select{font-size:18.2px!important}
+#hkQueueStatus{font-size:16.1px!important}
+#homePet .petplate{font-size:14.7px!important}
+#phone #hkQueuePanel select{font-size:17.5px!important}
+#phone #hkQueueStatus{font-size:15.4px!important}
+#phone .introcard .modeline{font-size:16.1px!important}
+#phone .introcard .online{font-size:16.1px!important}
+#phone .introcard .sub{font-size:15.4px!important}
+#phone .modepill{font-size:15.4px!important}
+#phone .roomrow .rinfo{font-size:18.9px!important}
+#phone .seclabel span{font-size:18.2px!important}
+.toast{font-size:18.2px!important}
+#phone .roomrow{height:56px!important;min-height:56px!important}
+#phone .roomrow .join{width:120px!important;height:54px!important;min-width:120px!important}
+#phone .introcard{min-height:150px!important}
+#phone .qrow{height:64px!important}
+}
+body #phone #hkQueuePanel select#hkQueueBoard{font-size:16px!important}
+@media (max-width:767px){
+#phone .topbar{display:grid!important;grid-template-columns:72px minmax(0,1fr) 25px 25px!important;grid-template-rows:34px 42px!important;column-gap:4px!important;row-gap:0!important;align-items:center!important;height:88px!important;min-height:88px!important;padding:7px 9px 2px 10px!important;background:transparent!important;border:none!important;box-shadow:none!important;position:relative!important;overflow:visible!important;z-index:20!important}
+#phone .topbar::after{content:""!important;position:absolute!important;left:0!important;right:0!important;top:47px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(200,169,110,.75) 18%,rgba(200,169,110,.75) 82%,transparent)!important;z-index:0!important}
+#phone .topbar .avatar{left:auto!important;top:auto!important;transform:none!important;grid-column:1!important;grid-row:1/3!important;position:relative!important;width:70px!important;height:70px!important;flex:none!important;z-index:2!important;background:none!important;border:none!important;box-shadow:none!important}
+#phone .topbar .avatar img{width:70px!important;height:70px!important;border-radius:50%!important;object-fit:cover!important;border:2px solid #C8A96E!important;box-shadow:0 0 0 2px #10142a,0 0 0 3.5px rgba(200,169,110,0.75),0 4px 14px rgba(0,0,0,.5)!important}
+#phone .topbar .avatar .lv{display:flex!important;align-items:center!important;width:auto!important;height:auto!important;position:absolute!important;right:-7px!important;bottom:1px!important;left:auto!important;top:auto!important;min-width:0!important;padding:1px 6px!important;border-radius:6px!important;background:linear-gradient(180deg,#4a3820,#2a2013)!important;border:1px solid #C8A96E!important;color:#F6D88C!important;font-size:10.5px!important;font-weight:900!important;line-height:1.35!important;transform:none!important;clip-path:none!important;z-index:3!important}
+#phone .topbar .avatar .lv i{font-style:normal!important}
+#phone .topbar .who{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;grid-column:2!important;grid-row:2!important;justify-self:start!important;align-self:center!important;width:84px!important;height:28px!important;margin:2px 0 0 4px!important;padding:0 10px!important;display:flex!important;align-items:center!important;justify-content:center!important;background:rgba(16,20,40,.82)!important;border:1px solid rgba(200,169,110,0.75)!important;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)!important;z-index:2!important;text-decoration:none!important}
+#phone .topbar .who .nm{color:#F5E6C8!important;-webkit-text-fill-color:#F5E6C8!important;background:none!important;font-size:16px!important;font-weight:800!important;letter-spacing:3px!important;padding:0!important;margin:0!important;max-width:none!important;text-shadow:none!important}
+#phone .topbar .pills{grid-column:2!important;grid-row:1!important;display:flex!important;gap:4px!important;justify-content:flex-start!important;align-items:center!important;margin:0!important;min-width:0!important;z-index:2!important}
+#phone .topbar .pill{display:inline-flex!important;align-items:center!important;gap:3px!important;height:27px!important;padding:0 6px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,.55)!important;color:#F5E6C8!important;font-size:11px!important;font-weight:700;letter-spacing:-.2px!important;white-space:nowrap!important;text-decoration:none!important;backdrop-filter:blur(12px)!important}
+#phone .topbar .pill::after{display:none!important;content:none!important}
+#phone .topbar .pill .pic{width:13px!important;height:13px!important;object-fit:contain!important}
+#phone .topbar .pill b{color:#F5E6C8!important;font-size:11.5px!important;font-weight:800!important}
+#phone .topbar a.ic{grid-row:1!important;width:27px!important;height:27px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:none!important;background-image:none!important;border:none!important;border-radius:0!important;box-shadow:none!important;position:relative!important;z-index:2!important}
+#phone .topbar a.ic[href="mail.html"]{grid-column:3!important}
+#phone .topbar a.ic[href="settings.html"]{grid-column:4!important}
+#phone .topbar a.ic img{width:24px!important;height:24px!important;object-fit:contain!important;filter:sepia(.5) saturate(1.6) hue-rotate(-8deg) brightness(1.15)!important}
+#phone .topbar a.ic.hk-mail-dot::after{content:attr(data-unread)!important;position:absolute!important;top:-5px!important;right:-5px!important;min-width:15px!important;height:15px!important;padding:0 3px!important;border-radius:999px!important;background:#e63946!important;color:#fff!important;font-size:10px!important;font-weight:900!important;line-height:15px!important;text-align:center!important;border:none!important}
+#phone .hallhead{padding:2px 0 0!important}
+#phone .hallhead .titlebar{display:flex!important;align-items:center!important;gap:8px!important;padding:2px 14px 6px!important;background:none!important}
+#phone .back{flex:none!important;padding:7px 15px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,0.75)!important;color:#F5E6C8!important;font-size:15px!important;font-weight:800!important;text-decoration:none!important;backdrop-filter:blur(12px)!important}
+#phone main{padding:2px 14px 8px!important}
+#phone .introcard{position:relative!important;overflow:hidden!important;border-radius:14px!important;border:1px solid rgba(200,169,110,0.75)!important;background:linear-gradient(100deg,rgba(18,22,42,.62) 45%,rgba(18,22,42,.62))!important;padding:10px 116px 10px 16px!important;min-height:104px!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important}
+#phone .introcard::before{display:none!important}
+#phone .introcard::after{display:none!important}
+#phone .introcard h2{font-family:"Noto Serif TC","Songti TC",serif!important;font-size:25px!important;line-height:1.12!important;color:#F2D492!important;margin:0!important;letter-spacing:1px!important;position:relative!important;z-index:2!important}
+#phone .introcard .sub{font-size:11.5px;white-space:nowrap!important!important;line-height:1.45!important;color:#F5E6C8!important;margin-top:3px!important;position:relative!important;z-index:2!important}
+#phone .introcard .online{font-size:11.5px!important;line-height:1.4!important;color:#B8C0D4!important;margin-top:2px!important;position:relative!important;z-index:2!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:232px!important}
+#phone .introcard .modeline{margin-top:6px!important;position:relative!important;z-index:2!important}
+#phone .modepill{display:inline-flex!important;align-items:center!important;padding:4px 13px!important;border-radius:999px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;font-size:13px!important;font-weight:900!important;box-shadow:0 3px 12px rgba(217,169,78,.45)!important;white-space:nowrap!important}
+#phone .introcard .introart{position:absolute!important;right:0!important;top:0!important;bottom:0!important;width:144px!important;height:auto!important;border:none!important;border-radius:0!important;background-color:transparent!important;box-shadow:none!important;overflow:hidden!important;transform:none!important;margin:0!important;-webkit-mask-image:linear-gradient(90deg,transparent,#000 42%)!important;mask-image:linear-gradient(90deg,transparent,#000 42%)!important;background-repeat:no-repeat!important;background-size:auto 100%!important;background-position:right center!important}
+#phone .introcard .introart img{display:none!important}
+#phone .seclabel{display:flex!important;align-items:center!important;gap:10px!important;height:26px!important;margin:8px 0 7px!important;background:none!important}
+#phone .seclabel::before{content:""!important;flex:1!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(200,169,110,0.75))!important}
+#phone .seclabel::after{content:""!important;flex:1!important;height:1px!important;background:linear-gradient(90deg,rgba(200,169,110,0.75),transparent)!important}
+#phone .seclabel span{font-size:15px!important;font-weight:900!important;color:#F2D492!important;letter-spacing:1px!important;white-space:nowrap!important}
+#phone .seclabel span::before{content:"✦ "!important;font-size:11px!important}
+#phone .seclabel span::after{content:" ✦"!important;font-size:11px!important}
+#phone .roomrow{display:flex!important;align-items:center!important;gap:9px!important;height:52px!important;min-height:52px!important;margin:0 0 8px!important;padding:0 10px 0 16px!important;border-radius:12px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,0.75)!important;backdrop-filter:blur(12px)!important;box-shadow:none!important}
+#phone .roomrow::before{display:none!important}
+#phone .roomrow::after{display:none!important}
+#phone .roomrow .rinfo{flex:1!important;min-width:0!important;font-size:16.5px!important;font-weight:800!important;color:#F5E6C8!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#phone .roomrow .rinfo b{color:#F5E6C8!important}
+#phone .roomrow .rcount{flex:none!important;padding:4px 9px!important;border-radius:7px!important;border:1px solid rgba(184,192,212,.55)!important;color:#B8C0D4!important;font-size:13.5px!important;font-weight:700!important;background:rgba(10,14,30,.5)!important}
+#phone .roomrow .join{flex:none!important;width:78px!important;height:37px!important;min-width:78px!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:999px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;font-size:16px!important;font-weight:900!important;text-decoration:none!important;box-shadow:0 3px 10px rgba(217,169,78,.35)!important}
+#phone #hkQueuePanel{flex:none!important;margin:0 0 9px!important;padding:9px 10px 8px!important;border-radius:14px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,0.75)!important;backdrop-filter:blur(12px)!important;color:#F5E6C8!important}
+#phone #hkQueuePanel .qrow{display:flex!important}
+#phone #hkQueuePanel select{flex:1!important;width:100%!important;height:45px!important;padding:0 34px 0 14px!important;border-radius:10px!important;background:rgba(10,14,30,.72)!important;border:1px solid rgba(200,169,110,.5)!important;color:#F5E6C8!important;font-size:16px!important;font-weight:800!important;appearance:none!important;-webkit-appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='18'%3E%3Cpath d='M2 6l5-4 5 4M2 12l5 4 5-4' stroke='%23C8A96E' stroke-width='2' fill='none'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 13px center!important}
+#phone #hkQueuePanel button{display:none!important}
+#phone #hkQueueStatus{margin-top:6px!important;font-size:12.5px!important;line-height:1.4!important;color:#B8C0D4!important}
+#phone .duobtn{display:flex!important;gap:10px!important;padding:0 0 2px!important;background:none!important;flex:none!important}
+#phone .duobtn .goldbig{flex:1.18!important;height:52px!important;border-radius:999px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;font-size:20px!important;font-weight:900!important;letter-spacing:2px!important;box-shadow:0 5px 18px rgba(217,169,78,.5)!important;cursor:pointer!important}
+#phone .duobtn .darkbig{flex:1!important;height:52px!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.75)!important;color:#F2D492!important;font-size:20px!important;font-weight:900!important;letter-spacing:2px!important;text-decoration:none!important;backdrop-filter:blur(12px)!important}
+#phone .bottomnav{background:rgba(12,15,32,.96)!important;border-top:1px solid rgba(200,169,110,.45)!important;padding:0!important}
+#phone .bottomnav .navrow{display:flex!important}
+#phone .bottomnav .navrow a{flex:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;padding:7px 0 6px!important;color:#B8C0D4!important;font-size:12.5px!important;font-weight:700!important;text-decoration:none!important;background:none!important;border:none!important;border-right:1px solid rgba(200,169,110,.14)!important;position:relative!important}
+#phone .bottomnav .navrow a:last-child{border-right:none!important}
+#phone .bottomnav .navrow a img{width:30px!important;height:30px!important;object-fit:contain!important}
+#phone .bottomnav .navrow a.on{color:#F6D88C!important;font-weight:900!important;background:linear-gradient(180deg,rgba(200,169,110,.20),rgba(200,169,110,.05))!important}
+#phone .bottomnav .navrow a.on::after{display:none!important}
+#phone .topbar .avatar::before{display:none!important}
+#phone .topbar .avatar::after{display:none!important}
+#phone .topbar .avatar .lv i{display:inline-block!important;opacity:1!important;visibility:visible!important;color:#F6D88C!important;-webkit-text-fill-color:#F6D88C!important;background:none!important;font-size:11px!important;line-height:1.2!important;font-weight:900!important}
+#phone .topbar .pill:nth-child(3){padding:0 7px!important}
+#phone .topbar a.ic[href="settings.html"]::before{display:none!important;content:none!important}
+#phone .topbar a.ic[href="settings.html"]::after{display:none!important;content:none!important}
+#phone .topbar a.ic[href="mail.html"]::before{display:none!important;content:none!important}
+}
+
+/* R1: top bar / cards / unique glowing primary / bottom tab gold underline */
+#phone .topbar .who{margin-left:8px!important}
+#phone .topbar .avatar img{box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+#phone .introcard,#phone .roomrow,#phone #hkQueuePanel{border-radius:16px!important;background:var(--hk-glass)!important;border:1px solid var(--hk-gold)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#phone .introcard{background:linear-gradient(100deg,var(--hk-glass) 45%,rgba(38,28,66,0.58))!important}
+#phone .roomrow .join{background:var(--hk-glass)!important;background-image:none!important;color:#F2D492!important;border:1px solid var(--hk-gold)!important;box-shadow:none!important;border-radius:999px!important;backdrop-filter:blur(12px)}
+#phone .roomrow .join:active{transform:scale(.96)}
+#phone .modepill{box-shadow:none!important}
+#phone .duobtn .goldbig{border-radius:999px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;box-shadow:0 5px 18px rgba(217,169,78,.55),0 0 22px rgba(246,216,140,.35)!important}
+#phone .duobtn .goldbig:active,#phone .duobtn .darkbig:active{transform:scale(.96)}
+#phone .duobtn .darkbig{border-radius:999px!important;background:var(--hk-glass)!important;border:1px solid var(--hk-gold)!important;backdrop-filter:blur(12px)}
+#phone .bottomnav{padding-bottom:env(safe-area-inset-bottom)}
+#phone .bottomnav .navrow a.on::after{content:""!important;display:block!important;position:absolute;left:18%;right:18%;bottom:0;height:2.5px;background:linear-gradient(90deg,transparent,#F6D88C,transparent)}
+#phone .tester-badge{display:none!important}
+@media (max-width:767px){#phone .introcard .introart{background-repeat:no-repeat;background-size:auto 100%;background-position:right center}}
+
+#phone#phone .topbar .pill{background:var(--hk-glass)!important;background-image:none!important;border:1px solid var(--hk-gold)!important;color:#F5E6C8!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#phone#phone .topbar .pill b{color:#F5E6C8!important}
+#phone#phone .topbar .who{background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid var(--hk-gold)!important;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)!important}
+#phone#phone .topbar .who .nm{color:#F5E6C8!important;-webkit-text-fill-color:#F5E6C8!important;background:none!important}
+#phone#phone .topbar .avatar img{border:2px solid #C8A96E!important;box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+#phone#phone .topbar a.ic{background:none!important;background-image:none!important;border:none!important;box-shadow:none!important}
+#phone#phone .bottomnav .navrow a.on::after{content:""!important;display:block!important;position:absolute;left:18%;right:18%;bottom:0;height:2.5px;background:linear-gradient(90deg,transparent,#F6D88C,transparent);z-index:2}
+
+@media (max-width:767px){
+html body #phone#phone#phone .topbar.hk-topbar{display:grid!important;grid-template-columns:72px minmax(0,1fr) 25px 25px!important;grid-template-rows:34px 42px!important;column-gap:8px!important;row-gap:0!important;height:88px!important;min-height:88px!important;padding:7px 9px 2px 10px!important;background:transparent!important;border:none!important;box-shadow:none!important}
+html body #phone#phone#phone .topbar.hk-topbar::after{content:""!important;position:absolute!important;left:0!important;right:0!important;top:47px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(200,169,110,0.75) 18%,rgba(200,169,110,0.75) 82%,transparent)!important}
+html body #phone#phone#phone .topbar .avatar{grid-column:1!important;grid-row:1/3!important;width:70px!important;height:70px!important;background:none!important;border:none!important;box-shadow:none!important}
+html body #phone#phone#phone .topbar .avatar img{width:70px!important;height:70px!important;border-radius:50%!important;object-fit:cover!important;border:2px solid #C8A96E!important;box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+html body #phone#phone#phone .topbar .avatar .lv{position:absolute!important;right:-7px!important;bottom:1px!important;left:auto!important;top:auto!important;padding:1px 6px!important;border-radius:6px!important;background:rgba(18,22,42,0.85)!important;border:1px solid var(--hk-gold)!important;color:#F6D88C!important;font-size:10.5px!important;clip-path:none!important}
+html body #phone#phone#phone .topbar .who{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;grid-column:2!important;grid-row:2!important;justify-self:start!important;width:84px!important;height:28px!important;margin:2px 0 0 0!important;padding:0 10px!important;display:flex!important;align-items:center!important;justify-content:center!important;background:var(--hk-glass)!important;background-image:none!important;border:1px solid var(--hk-gold)!important;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)!important;backdrop-filter:blur(12px)}
+html body #phone#phone#phone .topbar .who .nm{color:#F5E6C8!important;-webkit-text-fill-color:#F5E6C8!important;background:none!important;font-size:16px!important;letter-spacing:3px!important}
+html body #phone#phone#phone .topbar .pills{grid-column:2!important;grid-row:1!important;display:flex!important;gap:4px!important;justify-content:flex-start!important;align-items:center!important;margin:0!important;min-width:0!important}
+html body #phone#phone#phone .topbar .pill{display:inline-flex!important;align-items:center!important;gap:3px!important;height:27px!important;padding:0 6px!important;border-radius:999px!important;background:var(--hk-glass)!important;background-image:none!important;border:1px solid var(--hk-gold)!important;color:#F5E6C8!important;font-size:11px!important;white-space:nowrap!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+html body #phone#phone#phone .topbar .pill::before,html body #phone#phone#phone .topbar .pill::after{display:none!important;content:none!important}
+html body #phone#phone#phone .topbar .pill b{color:#F5E6C8!important}
+html body #phone#phone#phone .topbar a.ic{grid-row:1!important;width:27px!important;height:27px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:none!important;background-image:none!important;border:none!important;border-radius:0!important;box-shadow:none!important}
+html body #phone#phone#phone .topbar a.ic[href="mail.html"]{grid-column:3!important}
+html body #phone#phone#phone .topbar a.ic[href="settings.html"]{grid-column:4!important}
+html body #phone#phone#phone .topbar a.ic img{width:24px!important;height:24px!important;object-fit:contain!important}
+}
+#phone#phone .roomrow{background:var(--hk-glass)!important;background-image:none!important;border:1px solid var(--hk-gold)!important;border-radius:16px!important;box-shadow:none!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#phone#phone .roomrow::before,#phone#phone .roomrow::after{display:none!important;content:none!important}
+#phone#phone .roomrow .join{-webkit-text-fill-color:#F2D492!important;background:var(--hk-glass)!important;background-image:none!important;color:#F2D492!important;border:1px solid var(--hk-gold)!important;box-shadow:none!important;border-radius:999px!important}
+#phone#phone .roomrow .join::before,#phone#phone .roomrow .join::after{display:none!important;content:none!important}
+
+html body #phone#phone#phone .topbar .avatar .lv i{display:inline-block!important;opacity:1!important;visibility:visible!important;color:#F6D88C!important;-webkit-text-fill-color:#F6D88C!important;background:none!important;font-style:normal!important;font-size:11px!important;font-weight:900!important}
+html body #phone#phone#phone .topbar a.ic.hk-mail-dot::after{display:none!important;content:none!important}
+</style>
+</head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
-<div class="topdiv"></div> <script>/* fix-pages 2026-12-16: 同步讀狀態先渲染頂欄，入頁唔閃0（同 guild/friends 同法） */
+<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 金幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+<script>/* fix-pages 2026-12-16: 同步讀狀態先渲染頂欄，入頁唔閃0（同 guild/friends 同法） */
 (function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
 var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
 document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
@@ -283,18 +416,18 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
     <h2>12人進階場</h2>
     <div class="sub">4狼對4神4民 · 含特別板與第三方板</div>
     <div class="online">連接伺服器中…</div>
-    <div class="modeline"><span class="modepill real">真人可玩</span><span>共 30 板 · 全真人可玩</span><!-- ninefix64-C --></div>
-    <span class="introart"><img loading="lazy" decoding="async" src="assets/crops/hall166-wolf.png" alt="皇冠狼王"></span>
+    <div class="modeline"><span class="modepill real">真人可玩 · 共 30 板</span><!-- ninefix64-C --></div>
+    <span class="introart" role="img" aria-label="皇冠狼王" style="background-image:url(assets/crops/modecard-adv.png)"></span>
   </div>
-  <div class="seclabel"><span id="hkRoomSecLabel">本機 Bot 練習房（唔係真人房）</span></div><script>/* fix-pages 正式模式誠實標示：未連伺服器唔扮真人房 */if(!window.HK_TESTER){var _l=document.getElementById("hkRoomSecLabel");if(_l)_l.textContent="本機 Bot 練習房（唔係真人房）";}</script>
-  <div class="roomrow"><div class="rinfo">#2408 · <b>狼王守衛</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=2408&amp;board=12-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
-  <div class="roomrow"><div class="rinfo">#6618 · <b>石像鬼守墓人</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=6618&amp;board=12-gargoyle&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
-  <div class="roomrow"><div class="rinfo">#7104 · <b>狼美人騎士</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=7104&amp;board=12-wolfbeauty&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
+  <div class="seclabel"><span id="hkRoomSecLabel">本機 Bot 練習房</span></div><script>/* fix-pages 正式模式誠實標示：未連伺服器唔扮真人房 */if(!window.HK_TESTER){var _l=document.getElementById("hkRoomSecLabel");if(_l)_l.textContent="本機 Bot 練習房（唔係真人房）";}</script>
+  <div class="roomrow"><div class="rinfo">#2408 · <b>狼王守衛</b></div><span class="rcount">1/12</span><a class="join" href="lobby-12.html?room=2408&amp;board=12-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
+  <div class="roomrow"><div class="rinfo">#6618 · <b>石像鬼守墓人</b></div><span class="rcount">1/12</span><a class="join" href="lobby-12.html?room=6618&amp;board=12-gargoyle&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
+  <div class="roomrow"><div class="rinfo">#7104 · <b>狼美人騎士</b></div><span class="rcount">1/12</span><a class="join" href="lobby-12.html?room=7104&amp;board=12-wolfbeauty&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
   <div style="flex:1;min-height:8px"></div>
-  <div class="duobtn"><button class="goldbig" id="quickMatch" type="button" aria-label="一鍵湊局">一鍵湊局</button><a class="darkbig" href="create-room.html?board=12-wolfking-guard" aria-label="建立房間">建立房間</a></div>
+  <div id="hkQueuePanel"><div class="qrow"><select id="hkQueueBoard" aria-label="揀快速配對板子"></select></div><div id="hkQueueStatus">真人隊列：載入排隊人數中…</div></div>
+  <div class="duobtn"><button class="goldbig" id="hkQuickMatch" type="button" aria-label="快速配對">快速配對</button><a class="darkbig" href="create-room.html?board=12-wolfking-guard" aria-label="建立房間">建立房間</a></div>
 </main>
 <nav class="bottomnav">
-    <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
     <div class="navrow"><a href="index.html" class="on"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
   </nav>
 <div class="toast" id="toast"></div>
@@ -308,29 +441,6 @@ document.getElementById("backBtn").addEventListener("click", function (e) {
   if (_refOk && window.history.length > 1) { window.history.back(); }
   else { location.href = "index.html"; }
 });
-/* 快速配對（Group D）：未接伺服器，本機即開一間 Bot 房入 lobby，
-   唔扮真人配對／在線人數。房號登記 hk-local-room。 */
-var ROOMS = [
-  {room:"2408", board:"12-wolfking-guard", name:"狼王守衛", n:9, cap:12},
-  {room:"6618", board:"12-gargoyle", name:"石像鬼守墓人", n:10, cap:12},
-  {room:"7104", board:"12-wolfbeauty", name:"狼美人騎士", n:7, cap:12}
-];
-document.querySelectorAll(".roomrow .join").forEach(function(a){
-  a.addEventListener("click", function(){
-    try { var u = new URL(a.href); if (window.HKLocalRoom) HKLocalRoom.register(u.searchParams.get("board"), "player", "hall", u.searchParams.get("room")); } catch(e){}
-  });
-});
-document.getElementById("quickMatch").addEventListener("click", function(){
-  var pick = ROOMS[Math.floor(Math.random() * ROOMS.length)];
-  var rec = window.HKLocalRoom ? HKLocalRoom.register(pick.board, "player", "quick-match") : null;
-  toast("本機 Bot 房（唔係真人房）#" + (rec ? rec.code : pick.room) + "（" + pick.name + "）");
-  setTimeout(function(){
-    location.href = rec ? HKLocalRoom.url(rec)
-      : (pick.board.indexOf("6-") === 0 ? "lobby-6.html"
-        : (pick.board.indexOf("8-") === 0 || pick.board.indexOf("10-") === 0) ? "lobby-fun.html" : "lobby-12.html")
-        + "?room=" + pick.room + "&board=" + encodeURIComponent(pick.board) + "&view=player&local=1";
-  }, 700);
-});
 </script>
 <script src="assets/local-room.js"></script>
 <script src="assets/server-client.js"></script>
@@ -343,39 +453,26 @@ document.getElementById("quickMatch").addEventListener("click", function(){
   var base=el.textContent.replace(/^連接伺服器中…\s*/,"");
   el.textContent="連接伺服器中…";
   HKServer.connect(window.HKWsUrl?HKWsUrl():null).then(function(ok){
-    el.textContent=ok?"已連接 · 一鍵湊局入真人房（Bot 補位）"
+    el.textContent=ok?"已連接 · 快速配對入真人房"
       :"連唔到伺服器 · 本機 Bot 房（唔係真人房）";
   });})();
 </script>
 <script src="assets/avatar-apply.js"></script>
 
 <script src="assets/social-api.js"></script>
-<style>/* batch6C hall queue panel */
-#hkQueuePanel{flex:none;margin:0 0 6px;padding:6px 10px;background:rgba(20,12,40,.94);border:1.5px solid #d4af37;border-radius:9px;color:#ffe9a8}
-#hkQueuePanel .qrow{display:flex;gap:8px;align-items:center}
-#hkQueuePanel select{flex:1;min-width:0;padding:8px;border-radius:8px;background:#241243;color:#ffe9a8;border:1px solid rgba(212,175,55,.7);font-size:13px}
-#hkQueuePanel button{flex:none;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid #d4af37;background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font-weight:900;cursor:pointer}
-#hkQueuePanel button.ghost{background:transparent;color:#ffe9a8}
-#hkQueueStatus{margin-top:4px;font-size:11.5px;line-height:1.4;color:#e8dcc0}
-</style>
+
 <script>/* 第六批 C：大廳快速配對接真隊列（WS queue_join）。
    真人湊齊板子人數先自動開房，唔用 Bot 湊數；人數嚟自
-   GET /api/matchmaking/queues。等太耐只提示轉板/取消/一鍵湊局，
+   GET /api/matchmaking/queues。等太耐只提示轉板/取消，
    唔扮假人。離開本頁 = 斷線取消排隊（server 清理）。 */
 (function(){
   var SIZES = [12];
   var FALLBACK = ["12-wolfking-guard","12-standard"];
-  var duo = document.querySelector(".duobtn");
-  if (!duo || document.getElementById("hkQueuePanel")) return;
-  var panel = document.createElement("div");
-  panel.id = "hkQueuePanel";
-  panel.innerHTML = '<div class="qrow"><select id="hkQueueBoard" aria-label="揀快速配對板子"></select>' +
-    '<button type="button" id="hkQueueBtn">快速配對</button></div>' +
-    '<div id="hkQueueStatus">真人隊列：載入排隊人數中…</div>';
-  duo.parentNode.insertBefore(panel, duo);
-  var sel = panel.querySelector("#hkQueueBoard");
-  var btn = panel.querySelector("#hkQueueBtn");
-  var status = panel.querySelector("#hkQueueStatus");
+  var panel = document.getElementById("hkQueuePanel");
+  var sel = document.getElementById("hkQueueBoard");
+  var btn = document.getElementById("hkQuickMatch");
+  var status = document.getElementById("hkQueueStatus");
+  if (!panel || !sel || !btn || !status) return;
   var counts = null, queueState = null, matched = null, joinedAt = 0, tick = null;
   function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -394,8 +491,7 @@ document.getElementById("quickMatch").addEventListener("click", function(){
     sel.innerHTML = boards().map(function(q){
       return '<option value="' + esc(q.board) + '"' +
         (q.board === cur ? " selected" : "") + '>' + esc(boardLabel19(q.board)) +
-        (q.queued === null || q.queued === undefined ? "" :
-          "（排隊 " + q.queued + "/" + q.size + "）") + '</option>';
+        "（排隊 " + (q.queued === null || q.queued === undefined ? "—" : q.queued) + "/" + q.size + "）" + '</option>';
     }).join("");
     if (cur && boards().some(function(q){ return q.board === cur; })) sel.value = cur;
   }
@@ -420,13 +516,13 @@ document.getElementById("quickMatch").addEventListener("click", function(){
       " 位 · 已有 " + num55(queueState.queued) + "/" + num55(queueState.size) +
       " 人，仲差 " + num55(queueState.needed) + " 人 · 已等 " + sec + " 秒" +
       "（真人湊齊先開房；離開呢頁會取消排隊）";
-    if (sec >= 180) base += "。等咗好耐：可以轉去人多啲嘅板子，或者用下面「一鍵湊局」（唔夠人 Bot 補位），唔會扮假人湊數。";
+    if (sec >= 180) base += "。等咗好耐：可以轉去人多啲嘅板子，或者用上面本機 Bot 房，唔會扮假人湊數。";
     else if (sec >= 60) base += "。等得耐可以轉板子再排，唔會扮假人湊數。";
     status.textContent = base;
   }
   function setQueued(on){
     btn.textContent = on ? "取消排隊" : "快速配對";
-    btn.className = on ? "ghost" : "";
+    btn.setAttribute("aria-label", on ? "取消排隊" : "快速配對");
     sel.disabled = !!on;
     if (tick) { clearInterval(tick); tick = null; }
     if (on) tick = setInterval(waitHint, 1000);
@@ -439,7 +535,7 @@ document.getElementById("quickMatch").addEventListener("click", function(){
     if (!window.HKServer) { status.textContent = "伺服器連接未載入，稍後再試。"; return; }
     status.textContent = "連接伺服器排隊中…";
     HKServer.connect(window.HKWsUrl ? HKWsUrl() : null, 8000).then(function(ok){
-      if (!ok) { status.textContent = "連唔到伺服器，排隊未開始。可以試下面「一鍵湊局」本機 Bot 房。"; return; }
+      if (!ok) { status.textContent = "連唔到伺服器，排隊未開始。可以試上面本機 Bot 房。"; return; }
       var token = null, name = "阿傑";
       try {
         token = localStorage.getItem("hk-auth-token");
@@ -485,151 +581,14 @@ document.getElementById("quickMatch").addEventListener("click", function(){
 })();
 </script>
 
-<style>/* ninefix10 hall CTA sticky: queue panel + duo buttons were pushed
-   under bottomnav (hall-6 duo y731-777 vs nav y699-769 at 390).
-   Main scrolls, queue+duo stick above nav, always tappable. */
-#phone main{overflow-y:auto !important;scrollbar-width:none}
-#phone main::-webkit-scrollbar{display:none}
-#phone #hkQueuePanel{position:sticky;bottom:54px;z-index:5}
-#phone .duobtn{position:sticky;bottom:0;z-index:5;background:linear-gradient(180deg,rgba(16,10,34,.92),rgba(16,10,34,.98));padding:4px 0}
-</style>
-<style>/* ninefix11 B (2026-12-18) 大廳列表首屏改善：唔郁 TopBar/標題圖/雙掣圖，
-   只收緊介紹卡、標籤、房行、隊列面板同間距，令首屏多見房間行。
-   - 介紹卡 141px 高主因係 online 換行+110px 角色圖：圖縮到 80px
-     （等比例，唔拉伸）、文字欄闊返，online 一行過。
-   - 房行 44->40（加入掣 70x32 不變、::after 命中區照舊）、
-     標籤/間距收緊；隊列面板狀態字縮短句（JS 同步）唔再兩行。
-   - 雙掣照 sticky bottom:0（padding 4->2），隊列 sticky bottom
-     跟住 54->50 貼住雙掣頂；main padding-bottom 6，雙掣底同底欄
-     保持 >=6px 間距，唔遮底欄。 */
-#phone .hallhead{padding-top:2px !important}
-#phone main{padding:4px 14px 6px !important}
-#phone .introcard{min-height:0 !important;padding:8px 92px 8px 18px !important}
-#phone .introcard h2{font-size:23px !important;line-height:1.2 !important}
-#phone .introcard .sub{font-size:11px !important;line-height:1.35 !important;margin-top:2px !important}
-#phone .introcard .online{font-size:11.5px !important;line-height:1.35 !important;margin-top:2px !important}
-#phone .introcard .modeline{margin-top:4px !important;font-size:11.5px !important;line-height:1.4 !important;max-width:242px !important}
-#phone .introcard .introart{width:80px !important;height:80px !important;right:6px !important;bottom:6px !important}
-#phone .introcard .introart img{width:103px !important;height:95px !important;left:-7px !important;top:-1px !important}
-#phone .seclabel{height:20px !important;margin:5px 0 3px !important}
-#phone .seclabel span{font-size:13px !important}
-#phone .roomrow{height:40px !important;min-height:40px !important;margin:0 0 5px !important}
-#phone #hkQueuePanel{margin:0 0 4px !important;padding:5px 8px !important;bottom:50px !important}
-#phone #hkQueuePanel select{padding:6px 8px !important;font-size:12.5px !important}
-#phone #hkQueuePanel button{min-height:36px !important;padding:6px 12px !important}
-#phone #hkQueueStatus{margin-top:3px !important;font-size:11px !important;line-height:1.35 !important}
-#phone .duobtn{padding:2px 0 !important}
-</style>
-<style>/* ninefix17 iPad>=768:欄寬768(mini/橫向576)後px元件按~1.45倍放大,唔拉變形原圖。手機<768不變。 */
-@media (min-width:768px){
-
-#phone .introcard{padding:20px 22px !important}
-#phone .introcard h2{font-size:26px !important}
-#phone .introart{width:116px !important;height:116px !important}
-#phone .sub{font-size:15px !important;line-height:1.5 !important}
-#phone .online{font-size:16px !important;line-height:1.5 !important}
-#phone .modeline{font-size:16px !important}
-#phone .modepill{font-size:15px !important;padding:4px 12px !important}
-#phone #hkRoomSecLabel{font-size:18px !important}
-#phone .rinfo{font-size:18px !important;line-height:1.5 !important}
-#phone .join{width:100px !important;height:46px !important}
-#phone .qrow{height:52px !important}
-#phone #hkQueueBoard{height:44px !important;font-size:17px !important}
-#phone #hkQueueBtn{width:114px !important;height:52px !important;font-size:17px !important}
-#phone #hkQueueStatus{font-size:15px !important}
-#phone .duobtn .goldbig,#phone .duobtn .darkbig{width:236px !important;height:66px !important;background-size:236px 66px !important}
-
-}
-</style>
-
-<style>/* ninefix18 C路 桌面大屏860欄:列表/正文字相對860欄過細(中位11.5-15px),<=16px按1.4倍/17-22px按1.2倍,容器同步放大,唔拉變形原圖。只限>=1600x1400,iPad/mini/橫向/手機不變。 */
-@media (min-width:1600px) and (min-height:1400px){
-#hkQueuePanel select{font-size:18.2px !important}
-#hkQueueStatus{font-size:16.1px !important}
-#homePet .petplate{font-size:14.7px !important}
-#phone #hkQueuePanel select{font-size:17.5px !important}
-#phone #hkQueueStatus{font-size:15.4px !important}
-#phone .introcard .modeline{font-size:16.1px !important}
-#phone .introcard .online{font-size:16.1px !important}
-#phone .introcard .sub{font-size:15.4px !important}
-#phone .modepill{font-size:15.4px !important}
-#phone .roomrow .rinfo{font-size:18.9px !important}
-#phone .seclabel span{font-size:18.2px !important}
-.toast{font-size:18.2px !important}
-#phone .roomrow{height:56px !important;min-height:56px !important}#phone .roomrow .join{width:120px !important;height:54px !important;min-width:120px !important}#phone .introcard{min-height:150px !important}#phone .qrow{height:64px !important}
-}
-</style>
-<style>/* ninefix21 sweep: iOS Safari input zoom guard */body #phone #hkQueuePanel select#hkQueueBoard{font-size:16px!important}</style>
-<script>/* 大廳重構 2026-12-31：房卡人數、去重複 tag、主掣快速配對接真人隊列 */
-(function(){
-  var size=(document.querySelector(".std-title")||{}).textContent||"";
-  var m=size.match(/(\d+)\s*人/);
-  var cap=m?m[1]:(location.pathname.indexOf("hall-6")!==-1?"6":"12");
-  document.querySelectorAll(".roomrow").forEach(function(row){
-    if(row.querySelector(".rcount"))return;
-    var info=row.querySelector(".rinfo"); if(!info)return;
-    info.textContent=info.textContent.replace(/\s*·\s*本機 Bot 房\s*$/,"");
-    var join=row.querySelector(".join");
-    var tag=document.createElement("span");tag.className="rcount";
-    var bm=((join&&join.getAttribute("href"))||"").match(/board=(\d+)-/);
-    tag.textContent="1/"+(bm?bm[1]:cap);
-    row.insertBefore(tag,join||null);
-  });
-  document.querySelectorAll(".modeline span:not(.modepill)").forEach(function(sp){
-    sp.textContent=sp.textContent.replace(/\s*·\s*全真人可玩\s*$/,"").replace(/全真人可玩/,"");
-  });
-  try{
-    var mail=JSON.parse(localStorage.getItem("hk-mail")||"[]");
-    var unread=Array.isArray(mail)&&mail.some(function(x){return x&&!x.read;});
-    if(unread){var ic=document.querySelector('.hk-topbar a.ic[href="mail.html"]');
-      if(ic)ic.classList.add("hk-mail-dot");}
-  }catch(e){}
-  var main=document.getElementById("quickMatch");
-  if(main){
-    main.textContent="快速配對";main.setAttribute("aria-label","快速配對");
-    main.addEventListener("click",function(e){
-      var q=document.getElementById("hkQueueBtn");
-      if(q){e.preventDefault();e.stopImmediatePropagation();q.click();}
-    },true);
-    var sync=function(){
-      var q=document.getElementById("hkQueueBtn");
-      if(q)main.textContent=q.textContent.indexOf("取消")!==-1?"取消排隊":"快速配對";
-    };
-    setInterval(sync,800);
-  }
-})();
+<script>/* 未讀郵件紅點＋金幣標籤：topbar 重建後讀真資料 hk-mail */
+document.addEventListener("DOMContentLoaded",function(){try{
+  document.querySelectorAll(".topbar .pill").forEach(function(p){p.childNodes.forEach(function(n){
+    if(n.nodeType===3&&n.textContent.indexOf("幣")!==-1&&n.textContent.indexOf("金幣")===-1)
+      n.textContent=n.textContent.replace("幣","金幣");});});
+}catch(e){}});
 </script>
-<script>/* 新手引導 1/3：跳過/完成後記住唔再出（hk-guide-done） */
-(function(){
-  if(location.pathname.indexOf("hall-6")===-1)return;
-  try{if(localStorage.getItem("hk-guide-done")==="1")return;}catch(e){}
-  var STEPS=[
-    {t:"第 1 步・偷窺底牌 ✦",b:"開局後長按左下角身份卡，即可偷睇自己底牌。"},
-    {t:"第 2 步・夜晚行動 ✦",b:"入夜後跟法官提示行動，唔好出聲暴露自己身份。"},
-    {t:"第 3 步・發言投票 ✦",b:"天亮輪流按住發言，撳頭像投票放逐可疑玩家。"}];
-  var i=0;
-  var card=document.createElement("section");card.id="hkGuideCard";
-  card.setAttribute("aria-label","新手引導");
-  function render(){
-    card.innerHTML='<div class="hg-top"><span class="hg-pill">新手引導 '+(i+1)+'/3</span>'+
-      '<button type="button" class="hg-skip">跳過</button></div>'+
-      '<h3>'+STEPS[i].t+'</h3><p>'+STEPS[i].b+'</p>'+
-      '<button type="button" class="hg-next">'+(i===2?"完成":"下一步")+'</button>';
-    card.querySelector(".hg-skip").addEventListener("click",done);
-    card.querySelector(".hg-next").addEventListener("click",function(){
-      if(i<2){i++;render();}else done();});
-  }
-  function done(){
-    try{localStorage.setItem("hk-guide-done","1");}catch(e){}
-    card.remove();
-  }
-  render();
-  var main=document.querySelector("#phone main")||document.getElementById("phone")||document.body;
-  var anchor=main.querySelector(".roomlist,.rooms,.hall-list");
-  if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(card,anchor.nextSibling);
-  else main.appendChild(card);
-})();
-</script><script>(function(){
+<script>(function(){
 document.querySelectorAll('input,textarea').forEach(function(el){
  el.setAttribute('autocomplete','off');el.setAttribute('autocorrect','off');
  el.setAttribute('autocapitalize','off');el.setAttribute('spellcheck','false');});
@@ -637,9 +596,169 @@ var name=document.getElementById('editName'),title=document.getElementById('edit
 if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
  var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
  btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
-  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
+  'background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;font-weight:900;font-size:15px';
  name.parentNode.insertBefore(btn,name);
  btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
   btn.textContent='編輯中…改完撳儲存';name.focus();});}
-})();</script></body>
+})();</script>
+
+
+<style>/* devfix-A 2027-01-01 12人進階大廳對齊參考 */
+
+/* devfix-A topbar 一行: 左圓頭像+Lv+名牌, 右水晶/金幣/迴避卡capsule+郵件紅點+齒輪 */
+html body #phone#phone#phone .topbar.hk-topbar,html body #phone#phone#phone .topbar{display:grid!important;grid-template-columns:60px minmax(0,1fr) 28px 28px!important;grid-template-rows:30px 32px!important;column-gap:4px!important;row-gap:0!important;height:74px!important;min-height:74px!important;padding:6px 8px 2px!important;align-items:center!important;background:transparent!important;border:none!important;box-shadow:none!important;position:relative!important;overflow:visible!important;z-index:20!important}
+html body #phone#phone#phone .topbar::after{content:""!important;position:absolute!important;left:0!important;right:0!important;top:68px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(200,169,110,.75) 18%,rgba(200,169,110,.75) 82%,transparent)!important;z-index:0!important}
+html body #phone#phone#phone .topbar .avatar{grid-column:1!important;grid-row:1/3!important;width:58px!important;height:58px!important;margin:0!important;align-self:start!important;position:relative!important;background:none!important;border:none!important;box-shadow:none!important;z-index:2!important}
+html body #phone#phone#phone .topbar .avatar img{width:58px!important;height:58px!important;border-radius:50%!important;object-fit:cover!important;border:2px solid #C8A96E!important;box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+html body #phone#phone#phone .topbar .avatar .lv{position:absolute!important;right:-9px!important;bottom:0!important;left:auto!important;top:auto!important;padding:1px 6px!important;border-radius:6px!important;background:rgba(18,22,42,.92)!important;border:1px solid rgba(200,169,110,.85)!important;color:#F6D88C!important;font-size:10.5px!important;line-height:1.3!important;clip-path:none!important;z-index:3!important}
+html body #phone#phone#phone .topbar .pills{grid-column:2!important;grid-row:1!important;display:flex!important;gap:4px!important;justify-content:space-between!important;align-items:center!important;margin:0!important;min-width:0!important;z-index:2!important}
+html body #phone#phone#phone .topbar .pill{display:inline-flex!important;align-items:center!important;gap:2px!important;height:26px!important;padding:0 5px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;color:#F5E6C8!important;font-size:10.5px!important;font-weight:700!important;letter-spacing:-.3px!important;white-space:nowrap!important;text-decoration:none!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone .topbar .pill .pic{width:12px!important;height:12px!important;object-fit:contain!important}
+html body #phone#phone#phone .topbar .pill b{color:#F5E6C8!important;font-size:11px!important;font-weight:800!important}
+html body #phone#phone#phone .topbar .who{grid-column:2!important;grid-row:2!important;justify-self:start!important;align-self:center!important;width:auto!important;min-width:82px!important;height:27px!important;margin:0!important;padding:0 14px!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)!important;backdrop-filter:blur(12px)!important;z-index:2!important}
+html body #phone#phone#phone .topbar .who .nm{color:#F5E6C8!important;-webkit-text-fill-color:#F5E6C8!important;background:none!important;font-size:15px!important;font-weight:900!important;letter-spacing:2px!important;margin:0!important;padding:0!important}
+html body #phone#phone#phone .topbar a.ic{grid-row:1!important;width:28px!important;height:28px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.55)!important;border-radius:50%!important;box-shadow:none!important;position:relative!important;z-index:2!important;backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone .topbar a.ic[href="mail.html"]{grid-column:3!important}
+html body #phone#phone#phone .topbar a.ic[href="settings.html"]{grid-column:4!important}
+html body #phone#phone#phone .topbar a.ic img{width:19px!important;height:19px!important;object-fit:contain!important}
+html body #phone#phone#phone .topbar a.ic.hk-mail-dot::after{content:attr(data-unread)!important;display:block!important;position:absolute!important;top:-6px!important;right:-6px!important;min-width:15px!important;height:15px!important;padding:0 3px!important;border-radius:999px!important;background:#e63946!important;color:#fff!important;font-size:10px!important;font-weight:900!important;line-height:15px!important;text-align:center!important;border:1.5px solid #141a30!important;z-index:4!important}
+@media (max-width:380px){
+ html body #phone#phone#phone .topbar .pills{justify-content:flex-start!important}
+ html body #phone#phone#phone .topbar .pill{font-size:9.5px!important;padding:0 4px!important;gap:1px!important}
+ html body #phone#phone#phone .topbar .pill b{font-size:10px!important}
+ html body #phone#phone#phone .topbar .pill .pic{width:11px!important;height:11px!important}
+}
+
+html body #phone .hallhead{padding:8px 14px 0!important}
+html body #phone main{padding:10px 14px 10px!important;gap:10px!important}
+html body #phone .introcard{position:relative!important;overflow:hidden!important;border-radius:16px!important;border:1px solid rgba(200,169,110,.8)!important;background:linear-gradient(100deg,rgba(18,22,42,.62) 45%,rgba(38,28,66,.62))!important;padding:14px 118px 13px 16px!important;min-height:122px!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+html body #phone .introcard h2{font-size:27px!important}
+html body #phone .introcard .sub{font-size:12px!important}
+html body #phone .introcard .online{font-size:12px!important;max-width:none!important}
+html body #phone .introcard .modeline{display:flex!important;align-items:center!important;gap:10px!important;margin-top:8px!important}
+html body #phone .modepill{padding:4px 14px!important;border-radius:999px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;font-size:13px!important;font-weight:900!important;box-shadow:0 3px 12px rgba(217,169,78,.4)!important}
+html body #phone .boardcount{color:#F5E6C8!important;font-size:14px!important;font-weight:800!important;white-space:nowrap!important}
+html body #phone .introcard .introart{position:absolute!important;right:6px!important;top:5px!important;bottom:5px!important;width:132px!important;height:auto!important;background-repeat:no-repeat!important;background-size:auto 96%!important;background-position:right center!important;-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%)!important;mask-image:linear-gradient(90deg,transparent,#000 34%)!important;overflow:hidden!important}
+html body #phone .roomrow{min-height:56px!important;border-radius:14px!important;padding:8px 12px 8px 16px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.75)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone .roomrow .join{flex:none!important;width:76px!important;height:38px!important;min-width:76px!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:10px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;-webkit-text-fill-color:#3A2204!important;font-size:16px!important;font-weight:900!important;text-decoration:none!important;box-shadow:0 3px 10px rgba(217,169,78,.4)!important;backdrop-filter:none!important}
+/* selector獨立框,真人隊列提示喺selector下面(唔入框) */
+html body #phone #hkQueuePanel{flex:none!important;margin:0!important;padding:0!important;border:none!important;border-radius:0!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#F5E6C8!important}
+html body #phone #hkQueuePanel select{width:100%!important;height:48px!important;padding:0 36px 0 15px!important;border-radius:11px!important;background-color:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,.7)!important;color:#F5E6C8!important;font-size:16.5px!important;font-weight:800!important;backdrop-filter:blur(12px)!important}
+html body #phone #hkQueueStatus{margin:7px 2px 0!important;font-size:12.5px!important;line-height:1.45!important;color:#E8EDF7!important;text-shadow:0 1px 3px rgba(0,0,0,.7)!important}
+html body #phone .duobtn{display:flex!important;gap:11px!important;padding:0!important;flex:none!important;background:none!important}
+html body #phone .duobtn .goldbig{flex:1.12!important;width:auto!important;height:48px!important;min-height:48px!important;max-height:48px!important;padding:0!important;border-radius:13px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;font-size:19px!important;font-weight:900!important;letter-spacing:2px!important;box-shadow:0 5px 18px rgba(217,169,78,.5)!important;cursor:pointer!important}
+html body #phone .duobtn .darkbig{flex:1!important;width:auto!important;height:48px!important;min-height:48px!important;max-height:48px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:13px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.8)!important;color:#F2D492!important;font-size:19px!important;font-weight:900!important;letter-spacing:2px!important;text-decoration:none!important;backdrop-filter:blur(12px)!important}
+</style>
+<script>/* devfix-A: 真人可玩金pill同共N板分開(N讀原文) */
+(function(){try{
+ var pill=document.querySelector(".introcard .modepill");
+ if(pill&&!document.querySelector(".boardcount")){
+  var m=pill.textContent.match(/共\s*(\d+)\s*板/);
+  pill.textContent="真人可玩";
+  if(m){var s=document.createElement("span");s.className="boardcount";s.textContent="共 "+m[1]+" 板";pill.after(s);}
+ }
+}catch(e){}
+ try{var on=document.querySelector(".introcard .online");
+  function fixOn(){if(on&&/連唔到伺服器/.test(on.textContent)&&on.textContent!=="連唔到伺服器 · 本機 Bot 房")on.textContent="連唔到伺服器 · 本機 Bot 房";}
+  fixOn(); setInterval(fixOn,700);}catch(e){}
+})();
+</script>
+
+<style id="devfix2-A">
+
+/* devfix2-A hall: ref 1206x2144 proportions -> 390x844 */
+html body #phone#phone#phone .topbar .pills,html body #phone#phone#phone .topbar a.ic{transform:translateY(7px)!important}
+html body #phone#phone#phone .topbar a.ic{background:none!important;border:none!important;box-shadow:none!important}
+html body #phone#phone#phone .topbar a.ic img{width:25px!important;height:25px!important}
+html body #phone#phone#phone .topbar .who{min-width:96px!important}
+html body #phone#phone#phone .hallhead{margin-top:24px!important;padding:0 14px!important}
+html body #phone#phone#phone .hallhead .titlebar{display:flex!important;align-items:center!important}
+html body #phone#phone#phone .hallhead .back{flex:none!important;padding:7px 13px!important;border-radius:999px!important;font-size:14.5px!important;font-weight:800!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,.75)!important;color:#F5E6C8!important;text-decoration:none!important}
+html body #phone#phone#phone main{padding:8px 14px 10px!important;gap:9px!important}
+html body #phone#phone#phone .introcard{min-height:138px!important;padding:15px 128px 13px 17px!important;border-radius:14px!important}
+html body #phone#phone#phone .introcard h2{font-size:28px!important;letter-spacing:1px!important}
+html body #phone#phone#phone .introcard .sub,html body #phone#phone#phone .introcard .online{font-size:12.5px!important;line-height:1.55!important}
+html body #phone#phone#phone .introcard .modepill{font-size:13.5px!important;padding:5px 16px!important}
+html body #phone#phone#phone .introcard .introart{width:148px!important;right:4px!important;top:4px!important;bottom:4px!important}
+html body #phone#phone#phone .seclabel{font-size:16px!important;margin:2px 0!important}
+html body #phone#phone#phone .roomrow{min-height:50px!important;border-radius:12px!important;padding:7px 11px 7px 16px!important}
+html body #phone#phone#phone .roomrow .rinfo{font-size:16.5px!important}
+html body #phone#phone#phone .roomrow .rcount{font-size:13px!important;padding:3px 8px!important;border-radius:7px!important}
+html body #phone#phone#phone .roomrow a.join{flex:none!important;width:64px!important;min-width:64px!important;height:36px!important;border-radius:9px!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:16px!important;font-weight:900!important;color:#3A2204!important;-webkit-text-fill-color:#3A2204!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;text-decoration:none!important}
+html body #phone#phone#phone .duobtn{gap:12px!important}
+html body #phone#phone#phone .duobtn .goldbig,html body #phone#phone#phone .duobtn .darkbig{height:48px!important;min-height:48px!important;max-height:48px!important;border-radius:12px!important;font-size:19.5px!important;letter-spacing:2px!important;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)!important}
+html body #phone#phone#phone .bottomnav{height:72px!important}
+html body #phone#phone#phone .bottomnav .navrow a{font-size:13px!important}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+@media (max-height:840px){html body #phone#phone#phone .hallhead{margin-top:8px!important}html body #phone#phone#phone .introcard{min-height:118px!important}html body #phone#phone#phone main{gap:7px!important}}
+
+html body #phone#phone#phone .hallhead h1.std-title{width:252px!important;height:72px!important;flex:none!important;margin:0 auto!important}
+html body #phone#phone#phone .hallhead h1.std-title span{font-size:25px!important;letter-spacing:1px!important}
+html body #phone#phone#phone .roomrow .rcount{margin-left:10px!important;margin-right:auto!important}
+html body #phone#phone#phone #hkQueueBoard{height:46px!important}
+
+html body #phone#phone#phone .introcard{padding-right:116px!important}html body #phone#phone#phone .roomrow .rinfo{flex:none!important}html body #phone#phone#phone .duobtn .goldbig,html body #phone#phone#phone .duobtn .darkbig{clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%)!important}
+html body #phone#phone#phone .roomrow{min-height:48px!important}
+html body #phone#phone#phone .topbar .pills,html body #phone#phone#phone .topbar a.ic{transform:translateY(5px)!important}
+</style>
+<style id="devfix3-A">
+/* devfix3-A 2027-01-02 100%參照附圖: 比例/留白/玻璃/掣 (只改本頁) */
+html body #phone#phone#phone *{scrollbar-width:none!important}
+html body #phone#phone#phone *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+html body #phone#phone#phone .topbar{display:grid!important;grid-template-columns:76px minmax(0,1fr) 30px 30px!important;grid-template-rows:28px 30px!important;column-gap:4px!important;row-gap:0!important;height:84px!important;min-height:84px!important;padding:6px 10px 2px!important;align-items:center!important;background:transparent!important;border:none!important;box-shadow:none!important;position:relative!important;overflow:visible!important;z-index:20!important}
+html body #phone#phone#phone .topbar::after{content:""!important;position:absolute!important;left:0!important;right:0!important;top:78px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(200,169,110,.75) 18%,rgba(200,169,110,.75) 82%,transparent)!important;z-index:0!important}
+html body #phone#phone#phone .topbar .avatar{grid-column:1!important;grid-row:1/3!important;width:72px!important;height:72px!important;margin:0!important;transform:none!important;left:auto!important;top:auto!important;align-self:start!important;position:relative!important;background:none!important;border:none!important;box-shadow:none!important;z-index:2!important}
+html body #phone#phone#phone .topbar .avatar img{width:72px!important;height:72px!important;border-radius:50%!important;object-fit:cover!important;border:2px solid #C8A96E!important;box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+html body #phone#phone#phone .topbar .avatar .lv{position:absolute!important;right:-8px!important;bottom:1px!important;left:auto!important;top:auto!important;padding:1px 6px!important;border-radius:6px!important;background:rgba(18,22,42,.92)!important;border:1px solid rgba(200,169,110,.85)!important;color:#F6D88C!important;font-size:10.5px!important;line-height:1.3!important;clip-path:none!important;z-index:3!important}
+html body #phone#phone#phone .topbar .pills{grid-column:2!important;grid-row:1!important;display:flex!important;gap:4px!important;justify-content:space-between!important;align-items:center!important;margin:0!important;min-width:0!important;z-index:2!important}
+html body #phone#phone#phone .topbar .pill{display:inline-flex!important;align-items:center!important;gap:2px!important;height:24px!important;padding:0 6px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;color:#F5E6C8!important;font-size:10.5px!important;font-weight:700!important;letter-spacing:-.3px!important;white-space:nowrap!important;text-decoration:none!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone .topbar .pill .pic{width:12px!important;height:12px!important;object-fit:contain!important}
+html body #phone#phone#phone .topbar .pill b{color:#F5E6C8!important;font-size:11px!important;font-weight:800!important}
+html body #phone#phone#phone .topbar .who{grid-column:2!important;grid-row:2!important;justify-self:start!important;align-self:center!important;width:auto!important;min-width:104px!important;height:26px!important;margin:0 0 0 6px!important;padding:0 16px!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;left:auto!important;right:auto!important;top:auto!important;transform:none!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.8)!important;border-radius:4px!important;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)!important;color:#F2D492!important;font-size:15px!important;font-weight:800!important;letter-spacing:2px!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;z-index:2!important}
+html body #phone#phone#phone .topbar a.ic{width:30px!important;height:30px!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;z-index:2!important}
+html body #phone#phone#phone .topbar a.ic img{width:26px!important;height:26px!important;object-fit:contain!important}
+html body #phone#phone#phone .back{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:30px!important;padding:0 12px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.75)!important;color:#F5E6C8!important;font-size:13.5px!important;font-weight:800!important;text-decoration:none!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;white-space:nowrap!important}
+html body #phone#phone#phone .bottomnav{height:68px!important;min-height:68px!important;flex:none!important}
+html body #phone#phone#phone .bottomnav .navrow{height:68px!important}
+html body #phone#phone#phone .bottomnav .navrow a{flex:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;padding:5px 0 4px!important;font-size:13px!important;line-height:1.2!important}
+html body #phone#phone#phone .bottomnav .navrow a img{height:33px!important;width:auto!important;display:block!important}
+html body #phone#phone#phone main{padding-left:14px!important;padding-right:14px!important}
+@media (max-width:380px){html body #phone#phone#phone .topbar{grid-template-columns:70px minmax(0,1fr) 28px 28px!important}html body #phone#phone#phone .topbar .avatar,html body #phone#phone#phone .topbar .avatar img{width:66px!important;height:66px!important}html body #phone#phone#phone .topbar .pill{font-size:9.5px!important;padding:0 4px!important}html body #phone#phone#phone .topbar .who{min-width:92px!important;font-size:14px!important}}
+
+html body #phone#phone#phone .hallhead{position:relative!important;padding:10px 14px 0!important;margin:0!important}
+html body #phone#phone#phone .hallhead .titlebar{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;min-height:57px!important;padding:0!important;margin:0!important;background:none!important}
+html body #phone#phone#phone .hallhead .back{position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%)!important;z-index:3!important}
+html body #phone#phone#phone main{gap:9px!important;padding-top:8px!important;padding-bottom:10px!important}
+html body #phone#phone#phone .introcard{position:relative!important;overflow:hidden!important;border-radius:14px!important;border:1px solid rgba(200,169,110,.65)!important;background:rgba(18,22,42,.62)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;padding:12px 132px 12px 16px!important;min-height:118px!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important}
+html body #phone#phone#phone .introcard h2{font-size:25px!important;line-height:1.15!important;margin:0 0 4px!important;color:#F2D492!important}
+html body #phone#phone#phone .introcard .sub,html body #phone#phone#phone .introcard .online{font-size:12.5px!important;line-height:1.45!important;white-space:nowrap!important}
+html body #phone#phone#phone .introcard .modeline{margin-top:8px!important;display:flex!important;align-items:center!important;gap:10px!important}
+html body #phone#phone#phone .introcard .modepill{display:inline-flex!important;align-items:center!important;height:26px!important;padding:0 12px!important;border-radius:999px!important;font-size:12.5px!important;font-weight:800!important;white-space:nowrap!important}
+html body #phone#phone#phone .introart{position:absolute!important;right:0!important;top:0!important;bottom:0!important;width:136px!important;height:auto!important;border:none!important;border-radius:0!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;box-shadow:none!important;transform:none!important;margin:0!important;-webkit-mask-image:linear-gradient(90deg,transparent,#000 38%)!important;mask-image:linear-gradient(90deg,transparent,#000 38%)!important}
+html body #phone#phone#phone .seclabel{font-size:15px!important;margin:2px 0!important;color:#F2D492!important}
+html body #phone#phone#phone .roomrow{display:flex!important;align-items:center!important;min-height:46px!important;padding:0 12px 0 16px!important;border-radius:12px!important;border:1px solid rgba(200,169,110,.55)!important;background:rgba(18,22,42,.62)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone .roomrow .rinfo{font-size:16px!important;white-space:nowrap!important}
+html body #phone#phone#phone .roomrow .rcount{display:inline-flex!important;align-items:center!important;height:22px!important;padding:0 7px!important;margin-left:10px!important;border-radius:6px!important;border:1px solid rgba(200,169,110,.55)!important;font-size:12px!important;white-space:nowrap!important}
+html body #phone#phone#phone .roomrow .join{margin-left:auto!important;flex:none!important;width:62px!important;height:32px!important;min-width:62px!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:7px!important;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;font-size:15px!important;font-weight:900!important;text-decoration:none!important}
+html body #phone#phone#phone #hkQueueBoard{height:42px!important;font-size:16.5px!important;border-radius:10px!important;padding:0 14px!important}
+html body #phone#phone#phone #hkQueueStatus{font-size:12.5px!important;margin-top:6px!important}
+html body #phone#phone#phone .duobtn{display:flex!important;gap:14px!important;padding:0 18px!important;background:none!important;flex:none!important}
+html body #phone#phone#phone .duobtn .goldbig,html body #phone#phone#phone .duobtn .darkbig{flex:1 1 0!important;height:46px!important;min-height:46px!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:12px!important;clip-path:none!important;font-size:19px!important;font-weight:900!important;letter-spacing:2px!important;text-decoration:none!important}
+html body #phone#phone#phone .duobtn .goldbig{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:2px solid #FFE9A8!important;color:#3A2204!important;box-shadow:0 4px 18px rgba(233,190,95,.45),inset 0 1px 0 #FFF6D8!important}
+html body #phone#phone#phone .duobtn .darkbig{background:rgba(18,22,42,.62)!important;background-image:none!important;border:1.5px solid rgba(200,169,110,.85)!important;color:#F2D492!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+@media (max-height:840px){html body #phone#phone#phone .introcard{min-height:108px!important}html body #phone#phone#phone .roomrow{min-height:44px!important}}
+
+html body #phone#phone#phone .hallhead h1.std-title{width:238px!important;height:57px!important;min-height:57px!important;flex:none!important;margin:0 auto!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
+html body #phone#phone#phone .hallhead h1.std-title span{font-size:20px!important;letter-spacing:1px!important;transform:translateY(3px)!important;white-space:nowrap!important}
+html body #phone#phone#phone .hallhead h1.std-title span::before,html body #phone#phone#phone .hallhead h1.std-title span::after{content:none!important}
+
+html body #phone#phone#phone{background:linear-gradient(rgba(8,4,16,.30),rgba(8,4,16,.16) 45%,rgba(8,4,16,.30)),url(assets/scenes/scene-kyoto-night.webp) center bottom/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%)!important}
+html body #phone#phone#phone .introart{background-image:url(data:image/jpeg;base64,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)!important}
+html body #phone#phone#phone #hkQueuePanel{flex:none!important;margin:0 4px!important;padding:0!important;border:none!important;border-radius:0!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#F5E6C8!important}
+/* batch1: plaque clear of back pill, centred like ref */
+html body #phone#phone#phone .hallhead h1.std-title{width:212px!important;transform:translateX(56px)!important}
+html body #phone#phone#phone .topbar .who{margin-left:16px!important;background:rgba(18,22,42,.62)!important}
+html body #phone#phone#phone .topbar .avatar .lv{z-index:6!important}
+</style>
+</body>
 </html>

@@ -638,14 +638,10 @@ html body .mode::after{inset:4px 5px!important;border-radius:4px!important;z-ind
 @keyframes hk-aura-breathe61{0%,100%{opacity:.45;transform:translateX(-50%) scale(.94)}50%{opacity:.8;transform:translateX(-50%) scale(1.05)}}
 </style>
 <style>
-#spectateBack,[class*="backdrop"],[class*="overlay"]{backdrop-filter:blur(8px)}
-#spectateSheet,[id*="Sheet"],[class*="modal"],[class*="pop"],[class*="dialog"]{
+[class*="backdrop"],[class*="overlay"]{backdrop-filter:blur(8px)}
+[id*="Sheet"]:not(#spectateSheet),[class*="modal"],[class*="pop"],[class*="dialog"]{
  background:rgba(18,22,42,.92)!important;border:1px solid #C8A96E!important;
  border-radius:20px!important;color:#F5E6C8!important;backdrop-filter:blur(12px)}
-#spectateGo{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
- border-radius:999px!important;font-weight:900}
-#spectateCode{background:rgba(10,14,30,.8)!important;border:1px solid rgba(200,169,110,.6)!important;
- color:#F5E6C8!important;border-radius:12px!important}
 .sel,.selected,[aria-selected="true"]{box-shadow:0 0 0 2px #E8C87E!important}
 </style><style>input,textarea,select{font-size:16px!important}
 #spectateBack:not(.on) input{pointer-events:none!important}
@@ -922,20 +918,48 @@ function burst(host){ if(!host) return; for(var i=0;i<10;i++){ var d=document.cr
 html body #phone .topbar .spectatebtn-hp{position:absolute!important;left:254px!important;top:59px!important;width:68px!important;height:22px!important;z-index:4!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:0 10px!important;color:#241a05!important;font-family:"Noto Serif TC","Noto Sans TC",serif!important;font-weight:900!important;font-size:13px!important;letter-spacing:2px!important;white-space:nowrap!important;background-image:url(assets/crops/qaA-taskplaque220.png)!important;background-size:100% 100%!important;background-repeat:no-repeat!important;background-color:transparent!important;border:0!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent}
 html body #phone .topbar .spectatebtn-hp svg{width:15px;height:15px;flex:none;display:block}
 html body #phone .topbar .spectatebtn-hp:active{transform:scale(.96)}
-#spectateBack{position:fixed;inset:0;z-index:140;background:rgba(8,4,20,.72);display:none;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+/* devfix-D 觀戰彈窗跟參考圖：方角玻璃卡、方形 X、輸入框/雙掣 radius12-14、
+   背景只壓暗輕 blur（首頁可見），唯一金主掣開始觀戰 */
+#spectateBack{position:fixed;inset:0;z-index:140;background:rgba(6,10,28,.45);backdrop-filter:none;-webkit-backdrop-filter:none;display:none;align-items:center;justify-content:center;padding:18px;padding-top:calc(18px + env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom));box-sizing:border-box}
 #spectateBack.on{display:flex}
-#spectateSheet{width:min(320px,100%);box-sizing:border-box;padding:20px 18px 16px;background:linear-gradient(180deg,#2b1b4d,#170d30);border:1.5px solid #c9a227;border-radius:14px;color:#f3e9c8;text-align:center}
-#spectateSheet h2{margin:0 0 8px;font-size:18px;letter-spacing:3px;color:#ffe9a3}
-#spectateSheet p{margin:0 0 14px;font-size:13px;line-height:1.6;color:#d8c99a}
-#spectateCode{width:100%;height:44px;box-sizing:border-box;border:1px solid rgba(212,175,55,.8);border-radius:9px;background:rgba(10,6,24,.92);color:#ffe9a8;font-size:18px;font-weight:900;letter-spacing:4px;text-align:center;text-transform:uppercase;outline:none}
-#spectateCode::placeholder{color:#8d7c55;letter-spacing:2px;font-size:14px}
-#spectateErr{min-height:18px;margin:6px 0 2px;font-size:12px;color:#ff9a9a}
-.spectate-btns{display:flex;gap:10px;margin-top:8px}
-.spectate-btns button{flex:1;height:40px;border-radius:9px;font-family:inherit;font-size:14px;font-weight:900;letter-spacing:1px;cursor:pointer}
-#spectateGo{border:1px solid #8a6d1f;background:linear-gradient(180deg,#ffe9a8,#eec95c 55%,#d9a83e);color:#241a05}
-#spectateCancel{border:1px solid rgba(212,175,55,.75);background:transparent;color:#ffe9a8}
+#spectateSheet{position:relative;width:min(79.5vw,342px);box-sizing:border-box;padding:22px 18px 16px;background:rgba(18,22,42,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(200,169,110,.8);border-radius:14px;color:#F5E6C8;text-align:center;box-shadow:0 18px 48px rgba(0,0,0,.55)}
+#spectateSheet::before{content:"";position:absolute;inset:7px;border:1px solid rgba(200,169,110,.32);border-radius:10px;pointer-events:none}
+#spectateSheet h2{margin:0 0 7px;font-size:19px;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:6px;text-indent:6px;color:#F6D88C}
+#spectateSheet p{margin:0 0 14px;font-size:15.5px;line-height:1.55;color:#F5E6C8;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-weight:600}
+#spectateClose{position:absolute;right:12px;top:12px;width:26px;height:26px;z-index:2;padding:0;border:1px solid rgba(200,169,110,.75);border-radius:50%;background:rgba(18,22,42,.58);color:#F0D08A;font-family:inherit;font-size:13px;cursor:pointer}
+#spectateCode{width:100%;height:42px;position:relative;box-sizing:border-box;border:1px solid rgba(200,169,110,.75);border-radius:12px;background:rgba(38,46,76,.55);color:#F5E6C8;font-size:17px;font-weight:900;letter-spacing:4px;text-align:center;text-transform:uppercase;outline:none}
+#spectateCode::placeholder{color:#D8C690;letter-spacing:2px;font-size:16px;font-weight:700}
+#spectateErr{min-height:10px;margin:4px 0 0;font-size:12px;color:#FFB3B3}
+.spectate-btns{display:flex;gap:10px;margin-top:6px;position:relative}
+.spectate-btns button{flex:1;height:40px;border-radius:11px;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-size:15.5px;font-weight:900;letter-spacing:2px;cursor:pointer}
+.spectate-btns button:active{transform:scale(.96)}
+#spectateGo{border:1px solid rgba(255,232,168,.65);background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;font-weight:700;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)}
+#spectateCancel{border:1px solid rgba(200,169,110,.75);background:rgba(18,22,42,.58);color:#F5E6C8}
+/* devfix-D 頂欄資源膠囊跟參考圖：暗玻璃、去金「+」（膠囊本身可撳入充值/商城） */
+html body #phone#phone .topbar.hk-topbar.hk-topbar .pill{background:rgba(18,22,42,.72)!important;border:1px solid rgba(200,169,110,.55)!important;border-radius:999px!important;padding-right:8px!important;color:#F5E6C8!important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .pills .pill:nth-child(-n+2)::after{content:none!important;display:none!important}
+html body #phone#phone .topbar.hk-topbar.hk-topbar .pill b{color:#F5E6C8!important}
+
+html body #phone#phone .topbar.hk-topbar.hk-topbar{grid-template-columns:94px minmax(0,1fr) 25px 25px!important}
+@media (min-width:401px){html body #phone#phone .topbar.hk-topbar.hk-topbar .pills{justify-self:end!important;margin-right:5px!important}}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+/* devfix3-E 頭像編輯100%參照量度(參考1206x2144,390闊換算x0.323):
+   盒84.6%闊x274高、中心50%(舊317高=上下各凸3%H,唔係偏移)、格43、
+   tab容器35(參考26,留觸控)、掣34(參考28)、背景只壓暗唔blur(參考首頁清晰) */
+.hkav-back{background:rgba(6,10,28,.45)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.hkav-box{width:min(84.7vw,364px)!important;padding:14px 15px!important;border-radius:14px!important}
+.hkav-head{padding-bottom:7px!important;margin-bottom:10px!important}
+.hkav-title{font-size:17px!important;letter-spacing:1px!important;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
+.hkav-close{width:27px!important;height:27px!important;top:-1px!important;font-size:13px!important}
+.hkav-tabs{margin-bottom:11px!important;padding:3px!important;border-radius:10px!important}
+.hkav-tab{height:29px!important;font-size:14.5px!important;border-radius:8px!important;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
+.hkav-grid{gap:9px 8px!important}
+.hkav-fgrid{gap:10px 8px!important}
+.hkav-name{margin-top:11px!important;font-size:15px!important;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
+.hkav-actions{gap:10px!important;margin-top:11px!important}
+.hkav-btn{height:34px!important;font-size:15.5px!important;border-radius:10px!important;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
 </style>
-<div id="spectateBack"><div id="spectateSheet" role="dialog" aria-modal="true" aria-label="觀戰真人局"><h2>觀戰</h2><p>輸入朋友嘅房號，入去睇真人局。<br>觀戰唔會見到任何人身份。</p><input id="spectateCode" maxlength="8" autocomplete="off" autocorrect="off" spellcheck="false" style="font-size:16px" autocapitalize="characters" aria-label="觀戰房號" placeholder="輸入房號"><div id="spectateErr"></div><div class="spectate-btns"><button type="button" id="spectateCancel">取消</button><button type="button" id="spectateGo">開始觀戰</button></div></div></div>
+<div id="spectateBack"><div id="spectateSheet" role="dialog" aria-modal="true" aria-label="觀戰真人局"><button type="button" id="spectateClose" aria-label="關閉">✕</button><h2>觀戰</h2><p>輸入朋友嘅房號，入去睇真人局。<br>觀戰唔會見到任何人身份。</p><input id="spectateCode" maxlength="8" autocomplete="off" autocorrect="off" spellcheck="false" style="font-size:16px" autocapitalize="characters" aria-label="觀戰房號" placeholder="輸入房號"><div id="spectateErr"></div><div class="spectate-btns"><button type="button" id="spectateCancel">取消</button><button type="button" id="spectateGo">開始觀戰</button></div></div></div>
 <script>
 (function(){
   var btn=document.getElementById("spectateBtn"),back=document.getElementById("spectateBack"),
@@ -950,6 +974,7 @@ html body #phone .topbar .spectatebtn-hp:active{transform:scale(.96)}
   }
   btn.addEventListener("click",open);
   document.getElementById("spectateCancel").addEventListener("click",close);
+  var sx=document.getElementById("spectateClose");if(sx)sx.addEventListener("click",close);
   document.getElementById("spectateGo").addEventListener("click",go);
   back.addEventListener("click",function(e){if(e.target===back)close()});
   input.addEventListener("keydown",function(e){if(e.key==="Enter")go();if(e.key==="Escape")close()});

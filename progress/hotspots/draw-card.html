@@ -88,7 +88,7 @@ a{color:#f5d76e;text-decoration:none}
 .seat .av{width:46px;height:46px;border-radius:50%;border:2px solid #d4af37;background:radial-gradient(circle at 35% 30%,#4a2a6e,#1a1026);overflow:hidden;flex:none}.seat .av img{width:100%;height:100%;object-fit:cover;display:block}
 .seat .t{font-size:13px;line-height:1.5}
 .seat .t b{color:#f5d76e}
-.ready{flex:1;padding:14px 6px;border-radius:12px;border:1.5px solid #d4af37;cursor:pointer;font-size:16px;font-weight:700;background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05}
+.ready{flex:1;padding:14px 6px;border-radius:12px;border:1.5px solid #d4af37;cursor:pointer;font-size:16px;font-weight:700;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#241a05}
 .ready:disabled{opacity:.45;cursor:default}
 .ready:active:not(:disabled){transform:scale(.97)}
 .reveal{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(5,2,12,.92);padding:22px}
@@ -136,7 +136,7 @@ a{color:#f5d76e;text-decoration:none}
  100%{opacity:0;transform:translate(-50%,-50%) translate(var(--hx),calc(var(--hy) - 3cqh)) rotate(var(--ha)) scale(1.18)}}
 /* 中央牌 */
 #cine .cine-centre{position:absolute;left:50%;top:0;width:46cqw;aspect-ratio:832/1248;z-index:5;border-radius:3cqw;pointer-events:none;animation:cineCentre 4.7s cubic-bezier(.3,.7,.3,1) both;animation-delay:calc(var(--d,0s) - var(--seek))}
-#cine .cine-centre img{width:100%;height:100%;object-fit:cover;display:block;border-radius:3cqw;filter:brightness(1.18) saturate(1.1)}
+#cine .cine-centre img{width:100%;height:100%;object-fit:cover;display:block;border-radius:3cqw;filter:brightness(1.18) saturate(1.1) drop-shadow(0 0 18px rgba(246,216,140,.45))}
 @keyframes cineCentre{
  0%,17%{opacity:0;transform:translate(-50%,-50%) translate(0,29cqh) scale(.34);filter:drop-shadow(0 0 0 rgba(160,90,255,0))}
  24%{opacity:1}
@@ -198,7 +198,7 @@ a{color:#f5d76e;text-decoration:none}
 /* 跳過提示＋進入黑夜掣 */
 #cine .cine-skip{position:absolute;left:50%;bottom:4.5cqh;transform:translateX(-50%);z-index:10;font-size:3.6cqw;letter-spacing:.6cqw;color:rgba(243,233,200,.85);text-shadow:0 1px 6px #000;white-space:nowrap;pointer-events:none;animation:cineSkip 4.9s ease both;animation-delay:calc(var(--d,0s) - var(--seek))}
 @keyframes cineSkip{0%,8%{opacity:0}16%,92%{opacity:.9}100%{opacity:0}}
-#cine .cine-go{position:absolute;left:50%;bottom:5cqh;z-index:11;width:72cqw;padding:4cqw 0;border:1.5px solid #d4af37;border-radius:3.2cqw;cursor:pointer;font-size:4.8cqw;font-weight:800;letter-spacing:.8cqw;background:linear-gradient(180deg,#f5d76e,#c9a227);color:#241a05;box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 22px rgba(245,215,110,.45);animation:cineGo .55s ease both;animation-delay:calc(var(--d,5.35s) - var(--seek))}
+#cine .cine-go{position:absolute;left:50%;bottom:5cqh;z-index:11;width:72cqw;padding:4cqw 0;border:1.5px solid #d4af37;border-radius:3.2cqw;cursor:pointer;font-size:4.8cqw;font-weight:800;letter-spacing:.8cqw;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#241a05;box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 22px rgba(245,215,110,.45);animation:cineGo .55s ease both;animation-delay:calc(var(--d,5.35s) - var(--seek))}
 @keyframes cineGo{from{opacity:0;transform:translateX(-50%) translateY(3cqh)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
 #cine .cine-go:active{transform:translateX(-50%) scale(.97)}
 /* 跳過／減動效：直接去揭示終態 */
@@ -389,13 +389,7 @@ input[readonly]{pointer-events:none!important}</style></head>
     <div id="cineTimer" style="position:absolute;left:50%;transform:translateX(-50%);top:16.8cqw;z-index:2;padding:0.6cqw 3cqw;border-radius:999px;border:1px solid rgba(212,175,55,.7);background:rgba(10,6,24,.78);color:#ffe9a8;font-size:3.4cqw;font-weight:900;white-space:nowrap">00:15</div>
       <div class="cine-icons"><img loading="lazy" decoding="async" class="sigimg" src="assets/crops/lobby139-ic-signal.png" alt="訊號"><a href="settings.html" id="cineGear" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a href="index.html" id="cineExit" aria-label="退出"><img loading="lazy" decoding="async" src="assets/crops/audit2G-ic-exit.png" alt="退出"></a></div>
     </div>
-    <button id="dodgeBtn" type="button">迴避卡</button>
-    <div id="dodgeSheet" role="dialog" aria-label="身份迴避卡"><div class="dbox">
-      <h2>身份迴避卡</h2>
-      <p class="dsub" id="dodgeSub">揀一個今局身份，開局唔會抽中；揀咗即扣 1 張。</p>
-      <div class="dgrid" id="dodgeGrid"></div>
-      <button class="dclose" id="dodgeClose" type="button">取消</button>
-    </div></div>
+    <!-- 2027-01-01 迴避卡改制：抽牌頁無迴避／重抽掣，迴避只准開局前喺等待房揀 -->
     <!-- ninefix70-B: skip hint text removed -->
     <button class="cine-go" id="cineGo" type="button">確認準備 · 進入黑夜</button>
   </div>
@@ -648,6 +642,7 @@ const dodgedRole = (testerRole || _drawPendingOk) ? "" : (window.HKDodge ? HKDod
 if (!testerRole && _drawPendingOk) {
   deck.splice(deck.indexOf(_drawPending.role), 1); deck.unshift(_drawPending.role);
 }
+if (dodgedRole) dodgeUsedThisGame = true; /* 等待房預留已喺派牌扣卡 */
 if (dodgedRole) document.getElementById("sysDeck").textContent = deck.length + "張底牌已洗勻 · 迴避卡已使用，唔會抽中「" + dodgedRole + "」";
 const arc = document.getElementById("arc");
 let drawn = false;
@@ -828,17 +823,8 @@ persistDraw(drawnRole, drawDeadline);
   }
   function onReveal() {
     if (cineRevealed) return;
-    if (window.__seg2DodgeOpen) { window.__seg2PendingReveal = true; return; }
     cineRevealed = true;
     role = drawnRole;
-    var db = document.getElementById("dodgeBtn");
-    if (db) { /* 2026-12-31 Leung 參考圖：揭示後底左迴避卡重抽（每局限1、排除原身份、真數） */
-      var _dn = window.HKDodge ? HKDodge.count() : 0;
-      db.textContent = "迴避卡重抽 ×" + _dn;
-      db.disabled = _dn < 1 || dodgeUsedThisGame;
-      db.style.filter = db.disabled ? "grayscale(1)" : "";
-      db.style.opacity = db.disabled ? ".55" : "";
-    }
     drawn = true;
     /* 計時繼續行，到期自動入夜（唔停表凍結） */
     var cs = document.getElementById("cineSkill");
@@ -864,7 +850,7 @@ persistDraw(drawnRole, drawDeadline);
     onReveal();
   }
   cine.addEventListener("click", function (e) {
-    if (e.target.closest("a,#dodgeBtn,#dodgeSheet")) return; /* 齒輪／退出／迴避卡照行 */
+    if (e.target.closest("a")) return; /* 齒輪／退出照行 */
     if (!cineRevealed) skipToReveal();
   });
   document.getElementById("cineGo").addEventListener("click", function (e) {
@@ -885,90 +871,7 @@ persistDraw(drawnRole, drawDeadline);
   }
 })();
 
-/* seg2 迴避卡掣：翻牌前可撳，揀身份即扣卡重派（保證唔抽中），唔洩露已派身份 */
-(function () {
-  var btn = document.getElementById("dodgeBtn"), sheet = document.getElementById("dodgeSheet");
-  var grid = document.getElementById("dodgeGrid"), sub = document.getElementById("dodgeSub");
-  if (!btn || !sheet) return;
-  function count() { return window.HKDodge ? HKDodge.count() : 0; }
-  function paint() {
-    if (typeof cineRevealed !== "undefined" && cineRevealed) { btn.textContent = "迴避卡重抽 ×" + count(); btn.disabled = count() < 1 || dodgeUsedThisGame; btn.style.filter = btn.disabled ? "grayscale(1)" : ""; btn.style.opacity = btn.disabled ? ".55" : ""; }
-    else if (dodgedRole || dodgeUsedThisGame) { btn.textContent = dodgedRole ? "已迴避「" + dodgedRole + "」" : "迴避卡已使用"; btn.disabled = true; }
-    else {
-      btn.textContent = "迴避卡 ×" + count();
-      btn.disabled = count() < 1;
-      btn.style.filter = count() < 1 ? "grayscale(1)" : "";
-      btn.style.opacity = count() < 1 ? ".55" : "";
-    }
-  }
-  paint();
-  function closeSheet() {
-    sheet.classList.remove("on"); window.__seg2DodgeOpen = false;
-    if (window.__seg2PendingReveal && !cineRevealed) {
-      window.__seg2PendingReveal = false;
-      cine.classList.add("done");
-      /* onReveal 喺 cineInit closure 入面，經跳過點擊觸發 */
-      cine.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    }
-  }
-  btn.addEventListener("click", function (e) {
-    e.stopPropagation();
-    if (dodgedRole || dodgeUsedThisGame) return;
-    if (cineRevealed) {
-      /* 2026-12-31 Leung 參考圖：翻牌後迴避重抽：扣 1、排除原身份、每局限 1 */
-      if (count() < 1) { showToast("未有迴避卡，去商城買咗先用得。"); return; }
-      var orig = drawnRole;
-      var next = window.HKDodge ? HKDodge.redrawExclude(boardId, roomCode, deck, orig) : "";
-      if (!next || next === orig) { showToast("迴避卡用唔到，請再試。"); return; }
-      dodgeUsedThisGame = true;
-      drawnRole = next;
-      if (window.__hkDrawPersist) window.__hkDrawPersist(drawnRole, drawDeadline);
-      btn.textContent = "迴避卡重抽 ×" + count(); btn.disabled = true; btn.style.opacity = ".55"; btn.style.filter = "grayscale(1)";
-      var cs = document.getElementById("cineSkill");
-      cs.innerHTML = skillHtml(next);
-      document.getElementById("revealSkill").innerHTML = skillHtml(next);
-      document.getElementById("hint").textContent = "你的身份係「" + next + "」，切勿俾人偷睇";
-      applyRoleArt(document.getElementById("cineArt"), next);
-      applyRoleArt(document.getElementById("revealArt"), next);
-      showToast("迴避卡已使用，排除原身份重抽完成。");
-      return;
-    }
-    var roles = window.HKDodge ? HKDodge.roles(boardId) : [];
-    if (!roles.length) {
-      var seen = {}; deck.forEach(function (r) { seen[r] = (seen[r] || 0) + 1; });
-      roles = Object.keys(seen).map(function (r) { return { role: r, count: seen[r] }; });
-    }
-    sub.textContent = "擁有迴避卡 ×" + count() + "。揀一個今局身份，唔會抽中；揀咗即扣 1 張。";
-    grid.innerHTML = roles.map(function (x) {
-      var WOLF_ROLES = ["狼人","狼王","白狼王","惡靈騎士","石像鬼","狼美人","血月使徒","夢魘","機械狼","狼妃","白女巫","壞女巫","大機","小機","覺醒機械狼","詭術師","秦始皇","夜魘","吸血鬼","假面","狼父","狼女"];
-      var faction = WOLF_ROLES.indexOf(x.role) !== -1 ? "狼人陣營" : (x.role === "平民" ? "平民" : "神職");
-      return '<button type="button" class="drole" data-dodge-pick="' + x.role + '"' + (count() < 1 ? " disabled" : "") +
-        '><b>' + x.role + (x.count > 1 ? " ×" + x.count : "") + "</b><span>" + faction + "</span></button>";
-    }).join("");
-    window.__seg2DodgeOpen = true;
-    sheet.classList.add("on");
-  });
-  grid.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-dodge-pick]"); if (!b || b.disabled) return;
-    e.stopPropagation();
-    var role = b.getAttribute("data-dodge-pick"), used = "";
-    if (window.HKDodge && HKDodge.select(boardId, roomCode, role)) {
-      used = HKDodge.consumeForDraw(boardId, roomCode, deck);
-    }
-    if (used) {
-      dodgeUsedThisGame = true;
-      drawnRole = deck[0];
-      if (window.__hkDrawPersist) window.__hkDrawPersist(drawnRole, drawDeadline);
-      btn.textContent = "已迴避「" + used + "」"; btn.disabled = true;
-      showToast("迴避卡已使用，唔會抽中「" + used + "」。");
-    } else {
-      showToast(count() < 1 ? "未有迴避卡，去商城買咗先用得。" : "迴避卡用唔到，請再試。");
-    }
-    closeSheet();
-  });
-  document.getElementById("dodgeClose").addEventListener("click", function (e) { e.stopPropagation(); closeSheet(); });
-  sheet.addEventListener("click", function (e) { if (e.target === sheet) closeSheet(); });
-})();
+/* 2027-01-01: 抽牌頁迴避揀身份／重抽已移除，改喺等待房開局前揀 */
 </script>
 <script src="assets/hk-state.js"></script><!-- 信譽分同一來源 data-hk-rep -->
 <script src="assets/avatar-apply.js"></script>
@@ -999,8 +902,8 @@ html body #phone>.gamebar,html body #phone>.stage,html body #phone>.sys,html bod
 html body #cine .cine-bg{display:none!important}
 html body #cine{background:radial-gradient(ellipse at 50% 0%,#1b1438 0%,#0d0a24 55%,#08061a 100%)!important}
 html body #cine .cine-top{left:3cqw;right:3cqw;top:calc(env(safe-area-inset-top) + 8px);height:62px;
-  background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.7);border-radius:14px;
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  background:rgba(18,22,42,.62);border:1px solid rgba(200,169,110,.7);border-radius:14px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 html body #cine .cine-top .topbarbg{display:none!important}
 html body #cine .cine-room{left:14px;top:50%;transform:translateY(-50%);font-size:12px;line-height:1.45;color:#F5E6C8;z-index:2}
 html body #cine .cine-plaque{left:54%;top:50%;transform:translate(-50%,-50%);width:auto;height:auto;padding:6px 11px;
@@ -1011,29 +914,29 @@ html body #cine .cine-icons .sigimg{width:19px;height:16px}
 html body #cine .cine-icons a{width:24px;height:24px}
 html body #cine .cine-icons a img{width:24px;height:24px}
 html body #cine #hkDrawPlayerTag{position:absolute;left:5cqw;top:calc(env(safe-area-inset-top) + 78px);z-index:10;
-  padding:6px 16px;border-radius:999px;background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.6);
-  color:#F5E6C8;font-size:14px;font-weight:700;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);white-space:nowrap}
+  padding:6px 16px;border-radius:999px;background:rgba(18,22,42,.62);border:1px solid rgba(200,169,110,.6);
+  color:#F5E6C8;font-size:14px;font-weight:700;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);white-space:nowrap}
 html body #cine .cine-reveal{top:15.8cqh!important;width:62cqw!important;border-radius:14px;
   box-shadow:0 0 34px rgba(246,216,140,.45),0 0 64px rgba(90,140,255,.35),0 14px 34px rgba(0,0,0,.55)}
 html body #cine .cine-reveal .cart{object-fit:cover!important}
 html body #cineArt{opacity:1!important} /* 卡圖必須顯示，唔等 loaded class */
 html body #cine .cine-skill{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 86px);left:50%;width:88cqw;
   max-height:19cqh!important;overflow-y:auto;padding:14px 16px;border-radius:14px;
-  background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.7);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  background:rgba(18,22,42,.62);border:1px solid rgba(200,169,110,.7);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   color:#F5E6C8;font-size:14.5px!important;line-height:1.65;text-align:left;scrollbar-width:none}
-html body #cine .cine-skill::-webkit-scrollbar{display:none}
+html body #cine .cine-skill::-webkit-scrollbar{display:none!important;width:0!important}
 html body #cine .cine-skill b{color:#F6D88C;font-size:16px}
 html body #cine #dodgeBtn{left:4cqw;bottom:calc(env(safe-area-inset-bottom) + 18px);width:40cqw;min-height:54px;
   padding:8px 6px;border-radius:12px;border:1px solid rgba(200,169,110,.8);background:rgba(18,22,42,.85);
-  color:#F5E6C8;font-size:15.5px;font-weight:900;backdrop-filter:blur(10px);white-space:normal;line-height:1.3}
+  color:#F5E6C8;font-size:15.5px;font-weight:900;backdrop-filter:blur(12px);white-space:normal;line-height:1.3}
 html body #cine .cine-go{left:auto;right:4cqw;bottom:calc(env(safe-area-inset-bottom) + 18px);width:48cqw;min-height:54px;
   padding:8px 6px;border-radius:12px;border:1.5px solid #F6D88C;font-size:16.5px;font-weight:900;letter-spacing:0;
-  background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;
+  background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;
   box-shadow:0 6px 22px rgba(200,147,58,.5);animation:none!important;opacity:1!important;transform:none!important}
 html body #cine .cine-go:active,html body #cine #dodgeBtn:active:not(:disabled){transform:scale(.96)!important}
 </style>
-<script>/* 底牌揭示重構：玩家 tag（真信譽分）、倒數膠囊同步、重抽掣真數 */
+<script>/* 底牌揭示重構：玩家 tag（真信譽分）、倒數膠囊同步 */
 (function(){
   var cine=document.getElementById("cine"); if(!cine)return;
   var rep=100;
@@ -1045,16 +948,8 @@ html body #cine .cine-go:active,html body #cine #dodgeBtn:active:not(:disabled){
   cine.appendChild(tag);
   var plaque=document.querySelector(".cine-plaque");
   var timer=document.getElementById("cineTimer");
-  var btn=document.getElementById("dodgeBtn");
   function sync(){
     if(plaque&&timer)plaque.textContent="抽取底牌 · "+(timer.textContent||"00:15");
-    var skill=document.getElementById("cineSkill");
-    var revealed=!!(skill&&skill.innerHTML.trim());
-    if(btn&&revealed&&!btn.disabled&&btn.textContent.indexOf("重抽")===-1){
-      var n=window.HKDodge?HKDodge.count():0;
-      btn.textContent="迴避卡重抽 ×"+n;
-      if(n<1){btn.disabled=true;btn.style.opacity=".55";btn.style.filter="grayscale(1)";}
-    }
   }
   sync();setInterval(sync,250);
 })();
@@ -1067,9 +962,76 @@ var name=document.getElementById('editName'),title=document.getElementById('edit
 if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
  var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
  btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
-  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
+  'background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;font-weight:900;font-size:15px';
  name.parentNode.insertBefore(btn,name);
  btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
   btn.textContent='編輯中…改完撳儲存';name.focus();});}
-})();</script></body>
+})();</script><style>/* devfix-C 2027-01-01 抽底牌偏差修復：刪 effect-C override 殘留（卡70cqw/plaque53.5%疊訊號/技能23cqh切字）同 avoid 全闊確認掣段。
+   返參考比例：卡62cqw、技能卡跟卡底下16px完整顯示（長文內捲藏scrollbar）、確認金掣置中52cqw（迴避重抽已刪，唔復活）。 */
+html body #cine .cine-top{height:62px}
+html body #cine .cine-room{left:12px;font-size:12px;line-height:1.45;max-width:31cqw;overflow:hidden;text-overflow:ellipsis}
+html body #cine .cine-plaque{left:50%;padding:6px 12px;font-size:13.5px;letter-spacing:.5px;max-width:40cqw;white-space:nowrap}
+html body #cine .cine-plaque::before{content:"☾";position:absolute;left:50%;top:-12px;transform:translateX(-50%);font-size:15px;color:#F6D88C}
+html body #cine .cine-icons{right:8px;gap:6px}
+html body #cine .cine-icons .sigimg{width:20px;height:16px}
+html body #cine .cine-icons a,html body #cine .cine-icons a img{width:23px;height:23px}
+html body #cine #hkDrawPlayerTag{top:calc(env(safe-area-inset-top) + 80px);padding:6px 16px;font-size:14px}
+html body #cine .cine-reveal{top:calc(env(safe-area-inset-top) + 124px)!important;width:62cqw!important;border:1.5px solid rgba(200,169,110,.85);box-shadow:0 0 34px rgba(246,216,140,.45),0 0 64px rgba(90,140,255,.35),0 14px 34px rgba(0,0,0,.55)}
+html body #cine .cine-skill{top:calc(env(safe-area-inset-top) + 140px + 93cqw)!important;bottom:auto!important;width:88cqw;max-height:min(262px,calc(100cqh - 232px - 93cqw))!important;overflow-y:auto!important;padding:14px 16px;border-radius:16px;font-size:15px!important;line-height:1.65;scrollbar-width:none!important}
+@media (max-width:380px){html body #cine .cine-skill{font-size:14px!important;line-height:1.6;padding:12px 14px}}
+html body #cine .cine-skill::-webkit-scrollbar{display:none!important;width:0!important}
+html body #cine .cine-skill>br{display:none}
+html body #cine .cine-skill b{display:flex;align-items:center;gap:10px;font-size:16.5px;color:#F6D88C;margin-bottom:7px}
+html body #cine .cine-skill b::after{content:"✦";flex:1;font-size:11px;color:#C8A96E;border-top:1px solid rgba(200,169,110,.45);line-height:0;text-align:left}
+html body #cine .cine-go{left:50%!important;right:auto!important;width:52cqw!important;min-width:192px;max-width:232px;bottom:calc(env(safe-area-inset-bottom) + 24px)!important;min-height:54px;padding:8px 6px;border-radius:13px;font-size:17px;letter-spacing:.5px;transform:translateX(-50%)!important}
+html body #cine .cine-go:active{transform:translateX(-50%) scale(.97)!important}
+</style>
+<style id="devfix2-A">
+
+html body #phone#phone#phone .cine-room{font-size:13px!important;line-height:1.5!important}
+html body #phone#phone#phone .cine-plaque{font-size:14.5px!important;padding:8px 16px!important;border-radius:999px!important}
+html body #phone#phone#phone .cine-icons img{width:22px!important;height:22px!important}
+html body #phone#phone#phone .who2{font-size:13.5px!important}
+html body #phone#phone#phone .cine-reveal{width:60%!important;margin-top:14px!important}
+html body #phone#phone#phone #cineSkill{font-size:14.5px!important;line-height:1.65!important;padding:15px 18px!important;border-radius:14px!important}
+html body #phone#phone#phone #cineGo{width:198px!important;height:50px!important;border-radius:12px!important;font-size:17px!important;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)!important}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+
+html body #phone#phone#phone #cineGo{min-height:50px!important;max-height:50px!important}
+html body #phone#phone#phone #cineGo{clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%,0 50%)!important}
+html body #phone#phone#phone .cine-room{max-width:88px!important;font-size:12px!important}html body #phone#phone#phone .cine-plaque{font-size:14px!important;padding:8px 13px!important}
+</style>
+<style id="devfix3-B">
+/* devfix3-B 2027-01-02 抽底牌100%參照附圖(1206x2144量度,%W換算390),重抽掣唔跟(迴避開局前等待房揀,抽牌唔重抽):
+   頂欄56/房文唔截/牌128x30/玩家pill142x30/卡58.5%W/技能87%W/確認金掣pill置中; 真數據不變 */
+html body #phone#phone#phone #cine .cine-top{left:12px!important;right:12px!important;top:8px!important;height:56px!important;border-radius:14px!important;box-shadow:inset 0 0 0 1px rgba(200,169,110,.28)!important}
+html body #phone#phone#phone #cine .cine-room{left:13px!important;top:50%!important;transform:translateY(-50%)!important;font-size:13px!important;line-height:1.45!important;max-width:106px!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important}
+html body #phone#phone#phone #cine .cine-plaque{left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:auto!important;min-width:132px!important;max-width:44cqw!important;height:32px!important;padding:0 14px!important;font-size:14px!important;letter-spacing:.3px!important;border-radius:999px!important;box-shadow:0 0 14px rgba(246,216,140,.35),inset 0 0 0 1px rgba(246,216,140,.35)!important}
+html body #phone#phone#phone #cine .cine-plaque::before{content:"☾"!important;position:absolute!important;left:50%!important;top:-15px!important;transform:translateX(-50%)!important;font-size:14px!important;color:#F6D88C!important;text-shadow:0 0 8px rgba(246,216,140,.8)!important}
+html body #phone#phone#phone #cine .cine-plaque::after{content:"✦"!important;position:absolute!important;left:50%!important;bottom:-13px!important;transform:translateX(-50%)!important;font-size:10px!important;color:#C8A96E!important}
+html body #phone#phone#phone #cine .cine-icons{right:12px!important;top:50%!important;transform:translateY(-50%)!important;gap:8px!important}
+html body #phone#phone#phone #cine .cine-icons .sigimg{width:21px!important;height:16px!important}
+html body #phone#phone#phone #cine .cine-icons a,html body #phone#phone#phone #cine .cine-icons a img{width:24px!important;height:24px!important}
+html body #phone#phone#phone #cine #hkDrawPlayerTag{left:24px!important;top:calc(env(safe-area-inset-top) + 74px)!important;padding:5px 14px!important;font-size:13px!important;border-radius:999px!important}
+html body #phone#phone#phone #cine .cine-reveal{top:calc(env(safe-area-inset-top) + 116px)!important;width:58.5cqw!important;max-width:254px!important;margin-top:0!important;border-radius:10px!important}
+html body #phone#phone#phone #cine #cineSkill{top:calc(env(safe-area-inset-top) + 128px + 87.75cqw)!important;width:87cqw!important;max-width:374px!important;max-height:calc(100cqh - 209px - 87.75cqw)!important;padding:13px 16px!important;border-radius:14px!important;font-size:13.5px!important;line-height:1.62!important;overflow-y:auto!important;scrollbar-width:none!important}
+html body #phone#phone#phone #cine #cineSkill b{font-size:15px!important;margin-bottom:6px!important}
+html body #phone#phone#phone #cine #cineGo{width:192px!important;min-width:192px!important;max-width:192px!important;height:47px!important;min-height:47px!important;max-height:47px!important;bottom:calc(env(safe-area-inset-bottom) + 22px)!important;border-radius:999px!important;clip-path:none!important;font-size:16.5px!important;letter-spacing:.3px!important;padding:0 8px!important}
+@media (max-width:385px){
+ html body #phone#phone#phone #cine .cine-room{font-size:12px!important;max-width:96px!important;left:11px!important}
+ html body #phone#phone#phone #cine .cine-plaque{min-width:124px!important;font-size:13px!important;padding:0 10px!important}
+ html body #phone#phone#phone #cine .cine-icons{gap:6px!important;right:9px!important}
+ html body #phone#phone#phone #cine .cine-icons .sigimg{width:19px!important}
+ html body #phone#phone#phone #cine .cine-icons a,html body #phone#phone#phone #cine .cine-icons a img{width:22px!important;height:22px!important}
+ html body #phone#phone#phone #cine #hkDrawPlayerTag{left:20px!important;font-size:12.5px!important}
+ html body #phone#phone#phone #cine #cineSkill{font-size:13px!important;padding:12px 14px!important}
+}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+/* batch1: plaque clear of room text; confirm closer under skill */
+html body #phone#phone#phone #cine .cine-room{max-width:92px!important;font-size:12.5px!important}
+html body #phone#phone#phone #cine .cine-plaque{left:54%!important;padding:0 10px!important}
+html body #phone#phone#phone #cine #cineGo{bottom:calc(env(safe-area-inset-bottom) + 64px)!important}
+</style>
+</body>
 </html>

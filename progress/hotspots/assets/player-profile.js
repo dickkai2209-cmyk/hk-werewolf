@@ -104,59 +104,71 @@
     };
   }
 
+  /* R4 2027-01-01 全面重構：單一 CSS（清走舊紫底／bottom-sheet／effect-C 三層 override 疊加）。
+     單層玻璃：sheet modal rgba(18,22,42,.85) blur12 border1px rgba(200,169,110,.75) radius16；
+     內層掣／統計／輸入 rgba(18,22,42,.58) 無框，section 只用分隔線，唔再雙層框。
+     文字 #F5E6C8／#B8C0D4；唯一發光主掣＝加好友琥珀 999 glow，active scale(.96)；
+     無黃 scrollbar（隱藏），safe-area padding，高度跟 #phone 100dvh。 */
   function ensureCss() {
     if (document.getElementById("hkPlayerProfileCss")) return;
     var st = document.createElement("style");
     st.id = "hkPlayerProfileCss";
     st.textContent = [
-      "#phone>#hkPlayerProfileBack{position:absolute;inset:0;z-index:150;display:none;align-items:flex-end;justify-content:center;background:rgba(5,2,14,.72)}",
+      "#phone>#hkPlayerProfileBack{position:absolute;inset:0;z-index:150!important;display:none;align-items:flex-end;justify-content:center;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top)) 0 0;background:rgba(5,8,20,.55)}",
       "#phone>#hkPlayerProfileBack.on{display:flex}",
-      "#hkPlayerProfileSheet{width:100%;max-height:86%;overflow-y:auto;box-sizing:border-box;padding:14px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#2b1b4d,#150b2b);border-top:2px solid #c9a227;color:#f3e9c8;font-family:'Noto Serif TC','Noto Sans TC',serif}",
-      "#hkPlayerProfileSheet .pp-head{display:flex;gap:12px;align-items:center}",
-      "#hkPlayerProfileSheet .pp-av{width:72px;height:72px;flex:none;border-radius:50%;object-fit:cover;object-position:center top;border:2px solid #d4af37;background:#1a1033}",
-      "#hkPlayerProfileSheet h2{margin:0;font-size:21px;line-height:1.25;color:#ffe9a8}",
-      "#hkPlayerProfileSheet .pp-sub{margin-top:4px;font-size:12.5px;line-height:1.6;color:#d8c995}",
-      "#hkPlayerProfileSheet .pp-close{margin-left:auto;flex:none;width:36px;height:36px;border-radius:50%;border:1px solid #c9a227;background:rgba(20,12,40,.95);color:#ffe9a8;font-size:18px;font-weight:900;cursor:pointer}",
-      "#hkPlayerProfileSheet .pp-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:13px 0 4px}",
-      "#hkPlayerProfileSheet .pp-actions button,#hkPlayerProfileSheet .pp-actions a{min-height:40px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:6px 2px;border-radius:9px;border:1px solid #c9a227;background:linear-gradient(180deg,rgba(58,37,96,.96),rgba(24,12,46,.96));color:#ffe9a8;font:inherit;font-size:13px;font-weight:900;text-decoration:none;cursor:pointer;text-align:center}",
-      "#hkPlayerProfileSheet .pp-actions .gold{background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04}",
-      "#hkPlayerProfileSheet .pp-actions button:disabled{opacity:.62;cursor:default}",
-      "#hkPlayerProfileSheet section{margin-top:12px;padding:11px 12px;border:1px solid rgba(212,175,55,.45);border-radius:12px;background:rgba(12,6,26,.55)}",
-      "#hkPlayerProfileSheet h3{margin:0 0 8px;font-size:15px;color:#ffe9a8;letter-spacing:1px}",
-      "#hkPlayerProfileSheet .pp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}",
-      "#hkPlayerProfileSheet .pp-stat{padding:8px 2px;border-radius:9px;background:rgba(43,27,77,.72)}",
-      "#hkPlayerProfileSheet .pp-stat b{display:block;font-size:18px;color:#fff3c4}",
-      "#hkPlayerProfileSheet .pp-stat span{font-size:11px;color:#cbbd8f}",
-      "#hkPlayerProfileSheet .pp-line{font-size:13.5px;line-height:1.75;color:#efe3ba}",
-      "#hkPlayerProfileSheet .pp-line a{color:#ffe9a8;font-weight:900}",
-      "#hkPlayerProfileSheet .pp-tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}",
-      "#hkPlayerProfileSheet .pp-tags button{min-height:32px;padding:4px 10px;border-radius:8px;border:1px solid rgba(212,175,55,.7);background:rgba(14,8,28,.9);color:#e8d9a8;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer}",
-      "#hkPlayerProfileSheet .pp-tags button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04}",
-      "#hkPlayerProfileSheet textarea{width:100%;box-sizing:border-box;min-height:54px;padding:8px;border-radius:8px;border:1px solid #c9a227;background:#150b26;color:#fff6d8;font-size:16px;font-family:inherit}",
-      "#hkPlayerProfileSheet .pp-msg{min-height:20px;margin-top:7px;font-size:12.5px;line-height:1.5;color:#ffe9a8;text-align:center}",
-      /* 2026-12-31 Leung 參考圖 Bottom Sheet：遮罩blur、圓角金邊drag handle、刪scrollbar */
-      "#phone>#hkPlayerProfileBack{background:rgba(5,2,14,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}",
-      "#hkPlayerProfileSheet{max-height:88%;overflow-y:auto;scrollbar-width:none;padding:22px 16px calc(16px + env(safe-area-inset-bottom));background:rgba(18,22,42,.94);border:1px solid #C8A96E;border-bottom:0;border-radius:22px 22px 0 0;color:#F5E6C8;position:relative}",
-      "#hkPlayerProfileSheet::-webkit-scrollbar{display:none}",
+      "#hkPlayerProfileSheet{position:relative;width:100%;max-height:71dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;box-sizing:border-box;padding:20px 16px calc(16px + env(safe-area-inset-bottom));background:rgba(18,22,42,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(200,169,110,.75);border-bottom:0;border-radius:20px 20px 0 0;color:#F5E6C8;font-family:'Noto Serif TC','Noto Sans TC','PingFang HK',sans-serif}",
+      "#hkPlayerProfileSheet::-webkit-scrollbar{display:none;width:0;height:0}",
       "#hkPlayerProfileSheet::before{content:'';position:absolute;top:8px;left:50%;transform:translateX(-50%);width:44px;height:5px;border-radius:999px;background:rgba(200,169,110,.55)}",
+      "#hkPlayerProfileSheet button{transition:transform .12s ease;cursor:pointer}",
+      "#hkPlayerProfileSheet button:active{transform:scale(.96)}",
+      "#hkPlayerProfileSheet .pp-head{display:flex;gap:12px;align-items:center}",
       "#hkPlayerProfileSheet .pp-avwrap{position:relative;flex:none}",
-      "#hkPlayerProfileSheet .pp-av{width:76px;height:76px;border:2px solid #C8A96E}",
-      "#hkPlayerProfileSheet .pp-seatbadge{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:#141a30;border:1.5px solid #C8A96E;color:#F5E6C8;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}",
-      "#hkPlayerProfileSheet h2{font-size:23px;color:#F6D88C}",
-      "#hkPlayerProfileSheet .pp-sub{font-size:13.5px;color:#B8C0D4}",
-      "#hkPlayerProfileSheet .pp-online{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3ddc74;box-shadow:0 0 8px rgba(61,220,116,.9);vertical-align:1px}",
-      "#hkPlayerProfileSheet .pp-close{width:40px;height:40px;border:1px solid rgba(200,169,110,.8);background:rgba(18,22,42,.8);color:#F5E6C8}",
-      "#hkPlayerProfileSheet .pp-actions{gap:8px;margin:16px 0 4px}",
-      "#hkPlayerProfileSheet .pp-actions button{min-height:46px;border-radius:11px;border:1px solid rgba(200,169,110,.75);background:rgba(24,28,52,.85);color:#F5E6C8;font-size:14px}",
-      "#hkPlayerProfileSheet .pp-actions .gold{background:rgba(120,90,30,.45);color:#F6D88C;border-color:#C8A96E}",
-      "#hkPlayerProfileSheet .pp-actions .pp-danger{background:rgba(90,18,24,.55);border-color:rgba(229,72,77,.75);color:#ff9d9d}",
-      "#hkPlayerProfileSheet section{margin-top:14px;padding:15px 16px;border:1px solid rgba(200,169,110,.55);border-radius:14px;background:rgba(24,28,52,.65)}",
-      "#hkPlayerProfileSheet h3{font-size:16.5px;color:#F6D88C;margin-bottom:11px}",
-      "#hkPlayerProfileSheet .pp-stat{padding:13px 2px;border-radius:11px;background:rgba(38,44,78,.75);border:1px solid rgba(200,169,110,.3)}",
-      "#hkPlayerProfileSheet .pp-stat b{font-size:23px;color:#F5E6C8}",
-      "#hkPlayerProfileSheet .pp-stat span{font-size:12.5px;color:#B8C0D4}",
-      "#hkPlayerProfileSheet .pp-line{font-size:14.5px;line-height:1.7;color:#F5E6C8}",
-      "#hkPlayerProfileSheet .pp-line a{color:#F6D88C;float:right}"
+      "#hkPlayerProfileSheet .pp-av{width:66px;height:66px;display:block;border-radius:50%;object-fit:cover;object-position:center top;border:1px solid rgba(200,169,110,.75);background:rgba(18,22,42,.58)}",
+      "#hkPlayerProfileSheet .pp-seatbadge{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:rgba(18,22,42,.85);border:1px solid rgba(200,169,110,.75);color:#F5E6C8;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}",
+      "#hkPlayerProfileSheet h2{margin:0;font-size:19px;line-height:1.25;color:#F5E6C8}",
+      "#hkPlayerProfileSheet .pp-sub{margin-top:4px;font-size:12.5px;line-height:1.6;color:#B8C0D4}",
+      "#hkPlayerProfileSheet .pp-online{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc74;vertical-align:1px}",
+      "#hkPlayerProfileSheet .pp-close{margin-left:auto;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(200,169,110,.45);background:rgba(18,22,42,.58);color:#F5E6C8;font-size:18px;font-weight:900}",
+      "#hkPlayerProfileSheet .pp-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0 2px}",
+      "#hkPlayerProfileSheet .pp-actions button{min-height:40px;height:40px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:3px;padding:4px 1px;border-radius:12px;min-width:0;border:1px solid rgba(200,169,110,.45);background:rgba(18,22,42,.58);color:#F5E6C8;font:inherit;font-size:13.5px;font-weight:900;white-space:nowrap}",
+      "#hkPlayerProfileSheet .pp-actions button svg{width:14px;height:14px;flex:none}",
+      "#hkPlayerProfileSheet .pp-actions .pp-danger svg{width:11px;height:11px}",
+      "html body #phone #hkPlayerProfileSheet .pp-actions button.gold{border-radius:12px;border-color:rgba(200,169,110,.75);background:rgba(200,147,58,.28);color:#F6D88C}",
+      "#hkPlayerProfileSheet .pp-actions button:disabled{opacity:.55;box-shadow:none;cursor:default}",
+      "#hkPlayerProfileSheet .pp-actions .pp-danger{border-color:rgba(229,72,77,.6);background:rgba(229,72,77,.16);color:#ff9d9d;font-size:11.5px}",
+      "#hkPlayerProfileSheet section{margin-top:14px;padding:16px 14px;font-weight:400;border:1px solid rgba(200,169,110,.45);border-radius:16px;background:rgba(18,22,42,.58);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}",
+      "#hkPlayerProfileSheet h3{margin:0 0 12px;font-size:16px;color:#F5E6C8;letter-spacing:1px}",
+      "#hkPlayerProfileSheet .pp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}",
+      "#hkPlayerProfileSheet .pp-stat{padding:16px 2px;border-radius:12px;background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.18)}",
+      "#hkPlayerProfileSheet .pp-stat b{display:block;font-size:26px;line-height:1.25;color:#F5E6C8}",
+      "#hkPlayerProfileSheet .pp-stat span{font-size:12px;color:#B8C0D4}",
+      "#hkPlayerProfileSheet .pp-line{font-size:14px;line-height:1.65;color:#F5E6C8;min-width:0;font-weight:400}",
+      "#hkPlayerProfileSheet .pp-row{display:flex;align-items:center;gap:10px}",
+      "#hkPlayerProfileSheet .pp-row .pp-line{flex:1 1 auto}",
+      "#hkPlayerProfileSheet .pp-more{display:inline-block;flex:none;min-width:max-content;white-space:nowrap;color:#F6D88C;font-size:13px;font-weight:900;text-decoration:none;padding-bottom:2px}",
+      "#hkPlayerProfileSheet .pp-tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}",
+      "#hkPlayerProfileSheet .pp-tags[hidden]{display:none}",
+      "#hkPlayerProfileSheet .pp-tags button{min-height:34px;padding:4px 11px;border-radius:999px;border:1px solid rgba(200,169,110,.35);background:rgba(18,22,42,.58);color:#B8C0D4;font:inherit;font-size:12.5px;font-weight:900}",
+      "#hkPlayerProfileSheet .pp-tags button.on{border-color:rgba(200,169,110,.75);background:rgba(200,147,58,.28);color:#F5E6C8}",
+      "#hkPlayerProfileSheet textarea{width:100%;box-sizing:border-box;min-height:56px;padding:10px 12px;border-radius:16px;border:1px solid rgba(200,169,110,.45);background:rgba(18,22,42,.58);color:#F5E6C8;font-size:16px;font-family:inherit;resize:none}",
+      "#hkPlayerProfileSheet textarea::placeholder{color:#B8C0D4}",
+      "#hkPlayerProfileSheet .pp-msg{min-height:0;margin-top:6px;font-size:12.5px;line-height:1.5;color:#B8C0D4;text-align:center}",
+      "#hkPlayerProfileSheet .pp-msg:empty{display:none}",
+      "#hkPlayerProfileSheet .pp-confirm{display:flex;gap:8px;justify-content:center;margin-top:8px}",
+      "#hkPlayerProfileSheet .pp-confirm button{min-height:40px;padding:6px 18px;border-radius:999px;border:1px solid rgba(200,169,110,.45);background:rgba(18,22,42,.58);color:#F5E6C8;font:inherit;font-weight:900}",
+      "#hkPlayerProfileSheet .pp-confirm .pp-confirm-danger{border-color:rgba(229,72,77,.6);background:rgba(229,72,77,.18);color:#ff9d9d}",
+      /* kit-profile 2027-01-02 Leung玩家資料彈窗素材圖鑑直接裁切接入（pp-*.png，真DOM真數據唔焗阿軒） */
+      "#hkPlayerProfileSheet .pp-avwrap::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:86px;height:86px;background:url(assets/crops/pp-avframe.png) center/contain no-repeat;pointer-events:none}",
+      "#hkPlayerProfileSheet .pp-av{border-color:#E8C87E;box-shadow:0 0 14px rgba(246,216,140,.5)}",
+      "#hkPlayerProfileSheet .pp-close{background:url(assets/crops/pp-close.png) center/100% 100% no-repeat!important;border:0!important;color:transparent!important}",
+      "#hkPlayerProfileSheet .pp-actions button{background:url(assets/crops/pp-btn-dark.png) center/100% 100% no-repeat!important;border:0!important;color:#F6D88C!important}",
+      "#hkPlayerProfileSheet .pp-actions button:nth-child(n+5){background-image:url(assets/crops/pp-btn-grey.png)!important;color:#D8DEEA!important}",
+      "html body #phone #hkPlayerProfileSheet .pp-actions button.gold{background-image:url(assets/crops/pp-btn-gold.png)!important;color:#3A2204!important}",
+      "html body #phone #hkPlayerProfileSheet .pp-actions button.pp-danger{background-image:url(assets/crops/pp-btn-danger.png)!important;color:#ff9d9d!important}",
+      "html body #phone #hkPlayerProfileSheet section#ppGuild,html body #phone #hkPlayerProfileSheet section#ppRank,html body #phone #hkPlayerProfileSheet section#ppNote{background:url(assets/crops/pp-row.png) center/100% 100% no-repeat!important;border:0!important}",
+      "html body #phone #hkPlayerProfileSheet #ppRecord{background-image:url(assets/crops/pp-section.png)!important}",
+      "html body #phone #hkPlayerProfileSheet .pp-stat{background:url(assets/crops/pp-stat.png) center/100% 100% no-repeat!important;border:0!important}",
+      "#hkPlayerProfileSheet .pp-stat b{color:#F6D88C}"
     ].join("");
     document.head.appendChild(st);
   }
@@ -311,15 +323,16 @@
         '<div class="pp-stat"><b>' + esc(Number(p.score).toLocaleString("en-US")) + '</b><span>天梯積分</span></div></div>'
       : '<div class="pp-line">呢位玩家未有公開戰績記錄。</div>';
     var guildHtml = guild
-      ? '<div class="pp-line"><b>' + esc(guild.name) + '</b> · LV.' + esc(guild.lv) +
-        ' · 成員 ' + esc(guild.members) + '/' + esc(guild.cap) + '<br>' + esc(guild.desc || "") +
-        '<br><a href="guild-search.html">查看公會 ›</a></div>'
-      : '<div class="pp-line">' + (p.guildName ? esc(p.guildName) : "未加入公會") +
-        '<br><a href="guild-search.html">查看公會 ›</a></div>';
+      ? '<div class="pp-row"><div class="pp-line"><b>' + esc(guild.name) + '</b> · LV.' + esc(guild.lv) +
+        ' · 成員 ' + esc(guild.members) + '/' + esc(guild.cap) +
+        '</div><a class="pp-more" href="guild-search.html">查看公會 ›</a></div>' +
+        (guild.desc ? '<div class="pp-line">' + esc(guild.desc) + '</div>' : "")
+      : '<div class="pp-row"><div class="pp-line">' + (p.guildName ? esc(p.guildName) : "未加入公會") +
+        '</div><a class="pp-more" href="guild-search.html">查看公會 ›</a></div>';
     var rankHtml = rank
-      ? '<div class="pp-line">天梯排行榜第 <b>' + rank + '</b> 名 · ' +
-        esc(Number(p.score).toLocaleString("en-US")) + ' 分<br><a href="ranking.html">查看排行榜 ›</a></div>'
-      : '<div class="pp-line">暫時未上天梯排行榜。<br><a href="ranking.html">查看排行榜 ›</a></div>';
+      ? '<div class="pp-row"><div class="pp-line"><span class="pp-trophy">🏆</span>天梯排行榜第 <b>' + rank + '</b> 名 · ' +
+        esc(Number(p.score).toLocaleString("en-US")) + ' 分</div><a class="pp-more" href="ranking.html">查看排行榜 ›</a></div>'
+      : '<div class="pp-row"><div class="pp-line">暫時未上天梯排行榜。</div><a class="pp-more" href="ranking.html">查看排行榜 ›</a></div>';
 
     sheet.innerHTML =
       '<div class="pp-head"><span class="pp-avwrap"><img class="pp-av" src="' + esc(p.avatar) + '" alt="' + esc(p.name) + '">' +
@@ -330,15 +343,15 @@
       '<button type="button" class="pp-close" data-pp="close" aria-label="關閉">×</button></div>' +
       '<div class="pp-actions">' +
       '<button type="button" class="gold" data-pp="friend"' +
-        (fs === "friend" || fs === "sent" || fs === "blacklist" ? " disabled" : "") + '>' + friendLabel + '</button>' +
-      '<button type="button" data-pp="goto" data-target="ppGuild">公會</button>' +
-      '<button type="button" data-pp="goto" data-target="ppRecord">戰績</button>' +
-      '<button type="button" data-pp="goto" data-target="ppRank">排行榜</button>' +
-      '<button type="button" data-pp="mute">' + (isMuted(p) ? "解除靜音" : "靜音") + '</button>' +
-      '<button type="button" data-pp="report">舉報</button>' +
-      '<button type="button" data-pp="block">' + (fs === "blacklist" ? "解除封鎖" : "封鎖") + '</button>' +
-      '<button type="button" class="pp-danger" data-pp="kick">踢人（房主）</button></div>' +
-      '<div class="pp-tags" id="ppReportReasons" style="display:none" aria-label="揀舉報原因">' +
+        (fs === "friend" || fs === "sent" || fs === "blacklist" ? " disabled" : "") + '><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 19c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5z"/><circle cx="17" cy="9" r="2.7"/><path d="M16.4 14.2c2.6.2 4.4 1.7 5.1 4.8h-4.2c-.3-2-1-3.6-2.4-4.6z"/></svg>' + friendLabel + '</button>' +
+      '<button type="button" data-pp="goto" data-target="ppGuild"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6z"/><path d="M12 8c1.8 1.6 2.6 2.8 2.6 4.2A2.6 2.6 0 0 1 12 15a2.6 2.6 0 0 1-2.6-2.8C9.4 10.8 10.2 9.6 12 8z" fill="currentColor" stroke="none"/></svg>公會</button>' +
+      '<button type="button" data-pp="goto" data-target="ppRecord"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3h12v2h3v3a5 5 0 0 1-5 5h-.4A6 6 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A6 6 0 0 1 8.4 13H8a5 5 0 0 1-5-5V5h3zm-1 4v1a3 3 0 0 0 3 3V7zm14 0h-3v4a3 3 0 0 0 3-3z"/></svg>戰績</button>' +
+      '<button type="button" data-pp="goto" data-target="ppRank"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M12 5.6l1.1 2.2 2.4.4-1.7 1.7.4 2.4L12 11.2l-2.2 1.1.4-2.4-1.7-1.7 2.4-.4z" fill="#141a30"/><path d="M8.5 14L6 21l4-2 2 2.4L14 19l4 2-2.5-7a7.5 7.5 0 0 1-7 0z"/></svg>排行榜</button>' +
+      '<button type="button" data-pp="mute"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l6 5V4L8 9z"/><path d="M16 9c1.2 1.6 1.2 4.4 0 6M18.5 6.5c2.4 3.2 2.4 7.8 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' + (isMuted(p) ? "解除靜音" : "靜音") + '</button>' +
+      '<button type="button" data-pp="report"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3h2v18H5zM9 4h11l-3 4 3 4H9z"/></svg>舉報</button>' +
+      '<button type="button" data-pp="block"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>' + (fs === "blacklist" ? "解除封鎖" : "封鎖") + '</button>' +
+      '<button type="button" class="pp-danger" data-pp="kick"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3L22 20H2z"/><path d="M11 9h2v6h-2zM11 16.8h2V19h-2z" fill="#2a0d10"/></svg>踢人（房主）</button></div>' +
+      '<div class="pp-tags" id="ppReportReasons" hidden aria-label="揀舉報原因">' +
       REPORT_REASONS.map(function (r) {
         return '<button type="button" data-pp-reason="' + esc(r) + '">' + esc(r) + '</button>';
       }).join("") + '</div>' +
@@ -367,11 +380,12 @@
     };
     var reportBtn = sheet.querySelector('[data-pp="report"]');
     var reasonBox = sheet.querySelector("#ppReportReasons");
+    var reportBtnHtml = reportBtn.innerHTML;
     reportBtn.onclick = function () {
       var msg = document.getElementById("ppMsg");
-      var open = reasonBox.style.display !== "none";
-      reasonBox.style.display = open ? "none" : "flex";
-      reportBtn.textContent = open ? "舉報" : "取消舉報";
+      var open = !reasonBox.hidden;
+      reasonBox.hidden = open;
+      reportBtn.innerHTML = open ? reportBtnHtml : "取消舉報";
       if (msg) msg.textContent = open ? "" :
         "舉報「" + p.name + "」：揀一個原因即送出伺服器。";
     };
@@ -379,8 +393,8 @@
       b.onclick = function () {
         var reason = b.getAttribute("data-pp-reason");
         var rec = saveReport(p, reason);
-        reasonBox.style.display = "none";
-        reportBtn.textContent = "舉報";
+        reasonBox.hidden = true;
+        reportBtn.innerHTML = reportBtnHtml;
         var msg = document.getElementById("ppMsg");
         if (msg) msg.textContent = "舉報「" + p.name + "」（" + reason + "）送出緊…";
         function showResult(r) {
@@ -412,13 +426,10 @@
       /* 二次確認（內嵌，唔用原生 confirm 阻對局） */
       if (!msg) return;
       msg.innerHTML = "確定踢走 " + esc(p.seat) + "號「" + esc(p.name) +
-        "」出房？踢走後佢要重新入房。<br>" +
-        '<button type="button" data-pp-kick-confirm="1" style="margin:7px 5px 0;min-height:38px;' +
-        'padding:6px 16px;border-radius:999px;border:1px solid #e74c3c;cursor:pointer;' +
-        'background:linear-gradient(180deg,#e74c3c,#a93226);color:#fff;font:inherit;font-weight:900">確定踢人</button>' +
-        '<button type="button" data-pp-kick-cancel="1" style="margin:7px 5px 0;min-height:38px;' +
-        'padding:6px 16px;border-radius:999px;border:1px solid #c9a227;cursor:pointer;' +
-        'background:rgba(20,12,40,.95);color:#ffe9a8;font:inherit;font-weight:900">取消</button>';
+        "」出房？踢走後佢要重新入房。" +
+        '<span class="pp-confirm">' +
+        '<button type="button" class="pp-confirm-danger" data-pp-kick-confirm="1">確定踢人</button>' +
+        '<button type="button" data-pp-kick-cancel="1">取消</button></span>';
       msg.querySelector("[data-pp-kick-cancel]").onclick = function () {
         msg.textContent = "已取消，未踢走任何人。";
       };

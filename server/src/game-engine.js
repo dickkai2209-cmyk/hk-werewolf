@@ -817,7 +817,8 @@ class Game {
   }
 
   /* 發牌尊重身份迴避卡：每位真人可預先揀一個唔想抽中嘅身份（p.dodgeRole），
-     回溯配牌保證唔派中；無解（例如全員迴避同一身份且牌堆只剩嗰張）就退回隨機。 */
+     回溯配牌保證唔派中；rooms dodge_role 已按牌堆容量把關唔會無解，
+     隨機退回只係最後防線。板子組成不變，其他人照常可派中該身份。 */
   dealRoles() {
     const deck = DECKS[this.boardId];
     const players = this.players.slice().sort((a, b) => a.seat - b.seat);

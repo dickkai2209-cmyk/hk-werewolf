@@ -33,350 +33,179 @@
 <link rel="manifest" href="manifest.json">
 <!-- ninefix61-D load: illu主圖改本地set-art+avatar defer+async decode;圖示保留舊PNG(binary webp推唔到,唔等手動upload) -->
 <!-- (preload實測拖慢FCP,唔加) -->
-<style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}html{background:#000}
-body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100vh * 607 / 1080));width:min(100vw,calc(100dvh * 607 / 1080));height:min(100vh,calc(100vw * 1080 / 607));height:min(100dvh,calc(100vw * 1080 / 607));overflow:hidden;background:linear-gradient(rgba(6,3,18,.74),rgba(8,4,20,.58) 42%,rgba(8,4,16,.48)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
-.avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.pill .pic{height:16px;width:auto;display:block}
-.ic{text-decoration:none;display:flex;align-items:center}.ic img{width:22px;height:22px;display:block}
-.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
-.avatar{width:44px;height:44px;border-radius:50%;border:2px solid #d4af37;overflow:hidden;flex:none}
-.who{flex:1;min-width:0}.who .nm{font-size:15px;color:#f5d76e;font-weight:700;white-space:nowrap}
-.pills{display:flex;gap:4px}.pill{display:flex;align-items:center;gap:4px;font-size:11px;color:#e8dcc0;background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 6px;text-decoration:none;white-space:nowrap}.pill b{color:#f5d76e}
-.sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;flex:none}.sig i{width:3px;background:#f5d76e;display:block}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:8px}.sig i:nth-child(3){height:11px}.sig i:nth-child(4){height:14px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* 設計 200 直接裁圖（1206×2144＝390×694）：標題 762×190→246px、tab 262×82、subtab 338×80、行框 1038×194→63px 高、選擇 230×95→74px */
-.stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
-.corner{position:absolute;top:37px;width:74px;height:auto;z-index:1;pointer-events:none}
-.corner.tl{left:3px}.corner.tr{right:3px}
-.rail{position:absolute;top:112px;bottom:0;width:12px;z-index:1;pointer-events:none;background-repeat:repeat-y;background-size:12px auto}
-.rail.l{left:7px;background-image:url(assets/crops/boards200-rail-l.png)}
-.rail.r{right:7px;background-image:url(assets/crops/boards200-rail-r.png)}
-.titlebar{position:relative;z-index:2;flex:none;margin-top:1px;text-align:center}
-.titlebar h1 img{display:block;width:246px;height:auto;margin:0 auto}
-.tabs{position:relative;z-index:2;flex:none;display:flex;gap:7px;padding:5px 26px 0}
-/* tab 字跟設計 200：無襯線粗體（唔係襯線 900），14px 四粒一致、置中唔逼（Leung 2026-12-12 13:29） */
-.tabs button{flex:1;height:27px;border:0;cursor:pointer;background:url(assets/crops/boards200-tab-dark.png) center/100% 100% no-repeat transparent;color:#ecd28f;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-size:14px;font-weight:700;letter-spacing:.5px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.85);white-space:nowrap;padding:0 2px;display:flex;align-items:center;justify-content:center}
-.tabs button.on{background-image:url(assets/crops/boards200-tab-gold.png);color:#fff8e6;filter:drop-shadow(0 0 7px rgba(255,190,60,.55))}
-.tabs button:active{transform:scale(.96)}
-.divider{position:relative;z-index:2;flex:none;display:block;width:calc(100% - 52px);height:5px;margin:7px 26px 0;object-fit:fill}
-.subtabs{position:relative;z-index:2;flex:none;display:none;gap:7px;padding:7px 26px 0}
-.subtabs.show{display:flex}
-.subtabs button{flex:1;height:26px;border:0;cursor:pointer;background:url(assets/crops/boards200-subtab-dark.png) center/100% 100% no-repeat transparent;color:#ecd28f;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-size:15px;font-weight:700;letter-spacing:1px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.85);white-space:nowrap;padding:0 2px;display:flex;align-items:center;justify-content:center}
-.subtabs button.on{background-image:url(assets/crops/boards200-subtab-gold.png);color:#fff8e6;filter:drop-shadow(0 0 7px rgba(255,190,60,.5))}
-.subtabs button:active{transform:scale(.96)}
-#catnote{position:relative;z-index:2;flex:none;height:33px;padding-top:7px;display:none;align-items:center;justify-content:center;text-align:center;font-size:12.5px;color:#f5d76e;text-shadow:0 1px 3px rgba(0,0,0,.9)}
-#list{position:relative;z-index:2;flex:1;min-height:0;overflow-y:auto;padding:10px 26px 20px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-#list::-webkit-scrollbar{display:none}
-.card{margin-bottom:11px;cursor:pointer}
-.rowmain{position:relative;display:flex;align-items:center;height:63px;overflow:hidden;background:url(assets/crops/boards200-row-frame.png) center/100% 100% no-repeat}
-.card:active .rowmain{filter:brightness(1.12)}
-.rowtext{position:relative;z-index:2;flex:1;min-width:0;padding-left:18px}
-.rowtext h2{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:17px;font-weight:900;letter-spacing:1px;color:#f3d98b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 3px rgba(0,0,0,.85)}
-.rowtext .short{font-size:12px;color:#efe3c2;margin:3px 0 0 19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.9)}
-.rowmain .counts{display:none}
-/* 設計 209（Leung 2026-12-12 14:36）＋18:44「每一個板子背景要匯入1-2個卡片人物不連框」：
-   招牌人物放大做行背景，右邊全行高、延伸到選擇掣底，左/底漸變融入行底；
-   文字區加深色漸變墊底保可讀。來源裁切 x 13%–87% 去框；img 136×204、top -26px
-   即顯示卡高約 13%–44%（頭到胸腰大圖）。 */
-.rowmain::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
-  background:linear-gradient(90deg,rgba(10,6,24,.74),rgba(10,6,24,.38) 42%,transparent 63%)}
-.rowillu{position:absolute;z-index:1;right:30px;top:0;height:100%;display:flex;pointer-events:none;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 32%),linear-gradient(180deg,#000 78%,transparent);
-  -webkit-mask-composite:source-in;
-  mask-image:linear-gradient(90deg,transparent,#000 32%),linear-gradient(180deg,#000 78%,transparent);
-  mask-composite:intersect}
-.rowillu::before{content:"";position:absolute;inset:-6px -14px;background:radial-gradient(ellipse at 62% 52%,rgba(128,84,214,.38),rgba(80,48,150,.16) 55%,transparent 75%)}
-.rowillu .crop{position:relative;flex:none;width:84px;height:100%;overflow:hidden;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 30%,#000 86%,transparent);
-  mask-image:linear-gradient(90deg,transparent,#000 30%,#000 86%,transparent)}
-.rowillu .crop+.crop{margin-left:-30px}
-.rowillu .crop img{position:absolute;width:112px;height:168px;left:-14px;top:-26px;display:block}
-/* 單招牌人物（如混子，設計 209 第二行）：放大置中、唔俾選擇掣遮 */
-.rowillu.single{right:64px}
-.rowillu.single .crop{width:96px}
-.rowillu.single .crop img{width:128px;height:192px;left:-16px;top:-30px}
-/* audit 2026-12-12 Group B：行人物跟設計 209 腰上完整頭身（舊 136×204 top-20 只露眼鼻、下巴被行底切走，
-   石像鬼等低頭位人物幾乎唔見）；改 112×168 top-26 顯示卡高約 15%–53%，雙邊 mask 加寬消除矩形接縫。
-   去陰影（Leung 不要陰影）：tab/行字/選擇掣/展開面板/角色圈全部無 box/text/drop shadow。 */
-.tabs button,.subtabs button,.rowtext h2,.rowtext .short,#catnote{text-shadow:none}
-.tabs button.on,.subtabs button.on{filter:none}
-.card .choose img{filter:none !important}
-.detail{box-shadow:none;border:14px solid transparent;border-image:url(assets/crops/lobby-panel-frame.png) 140 fill / 14px;border-image-repeat:stretch;border-radius:0;padding:8px 10px}
-.role img{box-shadow:none}
-.role.wolf img,.role.third img{box-shadow:none}
-.std-title,.std-title span{filter:none !important}
-.play{text-shadow:none}
-.rowillu .q{align-self:center;padding:8px 10px;color:#b9a86a;font-size:12px;white-space:nowrap}
-.choose{position:relative;z-index:3;flex:none;width:74px;margin-right:11px;padding:0;border:0;background:transparent;cursor:pointer}
-.choose img{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))}
-.choose:active{transform:scale(.95)}
-.detail{display:none;margin-top:6px;border:1px solid rgba(212,175,55,.55);border-radius:6px;background:linear-gradient(180deg,rgba(34,20,58,.94),rgba(14,8,26,.96));padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.45)}
-.card.open .detail{display:block}
-.detail h3{font-size:12px;color:#b9a86a;margin:8px 0 6px;letter-spacing:1px}
-.detail h3:first-child{margin-top:0}
-.sheriffnote{font-size:12px;color:#f5d76e;margin-top:10px;line-height:1.6}
-.roles{display:flex;flex-wrap:wrap;gap:8px}
-.role{width:64px;text-align:center}
-.role img{width:56px;height:56px;object-fit:cover;border-radius:50%;border:2px solid #d4af37;background:#1a1026;display:block;margin:0 auto 3px}
-.role.wolf img{border-color:#ff5a5a;box-shadow:0 0 10px rgba(255,90,90,.5)}
-.role.third img{border-color:#c07dff;box-shadow:0 0 10px rgba(192,125,255,.5)}
-.role .rn{font-size:11px;line-height:1.3}
-.role .rc{font-size:11px;color:#f5d76e}
-.play{display:block;width:100%;margin-top:12px;padding:13px 0;border:0;cursor:pointer;font-size:15px;font-weight:700;background:url(assets/crops/lobby-btn-gold.png) center/100% 100% no-repeat transparent;color:#2a1c04}
-.play:active{transform:scale(.97)}.play:disabled{opacity:.5;cursor:default}
-.empty{text-align:center;color:#b9a86a;font-size:13px;padding:30px 0;line-height:1.8}
-.diamond{position:absolute;left:50%;bottom:57px;transform:translateX(-50%);width:84px;height:auto;z-index:6;pointer-events:none}
-.bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
-.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
-.bottomnav .navrow{display:flex}
-.bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
-.bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
-.bottomnav .navrow a img{height:40px;width:auto;display:block;opacity:.62;filter:saturate(.85)}
-.bottomnav .navrow a.on{color:#f7dc8f;font-weight:700;background:radial-gradient(ellipse at 50% 45%,rgba(255,196,66,.38) 0%,rgba(255,180,60,.16) 45%,rgba(255,180,60,0) 75%)}
-.bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
-/* Group B audit：展開面板華麗框（放 style 尾，蓋過上面 .detail 素框） */
-.card .detail{box-shadow:none;border:14px solid transparent;border-image:url(assets/crops/lobby-panel-frame.png) 140 fill / 14px;border-image-repeat:stretch;border-radius:0;padding:8px 10px;background:rgba(22,17,36,.92)}
-.card .role img{box-shadow:none}
-/* 圖鑑板子組 2026-12-15：每板詳情掣＋總狼數（含特殊狼）統一＋勝利條件＋長配置唔截斷 */
-#phone .detailbtn{position:absolute;right:8px;bottom:6px;z-index:5;padding:3px 12px;cursor:pointer;
-  background:linear-gradient(180deg,rgba(43,27,77,.95),rgba(20,12,40,.95));border:1px solid #c9a227;border-radius:999px;
-  color:#ffe9a8;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:12px;font-weight:900;letter-spacing:2px;text-indent:2px;line-height:1.5}
-#phone .detailbtn:active{transform:scale(.95)}
-#phone .card.open .detailbtn{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04;border-color:#8a6d1f}
-#phone .boardsummary{font-size:12.5px;font-weight:900;color:#ffe9a8;text-align:center;line-height:1.7;
-  padding:6px 4px;margin-bottom:8px;border:1px solid rgba(212,175,55,.5);border-radius:4px;background:rgba(0,0,0,.35)}
-#phone .boarddesc{font-size:12.5px;line-height:1.7;color:#e8d9ae;margin-bottom:4px}
-#phone .wincond{font-size:12.5px;line-height:1.75;color:#f3e9c8}
-#phone .rowtext .short.short-xlong{font-size:9.5px;letter-spacing:-.6px}
-/* 詳情面板唔用 border-image 花框（花紋伸入中間遮標題字），改深紫底＋幼金邊 */
-#phone .card .detail{border:1.5px solid #c9a227 !important;border-image:none !important;border-radius:6px;
-  outline:1px solid rgba(212,175,55,.35);outline-offset:-5px;padding:12px 12px 14px;
-  background:linear-gradient(180deg,rgba(34,20,58,.96),rgba(14,8,26,.97)) !important}
-</style>
-<link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
-<link rel="stylesheet" href="assets/layout-guard.css">
 <link rel="stylesheet" href="assets/topbar.css">
 <script defer src="assets/topbar.js"></script>
-<script defer src="assets/subpage-layout.js"></script>
-<link rel="stylesheet" href="assets/title-standard.css">
-<script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
 
-<style>/* taskC 2026-12-13: collapsible search (design layout untouched when closed) + TEXT-AUDIT P2/P3 */
-.hksearch-btn{position:absolute;right:24px;top:50%;transform:translateY(-50%);z-index:3;width:34px;height:34px;border-radius:50%;border:1.5px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);color:#f5d76e;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:none}
-.hksearch-btn svg{width:17px;height:17px;display:block}
-.hksearch-btn:active{transform:translateY(-50%) scale(.94)}
-.hksearch-btn.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04;border-color:#8a6d1f}
-.hksearch-row{position:relative;z-index:2;flex:none;display:none;gap:8px;padding:7px 26px 0}
+<style id="refactor-r3">
+
+/* HK狼人殺 全面重構 R3（2027-01-01）：單層玻璃、清舊框/舊DOM、無 override 疊加。
+   規格：100dvh overflow hidden safe-area、列表內捲藏 scrollbar、
+   玻璃 rgba(18,22,42,.58) modal .85 blur12、邊 1px rgba(200,169,110,.75) radius16、
+   字 #F5E6C8 / #B8C0D4、唯一發光琥珀主掣 999 glow active .96、次要玻璃掣。 */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#070b1e;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;color:#f5e6c8}
+#phone{position:relative;width:min(100vw,430px);height:100vh;height:100dvh;margin:0 auto;overflow:hidden;display:flex;flex-direction:column;
+ padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+ background:linear-gradient(180deg,rgba(6,10,28,.58),rgba(6,10,28,.16) 38%,rgba(6,10,28,.22) 68%,rgba(6,10,28,.62)),
+ url(assets/crops/qaB-cine-bg.webp) center 18%/cover no-repeat,#0a1026}
+#phone *{scrollbar-width:none}
+#phone *::-webkit-scrollbar{display:none;width:0;height:0}
+button,a{-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer}
+button:active,a:active{transform:scale(.96)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #f6d88c;outline-offset:2px}
+input,textarea,select{font-size:16px;font-family:inherit}
+img{user-select:none;-webkit-user-drag:none}
+/* 統一標題列：月亮 + 翼線 + 金字（參考圖留白通透） */
+.titlebar{position:relative;flex:none;display:flex;align-items:center;justify-content:center;min-height:64px;padding:18px 16px 8px}
+.titlebar::before{content:"☾";position:absolute;top:2px;left:50%;transform:translateX(-50%);color:#f6d88c;font-size:17px;line-height:1;text-shadow:0 0 12px rgba(246,216,140,.8)}
+h1.std-title{position:relative;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:29px;font-weight:900;letter-spacing:.14em;text-indent:.14em;color:#f6d88c;text-shadow:0 2px 10px rgba(0,0,0,.7),0 0 20px rgba(246,216,140,.35);white-space:nowrap}
+h1.std-title::before,h1.std-title::after{content:"";position:absolute;top:50%;width:38px;height:1px;pointer-events:none}
+h1.std-title::before{right:calc(100% + 12px);background:linear-gradient(90deg,transparent,rgba(200,169,110,.9))}
+h1.std-title::after{left:calc(100% + 12px);background:linear-gradient(90deg,rgba(200,169,110,.9),transparent)}
+.titlebar .backbtn,.titlebar .back163{position:absolute;left:14px;top:50%;transform:translateY(-38%);display:inline-flex;align-items:center;gap:2px;height:38px;padding:0 16px 0 12px;border-radius:999px;
+ background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+ color:#f5e6c8;font-size:15px;font-weight:700;text-decoration:none;z-index:3}
+.titlebar .backbtn::before,.titlebar .back163::before{content:"‹";font-size:20px;line-height:1;color:#f6d88c}
+.titlebar .back163 img{display:none}
+.titlebar .back163::after{content:"返回"}
+/* 單層玻璃卡 */
+.glass,.card,.sec,.signpanel,.eventcard,.task,.frow-card,.empty,.panel,.visitbar,.addform,.demonote,.hk-demo-banner{
+ background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);border-radius:16px;
+ backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}
+/* 唯一發光主掣 / 次要玻璃掣 */
+.btn-primary,.gbtn.claim,#saveProfile,.bigbtn.support,#addBtn,.fbtn,.choose,.evgo,.tabs button.on,.subtabs button.on{
+ background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;border:1px solid rgba(255,232,168,.65);border-radius:999px;
+ box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45);font-weight:700}
+.btn-glass,.gbtn.go,.gbtn.doing,.gbtn.claimed,.bigbtn.logout,.nestbtn,.detailbtn,.reqbtn,.titlechip{
+ background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);color:#f5e6c8;border-radius:999px;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-weight:700}
+/* 底導覽：固定 5 格，亮金 + 底線 */
+.bottomnav{flex:none;position:relative;background:rgba(10,14,30,.88);border-top:1px solid rgba(200,169,110,.45);
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav .navrow{display:flex}
+.bottomnav .navrow a{flex:1 1 0;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;
+ color:#b8c0d4;font-size:14px;font-weight:700;text-decoration:none}
+.bottomnav .navrow a img{height:32px;width:auto;opacity:.92}
+.bottomnav .navrow a.on{color:#f6d88c;background:linear-gradient(180deg,rgba(200,147,58,.26),rgba(200,147,58,.05))}
+.bottomnav .navrow a.on img{opacity:1;filter:drop-shadow(0 0 8px rgba(246,216,140,.65))}
+.bottomnav .navrow a.on::after{content:"";position:absolute;left:22%;right:22%;bottom:3px;height:3px;border-radius:3px;background:#f6d88c;box-shadow:0 0 10px rgba(246,216,140,.9)}
+/* toast / modal */
+#toast,.toast{position:absolute;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(12px);z-index:60;
+ max-width:88%;padding:11px 18px;border-radius:999px;background:rgba(18,22,42,.85);border:1px solid rgba(200,169,110,.75);
+ color:#f5e6c8;font-size:14px;font-weight:700;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#toast.show,.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.modal,.invback{position:absolute;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(4,6,18,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.modal.show,.invback.on{display:flex}
+.sheet,.invbox{width:min(340px,100%);max-height:86%;overflow-y:auto;background:rgba(18,22,42,.85);border:1px solid rgba(200,169,110,.75);border-radius:16px;
+ padding:24px 20px;text-align:center;backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}
+.sheet h2,.invbox h2{font-family:"Noto Serif TC",serif;font-size:20px;color:#f6d88c;margin-bottom:12px;letter-spacing:2px}
+.sheet p,.invbox p{font-size:14.5px;line-height:1.75;color:#f5e6c8;margin-bottom:14px}
+.sheet p a{color:#f6d88c}
+.mbtn{display:block;width:100%;height:50px;margin-top:10px;border-radius:999px;border:1px solid #f9e29a;
+ background:linear-gradient(180deg,#f9e29a,#efc25e 55%,#c8933a);color:#3a2204;font-size:16px;font-weight:900;
+ box-shadow:0 6px 22px rgba(239,194,94,.45);line-height:50px;text-decoration:none}
+.mbtn.ghost{background:rgba(18,22,42,.58);border-color:rgba(200,169,110,.75);color:#f5e6c8;box-shadow:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.mbtn:disabled{opacity:.45;box-shadow:none}
+.sheet input,.invbox input{width:100%;height:48px;margin-top:10px;padding:0 14px;border-radius:12px;border:1px solid rgba(200,169,110,.75);
+ background:rgba(8,12,28,.72);color:#f5e6c8;text-align:center;outline:none}
+@media (prefers-reduced-motion:reduce){*{transition:none;animation:none}}
+
+.stage{flex:1;min-height:0;display:flex;flex-direction:column}
+.stage .titlebar{padding-bottom:4px}
+.hksearch-btn{position:absolute;right:14px;top:50%;transform:translateY(-38%);width:44px;height:44px;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#f6d88c;z-index:3}
+.hksearch-btn svg{width:21px;height:21px}
+.hksearch-btn.on{background:linear-gradient(180deg,#f9e29a,#c8933a);color:#3a2204}
+.hksearch-row{display:none;gap:8px;padding:4px 14px 8px}
 .hksearch-row.open{display:flex}
-.hksearch-row input{flex:1;min-width:0;height:34px;padding:0 12px;border-radius:8px;border:1.5px solid rgba(212,175,55,.65);background:rgba(18,12,38,.92);color:#f3e9c8;font-size:14px;font-family:inherit;outline:none;box-shadow:none}
-.hksearch-row input::placeholder{color:#a89468}
-.hksearch-clear{flex:none;width:34px;height:34px;border-radius:8px;border:1.5px solid rgba(212,175,55,.65);background:rgba(18,12,38,.92);color:#f5d76e;font-size:14px;cursor:pointer;padding:0;box-shadow:none;display:flex;align-items:center;justify-content:center}
+.hksearch-row input{flex:1;min-width:0;height:46px;padding:0 16px;border-radius:999px;border:1px solid rgba(200,169,110,.75);
+ background:rgba(8,12,28,.68);color:#f5e6c8;outline:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.hksearch-row input::placeholder{color:#8d97b2}
+.hksearch-clear{flex:none;width:46px;height:46px;border-radius:50%;background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);color:#f6d88c;font-size:16px}
+/* 雙篩選：一行人數膠囊 + 一行分類分段 */
+.tabs{display:flex;gap:8px;padding:8px 14px 2px}
+.tabs button{flex:1;height:46px;border-radius:999px;border:1px solid rgba(200,169,110,.65);
+ background:rgba(18,22,42,.58);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+ color:#f5e6c8;font-size:14.5px;font-weight:900;white-space:nowrap;padding:0 2px}
+.tabs button.on{color:#3a2204}
+#catnote{display:none;align-items:center;justify-content:center;padding:8px 16px 0;font-size:13.5px;font-weight:700;color:#f6d88c;text-align:center}
+.subtabs{display:none;margin:12px 14px 0;padding:4px;border-radius:14px;background:rgba(18,22,42,.58);
+ border:1px solid rgba(200,169,110,.65);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.subtabs.show{display:flex}
+.subtabs button{flex:1;height:44px;border-radius:11px;border:0;background:transparent;color:#dbe2f2;font-size:15px;font-weight:900;white-space:nowrap}
+.subtabs button.on{color:#3a2204;border-radius:11px}
+#modelLegend{flex:none;text-align:center;padding:12px 14px 2px;font-size:14px;font-weight:700;letter-spacing:2px;color:#e8dcc0;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+#list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px 26px;display:flex;flex-direction:column;gap:13px;-webkit-overflow-scrolling:touch}
+#list .card{padding:0;overflow:hidden;flex:none}
+.rowmain{position:relative;display:flex;align-items:stretch;min-height:106px;cursor:pointer}
+.rowtext{flex:1;min-width:0;padding:17px 6px 14px 18px;position:relative;z-index:2}
+.rowtext h2{font-family:"Noto Serif TC",serif;font-size:21px;font-weight:900;color:#f6d88c;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowtext .short{margin-top:7px;font-size:14.5px;font-weight:700;color:#f5e6c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowtext .short-long{font-size:13.5px}.rowtext .short-xlong{font-size:12.5px}
+.rowtext .counts{margin-top:7px;font-size:12px;color:#b8c0d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowtext .counts b{font-weight:900}
+.rowtext .counts .wolf{color:#e88a8a}.rowtext .counts .god{color:#8fb4f5}.rowtext .counts .civ{color:#6fd598}.rowtext .counts .third{color:#c4b5fd}
+.badge-ok{color:#6fd598}.badge-warn{color:#ffb86b}
+.rowillu{flex:none;width:118px;position:relative;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 26%);mask-image:linear-gradient(90deg,transparent,#000 26%)}
+.rowillu .crop{flex:none;width:76px;height:106px;margin-left:-16px}
+.rowillu .crop:first-child{margin-left:0}
+.rowillu .crop img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.rowillu.single{width:96px}
+.rowillu .q{align-self:center;color:#b8c0d4;font-size:13px}
+.choose{position:absolute;right:12px;top:14px;z-index:3;width:66px;height:38px;font-size:15px;letter-spacing:2px;text-indent:2px}
+.choose .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.detailbtn{position:absolute;right:12px;bottom:14px;z-index:3;width:66px;height:38px;font-size:15px;letter-spacing:2px;text-indent:2px;color:#f5e6c8}
+.detail{display:none;padding:4px 18px 18px;border-top:1px solid rgba(184,192,212,.16)}
+.card.open .detail{display:block}
+.modeinfo{font-size:13.5px;line-height:1.7;color:#f6d88c;padding-top:12px}
+.modeinfo.bot{color:#b8c0d4}
+.boardsummary{margin-top:8px;font-size:13.5px;color:#b8c0d4}
+.boarddesc{margin-top:10px;font-size:14.5px;line-height:1.75;color:#f5e6c8}
+.detail h3{margin:16px 0 10px;font-size:15px;font-weight:900;letter-spacing:1px;color:#f6d88c}
+.roles{display:flex;flex-wrap:wrap;gap:10px}
+.role{width:62px;text-align:center}
+.role img{width:62px;height:84px;object-fit:cover;object-position:top center;border-radius:9px;border:1px solid rgba(200,169,110,.6);display:block;background:rgba(10,14,32,.6)}
+.role .rn{margin-top:5px;font-size:12px;font-weight:700;color:#f5e6c8;line-height:1.35}
+.role .rc{font-size:11.5px;color:#b8c0d4}
+.wincond,.sheriffnote{font-size:14px;line-height:1.8;color:#f5e6c8}
+.sheriffnote{margin-top:10px;color:#b8c0d4}
+.play{display:block;width:100%;height:52px;margin-top:18px;border-radius:999px;border:1px solid #f9e29a;
+ background:linear-gradient(180deg,#f9e29a,#efc25e 55%,#c8933a);color:#3a2204;font-size:16.5px;font-weight:900;letter-spacing:1px;
+ box-shadow:0 6px 22px rgba(239,194,94,.5)}
+.play:disabled{opacity:.55;box-shadow:none}
+#list .empty{padding:34px 20px;text-align:center;color:#b8c0d4;font-size:15px;line-height:1.8}
+.hk-role-sheet{position:absolute;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:26px;background:rgba(4,6,18,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 
-</style>
+.hk70-back{position:fixed;inset:0;z-index:99;background:rgba(4,6,18,.78);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.hk70-sheet{width:min(360px,94vw);height:min(640px,92dvh);background:rgba(18,22,42,.85);border:1px solid rgba(200,169,110,.75);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.hk70-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:#f6d88c;font-weight:900;letter-spacing:1px}
+.hk70-head button{width:40px;height:36px;border-radius:999px;background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);color:#f6d88c;font-size:15px}
+.hk70-sheet iframe{flex:1;width:100%;border:0;background:transparent}
 
-<style>/* audit2 2026-12-13 Group B round2: borders/font/colour consistency */
-
-.tabs button,.subtabs button{color:#ecd9a0}
-.tabs button.on,.subtabs button.on{color:#4a2c05}
-.subtabs button{height:27px}
-#catnote{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:13px;letter-spacing:.5px}
-.detail h3{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:13px;color:#f3d98b}
-.role .rn{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;color:#f3e9c8}
-.play{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:1px}
-.hksearch-row input,.hksearch-clear{outline:1px solid rgba(212,175,55,.35);outline-offset:-4px}
-#phone>.tester-badge{top:102px !important;left:10px !important;right:auto !important}
-
+#list .rowmain{padding-right:92px!important;display:flex!important;align-items:stretch!important}
+#list .rowtext{flex:none!important;width:47%!important}
+#list .rowillu{width:auto!important;flex:1!important;min-width:0!important}
+#list .rowillu .crop{height:auto!important;margin-left:-10px!important}
+#list .rowillu .crop:first-child{margin-left:0!important}
+#list .rowmain{padding-right:84px!important}
+#list .rowtext{width:62%!important}
+#list .rowtext h2{font-size:19px!important;white-space:nowrap!important}
+#list .rowtext .short{font-size:13px!important;white-space:nowrap!important}
+html body #phone #list .rowtext{flex:0 0 58%!important;width:58%!important;min-width:0!important}
+html body #phone #list .rowillu{flex:1 1 auto!important;width:auto!important;min-width:0!important}
+html body #phone #list .rowtext .short{overflow:visible!important;text-overflow:clip!important}
 </style>
-
-<style>/* ux-audit 2026-12-13 groupB: hit-area>=44 (visual unchanged), focus, reduced-motion */
-.pill,.ic,.tabs button,.subtabs button,.back{position:relative}
-.pill::after,.ic::after,.hksearch-btn::after,.tabs button::after,.subtabs button::after,.back::after{content:"";position:absolute;inset:-10px -3px}
-a:focus-visible,button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-</style>
-<style>.role .rn{font-size:12px}.role .rc{font-size:12px}.detail h3{color:#d8c690}.role img{color:transparent}.rowtext .short{font-size:12.5px}.choose{min-height:44px;display:flex;align-items:center}</style>
-<style>/* corner-text-audit A 2026-12-13: text centred with breathing room, frame corners complete (page-local only) */
-.tabs button{font-size:13px;letter-spacing:0;padding:0 6px}
-.subtabs button{font-size:14px;letter-spacing:.5px;padding:0 8px}
-#list{scroll-snap-type:y proximity;scroll-padding-top:10px}
-.card{scroll-snap-align:start}
-#catnote{padding-left:26px;padding-right:26px}
-.detail .role .rn{padding:0 2px}
-</style>
-<style id="font-audit-a-2026-12-13">
-/* 字體審計A組 2026-12-13：暗黑哥德金統一家族 Noto Serif TC（自架只有700/900真字重，
-   故正文700、標題/金字900，唔用400/500/600/800假配重）；數字英文同家族。
-   fallback Sans TC→PingFang HK→微軟正黑，唔落 generic serif/系統預設/Arial。 */
-html body,html body *,html body *::before,html body *::after{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif !important}
-html body{font-weight:700}
-:where(button,a,input,select,textarea,label){font-weight:700}
-input::placeholder,textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-weight:700}
-h1,h2,h3,h4{font-weight:900 !important}
-#phone .pill,#phone .short,#phone .cval,#phone .empty,#phone .atext,#phone .pline,#phone .pity{font-weight:700}
-#phone .pill,#phone .bdg,#phone .hk-mail-badge{font-variant-numeric:tabular-nums}
-:where(button){text-align:center}
-</style>
-<style>/* choose top-right unified, not covering character */.rowmain{position:relative !important}.choose{position:absolute !important;top:6px !important;right:8px !important;margin:0 !important;width:64px !important;z-index:5 !important}.rowillu{right:78px !important}.rowillu.single{right:84px !important}</style><style>/* fix5-2026-12-13: 插畫/角飾/展開面板全部收返入框,唔溢出stage同行框 */
-#phone .stage{overflow:hidden !important}
-#phone #list{overflow-x:hidden !important}
-#phone .card{overflow:hidden !important}
-#phone .rowmain{overflow:hidden !important}
-#phone .rowillu{overflow:hidden !important;max-width:calc(100% - 86px) !important}
-#phone .rowillu .crop{overflow:hidden !important}
-#phone .card .detail{overflow:hidden !important}
-#phone .diamond{bottom:64px !important}
-</style>
-<link rel="stylesheet" href="assets/mobile-375-430.css">
-<style>/* Leung 2026-12-14: 選擇掣大少少（金牌 32→60px，之前俾共用層 padding 壓細）、
-   唔要陰影背景：掣同圖全透明、冇 box/drop shadow、停呼吸光暈 ::after，
-   人物紫光唔伸入掣底。貼框右上角。 */
-#phone .choose{position:absolute !important;top:5px !important;right:6px !important;width:60px !important;min-width:60px !important;min-height:0 !important;margin:0 !important;padding:0 !important;background:transparent !important;background-color:transparent !important;box-shadow:none !important;filter:none !important;border:0 !important;border-radius:0 !important}
-#phone .choose::after{content:none !important;display:none !important;animation:none !important;box-shadow:none !important;background:transparent !important;opacity:0 !important}
-#phone .choose img{display:block !important;width:100% !important;height:auto !important;filter:none !important;box-shadow:none !important;background:transparent !important}
-#phone .rowillu{right:72px !important}
-#phone .rowillu.single{right:78px !important}
-#phone .rowillu::before{inset:-6px 0 -6px -14px !important;
-  -webkit-mask-image:linear-gradient(90deg,#000 52%,transparent 97%) !important;
-  mask-image:linear-gradient(90deg,#000 52%,transparent 97%) !important}</style><style>/* Leung 2026-12-13: 板子分頁統一靚金字清晰 */.tabs button,.subtabs button{color:#ffe9a8 !important;font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:900 !important;text-shadow:0 1px 2px rgba(0,0,0,.9) !important}.tabs button.on{background-image:url(assets/crops/boards200-tab-dark.png) !important;color:#fff3c4 !important;box-shadow:inset 0 -2px 0 #f5d76e}.subtabs button.on{background-image:url(assets/crops/boards200-subtab-dark.png) !important;color:#fff3c4 !important;box-shadow:inset 0 -2px 0 #f5d76e}</style><style>/* Leung 2026-12-13: 板子分頁色填滿成個框(唔用裁圖留邊) */
-.tabs button,.subtabs button{background:linear-gradient(180deg,#3d2366,#261344 55%,#170b30) !important;
-  border:1px solid #c9a227 !important;border-radius:6px !important;box-shadow:inset 0 0 0 1px rgba(18,8,36,.85),inset 0 1px 0 rgba(255,233,168,.35) !important;
-  color:#ffe9a8 !important}
-.tabs button.on,.subtabs button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b) !important;
-  border-color:#8a6d1f !important;color:#2a1c04 !important;text-shadow:none !important;
-  box-shadow:inset 0 0 0 1px rgba(255,246,200,.55),inset 0 1px 0 rgba(255,246,200,.8) !important}
-</style>
-<style>/* Leung 2026-12-14: 每張板子橫幅左半部加「深紫漸淡至透明」水平漸層遮罩，
-   配置文字限寬，唔好壓住右側角色插畫。層次：插畫 z1 < 漸層遮罩 z1（::after
-   後出蓋插畫左緣）< 文字 z3 < 選擇掣 z5，遮罩唔遮文字同選擇掣。 */
-#phone .rowmain::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
-  background:linear-gradient(90deg,rgba(34,14,66,.94) 0%,rgba(34,14,66,.86) 30%,rgba(38,16,72,.55) 44%,rgba(38,16,72,.22) 53%,rgba(38,16,72,0) 62%)}
-#phone .rowtext{position:relative;z-index:3;flex:none;width:59%;max-width:59%;padding-left:16px}
-#phone .rowtext h2{max-width:100%}
-#phone .rowtext .short{margin-left:14px;max-width:calc(100% - 14px);
-  font-size:11.5px;letter-spacing:-.2px}
-/* 最長配置（15字以上，如雙重幻影/真黑夜傳說）收細字，限寬內完整顯示唔截斷 */
-#phone .rowtext .short.short-long{font-size:10.5px;letter-spacing:-.4px}
-/* 特別板子（綠野仙蹤/雙重幻影等長配置）：遮罩再深啲、文字再收窄，唔壓插畫 */
-#phone .card[data-cat="12-special"] .rowmain::after{
-  background:linear-gradient(90deg,rgba(34,14,66,.96) 0%,rgba(34,14,66,.90) 34%,rgba(38,16,72,.58) 48%,rgba(38,16,72,.20) 57%,rgba(38,16,72,0) 66%)}
-#phone .card[data-cat="12-special"] .rowtext{width:56%;max-width:56%}
-</style><link rel="stylesheet" href="assets/subpage-layout.css">
-<style id="ninefix-b-boards-20261217">
-/* 真人板收口 2026-12-17：每板模式牌入框（行高 63→74 容納第三行，
-   唔遮右邊角色圖／選擇／詳情掣）；金牌=真人可玩，紫牌=Bot練習。 */
-#phone .rowmain{height:74px}
-#phone .rowtext .modeline{margin:4px 0 0 14px;line-height:1}
-#phone .modepill{display:inline-block;padding:1px 9px;border-radius:999px;
-  font-size:11px;font-weight:900;line-height:1.55;letter-spacing:.5px;white-space:nowrap}
-#phone .modepill.real{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);
-  border:1px solid #8a6d1f;color:#2a1c04}
-#phone .modepill.bot{background:linear-gradient(180deg,rgba(61,35,102,.96),rgba(23,11,48,.96));
-  border:1px solid rgba(212,175,55,.65);color:#d8c690}
-#phone #modelLegend{position:relative;z-index:2;flex:none;display:flex;align-items:center;
-  justify-content:center;gap:6px;padding:7px 26px 0;font-size:11.5px;color:#e8d9ae;
-  text-align:center;white-space:nowrap}
-#phone #modelLegend .modepill{font-size:10.5px;padding:0 7px}
-#phone .modeinfo{font-size:12.5px;line-height:1.65;color:#ffe9a8;text-align:center;
-  padding:6px 8px;margin-bottom:8px;border:1px solid rgba(212,175,55,.55);
-  border-radius:4px;background:rgba(0,0,0,.35)}
-#phone .modeinfo.bot{color:#d8c690}
-</style>
-<style>/* ninefix29 baked plates: 板子選擇 en-only,繁中零改 */.i18n-plate{display:none}html[lang="en"] .i18n-plate{display:flex;align-items:center;justify-content:center;position:absolute;z-index:3;box-sizing:border-box;text-align:center;pointer-events:none;white-space:normal;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;line-height:1.05}html[lang="en"] .choose .plate-choose{left:17%;right:17%;top:12%;bottom:12%;border-radius:4px;background:linear-gradient(180deg,#f7e39a,#eec971 45%,#e3b95c 78%,#d9a94e);color:#3a2205;font-size:10.5px;letter-spacing:.2px}</style>
-<style>/* 核心頁全局 design system 2026-12-31 Leung：頂欄真數據膠囊、底導覽當前亮金、玻璃卡、金掣 */
-#phone{height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);
-  padding-bottom:env(safe-area-inset-bottom)}
-#phone .tester-badge{display:none!important}
-#phone .topbar{background:rgba(10,14,30,.55)!important;backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(200,169,110,.35)}
-#phone .topbar .pill{background:rgba(18,22,42,.78)!important;border:1px solid rgba(200,169,110,.55)!important;
-  border-radius:999px!important;color:#F5E6C8!important}
-#phone .topbar .pill b{color:#F5E6C8!important}
-#phone .topbar .who .nm{color:#F5E6C8!important}
-#phone .std-title span{color:#F6D88C!important;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-/* 底導覽當前頁亮金＋底線 */
-#phone .bottomnav{background:rgba(12,16,34,.94)!important;border-top:1px solid rgba(200,169,110,.4)!important;
-  backdrop-filter:blur(10px)}
-#phone .bottomnav .navrow a{color:#B8C0D4!important;position:relative}
-#phone .bottomnav .navrow a.on{color:#F6D88C!important;background:rgba(200,169,110,.14)!important}
-#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:22%;right:22%;bottom:3px;
-  height:3px;border-radius:999px;background:linear-gradient(90deg,#F6D88C,#C8933A)}
-/* tabs 膠囊金選中 */
-#phone .tabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
-  border-radius:999px;padding:4px;backdrop-filter:blur(10px)}
-#phone .tabs button,#phone .tabs a{border-radius:999px!important;color:#B8C0D4!important;
-  background:transparent!important;border:0!important}
-#phone .tabs button.on,#phone .tabs a.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;box-shadow:0 4px 14px rgba(200,147,58,.5)}
-#phone .subtabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
-  border-radius:12px;padding:3px}
-#phone .subtabs button{border-radius:9px!important;color:#B8C0D4!important;background:transparent!important}
-#phone .subtabs button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
-/* 玻璃卡 */
-#phone .game,#phone .card,#phone #list>*{
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.4)}
-#phone .gname{color:#F6D88C!important}
-#phone .desc{color:#E8DCC0!important}
-#phone .mpill{background:rgba(60,48,20,.6)!important;border:1px solid rgba(200,169,110,.7)!important;
-  color:#F6D88C!important;border-radius:999px!important}
-#phone .gbtn,#phone .gbtnrow button{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:999px!important;
-  box-shadow:0 6px 18px rgba(200,147,58,.45)}
-#phone .mg-reward{background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.75)!important;
-  border-radius:999px!important;color:#F5E6C8!important;backdrop-filter:blur(10px)}
-/* 板子：搜尋圓掣、共40板、行內插畫淡出 */
-#phone .hksearch-btn{border-radius:50%!important;background:rgba(18,22,42,.85)!important;
-  border:1px solid rgba(200,169,110,.75)!important;color:#F6D88C!important}
-#phone #modelLegend{color:#E8DCC0!important;text-align:center}
-#phone #list img{mask-image:linear-gradient(90deg,transparent,#000 28%);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 28%)}
-/* 好友 */
-#phone .searchbox,#phone .searchrow input{background:rgba(18,22,42,.85)!important;
-  border:1px solid rgba(200,169,110,.55)!important;border-radius:12px!important;color:#F5E6C8!important}
-#phone #addBtn{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:12px!important}
-#phone .visitbar{display:block;text-align:center;padding:14px;border-radius:14px;
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
-  color:#F6D88C!important;font-weight:900;text-decoration:none}
-#phone #flist>*{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px)}
-/* 個人檔案 */
-#phone .editrow input{background:rgba(10,14,30,.75)!important;border:1px solid rgba(150,165,200,.45)!important;
-  border-radius:12px!important;color:#F5E6C8!important;min-height:52px;font-size:17px!important}
-#phone #copyId{border-radius:9px!important;padding:6px 16px!important;font-size:13px!important;
-  background:rgba(60,48,20,.55)!important;color:#F6D88C!important}
-#phone #saveProfile{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:14px!important;min-height:56px;
-  font-size:18px!important;font-weight:900;box-shadow:0 8px 22px rgba(200,147,58,.5)}
-#phone #ownedTitles button{border-radius:999px!important}
-</style><style>
-#spectateBack,[class*="backdrop"],[class*="overlay"]{backdrop-filter:blur(8px)}
-#spectateSheet,[id*="Sheet"],[class*="modal"],[class*="pop"],[class*="dialog"]{
- background:rgba(18,22,42,.92)!important;border:1px solid #C8A96E!important;
- border-radius:20px!important;color:#F5E6C8!important;backdrop-filter:blur(12px)}
-#spectateGo{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
- border-radius:999px!important;font-weight:900}
-#spectateCode{background:rgba(10,14,30,.8)!important;border:1px solid rgba(200,169,110,.6)!important;
- color:#F5E6C8!important;border-radius:12px!important}
-.sel,.selected,[aria-selected="true"]{box-shadow:0 0 0 2px #E8C87E!important}
-</style><style>input,textarea,select{font-size:16px!important}
-#spectateBack:not(.on) input{pointer-events:none!important}
-input[readonly]{pointer-events:none!important}</style><style>
-[class*="grid"]>[class*="card"],[class*="grid"]>button,[class*="grid"]>a{
- aspect-ratio:2/3!important;overflow:hidden}
-[class*="grid"] img{width:100%!important;height:100%!important;
- object-fit:contain!important;object-position:center}
-.rcell{aspect-ratio:2/3!important}
-.rcell img{object-fit:contain!important}
-</style></head>
+</head>
 <body>
-<div id="phone" class="hk-subpage">
-  <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
+<div id="phone">
+  <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a></div>
 <script>/* 資源同一份狀態（2026-12-15 圖鑑板子組）：同 hk-state／avatar-apply 同一組 key
    （全開放 -tester 後綴、預設 99999/99999/99；正式版 hk-crystals 等），
    頂欄一出即同步畫真值，唔再先閃寫死嘅 0、等頁尾 avatar-apply 先跳數。 */
@@ -387,33 +216,26 @@ var vals=t?{crystal:n("hk-crystals-tester",99999),coin:n("hk-coins-tester",99999
 document.querySelectorAll(".topbar .pill").forEach(function(p){var b=p.querySelector("b");if(!b)return;
 var tx=p.textContent||"";var v=tx.indexOf("迴避卡")!==-1?vals.dodge:(tx.indexOf("水晶")!==-1?vals.crystal:vals.coin);
 b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
-<div class="topdiv"></div>
 <div class="stage">
-<img loading="lazy" decoding="async" class="corner tl" src="assets/crops/boards200-corner-tl.png" alt="" aria-hidden="true">
-<img loading="lazy" decoding="async" class="corner tr" src="assets/crops/boards200-corner-tr.png" alt="" aria-hidden="true">
-<div class="rail l" aria-hidden="true"></div><div class="rail r" aria-hidden="true"></div>
 <div class="titlebar"><h1 class="std-title"><span>板子配置</span></h1><button class="hksearch-btn" id="boardSearchBtn" type="button" aria-label="搜尋板子" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
-  <div class="hksearch-row" id="boardSearchRow"><input id="boardSearch" type="search" maxlength="30" enterkeyhint="search" placeholder="搜尋板名／角色名，例如：石像鬼" aria-label="搜尋板子"><button class="hksearch-clear" id="boardSearchClear" type="button" aria-label="清除搜尋">✕</button></div>
+  <div class="hksearch-row" id="boardSearchRow"><input id="boardSearch" type="search" maxlength="30" enterkeyhint="search" placeholder="搜尋板名／角色名，例如：石像鬼" aria-label="搜尋板子" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button class="hksearch-clear" id="boardSearchClear" type="button" aria-label="清除搜尋">✕</button></div>
   <nav class="tabs" id="tabs" aria-label="按人數">
     <button data-cat="6">6人 新手</button>
     <button data-cat="8">8人 娛樂</button>
     <button data-cat="10">10人 娛樂</button>
     <button data-cat="12" class="on">12人 進階</button>
   </nav>
-  <img loading="lazy" decoding="async" class="divider" src="assets/crops/boards200-divider.png" alt="" aria-hidden="true">
   <div id="catnote"></div>
   <nav class="subtabs show" id="subtabs12" aria-label="12 人分類">
     <button data-sub="12-adv" class="on">基本板</button>
     <button data-sub="12-special">特別板子</button>
     <button data-sub="12-third">第三方板子</button>
   </nav>
-  <div id="modelLegend"><span class="modepill real">真人可玩</span><span id="realBoardCount">共 40 板</span><span class="modepill bot" id="legendBotPill">Bot練習</span><span id="legendBotText">真人即將開放</span></div>
+  <div id="modelLegend">真人可玩 · <span id="realBoardCount">共 40 板</span></div>
   <main id="list"></main>
 </div>
-<img loading="lazy" decoding="async" class="diamond" src="assets/crops/boards200-diamond.png" alt="" aria-hidden="true">
 <nav class="bottomnav">
-    <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
-    <div class="navrow"><a href="index.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html" class="on"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
+    <div class="navrow"><a href="index.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html" class="on" aria-current="page"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
   </nav>
 </div>
 
@@ -746,11 +568,6 @@ if(_allReal){["legendBotPill","legendBotText"].forEach(function(id){var el=docum
 function isRealBoard(b) {
   return !!(window.HKLocalRoom && HKLocalRoom.isRealBoard(b.id));
 }
-function modePillHTML(b) {
-  return isRealBoard(b)
-    ? "<span class=\"modepill real\">真人可玩</span>"
-    : "<span class=\"modepill bot\">Bot練習 · 真人即將開放</span>";
-}
 function modeInfoHTML(b) {
   return isRealBoard(b)
     ? "<div class=\"modeinfo\">真人可玩：開真人房俾 6 位房號朋友入，唔夠人 Bot 補位。</div>"
@@ -897,10 +714,9 @@ function render() {
       "<div class=\"rowmain\">" +
         "<div class=\"rowtext\"><h2>" + (i + 1) + ". " + b.name + "</h2>" +
         "<div class=\"short" + ((b.short || "").length >= 17 ? " short-xlong" : (b.short || "").length >= 15 ? " short-long" : "") + "\">" + (b.short || "") + "</div>" +
-        "<div class=\"modeline\">" + modePillHTML(b) + "</div>" +
         "<div class=\"counts\">" + counts + "</div></div>" +
         "<div class=\"rowillu" + (illuRoles.length === 1 ? " single" : "") + "\">" + illu + "</div>" +
-        "<button class=\"choose\" type=\"button\" aria-label=\"選擇 " + b.name + "\"><img loading=\"lazy\" decoding=\"async\" src=\"assets/crops/boards200-choose.png\" alt=\"\"><span class=\"i18n-plate plate-choose\" aria-hidden=\"true\">選擇</span><span class=\"sr\">選擇</span></button>" +
+        "<button class=\"choose\" type=\"button\" aria-label=\"選擇 " + b.name + "\">選擇</button>" +
         "<button class=\"detailbtn\" type=\"button\" aria-expanded=\"false\" aria-label=\"睇 " + b.name + " 詳情\">詳情</button>" +
       "</div>" +
       "<div class=\"detail\">" +
@@ -1011,45 +827,6 @@ document.getElementById("subtabs12").addEventListener("click", function (e) {
 render();
 </script>
 <script defer src="assets/avatar-apply.js"></script><!-- ninefix61-D: defer唔阻DCL,執行序仍喺inline render之後 -->
-<style>/* mustfix 2026-12-15: 板子列表底卡俾底欄硬切半截,捲動底淡出 */
-#phone #list{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%)}
-</style>
-<style id="boards-fix-20261215">/* 底淡出會連捲到底嘅最後一張卡都淡走,改用底距 */#phone #list{padding-bottom:36px;scroll-padding-bottom:36px;-webkit-mask-image:none;mask-image:none}input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}</style>
-<style>/* fix-pages divider 2026-12-16 */
-html body #phone .divider{width:calc(100% - 52px)!important;max-width:calc(100% - 52px)!important}
-</style>
-
-<style>/* ninefix18 C路 桌面大屏860欄:列表/正文字相對860欄過細(中位11.5-15px),<=16px按1.4倍/17-22px按1.2倍,容器同步放大,唔拉變形原圖。只限>=1600x1400,iPad/mini/橫向/手機不變。 */
-@media (min-width:1600px) and (min-height:1400px){
-#catnote{font-size:18.2px !important}
-#phone #modelLegend{font-size:16.1px !important}
-#phone #modelLegend .modepill{font-size:14.7px !important}
-#phone .boarddesc{font-size:17.5px !important}
-#phone .boardsummary{font-size:17.5px !important}
-#phone .detailbtn{font-size:16.8px !important}
-#phone .modeinfo{font-size:17.5px !important}
-#phone .modepill{font-size:15.4px !important}
-#phone .rowtext .short{font-size:16.1px !important}
-#phone .rowtext .short.short-long{font-size:14.7px !important}
-#phone .rowtext .short.short-xlong{font-size:13.3px !important}
-#phone .wincond{font-size:17.5px !important}
-.detail h3{font-size:18.2px !important}
-.empty{font-size:18.2px !important}
-.hksearch-clear{font-size:19.6px !important}
-.hksearch-row input{font-size:19.6px !important}
-.play{font-size:21.0px !important}
-.role .rc{font-size:16.8px !important}
-.role .rn{font-size:16.8px !important}
-.rowillu .q{font-size:16.8px !important}
-.rowtext .short{font-size:17.5px !important}
-.rowtext h2{font-size:20.4px !important}
-.sheriffnote{font-size:16.8px !important}
-.subtabs button{font-size:19.6px !important}
-.tabs button{font-size:18.2px !important}
-#phone .tabs button{height:38px !important}#phone .subtabs button{height:38px !important}#phone .rowmain{height:96px !important}#phone .detailbtn{padding:8px 14px !important}#phone .hksearch-btn{width:44px !important;height:44px !important}#phone .hksearch-row input{height:44px !important}#phone .hksearch-clear{width:44px !important;height:44px !important}#phone #catnote{height:44px !important}
-}
-</style>
-<style>/* ninefix21 sweep: iOS Safari input zoom guard */body #boardSearch{font-size:16px!important}</style>
 <script>/* ninefix70-B boards role tap big card skill */
 
 (function(){
@@ -1060,54 +837,145 @@ html body #phone .divider{width:calc(100% - 52px)!important;max-width:calc(100% 
     var old=document.getElementById('hk70RoleCard'); if(old)old.remove();
     var lang=''; try{lang=new URLSearchParams(location.search).get('uilang')||localStorage.getItem('hk-ui-lang')||'';}catch(err){}
     var back=document.createElement('div'); back.id='hk70RoleCard';
-    back.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(5,2,14,.88);display:flex;align-items:center;justify-content:center;padding:14px';
-    back.innerHTML='<div style="width:min(360px,94vw);height:min(640px,92dvh);background:#150b26;border:1.5px solid #c9a227;border-radius:10px;overflow:hidden;display:flex;flex-direction:column">'
-      +'<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;color:#ffe9a8;font-weight:900"><span>角色大卡 · 技能</span>'
-      +'<button type="button" id="hk70RoleClose" aria-label="關閉" style="min-width:44px;min-height:36px;background:none;border:1px solid #c9a227;border-radius:6px;color:#ffe9a8;font-size:16px;cursor:pointer">✕</button></div>'
-      +'<iframe title="角色大卡技能" style="flex:1;width:100%;border:0;background:#150b26" src="role-detail.html?no='+encodeURIComponent(no)+(lang?('&uilang='+encodeURIComponent(lang)):'')+'"></iframe></div>';
+    back.className='hk70-back';
+    back.innerHTML='<div class="hk70-sheet">'
+      +'<div class="hk70-head"><span>角色大卡 · 技能</span>'
+      +'<button type="button" id="hk70RoleClose" aria-label="關閉">✕</button></div>'
+      +'<iframe title="角色大卡技能" src="role-detail.html?no='+encodeURIComponent(no)+(lang?('&uilang='+encodeURIComponent(lang)):'')+'"></iframe></div>';
     document.body.appendChild(back);
     back.addEventListener('click',function(ev){if(ev.target===back)back.remove();});
     back.querySelector('#hk70RoleClose').addEventListener('click',function(){back.remove();});
   });
 })();
 
-</script><script>/* 板子每行刪真人可玩標籤（保留頂部共40板說明）；底導覽當前頁保險亮金 */
-(function(){
-  function tick(){
-    document.querySelectorAll("#list .modepill,#list .realpill").forEach(function(e){e.remove();});
-    var page=location.pathname.split("/").pop();
-    document.querySelectorAll(".bottomnav .navrow a").forEach(function(a){
-      if(a.getAttribute("href")===page)a.classList.add("on");});
-  }
-  tick();setInterval(tick,900);
-})();
-</script><script>(function(){
-document.querySelectorAll('input,textarea').forEach(function(el){
- el.setAttribute('autocomplete','off');el.setAttribute('autocorrect','off');
- el.setAttribute('autocapitalize','off');el.setAttribute('spellcheck','false');});
-var name=document.getElementById('editName'),title=document.getElementById('editTitle');
-if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
- var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
- btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
-  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
- name.parentNode.insertBefore(btn,name);
- btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
-  btn.textContent='編輯中…改完撳儲存';name.focus();});}
-})();</script><style>/* hk-final-fix-20261231 boards 對參考圖：濾鏡入框、隱黃scrollbar、legend真人可玩·共40板 */
-#phone *{scrollbar-width:none!important}#phone *::-webkit-scrollbar{display:none!important;width:0!important}
-#phone .filters,#phone .catrow,#phone .segrow{max-width:100%;box-sizing:border-box;padding-left:12px!important;padding-right:12px!important}
-#phone #modelLegend{gap:6px!important;font-size:14px!important}
-#phone #modelLegend .modepill{display:none!important}
-#phone #realBoardCount::before{content:"真人可玩 · "}
-#phone #legendBotPill,#phone #legendBotText{display:none!important}
-</style><style>/* hk-deviation-fix-20261231b Leung偏差修正 */
-#phone{height:100dvh!important;max-height:100dvh!important}
+</script>
+<style id="devfix-F">
+/* devfix-F common: topbar one line, glass, gold primary, bottom tab */
+#phone .topbar{flex-wrap:nowrap!important}
+#phone .topbar .pills{flex-wrap:nowrap!important;white-space:nowrap!important}
+#phone .topbar .pill{white-space:nowrap!important}
+#phone input,#phone select,#phone textarea{font-size:16px!important}
+#phone .bottomnav{background:rgba(12,16,34,.94)!important;border-top:1px solid rgba(200,169,110,.45)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#phone .bottomnav .navrow a.on{color:#F6D88C!important}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 
-/* boards: 刪頂空帶、行框紫減輕玻璃化 */
-#phone{width:100vw!important}
-#phone .topbar{margin-top:0!important}
-#phone .titlebar{margin-top:2px!important}
-#phone #list>*{background:rgba(18,22,42,.72)!important;border:1px solid rgba(200,169,110,.55)!important;
- border-radius:16px!important;box-shadow:0 8px 22px rgba(0,0,0,.35)!important}
-</style><style>/* hk-deviation-fix2 */html body #phone{height:100dvh!important;max-height:100dvh!important;width:100vw!important;margin:0!important}</style><style>/* hk-deviation-fix5 */html body #phone{height:100vh!important;height:100dvh!important;min-height:100dvh!important;align-self:stretch!important}body{align-items:stretch!important}</style></body>
+#list{scrollbar-width:none!important}
+#list .counts{display:none!important}
+#list .card{background:rgba(18,22,42,.58)!important;border:1px solid rgba(200,169,110,.72)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#list .rowmain{min-height:92px!important}
+#list .rowillu{flex:none!important;width:132px!important;display:flex!important}
+#list .rowillu .crop{flex:1!important;overflow:hidden!important}
+#list .rowillu .crop img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 18%!important}
+#list .rowtext{flex:1!important;min-width:0!important}
+#list .choose{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;font-weight:700!important;border:1px solid rgba(255,232,168,.65)!important;border-radius:999px!important;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)!important}
+#list .detailbtn{background:rgba(18,22,42,.85)!important;color:#F5E6C8!important;border:1px solid rgba(200,169,110,.7)!important}
+.tabs button,.subtabs button{white-space:nowrap!important}
+/* devfix2-F: 100% ref bounding-box pass */
+
+/* ref: pills, muted segment, rows 84px art centre-wide, 4 rows + 5th peek */
+html body #phone .titlebar{min-height:66px!important;padding:24px 16px 6px!important}
+html body #phone h1.std-title{font-size:28px!important}
+html body #phone .hksearch-btn{width:40px!important;height:40px!important;right:16px!important}
+html body #phone .tabs{padding:10px 16px 2px!important;gap:8px!important}
+html body #phone .tabs button{height:42px!important;font-size:14.5px!important}
+html body #phone .subtabs{margin:12px 16px 0!important;padding:3px!important;border-radius:12px!important}
+html body #phone .subtabs button{height:40px!important;font-size:15px!important}
+html body #phone .subtabs button.on{background:linear-gradient(180deg,rgba(200,169,110,.55),rgba(120,90,40,.45))!important;color:#F5E6C8!important;box-shadow:inset 0 -3px 0 #F6D88C!important}
+html body #phone #modelLegend{padding:9px 0 2px!important;text-align:center!important;font-size:13.5px!important;color:#E8DCC0!important}
+html body #phone #list{padding:10px 16px 26px!important;gap:10px!important}
+html body #phone #list .card{border-radius:16px!important}
+html body #phone #list .rowmain{min-height:84px!important;padding-right:86px!important}
+html body #phone #list .rowtext{flex:0 0 44%!important;width:44%!important;padding:15px 4px 12px 16px!important}
+html body #phone #list .rowtext h2{font-size:20px!important}
+html body #phone #list .rowtext .short{font-size:13px!important;margin-top:6px!important}
+html body #phone #list .rowillu{flex:1 1 auto!important;width:auto!important}
+html body #phone #list .rowillu .crop{flex:1!important;height:84px!important;margin-left:-14px!important}
+html body #phone #list .rowillu .crop:first-child{margin-left:0!important}
+html body #phone #list .choose{right:12px!important;top:10px!important;width:62px!important;height:32px!important;font-size:14px!important}
+html body #phone #list .detailbtn{right:12px!important;bottom:10px!important;width:62px!important;height:32px!important;font-size:14px!important}
+
+
+html body #phone #list .rowtext{flex:0 0 46%!important;width:46%!important;padding-left:14px!important}
+html body #phone #list .rowtext h2{font-size:18.5px!important}
+
+
+html body #phone #list .rowtext h2{font-size:17.5px!important;letter-spacing:0!important}
+html body #phone #list .rowillu .crop{margin-left:-6px!important}
+
+
+html body #phone #list .rowtext{flex:0 0 48%!important;width:48%!important}
+html body #phone #list .rowtext h2{font-size:16.5px!important}
+
+html body #phone #list .rowtext{flex:0 0 168px!important;width:168px!important}
+
+</style>
+<style id="devfix3-I">
+/* devfix3-I 2027-01-02: 100% ref (1206x2144 /3) bounding-box pass, page-local only */
+html body #phone#phone,html body #phone#phone button,html body #phone#phone input{font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
+html body #phone#phone input{font-size:16px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar{height:90px!important;min-height:90px!important;padding:6px 10px 0 8px!important;grid-template-columns:78px minmax(0,1fr) 28px 28px!important;column-gap:4px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .avatar{width:56px!important;height:56px!important;margin:4px 0 0 6px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .who{left:74px!important;top:52px!important;width:104px!important;height:28px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .who .nm{font-size:15px!important;letter-spacing:2px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pills{gap:5px!important;margin:6px 0 0 0!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pill{height:25px!important;font-size:11.5px!important;padding:0 8px!important;gap:3px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pill b{font-size:11.5px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pill .pic{width:14px!important;height:14px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar a.ic{width:27px!important;height:27px!important;margin:5px 0 0 0!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar a.ic img{width:16px!important;height:16px!important}
+html body #phone#phone .bottomnav .navrow a{font-size:15px!important;padding:7px 0 9px!important;gap:2px!important}
+html body #phone#phone .bottomnav .navrow a img{height:30px!important}
+@media (max-width:380px){
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar{grid-template-columns:72px minmax(0,1fr) 25px 25px!important;padding-right:7px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .who{left:68px!important;width:96px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pill{font-size:10.5px!important;padding:0 6px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pill b{font-size:10.5px!important}
+html body #phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar a.ic{width:25px!important;height:25px!important}
+}
+
+html body #phone#phone .titlebar{min-height:58px!important;padding:20px 16px 6px!important;background-image:linear-gradient(90deg,transparent,rgba(200,169,110,.85),transparent)!important;background-size:230px 1px!important;background-position:center bottom!important;background-repeat:no-repeat!important}
+html body #phone#phone .titlebar::before{font-size:22px!important;top:0!important}
+html body #phone#phone h1.std-title{font-family:"Noto Serif TC","Noto Sans TC",serif!important;font-size:30px!important;letter-spacing:.16em!important;text-indent:.16em!important}
+html body #phone#phone h1.std-title::before,html body #phone#phone h1.std-title::after{width:54px!important}
+@media (max-width:380px){html body #phone#phone h1.std-title{font-size:27px!important}html body #phone#phone h1.std-title::before,html body #phone#phone h1.std-title::after{width:38px!important}}
+
+html body #phone#phone .hksearch-btn{width:42px!important;height:42px!important;right:14px!important}
+html body #phone#phone .tabs{padding:8px 16px 0!important;gap:8px!important;margin:0!important}
+html body #phone#phone .tabs button{height:42px!important;font-size:15.5px!important}
+html body #phone#phone .subtabs{margin:11px 16px 0!important;padding:0!important;border-radius:11px!important;overflow:hidden!important}
+html body #phone#phone .subtabs button{height:42px!important;font-size:16px!important;border-radius:0!important}
+html body #phone#phone .subtabs button+button{border-left:1px solid rgba(200,169,110,.45)!important}
+html body #phone#phone #modelLegend{padding:10px 0 2px!important;font-size:14px!important;letter-spacing:1px!important}
+html body #phone#phone #list{padding:10px 16px 24px!important;gap:13px!important}
+html body #phone#phone #list .card{border-radius:15px!important}
+html body #phone#phone #list .rowmain{min-height:100px!important;padding-right:88px!important}
+html body #phone#phone #list .rowtext{flex:0 0 46%!important;width:46%!important;padding:16px 2px 12px 18px!important}
+html body #phone#phone #list .rowtext h2{font-size:23px!important;letter-spacing:1px!important}
+html body #phone#phone #list .rowtext .short{font-size:14px!important;margin-top:8px!important}
+html body #phone#phone #list .rowillu .crop{height:100px!important;margin-left:-18px!important}
+html body #phone#phone #list .rowillu .crop:first-child{margin-left:0!important}
+html body #phone#phone #list .rowillu .crop img{object-position:center 12%!important;transform:scale(1.18)!important}
+html body #phone#phone #list .choose{right:12px!important;top:12px!important;width:64px!important;height:34px!important;font-size:15px!important}
+html body #phone#phone #list .detailbtn{right:12px!important;bottom:12px!important;width:64px!important;height:34px!important;font-size:15px!important}
+@media (max-width:380px){html body #phone#phone #list .rowtext h2{font-size:20px!important}html body #phone#phone #list .rowtext .short{font-size:13px!important}html body #phone#phone .tabs button{font-size:14.5px!important}html body #phone#phone .subtabs button{font-size:15px!important}}
+</style>
+<script>/* devfix3-I: ref topbar label 金幣 (shared topbar.js writes 幣; page-local fix only) */
+document.addEventListener('DOMContentLoaded',function(){var p=document.querySelectorAll('#phone .topbar .pill');if(p[1]){for(var i=0;i<p[1].childNodes.length;i++){var n=p[1].childNodes[i];if(n.nodeType===3&&n.textContent.indexOf('幣')>-1)n.textContent=n.textContent.replace('幣','金幣');}}});
+</script>
+<style id="batch4">
+/* batch4 boards: full board name, lineup not covered by art, art faded */
+html body #phone#phone #list .rowtext{flex:0 0 50%!important;width:50%!important;position:relative!important;z-index:3!important;padding:14px 0 10px 16px!important}
+html body #phone#phone #list .rowtext h2{font-size:20.5px!important;letter-spacing:.5px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+html body #phone#phone #list .rowtext .short{font-size:13px!important;white-space:nowrap!important;position:relative!important;z-index:3!important;text-shadow:0 1px 6px rgba(5,5,20,.95),0 0 3px rgba(5,5,20,.9)!important}
+html body #phone#phone #list .rowillu{opacity:.92!important;-webkit-mask-image:linear-gradient(to left,black 45%,transparent 100%)!important;mask-image:linear-gradient(to left,black 45%,transparent 100%)!important}
+@media (max-width:380px){html body #phone#phone #list .rowtext h2{font-size:18.5px!important}html body #phone#phone #list .rowtext .short{font-size:12px!important}}
+
+html body #phone#phone #list{padding-left:14px!important;padding-right:14px!important}
+html body #phone#phone #list .rowmain{padding-right:84px!important}
+html body #phone#phone #list .rowtext{flex:0 0 172px!important;width:172px!important;max-width:172px!important}
+html body #phone#phone #list .rowtext h2{font-size:19px!important}
+html body #phone#phone #list .rowtext .short{font-size:12px!important}
+@media (max-width:380px){html body #phone#phone #list .rowtext{flex-basis:158px!important;width:158px!important;max-width:158px!important}html body #phone#phone #list .rowtext h2{font-size:17.5px!important}html body #phone#phone #list .rowtext .short{font-size:11px!important}}
+</style>
+</body>
 </html>

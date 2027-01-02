@@ -31,108 +31,212 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="HK狼人殺">
 <link rel="manifest" href="manifest.json">
-<style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}html{background:#000}
-body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100vh*607/1080));width:min(100vw,calc(100dvh*607/1080));height:min(100vh,calc(100vw*1080/607));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#2c1a4a 0%,#1a0f30 45%,#100818 78%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+<style id="r5-refactor">
+/* R5 全面重構：單一合併樣式（舊 override 疊層已清，cascade 去重） */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;scrollbar-width:none;-ms-overflow-style:none}
+html{height:100dvh;background:#000;overflow:hidden}
+body{height:100dvh;background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;display:flex;align-items:center;justify-content:center;color:#F5E6C8;padding-top:env(safe-area-inset-top);box-sizing:border-box}
 a{color:#f5d76e;text-decoration:none}
-/* 設計 152 外框：四邊直接裁圖（576×1024 低清來源，裁圖偏軟） */
 .frame{position:absolute;z-index:6;pointer-events:none;display:block}
 .frame-l{left:0;top:0;width:20px;height:100%}
 .frame-r{right:0;top:0;width:20px;height:100%}
 .frame-t{left:0;top:0;width:100%;height:19px}
 .frame-b{left:0;bottom:0;width:100%;height:19px}
-header{position:relative;height:87px}
-header .std-title{position:absolute;left:50%;top:24px;transform:translateX(-50%)}
-header .backchev{position:absolute;left:24px;top:40px;z-index:3}
-header .collectbox{position:absolute;right:24px;top:30px;z-index:3}
-header{flex:none;display:grid;grid-template-columns:28px 1fr 58px;align-items:center;gap:2px;padding:24px 22px 0}/* qaD: 246 plaque fits centre col, chev/counter no longer clipped */
-.backchev{display:flex;align-items:center;justify-content:center}
-.backchev img{width:26px;height:auto;display:block}
 .backchev:active{transform:scale(.94)}
 .titleplaque{display:block;width:100%;max-width:214px;height:auto;margin:0 auto}
-.collectbox{position:relative;width:58px}
 .collectbox img{width:100%;height:auto;display:block}
-.collectbox .ct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f0d48a;line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.8)}
-.collectbox .ct small{font-size:10px;font-weight:700;letter-spacing:1px}
-.collectbox .ct b{font-size:14px}
-.tabs{flex:none;display:flex;gap:6px;padding:6px 30px 0}
-.tabs button{flex:1;height:34px;display:flex;align-items:center;justify-content:center;padding-bottom:2px;border:0;cursor:pointer;background:url(assets/crops/petcodex152-tab-purple.png) center/100% 100% no-repeat transparent;color:#e8d9ae;font-size:14px;font-weight:700;font-family:inherit;text-shadow:0 1px 2px rgba(0,0,0,.75)}
-.tabs button.on{background-image:url(assets/crops/petcodex152-tab-gold.png);color:#3a2405;text-shadow:0 1px 1px rgba(255,243,196,.6)}
 .tabs button:active{transform:scale(.96)}
-#grid{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 30px 28px;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:min-content;gap:8px;align-content:start}
-/* 全幅卡本身已有金框＋稀有度絲帶＋名牌；直向卡（683×1024），同設計橫卡唔同比例，格仔碌動 */
-.pet{position:relative;aspect-ratio:2/3;cursor:pointer;overflow:hidden;background:#160b26;transition:transform .12s ease}
-.pet img{width:100%;height:100%;object-fit:cover;display:block}
 .pet:active{transform:scale(.96)}
-.pet.locked img{filter:grayscale(.85) brightness(.52)}
-.pet .lock{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:rgba(8,4,16,.82);border:1px solid rgba(212,175,55,.65);color:#e8d9ae;font-size:11px;font-weight:700;white-space:nowrap}
 .pet .lock svg{width:11px;height:11px;flex:none}
-#toast{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center}
 #toast.show{display:block}
-#toast{pointer-events:none}#toast a{pointer-events:auto;color:#f5d76e;text-decoration:underline}
-/* Leung 2026-12-12: 標題文字入框＋SSR/SR/R tab 字置中留邊 */
-header .std-title>span{font-size:21px !important}
-.tabs button{padding-bottom:0;padding-top:1px;font-size:13px}
-
-/* audit 2026-12-12 Group D */
-@keyframes hk-pet-soft{0%,100%{transform:translateY(0) scale(.992)}50%{transform:translateY(-1.2%) scale(1.004)}}
-.pet img{animation:hk-pet-soft 4.8s ease-in-out infinite !important}
-.pet:nth-child(2n) img{animation-delay:-1.2s}.pet:nth-child(3n) img{animation-delay:-2.4s}
-.tabs button{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;padding-top:0;padding-bottom:5px;text-shadow:none}
-.tabs button.on{padding-bottom:2px;text-shadow:none}
-.collectbox .ct{text-shadow:none;font-family:"Noto Serif TC","Noto Sans TC",serif}
-.pet .lock{font-family:"Noto Serif TC","Noto Sans TC",serif}
-@media (prefers-reduced-motion:reduce){.pet img{animation:none !important}}
-
-.std-title,.std-title>span{filter:none !important;text-shadow:none !important}
-
-/* audit2 2026-12-13 Group D */
+#toast{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:99;display:none;max-width:88%;padding:9px 14px;font-size:13px;line-height:1.6;color:#ffe9a8;background:rgba(0,0,0,.88);border:1px solid rgba(245,215,110,.7);border-radius:10px;text-align:center;pointer-events:none}
+#toast a{pointer-events:auto;color:#f5d76e;text-decoration:underline}
+.pet:nth-child(2n) img{animation-delay:-1.2s}
+.pet:nth-child(3n) img{animation-delay:-2.4s}
+.std-title{filter:none !important;text-shadow:none !important}
+.std-title>span{filter:none !important;text-shadow:none !important}
 header .std-title>span{font-size:26px !important}
-#phone>.tester-badge{bottom:26px !important;right:28px !important}
-.tabs button{font-size:14px;padding-bottom:4px}
-.tabs button.on{padding-bottom:4px}
-.collectbox .ct{transform:translateX(-1px)}
-.collectbox .ct small{letter-spacing:0}
+.tabs button.on{background-image:url(assets/crops/petcodex152-tab-gold.png);color:#3a2405;text-shadow:none;padding-bottom:4px}
+.collectbox .ct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f0d48a;line-height:1.15;text-shadow:none;font-family:"Noto Serif TC","Noto Sans TC",serif;transform:translateX(-1px)}
 .collectbox .ct b{font-size:15px}
-.backchev img{width:28px}
-#grid{padding-bottom:38px}
-@keyframes hk-pet-soft2{0%,100%{transform:translateY(0) scale(.994)}50%{transform:translateY(-.7%) scale(1)}}
-.pet{animation:hk-pet-soft2 4.8s ease-in-out infinite}
-.pet:nth-child(2n){animation-delay:-1.2s}.pet:nth-child(3n){animation-delay:-2.4s}
-.pet img{animation:none !important}
-@media (prefers-reduced-motion:reduce){.pet{animation:none !important}}
-.pet{position:relative}.petstars{position:absolute;left:50%;transform:translateX(-50%);bottom:4px;z-index:2;color:#f5d76e;font-size:11px;letter-spacing:1px;background:rgba(10,4,22,.78);border:1px solid rgba(212,175,55,.6);border-radius:999px;padding:1px 7px;white-space:nowrap}
-
-/* ux-audit-2026-12-13 Group D: >=44px touch targets via transparent hit-area
-   (visual crop size unchanged, no distortion), visible keyboard focus */
+.backchev img{width:28px;height:auto;display:block}
+.pet:nth-child(2n){animation-delay:-1.2s}
+.pet:nth-child(3n){animation-delay:-2.4s}
+.pet img{width:100%;height:100%;object-fit:cover;display:block;animation:none !important}
+.petstars{position:absolute;left:50%;transform:translateX(-50%);bottom:4px;z-index:2;color:#f5d76e;font-size:11px;letter-spacing:1px;background:rgba(10,4,22,.78);border:1px solid rgba(212,175,55,.6);border-radius:999px;padding:1px 7px;white-space:nowrap}
 .ic{position:relative}
 .ic::after{content:"";position:absolute;inset:-10px -9px}
-a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
-@media (prefers-reduced-motion:reduce){.hot:active,.slot:active{transform:none}}
-
-/* tabs 34px / back chevron 28x33: hit-area to 44, visual unchanged */
-.tabs button{position:relative}
+a:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
+button:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
+[role=button]:focus-visible{outline:2px solid #f5d76e;outline-offset:2px}
+.tabs button{flex:1;height:34px;display:flex;align-items:center;justify-content:center;padding-bottom:4px;border:0;cursor:pointer;background:url(assets/crops/petcodex152-tab-purple.png) center/100% 100% no-repeat transparent;color:#e8d9ae;font-size:14px;font-weight:900;font-family:"Noto Serif TC","Noto Sans TC",serif;text-shadow:none;padding-top:0;position:relative}
 .tabs button::after{content:"";position:absolute;inset:-5px 0}
-.backchev{position:relative}
+.backchev{display:flex;align-items:center;justify-content:center;position:relative}
 .backchev::after{content:"";position:absolute;inset:-6px -8px}
-.collectbox .ct small{font-size:11px}
-/* locked cards: name/rarity readable, still clearly locked */
+.collectbox .ct small{font-size:11px;font-weight:700;letter-spacing:0}
 .pet.locked img{filter:grayscale(.85) brightness(.64)}
-/* 18 cards breathing: slower + smaller amplitude = calmer grid */
-@keyframes ux-pet-soft3{0%,100%{transform:translateY(0) scale(.996)}50%{transform:translateY(-.5%) scale(1)}}
-.pet{animation:ux-pet-soft3 6s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.pet{animation:none !important}}
-
-/* fix-audit-2026-12-14-b 圖鑑捲動減載+標籤唔被遮：停雙重呼吸動畫、離屏卡跳渲染、
-   篩選標籤行下移避開返回菱形、已收集徽章唔壓標題 */
-.pet{animation:none !important;content-visibility:auto;contain-intrinsic-size:auto 100px 150px}
+.pet{position:relative;aspect-ratio:2/3;cursor:pointer;overflow:hidden;background:#160b26;transition:transform .12s ease;animation:none !important;content-visibility:auto;contain-intrinsic-size:auto 100px 150px}
 #grid img{animation:none !important}
-.tabs{padding-top:12px !important;position:relative;z-index:7}
-header .backchev{z-index:2}
-.collectbox{z-index:7}
-.pet .lock{bottom:17%}
+.tabs{flex:none;display:flex;gap:6px;padding:6px 30px 0;padding-top:12px !important;position:relative;z-index:7}
+.collectbox{position:relative;width:58px;z-index:7}
+.pet .lock{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:rgba(8,4,16,.82);border:1px solid rgba(212,175,55,.65);color:#e8d9ae;font-size:11px;font-weight:700;white-space:nowrap;font-family:"Noto Serif TC","Noto Sans TC",serif}
+body .tabs button{padding-bottom:10px}
+body .tabs button.on{padding-bottom:10px}
+body .collectbox .ct{transform:translateX(-3px)}
+body .collectbox .ct small{font-size:10.5px}
+body .backchev img{width:26px}
+#grid{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 30px 28px;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:min-content;gap:8px;align-content:start;padding-bottom:38px;scrollbar-width:none;scrollbar-color:transparent transparent}
+#grid::-webkit-scrollbar{width:0;display:none}
+#grid::-webkit-scrollbar-track{background:#1a0f30}
+#grid::-webkit-scrollbar-thumb{background:#8a6d1f;border-radius:2px}
+header .backchev:active{transform:scale(.96)}
+header .collectbox img{display:none}
+header .collectbox .ct{transform:none}
+#phone>.tester-badge{bottom:3px !important;right:3px !important;padding:2px 5px !important;font-size:10px !important;line-height:1.3;opacity:.55}
+header{position:relative;height:78px;flex:none;display:block;grid-template-columns:28px 1fr 58px;align-items:center;gap:2px;padding:0}
+header .std-title{position:absolute;left:50%;top:8px;transform:translateX(-50%);margin:0}
+header .backchev{position:absolute;left:10px;top:24px;z-index:8;width:64px;height:32px;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:3px;color:#e8d9ae;font-size:14px;font-weight:900 !important;letter-spacing:1px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+header .collectbox{position:absolute;right:10px;top:17px;z-index:8;width:60px;height:46px;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border:1px solid rgba(212,175,55,.9);outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:7px;overflow:hidden}
+#phone .tester-badge{display:none!important}
+#phone .topbar{background:rgba(10,14,30,.55)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(200,169,110,.35)}
+#phone .topbar .pill{background:rgba(18,22,42,.78)!important;border:1px solid rgba(200,169,110,.55)!important;border-radius:999px!important;color:#F5E6C8!important}
+#phone .topbar .pill b{color:#F5E6C8!important}
+#phone .topbar .who .nm{color:#F5E6C8!important}
+#phone .std-title span{color:#F6D88C!important;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#phone .tabs a{border-radius:999px!important;color:#B8C0D4!important;background:transparent!important;border:0!important}
+#phone .tabs a.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;box-shadow:0 4px 14px rgba(200,147,58,.5)}
+#phone .subtabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);border-radius:12px;padding:3px}
+#phone .subtabs button{border-radius:9px!important;color:#B8C0D4!important;background:transparent!important}
+#phone .subtabs button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
+#phone .game{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;border-radius:16px!important;backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.4)}
+#phone #list>*{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;border-radius:16px!important;backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.4)}
+#phone .gname{color:#F6D88C!important}
+#phone .desc{color:#E8DCC0!important}
+#phone .mpill{background:rgba(60,48,20,.6)!important;border:1px solid rgba(200,169,110,.7)!important;color:#F6D88C!important;border-radius:999px!important}
+#phone .gbtn{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:999px!important;box-shadow:0 6px 18px rgba(200,147,58,.45)}
+#phone .gbtnrow button{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:999px!important;box-shadow:0 6px 18px rgba(200,147,58,.45)}
+#phone .mg-reward{background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.75)!important;border-radius:999px!important;color:#F5E6C8!important;backdrop-filter:blur(10px)}
+#phone .hksearch-btn{border-radius:50%!important;background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.75)!important;color:#F6D88C!important}
+#phone #modelLegend{color:#E8DCC0!important;text-align:center}
+#phone #list img{mask-image:linear-gradient(90deg,transparent,#000 28%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 28%)}
+#phone .searchbox{background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.55)!important;border-radius:12px!important;color:#F5E6C8!important}
+#phone .searchrow input{background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.55)!important;border-radius:12px!important;color:#F5E6C8!important}
+#phone #addBtn{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:12px!important}
+#phone .visitbar{display:block;text-align:center;padding:14px;border-radius:14px;background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;color:#F6D88C!important;font-weight:900;text-decoration:none}
+#phone #flist>*{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;border-radius:16px!important;backdrop-filter:blur(10px)}
+#phone .editrow input{background:rgba(10,14,30,.75)!important;border:1px solid rgba(150,165,200,.45)!important;border-radius:12px!important;color:#F5E6C8!important;min-height:52px;font-size:17px!important}
+#phone #copyId{border-radius:9px!important;padding:6px 16px!important;font-size:13px!important;background:rgba(60,48,20,.55)!important;color:#F6D88C!important}
+#phone #saveProfile{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:14px!important;min-height:56px;font-size:18px!important;font-weight:900;box-shadow:0 8px 22px rgba(200,147,58,.5)}
+#phone #ownedTitles button{border-radius:999px!important}
+#phone *{scrollbar-width:none}
+#phone *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#phone .card{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;border-radius:16px!important;backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.4)}
+#phone .petcard{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;border-radius:16px!important;backdrop-filter:blur(10px)}
+#phone .taskcard{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;border-radius:16px!important;backdrop-filter:blur(10px)}
+#phone .outfitcard{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;border-radius:16px!important;backdrop-filter:blur(10px)}
+#phone .ssr{border-color:#F6D88C!important;box-shadow:0 0 16px rgba(246,216,140,.45)}
+#phone .sr{border-color:#9b7ed9!important}
+#phone .r{border-color:#7a8aa8!important}
+#phone button.gold{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:14px!important;box-shadow:0 8px 22px rgba(200,147,58,.5)}
+#phone .goldbtn{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:14px!important;box-shadow:0 8px 22px rgba(200,147,58,.5)}
+#phone .draw10{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:14px!important;box-shadow:0 8px 22px rgba(200,147,58,.5)}
+#phone .progress{background:rgba(10,14,30,.8)!important;border-radius:999px!important;border:1px solid rgba(200,169,110,.5)}
+#phone .bar{background:rgba(10,14,30,.8)!important;border-radius:999px!important;border:1px solid rgba(200,169,110,.5)}
+#phone .progress>i{background:linear-gradient(90deg,#b388ff,#F6D88C)!important;border-radius:999px}
+#phone .bar>i{background:linear-gradient(90deg,#b388ff,#F6D88C)!important;border-radius:999px}
+input{font-size:16px!important}
+textarea{font-size:16px!important}
+select{font-size:16px!important}
+#spectateBack:not(.on) input{pointer-events:none!important}
+input[readonly]{pointer-events:none!important}
+[class*="grid"]>[class*="card"]{aspect-ratio:2/3!important;overflow:hidden}
+[class*="grid"]>button{aspect-ratio:2/3!important;overflow:hidden}
+[class*="grid"]>a{aspect-ratio:2/3!important;overflow:hidden}
+[class*="grid"] img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center}
+.rcell{aspect-ratio:2/3!important}
+.rcell img{object-fit:contain!important}
+html body *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important}
+html body{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important;font-weight:700;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-synthesis:none}
+html body button{font-weight:700;text-align:center}
+html body input{font-weight:700;text-align:center}
+html body textarea{font-weight:700;text-align:center}
+html body select{font-weight:700;text-align:center}
+html body h1{font-weight:900}
+html body h2{font-weight:900}
+html body h3{font-weight:900}
+html body .goldbtn{font-weight:900 !important}
+html body .bigbtn{font-weight:900 !important}
+html body .lobbybtn{font-weight:900 !important}
+html body .gbtn{font-weight:900 !important}
+html body .tabs button{font-weight:900 !important}
+html body .tab{font-weight:900 !important}
+html body .topbar .who .nm{font-weight:900 !important}
+html body .bottomnav .navrow a{font-weight:700 !important}
+html body .bottomnav .navrow a.on{font-weight:900 !important}
+html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:700}
+html body p{line-height:1.55}
+#phone .frame{display:none!important}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));height:100dvh !important;overflow:hidden;background:linear-gradient(180deg,rgba(14,10,38,.66),rgba(14,10,38,.92) 45%,rgba(10,8,28,.97)),url(assets/crops/pet-home-bg-1170x2080.webp) center/cover no-repeat #100818 !important;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column;min-height:100%;background-size:cover !important;background-position:center !important;max-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#phone header{height:80px!important}
+#phone header .std-title{top:22px!important;background:none!important;border:0!important;box-shadow:none!important;width:auto!important;height:auto!important;padding:0 36px!important}
+#phone header .std-title::before{content:"☾";position:absolute;left:50%;top:-18px;transform:translateX(-50%);color:#F6D88C;font-size:17px;line-height:1}
+#phone header .std-title::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:linear-gradient(90deg,transparent,rgba(200,169,110,.9) 6%,transparent 14%,transparent 86%,rgba(200,169,110,.9) 94%,transparent)}
+#phone header .std-title span{position:relative;z-index:1;font-size:30px!important;letter-spacing:3px!important;color:#F6D88C!important;background:none!important;-webkit-text-fill-color:#F6D88C!important}
+#phone header .backchev{left:14px!important;top:34px!important;width:78px!important;height:38px!important;border-radius:999px!important;background:rgba(18,22,42,.85)!important;outline:0!important;border:1px solid rgba(200,169,110,.75)!important;color:#F5E6C8!important;font-size:16px!important}
+#phone header .collectbox{right:14px!important;top:26px!important;width:94px!important;height:50px!important;border-radius:14px!important;background:rgba(18,22,42,.85)!important;outline:0!important;border:1px solid rgba(200,169,110,.75)!important}
+#phone header .collectbox .ct{padding-left:36px!important;align-items:flex-start!important}
+#phone header .collectbox::before{content:"";position:absolute;left:9px;top:50%;transform:translateY(-50%);width:22px;height:22px;background:url(assets/crops/ic-chest.png) center/contain no-repeat}
+#phone header .collectbox .ct small{font-size:11px!important;color:#E8DCC0!important}
+#phone header .collectbox .ct b{font-size:16px!important;color:#F6D88C!important}
+#phone .tabs{background:rgba(18,22,42,.78)!important;border:1px solid rgba(200,169,110,.55)!important;border-radius:999px!important;padding:4px!important;backdrop-filter:blur(10px);margin:2px 16px 0!important;height:44px!important}
+#phone .tabs button{border-radius:999px!important;color:#C9D2E8!important;background:transparent!important;border:0!important;height:100%!important;font-size:15px!important;padding:0!important}
+#phone .tabs button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;box-shadow:0 4px 14px rgba(200,147,58,.45)!important}
+#phone #grid{padding:12px 16px 16px!important;gap:10px!important;scrollbar-width:none}
+#phone #grid::-webkit-scrollbar{display:none!important}
+#phone #grid .pet{aspect-ratio:2/3!important;border-radius:14px!important;overflow:hidden;border:1.5px solid rgba(200,169,110,.75)!important;background:#141A33!important;box-shadow:0 8px 20px rgba(0,0,0,.38)}
+#phone #grid .pet[data-rarity="SR"]{border-color:rgba(155,126,217,.85)!important}
+#phone #grid .pet[data-rarity="R"]{border-color:rgba(122,138,168,.8)!important}
+#phone #grid .pet img{width:100%!important;height:100%!important;object-fit:cover!important}
+#phone .bottomnav{background:rgba(12,16,34,.96)!important;border-top:1px solid rgba(200,169,110,.45)!important;backdrop-filter:blur(10px);flex:none;padding-bottom:env(safe-area-inset-bottom)}
+#phone .bottomnav .navrow{display:flex}
+#phone .bottomnav .navrow a{color:#B8C0D4!important;position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 16px;text-decoration:none;font-size:15px;line-height:1.2}
+#phone .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.25)}
+#phone .bottomnav .navrow a img{height:34px;width:auto;display:block;opacity:.75}
+#phone .bottomnav .navrow a.on{color:#F6D88C!important;background:rgba(200,169,110,.14)!important;font-weight:900}
+#phone .bottomnav .navrow a.on img{opacity:1}
+#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:24%;right:24%;bottom:2px;height:3px;border-radius:999px;background:linear-gradient(90deg,#F6D88C,#C8933A)}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+#scroll{scrollbar-width:none;scrollbar-color:transparent transparent;overflow-y:auto}
+#scroll::-webkit-scrollbar{display:none;width:0}
+#scroll img{max-height:150px;object-fit:contain}
+#phone #scroll{flex:1;min-height:0;scrollbar-width:none !important}
+#phone #scroll::-webkit-scrollbar{display:none !important;width:0 !important}
+#phone .cardart{height:150px !important;min-height:0 !important}
+#phone .doc{padding:10px 16px !important}
+#phone .bigbtn{min-height:40px !important;border-radius:999px !important;height:40px !important}
+.bottomnav{margin-top:auto;flex:none}
+#phone #scroll img{max-height:150px !important;height:150px !important;object-fit:contain}
+@media (prefers-reduced-motion:reduce){.pet img{animation:none !important}
+.hot:active{transform:none}
+.slot:active{transform:none}
+.pet{animation:none !important}}
+@media (max-width:380px){header .backchev{left:6px;width:58px;font-size:13px}
+header .collectbox{right:6px;width:56px}}
+@media (min-width:1600px) and (min-height:1400px){#phone>.tester-badge{font-size:14.0px !important}
+#toast{font-size:18.2px !important}
+.collectbox .ct b{font-size:21.0px !important}
+.collectbox .ct small{font-size:15.4px !important}
+.pet .lock{font-size:15.4px !important}
+.petstars{font-size:15.4px !important}
+.tabs button{font-size:19.6px !important}
+body .collectbox .ct small{font-size:14.7px !important}
+header .backchev{font-size:19.6px !important}
+#phone .tabs button{height:46px !important}
+#phone header .backchev{width:88px !important;height:44px !important}
+#phone header .collectbox{width:80px !important;height:58px !important}}
+@keyframes hk-pet-soft{0%,100%{transform:translateY(0) scale(.992)}50%{transform:translateY(-1.2%) scale(1.004)}}
+@keyframes hk-pet-soft2{0%,100%{transform:translateY(0) scale(.994)}50%{transform:translateY(-.7%) scale(1)}}
+@keyframes ux-pet-soft3{0%,100%{transform:translateY(0) scale(.996)}50%{transform:translateY(-.5%) scale(1)}}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
@@ -143,152 +247,13 @@ header .backchev{z-index:2}
 <script src="assets/motion.js" defer></script>
 <script src="assets/tester.js"></script>
 <script src="assets/pet-state.js"></script>
-<style>/* corner-text-audit-2026-12-13 Group C */
-/* tab 字偏低貼底框:上移置中;收集框字偏右貼框:左移收細 */
-body .tabs button{padding-bottom:10px}
-body .tabs button.on{padding-bottom:10px}
-body .collectbox .ct{transform:translateX(-3px)}
-body .collectbox .ct small{font-size:10.5px}
-body .backchev img{width:26px}
-</style>
-<style>/* Leung 2026-12-13:捲軸深紫暗金4px+背景單層cover修斷層;圖鑑卡面唔放出戰掣(19:03) */
-#phone{min-height:100%;background:linear-gradient(rgba(16,8,24,.86),rgba(16,8,24,.93)),url(assets/crops/pet-home-bg-1170x2080.webp) center/cover no-repeat #100818 !important;background-size:cover !important;background-position:center !important}
-#grid{scrollbar-width:thin;scrollbar-color:#8a6d1f #1a0f30}
-#grid::-webkit-scrollbar{width:4px}
-#grid::-webkit-scrollbar-track{background:#1a0f30}
-#grid::-webkit-scrollbar-thumb{background:#8a6d1f;border-radius:2px}
-</style>
+
+
 <link rel="stylesheet" href="assets/mobile-375-430.css">
-<style id="petcodex-20261214">
-/* Leung 2026-12-14：左上箭咀改統一深紫金框「‹ 返回」掣（同公會／排行榜
-   .backbtn 同一樣式）；右上「已收集」加幼金邊框深紫底牌；
-   右下「測試」徽章縮細半透明貼角，唔再遮聖光白鴿／右下卡名牌
-   （tester 功能本身不變，settings 開關照用）。 */
-header{position:relative;display:block;height:87px;padding:0}
-header .std-title{position:absolute;left:50%;top:24px;transform:translateX(-50%);margin:0}
-header .backchev{position:absolute;left:10px;top:39px;z-index:8;width:64px;height:32px;
-  background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);
-  border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;
-  border-radius:3px;color:#e8d9ae;font-size:14px;font-weight:900 !important;letter-spacing:1px;
-  display:flex;align-items:center;justify-content:center;text-decoration:none}
-header .backchev:active{transform:scale(.96)}
-header .collectbox{position:absolute;right:10px;top:32px;z-index:8;width:60px;height:46px;
-  background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);
-  border:1px solid rgba(212,175,55,.9);outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;
-  border-radius:7px;overflow:hidden}
-header .collectbox img{display:none}
-header .collectbox .ct{transform:none}
-#phone>.tester-badge{right:3px !important;bottom:3px !important;padding:2px 5px !important;
-  font-size:10px !important;line-height:1.3;opacity:.55}
-@media (max-width:380px){
-  header .backchev{left:6px;width:58px;font-size:13px}
-  header .collectbox{right:6px;width:56px}
-}
-</style>
-<style id="petcodex-topbar-20261217">
-/* ninefix 2026-12-17：頂欄同全站統一（共用 assets/topbar.css+js，同其他29頁
-   同一接入法；任務/觀戰/訊息只喺首頁，呢度唔加）。頂欄下方接返原本
-   返回／寵物圖鑑標題／已收集，標題列收窄少少補返頂欄高度，唔遮篩選列。 */
-header{height:78px}
-header .std-title{top:8px}
-header .backchev{top:24px}
-header .collectbox{top:17px}
-</style>
-<style>/* 核心頁全局 design system 2026-12-31 Leung：頂欄真數據膠囊、底導覽當前亮金、玻璃卡、金掣 */
-#phone{height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);
-  padding-bottom:env(safe-area-inset-bottom)}
-#phone .tester-badge{display:none!important}
-#phone .topbar{background:rgba(10,14,30,.55)!important;backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(200,169,110,.35)}
-#phone .topbar .pill{background:rgba(18,22,42,.78)!important;border:1px solid rgba(200,169,110,.55)!important;
-  border-radius:999px!important;color:#F5E6C8!important}
-#phone .topbar .pill b{color:#F5E6C8!important}
-#phone .topbar .who .nm{color:#F5E6C8!important}
-#phone .std-title span{color:#F6D88C!important;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-/* 底導覽當前頁亮金＋底線 */
-#phone .bottomnav{background:rgba(12,16,34,.94)!important;border-top:1px solid rgba(200,169,110,.4)!important;
-  backdrop-filter:blur(10px)}
-#phone .bottomnav .navrow a{color:#B8C0D4!important;position:relative}
-#phone .bottomnav .navrow a.on{color:#F6D88C!important;background:rgba(200,169,110,.14)!important}
-#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:22%;right:22%;bottom:3px;
-  height:3px;border-radius:999px;background:linear-gradient(90deg,#F6D88C,#C8933A)}
-/* tabs 膠囊金選中 */
-#phone .tabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
-  border-radius:999px;padding:4px;backdrop-filter:blur(10px)}
-#phone .tabs button,#phone .tabs a{border-radius:999px!important;color:#B8C0D4!important;
-  background:transparent!important;border:0!important}
-#phone .tabs button.on,#phone .tabs a.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;box-shadow:0 4px 14px rgba(200,147,58,.5)}
-#phone .subtabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
-  border-radius:12px;padding:3px}
-#phone .subtabs button{border-radius:9px!important;color:#B8C0D4!important;background:transparent!important}
-#phone .subtabs button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
-/* 玻璃卡 */
-#phone .game,#phone .card,#phone #list>*{
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.4)}
-#phone .gname{color:#F6D88C!important}
-#phone .desc{color:#E8DCC0!important}
-#phone .mpill{background:rgba(60,48,20,.6)!important;border:1px solid rgba(200,169,110,.7)!important;
-  color:#F6D88C!important;border-radius:999px!important}
-#phone .gbtn,#phone .gbtnrow button{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:999px!important;
-  box-shadow:0 6px 18px rgba(200,147,58,.45)}
-#phone .mg-reward{background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.75)!important;
-  border-radius:999px!important;color:#F5E6C8!important;backdrop-filter:blur(10px)}
-/* 板子：搜尋圓掣、共40板、行內插畫淡出 */
-#phone .hksearch-btn{border-radius:50%!important;background:rgba(18,22,42,.85)!important;
-  border:1px solid rgba(200,169,110,.75)!important;color:#F6D88C!important}
-#phone #modelLegend{color:#E8DCC0!important;text-align:center}
-#phone #list img{mask-image:linear-gradient(90deg,transparent,#000 28%);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 28%)}
-/* 好友 */
-#phone .searchbox,#phone .searchrow input{background:rgba(18,22,42,.85)!important;
-  border:1px solid rgba(200,169,110,.55)!important;border-radius:12px!important;color:#F5E6C8!important}
-#phone #addBtn{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:12px!important}
-#phone .visitbar{display:block;text-align:center;padding:14px;border-radius:14px;
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
-  color:#F6D88C!important;font-weight:900;text-decoration:none}
-#phone #flist>*{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px)}
-/* 個人檔案 */
-#phone .editrow input{background:rgba(10,14,30,.75)!important;border:1px solid rgba(150,165,200,.45)!important;
-  border-radius:12px!important;color:#F5E6C8!important;min-height:52px;font-size:17px!important}
-#phone #copyId{border-radius:9px!important;padding:6px 16px!important;font-size:13px!important;
-  background:rgba(60,48,20,.55)!important;color:#F6D88C!important}
-#phone #saveProfile{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:14px!important;min-height:56px;
-  font-size:18px!important;font-weight:900;box-shadow:0 8px 22px rgba(200,147,58,.5)}
-#phone #ownedTitles button{border-radius:999px!important}
-</style>
-<style>/* 萌寵/更換人物/扭蛋 design system 2026-12-31 Leung 參考圖：隱scrollbar、玻璃卡、稀有度邊、金掣 */
-#phone *{scrollbar-width:none}
-#phone *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
-#phone .card,#phone .petcard,#phone .taskcard,#phone .outfitcard{
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px)}
-#phone .ssr{border-color:#F6D88C!important;box-shadow:0 0 16px rgba(246,216,140,.45)}
-#phone .sr{border-color:#9b7ed9!important}
-#phone .r{border-color:#7a8aa8!important}
-#phone button.gold,#phone .goldbtn,#phone .draw10{
-  background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:14px!important;
-  box-shadow:0 8px 22px rgba(200,147,58,.5)}
-#phone .progress,#phone .bar{background:rgba(10,14,30,.8)!important;border-radius:999px!important;
-  border:1px solid rgba(200,169,110,.5)}
-#phone .progress>i,#phone .bar>i{background:linear-gradient(90deg,#b388ff,#F6D88C)!important;
-  border-radius:999px}
-</style><style>input,textarea,select{font-size:16px!important}
-#spectateBack:not(.on) input{pointer-events:none!important}
-input[readonly]{pointer-events:none!important}</style><style>
-[class*="grid"]>[class*="card"],[class*="grid"]>button,[class*="grid"]>a{
- aspect-ratio:2/3!important;overflow:hidden}
-[class*="grid"] img{width:100%!important;height:100%!important;
- object-fit:contain!important;object-position:center}
-.rcell{aspect-ratio:2/3!important}
-.rcell img{object-fit:contain!important}
-</style></head>
+
+
+
+</head>
 <body>
 <div id="phone">
   <img loading="lazy" decoding="async" class="frame frame-l" src="assets/crops/petcodex152-frame-l.png" alt="" aria-hidden="true">
@@ -386,37 +351,9 @@ document.getElementById("tabs").addEventListener("click", function (e) {
 });
 render();
 </script>
-<style id="font-audit-b-20261213">
-/* 字體統一 B組 2026-12-13：暗黑哥德金／網易狼人殺感。
-   全站同一家族 Noto Serif TC（唔再混 Sans/Georgia/Arial）；
-   金字標題／主按鈕 900、正文 700（Serif 字面只有 700/900，600 會配 700 面，唔做假粗）。 */
-html body,html body *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important}
-html body{font-weight:700;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-synthesis:none}
-html body button,html body input,html body textarea,html body select{font-weight:700;text-align:center}
-html body h1,html body h2,html body h3{font-weight:900}
-html body .goldbtn,html body .bigbtn,html body .lobbybtn,html body .gbtn{font-weight:900 !important}
-html body .tabs button,html body .tab{font-weight:900 !important}
-html body .topbar .who .nm{font-weight:900 !important}
-html body .bottomnav .navrow a{font-weight:700 !important}
-html body .bottomnav .navrow a.on{font-weight:900 !important}
-html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:700}
-html body p{line-height:1.55}
-</style>
 
-<style>/* ninefix18 C路 桌面大屏860欄:列表/正文字相對860欄過細(中位11.5-15px),<=16px按1.4倍/17-22px按1.2倍,容器同步放大,唔拉變形原圖。只限>=1600x1400,iPad/mini/橫向/手機不變。 */
-@media (min-width:1600px) and (min-height:1400px){
-#phone>.tester-badge{font-size:14.0px !important}
-#toast{font-size:18.2px !important}
-.collectbox .ct b{font-size:21.0px !important}
-.collectbox .ct small{font-size:15.4px !important}
-.pet .lock{font-size:15.4px !important}
-.petstars{font-size:15.4px !important}
-.tabs button{font-size:19.6px !important}
-body .collectbox .ct small{font-size:14.7px !important}
-header .backchev{font-size:19.6px !important}
-#phone .tabs button{height:46px !important}#phone header .backchev{width:88px !important;height:44px !important}#phone header .collectbox{width:80px !important;height:58px !important}
-}
-</style>
+
+
 <script>/* 板子每行刪真人可玩標籤（保留頂部共40板說明）；底導覽當前頁保險亮金 */
 (function(){
   function tick(){
@@ -439,5 +376,19 @@ if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
  name.parentNode.insertBefore(btn,name);
  btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
   btn.textContent='編輯中…改完撳儲存';name.focus();});}
-})();</script></body>
+})();</script>
+<script>/* hk-effect-H: 圖鑑補底欄（效果圖有、原頁無；我的亮金） */
+(function(){if(document.querySelector('.bottomnav'))return;
+ var nav=document.createElement('nav');nav.className='bottomnav';nav.setAttribute('aria-label','底欄');
+ nav.innerHTML='<div class="navrow">'+
+  '<a href="index.html"><img src="assets/crops/nav-gold-castle.png" alt="">首頁</a>'+
+  '<a href="roles.html"><img src="assets/crops/nav-gold-wolf.png" alt="">角色</a>'+
+  '<a href="boards.html"><img src="assets/crops/nav-gold-cards.png" alt="">板子</a>'+
+  '<a href="friends.html"><img src="assets/crops/nav-gold-people.png" alt="">好友</a>'+
+  '<a href="profile.html" class="on"><img src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>';
+ var phone=document.getElementById('phone');phone.appendChild(nav);
+ function tick(){nav.querySelectorAll('a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='profile.html');});}
+ tick();setInterval(tick,700);
+})();</script>
+</body>
 </html>

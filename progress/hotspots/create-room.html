@@ -31,13 +31,33 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="HK狼人殺">
 <link rel="manifest" href="manifest.json">
-<style>
+
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/layout-guard.css">
+<link rel="stylesheet" href="assets/topbar.css">
+<script defer src="assets/topbar.js"></script>
+<link rel="stylesheet" href="assets/title-standard.css">
+<script src="assets/motion.js" defer></script>
+<script src="assets/tester.js"></script>
+
+<link rel="stylesheet" href="assets/mobile-375-430.css">
+<link rel="preload" as="image" href="assets/crops/hall166-tabs-flip.png">
+
+
+<style>/* HK狼人殺 R1：頁面原有 CSS（單一 stylesheet，effect/deviation 覆寫已寫入） */
+/* R1 design tokens: single glass / amber primary / hidden scrollbar */
+:root{--hk-glass:rgba(18,22,42,.62);--hk-modal:rgba(18,22,42,0.85);--hk-gold:rgba(200,169,110,0.75);--hk-text:#F5E6C8;--hk-sub:#B8C0D4}
+html,body{height:100dvh;overflow:hidden}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+#phone{height:100dvh;max-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+main{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}html{background:#000}
-body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
-#phone{position:relative;width:min(100vw,calc(100vh*607/1080));width:min(100vw,calc(100dvh*607/1080));height:min(100vh,calc(100vw*1080/607));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
+html{height:100%;background:#000}
+body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+#phone{position:relative;width:min(100vw,calc(100dvh*607/1080));overflow:hidden;background:linear-gradient(rgba(8,4,16,.45),rgba(8,4,16,.30) 45%,rgba(8,4,16,.55)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a1845 0%,#100818 55%,#0a0512 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}
 .bottomnav{flex:none;background:linear-gradient(180deg,#181231,#0d0920);padding-bottom:env(safe-area-inset-bottom)}
-.bottomnav .navdiv{display:block;width:100%;height:16px;object-fit:fill}
 .bottomnav .navrow{display:flex}
 .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;color:#b99c5e;text-decoration:none;font-size:16px;line-height:1.2}
 .bottomnav .navrow a+a{border-left:1px solid rgba(212,175,55,.35)}
@@ -46,7 +66,9 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
 .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);border:1px solid rgba(245,215,110,.7);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
 .note{font-size:11px;color:#cbbf9a;line-height:1.7;text-align:center;padding:6px 10px;background:rgba(0,0,0,.45);border-radius:8px}
-input[type=text],input[type=search],input[type=tel]{flex:1;min-width:0;width:auto;height:30px;padding:4px 10px;border-radius:8px;border:1px solid rgba(150,120,200,.55);background:rgba(10,6,20,.55);color:#f3e9c8;font-size:15px;outline:none}
+input[type=text]{flex:1;min-width:0;width:auto;height:30px;padding:4px 10px;border-radius:8px;border:1px solid rgba(150,120,200,.55);background:rgba(10,6,20,.55);color:#f3e9c8;font-size:15px;outline:none}
+input[type=search]{flex:1;min-width:0;width:auto;height:30px;padding:4px 10px;border-radius:8px;border:1px solid rgba(150,120,200,.55);background:rgba(10,6,20,.55);color:#f3e9c8;font-size:15px;outline:none}
+input[type=tel]{flex:1;min-width:0;width:auto;height:30px;padding:4px 10px;border-radius:8px;border:1px solid rgba(150,120,200,.55);background:rgba(10,6,20,.55);color:#f3e9c8;font-size:15px;outline:none}
 input::placeholder{color:#9a8fb0}
 .tabs{display:flex;gap:0;padding:0;margin:14px 10px 0;height:41px;flex:none;background:url(assets/crops/hall166-tabs.png) center/100% 100% no-repeat}
 .tabs.join-on{background-image:url(assets/crops/hall166-tabs-flip.png)}
@@ -58,152 +80,389 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 14px 12
 #panel-create.has-pw{gap:6px}
 .seg{display:flex;flex:1;width:162px;max-width:162px;height:27px;padding:2px;border:0;border-radius:0;background:url(assets/crops/hall166-seg.png) center/100% 100% no-repeat;overflow:hidden}
 .seg button{flex:1;padding:3px 0 5px;background:transparent;border:0;color:#d8c690;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;line-height:1}
-.seg button.on{background:linear-gradient(180deg,#f7dc8f,#e9cb5e 45%,#c9a227);color:#241a05;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 3px rgba(120,85,10,.4)}
-.mini-gold{flex:none;display:inline-flex;align-items:center;justify-content:center;width:82px;height:28px;padding:1px 0 0;border:0;background:url(assets/crops/cr98-mini-gold.png) center/100% 100% no-repeat;color:#241a05;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:700;font-size:15px;cursor:pointer;text-decoration:none;text-align:center;text-shadow:0 1px 0 rgba(255,240,190,.55);white-space:nowrap;line-height:1}
+.seg button.on{background:linear-gradient(180deg,#f7dc8f,#e9cb5e 45%,#c9a227);color:#241a05;border-radius:999px}
+.mini-gold{flex:none;display:inline-flex;align-items:center;justify-content:center;width:82px;height:28px;padding:1px 0 0;border:0;background:url(assets/crops/cr98-mini-gold.png) center/100% 100% no-repeat;color:#241a05;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:700;font-size:15px;cursor:pointer;text-decoration:none;text-align:center;white-space:nowrap;line-height:1}
 .mini-gold:active{transform:scale(.96)}
-.bigbtn{display:block;width:199px;height:48px;padding:0;border:0;background:url(assets/crops/hall166-create-plaque.png) center/100% 100% no-repeat;cursor:pointer;margin:auto auto 0;flex:none}/* 2026-12-12 seam fix：牌匾直接用 98 號圖原圖裁切，連焗入嘅「立即建立房間」金字一齊用，唔再 inpaint 抹字＋HTML 疊字——舊版 inpaint 矩形頂邊（約 y30）成條橫線切過文字。按鈕本身無可見文字，aria-label 保留讀屏；唔好加返 HTML 文字，否則會重疊 */
+.bigbtn{display:block;width:199px;height:48px;padding:0;border:0;background:url(assets/crops/hall166-create-plaque.png) center/100% 100% no-repeat;cursor:pointer;margin:auto auto 0;flex:none}
 .bigbtn:active{transform:scale(.98)}
-/* ---- design-98 polish: overrides for layout-guard rules (page CSS only) ---- */
-#phone .hallhead{position:relative !important;padding:10px 14px 0 !important}
-/* 標題字入框置中（Leung 2026-12-12 標記）：開房/跟房五字闊，26px 掂石像偏高，收細＋落移 */
-#phone .hallhead .std-title>span{transform:translateY(6px);font-size:24px}
-#phone .hallhead .titlebar{width:246px !important;height:63px !important;min-height:63px !important;padding:0 !important;margin:0 auto !important;background:none !important;position:relative !important}
-
-#phone .hallhead .titlebar a.back{position:absolute !important;left:-58px !important;top:50% !important;transform:translateY(-50%) !important;width:62px !important;height:28px !important;padding:0 !important;display:block !important;background:url(assets/crops/hall166-back.png) center/100% 100% no-repeat !important;border:0 !important;color:transparent !important;font-size:0 !important;text-shadow:none !important}
-#phone .crow{position:relative !important;gap:10px !important;padding:10px 14px !important;background:url(assets/crops/hall166-corner-tl.png) left top/28px 28px no-repeat,url(assets/crops/hall166-corner-tr.png) right top/28px 28px no-repeat,url(assets/crops/hall166-corner-bl.png) left bottom/28px 28px no-repeat,url(assets/crops/hall166-corner-br.png) right bottom/28px 28px no-repeat,linear-gradient(180deg,rgba(46,26,74,.92),rgba(16,8,26,.95)) !important;border:1px solid rgba(212,175,55,.85) !important;border-radius:8px !important}
+#phone .hallhead{position:relative!important;padding:10px 14px 0!important}
+#phone .hallhead .titlebar{width:246px!important;height:63px!important;min-height:63px!important;padding:0!important;margin:0 auto!important;position:relative!important}
+#phone .hallhead .titlebar a.back{position:absolute!important;left:-58px!important;top:50%!important;transform:translateY(-50%)!important;width:62px!important;height:28px!important;padding:0!important;display:block!important;background:url(assets/crops/hall166-back.png) center/100% 100% no-repeat!important;border:0!important;color:transparent!important;font-size:0!important;text-shadow:none!important}
+#phone .crow{position:relative!important;gap:10px!important;padding:10px 14px!important;background:url(assets/crops/hall166-corner-tl.png) left top/28px 28px no-repeat,url(assets/crops/hall166-corner-tr.png) right top/28px 28px no-repeat,url(assets/crops/hall166-corner-bl.png) left bottom/28px 28px no-repeat,url(assets/crops/hall166-corner-br.png) right bottom/28px 28px no-repeat,linear-gradient(180deg,rgba(46,26,74,.92),rgba(16,8,26,.95))!important;border:1px solid rgba(212,175,55,.85)!important;border-radius:8px!important}
 #phone .crow::before{content:"";position:absolute;inset:3px;border:1px solid rgba(212,175,55,.4);border-radius:5px;pointer-events:none}
-#phone .crow .clab{font-size:18px !important;line-height:1.15 !important}
-#phone .crow .cval{font-size:15px !important;line-height:1.2 !important}
-#phone #crowPerm,#phone #crowSpeak{padding-top:12px !important;padding-bottom:12px !important}
-#phone #crowBoard{display:grid !important;grid-template-columns:1fr auto !important;grid-template-rows:auto auto !important;column-gap:10px !important;row-gap:3px !important;align-items:center !important}
-#phone #crowBoard .clab{grid-column:1;grid-row:1}
-#phone #crowBoard .cctl{display:contents !important}
+#phone .crow .clab{line-height:1.15!important}
+#phone .crow .cval{font-size:15px!important;line-height:1.2!important}
+#phone #crowPerm{padding-top:12px!important;padding-bottom:12px!important}
+#phone #crowSpeak{padding-top:12px!important;padding-bottom:12px!important}
+#phone #crowBoard{grid-template-columns:1fr auto!important;column-gap:10px!important;row-gap:3px!important;align-items:center!important}
+#phone #crowBoard .clab{grid-row:1}
+#phone #crowBoard .cctl{display:contents!important}
 #phone #crowBoard .cval{grid-column:1;grid-row:2}
-#phone #crowBoard .mini-gold{grid-column:2 !important;grid-row:1/span 2 !important;align-self:center !important}
-#phone #crowBoard #sheriffLine{grid-column:1/-1 !important;grid-row:3 !important}
-#phone #crowQuick{flex-wrap:wrap !important;row-gap:5px !important}
-#phone #crowQuick .clab{flex:1 1 100% !important}
-#phone #crowQuick .cctl{flex:1 1 100% !important}
-#phone #panel-join .roomrow{position:relative !important;background:url(assets/crops/hall166-corner-tl.png) left top/28px 28px no-repeat,url(assets/crops/hall166-corner-tr.png) right top/28px 28px no-repeat,url(assets/crops/hall166-corner-bl.png) left bottom/28px 28px no-repeat,url(assets/crops/hall166-corner-br.png) right bottom/28px 28px no-repeat,linear-gradient(180deg,rgba(46,26,74,.92),rgba(16,8,26,.95)) !important;border:1px solid rgba(212,175,55,.85) !important;border-radius:8px !important}
+#phone #crowBoard .mini-gold{grid-column:2!important;grid-row:1/span 2!important;align-self:center!important}
+#phone #crowBoard #sheriffLine{grid-column:1/-1!important}
+#phone #panel-join .roomrow{position:relative!important;background:url(assets/crops/hall166-corner-tl.png) left top/28px 28px no-repeat,url(assets/crops/hall166-corner-tr.png) right top/28px 28px no-repeat,url(assets/crops/hall166-corner-bl.png) left bottom/28px 28px no-repeat,url(assets/crops/hall166-corner-br.png) right bottom/28px 28px no-repeat,linear-gradient(180deg,rgba(46,26,74,.92),rgba(16,8,26,.95))!important;border:1px solid rgba(212,175,55,.85)!important;border-radius:8px!important}
 #phone #panel-join .roomrow::before{content:"";position:absolute;inset:3px;border:1px solid rgba(212,175,55,.4);border-radius:5px;pointer-events:none}
 .bshield{display:inline-block;width:17px;height:19px;background:url(assets/crops/cr98-shield.png) center/contain no-repeat;vertical-align:-4px;margin:0 3px}
-#phone #panel-join .roomrow .join{width:70px !important;height:32px !important;min-width:70px !important;padding:0 !important;background:url(assets/crops/cr98-join.png) center/100% 100% no-repeat !important;color:transparent !important;text-shadow:none !important;font-size:0 !important}
-#phone #panel-join .roomrow .join[aria-disabled="true"]{width:auto !important;min-width:62px !important;background:rgba(24,10,40,.92) !important;border:1.5px solid rgba(212,175,55,.6) !important;border-radius:999px !important;color:#cbb37a !important;font-size:14px !important;padding:0 14px !important}
-#phone .seg{width:170px !important;max-width:170px !important;height:30px !important}
-/* 頂欄兩行化（2026-12-12：Leung 03:26「改做兩行頂欄，跟首頁一樣」。
-   之前單行 flex 頂欄令 128px 長絲帶塞爆 390px（總闊 461px），齒輪只剩 5px、
-   郵件＋訊號完全睇唔到。改返共用 guard §7 兩行 grid（同首頁／join-room 一樣），
-   頂欄維持 58px，絲帶／膠囊／齒輪／郵件／訊號全部齊晒。 */
-/* GROUP G audit 2026-12-12: title in frame, no shadows */
-#phone .hallhead .std-title>span{transform:translateY(4px);font-size:22px}
+#phone #panel-join .roomrow .join{width:70px!important;height:32px!important;min-width:70px!important;padding:0!important;background:url(assets/crops/cr98-join.png) center/100% 100% no-repeat!important;color:transparent!important;text-shadow:none!important;font-size:0!important}
+#phone #panel-join .roomrow .join[aria-disabled="true"]{width:auto!important;min-width:62px!important;background:rgba(24,10,40,.92)!important;border:1.5px solid rgba(212,175,55,.6)!important;border-radius:999px!important;color:#cbb37a!important;font-size:14px!important;padding:0 14px!important}
+#phone .hallhead .std-title>span{font-size:22px}
 .seg button.on{box-shadow:none}
 .mini-gold{text-shadow:none}
-</style>
-<link rel="stylesheet" href="assets/motion.css">
-<link rel="stylesheet" href="assets/fonts.css">
-<link rel="stylesheet" href="assets/layout-guard.css">
-<link rel="stylesheet" href="assets/topbar.css">
-<script defer src="assets/topbar.js"></script>
-<link rel="stylesheet" href="assets/title-standard.css">
-<script src="assets/motion.js" defer></script>
-<script src="assets/tester.js"></script>
-<style>/* audit2-2026-12-13 Group A: title shadow off, title y aligns halls (186), serif900 display/buttons, no Arial */
-#phone .topbar .who .nm{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:900 !important}
-#phone .topbar .avatar .lv i{font-family:"Noto Serif TC","Noto Sans TC",serif !important}
-#phone .std-title,#phone .std-title>span{filter:none !important;text-shadow:none !important}
-#phone .hallhead{padding-top:16px !important}
-#phone .tabs button,#phone .mini-gold,#phone .crow .clab{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:900 !important}
-#phone .seg button{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:900 !important}
-#phone input[type=tel]{font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif !important}
-</style>
-<style>/* ux-audit-2026-12-13 Group A: hit areas (invisible, no visual/layout change), focus, touch */
-#phone a,#phone button{touch-action:manipulation}
-#phone a:focus-visible,#phone button:focus-visible,#phone input:focus-visible{outline:2px solid #f5d76e !important;outline-offset:2px}
-#phone .topbar .pill,#phone .topbar .ic,#phone .topbar .taskbtn-hp{position:relative}
+#phone .topbar .who .nm{font-family:"Noto Serif TC","Noto Sans TC",serif!important;font-weight:900!important}
+#phone .topbar .avatar .lv i{font-family:"Noto Serif TC","Noto Sans TC",serif!important}
+#phone .std-title{filter:none!important;text-shadow:none!important}
+#phone .std-title>span{filter:none!important;text-shadow:none!important}
+#phone .tabs button{font-family:"Noto Serif TC","Noto Sans TC",serif!important;font-weight:900!important}
+#phone .mini-gold{font-family:"Noto Serif TC","Noto Sans TC",serif!important;font-weight:900!important}
+#phone .crow .clab{font-family:"Noto Serif TC","Noto Sans TC",serif!important;font-weight:900!important}
+#phone .seg button{font-family:"Noto Serif TC","Noto Sans TC",serif!important;font-weight:900!important}
+#phone input[type=tel]{font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
+#phone a{touch-action:manipulation}
+#phone button{touch-action:manipulation}
+#phone a:focus-visible{outline:2px solid #f5d76e!important;outline-offset:2px}
+#phone button:focus-visible{outline:2px solid #f5d76e!important;outline-offset:2px}
+#phone input:focus-visible{outline:2px solid #f5d76e!important;outline-offset:2px}
+#phone .topbar .pill{position:relative}
+#phone .topbar .taskbtn-hp{position:relative}
 #phone .topbar .pill::after{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
 #phone .topbar .ic::after{content:"";position:absolute;left:-4px;right:-4px;top:-10px;bottom:-10px}
-#phone .topbar .taskbtn-hp::after{content:"" !important;background:none !important;transform:none !important;width:auto !important;height:auto !important;position:absolute;left:0;right:0;top:-7px;bottom:-7px}
-@media (prefers-reduced-motion:reduce){#phone *,#phone *::before,#phone *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
-</style>
-<style>/* ux-audit A create: seg/input taller, 16px input (no iOS zoom), 44px hit */
+#phone .topbar .taskbtn-hp::after{content:""!important;background:none!important;transform:none!important;width:auto!important;height:auto!important;position:absolute;left:0;right:0;top:-7px;bottom:-7px}
+@media (prefers-reduced-motion:reduce){
+#phone *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+#phone *::before{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+#phone *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 #phone .hallhead .titlebar a.back::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}
-#phone .tabs{height:44px !important}
-#phone .seg{height:38px !important}
-#phone .seg button{font-size:15px !important}
 #phone .mini-gold{position:relative}
 #phone .mini-gold::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}
-#phone input[type=tel],#phone #quickRoom,#phone #joinRoom{height:40px !important;font-size:16px !important}
-#phone input::placeholder{color:#c2b4d8 !important}
+#phone input[type=tel]{height:40px!important;font-size:16px!important}
+#phone #joinRoom{height:40px!important}
 #phone #panel-join .roomrow .join{position:relative}
 #phone #panel-join .roomrow .join::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
-</style>
-<style>/* corner-text-audit A 2026-12-13: text centred with breathing room, frame corners complete (page-local only) */
 #phone input::placeholder{font-size:12.5px}
-#phone .note{padding:6px 18px;text-wrap:balance}
-#phone #panel-join>.crow{flex-wrap:wrap !important;row-gap:5px !important}
-#phone #panel-join>.crow .clab{flex:1 1 100% !important}
-#phone #panel-join>.crow .cctl{flex:1 1 100% !important}
-#phone #panel-create.has-pw{gap:6px;overflow-y:auto}
-#phone #panel-create.has-pw .crow{padding-top:6px !important;padding-bottom:6px !important}
-#phone #panel-create.has-pw .clab{font-size:17px !important}
-#phone #panel-create.has-pw input[type=tel]{height:38px !important}
-#phone #panel-create.has-pw .bigbtn{height:44px}
-#phone #panel-join{gap:8px;overflow-y:auto;padding-bottom:4px}
-#phone #panel-join .roomrow{padding-top:8px !important;padding-bottom:8px !important}
-</style>
-<style id="font-audit-a-2026-12-13">
-/* 字體審計A組 2026-12-13：暗黑哥德金統一家族 Noto Serif TC（自架只有700/900真字重，
-   故正文700、標題/金字900，唔用400/500/600/800假配重）；數字英文同家族。
-   fallback Sans TC→PingFang HK→微軟正黑，唔落 generic serif/系統預設/Arial。 */
-html body,html body *,html body *::before,html body *::after{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif !important}
+#phone .note{text-wrap:balance}
+#phone #panel-join>.crow{row-gap:5px!important}
+#phone #panel-join>.crow .clab{flex:1 1 100%!important}
+#phone #panel-join>.crow .cctl{flex:1 1 100%!important}
+#phone #panel-create.has-pw{overflow-y:auto}
+#phone #panel-create.has-pw .crow{padding-top:6px!important;padding-bottom:6px!important}
+#phone #panel-join{overflow-y:auto}
+#phone #panel-join .roomrow{padding-top:8px!important;padding-bottom:8px!important}
+html body{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
+*{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
+*::before{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
+*::after{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif!important}
 html body{font-weight:700}
 :where(button,a,input,select,textarea,label){font-weight:700}
-input::placeholder,textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-weight:700}
-h1,h2,h3,h4{font-weight:900 !important}
-#phone .pill,#phone .short,#phone .cval,#phone .empty,#phone .atext,#phone .pline,#phone .pity{font-weight:700}
-#phone .pill,#phone .bdg,#phone .hk-mail-badge{font-variant-numeric:tabular-nums}
+input::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-weight:700}
+textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;font-weight:700}
+h1{font-weight:900!important}
+h2{font-weight:900!important}
+h3{font-weight:900!important}
+h4{font-weight:900!important}
+#phone .pill{font-weight:700}
+#phone .short{font-weight:700}
+#phone .cval{font-weight:700}
+#phone .empty{font-weight:700}
+#phone .atext{font-weight:700}
+#phone .pline{font-weight:700}
+#phone .pity{font-weight:700}
+#phone .pill{font-variant-numeric:tabular-nums}
+#phone .bdg{font-variant-numeric:tabular-nums}
+#phone .hk-mail-badge{font-variant-numeric:tabular-nums}
 :where(button){text-align:center}
-</style>
-<link rel="stylesheet" href="assets/mobile-375-430.css">
-<link rel="preload" as="image" href="assets/crops/hall166-tabs-flip.png">
-<style id="task2-create-fix-20261214">
-/* 任務2 開房修復 2026-12-14（頁面專用，唔郁共用 CSS）：
-   切「跟房加入」時 flip 底圖未載入會令分頁框閃失——預載 flip 圖，
-   再喺底圖之下加金／深紫漸變後備底，載入期間框都唔消失；
-   未選中分頁字色提亮（原 #cbb37a 喺深紫底偏暗）。 */
-html body #phone .tabs{
-  background-image:url(assets/crops/hall166-tabs.png),
-    linear-gradient(90deg,#e9cb5e 0%,#c9a227 48%,#2a1845 52%,#170b30 100%) !important;
-  background-size:100% 100%,98% 72% !important;background-position:center,center !important;background-repeat:no-repeat !important;
-  background-color:transparent !important;border-radius:10px}
-html body #phone .tabs.join-on{
-  background-image:url(assets/crops/hall166-tabs-flip.png),
-    linear-gradient(90deg,#170b30 0%,#2a1845 48%,#c9a227 52%,#e9cb5e 100%) !important}
-html body #phone .tabs button{color:#f0dc9f !important;text-shadow:0 1px 3px rgba(0,0,0,.85)}
-html body #phone .tabs button.on{color:#241a05 !important;text-shadow:none}
-</style>
-<style id="ninefix-b-create-20261217">
-/* 真人板收口 2026-12-17：板子行下加模式行（金牌真人可玩／紫牌Bot練習），
-   文字入框、唔遮更換掣；警長行順移落一行。 */
-#phone #crowBoard{grid-template-rows:auto auto auto auto !important}
-#phone #crowBoard #modeLine{grid-column:1/-1 !important;grid-row:3 !important;
-  display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:5px;
-  font-size:12.5px;line-height:1.5;color:#e8d9ae}
-#phone #crowBoard #sheriffLine{grid-row:4 !important}
-#phone .modepill{display:inline-block;padding:1px 9px;border-radius:999px;flex:none;
-  font-size:11px;font-weight:900;line-height:1.55;letter-spacing:.5px;white-space:nowrap}
-#phone .modepill.real{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);
-  border:1px solid #8a6d1f;color:#2a1c04}
-#phone .modepill.bot{background:linear-gradient(180deg,rgba(61,35,102,.96),rgba(23,11,48,.96));
-  border:1px solid rgba(212,175,55,.65);color:#d8c690}
-</style>
-<style>input,textarea,select{font-size:16px!important}
+#phone .tabs{background-image:url(assets/crops/hall166-tabs.png),
+    linear-gradient(90deg,#e9cb5e 0%,#c9a227 48%,#2a1845 52%,#170b30 100%)!important;background-size:100% 100%,98% 72%!important;background-position:center,center!important;background-repeat:no-repeat!important;background-color:transparent!important}
+#phone .tabs button.on{text-shadow:none}
+#phone #crowBoard{grid-template-rows:auto auto auto auto!important}
+#phone #crowBoard #modeLine{grid-column:1/-1!important;grid-row:3!important;display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:5px;font-size:12.5px;line-height:1.5;color:#e8d9ae}
+#phone #crowBoard #sheriffLine{grid-row:4!important}
+#phone .modepill{display:inline-block;flex:none;line-height:1.55;letter-spacing:.5px;white-space:nowrap}
+#phone .modepill.real{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;color:#2a1c04}
+#phone .modepill.bot{background:linear-gradient(180deg,rgba(61,35,102,.96),rgba(23,11,48,.96));border:1px solid rgba(212,175,55,.65);color:#d8c690}
+input{font-size:16px!important}
+textarea{font-size:16px!important}
+select{font-size:16px!important}
 #spectateBack:not(.on) input{pointer-events:none!important}
-input[readonly]{pointer-events:none!important}</style></head>
+input[readonly]{pointer-events:none!important}
+#phone .hallhead{padding-top:12px!important}
+#phone .hallhead .std-title>span{transform:translateY(1px)}
+#phone .tabs{margin-top:8px!important}
+#phone .tabs button{display:flex;align-items:center;justify-content:center}
+#phone #panel-create{overflow-y:auto!important;gap:8px!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#phone #panel-create::-webkit-scrollbar{display:none}
+#phone #panel-create>.crow{flex:none}
+#phone #panel-create.has-pw{gap:6px!important}
+#phone #panel-create.fade-b{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 16px),transparent)}
+#phone #panel-join{padding-bottom:6px}
+#phone #panel-create.has-pw .crow{padding:7px 14px!important}
+#phone #panel-create.has-pw .seg{height:34px!important}
+#phone #panel-create .clab{font-size:17px!important;line-height:1.15!important;white-space:nowrap}
+#phone #panel-create.has-pw .clab{font-size:17px!important;line-height:1.15!important;white-space:nowrap}
+#phone #panel-create .cval{font-size:15px!important;white-space:nowrap}
+#phone .seg button{display:flex;align-items:center;justify-content:center;padding:0!important}
+#phone .seg button.on{box-shadow:inset 0 0 0 1px rgba(122,86,8,.65)}
+#phone #panel-create input[type=tel]{height:38px!important;border:1.5px solid rgba(212,175,55,.72);background:rgba(5,2,12,.76);color:#fff3cf}
+#phone #panel-create.has-pw input[type=tel]{height:38px!important;border:1.5px solid rgba(212,175,55,.72);background:rgba(5,2,12,.76);color:#fff3cf}
+#phone #pw{font-size:18px!important;font-weight:900}
+#phone #pw::placeholder{letter-spacing:1px;font-size:14px;color:#d8c9a8!important;text-align:center}
+#phone #joinRoom::placeholder{color:#d8c9a8!important;font-size:13px!important}
+@media (max-width:380px){
+#phone #joinRoom::placeholder{font-size:11.5px!important}
+}
+#phone #panel-create input[type=tel]:focus{border-color:#f5d76e;outline:2px solid rgba(245,215,110,.55)!important;outline-offset:1px}
+#phone .mini-gold{width:86px;height:32px;font-size:15px}
+#phone #createBtn{flex:none;filter:drop-shadow(0 5px 10px rgba(0,0,0,.7)) brightness(1.06)}
+#phone #panel-create.has-pw .bigbtn{flex:none;width:216px;height:52px;margin:10px auto 0!important;filter:drop-shadow(0 5px 10px rgba(0,0,0,.7)) brightness(1.06)}
+#phone .toast{bottom:142px}
+@media (min-width:768px){
+#phone main{padding:14px 22px 16px!important}
+#phone .tabs{height:62px!important;margin-top:12px!important}
+#phone .tabs button{font-size:24px!important}
+#phone .crow{padding:18px 20px!important;margin-bottom:14px!important}
+#phone .clab{font-size:23px!important}
+#phone .cval{font-size:20px!important}
+#phone #modeLine{font-size:17px!important}
+#phone .modepill{font-size:15px!important;padding:4px 12px!important}
+#phone .seg{width:264px!important;max-width:264px!important;height:52px!important}
+#phone .seg button{font-size:20px!important}
+#phone .mini-gold{width:124px!important;height:46px!important;font-size:19px!important}
+#phone input[type=tel]{height:54px!important;font-size:20px!important}
+#phone #joinRoom{height:54px!important;font-size:20px!important}
+#phone input::placeholder{font-size:17px!important}
+#phone .bigbtn{width:300px!important;height:72px!important;font-size:22px!important}
+}
+@media (max-width:430px){
+#phone .hallhead{padding-top:6px!important}
+#phone .hallhead .titlebar{height:50px!important;min-height:50px!important}
+#phone .tabs{height:38px!important;margin-top:5px!important}
+#phone main{padding:6px 14px 8px!important}
+#phone #panel-create{gap:6px!important}
+#phone #panel-create .crow{padding:7px 12px!important}
+#phone #panel-create .clab{font-size:16px!important}
+#phone #panel-create .cval{font-size:14.5px!important}
+#phone #crowBoard{row-gap:2px!important}
+#phone #crowBoard #modeLine{display:block!important;margin-top:3px!important;font-size:11.5px!important;line-height:1.35!important}
+#phone #crowBoard #modeLine .modepill{margin-right:6px!important;font-size:10.5px!important;padding:0 8px!important}
+#phone .seg{height:32px!important}
+#phone #panel-create input[type=tel]{height:36px!important}
+#phone .mini-gold{height:30px!important}
+#phone #createBtn{width:200px!important;height:48px!important;margin-top:7px!important}
+}
+#phone{height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#phone main{display:flex;flex-direction:column;overflow-y:auto!important;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 14px 10px!important}
+#phone main::-webkit-scrollbar{display:none}
+#phone .topbar{display:flex!important;align-items:center;gap:7px;padding:8px 10px 6px}
+#phone .topbar .avatar{position:relative;flex:none}
+#phone .topbar .who{flex:none;margin-right:2px}
+#phone .topbar .pills{display:flex;gap:6px;flex:1;min-width:0;justify-content:flex-end}
+#phone .topbar .pill{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,0.75)!important;color:#F5E6C8!important;font-size:12px;white-space:nowrap;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#phone .topbar .pill b{color:#F5E6C8;font-weight:800}
+#phone .topbar .ic{position:relative;flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(18,22,42,.62);border:1px solid rgba(200,169,110,0.75);backdrop-filter:blur(12px)}
+#phone .topbar a.ic[href="mail.html"]{order:5!important}
+#phone .topbar a.ic[href="settings.html"]{order:6!important}
+#phone .topbar a.ic.hk-mail-dot::after{content:"";position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#e63946;border:2px solid #141a30}
+#phone .hallhead .titlebar{display:flex;align-items:center;gap:10px;background:none!important}
+#phone>.titlebar{display:flex;align-items:center;gap:10px;padding:6px 14px 8px;background:none!important}
+#phone .backrow{position:absolute}
+#phone .back{flex:none;padding:7px 14px;border-radius:999px;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,0.75)!important;color:#F5E6C8!important;font-weight:800;backdrop-filter:blur(12px);text-decoration:none}
+#phone .std-title{flex:1;text-align:center;color:#F5E6C8!important;font-size:24px;letter-spacing:2px;margin:0;background:none!important}
+#phone .std-title span{background:none!important;color:#F5E6C8!important}
+#phone .tabs{display:flex!important;gap:4px;margin:4px 14px 12px!important;padding:4px!important;height:auto!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,0.75);border-radius:999px;backdrop-filter:blur(12px)}
+#phone .tabs button{flex:1;padding:11px 0!important;border:0;border-radius:999px;cursor:pointer;background:transparent!important;color:#B8C0D4!important;font-size:18px;letter-spacing:1px;text-shadow:none!important}
+#phone .tabs button.on{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;box-shadow:0 3px 14px rgba(200,147,58,.45)}
+#phone .tabs button:active{transform:scale(.96)}
+#phone .tabs.join-on{background:rgba(18,22,42,.62)!important;background-image:none!important}
+#phone .tabs button{background-image:none!important}
+#phone #panel-create{display:flex;flex:none;flex-direction:column;padding:6px 16px 10px;border-radius:14px;background:rgba(18,22,42,.62);border:1px solid #C8A96E;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#phone #panel-create .crow{display:flex;align-items:center;gap:10px;padding:14px 0!important;margin:0!important;background:none!important;border:0!important;border-radius:0!important}
+#phone #panel-create .crow::before{display:none!important}
+#phone #panel-create .crow+.crow{border-top:1px solid rgba(200,169,110,.35)!important}
+#phone .crow .clab{color:#F5E6C8!important;font-size:18px!important;flex:none}
+#phone #crowBoard{display:grid!important}
+#phone #crowBoard .clab{grid-column:1/-1;margin-bottom:8px}
+#phone #boardLine{color:#F5E6C8!important;font-size:20px!important;font-weight:900;white-space:nowrap}
+#phone #crowBoard .mini-gold{padding:9px 20px;border-radius:9px;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;font-weight:900;font-size:16px;border:1px solid #F6D88C;text-decoration:none;white-space:nowrap}
+#phone #modeLine{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px;color:#B8C0D4!important;font-size:13.5px!important}
+#phone .modepill{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;font-weight:900;padding:3px 12px;border-radius:999px;border:1px solid #F6D88C;font-size:13px}
+#phone #sheriffLine{grid-column:1/-1;color:#F6D88C!important}
+#phone #crowPerm .cctl{flex:1;display:flex;justify-content:flex-end}
+#phone #crowSpeak .cctl{flex:1;display:flex;justify-content:flex-end}
+#phone .seg{display:flex;width:196px!important;max-width:196px!important;height:42px!important;padding:3px;background:rgba(10,14,30,.65)!important;border:1px solid rgba(200,169,110,.55);border-radius:999px;overflow:hidden}
+#phone .seg button{flex:1;border:0;background:transparent;color:#B8C0D4!important;font-size:15.5px!important;border-radius:999px;cursor:pointer;white-space:nowrap}
+#phone .seg button.on{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important}
+#phone #pwWrap .cctl{flex:1;display:flex;justify-content:flex-end}
+#phone input[type="tel"]{background:rgba(10,14,30,.65)!important;border:1px solid rgba(200,169,110,0.75)!important;border-radius:10px;color:#F5E6C8!important;font-size:16px!important;padding:11px 14px;outline:none}
+#phone input[type="text"]{background:rgba(10,14,30,.65)!important;border:1px solid rgba(200,169,110,0.75)!important;border-radius:10px;color:#F5E6C8!important;font-size:16px!important;padding:11px 14px;outline:none}
+#phone input::placeholder{color:#8b93ad!important}
+#phone #pw{width:196px;text-align:center;letter-spacing:4px}
+#phone #createBtn{width:min(88%,340px)!important;height:64px!important;margin:auto auto 4px!important;border-radius:14px;box-shadow:0 6px 22px rgba(200,147,58,.5)}
+#phone #createBtn:active{transform:scale(.96)}
+#phone #panel-join{display:flex;flex-direction:column;gap:10px}
+#phone #panel-join>.crow{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch;gap:10px;padding:16px!important;margin:0!important;background:rgba(18,22,42,.62)!important;border:1px solid #C8A96E!important;border-radius:14px!important;backdrop-filter:blur(12px)}
+#phone #panel-join>.crow::before{display:none!important}
+#phone #panel-join .cctl{display:flex!important;flex-direction:column;gap:10px;width:100%;flex:none!important}
+#phone #panel-join .clab{width:100%;flex:none!important}
+#phone #joinRoom{box-sizing:border-box}
+#phone #joinRoom::placeholder{letter-spacing:1px}
+#phone #joinRoom{width:100%;text-align:center;font-size:20px!important;letter-spacing:6px;padding:13px}
+#phone #joinBtn{width:100%;padding:14px 0;border-radius:12px;border:1.5px solid #F6D88C;cursor:pointer;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;font-size:19px;font-weight:900;letter-spacing:2px}
+#phone #joinBtn:active{transform:scale(.96)}
+#phone .roomrow{display:flex;align-items:center;gap:10px;border-radius:12px;padding:12px 14px;margin:0;background:rgba(18,22,42,.62);border:1px solid rgba(200,169,110,.75);backdrop-filter:blur(12px)}
+#phone .roomrow .rinfo{flex:1;min-width:0;color:#F5E6C8;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phone .roomrow .join{flex:none;width:auto!important;height:auto!important;min-width:0!important;padding:9px 22px!important;font-size:15px!important;color:#3A2204!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border-radius:9px;font-weight:900;border:1px solid #F6D88C;text-decoration:none}
+#phone .note{color:#B8C0D4!important;font-size:13px;line-height:1.6;padding:2px 4px}
+#phone .note a{color:#F6D88C!important}
+#phone main>.card{border-radius:14px;padding:16px;margin:0 0 10px;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,.75)!important;backdrop-filter:blur(12px);color:#F5E6C8}
+#phone main>.card .lab{color:#F5E6C8;font-size:17px;font-weight:900;margin-bottom:10px}
+#phone #jr{width:100%;text-align:center;font-size:20px!important;letter-spacing:4px;padding:13px;box-sizing:border-box}
+#phone #jgo{display:block;width:100%;margin-top:12px;padding:13px 0;min-height:54px;border-radius:12px;border:1.5px solid #F6D88C;cursor:pointer;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;font-size:19px;font-weight:900;letter-spacing:2px;height:auto!important}
+#phone #jgo:active{transform:scale(.96)}
+#phone .modeline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;color:#B8C0D4;font-size:13.5px}
+#phone .qrow{display:flex;align-items:center;gap:10px}
+#phone .qrow .qi{flex:1;min-width:0;color:#F5E6C8}
+#phone .goldbtn{flex:none;padding:9px 22px;border-radius:9px;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;font-weight:900;border:1px solid #F6D88C;text-decoration:none}
+#phone #hkQuickLabel{color:#B8C0D4!important}
+#phone .bottomnav{background:rgba(14,18,36,.92)!important;border-top:1px solid rgba(200,169,110,.5)}
+#phone .bottomnav .navrow{display:flex}
+#phone .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;color:#B8C0D4!important;text-decoration:none;font-size:12.5px;position:relative;background:none!important;border:0!important}
+#phone .bottomnav .navrow a img{height:30px;width:auto}
+#phone .bottomnav .navrow a.on{color:#F6D88C!important;font-weight:900}
+#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:2.5px;background:linear-gradient(90deg,transparent,#F6D88C,transparent)}
+@media (max-width:767px){
+#phone .topbar{display:grid!important;grid-template-columns:72px minmax(0,1fr) 25px 25px!important;grid-template-rows:34px 42px!important;column-gap:4px!important;row-gap:0!important;align-items:center!important;height:88px!important;min-height:88px!important;padding:7px 9px 2px 10px!important;background:transparent!important;border:none!important;box-shadow:none!important;position:relative!important;overflow:visible!important;z-index:20!important}
+#phone .topbar::after{content:""!important;position:absolute!important;left:0!important;right:0!important;top:47px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(200,169,110,.75) 18%,rgba(200,169,110,.75) 82%,transparent)!important;z-index:0!important}
+#phone .topbar .avatar{left:auto!important;top:auto!important;transform:none!important;grid-column:1!important;grid-row:1/3!important;position:relative!important;width:70px!important;height:70px!important;flex:none!important;z-index:2!important;background:none!important;border:none!important;box-shadow:none!important}
+#phone .topbar .avatar img{width:70px!important;height:70px!important;border-radius:50%!important;object-fit:cover!important;border:2px solid #C8A96E!important;box-shadow:0 0 0 2px #10142a,0 0 0 3.5px rgba(200,169,110,0.75),0 4px 14px rgba(0,0,0,.5)!important}
+#phone .topbar .avatar .lv{display:flex!important;align-items:center!important;width:auto!important;height:auto!important;position:absolute!important;right:-7px!important;bottom:1px!important;left:auto!important;top:auto!important;min-width:0!important;padding:1px 6px!important;border-radius:6px!important;background:linear-gradient(180deg,#4a3820,#2a2013)!important;border:1px solid #C8A96E!important;color:#F6D88C!important;font-size:10.5px!important;font-weight:900!important;line-height:1.35!important;transform:none!important;clip-path:none!important;z-index:3!important}
+#phone .topbar .avatar .lv i{font-style:normal!important}
+#phone .topbar .who{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;grid-column:2!important;grid-row:2!important;justify-self:start!important;align-self:center!important;width:84px!important;height:28px!important;margin:2px 0 0 4px!important;padding:0 10px!important;display:flex!important;align-items:center!important;justify-content:center!important;background:rgba(16,20,40,.82)!important;border:1px solid rgba(200,169,110,0.75)!important;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)!important;z-index:2!important;text-decoration:none!important}
+#phone .topbar .who .nm{color:#F5E6C8!important;-webkit-text-fill-color:#F5E6C8!important;background:none!important;font-size:16px!important;font-weight:800!important;letter-spacing:3px!important;padding:0!important;margin:0!important;max-width:none!important;text-shadow:none!important}
+#phone .topbar .pills{grid-column:2!important;grid-row:1!important;display:flex!important;gap:4px!important;justify-content:flex-start!important;align-items:center!important;margin:0!important;min-width:0!important;z-index:2!important}
+#phone .topbar .pill{display:inline-flex!important;align-items:center!important;gap:3px!important;height:27px!important;padding:0 6px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,.55)!important;color:#F5E6C8!important;font-size:11px!important;font-weight:700;letter-spacing:-.2px!important;white-space:nowrap!important;text-decoration:none!important;backdrop-filter:blur(12px)!important}
+#phone .topbar .pill::after{display:none!important;content:none!important}
+#phone .topbar .pill .pic{width:13px!important;height:13px!important;object-fit:contain!important}
+#phone .topbar .pill b{color:#F5E6C8!important;font-size:11.5px!important;font-weight:800!important}
+#phone .topbar a.ic{grid-row:1!important;width:27px!important;height:27px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:none!important;background-image:none!important;border:none!important;border-radius:0!important;box-shadow:none!important;position:relative!important;z-index:2!important}
+#phone .topbar a.ic[href="mail.html"]{grid-column:3!important}
+#phone .topbar a.ic[href="settings.html"]{grid-column:4!important}
+#phone .topbar a.ic img{width:24px!important;height:24px!important;object-fit:contain!important;filter:sepia(.5) saturate(1.6) hue-rotate(-8deg) brightness(1.15)!important}
+#phone .topbar a.ic.hk-mail-dot::after{content:attr(data-unread)!important;position:absolute!important;top:-5px!important;right:-5px!important;min-width:15px!important;height:15px!important;padding:0 3px!important;border-radius:999px!important;background:#e63946!important;color:#fff!important;font-size:10px!important;font-weight:900!important;line-height:15px!important;text-align:center!important;border:none!important}
+#phone .hallhead{padding:2px 0 0!important}
+#phone .hallhead .titlebar{display:flex!important;align-items:center!important;gap:8px!important;padding:2px 14px 6px!important;background:none!important}
+#phone .back{flex:none!important;padding:7px 15px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,0.75)!important;color:#F5E6C8!important;font-size:15px!important;font-weight:800!important;text-decoration:none!important;backdrop-filter:blur(12px)!important}
+#phone main{padding:2px 14px 8px!important}
+#phone .introcard{position:relative!important;overflow:hidden!important;border-radius:14px!important;border:1px solid rgba(200,169,110,0.75)!important;background:linear-gradient(100deg,rgba(18,22,42,.62) 45%,rgba(18,22,42,.62))!important;padding:10px 116px 10px 16px!important;min-height:104px!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important}
+#phone .introcard::before{display:none!important}
+#phone .introcard::after{display:none!important}
+#phone .introcard h2{font-family:"Noto Serif TC","Songti TC",serif!important;font-size:25px!important;line-height:1.12!important;color:#F2D492!important;margin:0!important;letter-spacing:1px!important;position:relative!important;z-index:2!important}
+#phone .introcard .sub{font-size:11.5px;white-space:nowrap!important!important;line-height:1.45!important;color:#F5E6C8!important;margin-top:3px!important;position:relative!important;z-index:2!important}
+#phone .introcard .online{font-size:11.5px!important;line-height:1.4!important;color:#B8C0D4!important;margin-top:2px!important;position:relative!important;z-index:2!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:232px!important}
+#phone .introcard .modeline{margin-top:6px!important;position:relative!important;z-index:2!important}
+#phone .modepill{display:inline-flex!important;align-items:center!important;padding:4px 13px!important;border-radius:999px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;font-size:13px!important;font-weight:900!important;box-shadow:0 3px 12px rgba(217,169,78,.45)!important;white-space:nowrap!important}
+#phone .introcard .introart{position:absolute!important;right:0!important;top:0!important;bottom:0!important;width:144px!important;height:auto!important;border:none!important;border-radius:0!important;background-color:transparent!important;box-shadow:none!important;overflow:hidden!important;transform:none!important;margin:0!important;-webkit-mask-image:linear-gradient(90deg,transparent,#000 42%)!important;mask-image:linear-gradient(90deg,transparent,#000 42%)!important;background-repeat:no-repeat!important;background-size:auto 100%!important;background-position:right center!important}
+#phone .introcard .introart img{display:none!important}
+#phone .seclabel{display:flex!important;align-items:center!important;gap:10px!important;height:26px!important;margin:8px 0 7px!important;background:none!important}
+#phone .seclabel::before{content:""!important;flex:1!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(200,169,110,0.75))!important}
+#phone .seclabel::after{content:""!important;flex:1!important;height:1px!important;background:linear-gradient(90deg,rgba(200,169,110,0.75),transparent)!important}
+#phone .seclabel span{font-size:15px!important;font-weight:900!important;color:#F2D492!important;letter-spacing:1px!important;white-space:nowrap!important}
+#phone .seclabel span::before{content:"✦ "!important;font-size:11px!important}
+#phone .seclabel span::after{content:" ✦"!important;font-size:11px!important}
+#phone .roomrow{display:flex!important;align-items:center!important;gap:9px!important;height:52px!important;min-height:52px!important;margin:0 0 8px!important;padding:0 10px 0 16px!important;border-radius:12px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,0.75)!important;backdrop-filter:blur(12px)!important;box-shadow:none!important}
+#phone .roomrow::before{display:none!important}
+#phone .roomrow::after{display:none!important}
+#phone .roomrow .rinfo{flex:1!important;min-width:0!important;font-size:16.5px!important;font-weight:800!important;color:#F5E6C8!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#phone .roomrow .rinfo b{color:#F5E6C8!important}
+#phone .roomrow .rcount{flex:none!important;padding:4px 9px!important;border-radius:7px!important;border:1px solid rgba(184,192,212,.55)!important;color:#B8C0D4!important;font-size:13.5px!important;font-weight:700!important;background:rgba(10,14,30,.5)!important}
+#phone .roomrow .join{flex:none!important;width:78px!important;height:37px!important;min-width:78px!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:999px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;font-size:16px!important;font-weight:900!important;text-decoration:none!important;box-shadow:0 3px 10px rgba(217,169,78,.35)!important}
+#phone #hkQueuePanel{flex:none!important;margin:0 0 9px!important;padding:9px 10px 8px!important;border-radius:14px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,0.75)!important;backdrop-filter:blur(12px)!important;color:#F5E6C8!important}
+#phone #hkQueuePanel .qrow{display:flex!important}
+#phone #hkQueuePanel select{flex:1!important;width:100%!important;height:45px!important;padding:0 34px 0 14px!important;border-radius:10px!important;background:rgba(10,14,30,.72)!important;border:1px solid rgba(200,169,110,.5)!important;color:#F5E6C8!important;font-size:16px!important;font-weight:800!important;appearance:none!important;-webkit-appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='18'%3E%3Cpath d='M2 6l5-4 5 4M2 12l5 4 5-4' stroke='%23C8A96E' stroke-width='2' fill='none'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 13px center!important}
+#phone #hkQueuePanel button{display:none!important}
+#phone #hkQueueStatus{margin-top:6px!important;font-size:12.5px!important;line-height:1.4!important;color:#B8C0D4!important}
+#phone .duobtn{display:flex!important;gap:10px!important;padding:0 0 2px!important;background:none!important;flex:none!important}
+#phone .duobtn .goldbig{flex:1.18!important;height:52px!important;border-radius:999px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;font-size:20px!important;font-weight:900!important;letter-spacing:2px!important;box-shadow:0 5px 18px rgba(217,169,78,.5)!important;cursor:pointer!important}
+#phone .duobtn .darkbig{flex:1!important;height:52px!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.75)!important;color:#F2D492!important;font-size:20px!important;font-weight:900!important;letter-spacing:2px!important;text-decoration:none!important;backdrop-filter:blur(12px)!important}
+#phone .bottomnav{background:rgba(12,15,32,.96)!important;border-top:1px solid rgba(200,169,110,.45)!important;padding:0!important}
+#phone .bottomnav .navrow{display:flex!important}
+#phone .bottomnav .navrow a{flex:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;padding:7px 0 6px!important;color:#B8C0D4!important;font-size:12.5px!important;font-weight:700!important;text-decoration:none!important;background:none!important;border:none!important;border-right:1px solid rgba(200,169,110,.14)!important;position:relative!important}
+#phone .bottomnav .navrow a:last-child{border-right:none!important}
+#phone .bottomnav .navrow a img{width:30px!important;height:30px!important;object-fit:contain!important}
+#phone .bottomnav .navrow a.on{color:#F6D88C!important;font-weight:900!important;background:linear-gradient(180deg,rgba(200,169,110,.20),rgba(200,169,110,.05))!important}
+#phone .bottomnav .navrow a.on::after{display:none!important}
+#phone .topbar .avatar::before{display:none!important}
+#phone .topbar .avatar::after{display:none!important}
+#phone .topbar .avatar .lv i{display:inline-block!important;opacity:1!important;visibility:visible!important;color:#F6D88C!important;-webkit-text-fill-color:#F6D88C!important;background:none!important;font-size:11px!important;line-height:1.2!important;font-weight:900!important}
+#phone .topbar .pill:nth-child(3){padding:0 7px!important}
+#phone .topbar a.ic[href="settings.html"]::before{display:none!important;content:none!important}
+#phone .topbar a.ic[href="settings.html"]::after{display:none!important;content:none!important}
+#phone .topbar a.ic[href="mail.html"]::before{display:none!important;content:none!important}
+#phone .tabs{display:flex!important;gap:4px!important;margin:6px 14px 12px!important;padding:4px!important;height:52px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,0.75)!important;border-radius:999px!important;backdrop-filter:blur(12px)!important}
+#phone .tabs button{flex:1!important;border:0!important;border-radius:999px!important;background:transparent!important;background-image:none!important;color:#B8C0D4!important;font-size:18px!important;font-weight:900!important;letter-spacing:2px!important;cursor:pointer!important}
+#phone .tabs button.on{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;box-shadow:0 3px 14px rgba(217,169,78,.45)!important}
+#phone #panel-create{padding:8px 16px 12px!important;border-radius:16px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,0.75)!important;backdrop-filter:blur(12px)!important}
+#phone #panel-create .crow{padding:15px 0!important}
+#phone .crow .clab{font-size:17px!important;color:#F5E6C8!important;font-weight:900!important}
+#phone #boardLine{font-size:19px!important;color:#F5E6C8!important;font-weight:900!important}
+#phone #crowBoard .mini-gold{padding:9px 24px!important;border-radius:10px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;font-size:16px!important;font-weight:900!important;border:1px solid #F6D88C!important;text-decoration:none!important}
+#phone #modeLine{color:#B8C0D4!important;font-size:12.5px!important;flex-wrap:nowrap!important;white-space:nowrap!important}
+#phone .seg{width:212px!important;max-width:212px!important;height:44px!important;padding:3px!important;background:rgba(10,14,30,.7)!important;border:1px solid rgba(200,169,110,0.75)!important;border-radius:999px!important}
+#phone .seg button{font-size:15.5px!important;color:#B8C0D4!important;font-weight:900!important;border-radius:999px!important;background:transparent!important;border:0!important}
+#phone .seg button.on{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important}
+#phone #createBtn{width:min(88%,340px)!important;height:56px!important;margin:auto auto 6px!important;border-radius:999px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;font-size:22px!important;font-weight:900!important;letter-spacing:3px!important;box-shadow:0 6px 22px rgba(217,169,78,.55)!important;cursor:pointer!important}
+}
+
+/* R1: top bar / cards / unique glowing primary / bottom tab gold underline */
+#phone .topbar .who{margin-left:8px!important}
+#phone .topbar .avatar img{box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+#phone .tabs,#phone #panel-create,#phone #panel-join>.crow,#phone .roomrow{border-radius:16px!important;background:var(--hk-glass)!important;border:1px solid var(--hk-gold)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#phone .tabs{border-radius:999px!important}
+#phone .tabs button.on,#phone .seg button.on{box-shadow:none!important}
+#phone #crowBoard .mini-gold{background:var(--hk-glass)!important;background-image:none!important;color:#F2D492!important;border:1px solid var(--hk-gold)!important;box-shadow:none!important;border-radius:999px!important;backdrop-filter:blur(12px)}
+#phone .roomrow .join{background:var(--hk-glass)!important;background-image:none!important;color:#F2D492!important;border:1px solid var(--hk-gold)!important;box-shadow:none!important;border-radius:999px!important;backdrop-filter:blur(12px)}
+#phone #createBtn,#phone #joinBtn{border-radius:999px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;box-shadow:0 6px 22px rgba(217,169,78,.55),0 0 22px rgba(246,216,140,.35)!important}
+#phone #createBtn:active,#phone #joinBtn:active,#phone .roomrow .join:active{transform:scale(.96)}
+#phone .bottomnav{padding-bottom:env(safe-area-inset-bottom)}
+#phone .bottomnav .navrow a.on::after{content:""!important;display:block!important;position:absolute;left:18%;right:18%;bottom:0;height:2.5px;background:linear-gradient(90deg,transparent,#F6D88C,transparent)}
+
+#phone#phone .topbar .pill{background:var(--hk-glass)!important;background-image:none!important;border:1px solid var(--hk-gold)!important;color:#F5E6C8!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#phone#phone .topbar .pill b{color:#F5E6C8!important}
+#phone#phone .topbar .who{background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid var(--hk-gold)!important;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)!important}
+#phone#phone .topbar .who .nm{color:#F5E6C8!important;-webkit-text-fill-color:#F5E6C8!important;background:none!important}
+#phone#phone .topbar .avatar img{border:2px solid #C8A96E!important;box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+#phone#phone .topbar a.ic{background:none!important;background-image:none!important;border:none!important;box-shadow:none!important}
+#phone#phone .bottomnav .navrow a.on::after{content:""!important;display:block!important;position:absolute;left:18%;right:18%;bottom:0;height:2.5px;background:linear-gradient(90deg,transparent,#F6D88C,transparent);z-index:2}
+
+@media (max-width:767px){
+html body #phone#phone#phone .topbar.hk-topbar{display:grid!important;grid-template-columns:72px minmax(0,1fr) 25px 25px!important;grid-template-rows:34px 42px!important;column-gap:8px!important;row-gap:0!important;height:88px!important;min-height:88px!important;padding:7px 9px 2px 10px!important;background:transparent!important;border:none!important;box-shadow:none!important}
+html body #phone#phone#phone .topbar.hk-topbar::after{content:""!important;position:absolute!important;left:0!important;right:0!important;top:47px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(200,169,110,0.75) 18%,rgba(200,169,110,0.75) 82%,transparent)!important}
+html body #phone#phone#phone .topbar .avatar{grid-column:1!important;grid-row:1/3!important;width:70px!important;height:70px!important;background:none!important;border:none!important;box-shadow:none!important}
+html body #phone#phone#phone .topbar .avatar img{width:70px!important;height:70px!important;border-radius:50%!important;object-fit:cover!important;border:2px solid #C8A96E!important;box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+html body #phone#phone#phone .topbar .avatar .lv{position:absolute!important;right:-7px!important;bottom:1px!important;left:auto!important;top:auto!important;padding:1px 6px!important;border-radius:6px!important;background:rgba(18,22,42,0.85)!important;border:1px solid var(--hk-gold)!important;color:#F6D88C!important;font-size:10.5px!important;clip-path:none!important}
+html body #phone#phone#phone .topbar .who{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;grid-column:2!important;grid-row:2!important;justify-self:start!important;width:84px!important;height:28px!important;margin:2px 0 0 0!important;padding:0 10px!important;display:flex!important;align-items:center!important;justify-content:center!important;background:var(--hk-glass)!important;background-image:none!important;border:1px solid var(--hk-gold)!important;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)!important;backdrop-filter:blur(12px)}
+html body #phone#phone#phone .topbar .who .nm{color:#F5E6C8!important;-webkit-text-fill-color:#F5E6C8!important;background:none!important;font-size:16px!important;letter-spacing:3px!important}
+html body #phone#phone#phone .topbar .pills{grid-column:2!important;grid-row:1!important;display:flex!important;gap:4px!important;justify-content:flex-start!important;align-items:center!important;margin:0!important;min-width:0!important}
+html body #phone#phone#phone .topbar .pill{display:inline-flex!important;align-items:center!important;gap:3px!important;height:27px!important;padding:0 6px!important;border-radius:999px!important;background:var(--hk-glass)!important;background-image:none!important;border:1px solid var(--hk-gold)!important;color:#F5E6C8!important;font-size:11px!important;white-space:nowrap!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+html body #phone#phone#phone .topbar .pill::before,html body #phone#phone#phone .topbar .pill::after{display:none!important;content:none!important}
+html body #phone#phone#phone .topbar .pill b{color:#F5E6C8!important}
+html body #phone#phone#phone .topbar a.ic{grid-row:1!important;width:27px!important;height:27px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:none!important;background-image:none!important;border:none!important;border-radius:0!important;box-shadow:none!important}
+html body #phone#phone#phone .topbar a.ic[href="mail.html"]{grid-column:3!important}
+html body #phone#phone#phone .topbar a.ic[href="settings.html"]{grid-column:4!important}
+html body #phone#phone#phone .topbar a.ic img{width:24px!important;height:24px!important;object-fit:contain!important}
+}
+#phone#phone .roomrow{background:var(--hk-glass)!important;background-image:none!important;border:1px solid var(--hk-gold)!important;border-radius:16px!important;box-shadow:none!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#phone#phone .roomrow::before,#phone#phone .roomrow::after{display:none!important;content:none!important}
+#phone#phone .roomrow .join{font-size:16px!important;width:78px!important;height:37px!important;display:flex!important;align-items:center!important;justify-content:center!important;-webkit-text-fill-color:#F2D492!important;background:var(--hk-glass)!important;background-image:none!important;color:#F2D492!important;border:1px solid var(--hk-gold)!important;box-shadow:none!important;border-radius:999px!important}
+#phone#phone .roomrow .join::before,#phone#phone .roomrow .join::after{display:none!important;content:none!important}
+
+html body #phone#phone#phone .topbar .avatar .lv i{display:inline-block!important;opacity:1!important;visibility:visible!important;color:#F6D88C!important;-webkit-text-fill-color:#F6D88C!important;background:none!important;font-style:normal!important;font-size:11px!important;font-weight:900!important}
+html body #phone#phone#phone .topbar a.ic.hk-mail-dot::after{display:none!important;content:none!important}
+</style>
+</head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
-<div class="topdiv"></div> <script>/* fix-pages 2026-12-16: 同步讀狀態先渲染頂欄，入頁唔閃0（同 guild/friends 同法） */
+<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 金幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+<script>/* fix-pages 2026-12-16: 同步讀狀態先渲染頂欄，入頁唔閃0（同 guild/friends 同法） */
 (function(){try{var t=!!window.HK_TESTER;function n(k,d){var v=localStorage.getItem(k);if(v===null)return d;var x=parseInt(v,10);return isNaN(x)||x<0?d:x;}
 var vals=t?[n('hk-crystals-tester',99999),n('hk-coins-tester',99999),n('hk-dodge-cards-tester',99)]:[n('hk-crystals',0),n('hk-coins',0),n('hk-dodge-cards',0)];
 document.querySelectorAll('.topbar .pill b').forEach(function(b,i){if(vals[i]!==undefined)b.textContent=vals[i].toLocaleString('en-US');});
@@ -220,21 +479,19 @@ var av=document.querySelector('.topbar .avatar img');if(av){av.loading='eager';a
     <div class="crow" id="crowPerm"><span class="clab">房間權限</span><div class="cctl"><div class="seg" id="permSeg"><button data-v="public" class="on" aria-pressed="true">公開</button><button data-v="private" aria-pressed="false">密碼私房</button></div></div></div>
     <div class="crow" id="pwWrap" style="display:none"><span class="clab">房間密碼</span><div class="cctl"><input type="tel" id="pw" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="請輸入 4 位數字" aria-label="房間密碼（4 位數字）"></div></div>
     <div class="crow" id="crowSpeak"><span class="clab">發言模式</span><div class="cctl"><div class="seg" id="speakSeg"><button data-v="turn" class="on" aria-pressed="true">輪流發言</button><button data-v="free" aria-pressed="false">自由麥</button></div></div></div>
-    <div class="crow" id="crowQuick"><span class="clab">輸入房號快速跟房</span><div class="cctl"><input type="tel" id="quickRoom" maxlength="6" inputmode="numeric" placeholder="輸入 4 位房號..." aria-label="快速跟房房號"><button class="mini-gold" id="quickJoin" type="button">加入</button></div></div>
   </div>
   <div id="panel-join" class="panel" style="display:none">
-    <div class="crow"><span class="clab">輸入房號跟房</span><div class="cctl"><input type="tel" id="joinRoom" maxlength="4" inputmode="numeric" aria-label="跟房房號" placeholder="輸入 4 位房號..."><button class="mini-gold" id="joinBtn" type="button">加入</button></div></div>
-    <div class="roomrow"><div class="rinfo">#2408 · <b>12人狼王守衛</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=2408&amp;board=12-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
-    <div class="roomrow"><div class="rinfo">#6618 · <b>狼王守衛</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=6618&amp;board=12-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
-    <div class="roomrow"><div class="rinfo">#6625 · <b>石像鬼守墓人</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=6625&amp;board=12-gargoyle&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
-    <div class="roomrow"><div class="rinfo">#8520 · <b>狼王守衛</b> · 本機 Bot 房</div><a class="join" href="lobby-12.html?room=8520&amp;board=12-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
+    <div class="crow"><span class="clab">輸入房號跟房</span><div class="cctl"><input type="tel" id="joinRoom" maxlength="4" inputmode="numeric" aria-label="跟房房號" placeholder="輸入 4 位房號..."><button class="mini-gold" id="joinBtn" type="button">立即加入</button></div></div>
+    <div class="roomrow"><div class="rinfo">#2408 · <b>12人狼王守衛</b></div><a class="join" href="lobby-12.html?room=2408&amp;board=12-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
+    <div class="roomrow"><div class="rinfo">#6618 · <b>狼王守衛</b></div><a class="join" href="lobby-12.html?room=6618&amp;board=12-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
+    <div class="roomrow"><div class="rinfo">#6625 · <b>石像鬼守墓人</b></div><a class="join" href="lobby-12.html?room=6625&amp;board=12-gargoyle&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
+    <div class="roomrow"><div class="rinfo">#8520 · <b>狼王守衛</b></div><a class="join" href="lobby-12.html?room=8520&amp;board=12-wolfking-guard&amp;view=player&amp;local=1" aria-label="加入">加入</a></div>
     <p class="note">連接伺服器中… 6 位房號係真人房；4 位房號係本機 Bot 房標籤，唔係真人房。或者去 <a href="join-room.html" style="color:#f5d76e">跟房頁面</a> 睇快速加入列表。</p>
   </div>
   <!-- 主掣喺捲動區之外固定：揀私房多咗密碼行都唔會跌出畫面／俾底欄遮 -->
-  <button class="bigbtn" id="createBtn" aria-label="立即建立房間"></button>
+  <button class="bigbtn" id="createBtn" aria-label="立即建立房間">立即建立房間</button>
 </main>
 <nav class="bottomnav">
-    <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
     <div class="navrow"><a href="index.html" class="on"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
   </nav>
 <div class="toast" id="toast"></div>
@@ -320,9 +577,6 @@ document.querySelectorAll(".roomrow .join").forEach(function(a){
     try { var u = new URL(a.href); if (window.HKLocalRoom) HKLocalRoom.register(u.searchParams.get("board"), "player", "create-list", u.searchParams.get("room")); } catch(e){}
   });
 });
-document.getElementById("quickJoin").addEventListener("click", function(){
-  goRoom((document.getElementById("quickRoom").value || "").trim());
-});
 document.getElementById("joinBtn").addEventListener("click", function(){
   goRoom((document.getElementById("joinRoom").value || "").trim());
 });
@@ -361,261 +615,21 @@ document.getElementById("ctabs").addEventListener("click", function(e){
   var base=el.textContent.replace(/^連接伺服器中…\s*/,"");
   el.textContent="連接伺服器中…";
   HKServer.connect(window.HKWsUrl?HKWsUrl():null).then(function(ok){
-    el.textContent=ok?"伺服器已連接（真人多人房可用） · "+(base.replace(/^(本機 Bot 大堂 · 未接伺服器|6 位房號.*|4 位房號.*)$/,"")||"一鍵湊局入真人房，唔夠人 Bot 補位")
+    el.textContent=ok?"伺服器已連接（真人多人房可用） · "+(base.replace(/^(本機 Bot 大堂 · 未接伺服器|6 位房號.*|4 位房號.*)$/,"")||"快速配對入真人房")
       :"連唔到伺服器 · 本機 Bot 房（唔係真人房）";
   });})();
 </script>
 <script src="assets/avatar-apply.js"></script>
-<style id="create-room-polish-20261215">
-/* 子任務G 2026-12-15 開房頁優化（只改本頁 inline，唔郁共用 CSS）：
-   根源係共用 guard 俾 main 留咗 86px 底 padding，面板內容溢出、
-   揀私房後主掣跌出畫面俾底欄遮。修法：main 底 padding 收返 11px，
-   主掣移出捲動面板固定喺底導航金線之上 11px，選項行喺上面捲；
-   公開／私房同一套行高唔再縮細跳版，選中膠囊同密碼框提對比。 */
-/* header／返回／標題基準線：標題字中心對返牌匾中心同返回掣 */
-html body #phone .hallhead{padding-top:12px !important}
-html body #phone .hallhead .std-title>span{transform:translateY(1px)}
-html body #phone .tabs{margin-top:8px !important}
-html body #phone .tabs button{display:flex;align-items:center;justify-content:center;padding:0 !important}
-/* 主區：底留 11px，主掣完整喺金線之上 */
-html body #phone main{padding:8px 14px 11px !important}
-html body #phone #panel-create{overflow-y:auto !important;gap:8px !important;
-  padding:2px 2px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-html body #phone #panel-create::-webkit-scrollbar{display:none}
-html body #phone #panel-create>.crow{flex:none}
-html body #phone #panel-create.has-pw{gap:6px !important}
-/* 仲有內容喺下面時底邊淡出，唔好硬切一行字 */
-html body #phone #panel-create.fade-b{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 16px),transparent)}
-html body #phone #panel-join{padding-bottom:6px}
-/* 選項卡：公開／私房同高，文字入框 */
-html body #phone #panel-create .crow{padding:9px 14px !important}
-/* 私房多一行密碼：行距收緊少少，390 全入框唔使捲都睇晒 */
-html body #phone #panel-create.has-pw .crow{padding:7px 14px !important}
-html body #phone #panel-create.has-pw .seg{height:34px !important}
-html body #phone #panel-create.has-pw input[type=tel]{height:36px !important}
-html body #phone #panel-create .clab,
-html body #phone #panel-create.has-pw .clab{font-size:17px !important;line-height:1.15 !important;white-space:nowrap}
-html body #phone #panel-create .cval{font-size:15px !important;white-space:nowrap}
-/* 分段選項：選中金膠囊深字＋內圈，未選中提亮，字置中入框 */
-html body #phone .seg{width:182px !important;max-width:182px !important;height:36px !important;padding:3px}
-html body #phone .seg button{display:flex;align-items:center;justify-content:center;
-  padding:0 !important;font-size:15px !important;color:#e8d49c;white-space:nowrap}
-html body #phone .seg button.on{color:#241a05;box-shadow:inset 0 0 0 1px rgba(122,86,8,.65)}
-/* 輸入框：金邊深底高對比；密碼數字置中疏排，一眼睇清入咗幾多位 */
-html body #phone #panel-create input[type=tel],
-html body #phone #panel-create.has-pw input[type=tel]{height:38px !important;
-  border:1.5px solid rgba(212,175,55,.72);background:rgba(5,2,12,.76);color:#fff3cf}
-html body #phone #pw{text-align:center;letter-spacing:8px;font-size:18px !important;font-weight:900}
-html body #phone #pw::placeholder{letter-spacing:1px;font-size:14px;color:#d8c9a8 !important;text-align:center}
-html body #phone #quickRoom::placeholder,
-html body #phone #joinRoom::placeholder{color:#d8c9a8 !important;font-size:13px !important}
-@media (max-width:380px){html body #phone #quickRoom::placeholder,
-html body #phone #joinRoom::placeholder{font-size:11.5px !important}}
-html body #phone #panel-create input[type=tel]:focus{border-color:#f5d76e;
-  outline:2px solid rgba(245,215,110,.55) !important;outline-offset:1px}
-html body #phone .mini-gold{width:86px;height:32px;font-size:15px}
-/* 主掣：216x52 同原牌匾比例，固定唔捲走，投影同背景分開 */
-html body #phone #createBtn,
-html body #phone #panel-create.has-pw .bigbtn{flex:none;width:216px;height:52px;
-  margin:10px auto 0 !important;filter:drop-shadow(0 5px 10px rgba(0,0,0,.7)) brightness(1.06)}
-html body #phone .toast{bottom:142px}
-</style>
-<style>/* ninefix17 iPad>=768:欄寬768(mini/橫向576)後px元件按~1.45倍放大,唔拉變形原圖。手機<768不變。 */
-@media (min-width:768px){
 
-#phone main{padding:14px 22px 16px !important}
-#phone .tabs{height:62px !important;margin-top:12px !important}
-#phone .tabs button{font-size:24px !important}
-#phone .crow{padding:18px 20px !important;margin-bottom:14px !important}
-#phone .clab{font-size:23px !important}
-#phone .cval{font-size:20px !important}
-#phone #modeLine{font-size:17px !important}
-#phone .modepill{font-size:15px !important;padding:4px 12px !important}
-html body #phone .seg{width:264px !important;max-width:264px !important;height:52px !important}
-#phone .seg button{font-size:20px !important}
-#phone .mini-gold{width:124px !important;height:46px !important;font-size:19px !important}
-#phone input[type=tel],#phone #quickRoom,#phone #joinRoom{height:54px !important;font-size:20px !important}
-#phone input::placeholder{font-size:17px !important}
-#phone .bigbtn{width:300px !important;height:72px !important;font-size:22px !important}
 
-}
-</style>
-<script>/* ninefix22 sweep */[["quickRoom","quickJoin"],["joinRoom","joinBtn"]].forEach(function(pr){var i=document.getElementById(pr[0]);if(i)i.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();document.getElementById(pr[1]).click();}});});</script>
+<script>/* ninefix22 sweep */[["joinRoom","joinBtn"]].forEach(function(pr){var i=document.getElementById(pr[0]);if(i)i.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();document.getElementById(pr[1]).click();}});});</script>
 
-<style id="ninefix66-b-createroom">
-/* ninefix66-B: quick-join card fell below the panel fold (EN 390/375, zh 375):
-   input centre was covered by #createBtn/bottomnav, true tap created a room
-   or opened Roles instead of focusing the input. Compact phone rows so the
-   board/perm/speak/quick cards all fit the panel; iPad (>=768) untouched. */
-@media (max-width:430px){
-html body #phone .hallhead{padding-top:6px !important}
-html body #phone .hallhead .titlebar{height:50px !important;min-height:50px !important}
-html body #phone .tabs{height:38px !important;margin-top:5px !important}
-html body #phone main{padding:6px 14px 8px !important}
-html body #phone #panel-create{gap:6px !important}
-html body #phone #panel-create .crow{padding:7px 12px !important}
-html body #phone #panel-create .clab{font-size:16px !important}
-html body #phone #panel-create .cval{font-size:14.5px !important}
-html body #phone #crowBoard{row-gap:2px !important}
-html body #phone #crowBoard #modeLine{display:block !important;margin-top:3px !important;font-size:11.5px !important;line-height:1.35 !important}
-html body #phone #crowBoard #modeLine .modepill{margin-right:6px !important;font-size:10.5px !important;padding:0 8px !important}
-html body #phone .seg{height:32px !important}
-html body #phone #crowQuick{row-gap:4px !important}
-html body #phone #panel-create input[type=tel]{height:36px !important}
-html body #phone .mini-gold{height:30px !important}
-html body #phone #createBtn{width:200px !important;height:48px !important;margin-top:7px !important}
-}
-</style>
-<style>/* 開房/跟房重構 2026-12-31 Leung 參考圖：同大廳 design system，深藍紫玻璃＋香檳金，素材唔換 */
-html body #phone{height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
-html body #phone main{display:flex;flex-direction:column;overflow-y:auto!important;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 14px 10px!important}
-html body #phone main::-webkit-scrollbar{display:none}
-html body #phone .topbar{display:flex!important;align-items:center;gap:7px;padding:8px 10px 6px}
-html body #phone .topbar .avatar{position:relative;flex:none}
-html body #phone .topbar .who{flex:none;margin-right:2px}
-html body #phone .topbar .pills{display:flex;gap:6px;flex:1;min-width:0;justify-content:flex-end}
-html body #phone .topbar .pill{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;
-  background:rgba(18,22,42,.72)!important;border:1px solid rgba(200,169,110,.65)!important;color:#F5E6C8!important;
-  font-size:12px;white-space:nowrap;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-html body #phone .topbar .pill b{color:#F5E6C8;font-weight:800}
-html body #phone .topbar .ic{position:relative;flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;
-  border-radius:50%;background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.65);backdrop-filter:blur(10px)}
-html body #phone .topbar a.ic[href="mail.html"]{order:5!important}
-html body #phone .topbar a.ic[href="settings.html"]{order:6!important}
-html body #phone .topbar .sig{display:none!important}
-html body #phone .topbar a.ic.hk-mail-dot::after{content:"";position:absolute;top:-2px;right:-2px;width:11px;height:11px;
-  border-radius:50%;background:#e63946;border:2px solid #141a30}
-html body #phone .topdiv{display:none!important}
-html body #phone .hallhead .titlebar,html body #phone>.titlebar{display:flex;align-items:center;gap:10px;padding:6px 14px 8px;background:none!important}
-html body #phone .backrow{position:absolute}
-html body #phone .back{flex:none;padding:7px 14px;border-radius:999px;background:rgba(18,22,42,.72)!important;
-  border:1px solid rgba(200,169,110,.7)!important;color:#F5E6C8!important;font-weight:800;backdrop-filter:blur(10px);text-decoration:none}
-html body #phone .std-title{flex:1;text-align:center;color:#F5E6C8!important;font-size:24px;letter-spacing:2px;margin:0;background:none!important}
-html body #phone .std-title span{background:none!important;color:#F5E6C8!important}
-/* segmented tabs */
-html body #phone .tabs{display:flex!important;gap:4px;margin:4px 14px 12px!important;padding:4px!important;height:auto!important;
-  background:rgba(18,22,42,.72)!important;border:1px solid rgba(200,169,110,.7);border-radius:999px;backdrop-filter:blur(10px)}
-html body #phone .tabs button{flex:1;padding:11px 0!important;border:0;border-radius:999px;cursor:pointer;background:transparent!important;
-  color:#B8C0D4!important;font-size:18px;font-weight:900;letter-spacing:1px;text-shadow:none!important}
-html body #phone .tabs button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  box-shadow:0 3px 14px rgba(200,147,58,.45)}
-html body #phone .tabs button:active{transform:scale(.96)}
-html body #phone .tabs.join-on{background:rgba(18,22,42,.72)!important;background-image:none!important}
-html body #phone .tabs button{background-image:none!important}
-/* 建立卡：一張玻璃卡包板子/權限/發言 */
-html body #phone #panel-create{display:flex;flex:none;flex-direction:column;gap:0;padding:6px 16px 10px;border-radius:14px;
-  background:rgba(18,22,42,.72);border:1px solid #C8A96E;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-html body #phone #panel-create .crow{display:flex;align-items:center;gap:10px;padding:14px 0!important;margin:0!important;
-  background:none!important;border:0!important;border-radius:0!important}
-html body #phone #panel-create .crow::before{display:none!important}
-html body #phone #panel-create .crow+.crow{border-top:1px solid rgba(200,169,110,.35)!important}
-html body #phone #crowQuick{display:none!important} /* 去重複快速跟房/測試列，跟房 tab 先有 */
-html body #phone .crow .clab{color:#F5E6C8!important;font-size:18px!important;font-weight:900;flex:none}
-html body #phone #crowBoard{display:grid!important;grid-template-columns:1fr auto;align-items:center;column-gap:10px}
-html body #phone #crowBoard .clab{grid-column:1/-1;margin-bottom:8px}
-html body #phone #crowBoard .cctl{display:contents}
-html body #phone #boardLine{color:#F5E6C8!important;font-size:20px!important;font-weight:900;white-space:nowrap}
-html body #phone #crowBoard .mini-gold{grid-row:2;grid-column:2;padding:9px 20px;border-radius:9px;
-  background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;font-weight:900;font-size:16px;
-  border:1px solid #F6D88C;text-decoration:none;white-space:nowrap}
-html body #phone #modeLine{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px;
-  color:#B8C0D4!important;font-size:13.5px!important}
-html body #phone .modepill{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;font-weight:900;
-  padding:3px 12px;border-radius:999px;border:1px solid #F6D88C;font-size:13px}
-html body #phone #sheriffLine{grid-column:1/-1;color:#F6D88C!important}
-html body #phone #crowPerm .cctl,html body #phone #crowSpeak .cctl{flex:1;display:flex;justify-content:flex-end}
-html body #phone .seg{display:flex;width:196px!important;max-width:196px!important;height:42px!important;padding:3px;
-  background:rgba(10,14,30,.65)!important;border:1px solid rgba(200,169,110,.55);border-radius:999px;overflow:hidden}
-html body #phone .seg button{flex:1;border:0;background:transparent;color:#B8C0D4!important;font-size:15.5px!important;
-  font-weight:900;border-radius:999px;cursor:pointer;white-space:nowrap;padding:0 4px}
-html body #phone .seg button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
-html body #phone #pwWrap .cctl{flex:1;display:flex;justify-content:flex-end}
-html body #phone input[type="tel"],html body #phone input[type="text"]{background:rgba(10,14,30,.65)!important;
-  border:1px solid rgba(200,169,110,.6)!important;border-radius:10px;color:#F5E6C8!important;font-size:16px!important;
-  padding:11px 14px;outline:none}
-html body #phone input::placeholder{color:#8b93ad!important}
-html body #phone #pw{width:196px;text-align:center;letter-spacing:4px}
-/* 底立即建立房間金掣（沿用原金牌匾素材放大） */
-html body #phone #createBtn{width:min(88%,340px)!important;height:64px!important;margin:auto auto 4px!important;
-  border-radius:14px;box-shadow:0 6px 22px rgba(200,147,58,.5)}
-html body #phone #createBtn:active{transform:scale(.96)}
-/* 跟房 tab / 跟房頁 */
-html body #phone #panel-join{display:flex;flex-direction:column;gap:10px}
-html body #phone #panel-join>.crow{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch;gap:10px;padding:16px!important;margin:0!important;
-  background:rgba(18,22,42,.72)!important;border:1px solid #C8A96E!important;border-radius:14px!important;backdrop-filter:blur(10px)}
-html body #phone #panel-join>.crow::before{display:none!important}
-html body #phone #panel-join .cctl{display:flex!important;flex-direction:column;gap:10px;width:100%;flex:none!important}
-html body #phone #panel-join .clab{width:100%;flex:none!important}
-html body #phone #joinRoom{box-sizing:border-box}
-html body #phone #joinRoom::placeholder{letter-spacing:1px;font-size:15px}
-html body #phone #joinRoom{width:100%;text-align:center;font-size:20px!important;letter-spacing:6px;padding:13px}
-html body #phone #joinBtn{width:100%;padding:14px 0;border-radius:12px;border:1.5px solid #F6D88C;cursor:pointer;
-  background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;font-size:19px;font-weight:900;letter-spacing:2px}
-html body #phone #joinBtn:active{transform:scale(.96)}
-html body #phone .roomrow{display:flex;align-items:center;gap:10px;border-radius:12px;padding:12px 14px;margin:0;
-  background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.75);backdrop-filter:blur(10px)}
-html body #phone .roomrow .rinfo{flex:1;min-width:0;color:#F5E6C8;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html body #phone .roomrow .join{flex:none;width:auto!important;height:auto!important;min-width:0!important;padding:9px 22px!important;font-size:15px!important;color:#3A2204!important;background:linear-gradient(180deg,#F6D88C,#C8933A)!important;border-radius:9px;background:linear-gradient(180deg,#F6D88C,#C8933A);
-  color:#3A2204;font-weight:900;border:1px solid #F6D88C;text-decoration:none}
-html body #phone .note{color:#B8C0D4!important;font-size:13px;line-height:1.6;padding:2px 4px}
-html body #phone .note a{color:#F6D88C!important}
-/* join-room.html 獨立頁同 system */
-html body #phone main>.card{border-radius:14px;padding:16px;margin:0 0 10px;background:rgba(18,22,42,.72)!important;
-  border:1px solid rgba(200,169,110,.75)!important;backdrop-filter:blur(10px);color:#F5E6C8}
-html body #phone main>.card .lab{color:#F5E6C8;font-size:17px;font-weight:900;margin-bottom:10px}
-html body #phone #jr{width:100%;text-align:center;font-size:20px!important;letter-spacing:4px;padding:13px;box-sizing:border-box}
-html body #phone #jgo{display:block;width:100%;margin-top:12px;padding:13px 0;min-height:54px;border-radius:12px;border:1.5px solid #F6D88C;cursor:pointer;
-  background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;font-size:19px;font-weight:900;letter-spacing:2px;height:auto!important}
-html body #phone #jgo:active{transform:scale(.96)}
-html body #phone .modeline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;color:#B8C0D4;font-size:13.5px}
-html body #phone .qrow{display:flex;align-items:center;gap:10px}
-html body #phone .qrow .qi{flex:1;min-width:0;color:#F5E6C8}
-html body #phone .goldbtn{flex:none;padding:9px 22px;border-radius:9px;background:linear-gradient(180deg,#F6D88C,#C8933A);
-  color:#3A2204;font-weight:900;border:1px solid #F6D88C;text-decoration:none}
-html body #phone #hkQuickLabel{color:#B8C0D4!important}
-/* 底導覽 5 分頁 */
-html body #phone .bottomnav{background:rgba(14,18,36,.92)!important;border-top:1px solid rgba(200,169,110,.5)}
-html body #phone .bottomnav .navdiv{display:none!important}
-html body #phone .bottomnav .navrow{display:flex}
-html body #phone .bottomnav .navrow a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;
-  color:#B8C0D4!important;text-decoration:none;font-size:12.5px;position:relative;background:none!important;border:0!important}
-html body #phone .bottomnav .navrow a img{height:30px;width:auto}
-html body #phone .bottomnav .navrow a.on{color:#F6D88C!important;font-weight:900}
-html body #phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:2.5px;
-  background:linear-gradient(90deg,transparent,#F6D88C,transparent)}
-</style>
-<script>/* 開房/跟房重構 2026-12-31：真資料紅點、跟房掣字、獨立跟房頁 tabs */
-(function(){
-  try{
-    var mail=JSON.parse(localStorage.getItem("hk-mail")||"[]");
-    if(Array.isArray(mail)&&mail.some(function(x){return x&&!x.read;})){
-      var ic=document.querySelector('.topbar a.ic[href="mail.html"]');
-      if(ic)ic.classList.add("hk-mail-dot");
-    }
-  }catch(e){}
-  var jb=document.getElementById("joinBtn");
-  if(jb)jb.textContent="立即加入";
-  var jg=document.getElementById("jgo");
-  if(jg){
-    jg.textContent="立即加入";
-    var title=document.querySelector(".std-title span");
-    if(title)title.textContent="開房 / 跟房";
-    var bar=document.querySelector("#phone>.titlebar");
-    if(bar&&!document.getElementById("ctabs")){
-      var back=document.querySelector(".backrow .back");
-      if(back)bar.insertBefore(back,bar.firstChild);
-      var br=document.querySelector(".backrow"); if(br)br.remove();
-      var tabs=document.createElement("div");tabs.className="tabs";tabs.id="ctabs";
-      tabs.innerHTML='<button type="button" data-t="create">建立房間</button>'+
-        '<button type="button" data-t="join" class="on" aria-pressed="true">跟房加入</button>';
-      tabs.addEventListener("click",function(e){
-        var b=e.target.closest("button[data-t]");if(!b)return;
-        if(b.getAttribute("data-t")==="create")location.href="create-room.html";
-      });
-      bar.after(tabs);
-    }
-  }
-})();
+<script>/* 未讀郵件紅點＋金幣標籤：topbar 重建後讀真資料 hk-mail */
+document.addEventListener("DOMContentLoaded",function(){try{
+  document.querySelectorAll(".topbar .pill").forEach(function(p){p.childNodes.forEach(function(n){
+    if(n.nodeType===3&&n.textContent.indexOf("幣")!==-1&&n.textContent.indexOf("金幣")===-1)
+      n.textContent=n.textContent.replace("幣","金幣");});});
+}catch(e){}});
 </script>
 <script>(function(){
 document.querySelectorAll('input,textarea').forEach(function(el){
@@ -625,9 +639,159 @@ var name=document.getElementById('editName'),title=document.getElementById('edit
 if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
  var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
  btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
-  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
+  'background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;font-weight:900;font-size:15px';
  name.parentNode.insertBefore(btn,name);
  btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
   btn.textContent='編輯中…改完撳儲存';name.focus();});}
-})();</script></body>
+})();</script>
+
+
+<style>/* devfix-A 2027-01-01 開房/跟房對齊參考 */
+
+/* devfix-A topbar 一行: 左圓頭像+Lv+名牌, 右水晶/金幣/迴避卡capsule+郵件紅點+齒輪 */
+html body #phone#phone#phone .topbar.hk-topbar,html body #phone#phone#phone .topbar{display:grid!important;grid-template-columns:60px minmax(0,1fr) 28px 28px!important;grid-template-rows:30px 32px!important;column-gap:4px!important;row-gap:0!important;height:74px!important;min-height:74px!important;padding:6px 8px 2px!important;align-items:center!important;background:transparent!important;border:none!important;box-shadow:none!important;position:relative!important;overflow:visible!important;z-index:20!important}
+html body #phone#phone#phone .topbar::after{content:""!important;position:absolute!important;left:0!important;right:0!important;top:68px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(200,169,110,.75) 18%,rgba(200,169,110,.75) 82%,transparent)!important;z-index:0!important}
+html body #phone#phone#phone .topbar .avatar{grid-column:1!important;grid-row:1/3!important;width:58px!important;height:58px!important;margin:0!important;align-self:start!important;position:relative!important;background:none!important;border:none!important;box-shadow:none!important;z-index:2!important}
+html body #phone#phone#phone .topbar .avatar img{width:58px!important;height:58px!important;border-radius:50%!important;object-fit:cover!important;border:2px solid #C8A96E!important;box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+html body #phone#phone#phone .topbar .avatar .lv{position:absolute!important;right:-9px!important;bottom:0!important;left:auto!important;top:auto!important;padding:1px 6px!important;border-radius:6px!important;background:rgba(18,22,42,.92)!important;border:1px solid rgba(200,169,110,.85)!important;color:#F6D88C!important;font-size:10.5px!important;line-height:1.3!important;clip-path:none!important;z-index:3!important}
+html body #phone#phone#phone .topbar .pills{grid-column:2!important;grid-row:1!important;display:flex!important;gap:4px!important;justify-content:space-between!important;align-items:center!important;margin:0!important;min-width:0!important;z-index:2!important}
+html body #phone#phone#phone .topbar .pill{display:inline-flex!important;align-items:center!important;gap:2px!important;height:26px!important;padding:0 5px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;color:#F5E6C8!important;font-size:10.5px!important;font-weight:700!important;letter-spacing:-.3px!important;white-space:nowrap!important;text-decoration:none!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone .topbar .pill .pic{width:12px!important;height:12px!important;object-fit:contain!important}
+html body #phone#phone#phone .topbar .pill b{color:#F5E6C8!important;font-size:11px!important;font-weight:800!important}
+html body #phone#phone#phone .topbar .who{grid-column:2!important;grid-row:2!important;justify-self:start!important;align-self:center!important;width:auto!important;min-width:82px!important;height:27px!important;margin:0!important;padding:0 14px!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)!important;backdrop-filter:blur(12px)!important;z-index:2!important}
+html body #phone#phone#phone .topbar .who .nm{color:#F5E6C8!important;-webkit-text-fill-color:#F5E6C8!important;background:none!important;font-size:15px!important;font-weight:900!important;letter-spacing:2px!important;margin:0!important;padding:0!important}
+html body #phone#phone#phone .topbar a.ic{grid-row:1!important;width:28px!important;height:28px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.55)!important;border-radius:50%!important;box-shadow:none!important;position:relative!important;z-index:2!important;backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone .topbar a.ic[href="mail.html"]{grid-column:3!important}
+html body #phone#phone#phone .topbar a.ic[href="settings.html"]{grid-column:4!important}
+html body #phone#phone#phone .topbar a.ic img{width:19px!important;height:19px!important;object-fit:contain!important}
+html body #phone#phone#phone .topbar a.ic.hk-mail-dot::after{content:attr(data-unread)!important;display:block!important;position:absolute!important;top:-6px!important;right:-6px!important;min-width:15px!important;height:15px!important;padding:0 3px!important;border-radius:999px!important;background:#e63946!important;color:#fff!important;font-size:10px!important;font-weight:900!important;line-height:15px!important;text-align:center!important;border:1.5px solid #141a30!important;z-index:4!important}
+@media (max-width:380px){
+ html body #phone#phone#phone .topbar .pills{justify-content:flex-start!important}
+ html body #phone#phone#phone .topbar .pill{font-size:9.5px!important;padding:0 4px!important;gap:1px!important}
+ html body #phone#phone#phone .topbar .pill b{font-size:10px!important}
+ html body #phone#phone#phone .topbar .pill .pic{width:11px!important;height:11px!important}
+}
+
+html body #phone .hallhead{padding:10px 14px 0!important}
+html body #phone .hallhead .titlebar{display:flex!important;align-items:center!important;gap:8px!important;width:auto!important;height:auto!important;min-height:52px!important;margin:0!important;padding:0!important;background:none!important;position:relative!important}
+html body #phone .hallhead .titlebar a.back,html body #phone .hallhead .titlebar .back{position:static!important;transform:none!important;left:auto!important;top:auto!important;width:auto!important;height:auto!important;flex:none!important;padding:7px 14px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.75)!important;color:#F5E6C8!important;font-size:14px!important;font-weight:800!important;text-decoration:none!important;backdrop-filter:blur(12px)!important}
+html body #phone .hallhead .titlebar h1.std-title{flex:1!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:10px 0 2px!important;background:none!important;background-image:none!important;filter:none!important;text-align:center!important;position:relative!important;overflow:visible!important}
+html body #phone .hallhead .titlebar h1.std-title::before{content:"☾";position:absolute;top:-4px;left:50%;transform:translateX(-50%);font-size:17px;color:#F6D88C;line-height:1}
+html body #phone .hallhead .titlebar h1.std-title>span{display:block!important;transform:none!important;font-size:29px!important;font-weight:900!important;letter-spacing:3px!important;color:#F2D492!important;-webkit-text-fill-color:#F2D492!important;background:none!important;text-shadow:0 2px 6px rgba(0,0,0,.6)!important;white-space:nowrap!important}
+html body #phone .hallhead .titlebar h1.std-title>span::before{content:"─ ✦ ";font-size:13px;letter-spacing:0;color:#C8A96E;vertical-align:6px}
+html body #phone .hallhead .titlebar h1.std-title>span::after{content:" ✦ ─";font-size:13px;letter-spacing:0;color:#C8A96E;vertical-align:6px}
+html body #phone .tabs{height:48px!important;margin:8px 14px 12px!important;padding:4px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,.75)!important;backdrop-filter:blur(12px)!important}
+html body #phone .tabs button{font-size:17.5px!important}
+html body #phone #panel-create{padding:8px 16px 12px!important;border-radius:16px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,.75)!important;backdrop-filter:blur(12px)!important}
+html body #phone #crowBoard{display:grid!important;grid-template-columns:1fr auto!important;column-gap:10px!important;row-gap:5px!important;align-items:center!important}
+html body #phone #crowBoard .clab{grid-column:1/-1!important;grid-row:1!important;margin:0!important;font-size:17px!important}
+html body #phone #crowBoard .devfix-boardrow{grid-column:1!important;grid-row:2!important;display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important}
+html body #phone #boardLine{font-size:19px!important;font-weight:900!important;color:#F5E6C8!important;white-space:nowrap!important}
+html body #phone #crowBoard .modepill{flex:none!important;padding:3px 12px!important;border-radius:999px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;font-size:12.5px!important;font-weight:900!important;white-space:nowrap!important}
+html body #phone #crowBoard .mini-gold{grid-column:2!important;grid-row:2!important;width:72px!important;height:38px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:10px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;font-size:16px!important;font-weight:900!important;text-decoration:none!important;box-shadow:0 3px 10px rgba(217,169,78,.4)!important;backdrop-filter:none!important}
+html body #phone #modeLine{grid-column:1/-1!important;grid-row:3!important;display:block!important;margin:2px 0 0!important;color:#D8DEEC!important;font-size:13.5px!important;line-height:1.5!important}
+html body #phone #sheriffLine{grid-column:1/-1!important;grid-row:4!important}
+html body #phone .seg{height:40px!important}
+html body #phone #createBtn{width:min(70%,270px)!important;height:54px!important;margin:auto auto 8px!important;border-radius:0!important;clip-path:polygon(18px 8px,30px 0,calc(100% - 30px) 0,calc(100% - 18px) 8px,100% 50%,calc(100% - 18px) calc(100% - 8px),calc(100% - 30px) 100%,30px 100%,18px calc(100% - 8px),0 50%)!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:none!important;color:#3A2204!important;font-size:21px!important;font-weight:900!important;letter-spacing:2px!important;box-shadow:none!important;filter:drop-shadow(0 6px 16px rgba(200,147,58,.55))!important;cursor:pointer!important}
+html body #phone .roomrow .join{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;border:1px solid #F6D88C!important;border-radius:10px!important}
+@media (max-width:400px){
+ html body #phone #boardLine{font-size:17.5px!important}
+ html body #phone .hallhead .titlebar h1.std-title>span{font-size:26px!important}
+}
+</style>
+<script>/* devfix-A: 板子行 12人・狼王守衛+真人可玩pill同行,說明下一行(真板先講6位房號) */
+(function(){try{
+ var line=document.getElementById("boardLine");
+ if(!line||document.querySelector(".devfix-boardrow"))return;
+ if(typeof players!=="undefined"&&typeof board!=="undefined")
+   line.textContent=players+"・"+board.name;
+ var row=document.createElement("div"); row.className="devfix-boardrow";
+ line.before(row); row.appendChild(line);
+ var ml=document.getElementById("modeLine");
+ if(ml){
+  var pill=ml.querySelector(".modepill");
+  if(pill)row.appendChild(pill);
+  var note=ml.querySelector("span:not(.modepill)");
+  if(note&&pill&&pill.classList.contains("real"))
+    note.textContent="建立後獲 6 位房號，唔夠人 Bot 補位";
+ }
+}catch(e){}})();
+</script>
+
+<style id="devfix2-A">
+
+html body #phone#phone#phone .topbar a.ic{background:none!important;border:none!important;box-shadow:none!important}
+html body #phone#phone#phone .topbar a.ic img{width:25px!important;height:25px!important}
+html body #phone#phone#phone .hallhead{margin-top:20px!important}
+html body #phone#phone#phone .hallhead .titlebar h1.std-title>span{font-size:30px!important}
+html body #phone#phone#phone .tabs{height:47px!important;margin:12px 14px!important}
+html body #phone#phone#phone .tabs button{font-size:18px!important}
+html body #phone#phone#phone #panel-create,html body #phone#phone#phone #panel-join{padding:16px!important;border-radius:14px!important}
+html body #phone#phone#phone .clab{font-size:18px!important}
+html body #phone#phone#phone #boardLine{font-size:19px!important}
+html body #phone#phone#phone #crowBoard .mini-gold{width:68px!important;height:36px!important;border-radius:9px!important}
+html body #phone#phone#phone .seg{height:42px!important}
+html body #phone#phone#phone .seg button{font-size:16.5px!important}
+html body #phone#phone#phone #createBtn{height:52px!important;border-radius:14px!important;border:1px solid #F6D88C!important;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%)!important;font-size:20px!important}
+html body #phone#phone#phone .roomrow{min-height:50px!important;border-radius:12px!important}
+html body #phone#phone#phone .roomrow a.join{width:64px!important;min-width:64px!important;height:36px!important;border-radius:9px!important;display:flex!important;align-items:center!important;justify-content:center!important;color:#3A2204!important;-webkit-text-fill-color:#3A2204!important;font-weight:900!important;text-decoration:none!important}
+html body #phone#phone#phone input{font-size:16px!important}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+html body #phone#phone#phone #createBtn{clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)!important}
+html body #phone#phone#phone #panel-create{padding:13px 16px!important}html body #phone#phone#phone .crow{padding:9px 0!important}html body #phone#phone#phone #crowBoard{row-gap:3px!important}
+</style>
+<style id="devfix3-A">
+/* devfix3-A 2027-01-02 100%參照附圖: 比例/留白/玻璃/掣 (只改本頁) */
+html body #phone#phone#phone *{scrollbar-width:none!important}
+html body #phone#phone#phone *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+html body #phone#phone#phone .topbar{display:grid!important;grid-template-columns:76px minmax(0,1fr) 30px 30px!important;grid-template-rows:28px 30px!important;column-gap:4px!important;row-gap:0!important;height:84px!important;min-height:84px!important;padding:6px 10px 2px!important;align-items:center!important;background:transparent!important;border:none!important;box-shadow:none!important;position:relative!important;overflow:visible!important;z-index:20!important}
+html body #phone#phone#phone .topbar::after{content:""!important;position:absolute!important;left:0!important;right:0!important;top:78px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(200,169,110,.75) 18%,rgba(200,169,110,.75) 82%,transparent)!important;z-index:0!important}
+html body #phone#phone#phone .topbar .avatar{grid-column:1!important;grid-row:1/3!important;width:72px!important;height:72px!important;margin:0!important;transform:none!important;left:auto!important;top:auto!important;align-self:start!important;position:relative!important;background:none!important;border:none!important;box-shadow:none!important;z-index:2!important}
+html body #phone#phone#phone .topbar .avatar img{width:72px!important;height:72px!important;border-radius:50%!important;object-fit:cover!important;border:2px solid #C8A96E!important;box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+html body #phone#phone#phone .topbar .avatar .lv{position:absolute!important;right:-8px!important;bottom:1px!important;left:auto!important;top:auto!important;padding:1px 6px!important;border-radius:6px!important;background:rgba(18,22,42,.92)!important;border:1px solid rgba(200,169,110,.85)!important;color:#F6D88C!important;font-size:10.5px!important;line-height:1.3!important;clip-path:none!important;z-index:3!important}
+html body #phone#phone#phone .topbar .pills{grid-column:2!important;grid-row:1!important;display:flex!important;gap:4px!important;justify-content:space-between!important;align-items:center!important;margin:0!important;min-width:0!important;z-index:2!important}
+html body #phone#phone#phone .topbar .pill{display:inline-flex!important;align-items:center!important;gap:2px!important;height:24px!important;padding:0 6px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;color:#F5E6C8!important;font-size:10.5px!important;font-weight:700!important;letter-spacing:-.3px!important;white-space:nowrap!important;text-decoration:none!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone .topbar .pill .pic{width:12px!important;height:12px!important;object-fit:contain!important}
+html body #phone#phone#phone .topbar .pill b{color:#F5E6C8!important;font-size:11px!important;font-weight:800!important}
+html body #phone#phone#phone .topbar .who{grid-column:2!important;grid-row:2!important;justify-self:start!important;align-self:center!important;width:auto!important;min-width:104px!important;height:26px!important;margin:0 0 0 6px!important;padding:0 16px!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;left:auto!important;right:auto!important;top:auto!important;transform:none!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.8)!important;border-radius:4px!important;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)!important;color:#F2D492!important;font-size:15px!important;font-weight:800!important;letter-spacing:2px!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;z-index:2!important}
+html body #phone#phone#phone .topbar a.ic{width:30px!important;height:30px!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;z-index:2!important}
+html body #phone#phone#phone .topbar a.ic img{width:26px!important;height:26px!important;object-fit:contain!important}
+html body #phone#phone#phone .back{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:30px!important;padding:0 12px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.75)!important;color:#F5E6C8!important;font-size:13.5px!important;font-weight:800!important;text-decoration:none!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;white-space:nowrap!important}
+html body #phone#phone#phone .bottomnav{height:68px!important;min-height:68px!important;flex:none!important}
+html body #phone#phone#phone .bottomnav .navrow{height:68px!important}
+html body #phone#phone#phone .bottomnav .navrow a{flex:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;padding:5px 0 4px!important;font-size:13px!important;line-height:1.2!important}
+html body #phone#phone#phone .bottomnav .navrow a img{height:33px!important;width:auto!important;display:block!important}
+html body #phone#phone#phone main{padding-left:14px!important;padding-right:14px!important}
+@media (max-width:380px){html body #phone#phone#phone .topbar{grid-template-columns:70px minmax(0,1fr) 28px 28px!important}html body #phone#phone#phone .topbar .avatar,html body #phone#phone#phone .topbar .avatar img{width:66px!important;height:66px!important}html body #phone#phone#phone .topbar .pill{font-size:9.5px!important;padding:0 4px!important}html body #phone#phone#phone .topbar .who{min-width:92px!important;font-size:14px!important}}
+
+html body #phone#phone#phone .hallhead{position:relative!important;padding:12px 14px 0!important;margin:0!important}
+html body #phone#phone#phone .hallhead .titlebar{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;min-height:44px!important;padding:0!important;margin:0!important;background:none!important}
+html body #phone#phone#phone .hallhead .back{position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%)!important;z-index:3!important}
+html body #phone#phone#phone .hallhead h1.std-title{flex:1!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;background:none!important;background-image:none!important;text-align:center!important;overflow:visible!important}
+html body #phone#phone#phone .hallhead h1.std-title span{font-size:29px!important;font-weight:900!important;color:#F2D492!important;-webkit-text-fill-color:#F2D492!important;letter-spacing:2px!important;transform:none!important;white-space:nowrap!important}
+html body #phone#phone#phone .hallhead h1.std-title span::before{content:"── ✦ "!important;font-size:13px!important;color:#C8A96E!important;vertical-align:8px!important;letter-spacing:0!important}
+html body #phone#phone#phone .hallhead h1.std-title span::after{content:" ✦ ──"!important;font-size:13px!important;color:#C8A96E!important;vertical-align:8px!important;letter-spacing:0!important}
+html body #phone#phone#phone .tabs{height:42px!important;margin:12px 14px 10px!important;border-radius:999px!important}
+html body #phone#phone#phone .tabs button{font-size:17px!important}
+html body #phone#phone#phone main{gap:10px!important;padding-top:2px!important;padding-bottom:12px!important;overflow:hidden!important}
+html body #phone#phone#phone .panel{border-radius:14px!important;border:1px solid rgba(200,169,110,.65)!important;background:rgba(18,22,42,.62)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;padding:16px!important}
+html body #phone#phone#phone .crow .clab{font-size:17px!important}
+html body #phone#phone#phone #boardLine{font-size:19px!important}
+html body #phone#phone#phone .mini-gold{width:60px!important;height:32px!important;border-radius:7px!important;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)!important;font-size:15px!important}
+html body #phone#phone#phone .seg{height:38px!important}
+html body #phone#phone#phone .seg button{font-size:15.5px!important}
+html body #phone#phone#phone #createBtn{width:220px!important;height:50px!important;margin:0 auto!important;border-radius:14px!important;clip-path:none!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:2px solid #FFE9A8!important;color:#3A2204!important;font-size:20px!important;font-weight:900!important;letter-spacing:2px!important;box-shadow:0 0 18px rgba(246,216,140,.45)!important}
+html body #phone#phone#phone #panel-join .crow .clab{padding-left:2px!important}
+html body #phone#phone#phone #panel-join .roomrow{display:flex!important;align-items:center!important;min-height:48px!important;padding:0 12px 0 16px!important;border-radius:12px!important;border:1px solid rgba(200,169,110,.55)!important;background:rgba(18,22,42,.62)!important}
+html body #phone#phone#phone #panel-join .roomrow .rinfo{font-size:16px!important;white-space:nowrap!important}
+html body #phone#phone#phone #panel-join .roomrow .join{margin-left:auto!important;flex:none!important;width:62px!important;height:32px!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:7px!important;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1px solid #F6D88C!important;color:#3A2204!important;font-size:15px!important;font-weight:900!important;text-decoration:none!important}
+html body #phone#phone#phone #joinBtn{width:auto!important;padding:0 18px!important}
+@media (max-width:380px){html body #phone#phone#phone .hallhead h1.std-title span{font-size:26px!important}html body #phone#phone#phone .hallhead h1.std-title span::before,html body #phone#phone#phone .hallhead h1.std-title span::after{content:"✦ "!important}}
+/* batch1: create CTA sits low over harbour like ref */
+html body #phone#phone#phone #createBtn{margin-top:auto!important;margin-bottom:14px!important}
+html body #phone#phone#phone .topbar .who{margin-left:16px!important;background:rgba(18,22,42,.62)!important}
+html body #phone#phone#phone .topbar .avatar .lv{z-index:6!important}
+</style>
+</body>
 </html>

@@ -57,7 +57,7 @@ body{background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","M
 .tabs button.on{background-image:url(assets/crops/ranking196-tab-gold.png);color:#4a2f05;text-shadow:none;box-shadow:none;filter:none}
 .tabs button:active{transform:scale(.96)}
 main{flex:1;overflow-y:auto;padding:8px 12px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none;display:flex;flex-direction:column}
-main::-webkit-scrollbar{display:none}
+main::-webkit-scrollbar{display:none;width:0;height:0}
 .ladder{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:6px}
 /* 三甲卡：直接裁自 196（金冠第1／銀第2／銅第3，連名同分） */
 .podium{display:flex;align-items:flex-end;justify-content:space-between;padding:0 2px}
@@ -95,13 +95,13 @@ main::-webkit-scrollbar{display:none}
 .bottomnav .navrow a.on img{opacity:1;filter:brightness(1.12)}
 .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(0,0,0,.9);color:#f5d76e;padding:10px 16px;border-radius:999px;font-size:13px;display:none;z-index:99;max-width:92%;text-align:center}
 /* Leung 19:03：分頁字體跟金框；標題牌匾兩端孤立金碎片清走；本頁唔要陰影。 */
-#phone .titlebar h1.std-title{background:url(assets/crops/shop-title-standard-clean.png) center/246px 63px no-repeat !important;filter:none}
+#phone .titlebar h1.std-title{background:url(assets/crops/shop-title-standard-clean.png) center/246px 63px no-repeat ;filter:none}
 #phone .titlebar h1.std-title>span{filter:none;text-shadow:none}
 .hrow .rno,.hrow .rname,.hrow .rguild,.hrow .rscore,.note,.empty,.mebar .mn,.mebar .ms,.bottomnav .navrow a{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
 .hrow .rguild{font-weight:700}
 .bottomnav .navrow a.on{font-weight:900}
-#phone .bottomnav .navrow a img{filter:brightness(1.1) !important}
-#phone .bottomnav .navrow a.on img{filter:brightness(1.18) !important}
+#phone .bottomnav .navrow a img{filter:brightness(1.1) }
+#phone .bottomnav .navrow a.on img{filter:brightness(1.18) }
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
@@ -113,7 +113,7 @@ main::-webkit-scrollbar{display:none}
 <script src="assets/tester.js"></script>
 <style>/* audit2E 2026-12-13 round2: borders/fineness/text/font/colour/consistency */
 
-#phone .titlebar a.backbtn{width:64px;height:30px;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border:1px solid #c9a227;outline:1px solid rgba(212,175,55,.35);outline-offset:-4px;border-radius:3px;color:#e8d9ae;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:14px;letter-spacing:1px;display:flex;align-items:center;justify-content:center}
+#phone .titlebar a.backbtn{width:64px;height:30px;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border:1px solid #c9a227;outline:none;border-radius:3px;color:#e8d9ae;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:14px;letter-spacing:1px;display:flex;align-items:center;justify-content:center}
 .tabs button{position:relative;height:36px;padding:0 13px;background:linear-gradient(180deg,#2b1b4d,#170d30 55%,#241243);border:1px solid #c9a227;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.65),inset 0 0 0 2px rgba(212,175,55,.35);color:#e8d9ae}
 .tabs button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);color:#2a1c04;border-color:#8a6d1f}
 .tabs button::before,.tabs button::after{content:"";position:absolute;top:50%;width:5px;height:5px;background:#d4af37;transform:translateY(-50%) rotate(45deg)}
@@ -135,7 +135,7 @@ main{padding-top:6px}
 body #phone .titlebar a.backbtn{height:44px}
 body .tabs button{height:44px}
 body .hrow .rguild{font-size:11.5px;padding:2px 9px}
-@media (prefers-reduced-motion:reduce){body *{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){body *{animation:none;transition:none}}
 </style>
 <style>/* corner-text-audit-2026-12-13 Group C */
 /* 提示 pill 句太長貼兩邊框:收細字加內距;行分數貼右框;tabs 四字貼菱形 */
@@ -151,127 +151,155 @@ main{padding-bottom:20px;scroll-padding-bottom:20px}
 <style>/* recheck-2026-12-13-1725 ranking padding */
 
 /* ranking padding：尾行唔切字、行內左右留位、捲動吸附唔停喺半行 */
-main{padding:10px 12px 22px !important;scroll-padding-bottom:22px !important;scroll-snap-type:y proximity !important;scrollbar-width:thin !important;scrollbar-color:#8a6d1f #160a2e !important}
-main::-webkit-scrollbar{display:block !important;width:5px !important}
-main::-webkit-scrollbar-track{background:#160a2e !important;border-radius:3px !important}
-main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a8842a,#5e470f) !important;border-radius:3px !important}
-.ladder{gap:8px !important;padding-bottom:4px !important}
-.podium{padding:2px 4px 0 !important}
-.hrow{padding:0 26px !important;scroll-snap-align:start !important}
-.hrow+.hrow{margin-top:8px !important}
-.note{margin:4px 0 10px !important;padding:5px 18px !important}
-.mebar{margin:6px 12px 10px !important}
-.mebar .mn{left:36px !important}.mebar .ms{right:36px !important}
+main{padding:10px 12px 22px ;scroll-padding-bottom:22px ;scroll-snap-type:y proximity ;scrollbar-width:none ;}
+main::-webkit-scrollbar{display:none;width:0;height:0}
+main::-webkit-scrollbar-track{display:none;width:0;height:0}
+main::-webkit-scrollbar-thumb{display:none;width:0;height:0}
+.ladder{gap:8px ;padding-bottom:4px }
+.podium{padding:2px 4px 0 }
+.hrow{padding:0 26px ;scroll-snap-align:start }
+.hrow+.hrow{margin-top:8px }
+.note{margin:4px 0 10px ;padding:5px 18px }
+.mebar{margin:6px 12px 10px }
+.mebar .mn{left:36px }.mebar .ms{right:36px }
 
 </style>
 <style>/* 裝飾金線 2026-12-13：分頁下/面板頂菱形金線，唔壓字 */
-.tabs{position:relative;padding-bottom:8px !important}
+.tabs{position:relative;padding-bottom:8px }
 .tabs::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:2px;background:linear-gradient(90deg,transparent,#c9a227 18%,#ffe9a3 50%,#c9a227 82%,transparent)}
-.signpanel,.task{border-top:2px solid rgba(212,175,55,.75) !important}
-main{scrollbar-width:thin !important;scrollbar-color:#e8c95e #160a2e !important}
+.signpanel,.task{border-top:2px solid rgba(212,175,55,.75) }
+main{scrollbar-width:none ;}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
 <style>/* mobile-375-430 ranking: 頂欄/標題欄收窄唔裁、tabs 44px */
 @media (max-width:430px){
-.titlebar{height:58px !important;margin-top:2px !important}
-#phone .titlebar a.backbtn{left:8px !important;width:56px !important;height:44px !important}
-.tabs{padding:8px 10px 0 !important;gap:5px !important}
-.tabs button{height:44px !important;font-size:13px !important;padding:0 6px !important}
-main{padding:8px 10px calc(28px + env(safe-area-inset-bottom)) !important;scroll-padding-bottom:calc(28px + env(safe-area-inset-bottom)) !important;scrollbar-width:thin !important;scrollbar-color:#c9a227 #160a2e !important}
-main::-webkit-scrollbar{display:block !important;width:5px !important}
-main::-webkit-scrollbar-track{background:#160a2e !important;border-radius:3px !important}
-main::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e8c95e,#8a6d1f) !important;border-radius:3px !important}
-.podium .pod1{width:min(112px,30vw) !important;height:auto !important}
-.podium .pod2,.podium .pod3{width:min(100px,27vw) !important;height:auto !important}
-.hrow{padding:0 16px !important}
+.titlebar{height:58px ;margin-top:2px }
+#phone .titlebar a.backbtn{left:8px ;width:56px ;height:44px }
+.tabs{padding:8px 10px 0 ;gap:5px }
+.tabs button{height:44px ;font-size:13px ;padding:0 6px }
+main{padding:8px 10px calc(28px + env(safe-area-inset-bottom)) ;scroll-padding-bottom:calc(28px + env(safe-area-inset-bottom)) ;scrollbar-width:none ;}
+main::-webkit-scrollbar{display:none;width:0;height:0}
+main::-webkit-scrollbar-track{display:none;width:0;height:0}
+main::-webkit-scrollbar-thumb{display:none;width:0;height:0}
+.podium .pod1{width:min(112px,30vw) ;height:auto }
+.podium .pod2,.podium .pod3{width:min(100px,27vw) ;height:auto }
+.hrow{padding:0 16px }
 .hrow .rname{overflow:hidden;text-overflow:ellipsis}
-.mebar{margin:4px 10px 8px !important}
-main{scroll-snap-type:none !important}.hrow{scroll-snap-align:none !important}
+.mebar{margin:4px 10px 8px }
+main{scroll-snap-type:none }.hrow{scroll-snap-align:none }
 }
 </style>
-<style>/* ninefix51-C: 排行榜重試掣 goldbtn 補 CSS（之前白底預設掣，同公會/郵件金掣一致） */.goldbtn{padding:12px 34px;min-height:44px;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;outline:1px solid rgba(122,90,8,.55);outline-offset:-4px;border-radius:3px;color:#2a1c04;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:16px !important;cursor:pointer}.goldbtn:active{transform:translateY(1px)}</style><style>/* 核心頁全局 design system 2026-12-31 Leung：頂欄真數據膠囊、底導覽當前亮金、玻璃卡、金掣 */
-#phone{height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);
-  padding-bottom:env(safe-area-inset-bottom)}
-#phone .tester-badge{display:none!important}
-#phone .topbar{background:rgba(10,14,30,.55)!important;backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(200,169,110,.35)}
-#phone .topbar .pill{background:rgba(18,22,42,.78)!important;border:1px solid rgba(200,169,110,.55)!important;
-  border-radius:999px!important;color:#F5E6C8!important}
-#phone .topbar .pill b{color:#F5E6C8!important}
-#phone .topbar .who .nm{color:#F5E6C8!important}
-#phone .std-title span{color:#F6D88C!important;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-/* 底導覽當前頁亮金＋底線 */
-#phone .bottomnav{background:rgba(12,16,34,.94)!important;border-top:1px solid rgba(200,169,110,.4)!important;
-  backdrop-filter:blur(10px)}
-#phone .bottomnav .navrow a{color:#B8C0D4!important;position:relative}
-#phone .bottomnav .navrow a.on{color:#F6D88C!important;background:rgba(200,169,110,.14)!important}
-#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:22%;right:22%;bottom:3px;
-  height:3px;border-radius:999px;background:linear-gradient(90deg,#F6D88C,#C8933A)}
-/* tabs 膠囊金選中 */
-#phone .tabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
-  border-radius:999px;padding:4px;backdrop-filter:blur(10px)}
-#phone .tabs button,#phone .tabs a{border-radius:999px!important;color:#B8C0D4!important;
-  background:transparent!important;border:0!important}
-#phone .tabs button.on,#phone .tabs a.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;box-shadow:0 4px 14px rgba(200,147,58,.5)}
-#phone .subtabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
-  border-radius:12px;padding:3px}
-#phone .subtabs button{border-radius:9px!important;color:#B8C0D4!important;background:transparent!important}
-#phone .subtabs button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
-/* 玻璃卡 */
-#phone .game,#phone .card,#phone #list>*{
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.4)}
-#phone .gname{color:#F6D88C!important}
-#phone .desc{color:#E8DCC0!important}
-#phone .mpill{background:rgba(60,48,20,.6)!important;border:1px solid rgba(200,169,110,.7)!important;
-  color:#F6D88C!important;border-radius:999px!important}
-#phone .gbtn,#phone .gbtnrow button{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:999px!important;
-  box-shadow:0 6px 18px rgba(200,147,58,.45)}
-#phone .mg-reward{background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.75)!important;
-  border-radius:999px!important;color:#F5E6C8!important;backdrop-filter:blur(10px)}
-/* 板子：搜尋圓掣、共40板、行內插畫淡出 */
-#phone .hksearch-btn{border-radius:50%!important;background:rgba(18,22,42,.85)!important;
-  border:1px solid rgba(200,169,110,.75)!important;color:#F6D88C!important}
-#phone #modelLegend{color:#E8DCC0!important;text-align:center}
-#phone #list img{mask-image:linear-gradient(90deg,transparent,#000 28%);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 28%)}
-/* 好友 */
-#phone .searchbox,#phone .searchrow input{background:rgba(18,22,42,.85)!important;
-  border:1px solid rgba(200,169,110,.55)!important;border-radius:12px!important;color:#F5E6C8!important}
-#phone #addBtn{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:12px!important}
-#phone .visitbar{display:block;text-align:center;padding:14px;border-radius:14px;
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
-  color:#F6D88C!important;font-weight:900;text-decoration:none}
-#phone #flist>*{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px)}
-/* 個人檔案 */
-#phone .editrow input{background:rgba(10,14,30,.75)!important;border:1px solid rgba(150,165,200,.45)!important;
-  border-radius:12px!important;color:#F5E6C8!important;min-height:52px;font-size:17px!important}
-#phone #copyId{border-radius:9px!important;padding:6px 16px!important;font-size:13px!important;
-  background:rgba(60,48,20,.55)!important;color:#F6D88C!important}
-#phone #saveProfile{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:14px!important;min-height:56px;
-  font-size:18px!important;font-weight:900;box-shadow:0 8px 22px rgba(200,147,58,.5)}
-#phone #ownedTitles button{border-radius:999px!important}
+<style>/* ninefix51-C: 排行榜重試掣 goldbtn 補 CSS（之前白底預設掣，同公會/郵件金掣一致） */.goldbtn{padding:12px 34px;min-height:44px;background:linear-gradient(180deg,#ffe9a3,#e8b93e 55%,#b8860b);border:1px solid #8a6d1f;outline:none;border-radius:3px;color:#2a1c04;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:16px ;cursor:pointer}.goldbtn:active{transform:translateY(1px)}</style><style>
+/* R2 全面重構 2027-01-01：單層玻璃/統一頂底欄（原 design-system 區塊重寫，無 ） */
+html,body{height:100dvh;overflow:hidden}
+html body #phone{height:100dvh;max-height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);color:#F5E6C8}
+html body #phone#phone main,html body #phone#phone #scroll,html body #phone#phone .panelcard{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html body #phone#phone main::-webkit-scrollbar,html body #phone#phone #scroll::-webkit-scrollbar,html body #phone#phone .panelcard::-webkit-scrollbar{display:none;width:0;height:0}
+html body #phone#phone *{scrollbar-width:none}
+html body #phone#phone *::-webkit-scrollbar{display:none;width:0;height:0}
+/* topbar：頭像Lv名 8px + 3膠囊 + 設定/信件紅點 */
+html body #phone#phone .topbar{display:flex;align-items:flex-start;gap:8px;padding:8px 12px 4px;background:transparent;backdrop-filter:none;border:0}
+html body #phone#phone .topbar .avatar{flex:none}
+html body #phone#phone .topbar .who{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;padding:4px 12px}
+html body #phone#phone .topbar .who .nm,html body #phone#phone .topbar .nm{color:#F5E6C8}
+html body #phone#phone .topbar .pills{display:flex;gap:8px;flex:1;justify-content:flex-end}
+html body #phone#phone .topbar .pill{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;box-shadow:none}
+html body #phone#phone .topbar .pill b{color:#F5E6C8}
+html body #phone#phone .topbar .ic{position:relative;flex:none;background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:50%;backdrop-filter:blur(12px);box-shadow:none}
+html body #phone#phone .topbar .mail-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#e63946;border:1.5px solid #fff3;z-index:3;pointer-events:none}
+/* title */
+html body #phone#phone .titlebar{flex:none}
+html body #phone#phone .std-title{background-image:none;background:transparent;border:0;box-shadow:none}
+html body #phone#phone .std-title span{color:#F6D88C;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+html body #phone#phone .backbtn,html body #phone#phone .back,html body #phone#phone .backchev,html body #phone#phone .plaquebtn{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;box-shadow:none;outline:none}
+html body #phone#phone .plaquebtn .plaque-tx{color:#F5E6C8}
+/* tabs 膠囊 */
+html body #phone#phone .tabs{flex:none;display:flex;gap:6px;padding:10px 14px 6px;background:transparent;border:0;overflow-x:auto;scrollbar-width:none}
+html body #phone#phone .tabs::-webkit-scrollbar{display:none;width:0;height:0}
+html body #phone#phone .tabs button,html body #phone#phone .tabs a{flex:1 1 0;min-width:0;height:38px;padding:0 4px;border-radius:999px;background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);backdrop-filter:blur(12px);color:#B8C0D4;font-weight:700;font-size:13.5px;box-shadow:none;outline:none;white-space:nowrap}
+html body #phone#phone .tabs button.on,html body #phone#phone .tabs a.on{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;border-color:#F6D88C;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)}
+html body #phone#phone .tabs button:active,html body #phone#phone .tabs a:active{transform:scale(.96)}
+html body #phone#phone .seasonbtn{border-radius:999px;background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);color:#B8C0D4;backdrop-filter:blur(12px)}
+html body #phone#phone .seasonbtn.on{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)}
+/* 單層玻璃卡 */
+html body #phone#phone .card,html body #phone#phone .item,html body #phone#phone .hrow,html body #phone#phone .mebar,html body #phone#phone .headcard,html body #phone#phone .panelcard,html body #phone#phone .announce,html body #phone#phone .recrow,html body #phone#phone .roomrow,html body #phone#phone .slot,html body #phone#phone .nj-hero,html body #phone#phone .emptybox{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:16px;backdrop-filter:blur(12px);box-shadow:0 10px 26px rgba(0,0,0,.35);outline:none}
+html body #phone#phone .item .art,html body #phone#phone .item .cardart{background:transparent;border:0;box-shadow:none;outline:none}
+html body #phone#phone .item .nm,html body #phone#phone .gname,html body #phone#phone .rname,html body #phone#phone .recname,html body #phone#phone .roomname{color:#F5E6C8;background:transparent}
+html body #phone#phone .desc,html body #phone#phone .gsub,html body #phone#phone .recsub,html body #phone#phone .atext,html body #phone#phone .pline,html body #phone#phone .note{color:#B8C0D4}
+html body #phone#phone .note{background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px)}
+/* modal 0.85 */
+html body #phone#phone .modal,html body #phone#phone .pick-card,html body #phone#phone #picker .pick-card,html body #phone#phone .sheet,html body #phone#phone .dialog{background:rgba(18,22,42,.85);border:1px solid rgba(200,169,110,.75);border-radius:16px;backdrop-filter:blur(12px)}
+/* 主掣：唯一發光琥珀 999 */
+html body #phone#phone .goldbtn,html body #phone#phone .buy,html body #phone#phone .claimall,html body #phone#phone .gbtn{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;border:1px solid #F6D88C;border-radius:999px;box-shadow:0 4px 18px rgba(200,147,58,.55);outline:none;font-weight:900}
+html body #phone#phone .goldbtn:active,html body #phone#phone .buy:active,html body #phone#phone .claimall:active,html body #phone#phone .gbtn:active{transform:scale(.96)}
+html body #phone#phone .buy:disabled{background:rgba(46,90,64,.75);color:#D8F0DC;border-color:rgba(140,200,150,.7);box-shadow:none}
+/* 次要：玻璃幼金邊 */
+html body #phone#phone .ghostbtn,html body #phone#phone .pricebtn,html body #phone#phone .mbtn,html body #phone#phone .pick-close,html body #phone#phone .linkbtn{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;box-shadow:none;outline:none}
+html body #phone#phone .pricebtn.coin{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;border-color:#F6D88C;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)}
+html body #phone#phone .ghostbtn:active,html body #phone#phone .pricebtn:active,html body #phone#phone .mbtn:active{transform:scale(.96)}
+/* shop 2欄卡：名頂/圖中/價/掣，留白照參考圖 */
+html body #phone#phone .grid2,html body #phone#phone .grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:6px 14px 14px}
+html body #phone#phone .item{padding:14px 12px 16px;text-align:center}
+html body #phone#phone .item .nm{font-size:16px;font-weight:800;padding:0 2px 10px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #phone#phone .item .art{height:150px;display:flex;align-items:center;justify-content:center}
+html body #phone#phone .item .art img{max-width:100%;max-height:100%;object-fit:contain}
+html body #phone#phone .item.person .art{height:190px}
+html body #phone#phone .item .pr{color:#F5E6C8;font-weight:800;padding:10px 0 8px}
+html body #phone#phone .item .buy{min-width:118px;height:40px;padding:0 22px}
+html body #phone#phone .item.row{text-align:left}
+html body #phone#phone .sec,html body #phone#phone .divider,html body #phone#phone .mydivider{color:#F6D88C}
+/* ranking 頒獎台+列 */
+html body #phone#phone .podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;padding:14px 14px 4px}
+html body #phone#phone .pod{flex:1;text-align:center}
+html body #phone#phone .podav{display:block;margin:0 auto;border-radius:50%;overflow:hidden;border:2px solid rgba(200,169,110,.75)}
+html body #phone#phone .pod1 .podav{width:92px;height:92px;border-color:#F6D88C;box-shadow:0 0 22px rgba(246,216,140,.55)}
+html body #phone#phone .pod2 .podav,html body #phone#phone .pod3 .podav{width:76px;height:76px}
+html body #phone#phone .podav img{width:100%;height:100%;object-fit:cover}
+html body #phone#phone .podbase{background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);border-radius:16px;backdrop-filter:blur(12px);padding:10px 4px;margin-top:8px}
+html body #phone#phone .pod1 .podbase{background:rgba(120,86,28,.55)}
+html body #phone#phone .podname{color:#F5E6C8;font-weight:800}
+html body #phone#phone .podscore,html body #phone#phone .rscore{color:#F6D88C;font-weight:800}
+html body #phone#phone .hrow{display:flex;align-items:center;gap:10px;margin:0 14px 10px;padding:12px 14px}
+html body #phone#phone .mebar{margin:6px 14px 10px;padding:12px 14px}
+html body #phone#phone .rguild{background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);border-radius:999px;color:#B8C0D4;padding:2px 10px}
+/* bottom tab 固定5 亮金底線 */
+html body #phone#phone .bottomnav{flex:none;position:relative;background:rgba(12,16,34,.92);background-image:none;border-top:1px solid rgba(200,169,110,.75);backdrop-filter:blur(12px);padding-bottom:env(safe-area-inset-bottom);box-shadow:none}
+html body #phone#phone .bottomnav .navrow{display:flex}
+html body #phone#phone .bottomnav .navrow a{flex:1;color:#B8C0D4;position:relative;border:0;background:transparent}
+html body #phone#phone .bottomnav .navrow a.on{color:#F6D88C;background:rgba(200,169,110,.14)}
+html body #phone#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#F6D88C,transparent);box-shadow:0 0 10px rgba(246,216,140,.8)}
+
+html body #phone#phone .tabs{padding:10px 12px 6px;gap:5px;overflow:visible}
+html body #phone#phone .tabs button,html body #phone#phone .tabs a{font-size:11.5px;height:38px;padding:0 2px;overflow:hidden}
+html body #phone#phone .titlebar .backbtn,html body #phone#phone .titlebar .back,html body #phone#phone .titlebar .backchev,html body #phone#phone .titlebar .plaquebtn{width:auto;min-width:64px;height:36px;padding:0 12px;font-size:14px;overflow:visible;white-space:nowrap}
+html body #phone#phone .item .art{border:0;background:transparent;box-shadow:none}
+html body #phone#phone .buy{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);border-radius:999px}
+html body #phone#phone .bottomnav .navrow a.on::after{bottom:2px}
+
+html body #phone#phone .tabs button::before,html body #phone#phone .tabs button::after,html body #phone#phone .tabs a::before,html body #phone#phone .tabs a::after{content:none;display:none}
+html body #phone#phone .mebar{position:relative;flex:none;height:64px;display:flex;align-items:center;gap:10px;overflow:hidden}
+html body #phone#phone .mebar .mn,html body #phone#phone .mebar .ms{position:static;color:#F6D88C;font-weight:900;white-space:nowrap}
+html body #phone#phone .mebar .ms{margin-left:auto}
+html body #phone#phone .mebar .meav{position:static;width:44px;height:44px;flex:none;border-radius:50%;object-fit:cover;border:1px solid rgba(200,169,110,.75)}
+html body #phone#phone .mebar .meinfo{position:static;color:#F5E6C8;font-weight:800;white-space:nowrap}
+html body #phone#phone .podcrown{width:44px;height:auto;display:block;margin:0 auto -4px}
+html body #phone#phone .goldbtn::before,html body #phone#phone .goldbtn::after{content:none;display:none}
 </style>
 <style>/* 任務/排行榜/設定 2026-12-31：隱scrollbar、玻璃卡、刪除暗紅、STT唔復活 */
 #phone *{scrollbar-width:none}
-#phone *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#phone *::-webkit-scrollbar{display:none;width:0;height:0}
 #phone .card,#phone .row-card,#phone .taskcard,#phone .rankrow{
- background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
- border-radius:16px!important;backdrop-filter:blur(10px)}
-#deleteAcctBtn{color:#ff8a7a!important;background:rgba(90,20,20,.55)!important;
- border:1px solid rgba(200,80,70,.7)!important;border-radius:10px!important;padding:6px 14px!important}
-</style><style>input,textarea,select{font-size:16px!important}
-#spectateBack:not(.on) input{pointer-events:none!important}
-input[readonly]{pointer-events:none!important}</style></head>
+ background:rgba(18,22,42,.82);border:1px solid rgba(200,169,110,.6);
+ border-radius:16px;backdrop-filter:blur(10px)}
+#deleteAcctBtn{color:#ff8a7a;background:rgba(90,20,20,.55);
+ border:1px solid rgba(200,80,70,.7);border-radius:10px;padding:6px 14px}
+</style><style>input,textarea,select{font-size:16px}
+#spectateBack:not(.on) input{pointer-events:none}
+input[readonly]{pointer-events:none}</style></head>
 <body>
 <div id="phone">
-<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
-<div class="topdiv"></div>
+<div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><span class="nm">阿傑</span></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="shop.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+
 <div class="titlebar"><a class="backbtn" href="index.html" aria-label="返回">‹ 返回</a><h1 class="std-title"><span>排行榜</span></h1></div>
 <div class="tabs" id="rtabs">
   <button data-t="ladder" class="on">天梯積分</button>
@@ -287,9 +315,9 @@ input[readonly]{pointer-events:none!important}</style></head>
 <style>.seasonbtn{padding:7px 14px;border-radius:999px;border:1px solid rgba(212,175,55,.7);background:transparent;color:#ecd28f;font-weight:900;cursor:pointer}
 .seasonbtn.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04}</style>
 <main id="rbody"></main>
-<div class="mebar" id="mebar"><img loading="lazy" decoding="async" src="assets/crops/ranking196-own.png" alt="阿傑 (LV.1)"><span class="cover" aria-hidden="true"></span><span class="mn" id="meRank">未上榜</span><span class="ms" id="meScore">0 分</span></div>
+<div class="mebar" id="mebar"><span class="mn" id="meRank">未上榜</span><img class="meav" id="meAv" loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt=""><span class="meinfo"><span class="mename" id="meName"></span></span><span class="ms" id="meScore">0 分</span></div>
 <nav class="bottomnav">
-    <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    
     <div class="navrow"><a href="index.html" class="on"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
   </nav>
 <div class="toast" id="toast"></div>
@@ -321,26 +349,51 @@ function ladderList(){
   });
   return bots.concat([selfRow()]).sort(function(a,b){ return b.score - a.score; });
 }
-function rowHTML(r, rank, scoreText){
+function avFor(r){
   /* ninefix54-B: 名係 toString 等原型名唔好拎到 function 做頭像；av 只准本站/data */
-  var av = r.me ? (window.HKAvatar ? HKAvatar.src() : "assets/crops/ajie-avatar-256.webp")
+  return r.me ? (window.HKAvatar ? HKAvatar.src() : "assets/crops/ajie-avatar-256.webp")
     : ((Object.prototype.hasOwnProperty.call(CANON_AV, r.name) && CANON_AV[r.name]) ||
        (/^(assets\/|data:image\/)/.test(String(r.av || "")) && String(r.av).length <= 2048 ? r.av : "assets/crops/ajie-avatar-256.webp")); /* ninefix61-B: 巨量data頭像封頂 */
+}
+function podiumHTML(top){
+  /* 效果圖 E：圓頭像＋金銀銅環＋台座，名/分/頭像全部由榜單數據出，唔焗圖 */
+  var order = [1, 0, 2];
+  return '<div class="podium">' + order.map(function(i){
+    var r = top[i]; if (!r) return '<div class="pod pod' + (i+1) + '"></div>';
+    return '<div class="pod pod' + (i+1) + (r.me ? ' podme' : '') + '">' +
+      (i === 0 ? '<svg class="podcrown" viewBox="0 0 48 28" aria-hidden="true"><path d="M4 24 L2 8 L15 16 L24 3 L33 16 L46 8 L44 24 Z" fill="#f2c14e" stroke="#8a5f10" stroke-width="1.6"/><circle cx="24" cy="19" r="2.6" fill="#7a1f2b"/></svg>' : '') +
+      '<span class="podav"><img loading="lazy" decoding="async" src="' + H.esc(avFor(r)) + '" alt="' + escCap61(r.name) + '"></span>' +
+      '<span class="podno">' + (i+1) + '</span>' +
+      '<div class="podbase"><div class="podname">' + escCap61(r.name) + (r.me ? '（你）' : '') + '</div>' +
+      '<div class="podscore">' + r.podScore + '</div></div></div>';
+  }).join("") + '</div>';
+}
+function rowHTML(r, rank, scoreText){
+  var av = avFor(r);
   return '<div class="hrow"' + (r.me ? ' style="outline:1px solid #ffe9a3;outline-offset:-1px"' : '') + '>' +
-    '<div class="rno">' + rank + '</div>' +
+    '<div class="rno' + (rank <= 3 ? ' rno' + rank : '') + '">' + rank + '</div>' +
     '<img loading="lazy" decoding="async" class="rav" src="' + H.esc(av) + '" alt="' + escCap61(r.name) + '">' + /* ninefix61-B */
     '<div class="rinfo"><div class="rname">' + escCap61(r.name) + (r.me && r.title ? '「' + escCap61(r.title, 30) + '」' : '') + (r.me ? '（你）' : '') + '</div>' +
     ((r.guild || r.source) ? '<div class="rguild">' +
       [(typeof r.guild === "string" ? r.guild.slice(0, 80) : ""), r.source === "server" ? "伺服器記錄" /* ninefix61-B */
         : r.source === "cloud-save-history" ? "舊歷史（雲存檔）" : ""]
         .filter(Boolean).map(function(x){ return H.esc(x); }).join(" · ") +
-      '</div>' : '') + '</div>' +
+      '</div>' : '<div class="rguild rnone">—</div>') + '</div>' +
     '<div class="rscore">' + scoreText + '</div></div>';
 }
 function paintMe(){
   var mn = document.getElementById("meRank"), ms = document.getElementById("meScore");
   var bar = document.getElementById("mebar");
   bar.classList.toggle("guildbar", curT === "guild");
+  bar.setAttribute("data-tab", curT);
+  /* 個人條真身份：名讀 profile、等級讀頂欄、頭像讀 HKAvatar，唔焗阿傑 */
+  var prof = H.profile(), lvEl = document.querySelector(".topbar .avatar .lv i");
+  var lvTxt = lvEl && /^Lv\.\d+$/.test(lvEl.textContent.trim()) ? lvEl.textContent.trim() : "Lv.1";
+  document.getElementById("meName").textContent = prof.name + " (" + lvTxt.toUpperCase() + ")";
+  var _mt=document.querySelector(".mebar .metitle"); if(!_mt){_mt=document.createElement("span");_mt.className="metitle";document.querySelector(".mebar .meinfo").appendChild(_mt);} var _sc=selfRow().score; _mt.textContent=prof.title||(_sc>=2000?"狼王":_sc>=1000?"精英市民":_sc>0?"市民":"見習市民"); _mt.style.display="";
+  var meAv = document.getElementById("meAv");
+  meAv.src = window.HKAvatar ? HKAvatar.src() : "assets/crops/ajie-avatar-256.webp";
+  meAv.alt = prof.name;
   if (!(window.HKTester && HKTester.isOn())) {
     /* ninefix2-D 2026-12-17 正式模式：底欄唔可以用演示名單計假名次，
        只顯示自己本機真分/勝率/公會名 + 未連伺服器（server 無排行 endpoint）。 */
@@ -402,8 +455,6 @@ function paintMe(){
   var me = list[idx];
   mn.textContent = me.score > 0 ? "第 " + (idx+1) + " 名" : "未上榜";
   ms.textContent = H.fmt(me.score) + " 分";
-  var img = document.querySelector(".mebar img");
-  if (img) img.alt = me.name + " (LV.1)";
 }
 /* 第四批 B：正式模式接 GET /api/ranking 真數據，逐行 source 標明
    伺服器記錄（真人房逐局結算）定舊歷史（雲存檔最近20局）。
@@ -561,11 +612,19 @@ function render(){
       paintMe(); return;
     }
     var myRank = myServerRank(curT);
+    var podHtml = "";
+    if (curT === "ladder" && srows.length >= 3) {
+      podHtml = podiumHTML(srows.slice(0, 3).map(function(r, i){
+        return { name: r.name, av: "assets/crops/ajie-avatar-256.webp",
+          me: myRank === i + 1, podScore: H.fmt(r.score) + " 分" };
+      }));
+      srows = srows.slice(3);
+    }
     el.innerHTML = '<p class="note">真人排行 · ' +
       (rankSeason === "current"
         ? "本月賽季（" + H.esc(rankSeasonLabel) + "，只計伺服器結算記錄）"
         : "全部賽季 · 伺服器記錄優先，舊歷史係雲存檔最近20局") +
-      ' · 段位由天梯分推導，3 場先定級</p>' +
+      ' · 段位由天梯分推導，3 場先定級</p>' + podHtml +
       srows.map(function(r, i){
         var row = { name: r.name, score: r.score, games: r.games,
           winRate: r.winRate,
@@ -575,8 +634,8 @@ function render(){
               " 分升" + r.nextTier.slice(0, 30) + "）" : "") : "",
           source: r.source,
           av: "assets/crops/ajie-avatar-256.webp",
-          me: myRank === i + 1 };
-        return rowHTML(row, i + 1, curT === "win"
+          me: myRank === i + 1 + (podHtml ? 3 : 0) };
+        return rowHTML(row, i + 1 + (podHtml ? 3 : 0), curT === "win"
           ? winPct(r.winRate) + "% · " + numN(r.games) + " 場"
           : H.fmt(r.score) + " 分");
       }).join("");
@@ -592,12 +651,10 @@ function render(){
       rows = rows.concat([list.filter(function(r){ return r.me; })[0]]);
     var selfRank = list.findIndex(function(r){ return r.me; }) + 1;
     el.innerHTML = note + (selfRank >= 1 && selfRank <= 3 && list[selfRank-1].score > 0
-      ? '<p class="note">你而家排第 ' + selfRank + ' 名（頒獎台圖係本機演示三甲，你嗰行喺下面標示）。</p>' : '') +
-      '<div class="ladder"><div class="podium">' +
-      '<img loading="lazy" decoding="async" class="pod2" src="assets/crops/ranking196-pod2.png" alt="第2名 小琳 2,810 分（本機演示）">' +
-      '<img loading="lazy" decoding="async" class="pod1" src="assets/crops/ranking196-pod1.png" alt="第1名 夜神K 2,980 分（本機演示）">' +
-      '<img loading="lazy" decoding="async" class="pod3" src="assets/crops/ranking196-pod3.png" alt="第3名 大雄 2,690 分（本機演示）">' +
-      '</div><div class="rankrows">' + rows.map(function(r){
+      ? '<p class="note">你而家排第 ' + selfRank + ' 名（頒獎台係本機演示三甲，你嗰行喺下面標示）。</p>' : '') +
+      '<div class="ladder">' + podiumHTML(list.slice(0, 3).map(function(r){
+        return { name: r.name, av: r.av, me: !!r.me, podScore: H.fmt(r.score) + " 分" };
+      })) + '<div class="rankrows">' + rows.map(function(r){
         return rowHTML(r, list.indexOf(r) + 1, H.fmt(r.score) + " 分");
       }).join("") + '</div></div>';
   } else if (curT === "win") {
@@ -659,83 +716,83 @@ document.getElementById("rtabs").addEventListener("click", function(e){
 render(); H.paint();
 </script>
 <script src="assets/avatar-apply.js"></script>
-<style id="font-audit-c-20261213">
+<style>
 /* 字體審計C組 2026-12-13：暗黑哥德金統一層級。
    家族 Noto Serif TC；標題900／按鈕·標籤700／正文600。
    本地字檔只有 Serif 700/900，600 由瀏覽器配 700 字形（computed 仍為600）。 */
-#phone,#phone *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif!important}
+#phone,#phone *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif}
 #phone{font-weight:600}
-#phone p,#phone li,#phone td,#phone input,#phone textarea,#phone select{font-weight:600!important;word-break:break-word}
+#phone p,#phone li,#phone td,#phone input,#phone textarea,#phone select{font-weight:600;word-break:break-word}
 #phone p{line-height:1.65}
-#phone h1,#phone h2,#phone h3,#phone h4,#phone .std-title>span{font-weight:900!important}
-#phone button,#phone a,#phone label{font-weight:700!important}
-#phone .bottomnav a{font-weight:700!important}
-#phone .bottomnav a.on{font-weight:900!important}
-#phone .pill{font-weight:600!important}
-#phone .pill b{font-weight:700!important}
-#phone .topbar .nm{font-weight:900!important}
-#phone .topbar .avatar .lv i{font-weight:900!important}
-#phone .gbtn,#phone .bigbtn,#phone .go,#phone .ov-btn,#phone .gplaque{font-weight:900!important}
+#phone h1,#phone h2,#phone h3,#phone h4,#phone .std-title>span{font-weight:900}
+#phone button,#phone a,#phone label{font-weight:700}
+#phone .bottomnav a{font-weight:700}
+#phone .bottomnav a.on{font-weight:900}
+#phone .pill{font-weight:600}
+#phone .pill b{font-weight:700}
+#phone .topbar .nm{font-weight:900}
+#phone .topbar .avatar .lv i{font-weight:900}
+#phone .gbtn,#phone .bigbtn,#phone .go,#phone .ov-btn,#phone .gplaque{font-weight:900}
 #phone input::placeholder,#phone textarea::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:600}
-#phone #rtabs button{font-weight:700!important}#phone #rtabs button.on{font-weight:900!important}#phone .note,#phone .rguild{font-weight:600!important}#phone .rname{font-weight:700!important}#phone .rscore,#phone .rno{font-weight:900!important}
+#phone #rtabs button{font-weight:700}#phone #rtabs button.on{font-weight:900}#phone .note,#phone .rguild{font-weight:600}#phone .rname{font-weight:700}#phone .rscore,#phone .rno{font-weight:900}
 </style>
 <style>/* rank-fix-2026-12-14: 隱藏原生黃捲軸、公會名唔截斷+膠囊、底部欄跟分頁 */
-#rbody{scrollbar-width:none !important}
-#rbody::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important}
-.hrow.guildrow{padding:0 18px !important}
+#rbody{scrollbar-width:none }
+#rbody::-webkit-scrollbar{display:none;width:0;height:0}
+.hrow.guildrow{padding:0 18px }
 .hrow.guildrow .rname{display:flex;align-items:center;gap:6px;overflow:visible}
 .hrow.guildrow .gname{white-space:nowrap}
 .hrow.guildrow .minecapsule{flex:none;font-size:10px;font-weight:900;line-height:1;color:#ffe9a8;background:rgba(90,64,20,.65);border:1px solid rgba(212,175,55,.85);border-radius:999px;padding:3px 7px;white-space:nowrap}
 .hrow.guildrow .rscore{font-size:15px}
 .mebar .cover{display:none;position:absolute;left:22%;right:22%;top:8%;height:84%;background:linear-gradient(90deg,#8a6a2c,#6e551f 55%,#5a4416);-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
 .mebar.guildbar .cover{display:block}
-.mebar.guildbar .mn{left:22px !important;font-size:13.5px;letter-spacing:0;z-index:2}
-.mebar.guildbar .ms{right:22px !important;font-size:13.5px;z-index:2}
+.mebar.guildbar .mn{left:22px ;font-size:13.5px;letter-spacing:0;z-index:2}
+.mebar.guildbar .ms{right:22px ;font-size:13.5px;z-index:2}
 </style>
 <script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><style>/* mustfix 2026-12-15: 排名列表第5行半截俾未上榜條硬切,捲動底淡出 */
 #phone #rbody{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%)}
 </style>
 <style>/* fix-pages ranking-mebar 2026-12-16 */
 /* 未上榜bar唔遮第5名：去rbody底部淡出mask，列表留底距可捲到完整一行 */
-html body #phone #rbody{-webkit-mask-image:none!important;mask-image:none!important}
-html body #phone main{padding-bottom:16px!important;scroll-padding-bottom:16px!important}
-html body #phone .rankrows{padding-bottom:12px!important}
+html body #phone #rbody{-webkit-mask-image:none;mask-image:none}
+html body #phone main{padding-bottom:16px;scroll-padding-bottom:16px}
+html body #phone .rankrows{padding-bottom:12px}
 /* 頒獎台收細少少，第5名完整露出唔俾未上榜bar遮 */
-html body #phone .podium .pod1{width:min(98px,27vw)!important}
-html body #phone .podium .pod2,html body #phone .podium .pod3{width:min(88px,24vw)!important}
-html body #phone .hrow{margin-top:6px!important}
+html body #phone .podium .pod1{width:min(98px,27vw)}
+html body #phone .podium .pod2,html body #phone .podium .pod3{width:min(88px,24vw)}
+html body #phone .hrow{margin-top:6px}
 @media (max-width:380px){
- html body #phone .podium .pod1{width:86px!important}
- html body #phone .podium .pod2,html body #phone .podium .pod3{width:78px!important}
- html body #phone .hrow{height:46px!important}
+ html body #phone .podium .pod1{width:86px}
+ html body #phone .podium .pod2,html body #phone .podium .pod3{width:78px}
+ html body #phone .hrow{height:46px}
 }
 </style>
 
 <style>/* ninefix18 B路 iPad>=768:列表/正文字按~1.45倍放大(標題>16px按1.3倍),容器同步放大,唔拉變形原圖。手機<768不變。 */
 @media (min-width:768px){
-#phone .titlebar a.backbtn{font-size:20.3px !important}
-.empty{font-size:21.8px !important}
-.hrow .rguild{font-size:15.2px !important}
-.hrow .rname{font-size:23.2px !important}
-.hrow .rno{font-size:21.8px !important}
-.hrow .rscore{font-size:23.2px !important}
-.hrow.guildrow .minecapsule{font-size:14.5px !important}
-.hrow.guildrow .rscore{font-size:21.8px !important}
-.mebar .mn{font-size:22.1px !important}
-.mebar .ms{font-size:22.1px !important}
-.mebar.guildbar .mn{font-size:19.6px !important}
-.mebar.guildbar .ms{font-size:19.6px !important}
-.note{font-size:17.4px !important}
-.tabs button{font-size:20.3px !important}
-.toast{font-size:18.8px !important}
-body .hrow .rguild{font-size:16.7px !important}
-body .note{font-size:16.7px !important}
-#phone .tabs button{min-height:52px !important}#phone .seasonbtn{min-height:48px !important;padding:6px 18px !important}#phone .hrow{padding-top:15px !important;padding-bottom:15px !important}#phone .hk-rank-badge{font-size:16px !important;padding:5px 14px !important}#phone #seasonBar .seasonbtn{font-size:19.3px !important}#phone #seasonBar a{font-size:18.9px !important}#phone .backbtn{width:93px !important;height:64px !important;white-space:nowrap !important;display:inline-flex !important;align-items:center !important;justify-content:center !important}
+#phone .titlebar a.backbtn{font-size:20.3px }
+.empty{font-size:21.8px }
+.hrow .rguild{font-size:15.2px }
+.hrow .rname{font-size:23.2px }
+.hrow .rno{font-size:21.8px }
+.hrow .rscore{font-size:23.2px }
+.hrow.guildrow .minecapsule{font-size:14.5px }
+.hrow.guildrow .rscore{font-size:21.8px }
+.mebar .mn{font-size:22.1px }
+.mebar .ms{font-size:22.1px }
+.mebar.guildbar .mn{font-size:19.6px }
+.mebar.guildbar .ms{font-size:19.6px }
+.note{font-size:17.4px }
+.tabs button{font-size:20.3px }
+.toast{font-size:18.8px }
+body .hrow .rguild{font-size:16.7px }
+body .note{font-size:16.7px }
+#phone .tabs button{min-height:52px }#phone .seasonbtn{min-height:48px ;padding:6px 18px }#phone .hrow{padding-top:15px ;padding-bottom:15px }#phone .hk-rank-badge{font-size:16px ;padding:5px 14px }#phone #seasonBar .seasonbtn{font-size:19.3px }#phone #seasonBar a{font-size:18.9px }#phone .backbtn{width:93px ;height:64px ;white-space:nowrap ;display:inline-flex ;align-items:center ;justify-content:center }
 }
 </style>
 <style>/* ninefix70-B ranking guild plaque gap */
-#phone .hrow .rguild{margin-bottom:5px!important}
-#phone .hrow{padding-bottom:6px!important}
+#phone .hrow .rguild{margin-bottom:5px}
+#phone .hrow{padding-bottom:6px}
 </style><script>/* 板子每行刪真人可玩標籤（保留頂部共40板說明）；底導覽當前頁保險亮金 */
 (function(){
   function tick(){
@@ -759,18 +816,257 @@ var name=document.getElementById('editName'),title=document.getElementById('edit
 if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
  var btn=document.createElement('button');btn.type='button';btn.textContent='✎ 編輯名字';
  btn.style.cssText='margin:8px 0;padding:10px 18px;border-radius:999px;border:1px solid #C8A96E;'+
-  'background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;font-size:15px';
+  'background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%);color:#3A2204;font-weight:900;font-size:15px';
  name.parentNode.insertBefore(btn,name);
  btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
   btn.textContent='編輯中…改完撳儲存';name.focus();});}
 })();</script><style>/* hk-deviation-fix-20261231b Leung偏差修正 */
-#phone{height:100dvh!important;max-height:100dvh!important}
+#phone{height:100dvh;max-height:100dvh}
 
 /* ranking: 個人條唔重疊列表 */
-#phone main{padding-bottom:6px!important}
-#phone .mebar{position:relative!important;z-index:5;margin:10px 12px 10px!important;flex:none!important;
- background:rgba(18,22,42,.92)!important;border:1px solid rgba(200,169,110,.8)!important;border-radius:14px!important;
+#phone main{padding-bottom:6px}
+#phone .mebar{position:relative;z-index:5;margin:10px 12px 10px;flex:none;
+ background:rgba(18,22,42,.92);border:1px solid rgba(200,169,110,.8);border-radius:14px;
  box-shadow:0 -6px 18px rgba(0,0,0,.45)}
-#phone .mebar img{border-radius:14px!important}
-</style><style>/* hk-deviation-fix2 */html body #phone{height:100dvh!important;max-height:100dvh!important;width:100vw!important;margin:0!important}</style><style>/* hk-deviation-fix5 */html body #phone{height:100vh!important;height:100dvh!important;min-height:100dvh!important;align-self:stretch!important}body{align-items:stretch!important}</style><style>/* hk-deviation-fix8 */html body #phone .mebar{margin:6px 10px 8px!important;position:relative!important;z-index:5}html body #phone .ladder,html body #phone main{padding-bottom:4px!important}</style></body>
+#phone .mebar img{border-radius:14px}
+</style><style>/* hk-deviation-fix2 */html body #phone{height:100dvh;max-height:100dvh;width:100vw;margin:0}</style><style>/* hk-deviation-fix5 */html body #phone{height:100vh;height:100dvh;min-height:100dvh;align-self:stretch}body{align-items:stretch}</style><style>/* hk-deviation-fix8 */html body #phone .mebar{margin:6px 10px 8px;position:relative;z-index:5}html body #phone .ladder,html body #phone main{padding-bottom:4px}</style>
+<style>
+/* devfix-E 2027-01-01 對參考圖: topbar一行/標題/底tab/玻璃膠囊 (只本頁) */
+html body #phone#phone#phone{height:100dvh!important;max-height:100dvh!important;width:100vw!important;margin:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+html body #phone#phone#phone *{scrollbar-width:none!important}
+html body #phone#phone#phone *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+html body #phone#phone#phone .topbar.hk-topbar,html body #phone#phone#phone .topbar{display:grid!important;grid-template-columns:60px minmax(0,1fr) 28px 28px!important;grid-template-rows:30px 32px!important;column-gap:4px!important;row-gap:0!important;height:74px!important;min-height:74px!important;flex:none!important;padding:6px 8px 2px!important;align-items:center!important;background:transparent!important;border:none!important;box-shadow:none!important;position:relative!important;overflow:visible!important;z-index:20!important}
+html body #phone#phone#phone .topbar::after{content:""!important;position:absolute!important;left:0!important;right:0!important;top:68px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(200,169,110,.75) 18%,rgba(200,169,110,.75) 82%,transparent)!important;z-index:0!important}
+html body #phone#phone#phone .topbar .avatar{grid-column:1!important;grid-row:1/3!important;width:58px!important;height:58px!important;margin:0!important;align-self:start!important;position:relative!important;background:none!important;border:none!important;box-shadow:none!important;overflow:visible!important;z-index:2!important}
+html body #phone#phone#phone .topbar .avatar img{width:58px!important;height:58px!important;border-radius:50%!important;object-fit:cover!important;border:2px solid #C8A96E!important;box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+html body #phone#phone#phone .topbar .avatar .lv{position:absolute!important;right:-9px!important;bottom:0!important;left:auto!important;top:auto!important;padding:1px 6px!important;border-radius:6px!important;background:rgba(18,22,42,.92)!important;border:1px solid rgba(200,169,110,.85)!important;color:#F6D88C!important;font-size:10.5px!important;line-height:1.3!important;clip-path:none!important;z-index:3!important}
+html body #phone#phone#phone .topbar .pills{grid-column:2!important;grid-row:1!important;display:flex!important;gap:4px!important;justify-content:space-between!important;align-items:center!important;margin:0!important;min-width:0!important;z-index:2!important}
+html body #phone#phone#phone .topbar .pill{display:inline-flex!important;align-items:center!important;gap:2px!important;height:27px!important;padding:0 5px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;color:#F5E6C8!important;font-size:11px!important;font-weight:700!important;letter-spacing:-.3px!important;white-space:nowrap!important;text-decoration:none!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;box-shadow:none!important;flex:none!important;overflow:visible!important;max-width:none!important}
+html body #phone#phone#phone .topbar .pill .pic{width:13px!important;height:13px!important;object-fit:contain!important}
+html body #phone#phone#phone .topbar .pill b{color:#F5E6C8!important;font-size:11.5px!important;font-weight:800!important}
+html body #phone#phone#phone .topbar .pill-main{display:inline-flex!important;align-items:center!important;gap:2px!important;color:#F5E6C8!important;text-decoration:none!important}
+html body #phone#phone#phone .topbar .pill-plus,html body #phone#phone#phone .topbar .who-title,html body #phone#phone#phone .topbar .expbar,html body #phone#phone#phone .topbar .who-pen,html body #phone#phone#phone .topbar .taskbtn,html body #phone#phone#phone .topbar .sig,html body #phone#phone#phone .topdiv{display:none!important}
+html body #phone#phone#phone .topbar .who{grid-column:2!important;grid-row:2!important;justify-self:start!important;align-self:center!important;width:auto!important;min-width:112px!important;height:27px!important;margin:0!important;padding:0 16px!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)!important;backdrop-filter:blur(12px)!important;z-index:2!important;text-decoration:none!important}
+html body #phone#phone#phone .topbar .who .nm,html body #phone#phone#phone .topbar .who .nm-row{color:#F5E6C8!important;-webkit-text-fill-color:#F5E6C8!important;background:none!important;font-size:15px!important;font-weight:900!important;letter-spacing:2px!important;margin:0!important;padding:0!important;white-space:nowrap!important}
+html body #phone#phone#phone .topbar a.ic{grid-row:1!important;width:28px!important;height:28px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.55)!important;border-radius:50%!important;box-shadow:none!important;position:relative!important;z-index:2!important;backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone .topbar a.ic[href="settings.html"]{grid-column:3!important}
+html body #phone#phone#phone .topbar a.ic[href="mail.html"]{grid-column:4!important}
+html body #phone#phone#phone .topbar a.ic img{width:19px!important;height:19px!important;object-fit:contain!important}
+html body #phone#phone#phone .topbar a.ic.hk-mail-dot::after{content:attr(data-unread)!important;display:block!important;position:absolute!important;top:-6px!important;right:-6px!important;min-width:15px!important;height:15px!important;padding:0 3px!important;border-radius:999px!important;background:#e63946!important;color:#fff!important;font-size:10px!important;font-weight:900!important;line-height:15px!important;text-align:center!important;border:1.5px solid #141a30!important;z-index:4!important}
+@media (max-width:380px){html body #phone#phone#phone .topbar .pill{font-size:10px!important;padding:0 4px!important}html body #phone#phone#phone .topbar .pill b{font-size:10.5px!important}}
+html body #phone#phone#phone .topbar .pill::before,html body #phone#phone#phone .topbar .pill::after{content:none!important;display:none!important}
+/* 標題行: 返回膠囊 + 置中金字牌匾感, 一行唔疊 */
+html body #phone#phone#phone .titlebar{flex:none!important;display:flex!important;align-items:center!important;gap:8px!important;height:56px!important;min-height:56px!important;margin:0!important;padding:4px 12px 2px!important;position:relative!important;background:transparent!important}
+html body #phone#phone#phone .titlebar .backbtn,html body #phone#phone#phone .titlebar .backchev,html body #phone#phone#phone .titlebar .plaquebtn,html body #phone#phone#phone .titlebar .ratebtn{position:static!important;transform:none!important;flex:none!important;width:auto!important;min-width:66px!important;height:36px!important;padding:0 14px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.75)!important;color:#F5E6C8!important;font-size:14.5px!important;font-weight:800!important;text-decoration:none!important;backdrop-filter:blur(12px)!important;box-shadow:none!important;white-space:nowrap!important}
+html body #phone#phone#phone .titlebar .plaquebtn .plaque-tx{color:#F5E6C8!important;font-size:14.5px!important;font-weight:800!important}
+html body #phone#phone#phone .titlebar h1.std-title{flex:1!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:8px 0 0!important;background:none!important;background-image:none!important;filter:none!important;text-align:center!important;position:relative!important;overflow:visible!important;clip:auto!important;white-space:nowrap!important}
+html body #phone#phone#phone .titlebar h1.std-title::before{content:"☾";position:absolute;top:-2px;left:50%;transform:translateX(-50%);font-size:15px;color:#F6D88C;line-height:1}
+html body #phone#phone#phone .titlebar h1.std-title span{font-size:29px!important;font-weight:900!important;letter-spacing:5px!important;text-indent:5px;color:#F6D88C!important;-webkit-text-fill-color:#F6D88C!important;background:none!important;text-shadow:0 2px 12px rgba(0,0,0,.65)!important}
+/* 底tab */
+html body #phone#phone#phone .bottomnav{flex:none!important;position:relative!important;background:rgba(12,16,34,.94)!important;background-image:none!important;border-top:1px solid rgba(200,169,110,.75)!important;backdrop-filter:blur(12px)!important;padding:0 0 env(safe-area-inset-bottom)!important;box-shadow:none!important;margin-top:auto!important}
+html body #phone#phone#phone .bottomnav .navdiv{display:none!important}
+html body #phone#phone#phone .bottomnav .navrow{display:flex!important;height:70px!important}
+html body #phone#phone#phone .bottomnav .navrow a{flex:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:6px 0 8px!important;color:#B8C0D4!important;font-size:13.5px!important;line-height:1.15!important;text-decoration:none!important;border:0!important;background:transparent!important;position:relative!important}
+html body #phone#phone#phone .bottomnav .navrow a img{height:33px!important;width:auto!important;display:block!important;opacity:.75!important;filter:brightness(1.05)!important}
+html body #phone#phone#phone .bottomnav .navrow a.on{color:#F6D88C!important;font-weight:900!important;background:rgba(200,169,110,.14)!important}
+html body #phone#phone#phone .bottomnav .navrow a.on img{opacity:1!important;filter:brightness(1.18)!important}
+html body #phone#phone#phone .bottomnav .navrow a.on::after{content:""!important;position:absolute!important;left:18%!important;right:18%!important;bottom:2px!important;height:3px!important;border-radius:3px!important;background:linear-gradient(90deg,transparent,#F6D88C,transparent)!important;box-shadow:0 0 10px rgba(246,216,140,.8)!important}
+html body #phone#phone#phone main{flex:1!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important}
+
+html body #phone#phone#phone .tabs{flex:none!important;display:flex!important;gap:4px!important;margin:6px 14px 0!important;padding:4px!important;border-radius:999px!important;background:rgba(18,22,42,.58)!important;border:1px solid rgba(200,169,110,.65)!important;backdrop-filter:blur(12px)!important;overflow:visible!important}
+html body #phone#phone#phone .tabs button{flex:1 1 0!important;min-width:0!important;height:40px!important;padding:0 2px!important;border-radius:999px!important;background:transparent!important;background-image:none!important;border:0!important;color:#D8DEEC!important;font-size:15.5px!important;font-weight:800!important;white-space:nowrap!important;box-shadow:none!important}
+html body #phone#phone#phone .tabs button::before,html body #phone#phone#phone .tabs button::after{content:none!important;display:none!important}
+html body #phone#phone#phone .tabs button.on{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)!important}
+html body #phone#phone#phone #seasonBar{flex:none!important;padding:8px 14px 0!important;gap:8px!important}
+html body #phone#phone#phone .seasonbtn{height:38px!important;padding:0 20px!important;border-radius:999px!important;background:rgba(18,22,42,.58)!important;border:1px solid rgba(200,169,110,.7)!important;color:#D8DEEC!important;font-size:15px!important;font-weight:800!important;backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone .seasonbtn.on{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)!important}
+html body #phone#phone#phone #seasonBar a{font-size:15px!important;color:#F6D88C!important}
+html body #phone#phone#phone main{padding:6px 0 10px!important;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent)!important;mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent)!important}
+html body #phone#phone#phone .note{display:block!important;margin:4px 14px 10px!important;padding:7px 12px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,.55)!important;color:#D8DEEC!important;font-size:13px!important;line-height:1.4!important;text-align:center!important;backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone .ladder{display:flex!important;flex-direction:column!important;gap:0!important;padding:0!important}
+html body #phone#phone#phone .hrow{flex:none!important;height:72px!important;display:flex!important;align-items:center!important;gap:12px!important;margin:0 14px 8px!important;padding:10px 16px!important;border-radius:16px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.65)!important;backdrop-filter:blur(12px)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html body #phone#phone#phone .hrow .rno{flex:none!important;width:42px!important;height:42px!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:19px!important;font-weight:900!important;color:#F5E6C8!important;background:rgba(90,64,20,.45)!important;border:1px solid rgba(200,169,110,.6)!important;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)!important}
+html body #phone#phone#phone .hrow .rno1{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important}
+html body #phone#phone#phone .hrow .rno2{background:linear-gradient(180deg,#E8EDF5,#9AA7BC)!important;color:#26314A!important}
+html body #phone#phone#phone .hrow .rno3{background:linear-gradient(180deg,#E0A878,#A96A3C)!important;color:#3A2204!important}
+html body #phone#phone#phone .hrow .rav{flex:none!important;width:52px!important;height:52px!important;border-radius:50%!important;border:2px solid rgba(200,169,110,.85)!important;object-fit:cover!important}
+html body #phone#phone#phone .hrow .rinfo{flex:1!important;min-width:0!important}
+html body #phone#phone#phone .hrow .rname{font-size:19px!important;font-weight:900!important;color:#F5E6C8!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.25!important}
+html body #phone#phone#phone .hrow .rguild{display:inline-block!important;margin-top:3px!important;padding:2px 10px!important;border-radius:999px!important;background:rgba(90,64,20,.5)!important;border:1px solid rgba(200,169,110,.55)!important;color:#E8D9A8!important;font-size:12px!important;font-weight:700!important;clip-path:none!important;white-space:nowrap!important}
+html body #phone#phone#phone .hrow .rguild.rnone{background:transparent!important;border-color:transparent!important;color:#8E97AE!important;padding-left:2px!important}
+html body #phone#phone#phone .hrow .rscore{flex:none!important;font-size:20px!important;font-weight:900!important;color:#F6D88C!important;white-space:nowrap!important}
+html body #phone#phone#phone .podium{display:flex!important;align-items:flex-end!important;justify-content:center!important;gap:10px!important;padding:2px 14px 12px!important}
+html body #phone#phone#phone .pod{flex:1!important;min-width:0!important;text-align:center!important;position:relative!important}
+html body #phone#phone#phone .podcrown{width:46px!important;height:auto!important;display:block!important;margin:0 auto -6px!important}
+html body #phone#phone#phone .podav{display:block!important;margin:0 auto!important;border-radius:50%!important;overflow:hidden!important;border:3px solid rgba(200,169,110,.85)!important;position:relative!important;z-index:2!important;background:#141A30!important}
+html body #phone#phone#phone .pod1 .podav{width:102px!important;height:102px!important;border-color:#F6D88C!important;box-shadow:0 0 24px rgba(246,216,140,.55)!important}
+html body #phone#phone#phone .pod2 .podav{width:86px!important;height:86px!important;border-color:#C7D0DE!important}
+html body #phone#phone#phone .pod3 .podav{width:86px!important;height:86px!important;border-color:#D99A62!important}
+html body #phone#phone#phone .podav img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important}
+html body #phone#phone#phone .podno{position:relative!important;z-index:3!important;display:flex!important;align-items:center!important;justify-content:center!important;width:34px!important;height:34px!important;margin:-16px auto 0!important;font-size:17px!important;font-weight:900!important;color:#3A2204!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)!important}
+html body #phone#phone#phone .pod2 .podno{background:linear-gradient(180deg,#E8EDF5,#9AA7BC)!important;color:#26314A!important}
+html body #phone#phone#phone .pod3 .podno{background:linear-gradient(180deg,#E0A878,#A96A3C)!important}
+html body #phone#phone#phone .podbase{margin-top:-17px!important;padding:26px 4px 12px!important;border-radius:14px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,.65)!important;backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone .pod1 .podbase{background:rgba(120,86,28,.55)!important;border-color:#F6D88C!important}
+html body #phone#phone#phone .podname{font-size:18px!important;font-weight:900!important;color:#F5E6C8!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #phone#phone#phone .podscore{font-size:17px!important;font-weight:900!important;color:#F6D88C!important;margin-top:2px!important;white-space:nowrap!important}
+html body #phone#phone#phone .mebar{flex:none!important;height:68px!important;display:flex!important;align-items:center!important;gap:12px!important;margin:8px 14px 10px!important;padding:10px 16px!important;border-radius:16px!important;background:rgba(18,22,42,.78)!important;background-image:none!important;border:1px solid #F6D88C!important;backdrop-filter:blur(12px)!important;box-shadow:0 10px 26px rgba(0,0,0,.4)!important;position:relative!important;z-index:5!important;overflow:hidden!important}
+html body #phone#phone#phone .mebar .mn{position:static!important;transform:none!important;font-size:18px!important;font-weight:900!important;color:#F6D88C!important;white-space:nowrap!important}
+html body #phone#phone#phone .mebar .meav{position:static!important;width:48px!important;height:48px!important;flex:none!important;border-radius:50%!important;object-fit:cover!important;border:2px solid rgba(200,169,110,.85)!important}
+html body #phone#phone#phone .mebar .meinfo{flex:1!important;min-width:0!important;color:#F5E6C8!important;font-size:17px!important;font-weight:900!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #phone#phone#phone .mebar .ms{position:static!important;transform:none!important;margin-left:auto!important;font-size:19px!important;font-weight:900!important;color:#F6D88C!important;white-space:nowrap!important}
+@media (max-height:820px){html body #phone#phone#phone .hrow{height:66px!important;margin-bottom:8px!important}html body #phone#phone#phone .pod1 .podav{width:88px!important;height:88px!important}html body #phone#phone#phone .pod2 .podav,html body #phone#phone#phone .pod3 .podav{width:74px!important;height:74px!important}}
+@media (min-height:900px){html body #phone#phone#phone .hrow{height:82px!important}html body #phone#phone#phone .pod1 .podav{width:116px!important;height:116px!important}html body #phone#phone#phone .pod2 .podav,html body #phone#phone#phone .pod3 .podav{width:98px!important;height:98px!important}}
+</style><style>/* devfix2-E */
+/* devfix2-E 2027-01-01 二次對圖: 附圖1206x2144量度 %W字體/%H位置 (只本頁) */
+html body #phone#phone#phone#phone .topbar{grid-template-columns:17.5vw minmax(0,1fr) 7.2vw 7.2vw!important;grid-template-rows:4.6dvh 4.8dvh!important;column-gap:1vw!important;height:11.4dvh!important;min-height:11.4dvh!important;padding:1.1dvh 3.2vw 0!important}
+html body #phone#phone#phone#phone .topbar::after{top:10.6dvh!important}
+html body #phone#phone#phone#phone .topbar .avatar,html body #phone#phone#phone#phone .topbar .avatar img{width:16.8vw!important;height:16.8vw!important}
+html body #phone#phone#phone#phone .topbar .avatar .lv{right:-2.6vw!important;padding:.2dvh 1.6vw!important;font-size:2.9vw!important;border-radius:1.6vw!important}
+html body #phone#phone#phone#phone .topbar .pill{height:3.5dvh!important;padding:0 1.7vw!important;font-size:3.55vw!important;gap:.7vw!important}
+html body #phone#phone#phone#phone .topbar .pill b{font-size:3.7vw!important}
+html body #phone#phone#phone#phone .topbar .pill .pic{width:3.6vw!important;height:3.6vw!important}
+html body #phone#phone#phone#phone .topbar .who{min-width:23vw!important;height:3.7dvh!important;padding:0 4vw!important}
+html body #phone#phone#phone#phone .topbar .who .nm,html body #phone#phone#phone#phone .topbar .who .nm-row{font-size:4.5vw!important;letter-spacing:.6vw!important}
+html body #phone#phone#phone#phone .topbar a.ic{width:7.2vw!important;height:7.2vw!important}
+html body #phone#phone#phone#phone .topbar a.ic img{width:4.9vw!important;height:4.9vw!important}
+html body #phone#phone#phone#phone .titlebar{height:7.6dvh!important;min-height:7.6dvh!important;padding:.6dvh 4.3vw 0!important;justify-content:space-between!important}
+html body #phone#phone#phone#phone .titlebar .backbtn,html body #phone#phone#phone#phone .titlebar .backchev,html body #phone#phone#phone#phone .titlebar .plaquebtn,html body #phone#phone#phone#phone .titlebar .ratebtn{min-width:16.5vw!important;height:4.7dvh!important;padding:0 3.4vw!important;font-size:4.3vw!important;position:relative!important;z-index:3!important}
+html body #phone#phone#phone#phone .titlebar .plaquebtn .plaque-tx{font-size:4.3vw!important}
+html body #phone#phone#phone#phone .titlebar h1.std-title{position:absolute!important;left:0!important;right:0!important;top:50%!important;transform:translateY(-46%)!important;padding:0!important;pointer-events:none!important;z-index:1!important}
+html body #phone#phone#phone#phone .titlebar h1.std-title::before{top:-2.4dvh!important;font-size:4.4vw!important}
+html body #phone#phone#phone#phone .titlebar h1.std-title span{font-size:8.8vw!important;letter-spacing:1.6vw!important;text-indent:1.6vw!important}
+html body #phone#phone#phone#phone .bottomnav .navrow{height:8.7dvh!important}
+html body #phone#phone#phone#phone .bottomnav .navrow a{font-size:4.25vw!important;gap:.35dvh!important;padding:.7dvh 0 .9dvh!important}
+html body #phone#phone#phone#phone .bottomnav .navrow a img{height:3.9dvh!important}
+
+html body #phone#phone#phone#phone .tabs{margin:.4dvh 4.3vw 0!important;padding:.55dvh 1vw!important}
+html body #phone#phone#phone#phone .tabs button{height:4.6dvh!important;font-size:4.9vw!important}
+html body #phone#phone#phone#phone #seasonBar{padding:1.5dvh 4.3vw 0!important}
+html body #phone#phone#phone#phone .seasonbtn{height:4.5dvh!important;padding:0 5.6vw!important;font-size:4.6vw!important}
+html body #phone#phone#phone#phone #seasonBar a{font-size:4.4vw!important}
+html body #phone#phone#phone#phone main{padding:.8dvh 0 .6dvh!important}
+html body #phone#phone#phone#phone .note{margin:.6dvh 8vw 1.2dvh!important;padding:.75dvh 3vw!important;font-size:3.35vw!important;line-height:1.35!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #phone#phone#phone#phone .hrow{height:6.9dvh!important;margin:0 4.3vw 1.15dvh!important;padding:.8dvh 4vw!important;gap:3vw!important;border-radius:3.6vw!important}
+html body #phone#phone#phone#phone .hrow .rno{width:9.6vw!important;height:9.6vw!important;font-size:5vw!important;position:relative!important}
+html body #phone#phone#phone#phone .hrow .rno:not(.rno1):not(.rno2):not(.rno3){background:none!important;border:0!important;clip-path:none!important;width:8vw!important}
+html body #phone#phone#phone#phone .hrow .rno1::before{content:"♛"!important;position:absolute!important;top:-2.5dvh!important;left:50%!important;transform:translateX(-50%)!important;font-size:3.6vw!important;color:#F6D88C!important;text-shadow:0 1px 4px #000!important}
+html body #phone#phone#phone#phone .hrow .rav{width:10.6vw!important;height:10.6vw!important}
+html body #phone#phone#phone#phone .hrow .rname{font-size:5.4vw!important;line-height:1.2!important}
+html body #phone#phone#phone#phone .hrow .rguild{font-size:3.5vw!important;padding:.25dvh 2.6vw!important;margin-top:.35dvh!important}
+html body #phone#phone#phone#phone .hrow .rscore{font-size:5.7vw!important}
+html body #phone#phone#phone#phone .podium{padding:.4dvh 4.3vw 1.4dvh!important;gap:2.6vw!important}
+html body #phone#phone#phone#phone .podcrown{width:11vw!important;margin-bottom:-1.2dvh!important}
+html body #phone#phone#phone#phone .pod1 .podav{width:23vw!important;height:23vw!important}
+html body #phone#phone#phone#phone .pod2 .podav,html body #phone#phone#phone#phone .pod3 .podav{width:19.5vw!important;height:19.5vw!important}
+html body #phone#phone#phone#phone .podno{width:8.6vw!important;height:8.6vw!important;margin-top:-4.2vw!important;font-size:4.6vw!important}
+html body #phone#phone#phone#phone .podbase{margin-top:-4.4vw!important;padding:5.6vw 1vw 1.5dvh!important;border-radius:3.4vw!important}
+html body #phone#phone#phone#phone .podname{font-size:5.2vw!important}
+html body #phone#phone#phone#phone .podscore{font-size:5vw!important;margin-top:.3dvh!important}
+html body #phone#phone#phone#phone .mebar{height:7.2dvh!important;margin:.7dvh 4.3vw 1.1dvh!important;padding:.8dvh 4vw!important;gap:3vw!important;border-radius:3.6vw!important}
+html body #phone#phone#phone#phone .mebar .mn{font-size:5.2vw!important}
+html body #phone#phone#phone#phone .mebar .meav{width:10.6vw!important;height:10.6vw!important}
+html body #phone#phone#phone#phone .mebar .meinfo{display:flex!important;align-items:center!important;gap:2.4vw!important;font-size:5.2vw!important}
+html body #phone#phone#phone#phone .mebar .metitle{font-size:3.6vw!important;font-weight:800!important;color:#E8D9A8!important;background:rgba(90,64,20,.5)!important;border:1px solid rgba(200,169,110,.55)!important;border-radius:999px!important;padding:.35dvh 2.8vw!important;white-space:nowrap!important}
+html body #phone#phone#phone#phone .mebar .ms{font-size:5.7vw!important}
+@media (max-height:820px){ html body #phone#phone#phone#phone .hrow{height:6.9dvh!important} html body #phone#phone#phone#phone .pod1 .podav{width:23vw!important;height:23vw!important} html body #phone#phone#phone#phone .pod2 .podav,html body #phone#phone#phone#phone .pod3 .podav{width:19.5vw!important;height:19.5vw!important} }
+</style><style>/* devfix2b-E */
+html body #phone#phone#phone#phone .note{height:auto!important;min-height:4.2dvh!important;display:flex!important;align-items:center!important;justify-content:center!important}
+html body #phone#phone#phone#phone .hrow{gap:2.4vw!important} html body #phone#phone#phone#phone .hrow .rinfo{min-width:0!important;overflow:hidden!important}
+html body #phone#phone#phone#phone .hrow .rname{font-size:5.2vw!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #phone#phone#phone#phone .hrow .rscore{font-size:5.4vw!important}
+html body #phone#phone#phone#phone .mebar .meinfo{flex-direction:column!important;align-items:flex-start!important;gap:.35dvh!important;overflow:visible!important}
+html body #phone#phone#phone#phone .mebar .mename{font-size:5vw!important;white-space:nowrap!important}
+html body #phone#phone#phone#phone .mebar .metitle{font-size:3.4vw!important;padding:.2dvh 2.4vw!important}
+</style><style>/* devfix2c-E */
+html body #phone#phone#phone#phone .topbar{grid-template-columns:16.2vw minmax(0,1fr) 6.8vw 6.8vw!important;padding-left:2.6vw!important;padding-right:2.6vw!important}
+html body #phone#phone#phone#phone .topbar .pill{font-size:3.05vw!important;padding:0 1.15vw!important;gap:.55vw!important}
+html body #phone#phone#phone#phone .topbar .pill b{font-size:3.2vw!important} html body #phone#phone#phone#phone .topbar .pill .pic{width:3.1vw!important;height:3.1vw!important}
+html body #phone#phone#phone#phone .topbar a.ic{width:6.8vw!important;height:6.8vw!important}
+html body #phone#phone#phone#phone .titlebar{position:relative!important}
+html body #phone#phone#phone#phone .titlebar .backbtn,html body #phone#phone#phone#phone .titlebar .backchev,html body #phone#phone#phone#phone .titlebar .plaquebtn:first-child{position:absolute!important;left:4.3vw!important;top:50%!important;transform:translateY(-50%)!important}
+html body #phone#phone#phone#phone .titlebar .plaquebtn:last-child,html body #phone#phone#phone#phone .titlebar .ratebtn{position:absolute!important;right:4.3vw!important;left:auto!important;top:50%!important;transform:translateY(-50%)!important}
+html body #phone#phone#phone#phone .bottomnav{height:8.7dvh!important;flex:none!important} html body #phone#phone#phone#phone .bottomnav .navrow{height:100%!important}
+html body #phone#phone#phone#phone .mebar .mename{font-size:4.8vw!important} html body #phone#phone#phone#phone .mebar .ms{font-size:5.2vw!important}</style>
+<style>/* devfix3-G 2027-01-02 對附圖1206x2144: %H縱向/%W橫向, 只本頁 */
+html body #phone#phone#phone#phone#phone .topbar{grid-template-columns:19.5vw minmax(0,1fr) 7.6vw 7.6vw!important;grid-template-rows:5.4dvh 5.6dvh!important;column-gap:.8vw!important;height:12.2dvh!important;min-height:12.2dvh!important;padding:1.2dvh 3.4vw 0!important}
+html body #phone#phone#phone#phone#phone .topbar::after{top:11.4dvh!important}
+html body #phone#phone#phone#phone#phone .topbar .avatar,html body #phone#phone#phone#phone#phone .topbar .avatar img{width:19vw!important;height:19vw!important}
+html body #phone#phone#phone#phone#phone .topbar .avatar{z-index:5!important}
+html body #phone#phone#phone#phone#phone .topbar .avatar .lv{right:-3.4vw!important;bottom:.4dvh!important;padding:.25dvh 1.7vw!important;font-size:2.9vw!important;background:linear-gradient(180deg,#6b4a1f,#3a2708)!important;border:1px solid #C8A96E!important;border-radius:1.4vw!important;clip-path:polygon(18% 0,82% 0,100% 50%,82% 100%,18% 100%,0 50%)!important;z-index:6!important}
+html body #phone#phone#phone#phone#phone .topbar .pill{height:3.7dvh!important;font-size:3.25vw!important;padding:0 1.5vw!important;gap:.6vw!important;background:rgba(10,14,32,.66)!important}
+html body #phone#phone#phone#phone#phone .topbar .pill b{font-size:3.4vw!important}
+html body #phone#phone#phone#phone#phone .topbar .pill .pic{width:3.4vw!important;height:3.4vw!important}
+html body #phone#phone#phone#phone#phone .topbar .who{min-width:27vw!important;height:4.3dvh!important;margin-left:-2.2vw!important;padding:0 3vw 0 5.5vw!important;justify-content:flex-start!important;background:linear-gradient(180deg,rgba(24,28,52,.92),rgba(10,13,30,.92))!important;box-shadow:inset 0 0 0 1px rgba(200,169,110,.85),inset 0 0 0 3px rgba(10,13,30,.9),inset 0 0 0 4px rgba(200,169,110,.35)!important;z-index:1!important}
+html body #phone#phone#phone#phone#phone .topbar .who .nm,html body #phone#phone#phone#phone#phone .topbar .who .nm-row{font-size:4.6vw!important;letter-spacing:.4vw!important}
+html body #phone#phone#phone#phone#phone .topbar a.ic{width:7.6vw!important;height:7.6vw!important;background:rgba(10,14,32,.66)!important}
+html body #phone#phone#phone#phone#phone .topbar a.ic img{width:5.6vw!important;height:5.6vw!important}
+html body #phone#phone#phone#phone#phone .titlebar{height:8dvh!important;min-height:8dvh!important;padding:.4dvh 4.1vw 0!important}
+html body #phone#phone#phone#phone#phone .titlebar .backbtn{min-width:17.5vw!important;height:4.6dvh!important;padding:0 3vw!important;font-size:4.4vw!important;background:rgba(10,14,32,.66)!important;border:1px solid rgba(200,169,110,.65)!important;border-radius:999px!important;color:#F5E6C8!important;display:flex!important;align-items:center!important;justify-content:center!important;text-decoration:none!important}
+html body #phone#phone#phone#phone#phone .titlebar h1.std-title span{font-size:8.4vw!important;letter-spacing:1.3vw!important;text-indent:1.3vw!important}
+html body #phone#phone#phone#phone#phone .titlebar h1.std-title::before{top:-2.2dvh!important;font-size:4.6vw!important}
+html body #phone#phone#phone#phone#phone .bottomnav{height:8.7dvh!important}
+html body #phone#phone#phone#phone#phone .bottomnav .navrow a{font-size:4.4vw!important;gap:.3dvh!important;color:#D8C69A!important}
+html body #phone#phone#phone#phone#phone .bottomnav .navrow a img{height:4.1dvh!important}
+html body #phone#phone#phone#phone#phone .bottomnav .navrow a.on{background:linear-gradient(180deg,rgba(246,216,140,.20),rgba(200,147,58,.10))!important;box-shadow:inset 0 1px 0 rgba(246,216,140,.8)!important}
+</style>
+<style>/* devfix3-G ranking */
+html body #phone#phone#phone#phone#phone .titlebar h1.std-title span::before,html body #phone#phone#phone#phone#phone .titlebar h1.std-title span::after{content:""!important;display:inline-block!important;width:12.5vw!important;height:1.5dvh!important;vertical-align:middle!important;margin:0 2.4vw 1.2dvh!important;background:linear-gradient(90deg,transparent,#C8A96E 55%,#F6D88C)!important;clip-path:polygon(0 50%,62% 38%,82% 0,100% 50%,82% 100%,62% 62%)!important}
+html body #phone#phone#phone#phone#phone .titlebar h1.std-title span::after{background:linear-gradient(90deg,#F6D88C,#C8A96E 45%,transparent)!important;clip-path:polygon(0 50%,18% 0,38% 38%,100% 50%,38% 62%,18% 100%)!important}
+html body #phone#phone#phone#phone#phone .tabs{margin:.2dvh 4.1vw 0!important;padding:.65dvh 1.1vw!important;gap:.6vw!important;background:rgba(18,22,42,.58)!important;border:1px solid rgba(200,169,110,.6)!important;border-radius:999px!important;backdrop-filter:blur(12px)!important}
+html body #phone#phone#phone#phone#phone .tabs button{height:4.5dvh!important;font-size:4.55vw!important;background:transparent!important;background-image:none!important;border:0!important;border-radius:999px!important;color:#EDE3C8!important;position:relative!important}
+html body #phone#phone#phone#phone#phone .tabs button+button::before{content:""!important;position:absolute!important;left:-.3vw!important;top:24%!important;height:52%!important;width:1px!important;background:rgba(200,169,110,.45)!important}
+html body #phone#phone#phone#phone#phone .tabs button.on{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)!important;z-index:1!important}
+html body #phone#phone#phone#phone#phone #seasonBar{padding:1.35dvh 4.1vw 0!important;gap:2.6vw!important}
+html body #phone#phone#phone#phone#phone .seasonbtn{height:4.3dvh!important;padding:0 6.2vw!important;font-size:4.5vw!important;border-radius:999px!important}
+html body #phone#phone#phone#phone#phone #seasonBar a{font-size:4.4vw!important;color:#F6D88C!important}
+html body #phone#phone#phone#phone#phone main{padding:.6dvh 0 .4dvh!important;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 4.6dvh),transparent 100%)!important;mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 4.6dvh),transparent 100%)!important}
+html body #phone#phone#phone#phone#phone .note{margin:.7dvh 12vw 1.35dvh!important;padding:.85dvh 2vw!important;font-size:3.02vw!important;letter-spacing:-.02em!important;min-height:0!important;background:rgba(18,22,42,.58)!important;border:1px solid rgba(200,169,110,.5)!important;border-radius:999px!important;color:#EDE3C8!important}
+html body #phone#phone#phone#phone#phone .hrow{height:7.25dvh!important;margin:0 4.1vw 1.42dvh!important;padding:.8dvh 3.6vw!important;gap:2.8vw!important;border-radius:3.4vw!important;background:rgba(18,22,42,.58)!important;backdrop-filter:blur(12px)!important;border:1px solid rgba(200,169,110,.55)!important}
+html body #phone#phone#phone#phone#phone .hrow:first-of-type{background:linear-gradient(90deg,rgba(122,86,28,.55),rgba(16,20,44,.82) 55%)!important;border-color:rgba(246,216,140,.85)!important}
+html body #phone#phone#phone#phone#phone .hrow .rno{width:10.4vw!important;height:10.4vw!important;font-size:5.1vw!important;clip-path:polygon(50% 0,88% 11%,100% 42%,50% 100%,0 42%,12% 11%)!important;color:#2A1C04!important;text-shadow:0 1px 0 rgba(255,240,190,.7)!important;padding-bottom:1.2vw!important}
+html body #phone#phone#phone#phone#phone .hrow .rno1{background:radial-gradient(circle at 50% 38%,#FFE9A3,#E8B93E 58%,#9A6E14)!important}
+html body #phone#phone#phone#phone#phone .hrow .rno1::before{top:-1.15dvh!important;font-size:3.4vw!important;color:#F2C14E!important}
+html body #phone#phone#phone#phone#phone .hrow .rno2{background:radial-gradient(circle at 50% 38%,#F4F7FA,#B9C4D0 58%,#6E7C8C)!important}
+html body #phone#phone#phone#phone#phone .hrow .rno3{background:radial-gradient(circle at 50% 38%,#F0C49A,#C07F4A 58%,#7A4A22)!important}
+html body #phone#phone#phone#phone#phone .hrow .rno:not(.rno1):not(.rno2):not(.rno3){width:8.4vw!important;color:#F6D88C!important;text-shadow:none!important;padding-bottom:0!important}
+html body #phone#phone#phone#phone#phone .hrow .rav{width:11.8vw!important;height:11.8vw!important;border:2px solid rgba(200,169,110,.8)!important;border-radius:50%!important;object-fit:cover!important}
+html body #phone#phone#phone#phone#phone .hrow .rname{font-size:5.3vw!important;color:#FFF6DE!important}
+html body #phone#phone#phone#phone#phone .hrow .rguild{display:inline-block!important;font-size:3.35vw!important;padding:.28dvh 2.4vw!important;margin-top:.4dvh!important;background:rgba(122,90,40,.42)!important;border:0!important;border-radius:1.5vw!important;color:#E8D9A8!important}
+html body #phone#phone#phone#phone#phone .hrow .rguild.rnone{background:transparent!important;color:#B8C0D4!important;padding-left:0!important}
+html body #phone#phone#phone#phone#phone .hrow .rscore{font-size:5.6vw!important;color:#F6D88C!important}
+html body #phone#phone#phone#phone#phone .podium{padding:1.7dvh 4.1vw 1.9dvh!important;gap:2.8vw!important;align-items:flex-end!important}
+html body #phone#phone#phone#phone#phone .podcrown{width:12vw!important;margin:0 auto -2dvh!important;position:relative!important;z-index:3!important}
+html body #phone#phone#phone#phone#phone .pod1 .podav{width:24.5vw!important;height:24.5vw!important;border:.75vw solid #E8B93E!important;box-shadow:0 0 0 1px #7A5510,0 0 24px rgba(246,216,140,.55)!important}
+html body #phone#phone#phone#phone#phone .pod2 .podav{width:20.5vw!important;height:20.5vw!important;border:.65vw solid #B9C4D0!important;box-shadow:0 0 0 1px #5A6878,0 0 16px rgba(185,196,208,.4)!important}
+html body #phone#phone#phone#phone#phone .pod3 .podav{width:20.5vw!important;height:20.5vw!important;border:.65vw solid #C07F4A!important;box-shadow:0 0 0 1px #6E3F1A,0 0 16px rgba(192,127,74,.4)!important}
+html body #phone#phone#phone#phone#phone .podav{border-radius:50%!important;overflow:hidden!important;display:block!important;margin:0 auto!important;position:relative!important;z-index:2!important}
+html body #phone#phone#phone#phone#phone .podno{width:9vw!important;height:9vw!important;margin:-4.6vw auto 0!important;font-size:4.8vw!important;position:relative!important;z-index:4!important;display:flex!important;align-items:center!important;justify-content:center!important;clip-path:polygon(50% 0,90% 14%,100% 55%,50% 100%,0 55%,10% 14%)!important;color:#2A1C04!important;padding-bottom:1vw!important}
+html body #phone#phone#phone#phone#phone .pod1 .podno{background:radial-gradient(circle at 50% 36%,#FFE9A3,#E8B93E 60%,#9A6E14)!important}
+html body #phone#phone#phone#phone#phone .pod2 .podno{background:radial-gradient(circle at 50% 36%,#F4F7FA,#B9C4D0 60%,#6E7C8C)!important}
+html body #phone#phone#phone#phone#phone .pod3 .podno{background:radial-gradient(circle at 50% 36%,#F0C49A,#C07F4A 60%,#7A4A22)!important}
+html body #phone#phone#phone#phone#phone .podbase{position:relative!important;margin-top:-4.7vw!important;padding:6.4vw 1vw 1.7dvh!important;border-radius:2.6vw!important;border:1px solid rgba(200,169,110,.65)!important}
+html body #phone#phone#phone#phone#phone .podbase::before{content:""!important;position:absolute!important;left:5%!important;right:5%!important;top:-2.1dvh!important;height:2.1dvh!important;background:inherit!important;filter:brightness(1.35)!important;clip-path:polygon(9% 0,91% 0,100% 100%,0 100%)!important}
+html body #phone#phone#phone#phone#phone .pod1 .podbase{background:linear-gradient(180deg,rgba(150,106,34,.88),rgba(74,52,16,.92))!important;border-color:rgba(246,216,140,.9)!important}
+html body #phone#phone#phone#phone#phone .pod2 .podbase{background:linear-gradient(180deg,rgba(72,86,110,.88),rgba(30,38,58,.92))!important}
+html body #phone#phone#phone#phone#phone .pod3 .podbase{background:linear-gradient(180deg,rgba(122,76,44,.88),rgba(58,34,20,.92))!important}
+html body #phone#phone#phone#phone#phone .podname{font-size:5.3vw!important;color:#FFF6DE!important}
+html body #phone#phone#phone#phone#phone .podscore{font-size:5.1vw!important;color:#F6D88C!important;margin-top:.35dvh!important}
+html body #phone#phone#phone#phone#phone .mebar{height:7.4dvh!important;margin:.8dvh 4.1vw 1.2dvh!important;padding:.8dvh 3.6vw!important;gap:2.8vw!important;border-radius:3.4vw!important;background:rgba(18,22,42,.58)!important;backdrop-filter:blur(12px)!important;border:1px solid rgba(246,216,140,.8)!important}
+html body #phone#phone#phone#phone#phone .mebar .mn{font-size:5.4vw!important}
+html body #phone#phone#phone#phone#phone .mebar .meav{width:11.8vw!important;height:11.8vw!important;border:2px solid rgba(200,169,110,.85)!important}
+html body #phone#phone#phone#phone#phone .mebar .mename{font-size:5.1vw!important;color:#FFF6DE!important}
+html body #phone#phone#phone#phone#phone .mebar .metitle{font-size:3.4vw!important;background:rgba(122,90,40,.42)!important;border:0!important;border-radius:1.5vw!important;padding:.3dvh 2.4vw!important;color:#E8D9A8!important}
+html body #phone#phone#phone#phone#phone .mebar[data-tab="ladder"] .meinfo{flex-direction:row!important;align-items:center!important;gap:2.4vw!important}
+html body #phone#phone#phone#phone#phone .mebar[data-tab="win"] .metitle::before{content:"◆ "!important;font-size:2.6vw!important;color:#F6D88C!important}
+html body #phone#phone#phone#phone#phone .mebar .ms{font-size:5.6vw!important}
+</style><style>/* batch7 */
+html body #phone#phone#phone#phone#phone#phone .mebar{gap:2vw!important;padding:1.2dvh 3.4vw!important}
+html body #phone#phone#phone#phone#phone#phone .mebar .mn{font-size:4.7vw!important;flex:none!important}
+html body #phone#phone#phone#phone#phone#phone .mebar .meav{width:11vw!important;height:11vw!important}
+html body #phone#phone#phone#phone#phone#phone .mebar .meinfo{display:flex!important;align-items:center!important;gap:1.6vw!important;min-width:0!important;overflow:hidden!important}
+html body #phone#phone#phone#phone#phone#phone .mebar .mename{font-size:4.5vw!important;white-space:nowrap!important}
+html body #phone#phone#phone#phone#phone#phone .mebar .metitle{flex:none!important;font-size:3.2vw!important;padding:.25dvh 2vw!important}
+html body #phone#phone#phone#phone#phone#phone .mebar .ms{flex:none!important;font-size:5vw!important;margin-left:auto!important}
+</style></body>
 </html>

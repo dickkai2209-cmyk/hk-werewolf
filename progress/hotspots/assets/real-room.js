@@ -2347,7 +2347,10 @@
         bad_gift: "揀返一份未派嘅禮物先。",
         bad_mode: "揀返技能先。",
         infect_limit: "最多感染 2 人。",
-        cannot_vote: "你今日唔可以投票（可以發言）。" };
+        cannot_vote: "你今日唔可以投票（可以發言）。",
+        dodge_full: "迴避呢個身份嘅人已滿，揀唔到，唔會扣迴避卡。",
+        bad_role: "今局板子無呢個身份，迴避揀唔到，唔會扣卡。" };
+      if ((ev.code === "dodge_full" || ev.code === "bad_role") && window.HKDodge) HKDodge.clear();
       toast(ev.message || msgs[ev.code] || ("伺服器錯誤：" + ev.code));
       /* 密碼私房：彈窗入密碼再重試入房／觀戰，密碼唔入 URL */
       if ((ev.code === "password_required" || ev.code === "wrong_password") &&

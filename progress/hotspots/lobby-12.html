@@ -2,33 +2,9 @@
 <html lang="zh-HK">
 <head>
 <meta charset="utf-8">
-<script>/* ninefix44: EN/簡體字典提早載入(唔等motion defer排隊)+html lang即時同步;字典到步core套用後顯示,3秒保險。繁中預設零下載、唔隱藏、輸出不變。 */try{var _hkL=new URLSearchParams(location.search).get("uilang")||localStorage.getItem("hk-ui-lang");if(_hkL==="en"||_hkL==="zh-CN"){document.documentElement.lang=_hkL;document.documentElement.style.visibility="hidden";setTimeout(function(){document.documentElement.style.visibility="";},3000);var _hkH=document.head||document.documentElement;var _hkD=document.createElement("script");_hkD.async=false;try{_hkD.fetchPriority="high";}catch(e){}_hkD.src="assets/"+(_hkL==="en"?"i18n-en.js":"i18n-sc.js");_hkH.appendChild(_hkD);var _hkC=document.createElement("script");_hkC.async=false;try{_hkC.fetchPriority="high";}catch(e){}_hkC.src="assets/i18n.js";_hkH.appendChild(_hkC);}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#100818">
 <title>HK狼人殺 — 12人進階待機大廳</title>
-<!-- ninefix45-B: unified head meta (canonical/OG/twitter/icons/manifest); body unchanged -->
-<meta name="description" content="HK狼人殺 — 12人進階待機大廳 · 香港狼人殺 · 維港狼夜">
-<link rel="canonical" href="https://hkwerewolf.com/progress/hotspots/lobby-12.html">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="HK狼人殺">
-<meta property="og:locale" content="zh_HK">
-<meta property="og:title" content="HK狼人殺 — 12人進階待機大廳">
-<meta property="og:description" content="HK狼人殺 — 12人進階待機大廳 · 香港狼人殺 · 維港狼夜">
-<meta property="og:url" content="https://hkwerewolf.com/progress/hotspots/lobby-12.html">
-<meta property="og:image" content="https://hkwerewolf.com/progress/hotspots/assets/og-logo.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="1200">
-<meta property="og:image:alt" content="HK狼人殺">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="HK狼人殺 — 12人進階待機大廳">
-<meta name="twitter:description" content="HK狼人殺 — 12人進階待機大廳 · 香港狼人殺 · 維港狼夜">
-<meta name="twitter:image" content="https://hkwerewolf.com/progress/hotspots/assets/og-logo.jpg">
-<meta name="twitter:image:alt" content="HK狼人殺">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/app-logo-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="HK狼人殺">
-<link rel="manifest" href="manifest.json">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#000}
@@ -356,7 +332,6 @@ color:#241a05;font-size:11.5px;font-weight:900;cursor:pointer;white-space:nowrap
 #phone .dodge{margin-bottom:6px !important}
 #phone .dodge .cnt{bottom:8px !important;right:7px !important}
 </style><script src="assets/scene-fx.js"></script><script src="assets/scene-apply.js"></script><!-- 裝備場景套用主頁/大廳/遊戲中 -->
-<style>/* ninefix29 baked plates: 大廳已準備 en-only(scope .readypill-wrap,唔掂 day 技能掣),繁中零改 */.i18n-plate{display:none}html[lang="en"] .i18n-plate{display:flex;align-items:center;justify-content:center;position:absolute;z-index:3;box-sizing:border-box;text-align:center;pointer-events:none;white-space:normal;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;line-height:1.05}.readypill-wrap{position:relative;display:block;width:54px;height:16px;margin:-8px auto 0;z-index:4}.seat .readypill-wrap img.readypill{display:block;width:100%;height:100%;margin:0}html[lang="en"] .plate-ready{left:12%;right:12%;top:9%;bottom:9%;border-radius:3px;z-index:5;background:linear-gradient(180deg,#2e7d32,#175c22 58%,#0f4a1a);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55);font-size:9.5px;letter-spacing:.2px}@media (min-width:768px){#phone .seat .readypill-wrap{width:84px;height:24px;margin-top:-12px}#phone .seat .readypill-wrap img.readypill{width:100% !important;height:100% !important;margin:0 !important}html[lang="en"] .plate-ready{font-size:13.5px}}</style>
 </head>
 <body>
 <div id="phone">
@@ -413,8 +388,8 @@ color:#241a05;font-size:11.5px;font-weight:900;cursor:pointer;white-space:nowrap
 </div>
 <script>
 /* v3 等待大廳（2026-12-11）：房主視角 ?view=host / 玩家視角 ?view=player，預設 host */
-var BOARDS = {"12-standard": "標準場", "12-fool": "混子", "12-wolfking-guard": "狼王守衛", "12-wolfking-dreamer": "狼王攝夢人", "12-gargoyle": "石像鬼守墓人", "12-wolfbeauty": "狼美人騎士", "12-bloodmoon": "血月獵魔人", "12-nightmare": "夢魘攝夢", "12-mechwolf": "單機械狼", "12-wolflady": "狼妃王子", "12-narnia": "納尼亞傳奇", "12-oz": "綠野仙蹤", "12-doublemech": "雙機械狼", "12-phantom": "雙重幻影", "12-supertrader": "超級黑商", "12-qin": "尋秦記", "12-bearking": "百變狼王", "12-trickster": "詭術師", "12-darknight": "真黑夜傳說", "12-masquerade": "假面舞會", "12-wolffamily": "狼父狼女", "12-bride": "鬼魅新娘", "12-shadow": "影子復仇者", "12-zombie": "殭屍", "12-nightmare-knight": "惡靈騎士", "12-white-wolf-king": "白狼王", "12-crow": "烏鴉", "12-black-market": "黑市商人", "12-magician": "魔術師", "12-wolf-spirit": "狼靈幻境"} /* ninefix62-D */;
-var BOARD_COMP = {"6-rookie": "2狼｜預獵｜2民", "8-standard": "2狼｜預女獵｜3民", "8-wolfking-guard": "1狼狼王｜預獵守｜3民", "8-fool": "2狼｜預女獵｜2民1混子", "8-idiot-fun": "2狼｜預女白｜3民", "10-standard": "3狼｜預女獵白｜3民", "10-wolfking-guard": "2狼狼王｜預女獵守｜3民", "10-knight-dreamer": "2狼狼王｜預女騎攝｜3民", "10-cupids": "3狼｜預女獵丘｜3民", "10-fool": "3狼｜預女獵｜3民1混子", "12-standard": "4狼｜預女獵白｜4民", "12-fool": "4狼｜預女獵白｜3民1混子", "12-wolfking-guard": "3狼狼王｜預女獵守｜4民", "12-wolfking-dreamer": "3狼狼王｜預女獵攝｜4民", "12-gargoyle": "3狼石像鬼｜預女獵墓｜4民", "12-wolfbeauty": "3狼狼美人｜預女騎守｜4民", "12-bloodmoon": "3狼血月｜預女獵魔白｜4民", "12-nightmare": "3狼夢魘｜預女獵攝｜4民", "12-mechwolf": "3狼機械狼｜守女獵通｜4民", "12-wolflady": "3狼狼妃｜預女守王子｜4民", "12-narnia": "3狼白女巫｜預女獅熊｜4民", "12-oz": "2狼壞女巫｜預女桃｜3民3白牌", "12-doublemech": "2狼大小機｜守女獵通｜4民", "12-phantom": "2狼覺醒機石像鬼｜幻女獵通｜4民", "12-supertrader": "3狼狼王｜預女守黑商｜4民", "12-qin": "2狼夢魘秦始皇｜預女攝項｜4民", "12-bearking": "2狼狼王｜預女獵攝熊｜4民", "12-trickster": "3狼詭術｜預女魔王子｜4民", "12-darknight": "2狼夜魘吸血鬼｜預女守神父｜4民", "12-masquerade": "3狼假面｜預女白舞｜4民", "12-wolffamily": "2狼狼父狼女｜預女聖僧聖徒｜4民", "12-bride": "2狼狼王｜預女守獵｜4民1新娘", "12-shadow": "3狼｜預女守｜3民影復混", "12-zombie": "3狼狼王｜預女守獵｜3民1殭屍", "12-nightmare-knight": "3狼惡靈｜預女獵守｜4民", "12-white-wolf-king": "3狼白狼王｜預女獵騎｜4民", "12-crow": "4狼｜預女獵鴉｜4民", "12-black-market": "4狼｜預女獵黑市｜4民", "12-magician": "3狼狼王｜預女魔守｜4民", "12-wolf-spirit": "冰火狼王2小狼｜預毒騎攝白｜3民"};
+var BOARDS = {"12-standard": "標準場", "12-fool": "混子", "12-wolfking-guard": "狼王守衛", "12-wolfking-dreamer": "狼王攝夢人", "12-gargoyle": "石像鬼守墓人", "12-wolfbeauty": "狼美人騎士", "12-bloodmoon": "血月獵魔人", "12-nightmare": "夢魘攝夢", "12-mechwolf": "單機械狼", "12-wolflady": "狼妃王子", "12-narnia": "納尼亞傳奇", "12-oz": "綠野仙蹤", "12-doublemech": "雙機械狼", "12-phantom": "雙重幻影", "12-supertrader": "超級黑商", "12-qin": "尋秦記", "12-bearking": "百變狼王", "12-trickster": "詭術師", "12-darknight": "真黑夜傳說", "12-masquerade": "假面舞會", "12-wolffamily": "狼父狼女", "12-bride": "鬼魅新娘", "12-shadow": "影子復仇者", "12-zombie": "殭屍", "12-nightmare-knight": "惡靈騎士", "12-white-wolf-king": "白狼王", "12-crow": "烏鴉", "12-black-market": "黑市商人", "12-magician": "魔術師"};
+var BOARD_COMP = {"6-rookie": "2狼｜預獵｜2民", "8-standard": "2狼｜預女獵｜3民", "8-wolfking-guard": "1狼狼王｜預獵守｜3民", "8-fool": "2狼｜預女獵｜2民1混子", "8-idiot-fun": "2狼｜預女白｜3民", "10-standard": "3狼｜預女獵白｜3民", "10-wolfking-guard": "2狼狼王｜預女獵守｜3民", "10-knight-dreamer": "2狼狼王｜預女騎攝｜3民", "10-cupids": "3狼｜預女獵丘｜3民", "10-fool": "3狼｜預女獵｜3民1混子", "12-standard": "4狼｜預女獵白｜4民", "12-fool": "4狼｜預女獵白｜3民1混子", "12-wolfking-guard": "3狼狼王｜預女獵守｜4民", "12-wolfking-dreamer": "3狼狼王｜預女獵攝｜4民", "12-gargoyle": "3狼石像鬼｜預女獵墓｜4民", "12-wolfbeauty": "3狼狼美人｜預女騎守｜4民", "12-bloodmoon": "3狼血月｜預女獵魔白｜4民", "12-nightmare": "3狼夢魘｜預女獵攝｜4民", "12-mechwolf": "3狼機械狼｜守女獵通｜4民", "12-wolflady": "3狼狼妃｜預女守王子｜4民", "12-narnia": "3狼白女巫｜預女獅熊｜4民", "12-oz": "2狼壞女巫｜預女桃｜3民3白牌", "12-doublemech": "2狼大小機｜守女獵通｜4民", "12-phantom": "2狼覺醒機石像鬼｜幻女獵通｜4民", "12-supertrader": "3狼狼王｜預女守黑商｜4民", "12-qin": "2狼夢魘秦始皇｜預女攝項｜4民", "12-bearking": "2狼狼王｜預女獵攝熊｜4民", "12-trickster": "3狼詭術｜預女魔王子｜4民", "12-darknight": "2狼夜魘吸血鬼｜預女守神父｜4民", "12-masquerade": "3狼假面｜預女白舞｜4民", "12-wolffamily": "2狼狼父狼女｜預女聖僧聖徒｜4民", "12-bride": "2狼狼王｜預女守獵｜4民1新娘", "12-shadow": "3狼｜預女守｜3民影復混", "12-zombie": "3狼狼王｜預女守獵｜3民1殭屍", "12-nightmare-knight": "3狼惡靈｜預女獵守｜4民", "12-white-wolf-king": "3狼白狼王｜預女獵騎｜4民", "12-crow": "4狼｜預女獵鴉｜4民", "12-black-market": "4狼｜預女獵黑市｜4民", "12-magician": "3狼狼王｜預女魔守｜4民"};
 var DEFAULT_BOARD = "12-wolfking-guard";
 var params = new URLSearchParams(location.search);
 var view = params.get("view") === "player" ? "player" : "host";
@@ -424,9 +399,6 @@ try { _localRoom = JSON.parse(localStorage.getItem("hk-local-room") || "null"); 
    - 真人房（srv）未派號前顯示「—」，唔隨機作一個 4 位房號扮真房（refresh 又變）。
    - 本機房：房號一經定落就寫入 URL + localStorage，顯示／複製／分享／refresh
      全部同一個號；舊登記板子同今次房號唔對應就唔借用，唔顯示錯板。 */
-/* ninefix56-B: 原型板名（toString/__proto__）唔當真板，唔寫入本機房登記毒化下次入嚟 */
-var _hasBoard56 = function (b) { return typeof b === "string" &&
-  Object.prototype.hasOwnProperty.call(BOARDS, b); };
 var _srvMode = !!params.get("srv");
 var _pRoom = (params.get("room") || "").trim().toUpperCase();
 var room, boardId;
@@ -435,14 +407,13 @@ if (_srvMode) {
   boardId = params.get("board") || DEFAULT_BOARD;
 } else {
   boardId = params.get("board") ||
-    ((_localRoom && (!_pRoom || String(_localRoom.code) === _pRoom) && _hasBoard56(_localRoom.board))
+    ((_localRoom && (!_pRoom || String(_localRoom.code) === _pRoom) && BOARDS[_localRoom.board])
       ? _localRoom.board : DEFAULT_BOARD);
   room = _pRoom ||
-    ((_localRoom && _localRoom.board === boardId &&
-      (typeof _localRoom.code === "string" || typeof _localRoom.code === "number") && _localRoom.code)
+    ((_localRoom && _localRoom.board === boardId && _localRoom.code)
       ? String(_localRoom.code)
       : String(Math.floor(1000 + Math.random() * 9000)));
-  try { if (_hasBoard56(boardId)) localStorage.setItem("hk-local-room", JSON.stringify(
+  try { localStorage.setItem("hk-local-room", JSON.stringify(
     { code: room, board: boardId, view: view, source: "lobby", local: true, ts: Date.now() })); } catch (e) {}
   try { var _ru = new URL(location.href);
     if (_ru.searchParams.get("room") !== room || _ru.searchParams.get("board") !== boardId) {
@@ -450,12 +421,12 @@ if (_srvMode) {
       history.replaceState(null, "", _ru.toString());
     } } catch (e) {}
 }
-if (!_hasBoard56(boardId)) {
+if (!BOARDS[boardId]) {
   /* 板子唔屬於呢個大廳（例如 8/10 人板入咗 lobby-12）：按人數轉去啱嘅大廳，
      保留全部房間參數，唔靜靜雞換成預設板顯示錯人數 */
   var _lobby = boardId.indexOf("6-") === 0 ? "lobby-6.html"
     : (boardId.indexOf("8-") === 0 || boardId.indexOf("10-") === 0) ? "lobby-fun.html" : "lobby-12.html";
-  if (/^(6|8|10|12)-/.test(boardId) && _lobby !== location.pathname.split("/").pop()) { /* ninefix56-C 垃圾/原型板本廳回落，唔跨廳 */
+  if (_lobby !== location.pathname.split("/").pop()) {
     location.replace(_lobby + location.search);
     throw new Error("redirect lobby for board " + boardId);
   }
@@ -469,8 +440,9 @@ var sheriff = params.get("sheriff") || "";
 var _createSet = null;
 try { _createSet = JSON.parse(sessionStorage.getItem("hk-room-create") || "null"); } catch (e) {}
 /* 密碼只俾開房房主自己睇（player 視角／過期交接唔顯示，唔漏舊房密碼） */
-var pw = (view === "host" && _createSet && typeof _createSet === "object" && _createSet.board === boardId && _createSet.perm === "private" && (typeof _createSet.ts === "number" && Date.now() - _createSet.ts >= 0 && Date.now() - _createSet.ts < 30 * 60 * 1000) /* ninefix57-B: 未來 ts 唔好永遠顯示密碼（實證） */ && typeof _createSet.pw === "string")
-  ? _createSet.pw : ""; /* ninefix56-B+C: 密碼只俾房主自己睇（30分鐘內、字串先算） */
+var pw = (view === "host" && _createSet && _createSet.board === boardId &&
+    _createSet.perm === "private" && Date.now() - (_createSet.ts || 0) < 30 * 60 * 1000)
+  ? (_createSet.pw || "") : "";
 var permPrivate = params.get("perm") === "private" || !!pw;
 if (params.get("pw") || params.get("role")) {
   try { var _u = new URL(location.href); _u.searchParams.delete("pw");
@@ -501,7 +473,7 @@ function botFor(s) {
 /* 出戰造型同 profile-change.html / shop.html 統一（2026-12-13）：阿傑預設＋char10 十造型，
    暗夜爵士已移除。裝備 key hk-equipped、擁有 key hk-owned-extra 同 profile-change 共用；
    換造型唔郁頭像（hk-avatar 獨立，預設造型座位顯示頭像）。 */
-function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); if (v === null) return d; if (Array.isArray(d)) return Array.isArray(v) ? v : d; if (d && typeof d === "object") return (v && typeof v === "object" && !Array.isArray(v)) ? v : d; return v; } catch (e) { return d; } } /* ninefix25: 錯型 JSON 用返預設，唔好 extra.forEach 死頁 */
+function loadJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }
 var CHAR_IMG = { "預設造型": "assets/crops/ajie-hero-512.webp", "血月伯爵": "assets/crops/char10-01-512.webp", "星辰占卜師": "assets/crops/char10-02-512.webp", "霓虹夜行者": "assets/crops/char10-03-512.webp", "緋紅女武神": "assets/crops/char10-04-512.webp", "銀翼審判官": "assets/crops/char10-05-512.webp", "翡翠蝶姬": "assets/crops/char10-06-512.webp", "幽藍魔導士": "assets/crops/char10-07-512.webp", "黑玫瑰大小姐": "assets/crops/char10-08-512.webp", "機械狼獵手": "assets/crops/char10-09-512.webp", "月見巫女": "assets/crops/char10-10-512.webp" };
 var CHAR_STANDEE = { "血月伯爵": "assets/crops/char10-01-1024.webp", "星辰占卜師": "assets/crops/char10-02-1024.webp", "霓虹夜行者": "assets/crops/char10-03-1024.webp", "緋紅女武神": "assets/crops/char10-04-1024.webp", "銀翼審判官": "assets/crops/char10-05-1024.webp", "翡翠蝶姬": "assets/crops/char10-06-1024.webp", "幽藍魔導士": "assets/crops/char10-07-1024.webp", "黑玫瑰大小姐": "assets/crops/char10-08-1024.webp", "機械狼獵手": "assets/crops/char10-09-1024.webp", "月見巫女": "assets/crops/char10-10-1024.webp" };
 var CHARS = ["預設造型", "血月伯爵", "星辰占卜師", "霓虹夜行者", "緋紅女武神", "銀翼審判官", "翡翠蝶姬", "幽藍魔導士", "黑玫瑰大小姐", "機械狼獵手", "月見巫女"];
@@ -581,7 +553,7 @@ function copyText(txt, msg) {
   else fallbackCopy(txt, msg);
 }
 function fallbackCopy(txt, msg) {
-  try { var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); var ok=document.execCommand("copy"); document.body.removeChild(ta); if(ok)showToast(msg); else showToast("複製唔到，請手動複製。"); }
+  try { var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); showToast(msg); }
   catch (e) { showToast("複製唔到，請手動複製。"); }
 }
 
@@ -591,7 +563,7 @@ function renderSeats(fillAll) {
   stage.querySelectorAll(".seat").forEach(function (el) { el.remove(); });
   for (var s = 1; s <= n; s++) {
     var ang = (-75 + (s - 1) * 360 / n) * Math.PI / 180;
-    var x = 49.75 + 38.56 * Math.cos(ang), y = 48.28 + 23.79 * Math.sin(ang);
+    var x = 49.75 + 37.0 * Math.cos(ang), y = 47.6 + 23.79 * Math.sin(ang);
     var isMe = (s === 4);
     var isEmpty = !!params.get("srv") || (!fillAll && EMPTY.indexOf(s) !== -1); /* 真人房未有 server 狀態前唔顯示假座位 */
     var d = document.createElement("div");
@@ -608,13 +580,13 @@ function renderSeats(fillAll) {
       var isReady = isHost || (!isMe) || myReady;
       if (isReady) d.classList.add("ready");
       var badge = "";
-      if (isMe) badge = '<span class="mebadge"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><polygon points="13,0.7 15.3,7.3 21.8,4.2 18.7,10.7 25.3,13 18.7,15.3 21.8,21.8 15.3,18.7 13,25.3 10.7,18.7 4.2,21.8 7.3,15.3 0.7,13 7.3,10.7 4.2,4.2 10.7,7.3" fill="#f5d76e" stroke="#8a6d1a" stroke-width="0.5"/><circle cx="13" cy="13" r="6.8" fill="#3a2a12"/><text x="13" y="16.8" text-anchor="middle" font-size="10" fill="#f5d76e" font-weight="700">我</text></svg></span>';
+      if (isMe) badge = '<span class="mebadge"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><polygon points="13,0.7 15.3,7.3 21.8,4.2 18.7,10.7 25.3,13 18.7,15.3 21.8,21.8 15.3,18.7 13,25.3 10.7,18.7 4.2,21.8 7.3,15.3 0.7,13 7.3,10.7 4.2,4.2 10.7,7.3" fill="#f5d76e" stroke="#8a6d1a" stroke-width="0.5"/><circle cx="13" cy="13" r="6.8" fill="#3a2a12"/><text x="13" y="16.8" text-anchor="middle" font-size="10" fill="#f5d76e" font-weight="700">換</text></svg></span>';
       var under = "";
       if (isHost) {
         badge += '<img loading="lazy" decoding="async" class="handbadge" src="assets/crops/lobby139-host-hand.png" alt="">';
         under = '<img loading="lazy" decoding="async" class="hostplaque" src="assets/crops/lobby139-host-plaque.png" alt="房主">';
       } else if (isReady) {
-        under = '<span class="readypill-wrap"><img loading="lazy" decoding="async" class="readypill" src="assets/crops/lobby139-ready-pill.png" alt="已準備"><span class="i18n-plate plate-ready" aria-hidden="true">已準備</span></span>';
+        under = '<img loading="lazy" decoding="async" class="readypill" src="assets/crops/lobby139-ready-pill.png" alt="已準備">';
       }
       if (isMe && micOn) badge += '<img loading="lazy" decoding="async" class="micbadge" src="assets/crops/lobby139-ic-mic.png" alt="">';
       var fov = "";
@@ -809,7 +781,7 @@ document.getElementById("btnMicPlayer").addEventListener("click", function () {
 function openDodgeSheet() {
   if (window.HKDodge) { openSheet(HKDodge.sheetHtml(boardId, room)); return; }
   var c = dodgeCount();
-  openSheet('<h2>身份迴避卡</h2><div class="dodgeinfo"><img loading="lazy" decoding="async" src="assets/crops/ic-chest.png" alt="迴避卡"><div><p>擁有數量：<b class="gold">迴避卡 ×' + c + '</b></p><p style="font-size:12px;color:#b9a86a">於對局內使用</p></div></div><div class="rowbtns"><button type="button" class="goldbtn" data-act="close">關閉</button></div>');
+  openSheet('<h2>身份迴避卡</h2><div class="dodgeinfo"><img loading="lazy" decoding="async" src="assets/crops/ic-chest.png" alt="迴避卡"><div><p>擁有數量：<b class="gold">迴避卡 ×' + c + '</b></p><p style="font-size:12px;color:#b9a86a">遊戲開始前揀一個身份迴避</p></div></div><div class="rowbtns"><button type="button" class="goldbtn" data-act="close">關閉</button></div>');
 }
 document.getElementById("dodgeBtnHost").addEventListener("click", openDodgeSheet);
 document.getElementById("dodgeBtnPlayer").addEventListener("click", openDodgeSheet);
@@ -962,6 +934,13 @@ html body .gamebar .room{letter-spacing:0 !important}
 #phone .sheet .dangerbtn{flex:1;padding:12px 16px;border:1px solid #ffd968;border-radius:10px;background:linear-gradient(180deg,#ff6a55,#c81e2b);color:#fff;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 0 12px rgba(255,70,50,.45);text-shadow:0 1px 2px rgba(0,0,0,.55)}
 </style>
 <script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><script src="assets/dodge-card.js"></script>
+<script>/* avoid-2027-01-01 等待房迴避已揀狀態：掣上顯示已揀，開局派牌先扣卡 */
+(function(){function paint(){try{var sel=window.HKDodge?HKDodge.selectedRole(boardId,room):"";
+document.querySelectorAll(".dodgeCount").forEach(function(el){el.textContent=sel?"已揀":"×"+dodgeCount();});
+["dodgeBtnHost","dodgeBtnPlayer"].forEach(function(id){var b=document.getElementById(id);
+if(b)b.setAttribute("aria-label",sel?("身份迴避卡，已揀迴避"+sel+"，開局派牌扣1張"):"身份迴避卡，遊戲開始前揀身份");});
+}catch(e){}}paint();document.addEventListener("hk-dodge-selection",paint);})();
+</script>
 <script src="assets/hk-state.js"></script><script src="assets/player-profile.js"></script><style>/* mustfix 2026-12-15: srv黑提示條溢出中央面板遮6/7號座位+改用本機掣俾切走;
    提示出現時收起重複系統句,提示壓縮入框,面板限高放寬到啱啱包住 */
 .panel:has(#srvNotice.show){max-height:248px !important}
@@ -979,57 +958,319 @@ html body .gamebar .room{letter-spacing:0 !important}
 <style>/* fix-pages lobby12-bottom 2026-12-16 */
 html body #phone .br{right:12px!important;bottom:16px!important}
 </style>
-<style>/* ninefix17 iPad>=768:欄寬768(mini/橫向576)後px元件按~1.45倍放大,唔拉變形原圖。手機<768不變。 */
-@media (min-width:768px){
+<style>/* effect-C 2027-01-01 等待房對齊效果圖 A3905503（base homepage-hotspots/lobby-12.html 複製入 candidate；live hkwerewolf.com/progress/hotspots/lobby-12.html 已 browser.open 核對標題/面板一致，視覺未驗）：全屏、頂玻璃欄、座位橢圓大頭像已準備綠牌空位+、中央等待卡、底部查看規則邀請迴避開麥準備金掣、站立角色寵物 */
+html body #phone{width:min(100vw,430px)!important;height:100dvh!important;margin:0 auto}
+html body #phone .gamebar{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);height:52px;z-index:46;
+  background:rgba(18,22,42,.62);border:1px solid rgba(200,169,110,.7);border-radius:13px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+html body #phone .gamebar .topbarbg{display:none!important}
+html body #phone .tester-badge,html body #phone .hk-rank-badge{display:none!important}
+html body #phone .gamebar .room{left:16px!important;top:50%!important;transform:translateY(-50%);font-size:12.5px!important;white-space:nowrap;color:#F5E6C8}
+html body #phone .gamebar .room br{display:none}
+html body #phone .gamebar .room #modeLabel::before{content:" · "}
+html body #phone .gamebar .phase{left:auto!important;right:102px!important;top:50%!important;transform:translateY(-50%)!important;width:auto!important;min-width:0!important;height:auto!important;
+  padding:4px 12px;border:1px solid rgba(200,169,110,.7);border-radius:999px;background:rgba(10,14,30,.55)}
+html body #phone .gamebar .phase span{font-size:12px!important;color:#F5E6C8;white-space:nowrap}
+html body #phone .gamebar .icons{right:14px!important;top:50%!important;transform:translateY(-50%);gap:12px!important}
+html body #phone .gamebar .icons .sigimg{width:22px!important;height:18px!important}
+html body #phone .gamebar .icons a img,html body #phone .gamebar .exit img{width:25px!important;height:25px!important}
+html body #phone .sidebtns{top:70px!important;right:12px!important;flex-direction:row!important;gap:7px!important;z-index:20}
+html body #phone .sidebtn{width:auto!important;height:31px!important;padding:0 13px!important;border-radius:999px!important;
+  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.75)!important;color:#F5E6C8!important;
+  font-size:12px!important;backdrop-filter:blur(12px)}
+html body #phone .sidebtn.danger{background:rgba(90,18,24,.6)!important;border-color:rgba(229,72,77,.7)!important;color:#ffb3b3!important}
+/* 座位橢圓：大頭像金環、座號徽、已準備綠牌、空位+ */
+html body #phone .stage .seat{width:76px!important;margin-left:-38px!important;margin-top:-38px!important}
+html body #phone .stage .seat .av{width:62px!important;height:62px!important;margin:7px auto 0!important;border:2.5px solid #C8A96E!important;
+  border-radius:50%!important;overflow:hidden;background:#141a30;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+html body #phone .stage .seat.me .av{border-color:#BFE3FF!important;box-shadow:0 0 16px rgba(150,200,255,.65)}
+html body #phone .stage .seat .ring{display:none!important}
+html body #phone .stage .seat .no{top:0!important;left:2px!important;width:24px!important;height:24px!important;
+  background:#141a30!important;border:1.5px solid #C8A96E!important;color:#F5E6C8!important;font-size:12.5px!important;box-shadow:none!important;z-index:6}
+html body #phone .stage .seat .readypill,html body #phone .stage .seat .hostplaque{display:none!important}
+html body #phone .stage .seat.ready::after,html body #phone .stage .seat .seatplate{content:"已準備";display:block;width:58px;margin:-9px auto 0;position:relative;z-index:6;
+  padding:2px 0;border-radius:4px;background:linear-gradient(180deg,#1e7a3c,#145c2b);border:1px solid #57c878;
+  color:#eaffef;font-size:12px;font-weight:900;text-align:center}
+html body #phone .stage .seat:has(.hostplaque)::after{content:"房主";background:linear-gradient(180deg,#C8933A,#9a6d1f);border-color:#F6D88C;color:#2a1c04}
+html body #phone .stage .seat.empty .emptyimg{display:none!important}
+html body #phone .stage .seat.empty::before{content:"+";display:flex;align-items:center;justify-content:center;
+  width:62px;height:62px;margin:7px auto 0;border-radius:50%;border:2.5px solid #C8A96E;
+  background:radial-gradient(circle at 50% 40%,#3a2a5e,#1a1033 75%);color:#F6D88C;font-size:30px;font-weight:300}
+html body #phone .stage .seat .emptylabel{display:block;position:absolute!important;top:60px!important;left:50%!important;transform:translateX(-50%);width:46px;margin:0!important;z-index:6;padding:1px 0;text-align:center;
+  border-radius:999px;background:rgba(10,14,30,.9);border:1px solid rgba(200,169,110,.5);color:#F5E6C8;font-size:11.5px;font-weight:900}
+html body #phone .stage .seat .mebadge{top:0;right:0}
+/* 中央等待卡 */
+html body #phone .stage .panel{left:50%!important;top:36%!important;transform:translateX(-50%)!important;
+  width:150px!important;max-width:150px!important;height:auto!important;max-height:34dvh;overflow-y:auto;scrollbar-width:none;
+  padding:14px 14px 12px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,.8)!important;
+  border-radius:13px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 10px 28px rgba(0,0,0,.45);text-align:left}
+html body #phone .stage .panel::-webkit-scrollbar{display:none}
+html body #phone .stage .panel h2{margin:0 0 10px!important;font-size:16px!important;color:#F6D88C!important;text-align:center;letter-spacing:1px;
+  padding-bottom:8px;border-bottom:1px solid rgba(200,169,110,.35)}
+html body #phone .stage .panel .rows{margin:0!important;padding:0!important;max-height:none!important}
+html body #phone .stage .panel p{font-size:13px!important;line-height:1.65!important;color:#F5E6C8!important;white-space:normal!important;margin:0 0 6px!important}
+html body #phone .stage .panel p .ric{display:none!important}
+html body #phone .stage .panel .gold{color:#F5E6C8!important}
+html body #phone .stage .panel .divider{display:none!important}
+html body #phone .stage .panel .sys{border-top:1px solid rgba(200,169,110,.35);padding-top:8px!important;color:#F5E6C8!important}
+html body #phone .stage .panel .sys .tag{color:#c9a7ff!important}
+/* 底部：查看規則/邀請好友/迴避/開麥/準備金掣 */
+html body #phone .bottom{height:158px!important;z-index:15}
+html body #phone .bl{left:14px!important;bottom:14px!important;gap:9px!important}
+html body #phone .caps{gap:8px!important;order:1;flex-direction:column!important;align-items:flex-start!important}
+html body #phone .cap,html body #phone .playerbtn{width:118px!important;justify-content:center;height:38px!important;padding:0 16px!important;border-radius:999px!important;
+  background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.8)!important;color:#F5E6C8!important;
+  font-size:14px!important;font-weight:900;backdrop-filter:blur(12px);display:inline-flex;align-items:center;gap:6px}
+html body #phone .cap img,html body #phone .playerbtn img{width:15px!important;height:15px!important}
+html body #phone .dodge,html body #phone .dodgeplaque{order:2;width:118px!important;height:44px!important;margin:0!important;border-radius:999px!important;
+  background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.8)!important;color:#F5E6C8!important;
+  font-size:14.5px;font-weight:900;backdrop-filter:blur(12px);position:relative}
+html body #phone .dodge::before,html body #phone .dodgeplaque::before{content:"迴避卡";position:absolute;left:16px;top:50%;transform:translateY(-50%)}
+html body #phone .dodge .cnt,html body #phone .dodgeplaque .cnt{position:absolute!important;top:7px!important;right:9px!important;bottom:auto!important;
+  width:auto!important;padding:1px 8px;border-radius:999px;background:rgba(10,14,30,.95);border:1px solid #C8A96E;
+  color:#F6D88C!important;font-size:12px!important}
+html body #phone .br{right:14px!important;bottom:14px!important;gap:9px!important;align-items:flex-end}
+html body #phone .lobbybtn{width:140px!important;height:50px!important;border-radius:999px!important;
+  background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1.5px solid #F6D88C!important;color:#3A2204!important;
+  font-size:19px!important;font-weight:900;box-shadow:0 6px 22px rgba(200,147,58,.5);order:2}
+html body #phone .lobbybtn.purple{height:44px!important;background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.8)!important;
+  color:#F5E6C8!important;font-size:16px!important;box-shadow:none;backdrop-filter:blur(12px);order:1}
+html body #phone .br button:not(.lobbybtn){order:3;width:140px;height:34px;border-radius:999px;
+  background:rgba(18,22,42,.8);border:1px solid rgba(200,169,110,.6);color:#F5E6C8;font-size:13px;font-weight:900;cursor:pointer}
+/* 站立角色+寵物（companion 注入） */
+html body #phone #hkGameDyn{left:47%!important;bottom:56px!important;width:132px!important;height:124px!important;transform:translateX(-50%)!important}
+html body #phone #hkGameDyn .gd-char{width:78px!important}
+html body #phone #hkGameDyn .gd-pet{width:50px!important;height:50px!important}
+html body #phone #hkGameDyn .gd-char>*,html body #phone #hkGameDyn .gd-pet>*{width:100%!important;height:100%!important}
+</style>
+<script>/* effect-C: 頂欄 Bot 練習房 pill + 中央卡標題等待開始（只改顯示，真數/流程唔郁） */
+(function(){function fix(){
+ var occ=document.getElementById("occCount");
+ if(occ&&/Bot補滿/.test(occ.textContent))occ.textContent="Bot 練習房";
+ var t=document.getElementById("panelTitle");
+ if(t&&/等待開局|等待開始/.test(t.textContent)&&t.textContent!=="等待開始")t.textContent="等待開始";
+}fix();setInterval(fix,500);})();
+</script>
 
-#phone .gamebar{height:92px !important}
-#phone .gamebar .room{left:48px !important;top:40px !important;font-size:15px !important}
-#phone .gamebar .phase{top:42px !important;width:220px !important;height:44px !important}
-#phone .gamebar .phase #occCount{font-size:16px !important}
-#phone .gamebar .icons{right:26px !important;top:42px !important;gap:12px !important}
-#phone .gamebar .icons .sigimg{width:34px !important;height:28px !important}
-#phone .gamebar .icons a img,#phone .gamebar .exit img{width:38px !important;height:38px !important}
-#phone .sidebtns{top:104px !important;right:14px !important;gap:8px !important}
-#phone .sidebtn{width:150px !important;height:58px !important;font-size:15px !important;padding:10px 18px 0 !important}
-#phone .seat{width:104px !important;margin-left:-52px !important;margin-top:-52px !important}
-#phone .seat .av{width:92px !important;height:92px !important;margin-top:6px !important}
-#phone .seat .ring{width:104px !important;height:104px !important}
-#phone .seat.empty .emptyimg{width:104px !important;height:104px !important}
-#phone .seat.empty::before{width:88px !important;height:88px !important;font-size:40px !important;top:6px !important}
-#phone .seat.empty .emptylabel{margin-top:100px !important;font-size:15px !important;padding:2px 10px !important}
-#phone .seat .no{width:30px !important;height:30px !important;font-size:15px !important;left:10px !important}
-#phone .seat .mebadge,#phone .seat .mebadge svg{width:30px !important;height:30px !important}
-#phone .seat .handbadge{width:34px !important;height:34px !important}
-#phone .seat .micbadge{width:20px !important;height:23px !important}
-#phone .seat .readypill{width:84px !important;height:24px !important;margin-top:-12px !important}
-#phone .seat .hostplaque{width:62px !important;height:24px !important;margin-top:-10px !important}
-#phone .panel{width:240px !important;max-width:240px !important;padding-bottom:24px !important}
-#phone .panel h2{font-size:19px !important;margin-top:18px !important;padding:0 14px !important}
-#phone .panel .rows{padding:0 16px !important;margin-top:12px !important;max-height:300px !important}
-#phone .panel .rows p{font-size:17px !important;line-height:1.55 !important}
-#phone .panel p.comp{font-size:15px !important;line-height:1.5 !important}
-#phone .panel .sys,#phone #statusText{font-size:16px !important;line-height:1.55 !important}
-#phone .panel .divider{width:160px !important;height:12px !important}
-#phone .panel p .ric{width:17px !important;height:17px !important;margin-right:5px !important}
-#phone .panel .foot{font-size:12px !important;margin:8px 10px 0 !important}
-#phone .bottom{height:190px !important}
-#phone .bl{left:18px !important;bottom:18px !important;gap:12px !important}
-#phone .br{right:18px !important;bottom:18px !important;gap:8px !important}
-#phone .lobbybtn{width:204px !important;height:58px !important;font-size:20px !important;padding:0 28px !important}
-#phone .cap{width:104px !important;height:34px !important;font-size:15px !important}
-#phone .cap.wide{width:120px !important}
-#phone .cap img{height:17px !important}
-#phone .caps{gap:9px !important}
-#phone .dodge{width:98px !important;height:126px !important;margin-left:12px !important}
-#phone .dodge .cnt{font-size:16px !important;min-width:36px !important;height:24px !important}
-#phone .dodgeplaque{width:134px !important;height:62px !important}
-
+<style>/* devfix-A 2027-01-01 等待房對齊參考: topbar唔疊/ribbon/中央卡/底兩行/standee唔遮 */
+html body #phone .gamebar{display:flex!important;align-items:center!important;gap:7px!important;left:10px!important;right:10px!important;top:calc(env(safe-area-inset-top) + 8px)!important;height:50px!important;padding:0 12px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,.7)!important;border-radius:12px!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+html body #phone .gamebar .room{position:static!important;transform:none!important;left:auto!important;top:auto!important;font-size:11.5px!important;letter-spacing:-.2px!important;white-space:nowrap!important;color:#F5E6C8!important;flex:none!important}
+html body #phone .gamebar .phase{position:static!important;transform:none!important;left:auto!important;right:auto!important;top:auto!important;width:auto!important;min-width:0!important;height:auto!important;padding:3px 9px!important;border:1px solid rgba(200,169,110,.7)!important;border-radius:999px!important;background:rgba(10,14,30,.55)!important;flex:none!important}
+html body #phone .gamebar .phase span{font-size:11px!important;color:#F5E6C8!important;white-space:nowrap!important}
+html body #phone .gamebar .icons{position:static!important;transform:none!important;right:auto!important;top:auto!important;margin-left:auto!important;display:flex!important;align-items:center!important;gap:9px!important;flex:none!important}
+html body #phone .gamebar .icons .sigimg{width:20px!important;height:16px!important}
+html body #phone .gamebar .icons a img,html body #phone .gamebar .exit img{width:22px!important;height:22px!important}
+@media (max-width:400px){
+ html body #phone .gamebar{gap:5px!important;padding:0 9px!important}
+ html body #phone .gamebar .room{font-size:10.5px!important}
+ html body #phone .gamebar .phase{padding:3px 7px!important}
+ html body #phone .gamebar .phase span{font-size:10px!important}
+ html body #phone .gamebar .icons{gap:7px!important}
+ html body #phone .gamebar .icons .sigimg{width:17px!important;height:14px!important}
+ html body #phone .gamebar .icons a img,html body #phone .gamebar .exit img{width:20px!important;height:20px!important}
+}
+/* 更換個人形象收細做自己座位旁圓形換裝掣(參考seat4); 結束房間同頂欄離開掣重複,收起大掣 */
+html body #phone .sidebtns{top:55.5%!important;right:2px!important;flex-direction:column!important;gap:0!important;z-index:18!important}
+html body #phone #leaveBtn{display:none!important}
+html body #phone #changeLookBtn{width:36px!important;height:36px!important;padding:0!important;border-radius:50%!important;background:rgba(18,22,42,.62)!important;border:1.5px solid rgba(200,169,110,.9)!important;color:#F6D88C!important;font-size:0!important;backdrop-filter:blur(12px)!important;box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+html body #phone #changeLookBtn::before{content:"換裝";font-size:11px;font-weight:900;letter-spacing:1px}
+html body #phone #changeLookBtn::after{display:none!important}
+/* 座位: 已準備綠ribbon pill貼座位底 / 房主金ribbon / 空位+空位pill */
+html body #phone .stage .seat{width:76px!important;margin-left:-38px!important;margin-top:-38px!important}
+html body #phone .stage .seat .av{width:63px!important;height:63px!important;margin:6px auto 0!important}
+html body #phone .stage .seat.ready::after{content:"已準備"!important;display:block!important;width:64px!important;margin:-10px auto 0!important;position:relative!important;z-index:6!important;padding:3px 0!important;border-radius:999px!important;clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%,0 50%)!important;background:linear-gradient(135deg,#2CA576,#14632e)!important;border:none!important;color:#eaffef!important;font-size:12.5px!important;font-weight:900!important;text-align:center!important;letter-spacing:1px!important}
+html body #phone .stage .seat:has(.hostplaque)::after{content:"房主"!important;background:linear-gradient(180deg,#E3B355,#A87A24)!important;color:#2a1c04!important}
+html body #phone .stage .seat.empty::before{width:63px!important;height:63px!important;margin:6px auto 0!important}
+html body #phone .stage .seat .emptylabel{top:60px!important;width:48px!important;padding:2px 0!important;font-size:11.5px!important}
+/* 中央等待卡 */
+html body #phone .stage .panel{left:50%!important;top:37.2%!important;transform:translateX(-50%)!important;width:170px!important;max-width:170px!important;height:auto!important;min-height:0!important;max-height:36dvh!important;overflow-y:auto!important;scrollbar-width:none!important;padding:14px 14px 12px!important;background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,.8)!important;border-radius:13px!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;text-align:left!important}
+html body #phone .stage .panel::-webkit-scrollbar,html body #phone .stage .panel .rows::-webkit-scrollbar,html body #phone .sheet::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+html body #phone .stage .panel .rows{scrollbar-width:none!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important}
+html body #phone .sheet{scrollbar-width:none!important}
+html body #phone .stage .panel h2{margin:0 0 10px!important;padding:0 0 8px!important;font-size:16.5px!important;color:#F6D88C!important;text-align:center!important;letter-spacing:2px!important;border-bottom:1px solid rgba(200,169,110,.35)!important;white-space:nowrap!important}
+html body #phone .stage .panel h2::before{content:"✦ ";font-size:11px;color:#C8A96E}
+html body #phone .stage .panel h2::after{content:" ✦";font-size:11px;color:#C8A96E}
+html body #phone .stage .panel p{font-size:13px!important;letter-spacing:-.3px!important;line-height:1.62!important;color:#F5E6C8!important;white-space:normal!important;margin:0 0 6px!important}
+html body #phone .stage .panel p.comp{font-size:13px!important}
+html body #phone .stage .panel .sys{border-top:1px solid rgba(200,169,110,.35)!important;padding-top:8px!important;margin-top:8px!important}
+html body #phone .stage .panel .sys .tag{color:#c9a7ff!important;display:block!important}
+html body #phone #devfixBoardBtn{display:block;margin:6px 0 0 auto;padding:2px 4px;background:none;border:0;color:#F6D88C;font-size:11.5px;font-weight:900;cursor:pointer;letter-spacing:1px}
+html body #phone .pwPill{top:auto!important;bottom:124px!important;z-index:16!important}
+/* 底兩行: 左查看規則 / 右邀請好友; 左下迴避卡xN+圓開麥 / 右準備(開始)金掣 */
+html body #phone .bottom{left:14px!important;right:14px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;height:auto!important;display:flex!important;justify-content:space-between!important;align-items:flex-end!important;z-index:15!important}
+html body #phone .bottom>.bl,html body #phone .bottom>.br{display:none!important}
+html body #phone .devfix-bl{display:flex!important;flex-wrap:wrap!important;gap:8px!important;width:172px!important;align-items:center!important}
+html body #phone .devfix-br{display:flex!important;flex-direction:column!important;gap:8px!important;align-items:flex-end!important}
+html body #phone #btnRules{order:1;width:112px!important;height:38px!important;padding:0 12px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.85)!important;color:#F5E6C8!important;font-size:14.5px!important;font-weight:900!important;backdrop-filter:blur(12px)!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important}
+html body #phone #btnRules img{width:15px!important;height:15px!important}
+html body #phone .devfix-bl .dodge,html body #phone .devfix-bl .dodgeplaque{order:2;width:104px!important;height:46px!important;margin:0!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.85)!important;color:#F5E6C8!important;font-size:14.5px!important;font-weight:900!important;backdrop-filter:blur(12px)!important;position:relative!important;box-shadow:none!important;overflow:visible!important}
+html body #phone .devfix-bl .dodge::before,html body #phone .devfix-bl .dodgeplaque::before{content:"迴避卡";position:absolute;left:15px;top:50%;transform:translateY(-50%)}
+html body #phone .devfix-bl .dodge .cnt,html body #phone .devfix-bl .dodgeplaque .cnt{position:absolute!important;top:-10px!important;right:4px!important;bottom:auto!important;left:auto!important;width:auto!important;min-width:34px!important;height:19px!important;padding:0 7px!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:999px!important;background:rgba(10,14,30,.96)!important;border:1px solid #C8A96E!important;color:#F6D88C!important;font-size:11.5px!important;font-weight:900!important;z-index:3!important}
+html body #phone #btnMicPlayer{order:3;width:48px!important;height:48px!important;padding:0!important;border-radius:50%!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1.5px solid rgba(200,169,110,.9)!important;color:#F5E6C8!important;backdrop-filter:blur(12px)!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important}
+html body #phone #btnMicPlayer img{width:16px!important;height:16px!important}
+html body #phone #btnMicPlayer #micLabel{font-size:9.5px!important;font-weight:900!important;line-height:1.2!important}
+html body #phone #btnMicPlayer.on{color:#9dffb0!important;border-color:#57c878!important}
+html body #phone #inviteBtn{order:1;width:112px!important;height:38px!important;padding:0 10px!important;border-radius:999px!important;background:rgba(18,22,42,.62)!important;background-image:none!important;border:1px solid rgba(200,169,110,.85)!important;color:#F5E6C8!important;font-size:14.5px!important;font-weight:900!important;backdrop-filter:blur(12px)!important;box-shadow:none!important}
+html body #phone #mainBtn{order:2;width:128px!important;height:50px!important;padding:0 10px!important;border-radius:16px!important;background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;border:1.5px solid #F6D88C!important;color:#3A2204!important;font-size:18px!important;font-weight:900!important;letter-spacing:1px!important;box-shadow:0 0 18px rgba(246,216,140,.45)!important}
+html body #phone #mainBtn.purple{background:rgba(18,22,42,.62)!important;background-image:none!important;color:#F5E6C8!important;border-color:rgba(200,169,110,.85)!important;box-shadow:none!important}
+html body #phone #hkCopyJoinLink{display:none!important}
+/* standee+寵物: 置中偏右,名牌唔切,唔俾底掣遮 */
+html body #phone #hkGameDyn{left:51%!important;bottom:4px!important;width:138px!important;height:130px!important;transform:translateX(-50%)!important;z-index:6!important;overflow:visible!important}
+html body #phone #hkGameDyn .gd-char{width:74px!important;height:100%!important}
+html body #phone #hkGameDyn .gd-pet{width:50px!important;height:50px!important;overflow:visible!important}
+html body #phone #hkGameDyn .gd-petname{position:absolute!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(100% + 4px)!important;transform:translateX(-50%)!important;width:auto!important;height:auto!important;min-width:0!important;padding:2px 10px!important;border-radius:999px!important;background:linear-gradient(180deg,#3a2560,#1c1038 55%,#120826)!important;border:1.5px solid #d4af37!important;color:#ffe9a8!important;font-size:11px!important;font-weight:900!important;letter-spacing:1px!important;line-height:1.35!important;white-space:nowrap!important;z-index:8!important;box-shadow:0 2px 6px rgba(0,0,0,.45)!important}
+@media (max-width:400px){
+ html body #phone #hkGameDyn{width:122px!important;height:112px!important;left:48.5%!important}
+ html body #phone .devfix-bl{width:164px!important}
+ html body #phone #btnRules,html body #phone #inviteBtn{width:106px!important}
+ html body #phone #mainBtn{width:122px!important}
+ html body #phone .devfix-bl .dodge,html body #phone .devfix-bl .dodgeplaque{width:100px!important}
 }
 </style>
-<style>/* ninefix17 B路 sheetX: .sheet係捲動容器,absolute嘅×跟內容捲走,捲落去後
-   關閉掣唔見/撳唔到(只剩backdrop)。改sticky+float釘喺sheet右上角,
-   負margin抵消佔位,版面/文案/數值不變。 */
-#phone .sheet .sheetx{position:sticky;top:-5px;right:-5px;float:right;z-index:5;margin:-13px 0 -28px 0;transform:translateX(4px)}
+<script>/* devfix-A 等待房: 中央卡真數據 + 底掣重排(功能掣原node搬位,handler保留;更換板子收埋做面板小掣+配置行可撳;複製連結由邀請好友share/copy承擔,注入大掣收起) */
+(function(){
+ var isHost=(typeof view!=="undefined"&&view==="host");
+ function paintPanel(){
+  try{
+   if(typeof _srvMode!=="undefined"&&_srvMode)return;
+   var t=document.getElementById("panelTitle"); if(t)t.textContent="等待開始";
+   var l1=document.getElementById("row1Label"),t1=document.getElementById("row1Text");
+   var l2=document.getElementById("row2Label"),t2=document.getElementById("row2Text");
+   if(l1)l1.textContent="房主：";
+   if(t1)t1.textContent=(typeof hostName!=="undefined"?hostName:"")+" · "+((typeof speakMode!=="undefined"&&speakMode==="free")?"自由麥":"輪流發言");
+   if(l2)l2.textContent="配置：";
+   if(t2&&typeof BOARD_COMP!=="undefined"&&typeof boardId!=="undefined"){
+     var comp=(BOARD_COMP[boardId]||"").replace(/^(\d狼)(?=[^｜])/,"$1 ");
+     if(t2.textContent!==comp)t2.textContent=comp;
+   }
+   var r2=document.getElementById("row2"); if(r2)r2.classList.add("comp");
+   var st=document.getElementById("statusText");
+   if(st&&/撳「開始遊戲」|歡迎加入，請準備|本機 Bot 房（唔係真人房）·/.test(st.textContent))
+     st.textContent="本機 Bot 房，歡迎加入";
+  }catch(e){}
+ }
+ paintPanel(); setInterval(paintPanel,600);
+ /* 底掣重排 */
+ try{
+  var bottom=document.querySelector(".bottom");
+  if(bottom&&!bottom.querySelector(".devfix-bl")){
+   var bl=document.createElement("div"); bl.className="devfix-bl";
+   var br=document.createElement("div"); br.className="devfix-br";
+   var rules=document.getElementById("btnRules");
+   var dodge=document.getElementById(isHost?"dodgeBtnHost":"dodgeBtnPlayer");
+   var mic=document.getElementById("btnMicPlayer");
+   var invite=document.getElementById("inviteBtn");
+   var main=document.getElementById("mainBtn");
+   if(rules)bl.appendChild(rules);
+   if(dodge)bl.appendChild(dodge);
+   if(mic){var mi=mic.querySelector("img"); if(mi)mi.src="assets/crops/lobby139-ic-mic.png"; var ml=document.getElementById("micLabel"); if(ml&&/開麥聊天/.test(ml.textContent))ml.textContent="開麥"; bl.appendChild(mic);}
+   if(invite)br.appendChild(invite);
+   if(main)br.appendChild(main);
+   bottom.appendChild(bl); bottom.appendChild(br);
+  }
+ }catch(e){}
+ /* 房主: 配置行/小掣更換板子; 房主行撳切換發言模式(原capMicHost功能收埋) */
+ try{
+  if(isHost){
+   var panel=document.getElementById("panel");
+   if(panel&&!document.getElementById("devfixBoardBtn")){
+    var b=document.createElement("button"); b.type="button"; b.id="devfixBoardBtn";
+    b.textContent="更換板子 ›"; b.setAttribute("aria-label","更換板子");
+    b.addEventListener("click",function(){var c=document.getElementById("capBoard"); if(c)c.click();});
+    panel.appendChild(b);
+   }
+   var row1=document.getElementById("row1"),row2=document.getElementById("row2");
+   if(row1){row1.classList.add("tappable");row1.title="切換發言模式";
+    row1.addEventListener("click",function(e){e.stopPropagation();e.preventDefault();
+      var m=document.getElementById("capMicHost"); if(m)m.click(); paintPanel();},true);}
+   if(row2){row2.classList.add("tappable");row2.title="更換板子";
+    row2.addEventListener("click",function(e){e.stopPropagation();e.preventDefault();
+      var c=document.getElementById("capBoard"); if(c)c.click();},true);}
+  }
+  var look=document.getElementById("changeLookBtn");
+  if(look)look.setAttribute("aria-label","換裝（更換個人形象）");
+ }catch(e){}
+})();
+</script>
+
+<style id="devfix2-A">
+
+html body #phone#phone#phone .gamebar{height:52px!important}
+html body #phone#phone#phone .gamebar .room{font-size:14.5px!important}
+html body #phone#phone#phone #panel{width:176px!important;padding:14px 15px!important;border-radius:14px!important}
+html body #phone#phone#phone #panelTitle{font-size:17px!important}
+html body #phone#phone#phone #panel .rows p{font-size:14.5px!important;line-height:1.55!important}
+html body #phone#phone#phone #btnRules,html body #phone#phone#phone #inviteBtn{width:106px!important;height:40px!important;border-radius:999px!important;font-size:14.5px!important}
+html body #phone#phone#phone #dodgeBtnPlayer{width:94px!important;height:45px!important;border-radius:12px!important}
+html body #phone#phone#phone #btnMicPlayer{width:50px!important;height:50px!important;border-radius:50%!important}
+html body #phone#phone#phone #mainBtn{width:126px!important;height:48px!important;border-radius:12px!important;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)!important;font-size:18px!important}
+html body #phone#phone#phone #hkGameDyn{transform:scale(1.28)!important;transform-origin:50% 100%!important}
+html body #phone#phone#phone #changeLookBtn{transform:translateX(-7px)!important}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+
+html body #phone#phone#phone#phone #panel{width:176px!important;padding:12px 14px!important}
+html body #phone#phone#phone#phone #panel .rows p{font-size:14px!important;line-height:1.45!important;margin:4px 0!important}
+html body #phone#phone#phone #hkGameDyn{transform:scale(1.14) translateY(-8px)!important}html body #phone#phone#phone #mainBtn{clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%,0 50%)!important}
+html body #phone#phone#phone #hkGameDyn{transform:scale(1.14) translate(-16px,-8px)!important}
+html body #phone#phone#phone #hkGameDyn{transform:scale(1.14) translate(-42px,-8px)!important}
+html body #phone#phone#phone #hkGameDyn{transform:scale(1.14) translate(-60px,-8px)!important}
+</style>
+<style id="devfix3-B">
+/* devfix3-B 2027-01-02 等待房100%參照附圖(1206x2144量度,%W換算390): 頂欄單點/座位徽牌/中央卡154/底掣pill/角色寵物比例; 真數據不變,迴避開局前揀身份 */
+html body #phone#phone#phone .gamebar{height:50px!important;left:12px!important;right:12px!important;padding:0 12px!important;gap:6px!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px rgba(200,169,110,.28)!important}
+html body #phone#phone#phone .gamebar .room{font-size:13.5px!important;letter-spacing:-.3px!important}
+html body #phone#phone#phone .gamebar .room #modeLabel::before{content:" "!important}
+html body #phone#phone#phone .gamebar .phase{padding:3px 8px!important}
+html body #phone#phone#phone .gamebar .phase span{font-size:11.5px!important}
+html body #phone#phone#phone .gamebar .icons{gap:7px!important}
+html body #phone#phone#phone .gamebar .icons .sigimg{width:22px!important;height:17px!important}
+html body #phone#phone#phone .gamebar .icons a img,html body #phone#phone#phone .gamebar .exit img{width:26px!important;height:26px!important}
+html body #phone#phone#phone .stage .seat{width:72px!important;margin-left:-36px!important;margin-top:-36px!important}
+html body #phone#phone#phone .stage .seat .av{width:62px!important;height:62px!important;margin:5px auto 0!important;border-width:2.5px!important}
+html body #phone#phone#phone .stage .seat .no{width:20px!important;height:20px!important;top:0!important;left:3px!important;font-size:11px!important;border-width:1.5px!important}
+html body #phone#phone#phone .stage .seat.ready::after{width:66px!important;margin:-9px auto 0!important;padding:2px 0!important;font-size:12px!important}
+html body #phone#phone#phone .stage .seat.empty::before{width:62px!important;height:62px!important;margin:5px auto 0!important;font-size:28px!important}
+html body #phone#phone#phone .stage .seat .emptylabel{top:70px!important;width:38px!important;padding:1px 0!important;font-size:11px!important}
+html body #phone#phone#phone .stage .seat .handbadge{display:none!important}
+html body #phone#phone#phone .stage .seat .mebadge{width:19px!important;height:19px!important;top:0!important;right:1px!important}
+html body #phone#phone#phone .stage .seat .mebadge svg{width:19px!important;height:19px!important}
+html body #phone#phone#phone #panel{width:154px!important;max-width:154px!important;top:36.6%!important;padding:13px 12px 12px!important;border:1.5px solid rgba(200,169,110,.9)!important;border-radius:11px!important;box-shadow:inset 0 0 0 1px rgba(200,169,110,.3),0 10px 28px rgba(0,0,0,.45)!important}
+html body #phone#phone#phone #panelTitle{font-size:16px!important;margin:0 0 9px!important;padding:0 0 8px!important;letter-spacing:1px!important}
+html body #phone#phone#phone#phone#phone #panel .rows p{font-size:12.5px!important;line-height:1.58!important;margin:3px 0!important;letter-spacing:-.2px!important}
+html body #phone#phone#phone #panel .sys{margin-top:7px!important;padding-top:7px!important}
+html body #phone#phone#phone .sidebtns{top:57%!important;right:5px!important}
+html body #phone#phone#phone #changeLookBtn{width:35px!important;height:35px!important;transform:none!important}
+html body #phone#phone#phone #changeLookBtn::before{font-size:10.5px!important;letter-spacing:0!important}
+html body #phone#phone#phone .bottom{left:14px!important;right:14px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important}
+html body #phone#phone#phone .devfix-bl{width:150px!important;gap:8px!important}
+html body #phone#phone#phone .devfix-br{gap:8px!important}
+html body #phone#phone#phone #btnRules{width:96px!important;height:37px!important;font-size:14px!important;border-radius:999px!important;gap:5px!important}
+html body #phone#phone#phone #btnRules img{width:16px!important;height:16px!important}
+html body #phone#phone#phone #inviteBtn{width:114px!important;height:37px!important;font-size:14.5px!important;border-radius:999px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important}
+html body #phone#phone#phone #inviteBtn::before{content:"";width:17px;height:17px;flex:none;background:url(assets/crops/lobby139-ic-chat.png) center/contain no-repeat;filter:sepia(1) saturate(2.2) hue-rotate(2deg) brightness(1.15)}
+html body #phone#phone#phone #dodgeBtnPlayer,html body #phone#phone#phone #dodgeBtnHost{width:88px!important;height:41px!important;border-radius:999px!important;font-size:14px!important}
+html body #phone#phone#phone .devfix-bl .dodge::before,html body #phone#phone#phone .devfix-bl .dodgeplaque::before{left:23px!important}
+html body #phone#phone#phone .devfix-bl .dodge::after,html body #phone#phone#phone .devfix-bl .dodgeplaque::after{content:"";position:absolute;left:9px;top:50%;transform:translateY(-50%) rotate(-8deg);width:11px;height:15px;border:1.5px solid #F6D88C;border-radius:2px;background:linear-gradient(160deg,#3a2560,#170b30)}
+html body #phone#phone#phone #btnMicPlayer{width:46px!important;height:46px!important}
+html body #phone#phone#phone #mainBtn{width:124px!important;height:46px!important;border-radius:999px!important;clip-path:none!important;font-size:17.5px!important}
+html body #phone#phone#phone #hkGameDyn{left:50%!important;bottom:8px!important;width:96px!important;height:112px!important;transform:translateX(-50%)!important;z-index:6!important}
+html body #phone#phone#phone #hkGameDyn .gd-char{width:58px!important;height:100%!important;transform:scale(1.55)!important;transform-origin:50% 100%!important}
+html body #phone#phone#phone #hkGameDyn .gd-pet{width:44px!important;height:44px!important}
+html body #phone#phone#phone #hkGameDyn .gd-petname{font-size:11px!important;padding:2px 10px!important;bottom:calc(100% + 26px)!important}
+@media (max-width:385px){
+ html body #phone#phone#phone .gamebar .room{font-size:12.5px!important}
+ html body #phone#phone#phone #panel{width:148px!important;max-width:148px!important}
+ html body #phone#phone#phone#phone#phone #panel .rows p{font-size:12px!important}
+ html body #phone#phone#phone .devfix-bl{width:144px!important}
+ html body #phone#phone#phone #btnRules{width:92px!important}
+ html body #phone#phone#phone #inviteBtn{width:108px!important}
+ html body #phone#phone#phone #mainBtn{width:118px!important}
+}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+/* batch1: pet subject bigger; 375 panel clear of seats 5/8 */
+html body #phone#phone#phone #hkGameDyn .gd-pet{width:56px!important;height:56px!important}
+@media (max-width:380px){html body #phone#phone#phone #panel{padding:10px 10px 9px!important}html body #phone#phone#phone #panelTitle{margin-bottom:6px!important;padding-bottom:6px!important}html body #phone#phone#phone#phone#phone #panel .rows p{font-size:11.5px!important;line-height:1.45!important}}
 </style>
 </body>
 </html>

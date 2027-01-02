@@ -73,7 +73,7 @@ a{color:#f5d76e;text-decoration:none}
    三張統一 352×112（設計三張本身唔齊，取中間值 112 做一致尺寸），間距統一 10px。
    框：全站 9-slice 哥德框 12px（同 pet-nest／boards 一致）；內高 112−24−8 = 80px。 */
 .missions{display:none}
-.mission{height:112px;border:12px solid transparent;border-image:url(assets/crops/lobby-panel-frame.png) 140 fill / 12px;border-image-repeat:stretch;display:flex;align-items:stretch;padding:4px 8px 4px 4px;background:linear-gradient(180deg,rgba(42,24,69,.88),rgba(16,8,24,.94))}
+.mission{height:112px;border:12px solid transparent;border-image:none;border-image-repeat:stretch;display:flex;align-items:stretch;padding:4px 8px 4px 4px;background:linear-gradient(180deg,rgba(42,24,69,.88),rgba(16,8,24,.94))}
 .mission+.mission{margin-top:10px}
 /* 左邊美術 96×80：設計圖美術區 145×135（→98×91）；96×80 係卡內實際可用高 */
 .mart{flex:none;width:96px;height:80px;border-radius:6px;overflow:hidden;position:relative}
@@ -153,14 +153,14 @@ body.has-pet .claimrow{display:flex}
 .idle-badge span{text-shadow:none}
 .mydivider{margin:6px 0;font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900}
 .slot{height:84px}
-.slot-pet img{animation:hk-pet-soft 4.8s ease-in-out infinite !important}
+.slot-pet img{animation:hk-pet-soft 4.8s ease-in-out infinite }
 .slot-pet .sn{font-family:"Noto Serif TC","Noto Sans TC",serif}
 .claimrow{margin-top:8px}.claimall{height:31px}
 .emptybox .empty,.emptybox p{font-family:"Noto Serif TC","Noto Sans TC",serif}
-@media (prefers-reduced-motion:reduce){.slot-pet img{animation:none !important}}
+@media (prefers-reduced-motion:reduce){.slot-pet img{animation:none }}
 
 
-.std-title,.std-title>span{filter:none !important;text-shadow:none !important}
+.std-title,.std-title>span{filter:none ;text-shadow:none }
 .mbtn.gold,.mbtn.dark{text-shadow:none}
 .mrow1{height:18px}.prog{height:15px;margin-top:2px}
 .rw img{width:18px;height:18px}
@@ -171,7 +171,7 @@ body.has-pet .claimrow{display:flex}
 
 /* audit2 2026-12-13 Group D */
 .std-title.len6>span{font-size:22px;transform:translateY(3px);letter-spacing:.02em}
-#phone:has(>.topbar)>.tester-badge{left:8px !important;right:auto !important;top:102px !important}
+#phone:has(>.topbar)>.tester-badge{left:8px ;right:auto ;top:102px }
 .titlebar .back{display:flex;align-items:center;justify-content:center;width:68px;height:30px;font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:13px;font-weight:900;color:#f5d76e}
 .idle-badge{width:70px;height:32px;gap:4px;position:relative;z-index:3}
 .idle-badge img{width:15px;height:15px}
@@ -189,15 +189,15 @@ body.has-pet .claimrow{display:flex}
 .emptybox{border-width:1.5px;background:rgba(16,8,32,.74)}
 .slot{height:78px}
 .slot-pet{background:#160b26}
-.slot-pet img{object-fit:contain;object-position:center;animation:none !important}
+.slot-pet img{object-fit:contain;object-position:center;animation:none }
 @keyframes hk-pet-soft2{0%,100%{transform:translateY(0) scale(.994)}50%{transform:translateY(-.7%) scale(1)}}
 .slot-pet{animation:hk-pet-soft2 4.8s ease-in-out infinite}
 .claimrow{margin-top:6px}
 .claimall{width:240px;height:30px;font-size:12px}
-@media (prefers-reduced-motion:reduce){.slot-pet{animation:none !important}}
+@media (prefers-reduced-motion:reduce){.slot-pet{animation:none }}
 
 /* audit2b */
-#phone:has(>.topbar)>.tester-badge{top:94px !important}
+#phone:has(>.topbar)>.tester-badge{top:94px }
 .mbtn{font-size:11px;padding:0;white-space:nowrap}
 .slot-pet{background:transparent}
 .slot-pet .sn{left:50%;right:auto;transform:translateX(-50%);width:62px;padding:2px 0 3px;font-size:10.5px;white-space:nowrap}
@@ -208,7 +208,7 @@ body.has-pet .claimrow{display:flex}
 .slot-pet .busy{position:absolute;top:3px;right:3px;z-index:2;background:#5a3fa0;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:999px;font-family:"Noto Serif TC",serif}
 #picker{position:absolute;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(6,3,14,.72);padding:22px}
 #picker.show{display:flex}
-.pick-card{width:100%;max-height:82%;overflow-y:auto;padding:16px 14px 12px;border:12px solid transparent;border-image:url(assets/crops/lobby-panel-frame.png) 140 fill / 12px;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.97),rgba(18,9,36,.98));text-align:center}
+.pick-card{width:100%;max-height:82%;overflow-y:auto;padding:16px 14px 12px;border:12px solid transparent;border-image:none;border-image-repeat:stretch;background:linear-gradient(180deg,rgba(42,24,69,.97),rgba(18,9,36,.98));text-align:center}
 .pick-card h2{font-family:"Noto Serif TC",serif;font-size:17px;color:#f5d76e;letter-spacing:2px;margin-bottom:4px}
 .pick-card p{font-size:12px;color:#d8c690;line-height:1.6;margin-bottom:10px}
 .pick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
@@ -246,6 +246,10 @@ body:not(.has-pet) #slots,body:not(.has-pet) #idleDivider{display:none}
 .emptybox p{font-size:13px;color:#e8dcc0}
 .slot-pet{animation-duration:6s}
 
+.mission{padding:16px!important;min-height:118px!important}
+.mart{height:92px!important}
+.slots .slot{min-height:104px!important}
+.mydivider{margin:16px 0 12px!important}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/fonts.css">
@@ -264,7 +268,7 @@ body .idle-badge span{font-size:9.5px;line-height:1.2}
 body .emptybox{padding:22px 20px}
 body .emptybox p{font-size:12.5px}
 </style>
-<style id="dispatch-final-b-20261214">
+<style>
 /* 收尾B 2026-12-14：一鍵領取改亮金實底＋深色字（唔再用花紋金牌匾圖，
    圖紋同字對比低）；捲動區底部留足 padding，最底掣捲到底完整露出、
    唔俾底導覽列切半；任務圖／空閒萌寵格實色墊底，圖未到都唔空白。 */
@@ -282,12 +286,12 @@ body .emptybox p{font-size:12.5px}
 .pick-pet img{background:#1a0f30}
 </style>
 <link rel="stylesheet" href="assets/mobile-375-430.css">
-<style id="dispatch-polish-20261215">
+<style>
 /* Leung 實機反饋 2026-12-15（只改本頁）：
    1) bg-motion.css「#phone>*:not(.hk-bgfx){z-index:1}」壓過 #picker 原 z80，
       標題列 z4 反而蓋住選寵彈窗半行字；本頁強制彈窗全覆蓋標題。 */
-#phone>#picker{z-index:200 !important;background:rgba(6,3,14,.9)}
-#phone>#toast{z-index:210 !important}
+#phone>#picker{z-index:200 ;background:rgba(6,3,14,.9)}
+#phone>#toast{z-index:210 }
 #picker .pick-card{max-height:92%}
 #pickSub{background:rgba(10,4,22,.82);border:1px solid rgba(212,175,55,.4);border-radius:8px;padding:4px 8px;position:relative;z-index:1}
 .pick-pet img{height:54px}
@@ -296,7 +300,7 @@ body .emptybox p{font-size:12.5px}
 /* 2) 一鍵領取：深紫底＋亮金字高對比（唔再金底深字俾圖紋食字） */
 #phone .claimall{background:linear-gradient(180deg,#4a2a7a 0%,#2e1656 55%,#1e0c3c 100%);
   color:#ffe9a8;border:1.5px solid #d4af37;border-radius:999px;font-weight:900;
-  font-size:13.5px !important;min-height:40px !important;height:40px;letter-spacing:.5px;
+  font-size:13.5px ;min-height:40px ;height:40px;letter-spacing:.5px;
   box-shadow:inset 0 1px 0 rgba(255,233,168,.35),0 3px 10px rgba(0,0,0,.45);text-shadow:0 1px 2px rgba(0,0,0,.8)}
 /* 3) 任務左圖：未派出＝香港地標場景＋「未派遣」牌；派出＝實際寵物＋名牌 */
 .mart .mart-tag{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);z-index:2;
@@ -308,7 +312,7 @@ body .emptybox p{font-size:12.5px}
 /* 4) 底部掣同底導航金線保留 11px：捲動區 flex，領取行 margin-top:auto 貼底，
       padding-bottom 11px；同時收緊卡高，390/375 首屏見齊唔俾導航切底。 */
 #scroll{padding:6px 19px 4px}
-#phone #scroll{padding-bottom:4px !important} /* 蓋 layout-guard 96px：領取行已錨定導航上，唔使預留 */
+#phone #scroll{padding-bottom:4px } /* 蓋 layout-guard 96px：領取行已錨定導航上，唔使預留 */
 .mission{height:93px}
 .mission+.mission{margin-top:7px}
 .mart{height:61px;align-self:center}
@@ -324,104 +328,115 @@ body .emptybox p{font-size:12.5px}
   .slot{height:66px}
 }
 </style>
-<style id="ninefix14-sweep">/* fourteen B sweep: layout-guard makes .titlebar .back static, so the
+<style>/* fourteen B sweep: layout-guard makes .titlebar .back static, so the
    mobile-375-430 a.back::after hit-area (max(100%,44px), absolute) sized
    itself against the whole titlebar (390x63) and stole taps meant for
    掛機收益 (tapping it went back to pet-nest). Position the back link so
    its hit-area is its own box; visuals unchanged. */
-.titlebar a.back{position:relative !important}</style>
-<style>/* 核心頁全局 design system 2026-12-31 Leung：頂欄真數據膠囊、底導覽當前亮金、玻璃卡、金掣 */
-#phone{height:100dvh!important;max-height:100dvh;padding-top:env(safe-area-inset-top);
-  padding-bottom:env(safe-area-inset-bottom)}
-#phone .tester-badge{display:none!important}
-#phone .topbar{background:rgba(10,14,30,.55)!important;backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(200,169,110,.35)}
-#phone .topbar .pill{background:rgba(18,22,42,.78)!important;border:1px solid rgba(200,169,110,.55)!important;
-  border-radius:999px!important;color:#F5E6C8!important}
-#phone .topbar .pill b{color:#F5E6C8!important}
-#phone .topbar .who .nm{color:#F5E6C8!important}
-#phone .std-title span{color:#F6D88C!important;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-/* 底導覽當前頁亮金＋底線 */
-#phone .bottomnav{background:rgba(12,16,34,.94)!important;border-top:1px solid rgba(200,169,110,.4)!important;
-  backdrop-filter:blur(10px)}
-#phone .bottomnav .navrow a{color:#B8C0D4!important;position:relative}
-#phone .bottomnav .navrow a.on{color:#F6D88C!important;background:rgba(200,169,110,.14)!important}
-#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:22%;right:22%;bottom:3px;
-  height:3px;border-radius:999px;background:linear-gradient(90deg,#F6D88C,#C8933A)}
-/* tabs 膠囊金選中 */
-#phone .tabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
-  border-radius:999px;padding:4px;backdrop-filter:blur(10px)}
-#phone .tabs button,#phone .tabs a{border-radius:999px!important;color:#B8C0D4!important;
-  background:transparent!important;border:0!important}
-#phone .tabs button.on,#phone .tabs a.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;box-shadow:0 4px 14px rgba(200,147,58,.5)}
-#phone .subtabs{background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.5);
-  border-radius:12px;padding:3px}
-#phone .subtabs button{border-radius:9px!important;color:#B8C0D4!important;background:transparent!important}
-#phone .subtabs button.on{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important}
-/* 玻璃卡 */
-#phone .game,#phone .card,#phone #list>*{
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.4)}
-#phone .gname{color:#F6D88C!important}
-#phone .desc{color:#E8DCC0!important}
-#phone .mpill{background:rgba(60,48,20,.6)!important;border:1px solid rgba(200,169,110,.7)!important;
-  color:#F6D88C!important;border-radius:999px!important}
-#phone .gbtn,#phone .gbtnrow button{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;border:1.5px solid #F6D88C!important;border-radius:999px!important;
-  box-shadow:0 6px 18px rgba(200,147,58,.45)}
-#phone .mg-reward{background:rgba(18,22,42,.85)!important;border:1px solid rgba(200,169,110,.75)!important;
-  border-radius:999px!important;color:#F5E6C8!important;backdrop-filter:blur(10px)}
-/* 板子：搜尋圓掣、共40板、行內插畫淡出 */
-#phone .hksearch-btn{border-radius:50%!important;background:rgba(18,22,42,.85)!important;
-  border:1px solid rgba(200,169,110,.75)!important;color:#F6D88C!important}
-#phone #modelLegend{color:#E8DCC0!important;text-align:center}
-#phone #list img{mask-image:linear-gradient(90deg,transparent,#000 28%);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 28%)}
-/* 好友 */
-#phone .searchbox,#phone .searchrow input{background:rgba(18,22,42,.85)!important;
-  border:1px solid rgba(200,169,110,.55)!important;border-radius:12px!important;color:#F5E6C8!important}
-#phone #addBtn{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:12px!important}
-#phone .visitbar{display:block;text-align:center;padding:14px;border-radius:14px;
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
-  color:#F6D88C!important;font-weight:900;text-decoration:none}
-#phone #flist>*{background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.6)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px)}
-/* 個人檔案 */
-#phone .editrow input{background:rgba(10,14,30,.75)!important;border:1px solid rgba(150,165,200,.45)!important;
-  border-radius:12px!important;color:#F5E6C8!important;min-height:52px;font-size:17px!important}
-#phone #copyId{border-radius:9px!important;padding:6px 16px!important;font-size:13px!important;
-  background:rgba(60,48,20,.55)!important;color:#F6D88C!important}
-#phone #saveProfile{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:14px!important;min-height:56px;
-  font-size:18px!important;font-weight:900;box-shadow:0 8px 22px rgba(200,147,58,.5)}
-#phone #ownedTitles button{border-radius:999px!important}
+.titlebar a.back{position:relative }</style>
+<style>
+/* R2 全面重構 2027-01-01：單層玻璃/統一頂底欄（原 design-system 區塊重寫，無 ） */
+html,body{height:100dvh;overflow:hidden}
+html body #phone{height:100dvh;max-height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);color:#F5E6C8}
+html body #phone#phone main,html body #phone#phone #scroll,html body #phone#phone .panelcard{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html body #phone#phone main::-webkit-scrollbar,html body #phone#phone #scroll::-webkit-scrollbar,html body #phone#phone .panelcard::-webkit-scrollbar{display:none;width:0;height:0}
+html body #phone#phone *{scrollbar-width:none}
+html body #phone#phone *::-webkit-scrollbar{display:none;width:0;height:0}
+/* topbar：頭像Lv名 8px + 3膠囊 + 設定/信件紅點 */
+html body #phone#phone .topbar{display:flex;align-items:flex-start;gap:8px;padding:8px 12px 4px;background:transparent;backdrop-filter:none;border:0}
+html body #phone#phone .topbar .avatar{flex:none}
+html body #phone#phone .topbar .who{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;padding:4px 12px}
+html body #phone#phone .topbar .who .nm,html body #phone#phone .topbar .nm{color:#F5E6C8}
+html body #phone#phone .topbar .pills{display:flex;gap:8px;flex:1;justify-content:flex-end}
+html body #phone#phone .topbar .pill{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;box-shadow:none}
+html body #phone#phone .topbar .pill b{color:#F5E6C8}
+html body #phone#phone .topbar .ic{position:relative;flex:none;background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:50%;backdrop-filter:blur(12px);box-shadow:none}
+html body #phone#phone .topbar .mail-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#e63946;border:1.5px solid #fff3;z-index:3;pointer-events:none}
+/* title */
+html body #phone#phone .titlebar{flex:none}
+html body #phone#phone .std-title{background-image:none;background:transparent;border:0;box-shadow:none}
+html body #phone#phone .std-title span{color:#F6D88C;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+html body #phone#phone .backbtn,html body #phone#phone .back,html body #phone#phone .backchev,html body #phone#phone .plaquebtn{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;box-shadow:none;outline:none}
+html body #phone#phone .plaquebtn .plaque-tx{color:#F5E6C8}
+/* tabs 膠囊 */
+html body #phone#phone .tabs{flex:none;display:flex;gap:6px;padding:10px 14px 6px;background:transparent;border:0;overflow-x:auto;scrollbar-width:none}
+html body #phone#phone .tabs::-webkit-scrollbar{display:none;width:0;height:0}
+html body #phone#phone .tabs button,html body #phone#phone .tabs a{flex:1 1 0;min-width:0;height:38px;padding:0 4px;border-radius:999px;background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);backdrop-filter:blur(12px);color:#B8C0D4;font-weight:700;font-size:13.5px;box-shadow:none;outline:none;white-space:nowrap}
+html body #phone#phone .tabs button.on,html body #phone#phone .tabs a.on{background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;border-color:#F6D88C;box-shadow:0 4px 16px rgba(200,147,58,.55)}
+html body #phone#phone .tabs button:active,html body #phone#phone .tabs a:active{transform:scale(.96)}
+html body #phone#phone .seasonbtn{border-radius:999px;background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);color:#B8C0D4;backdrop-filter:blur(12px)}
+html body #phone#phone .seasonbtn.on{background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;box-shadow:0 4px 16px rgba(200,147,58,.55)}
+/* 單層玻璃卡 */
+html body #phone#phone .card,html body #phone#phone .item,html body #phone#phone .hrow,html body #phone#phone .mebar,html body #phone#phone .headcard,html body #phone#phone .panelcard,html body #phone#phone .announce,html body #phone#phone .recrow,html body #phone#phone .roomrow,html body #phone#phone .slot,html body #phone#phone .nj-hero,html body #phone#phone .emptybox{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:16px;backdrop-filter:blur(12px);box-shadow:0 10px 26px rgba(0,0,0,.35);outline:none}
+html body #phone#phone .item .art,html body #phone#phone .item .cardart{background:transparent;border:0;box-shadow:none;outline:none}
+html body #phone#phone .item .nm,html body #phone#phone .gname,html body #phone#phone .rname,html body #phone#phone .recname,html body #phone#phone .roomname{color:#F5E6C8;background:transparent}
+html body #phone#phone .desc,html body #phone#phone .gsub,html body #phone#phone .recsub,html body #phone#phone .atext,html body #phone#phone .pline,html body #phone#phone .note{color:#B8C0D4}
+html body #phone#phone .note{background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px)}
+/* modal 0.85 */
+html body #phone#phone .modal,html body #phone#phone .pick-card,html body #phone#phone #picker .pick-card,html body #phone#phone .sheet,html body #phone#phone .dialog{background:rgba(18,22,42,.85);border:1px solid rgba(200,169,110,.75);border-radius:16px;backdrop-filter:blur(12px)}
+/* 主掣：唯一發光琥珀 999 */
+html body #phone#phone .goldbtn,html body #phone#phone .buy,html body #phone#phone .claimall,html body #phone#phone .gbtn{background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;border:1px solid #F6D88C;border-radius:999px;box-shadow:0 4px 18px rgba(200,147,58,.55);outline:none;font-weight:900}
+html body #phone#phone .goldbtn:active,html body #phone#phone .buy:active,html body #phone#phone .claimall:active,html body #phone#phone .gbtn:active{transform:scale(.96)}
+html body #phone#phone .buy:disabled{background:rgba(46,90,64,.75);color:#D8F0DC;border-color:rgba(140,200,150,.7);box-shadow:none}
+/* 次要：玻璃幼金邊 */
+html body #phone#phone .ghostbtn,html body #phone#phone .pricebtn,html body #phone#phone .mbtn,html body #phone#phone .pick-close,html body #phone#phone .linkbtn{background:rgba(18,22,42,.58);background-image:none;border:1px solid rgba(200,169,110,.75);border-radius:999px;backdrop-filter:blur(12px);color:#F5E6C8;box-shadow:none;outline:none}
+html body #phone#phone .pricebtn.coin{background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;border-color:#F6D88C;box-shadow:0 4px 16px rgba(200,147,58,.5)}
+html body #phone#phone .ghostbtn:active,html body #phone#phone .pricebtn:active,html body #phone#phone .mbtn:active{transform:scale(.96)}
+/* shop 2欄卡：名頂/圖中/價/掣，留白照參考圖 */
+html body #phone#phone .grid2,html body #phone#phone .grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:6px 14px 14px}
+html body #phone#phone .item{padding:14px 12px 16px;text-align:center}
+html body #phone#phone .item .nm{font-size:16px;font-weight:800;padding:0 2px 10px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #phone#phone .item .art{height:150px;display:flex;align-items:center;justify-content:center}
+html body #phone#phone .item .art img{max-width:100%;max-height:100%;object-fit:contain}
+html body #phone#phone .item.person .art{height:190px}
+html body #phone#phone .item .pr{color:#F5E6C8;font-weight:800;padding:10px 0 8px}
+html body #phone#phone .item .buy{min-width:118px;height:40px;padding:0 22px}
+html body #phone#phone .item.row{text-align:left}
+html body #phone#phone .sec,html body #phone#phone .divider,html body #phone#phone .mydivider{color:#F6D88C}
+/* ranking 頒獎台+列 */
+html body #phone#phone .podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;padding:14px 14px 4px}
+html body #phone#phone .pod{flex:1;text-align:center}
+html body #phone#phone .podav{display:block;margin:0 auto;border-radius:50%;overflow:hidden;border:2px solid rgba(200,169,110,.75)}
+html body #phone#phone .pod1 .podav{width:92px;height:92px;border-color:#F6D88C;box-shadow:0 0 22px rgba(246,216,140,.55)}
+html body #phone#phone .pod2 .podav,html body #phone#phone .pod3 .podav{width:76px;height:76px}
+html body #phone#phone .podav img{width:100%;height:100%;object-fit:cover}
+html body #phone#phone .podbase{background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);border-radius:16px;backdrop-filter:blur(12px);padding:10px 4px;margin-top:8px}
+html body #phone#phone .pod1 .podbase{background:rgba(120,86,28,.55)}
+html body #phone#phone .podname{color:#F5E6C8;font-weight:800}
+html body #phone#phone .podscore,html body #phone#phone .rscore{color:#F6D88C;font-weight:800}
+html body #phone#phone .hrow{display:flex;align-items:center;gap:10px;margin:0 14px 10px;padding:12px 14px}
+html body #phone#phone .mebar{margin:6px 14px 10px;padding:12px 14px}
+html body #phone#phone .rguild{background:rgba(18,22,42,.58);border:1px solid rgba(200,169,110,.75);border-radius:999px;color:#B8C0D4;padding:2px 10px}
+/* bottom tab 固定5 亮金底線 */
+html body #phone#phone .bottomnav{flex:none;position:relative;background:rgba(12,16,34,.92);background-image:none;border-top:1px solid rgba(200,169,110,.75);backdrop-filter:blur(12px);padding-bottom:env(safe-area-inset-bottom);box-shadow:none}
+html body #phone#phone .bottomnav .navrow{display:flex}
+html body #phone#phone .bottomnav .navrow a{flex:1;color:#B8C0D4;position:relative;border:0;background:transparent}
+html body #phone#phone .bottomnav .navrow a.on{color:#F6D88C;background:rgba(200,169,110,.14)}
+html body #phone#phone .bottomnav .navrow a.on::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#F6D88C,transparent);box-shadow:0 0 10px rgba(246,216,140,.8)}
+
+html body #phone#phone .tabs{padding:10px 12px 6px;gap:5px;overflow:visible}
+html body #phone#phone .tabs button,html body #phone#phone .tabs a{font-size:11.5px;height:38px;padding:0 2px;overflow:hidden}
+html body #phone#phone .titlebar .backbtn,html body #phone#phone .titlebar .back,html body #phone#phone .titlebar .backchev,html body #phone#phone .titlebar .plaquebtn{width:auto;min-width:64px;height:36px;padding:0 12px;font-size:14px;overflow:visible;white-space:nowrap}
+html body #phone#phone .item .art{border:0;background:transparent;box-shadow:none}
+html body #phone#phone .buy{background:linear-gradient(180deg,#F6D88C,#C8933A);border-radius:999px}
+html body #phone#phone .bottomnav .navrow a.on::after{bottom:2px}
+
+html body #phone#phone .tabs button::before,html body #phone#phone .tabs button::after,html body #phone#phone .tabs a::before,html body #phone#phone .tabs a::after{content:none;display:none}
+html body #phone#phone .mebar{position:relative;flex:none;height:64px;display:flex;align-items:center;gap:10px;overflow:hidden}
+html body #phone#phone .mebar .mn,html body #phone#phone .mebar .ms{position:static;color:#F6D88C;font-weight:900;white-space:nowrap}
+html body #phone#phone .mebar .ms{margin-left:auto}
+html body #phone#phone .mebar .meav{position:static;width:44px;height:44px;flex:none;border-radius:50%;object-fit:cover;border:1px solid rgba(200,169,110,.75)}
+html body #phone#phone .mebar .meinfo{position:static;color:#F5E6C8;font-weight:800;white-space:nowrap}
+html body #phone#phone .podcrown{width:44px;height:auto;display:block;margin:0 auto -4px}
+html body #phone#phone .goldbtn::before,html body #phone#phone .goldbtn::after{content:none;display:none}
 </style>
-<style>/* 萌寵/更換人物/扭蛋 design system 2026-12-31 Leung 參考圖：隱scrollbar、玻璃卡、稀有度邊、金掣 */
-#phone *{scrollbar-width:none}
-#phone *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
-#phone .card,#phone .petcard,#phone .taskcard,#phone .outfitcard{
-  background:rgba(18,22,42,.82)!important;border:1px solid rgba(200,169,110,.65)!important;
-  border-radius:16px!important;backdrop-filter:blur(10px)}
-#phone .ssr{border-color:#F6D88C!important;box-shadow:0 0 16px rgba(246,216,140,.45)}
-#phone .sr{border-color:#9b7ed9!important}
-#phone .r{border-color:#7a8aa8!important}
-#phone button.gold,#phone .goldbtn,#phone .draw10{
-  background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;
-  border:1.5px solid #F6D88C!important;border-radius:14px!important;
-  box-shadow:0 8px 22px rgba(200,147,58,.5)}
-#phone .progress,#phone .bar{background:rgba(10,14,30,.8)!important;border-radius:999px!important;
-  border:1px solid rgba(200,169,110,.5)}
-#phone .progress>i,#phone .bar>i{background:linear-gradient(90deg,#b388ff,#F6D88C)!important;
-  border-radius:999px}
-</style><style>input,textarea,select{font-size:16px!important}
-#spectateBack:not(.on) input{pointer-events:none!important}
-input[readonly]{pointer-events:none!important}</style></head>
+<style>input,textarea,select{font-size:16px}
+#spectateBack:not(.on) input{pointer-events:none}
+input[readonly]{pointer-events:none}</style></head>
 <body>
 <div id="phone">
-  <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a><span class="sig" aria-label="訊號"><i></i><i></i><i></i><i></i></span></div>
-<div class="topdiv"></div>
+  <div class="topbar"><div class="avatar"><img loading="lazy" decoding="async" src="assets/crops/ajie-avatar-256.webp" alt="阿傑"><span class="lv"><i>Lv.1</i></span></div><div class="who"><div class="nm">阿傑 </div></div><div class="pills"><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-crystal.png" alt=""> 水晶 <b>0</b></a><a class="pill" href="topup.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-coin.png" alt=""> 幣 <b>0</b></a><a class="pill" href="shop-items.html"><img loading="lazy" decoding="async" class="pic" src="assets/crops/ic-chest.png" alt=""> 迴避卡 <b>0</b></a></div><a class="ic" href="settings.html" aria-label="設定"><img loading="lazy" decoding="async" src="assets/crops/ic-gear.png" alt="設定"></a><a class="ic" href="mail.html" aria-label="郵件"><img loading="lazy" decoding="async" src="assets/crops/ic-mail.png" alt="郵件"></a></div>
+
 <script>/* 資源同一份狀態（2026-12-15 首頁萌寵商城組，跟 roles/boards 同法）：
    同 hk-state／avatar-apply 同一組 key（全開放 -tester 後綴、預設 99999/99999/99；
    正式版 hk-crystals 等），頂欄一出即同步畫真值，唔再先閃寫死嘅 0。 */
@@ -453,7 +468,7 @@ b.textContent=v.toLocaleString("en-US");});}catch(e){}})();</script>
     <button class="claimall" id="claimAllBtn" type="button">一鍵全部領取 / 自動續派</button>
   </div>
   <nav class="bottomnav">
-    <img loading="lazy" decoding="async" class="navdiv" src="assets/crops/nav-divider-gold.png" alt="" aria-hidden="true">
+    
     <div class="navrow"><a href="index.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-castle.png" alt="">首頁</a><a href="roles.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-wolf.png" alt="">角色</a><a href="boards.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-cards.png" alt="">板子</a><a href="friends.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-people.png" alt="">好友</a><a href="profile.html"><img loading="lazy" decoding="async" src="assets/crops/nav-gold-shield.png" alt="">我的</a></div>
   </nav>
   <div id="picker" role="dialog" aria-label="揀選派遣萌寵"><div class="pick-card">
@@ -478,14 +493,14 @@ function toast(html, ms) {
 (function () {
   var MISSIONS = [
     { id: 'm1', name: '深水埗夜市尋寶', mins: 15, scene: 'assets/crops/cardback-hd-starry-harbour.webp', scenePos: '50% 74%',
-      rewards: [{ kind: 'dodge', n: 1, icon: 'assets/crops/ic-chest.png', label: '迴避卡×1' },
-                { kind: 'coins', n: 500, icon: 'assets/crops/ic-coin.png', label: '幣+500' }] },
+      rewards: [{ kind: 'dodge', n: 1, icon: 'assets/crops/ic-chest.png', label: '迴避卡 x1' },
+                { kind: 'coins', n: 500, icon: 'assets/crops/ic-coin.png', label: '金幣 +500' }] },
     { id: 'm2', name: '維港月夜巡邏', mins: 60, scene: 'assets/crops/petrace165-scene-harbour.jpg', scenePos: '80% 58%',
-      rewards: [{ kind: 'coins', n: 300, icon: 'assets/crops/ic-coin.png', label: '幣+300' },
-                { kind: 'shard', n: 5, icon: 'assets/crops/petcodex152-brk-mat-crystal.png', label: '紫晶碎×5' }] },
+      rewards: [{ kind: 'coins', n: 300, icon: 'assets/crops/ic-coin.png', label: '金幣 +300' },
+                { kind: 'shard', n: 5, icon: 'assets/crops/petcodex152-brk-mat-crystal.png', label: '紫晶碎 x5' }] },
     { id: 'm3', name: '太平山頂星願探險', mins: 240, scene: 'assets/crops/profile141-harbour.jpg', scenePos: '84% 42%',
-      rewards: [{ kind: 'crystals', n: 10, icon: 'assets/crops/ic-crystal.png', label: '水晶+10' },
-                { kind: 'essence', n: 5, icon: 'assets/crops/petcodex152-brk-mat-bottle.png', label: '月華精華×5' }] }
+      rewards: [{ kind: 'crystals', n: 10, icon: 'assets/crops/ic-crystal.png', label: '水晶 +10' },
+                { kind: 'essence', n: 5, icon: 'assets/crops/petcodex152-brk-mat-bottle.png', label: '月華精華 x5' }] }
   ];
   var IDLE_PER_HOUR = 10, IDLE_CAP_HOURS = 24;
   /* ninefix53-C: tester 派遣/掛機時間唔好污染正式存檔（同 gacha-star 保底分 key） */
@@ -705,63 +720,63 @@ function toast(html, ms) {
 })();
 </script>
 <script src="assets/avatar-apply.js"></script>
-<style id="font-audit-b-20261213">
+<style>
 /* 字體統一 B組 2026-12-13：暗黑哥德金／網易狼人殺感。
    全站同一家族 Noto Serif TC（唔再混 Sans/Georgia/Arial）；
    金字標題／主按鈕 900、正文 700（Serif 字面只有 700/900，600 會配 700 面，唔做假粗）。 */
-html body,html body *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif !important}
+html body,html body *{font-family:"Noto Serif TC","Noto Sans TC","PingFang HK","Microsoft JhengHei",serif }
 html body{font-weight:700;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-synthesis:none}
 html body button,html body input,html body textarea,html body select{font-weight:700;text-align:center}
 html body h1,html body h2,html body h3{font-weight:900}
-html body .goldbtn,html body .bigbtn,html body .lobbybtn,html body .gbtn{font-weight:900 !important}
-html body .tabs button,html body .tab{font-weight:900 !important}
-html body .topbar .who .nm{font-weight:900 !important}
-html body .bottomnav .navrow a{font-weight:700 !important}
-html body .bottomnav .navrow a.on{font-weight:900 !important}
-html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif !important;font-weight:700}
+html body .goldbtn,html body .bigbtn,html body .lobbybtn,html body .gbtn{font-weight:900 }
+html body .tabs button,html body .tab{font-weight:900 }
+html body .topbar .who .nm{font-weight:900 }
+html body .bottomnav .navrow a{font-weight:700 }
+html body .bottomnav .navrow a.on{font-weight:900 }
+html body input::placeholder{font-family:"Noto Serif TC","Noto Sans TC",serif ;font-weight:700}
 html body p{line-height:1.55}
 </style>
 <style>/* 2026-12-15 首頁萌寵商城組：子頁同 index 一樣滿版，header/底欄統一，
    唔再上下深紫邊帶（#phone 694 置中）；底欄同 index 實色紫+金線。 */
-html,body{background:#14102a!important}
-html body #phone{width:100vw!important;height:100vh!important;height:100dvh!important}
-html body #phone .topbar .avatar{margin-left:18px!important}
-html body #phone nav.bottomnav{height:70px!important;box-sizing:border-box!important;background:linear-gradient(180deg,#1a1338,#0d0920)!important;border-top:1px solid rgba(212,175,55,.55)!important;overflow:hidden!important}
-html body #phone nav.bottomnav::before{display:none!important;content:none!important;background:none!important}
-html body #phone nav.bottomnav .navdiv{display:none!important}
-html body #phone nav.bottomnav .navrow{height:69px!important;align-items:stretch!important}
-html body #phone nav.bottomnav .navrow a{justify-content:center!important;padding:4px 0 6px!important;font-size:15px!important;gap:1px!important}
-html body #phone nav.bottomnav .navrow a img{width:34px!important;height:34px!important}
-html body #phone nav.bottomnav .navrow a.on{background:radial-gradient(ellipse at 50% 42%,rgba(255,196,66,.30) 0%,rgba(255,180,60,.10) 55%,rgba(255,180,60,0) 78%)!important}
+html,body{background:#14102a}
+html body #phone{width:100vw;height:100vh;height:100dvh}
+html body #phone .topbar .avatar{margin-left:18px}
+html body #phone nav.bottomnav{height:70px;box-sizing:border-box;background:linear-gradient(180deg,#1a1338,#0d0920);border-top:1px solid rgba(212,175,55,.55);overflow:hidden}
+html body #phone nav.bottomnav::before{display:none;content:none;background:none}
+html body #phone nav.bottomnav .navdiv{display:none}
+html body #phone nav.bottomnav .navrow{height:69px;align-items:stretch}
+html body #phone nav.bottomnav .navrow a{justify-content:center;padding:4px 0 6px;font-size:15px;gap:1px}
+html body #phone nav.bottomnav .navrow a img{width:34px;height:34px}
+html body #phone nav.bottomnav .navrow a.on{background:radial-gradient(ellipse at 50% 42%,rgba(255,196,66,.30) 0%,rgba(255,180,60,.10) 55%,rgba(255,180,60,0) 78%)}
 </style>
 <style>/* 2026-12-15 首頁萌寵商城組：頂欄同 index 收窄，右邊圖示唔貼邊唔切 */
-html body #phone .topbar{padding-right:8px!important}
-html body #phone .topbar .pills{gap:3px!important}
-html body #phone .topbar .pill{padding:2px 5px!important;gap:3px!important}
-html body #phone .topbar .ic{width:28px!important;height:28px!important;border-radius:50%!important;background:rgba(38,20,66,.72)!important;border:1px solid rgba(212,175,55,.75)!important;display:grid!important;place-items:center!important;flex:none!important}
-html body #phone .topbar .ic img{width:17px!important;height:17px!important}
+html body #phone .topbar{padding-right:8px}
+html body #phone .topbar .pills{gap:3px}
+html body #phone .topbar .pill{padding:2px 5px;gap:3px}
+html body #phone .topbar .ic{width:28px;height:28px;border-radius:50%;background:rgba(38,20,66,.72);border:1px solid rgba(212,175,55,.75);display:grid;place-items:center;flex:none}
+html body #phone .topbar .ic img{width:17px;height:17px}
 </style>
 <style>/* 2026-12-15 選寵彈窗全覆蓋標題；一鍵領取金掣深字高對比；底距11px */
-#phone .modal,#phone [class*="modal"],#phone [id*="Modal"],#phone [id*="modal"]{z-index:200!important}
-#phone .claimall{background:linear-gradient(180deg,#ffedae 0%,#f7dc8f 42%,#eec95c 72%,#dfae2e 100%)!important;color:#1A1005!important;border:1px solid #8a6414!important;border-radius:999px!important;font-weight:900!important;text-shadow:none!important}
-#phone .claimrow{padding-bottom:11px!important;margin-bottom:0!important}
+#phone .modal,#phone [class*="modal"],#phone [id*="Modal"],#phone [id*="modal"]{z-index:200}
+#phone .claimall{background:linear-gradient(180deg,#ffedae 0%,#f7dc8f 42%,#eec95c 72%,#dfae2e 100%);color:#1A1005;border:1px solid #8a6414;border-radius:999px;font-weight:900;text-shadow:none}
+#phone .claimrow{padding-bottom:11px;margin-bottom:0}
 </style>
 <style>/* ninefix17 iPad>=768:欄寬768(mini/橫向576)後px元件按~1.45倍放大,唔拉變形原圖。手機<768不變。 */
 @media (min-width:768px){
 
-#phone .back{width:96px !important;height:42px !important;font-size:16px !important}
-#phone #idleIncomeBtn.idle-badge{width:110px !important;height:48px !important;font-size:16px !important}
-#phone .mission{min-height:132px !important;padding:14px 16px !important;margin-bottom:14px !important}
-#phone .mart{width:140px !important;height:88px !important}
-#phone .mart-tag{font-size:14px !important;padding:3px 10px !important}
-#phone .mrow1{font-size:20px !important;line-height:1.5 !important}
-#phone .mrest{font-size:17px !important;line-height:1.6 !important}
-#phone .st.time{font-size:16px !important}
-#phone .mbtn.dark{width:110px !important;height:42px !important;font-size:15px !important}
-#phone #idleDivider.mydivider{font-size:18px !important}
-#phone .slot{height:104px !important}
-#phone .sn{font-size:15px !important}
-#phone #claimAllBtn.claimall{width:360px !important;height:58px !important;font-size:17px !important}
+#phone .back{width:96px ;height:42px ;font-size:16px }
+#phone #idleIncomeBtn.idle-badge{width:110px ;height:48px ;font-size:16px }
+#phone .mission{min-height:132px ;padding:14px 16px ;margin-bottom:14px }
+#phone .mart{width:140px ;height:88px }
+#phone .mart-tag{font-size:14px ;padding:3px 10px }
+#phone .mrow1{font-size:20px ;line-height:1.5 }
+#phone .mrest{font-size:17px ;line-height:1.6 }
+#phone .st.time{font-size:16px }
+#phone .mbtn.dark{width:110px ;height:42px ;font-size:15px }
+#phone #idleDivider.mydivider{font-size:18px }
+#phone .slot{height:104px }
+#phone .sn{font-size:15px }
+#phone #claimAllBtn.claimall{width:360px ;height:58px ;font-size:17px }
 
 }
 </style>
@@ -787,5 +802,82 @@ if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
  name.parentNode.insertBefore(btn,name);
  btn.addEventListener('click',function(){[name,title].forEach(function(el){if(el)el.readOnly=false;});
   btn.textContent='編輯中…改完撳儲存';name.focus();});}
-})();</script></body>
+})();</script>
+<style id="devfix-F">
+/* devfix-F common: topbar one line, glass, gold primary, bottom tab */
+#phone .topbar{flex-wrap:nowrap!important}
+#phone .topbar .pills{flex-wrap:nowrap!important;white-space:nowrap!important}
+#phone .topbar .pill{white-space:nowrap!important}
+#phone input,#phone select,#phone textarea{font-size:16px!important}
+#phone .bottomnav{background:rgba(12,16,34,.94)!important;border-top:1px solid rgba(200,169,110,.45)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#phone .bottomnav .navrow a.on{color:#F6D88C!important}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+#scroll{scrollbar-width:none!important}
+.missions{display:flex!important;flex-direction:column!important;gap:14px!important}
+#slots,.slots{gap:10px!important}
+.claimrow{padding-bottom:14px!important}
+.claimall{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1px solid #F6D88C!important;font-weight:900!important}
+/* devfix2-F: 100% ref bounding-box pass */
+
+/* ref: title plaque, cards 352x~106, idle 4x80, ornate claim 66%w; fit one screen */
+html body #phone .titlebar{padding:14px 14px 2px!important}
+html body #phone .titlebar .back{width:72px!important;height:38px!important;border-radius:999px!important;background:rgba(18,22,42,.88)!important;border:1px solid rgba(200,169,110,.8)!important;color:#F5E6C8!important;font-size:15px!important}
+html body #phone .titlebar .back::before{content:"‹ "}
+html body #phone .titlebar .plaque{background:none!important;min-height:52px!important;padding:4px 6px!important}
+html body #phone .titlebar .plaque h1{font-size:27px!important;letter-spacing:2px!important}
+html body #phone .idle-badge{width:72px!important;height:44px!important;border-radius:14px!important;background:rgba(18,22,42,.88)!important;border:1px solid rgba(200,169,110,.8)!important}
+html body #phone #scroll{padding:10px 16px 14px!important;scrollbar-width:none!important}
+html body #phone .missions{gap:11px!important}
+html body #phone .mission{min-height:106px!important;height:106px!important;padding:12px!important;border:1px solid rgba(200,169,110,.6)!important;border-radius:16px!important;background:rgba(18,22,42,.82)!important;backdrop-filter:blur(10px)}
+html body #phone .mart{width:88px!important;height:82px!important;border-radius:10px!important;border:1px solid rgba(200,169,110,.65)!important}
+html body #phone .mrow1 h2{font-size:18px!important}
+html body #phone .mydivider{margin:14px 0 10px!important;font-size:17px!important}
+html body #phone .slots{gap:9px!important}
+html body #phone .slots .slot{min-height:92px!important;height:92px!important;border-radius:14px!important;border:1px solid rgba(200,169,110,.6)!important;background:rgba(18,22,42,.85)!important}
+html body #phone .slot-pet img{object-fit:contain!important;object-position:center 8%!important;height:72px!important}
+html body #phone .claimrow{margin-top:14px!important;padding-bottom:2px!important}
+html body #phone .claimall{width:262px!important;height:46px!important;border-radius:12px!important;font-size:16px!important;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%)!important}
+
+
+html body #phone .claimall{width:252px!important;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)!important}
+
+</style>
+
+<style id="devfix3-K">
+/* devfix3-K pet-dispatch: ref 1206x2144 boxes as %W(vw)/%H(dvh).
+   ref@390x844: back13,144 61x36 idle309,144 70x37 cards19,203/326/450 353x112
+   mart30,+11 84x90 divider545 slots19,583 80x86 claim67,703 256x44 */
+html body #phone#phone *{scrollbar-width:none!important}
+html body #phone#phone *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+html body #phone#phone .titlebar{height:12.8dvh!important;padding:0 3.5vw!important;align-items:center!important}
+html body #phone#phone .titlebar .back{width:15.6vw!important;height:4.3dvh!important;font-size:3.9vw!important}
+html body #phone#phone .idle-badge{width:18vw!important;height:4.4dvh!important;border-radius:999px!important}
+html body #phone#phone .idle-badge span{font-size:3.1vw!important;line-height:1.15!important}
+html body #phone#phone .idle-badge img{width:4.6vw!important;height:4.6vw!important}
+html body #phone#phone #scroll{padding:0 4.8vw!important}
+html body #phone#phone .missions{gap:1.3dvh!important}
+html body #phone#phone .mission{height:13.3dvh!important;min-height:0!important;padding:2.6vw!important;margin:0!important;border-radius:4vw!important}
+html body #phone#phone .mart{width:21.5vw!important;height:10.7dvh!important;border-radius:2.6vw!important;align-self:center!important}
+html body #phone#phone .mart .mart-tag{font-size:3.1vw!important;padding:.4vw 2.6vw!important;bottom:1.2vw!important}
+html body #phone#phone .mbody{padding-left:3vw!important}
+html body #phone#phone .mrow1{height:auto!important;padding-bottom:.7dvh!important;border-bottom:1px solid rgba(200,169,110,.45)}
+html body #phone#phone .mrow1 h2{font-size:4.9vw!important;letter-spacing:.2vw!important}
+html body #phone#phone .st.time{font-size:3.6vw!important}
+html body #phone#phone .rewards{gap:3vw!important}
+html body #phone#phone .rw img{width:4.6vw!important;height:4.6vw!important}
+html body #phone#phone .rw i{font-size:3.3vw!important}
+html body #phone#phone .mbtn{width:18.5vw!important;height:3.2dvh!important;font-size:3.3vw!important}
+html body #phone#phone .mydivider{margin:1.4dvh 0 1dvh!important;font-size:4.1vw!important}
+html body #phone#phone .mydivider svg{width:4.6vw!important;height:4.6vw!important}
+html body #phone#phone .slots{gap:3vw!important}
+html body #phone#phone .slots .slot{height:10.2dvh!important;min-height:0!important;border-radius:3.6vw!important}
+html body #phone#phone .slot-pet img{height:7dvh!important;object-fit:contain!important;object-position:center 6%!important}
+html body #phone#phone .slot-pet .sn{left:0!important;right:0!important;transform:none!important;width:auto!important;bottom:.6dvh!important;
+ font-size:3.6vw!important;background:none!important;border:0!important;border-radius:0!important;padding:0!important;color:#F5E6C8!important}
+html body #phone#phone .claimrow{margin:0!important;padding:1.2dvh 0 1.4dvh!important}
+html body #phone#phone .claimall{width:65.5vw!important;height:5.2dvh!important;font-size:4.3vw!important;border-radius:0!important;
+ clip-path:polygon(3.6vw 0,calc(100% - 3.6vw) 0,100% 50%,calc(100% - 3.6vw) 100%,3.6vw 100%,0 50%)!important}
+</style>
+<style>/* batch9 */#phone .claimall{border-radius:14px!important;clip-path:none!important;width:300px!important;height:44px!important;font-size:15px!important}</style></body>
 </html>

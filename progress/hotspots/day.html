@@ -33,7 +33,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#100818}
-body{background:#100818;overflow:hidden;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
+body{background:#100818;overflow:hidden;overscroll-behavior:none;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",sans-serif;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;color:#f3e9c8}
 #phone{position:relative;width:min(100vw,calc(100vh*607/1080));width:min(100vw,calc(100dvh*607/1080));height:min(100vh,calc(100vw*1080/607));height:min(100dvh,calc(100vw*1080/607));overflow:hidden;background:linear-gradient(rgba(8,4,16,.10),rgba(8,4,16,.04) 45%,rgba(8,4,16,.18)),url(assets/crops/qaB-cine-bg.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 0%,#2a5a8a 0%,#16324e 55%,#0a1420 100%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column}/* 頂欄框：Leung 設計 206/207（topbar206-frame.png，1206x300，同尺寸全頁一致；flow 高度維持 68px） */
 .gamebar{position:relative;height:68px;flex:none;z-index:6}
 .gamebar .topbarbg{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none}
@@ -189,11 +189,7 @@ h1,h2,h3,h4{font-weight:900 !important}
 #phone .gamebar .room{font-weight:700}
 #phone .idcard .cap{width:108px;padding:0 6px;gap:4px}
 </style>
-<style>/* fix23 2026-12-13: 白天發言框深紫暗金細捲軸 + 自由輸入框（保留快速語句） */
-#panelBody{scrollbar-width:thin;scrollbar-color:#8a6d1f #1c1038}
-#panelBody::-webkit-scrollbar{width:4px}
-#panelBody::-webkit-scrollbar-track{background:#1c1038;border-radius:2px}
-#panelBody::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#c9a227,#6b5316);border-radius:2px}
+<style>/* R4 2027-01-01: 清走舊黃 scrollbar（面板 scrollbar 統一隱藏，見下方單一規則） */
 /* 加咗輸入行之後收緊快速語句，成組入返面板框唔貼底 */
 #panelBtns .speakbtn{padding:2px 6px;line-height:1.25}
 #panelBtns{gap:3px}
@@ -268,8 +264,8 @@ background-image:url(assets/crops/lobby139-panel.png) !important;background-size
 <style>/* 黑夜/白晝重構 2026-12-31 Leung 參考圖：同座標零跳動、頂玻璃條、46%中央面板、紅月卡、等待/法官膠囊 */
 html body #phone{width:min(100vw,430px)!important;height:100dvh!important;margin:0 auto}
 html body #phone .gamebar{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);height:62px;z-index:46;
-  background:rgba(18,22,42,.72);border:1px solid rgba(200,169,110,.7);border-radius:14px;
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:none}
+  background:rgba(18,22,42,.62);border:1px solid rgba(200,169,110,.75);border-radius:16px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:none}
 html body #phone .gamebar .topbarbg{display:none!important}
 html body #phone .gamebar .room{position:absolute;left:14px;top:50%;transform:translateY(-50%);padding:0;
   font-size:13px;line-height:1.45;color:#F5E6C8;white-space:nowrap;text-shadow:none}
@@ -279,6 +275,10 @@ html body #phone .gamebar .phase{position:absolute;left:50%;top:50%;transform:tr
 html body #phone .gamebar .phase b{font-size:13.5px;color:#F6D88C;font-weight:900;white-space:nowrap;text-shadow:none}
 html body #phone .gamebar .phase span{font-size:13.5px;color:#F5E6C8;font-weight:900;letter-spacing:1px;text-shadow:none}
 html body #phone .gamebar .phase span::before{content:"· "}
+html body #phone .gamebar .phase #phaseName{font-size:12.5px!important}
+html body #phone .gamebar .phase #timer{font-size:12.5px!important}
+html body #phone .gamebar .phase.two-line #phaseName{font-size:12.5px!important}
+html body #phone .gamebar .phase.two-line #timer{font-size:17px!important}
 html body #phone .gamebar .phase span.low{color:#ff7a7a}
 html body #phone .gamebar .icons{position:absolute;right:10px;top:50%;transform:translateY(-50%);
   display:flex;align-items:center;gap:9px;pointer-events:auto}
@@ -310,24 +310,25 @@ html body #phone .stage .seat .rib.sheriff,html body #phone .stage .seat .ribwra
 /* 中央面板 46% 寬收細 */
 html body #phone .stage .panel{position:absolute;left:27%!important;top:33.5%!important;width:46%!important;height:auto!important;
   max-height:40%;z-index:8;display:flex;flex-direction:column;padding:0!important;text-align:left;
-  background:rgba(18,22,42,.84)!important;border:1px solid rgba(200,169,110,.8)!important;border-radius:14px;
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 28px rgba(0,0,0,.45)}
+  background:rgba(18,22,42,.62)!important;border:1px solid rgba(200,169,110,.75)!important;border-radius:16px;box-shadow:0 10px 34px rgba(0,0,0,.35);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 html body #phone .stage .panel h2{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;
-  padding:12px 10px 8px;margin:0;font-size:16px;color:#F6D88C!important;letter-spacing:1px;text-align:center;
+  padding:12px 10px 8px;margin:0;font-size:16px;color:#F5E6C8!important;letter-spacing:1px;text-align:center;
   border-bottom:1px solid rgba(200,169,110,.35);white-space:normal;height:auto}
 html body #phone .stage .panel h2 .pic{display:none!important}
 html body #phone .stage .panel #panelBody{flex:1;overflow-y:auto;padding:10px 14px 4px;scrollbar-width:none}
 html body #phone .stage .panel #panelBody::-webkit-scrollbar{display:none}
 html body #phone .stage .panel p{font-size:13.5px;line-height:1.65;color:#F5E6C8;margin:0 0 8px;text-align:left}
 html body #phone .stage .panel .btnrow{display:flex;flex-direction:column;gap:8px;padding:6px 14px 4px}
-html body #phone .stage .panel .btnrow button{width:100%;min-height:46px;border-radius:11px;font-size:16px;font-weight:900;cursor:pointer}
-html body #phone .goldbtn{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1.5px solid #F6D88C!important}
-html body #phone .ghostbtn{background:rgba(18,22,42,.72)!important;color:#F5E6C8!important;border:1px solid rgba(200,169,110,.7)!important}
+html body #phone .stage .panel .btnrow button{width:100%;min-height:46px;border-radius:999px;font-size:16px;font-weight:900;cursor:pointer;transition:transform .12s ease}
+html body #phone .stage .panel .btnrow button:active{transform:scale(.96)}
+html body #phone .goldbtn{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;border:1px solid rgba(255,232,168,.65)!important;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)!important}
+html body #phone .ghostbtn{background:rgba(18,22,42,.62)!important;color:#F5E6C8!important;border:1px solid #C8A96E!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 html body #phone .stage .panel .more{flex:none;display:flex;align-items:center;justify-content:center;gap:5px;
   padding:8px 6px 11px;font-size:12.5px;color:#B8C0D4;white-space:nowrap;height:auto}
 html body #phone .stage .panel .more:not(:empty)::before{content:"▼";font-size:10px;color:#C8A96E}
 /* 左下紅月卡＋上方一排小掣（6px） */
-html body #phone .bottom .idcard,html body #phone .idcard{position:absolute!important;left:12px!important;
+html body #phone .bottom .idcard,html body #phone .bottom .idcard,html body #phone .idcard{position:absolute!important;left:12px!important;
   bottom:calc(env(safe-area-inset-bottom) + 12px)!important;top:auto!important;width:72px!important;height:104px!important;
   z-index:30;cursor:pointer;overflow:visible!important;background:none!important}
 html body #phone .idcard::before{content:"";position:absolute;left:0;top:0;width:72px;height:80px;border-radius:8px;
@@ -372,8 +373,8 @@ html body #phone #hkNightHoldTalk{left:auto!important;right:12px;transform:none!
 /* 白天左上存活膠囊、刪右上重複 */
 html body #phone #dayBadge{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 80px);z-index:45;
   display:flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;
-  background:rgba(18,22,42,.82);border:1px solid rgba(200,169,110,.75);color:#F5E6C8;
-  font-size:13.5px;font-weight:900;backdrop-filter:blur(10px);pointer-events:none}
+  background:rgba(18,22,42,.62);border:1px solid rgba(200,169,110,.75);color:#F5E6C8;
+  font-size:13.5px;font-weight:900;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:none}
 html body #phone #speakerBadge{display:none!important}
 </style>
 <style>/* 投票頁 2026-12-31 Leung 參考圖：放逐/警長同座標、46%面板修正、狀態色、紅準星、確認/棄票右下 */
@@ -399,10 +400,10 @@ html body #phone .stage .seat .ribimg.badge{position:absolute;left:50%;transform
 /* 已選紅準星 */
 html body #phone .stage .seat.sel .av{border-color:#ff4d4d!important;
   box-shadow:0 0 0 3px rgba(255,60,60,.55),0 0 20px rgba(255,60,60,.8)}
-html body #phone .stage .seat.sel::before,html body #phone .stage .seat.sel::after{
-  content:"";position:absolute;left:50%;top:44px;z-index:8;background:#ff5a5a;pointer-events:none}
-html body #phone .stage .seat.sel::before{width:76px;height:2px;transform:translate(-50%,-50%)}
-html body #phone .stage .seat.sel::after{width:2px;height:76px;transform:translate(-50%,-50%)}
+html body #phone .stage .seat.sel::before{content:"";position:absolute;left:50%;top:44px;width:76px;height:76px;
+  transform:translate(-50%,-50%);border-radius:50%;border:3px solid rgba(255,70,70,.95);z-index:8;pointer-events:none;
+  box-shadow:0 0 0 2px rgba(255,120,120,.35),0 0 18px rgba(255,60,60,.8),inset 0 0 14px rgba(255,60,60,.35)}
+html body #phone .stage .seat.sel::after{content:none}
 html body #phone .stage .seat.sel .ribwrap{background:linear-gradient(180deg,#c0392b,#8e2418)!important;
   color:#fff!important;border-color:#ff8a7a!important}
 html body #phone .stage .seat .target{display:none!important}
@@ -418,12 +419,12 @@ html body #phone .stage .seat .sic.mic{display:none!important}
 html body #phone .voteplaques{position:absolute!important;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);
   z-index:34;display:flex;flex-direction:column;gap:8px;width:152px}
 html body #phone .voteplaques[hidden]{display:none!important}
-html body #phone .voteplaques button{min-height:48px;border-radius:12px;font-size:16.5px;font-weight:900;
+html body #phone .voteplaques button{min-height:48px;border-radius:999px;transition:transform .12s ease;font-size:16.5px;font-weight:900;
   cursor:pointer;font-family:inherit;background-image:none!important}
 html body #phone .voteplaques .vp-gold{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;
-  color:#3A2204!important;border:1.5px solid #F6D88C!important;box-shadow:0 6px 18px rgba(200,147,58,.45)}
-html body #phone .voteplaques .vp-dark{background:rgba(18,22,42,.85)!important;color:#F5E6C8!important;
-  border:1px solid rgba(200,169,110,.75)!important;backdrop-filter:blur(10px)}
+  color:#3A2204!important;border:1px solid rgba(246,216,140,.9)!important;box-shadow:0 6px 24px rgba(200,147,58,.45)}
+html body #phone .voteplaques .vp-dark{background:rgba(18,22,42,.58)!important;color:#F5E6C8!important;
+  border:1px solid rgba(200,169,110,.75)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 html body #phone .voteplaques button:active{transform:scale(.96)}
 html body #phone .voteplaques button:disabled{opacity:.55}
 /* 加速膠囊（原測試掣改參考圖樣，唔再係測試標籤樣） */
@@ -670,13 +671,13 @@ function showSpeakBar(handlers) {
     /* ninefix70-B: no bottom big speech box, voice only (no typing) */
     speakBarEl.style.cssText = "position:absolute;left:50%;transform:translateX(-50%);bottom:150px;z-index:70;background:none;border:0;padding:0;box-shadow:none";
     speakBarEl.innerHTML =
-      '<button type="button" id="holdTalkBtn" style="min-height:64px;min-width:196px;padding:0 30px;border-radius:999px;font-size:19px;touch-action:none;user-select:none;-webkit-user-select:none;' +
-      'border:1.5px solid #d4af37;background:linear-gradient(180deg,#6b4d08,#3d2c05);color:#ffe9a8;font-weight:900;cursor:pointer">按住發言</button>'; /* ninefix70-B voice only */
+      '<button type="button" id="holdTalkBtn" style="min-height:64px;min-width:196px;padding:0 30px;border-radius:999px;font-size:19px;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .12s ease;' +
+      'border:1px solid rgba(246,216,140,.9);background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;cursor:pointer;box-shadow:0 6px 24px rgba(200,147,58,.45)">按住發言</button>'; /* ninefix70-B voice only; R4 琥珀主掣 */
     document.getElementById("phone").appendChild(speakBarEl);
     var hold = speakBarEl.querySelector("#holdTalkBtn");
-    var holdOn = function (e) { e.preventDefault(); hold.textContent = "發言中…放手靜音";
+    var holdOn = function (e) { e.preventDefault(); hold.style.transform = "scale(.96)"; hold.textContent = "發言中…放手靜音";
       if (speakBarHandlers && speakBarHandlers.hold) speakBarHandlers.hold(true); };
-    var holdOff = function () { hold.textContent = "按住發言";
+    var holdOff = function () { hold.style.transform = ""; hold.textContent = "按住發言";
       if (speakBarHandlers && speakBarHandlers.hold) speakBarHandlers.hold(false); };
     hold.addEventListener("pointerdown", holdOn);
     hold.addEventListener("pointerup", holdOff);
@@ -845,7 +846,7 @@ function renderSeats(opts) {
     // seat 1 top-right, seat 12 top-left, ellipse cx 50% rx 40.4%,
     // avatar-centre cy 339.5 (div-top cy 53.75%) ry 37.7% of stage.
     /* 動態座位圈：按人數排橢圓（game.js seatPos；6人六角形上三下三） */
-    var POS213D = {12:[39.1,25.05],1:[59.9,25.05],11:[20.3,32.1],2:[79.8,32.1],10:[10.5,43.15],3:[89.6,43.15],9:[10.5,56.5],4:[89.6,56.5],8:[20.9,68.2],5:[79.2,68.2],7:[39.6,73.15],6:[60.4,73.15]};
+    var POS213D = {12:[39.0,26.6],1:[61.0,26.6],11:[17.5,33.6],2:[82.5,33.6],10:[11.0,45.1],3:[89.0,45.1],9:[11.0,57.6],4:[89.0,57.6],8:[21.0,69.6],5:[79.0,69.6],7:[39.5,76.6],6:[60.5,76.6]}; /* devfix2-B 量度參考圖：頭像中心橢圓 cx50% rx39% cy50.5% ry25%（座位盒中心+1.1%補標籤） */
     var _pos = (n === 12 && POS213D[p.seat]) ? POS213D[p.seat] : G.seatPos(n, p.seat, "night"); /* 2026-12-31 夜日同座標零跳動 */
     var x = _pos[0], y = _pos[1];
     /* 上警／警下／退水標籤只喺警長競選進行期間顯示；競選完結
@@ -878,7 +879,7 @@ function renderSeats(opts) {
     } else if (!p.alive && !hideDeath) {
       ribHtml = '<span class="ribwrap red">已出局</span>'; /* fix1: 紅牌補「已出局」字，唔再係空紅牌 */
     } else if (isSheriff) {
-      ribHtml = '<img loading="lazy" decoding="async" class="ribimg badge" src="assets/crops/nav-shield.png" alt="警長">';
+      ribHtml = '<span class="sheriff-badge" role="img" aria-label="警長">警長</span>'; /* devfix3-C 參考圖金翼警長牌，唔係盾牌icon */
     } else if (isRaised) {
       ribHtml = '<span class="ribwrap gold sheriff-up-label">上警</span>';
     } else if (opts.showDown && electionOn && !knownDeadSeats[p.seat] && withdrawn.indexOf(p.seat) !== -1) {
@@ -978,7 +979,11 @@ function updateSpeakerBadge() {
   if (db && g && g.players) db.textContent = "第" + g.day + "日 · 存活" +
     publicAliveCount() + "人";
 }
-function setPhase(name) { __phaseName = name; document.getElementById("phaseName").textContent = name; updateSpeakerBadge(); }
+function setPhase(name) { __phaseName = name; document.getElementById("phone").dataset.phase = name; /* devfix2-B 競選頂欄版式 */
+  var ph = document.getElementById("phaseName"), bar = ph.closest(".phase");
+  if (name === "放逐投票") { ph.textContent = "第" + g.day + "日 · 放逐投票"; bar.classList.add("two-line"); }
+  else { ph.textContent = name; bar.classList.remove("two-line"); }
+  updateSpeakerBadge(); }
 var ICON_STAR = '<svg viewBox="0 0 24 24" fill="#f5d76e"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>';
 var ICON_SPK = '<svg viewBox="0 0 24 24" fill="#f5d76e"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.7a4.8 4.8 0 010 6.6M19 6.2a8.4 8.4 0 010 11.6" stroke="#f5d76e" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
 var ICON_MIC = '<img loading="lazy" decoding="async" src="assets/crops/lobby139-ic-mic.png" alt="">';
@@ -1061,7 +1066,9 @@ function panelRecordHtml() {
 function setPanel(title, html, btns, more, icon) {
   document.getElementById("panelTitle").textContent = title;
   document.getElementById("panelIcon").innerHTML = icon || "";
-  document.getElementById("panelBody").innerHTML = html + panelRecordHtml();
+  var _rec = panelRecordHtml();
+  document.getElementById("panelBody").innerHTML = html +
+    (_rec && html.indexOf('panelFold') === -1 ? '<div class="panel-fold" id="panelFold" hidden>' + _rec + '</div>' : "");
   var wrap = document.getElementById("panelBtns"); wrap.innerHTML = ""; delete wrap.dataset.settled;
   (btns || []).forEach(function (b) {
     var btn = document.createElement("button");
@@ -1081,14 +1088,26 @@ function setPanel(title, html, btns, more, icon) {
     });
     wrap.appendChild(btn);
   });
-  document.getElementById("panelMore").textContent = (more || "").replace(/^[\u2304\u2612\u25bc\s]+/, "");
+  var _fold0 = document.getElementById("panelFold");
+  if (_fold0 && _rec && html.indexOf('panelFold') !== -1) _fold0.insertAdjacentHTML("beforeend", _rec);
+  document.getElementById("panel").classList.remove("fold-open");
+  var _moreEl = document.getElementById("panelMore");
+  _moreEl.textContent = (more || "").replace(/^[\u2304\u2612\u25bc\s]+/, "");
+  _moreEl.classList.remove("open");
+  _moreEl.onclick = function () {
+    var f = document.getElementById("panelFold");
+    if (!f) return;
+    f.hidden = !f.hidden;
+    _moreEl.classList.toggle("open", !f.hidden);
+    document.getElementById("panel").classList.toggle("fold-open", !f.hidden);
+  };
   document.getElementById("panelBody").scrollTop = 0;
   fitPanel();
 }
 // Keep the panel from ever slicing text mid-glyph: the body is the only
 // scroller and its height is always a whole number of 16px lines, so the
 // last visible line is whole; title / buttons / footer stay pinned.
-function fitPanel() {
+function fitPanel() { return; /* devfix-B: 面板flex佈局，唔再鉗body高度切字 */
   var p = document.getElementById("panel"), b = document.getElementById("panelBody");
   b.style.maxHeight = "";
   // Panel overflow must ignore the body's own scrollable overflow
@@ -1354,12 +1373,14 @@ if (p.seat!== g.mySeat) g.sheriffFlow.raiseMap[p.seat] = G.botRaise(g, p.seat, M
 }
 var flow = g.sheriffFlow;
 g.dayPhase = "sheriff-raise"; save();
-setPhase("舉手上警"); renderSeats({}); setMidGold(false); setStandee("法官 · 主持中", "");
+setPhase("警長競選"); renderSeats({}); setMidGold(false); setStandee("法官 · 主持中", "");
 speakingSeat = 0; currentPassAction = null;
-setPanel("警長競選 · 舉手上警",
- "<p>[MC系統] 天亮了！未公布昨夜死訊，先競選警長。舉手上警 15 秒，所有玩家可上警或留警下投票。</p>" +
-"<p>[MC系統] 雙爆吞警徽：第一隻狼自爆唔吞徽，入夜後翌日退水環節續選；再有狼自爆先吞徽。</p>",
-[{ label: "✋ 舉手上警", onClick: function () { finishRaise(true);}},
+setPanel("警長競選",
+"<p>[MC系統]<br>天亮了！未公布昨夜死<br>訊，先競選警長。</p>" +
+'<div class="panel-fold" id="panelFold" hidden><div class="record"><div class="record-title">本局規則</div>' +
+'<div class="record-row"><span>舉手上警 15 秒，所有玩家可上警或留警下投票。</span></div>' +
+'<div class="record-row"><b>雙爆吞警徽</b><span>第一隻狼自爆唔吞徽，入夜後翌日退水環節續選；再有狼自爆先吞徽。</span></div></div></div>',
+[{ label: "舉手上警", onClick: function () { finishRaise(true);}},
 { label: "放棄上警", ghost: true, onClick: function () { finishRaise(false);}}],
 "⌄ 下拉查看本局規則", ICON_STAR);
 if (window.HKJudge) HKJudge.say("sheriff_run");
@@ -1382,7 +1403,7 @@ g.election = { candidates: [], tally: {}, ranked: [], winner: 0, tied: [], withd
 save();
 var goD = false;
 function goDeath() { if (goD) return; goD = true; stopTimer(); phaseDeath();}
-setPanel("警長競選 · 舉手上警", "<p>[MC系統] 無人上警，呢局無警長。現公布昨夜死訊。</p>",
+setPanel("警長競選", "<p>[MC系統] 無人上警，呢局無警長。現公布昨夜死訊。</p>",
 [{ label: "繼續", onClick: goDeath}], "", ICON_STAR);
 startTimer(resultSecs(), goDeath);
 return;
@@ -1391,7 +1412,7 @@ var goS = false;
 function goSpeak() { if (goS) return; goS = true; stopTimer(); phaseSheriffSpeak(false);}
 var downSeats = g.players.map(function (p) { return p.seat;})
 .filter(function (s) { return flow.candidates.indexOf(s) === -1;});
-setPanel("警長競選 · 舉手上警",
+setPanel("警長競選",
 "<p>[MC系統] 全員選擇完成。</p><div class=\"sheriff-groups\"><div class=\"up\">上警<br>" +
 flow.candidates.map(function (s) { return s + "號";}).join("、") +
 "</div><div class=\"down\">警下<br>" +
@@ -1594,10 +1615,10 @@ renderSeats({ raised: arrayToMap(cands, true), showDown: true}); setMidGold(fals
 setStandee("法官 · 主持中", "");
 selSeat = 0;
 setPanel(pk? "警長PK投票": "警長投票",
-"<p>[MC系統] 請警下玩家投票選警長（15秒）。警下包括未上警同退水玩家。</p>" +
-"<p>候選人：" + cands.map(function (s) { return s + "號 " + escHtml(G.player(g, s).name);}).join("、") + "</p>" +
-(iAmCand? "<p>你係候選人，無票權，等警下投票。</p>": "<p>撳候選人頭像，再確認投票。</p>"),
-[], "", ICON_STAR);
+"<p>[MC系統]<br>請警下玩家投票選警長<br>（15秒）。</p>" +
+"<p>候選人：" + cands.map(function (s) { return s + "號 " + escHtml(G.player(g, s).name);}).join("、") + "。</p>" +
+(iAmCand? "<p>你係候選人，無票權，等警下投票。</p>": "<p>請撳候選人頭像投票。</p>"),
+[], "⌄ 下拉查看本局規則", ICON_STAR);
 setVotePlaques([
 { label: "確認投票", disabled: iAmCand, onClick: function () {
 if (!selSeat) { toast("請先撳一個候選人。"); return false;} finishSheriffVote(selSeat);}},
@@ -1609,7 +1630,7 @@ if (iAmCand) { toast("候選人無票權。"); return;}
 if (cands.indexOf(s) === -1) { toast("只可以投候選人。"); return;}
 selSeat = s;
 renderSeats({ raised: arrayToMap(cands, true), showDown: true, selGold: s});
-document.querySelector("#votePlaques .vp-gold").textContent = "確認投票（" + s + "號）";
+document.querySelector("#votePlaques .vp-gold").textContent = "確認投票"; /* devfix3-C 警長投票參考圖掣面只寫確認投票 */
 };
 var voteDone = false;
 startTimer(HKTime.vote, function () { finishSheriffVote(iAmCand ? 0 : (selSeat || 0)); });
@@ -2366,7 +2387,7 @@ function phaseVote() {
     stepTimer = setTimeout(function () { if (g.dayPhase === "vote") finishVote(0); }, HKTime.scaled(4) * 1000);
     return;
   }
-  setPanel("放逐投票", "<p>[MC系統] 請撳頭像投票放逐可疑玩家。</p><p>目前投票進度：<span id=\"voteProg\">0 / " + alive.length + "</span></p>",
+  setPanel("放逐投票", "<p>[MC系統] 請撳頭像投<br>票放逐可疑玩家。<br>目前投票進度：<span id=\"voteProg\">0 / " + alive.length + "</span></p>",
     [], "⌄ 下拉查看本輪發言重點");
   setVotePlaques([{ label: "確認投票", onClick: function () { if (!selSeat) { toast("請先撳一個座位，或者撳棄票。"); return false; } finishVote(selSeat); } },
      { label: "棄票", ghost: true, onClick: function () { finishVote(0); } }]);
@@ -2564,19 +2585,24 @@ else phaseDeath();
 } catch (e) { if (!e || !e.__hkRedirect) throw e; }
 </script>
 
-<style>/* 座位筆記+快進Bot 2026-12-13 */
-.seat .notebadge{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);z-index:6;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:6px;background:rgba(20,12,40,.95);border:1px solid #d4af37;color:#ffe9a3;font-size:9.5px;font-weight:900;pointer-events:none}
-#noteBack{position:absolute;inset:0;z-index:80;background:rgba(8,4,20,.66);display:none;align-items:flex-end;justify-content:center}
+<style>/* R4 2027-01-01 座位筆記 sheet：單層玻璃 modal .85 blur12 radius16，內層 .58 無雙層框，
+   無黃 scrollbar，safe-area；唯一發光主掣＝完成琥珀 999 glow active .96 */
+.seat .notebadge{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);z-index:6;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:999px;background:rgba(18,22,42,.85);border:1px solid rgba(200,169,110,.75);color:#F5E6C8;font-size:9.5px;font-weight:900;pointer-events:none}
+#noteBack{position:absolute;inset:0;z-index:140!important;background:rgba(5,8,20,.55);display:none;align-items:flex-end;justify-content:center;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top)) 0 0}
 #noteBack.on{display:flex}
-#noteSheet{width:100%;max-height:52%;overflow:auto;box-sizing:border-box;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#2b1b4d,#170d30);border-top:2px solid #c9a227;color:#f3e9c8}
-#noteSheet h2{margin:0 0 8px;font-size:15px;letter-spacing:2px;color:#ffe9a3;text-align:center}
+#noteSheet{width:100%;max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;box-sizing:border-box;padding:18px 16px calc(16px + env(safe-area-inset-bottom));background:rgba(18,22,42,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(200,169,110,.75);border-bottom:0;border-radius:16px 16px 0 0;color:#F5E6C8}
+#noteSheet::-webkit-scrollbar{display:none;width:0;height:0}
+#noteSheet h2{margin:0 0 8px;font-size:16px;letter-spacing:2px;color:#F5E6C8;text-align:center}
+#noteSheet>div:not(.nrow){color:#B8C0D4;font-size:13px;margin-top:10px}
 #noteSeats,#noteTags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-#noteSeats button,#noteTags button{min-height:32px;padding:4px 10px;border-radius:8px;border:1px solid rgba(212,175,55,.7);background:rgba(14,8,28,.9);color:#e8d9a8;font-size:12.5px;font-weight:900;cursor:pointer}
-#noteSeats button.on,#noteTags button.on{background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04}
-#noteText{width:100%;box-sizing:border-box;min-height:40px;padding:8px;border-radius:8px;border:1px solid #c9a227;background:#150b26;color:#fff6d8;font-size:16px}
-#noteSheet .nrow{display:flex;gap:8px;margin-top:8px}
-#noteSheet .nrow button{flex:1;height:38px;border-radius:8px;border:1px solid #c9a227;background:linear-gradient(180deg,#ffe9a3,#e8b93e);color:#2a1c04;font-weight:900;cursor:pointer}
-#noteSheet .nrow button.ghost{background:transparent;color:#ffe9a8}
+#noteSeats button,#noteTags button{min-height:34px;padding:4px 11px;border-radius:999px;border:1px solid rgba(200,169,110,.35);background:rgba(18,22,42,.58);color:#B8C0D4;font-size:12.5px;font-weight:900;cursor:pointer;transition:transform .12s ease}
+#noteSeats button:active,#noteTags button:active,#noteSheet .nrow button:active{transform:scale(.96)}
+#noteSeats button.on,#noteTags button.on{border-color:rgba(200,169,110,.75);background:rgba(200,147,58,.28);color:#F5E6C8}
+#noteText{width:100%;box-sizing:border-box;min-height:48px;padding:10px 12px;border-radius:16px;border:1px solid rgba(200,169,110,.45);background:rgba(18,22,42,.58);color:#F5E6C8;font-size:16px;resize:none}
+#noteText::placeholder{color:#B8C0D4}
+#noteSheet .nrow{display:flex;gap:8px;margin-top:12px}
+#noteSheet .nrow button{flex:1;min-height:48px;border-radius:999px;border:1px solid rgba(246,216,140,.9);background:linear-gradient(180deg,#F6D88C,#C8933A);color:#3A2204;font-weight:900;cursor:pointer;box-shadow:0 6px 24px rgba(200,147,58,.45);transition:transform .12s ease}
+#noteSheet .nrow button.ghost{border-color:rgba(200,169,110,.45);background:rgba(18,22,42,.58);color:#F5E6C8;box-shadow:none}
 </style>
 <div id="noteBack"><div id="noteSheet" role="dialog" aria-label="座位筆記">
 <h2 id="noteTitle">座位筆記</h2><div>揀座位</div><div id="noteSeats"></div>
@@ -2632,8 +2658,8 @@ else phaseDeath();
   var noteBtn=document.createElement("button");
   noteBtn.type="button"; noteBtn.id="noteFloatBtn"; noteBtn.textContent="✎ 筆記";
   noteBtn.style.cssText="position:absolute;left:8px;bottom:158px;z-index:69;min-height:40px;"+
-    "padding:0 12px;border-radius:999px;border:1.5px solid #c9a227;background:rgba(20,12,40,.94);"+
-    "color:#ffe9a8;font-weight:900;cursor:pointer";
+    "padding:0 12px;border-radius:999px;border:1px solid rgba(200,169,110,.75);background:rgba(18,22,42,.58);"+
+    "color:#F5E6C8;font-weight:900;cursor:pointer";
   noteBtn.addEventListener("click",function(){
     var seat=1;
     try{var sp=document.querySelector(".seat.speaking"); if(sp)seat=+sp.dataset.seat||1}catch(e){}
@@ -2664,7 +2690,7 @@ else phaseDeath();
 <script src="assets/game-settings-overlay.js"></script>
 <script src="assets/pet-art.js"></script><script src="assets/commercial.js"></script><script src="assets/panel-collapse.js"></script><script src="assets/identity-card.js"></script><script src="assets/player-profile.js"></script><style>/* mustfix 2026-12-15: 空按鈕條隱藏;中央面板文底半行淡出 */
 #panelBtns button:empty{display:none !important}
-#panelBody{padding-bottom:16px;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(180deg,#000 calc(100% - 14px),transparent 100%)}
+#panelBody{padding-bottom:4px}/* R4 清半行淡出 mask，文字唔裁 */
 </style>
 <style>/* engine 2026-12-15: 警長當選/中央彈窗高於寵物企位；金徽高於頭像外框 */
 #phone .panel{z-index:30 !important}
@@ -2673,7 +2699,7 @@ else phaseDeath();
 </style>
 <style>/* game12-polish 2026-12-15: 面板標題唔俾收起掣遮/文底淡出收窄/底部離邊12px/測試徽章移中唔遮掣 */
 #phone .panel h2{padding:0 36px 0 4px !important;box-sizing:border-box !important}
-#panelBody{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 8px),transparent 100%) !important;mask-image:linear-gradient(180deg,#000 calc(100% - 8px),transparent 100%) !important}
+/* R4 清 panelBody 半行淡出 mask */
 #phone .bottom{padding-bottom:12px !important}
 #phone .tester-badge{left:50% !important;right:auto !important;bottom:100px !important;transform:translateX(-50%) !important}
 #phone .panel p,#phone .panel .tallyline{font-size:10.5px !important;line-height:14.5px !important}
@@ -2781,7 +2807,7 @@ else phaseDeath();
   dedupe();setInterval(dedupe,300);
 })();
 </script>
-<script>/* 投票頁：Bot頭像去重加強、加速膠囊跟存活膠囊排、階段掣標籤、身份卡長按標籤 */
+<script>/* 投票頁：Bot頭像去重加強、加速膠囊跟存活膠囊排、階段掣標籤、身份卡撳卡標籤 */
 (function(){
   var POOL=["assets/crops/avatar10-01.webp","assets/crops/avatar10-02.webp","assets/crops/avatar10-03.webp",
     "assets/crops/avatar10-04.webp","assets/crops/avatar10-05.webp","assets/crops/avatar10-06.webp",
@@ -2823,11 +2849,22 @@ else phaseDeath();
     var phase=(document.getElementById("phaseName")||{}).textContent||"";
     var skill=document.getElementById("skillBtn");
     if(skill){
-      if(/警長.*投票/.test(phase)&&skill.textContent!=="報查驗")skill.textContent="報查驗";
-      else if(/放逐投票/.test(phase)&&skill.textContent!=="技能")skill.textContent="技能";
+      var wantSkill=/警長.*投票/.test(phase)?"報查驗":/放逐投票/.test(phase)?"技能":/警長競選/.test(phase)?"表水":null;
+      if(wantSkill&&skill.textContent!==wantSkill)skill.textContent=wantSkill;
     }
+    /* 升級批B背景：競選櫻花神社白晝、投票黃昏維港；裝備非預設場景唔覆蓋 */
+    try{var eq=localStorage.getItem('hk-equipped-scene')||'維多利亞港';
+      if(eq==='維多利亞港'){var ph=document.getElementById('phone'),pn=(document.getElementById('phaseName')||{}).textContent||'';
+        var bg=null;
+        if(/警長競選/.test(pn))bg='linear-gradient(rgba(255,240,245,.05),rgba(90,60,110,.10)),url(assets/scenes/scene-kyoto-day.webp)';
+        else if(/警長投票|放逐投票/.test(pn))bg='radial-gradient(circle at 28% 15%,rgba(255,224,150,.85),rgba(255,190,100,.35) 18%,rgba(255,190,100,0) 34%),linear-gradient(rgba(255,150,70,.42),rgba(255,160,110,.18) 38%,rgba(120,80,140,.10) 62%,rgba(40,30,80,.20)),url(assets/scenes/scene-victoria-day.webp)';
+        if(bg&&ph.dataset.upB!==bg){ph.dataset.upB=bg;ph.style.setProperty('background-image',bg,'important');
+          ph.style.setProperty('background-size','cover','important');ph.style.setProperty('background-position','center bottom','important');
+          ph.style.setProperty('background-repeat','no-repeat','important');}
+        if(!bg&&ph.dataset.upB){delete ph.dataset.upB;ph.style.removeProperty('background-image');}}
+    }catch(e){}
     var cap=document.querySelector("#idcard .cap,#idcard .hk-idcap");
-    if(cap&&/投票/.test(phase)&&cap.textContent!=="長按睇身份")cap.textContent="長按睇身份";
+    if(cap&&cap.textContent!=="撳卡睇身份")cap.textContent="撳卡睇身份"; /* 身份卡係撳開，唔係長按 */
   }
   tick();setInterval(tick,700);
 })();
@@ -2859,10 +2896,10 @@ html body #phone .standee .who{left:auto!important;right:0!important;bottom:-34p
 html body #phone .hk-petplate{display:none!important}
 html body #phone .voteplaques{position:absolute!important;right:12px!important;left:auto!important;
  bottom:calc(env(safe-area-inset-bottom) + 14px)!important;z-index:34!important;
- display:flex!important;flex-direction:column!important;gap:8px!important;width:168px!important}
+ display:flex!important;flex-direction:column!important;gap:8px!important;width:156px!important}
 html body #phone .voteplaques[hidden]{display:none!important}
-html body #phone .voteplaques button{width:168px!important;min-height:50px!important;height:auto!important;
- padding:8px 10px!important;border-radius:14px!important;font-size:17px!important;font-weight:900!important;
+html body #phone .voteplaques button{width:156px!important;min-height:50px!important;height:auto!important;
+ padding:8px 10px!important;border-radius:999px!important;font-size:16px!important;font-weight:900!important;
  white-space:nowrap!important;line-height:1.25!important}
 html body #phone .midbtns{left:10px!important;bottom:calc(env(safe-area-inset-bottom) + 122px)!important;
  width:auto!important;max-width:calc(100vw - 20px);gap:6px!important;flex-wrap:nowrap!important}
@@ -2894,5 +2931,260 @@ window.__hkRealSpeaker=function(seat,player,mySeat){
   var pet=document.getElementById("standeePet");
   if(pet && el.dataset.pet){ pet.src="assets/crops/pet-"+el.dataset.pet+".png"; pet.hidden=false; }
 };
-</script></body>
+</script><style>/* devfix-B 2027-01-01 警長競選/警長投票/放逐投票對齊參考圖（版面留白玻璃跟參考，真數據唔寫死）：
+   全屏橢圓座位86px、topbar嵌入capsule、46%中央面板、底掣細pill/plaque、standee右下零重疊。
+   已清走 effect-C override 層，呢層係唯一 B組版面層。 */
+html body #phone{width:min(100vw,430px)!important;height:100dvh!important;margin:0 auto!important}
+html body #phone .stage{position:absolute!important;inset:0!important;height:100dvh!important;flex:none!important;z-index:2!important;pointer-events:none}
+html body #phone .stage .seat,html body #phone .stage .panel{pointer-events:auto}
+html body #phone .bottom{position:absolute!important;inset:0!important;z-index:30!important;pointer-events:none!important;padding:0!important}
+html body #phone .bottom button,html body #phone .bottom .idcard{pointer-events:auto}
+/* topbar：房號左（兩行）、階段+倒數capsule置中嵌入、右訊號/齒輪/離開；無▲圓掣 */
+html body #phone .gamebar{position:absolute!important;left:12px!important;right:12px!important;top:calc(env(safe-area-inset-top) + 8px)!important;height:60px!important;z-index:46!important;background:rgba(18,22,42,.58)!important;border:1px solid rgba(200,169,110,.75)!important;border-radius:16px!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+html body #phone .gamebar .room{position:absolute!important;left:14px!important;top:50%!important;transform:translateY(-50%)!important;padding:0!important;font-size:12.5px!important;line-height:1.35!important;color:#F5E6C8!important;white-space:nowrap!important}
+html body #phone .gamebar .room br{display:block!important}
+html body #phone .gamebar .room #modeLabel::before{content:none!important}
+html body #phone .gamebar .phase{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:124px!important;max-width:124px!important;min-width:0!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:6px 10px!important;border:1px solid #C8A96E!important;border-radius:999px!important;background:rgba(10,14,30,.68)!important;white-space:nowrap!important}
+html body #phone .gamebar .phase b{display:inline!important;font-size:13.5px!important;color:#F6D88C!important;font-weight:900!important;white-space:nowrap!important}
+html body #phone .gamebar .phase span{font-size:13.5px!important;color:#F5E6C8!important;font-weight:900!important;letter-spacing:.5px!important}
+html body #phone .gamebar .phase span::before{content:"· "}
+html body #phone .gamebar .phase.two-line{flex-direction:column!important;gap:0!important;padding:5px 18px 6px!important;border-radius:20px!important}
+html body #phone .gamebar .phase.two-line b{font-size:13.5px!important;line-height:1.25!important}
+html body #phone .gamebar .phase.two-line span{font-size:17px!important;line-height:1.2!important}
+html body #phone .gamebar .phase.two-line span::before{content:none!important}
+html body #phone .gamebar .icons{position:absolute!important;right:12px!important;top:50%!important;transform:translateY(-50%)!important;display:flex!important;align-items:center!important;gap:8px!important}
+html body #phone .gamebar .icons .sigimg{width:22px!important;height:18px!important}
+html body #phone .gamebar .icons a,html body #phone .gamebar .icons a img{width:26px!important;height:26px!important}
+html body #phone .hk-panel-toggle{display:none!important}
+/* 左上存活pill；加速pill只跟tester掣本身（唔寫死），同排右邊 */
+html body #phone #dayBadge{position:absolute!important;left:12px!important;top:calc(env(safe-area-inset-top) + 78px)!important;z-index:45!important;display:flex!important;align-items:center!important;height:32px!important;padding:0 14px!important;border-radius:999px!important;background:rgba(18,22,42,.58)!important;border:1px solid rgba(200,169,110,.75)!important;color:#F5E6C8!important;font-size:14px!important;font-weight:900!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:none}
+html body #phone #hkSpeedBtn{top:calc(env(safe-area-inset-top) + 78px)!important;height:32px!important;min-width:0!important;padding:0 14px!important;border-radius:999px!important;background:rgba(18,22,42,.82)!important;color:#F5E6C8!important;border:1px solid rgba(200,169,110,.75)!important;font-size:13.5px!important;backdrop-filter:blur(10px)}
+/* 座位：頭像86px@390（22vw封頂86），標籤貼座位底唔疊座號 */
+html body #phone .stage{--seatAv:min(64px,16.5vw)}
+html body #phone .stage .seat{width:calc(var(--seatAv) + 4px)!important;height:calc(var(--seatAv) + 22px)!important;margin:0!important;transform:translate(-50%,-50%)!important;z-index:5!important}
+html body #phone .stage .seat .av{width:var(--seatAv)!important;height:var(--seatAv)!important;margin:2px auto 0!important;border:2px solid #C8A96E!important;border-radius:50%!important;overflow:hidden!important;background:#141a30!important;box-shadow:0 4px 14px rgba(0,0,0,.5)!important}
+html body #phone .stage .seat .av img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center top!important;transform:scale(1.15)!important;display:block!important}
+html body #phone .stage .seat .no{position:absolute!important;top:-2px!important;left:-2px!important;width:20px!important;height:20px!important;border-radius:50%!important;background:#141a30!important;border:1.5px solid #C8A96E!important;color:#F5E6C8!important;font-size:10.5px!important;font-weight:900!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:6!important}
+html body #phone .stage .seat .no::after{display:none!important}
+html body #phone .stage .seat .rib,html body #phone .stage .seat .ribwrap,html body #phone .stage .seat .tlabel{position:absolute!important;left:50%!important;transform:translateX(-50%)!important;top:calc(var(--seatAv) + 3px)!important;width:auto!important;height:auto!important;min-width:46px!important;white-space:nowrap!important;z-index:6!important;font-size:11px!important;font-weight:900!important;line-height:1.35!important;color:#F5E6C8!important;background:rgba(18,22,42,.88)!important;background-image:none!important;border:1px solid rgba(200,169,110,.7)!important;border-radius:7px!important;padding:1px 9px!important;text-align:center!important}
+html body #phone .stage .seat .sheriff-up-label{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border-color:#fff0b3!important}
+html body #phone .stage .seat .sheriff-down-label{background:linear-gradient(180deg,#2e4a6e,#1b3049)!important;color:#D7E3F2!important;border-color:rgba(150,175,205,.6)!important}
+html body #phone .stage .seat .sheriff-withdrawn-label{background:linear-gradient(180deg,#6a558f,#463364)!important;color:#EDE6F5!important;border-color:rgba(200,180,230,.65)!important}
+html body #phone .stage .seat.dead .ribwrap{background:rgba(30,32,40,.92)!important;color:#B8C0D4!important;border-color:rgba(150,155,170,.6)!important}
+html body #phone .stage .seat .ribimg.badge{position:absolute!important;left:50%!important;transform:translateX(-50%)!important;top:calc(var(--seatAv) - 13px)!important;width:40px!important;height:auto!important;z-index:7!important;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))!important}
+html body #phone .stage .seat .sic.hand{position:absolute!important;top:-2px!important;right:-2px!important;width:20px!important;height:20px!important;z-index:7!important;border-radius:50%!important;background:#141a30!important;border:1.5px solid #C8A96E!important;display:flex!important;align-items:center!important;justify-content:center!important}
+html body #phone .stage .seat .sic.hand img{width:12px!important;height:12px!important;display:block!important}
+html body #phone .stage .seat .sic.mic{display:none!important}
+html body #phone .stage .seat .ring,html body #phone .stage .seat .target{display:none!important}
+/* 已選：紅色瞄準框（圈+四邊刻度，唔穿面）+紅pill；警長投票已選金圈 */
+html body #phone .stage .seat.sel .av{border-color:#ff4d4d!important;box-shadow:0 0 0 3px rgba(255,60,60,.45),0 0 18px rgba(255,60,60,.75)!important}
+html body #phone .stage .seat.sel::before{content:""!important;position:absolute!important;left:50%!important;top:calc(var(--seatAv)/2 + 2px)!important;width:calc(var(--seatAv) + 14px)!important;height:calc(var(--seatAv) + 14px)!important;transform:translate(-50%,-50%)!important;border:2.5px solid rgba(255,90,90,.95)!important;border-radius:50%!important;z-index:8!important;pointer-events:none!important;background:linear-gradient(#ff5a5a,#ff5a5a) center top/3px 12px,linear-gradient(#ff5a5a,#ff5a5a) center bottom/3px 12px,linear-gradient(#ff5a5a,#ff5a5a) left center/12px 3px,linear-gradient(#ff5a5a,#ff5a5a) right center/12px 3px!important;background-repeat:no-repeat!important}
+html body #phone .stage .seat.sel::after{display:none!important}
+html body #phone .stage .seat.sel .ribwrap{background:linear-gradient(180deg,#c0392b,#8e2418)!important;color:#fff!important;border-color:#ff8a7a!important}
+html body #phone .stage .seat.selgold .av{border-color:#F6D88C!important;box-shadow:0 0 0 3px rgba(246,216,140,.55),0 0 18px rgba(246,216,140,.85)!important}
+/* 中央面板：46%闊，高度收返參考，文字唔多過參考行數，記錄摺入下拉 */
+html body #phone .stage .panel{position:absolute!important;left:50%!important;top:34.6dvh!important;transform:translateX(-50%)!important;width:34.5%!important;max-width:150px!important;height:min(29.2dvh,250px)!important;max-height:min(29.2dvh,250px)!important;z-index:8!important;display:flex!important;flex-direction:column!important;padding:0!important;text-align:left!important;background:rgba(18,22,42,.85)!important;background-image:none!important;border:1px solid rgba(200,169,110,.75)!important;border-radius:16px!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);overflow:hidden!important}
+html body #phone .stage .panel.fold-open{height:min(47dvh,400px)!important;max-height:min(47dvh,400px)!important}
+html body #phone .stage .panel h2{flex:none!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:11px 6px 8px!important;margin:0!important;min-height:0!important;font-size:15.5px!important;color:#F5E6C8!important;letter-spacing:1px!important;text-align:center!important;border-bottom:1px solid rgba(200,169,110,.35)!important;white-space:normal!important}
+html body #phone .stage .panel h2 .pic{display:none!important}
+html body #phone .stage .panel #panelBody{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;max-height:none!important;padding:8px 11px 2px!important;scrollbar-width:none!important}
+html body #phone .stage .panel #panelBody::-webkit-scrollbar{display:none!important}
+html body #phone .stage .panel p{font-size:12px!important;line-height:1.5!important;color:#F5E6C8!important;margin:0 0 4px!important;text-align:left!important}
+html body #phone .stage .panel .btnrow{display:flex!important;flex-direction:column!important;gap:8px!important;padding:6px 11px 4px!important;flex:none!important}
+html body #phone .stage .panel .btnrow button{width:100%!important;min-height:35px!important;border-radius:11px!important;font-size:14.5px!important;font-weight:900!important;cursor:pointer!important}
+html body #phone .stage .panel .more{flex:none!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:7px 2px 10px!important;font-size:11.5px!important;color:#B8C0D4!important;white-space:nowrap!important;cursor:pointer!important}
+html body #phone .stage .panel .more:empty{display:none!important}
+html body #phone .stage .panel .more:not(:empty)::before{content:"▼"!important;font-size:10px!important;color:#C8A96E!important;border:0!important;width:auto!important;height:auto!important;transform:none!important}
+html body #phone .stage .panel .more.open::before{content:"▲"!important}
+html body #phone .stage .panel .record{margin-top:8px!important;padding-top:8px!important;border-top:1px dashed rgba(212,175,55,.55)!important;text-align:left!important}
+html body #phone .stage .panel .record-title{color:#F6D88C!important;font-size:12px!important;font-weight:900!important;letter-spacing:2px!important;text-align:center!important;margin-bottom:5px!important}
+html body #phone .stage .panel .record-row{font-size:12px!important;line-height:1.55!important;color:#F5E6C8!important;margin-bottom:3px!important;word-break:break-word!important}
+html body #phone .stage .panel .record-row b{color:#F6D88C!important;margin-right:5px!important;white-space:nowrap!important}
+/* 左下：身份卡+撳卡pill；筆記/過咪/表水細pill喺卡上方，唔疊7號 */
+html body #phone .bottom .idcard,html body #phone .idcard{position:absolute!important;left:16px!important;bottom:calc(env(safe-area-inset-bottom) + 18px)!important;top:auto!important;width:68px!important;height:100px!important;z-index:30!important;cursor:pointer!important;overflow:visible!important;background:none!important}
+html body #phone .idcard::before{content:""!important;position:absolute!important;left:0!important;top:0!important;width:68px!important;height:84px!important;border-radius:8px!important;background:url(assets/crops/cardback-hd-bloodwolf.webp) center/cover no-repeat!important;border:1.5px solid #C8A96E!important;box-shadow:0 6px 18px rgba(0,0,0,.55)!important}
+html body #phone .idcard #idImg,html body #phone .idcard .art{position:absolute!important;left:3px!important;top:3px!important;width:62px!important;height:78px!important;object-fit:cover!important;border-radius:6px!important;display:none!important}
+html body #phone .idcard.peek #idImg,html body #phone .idcard.peek .art{display:block!important}
+html body #phone .idcard .cap,html body #phone .idcard .hk-idcap{position:absolute!important;left:50%!important;bottom:0!important;transform:translateX(-50%)!important;width:auto!important;height:auto!important;margin:0!important;white-space:nowrap!important;padding:3px 10px!important;border-radius:8px!important;background:rgba(24,20,58,.92)!important;border:1px solid rgba(200,169,110,.8)!important;color:#F5E6C8!important;font-size:12px!important;font-weight:900!important}
+html body #phone .idcard .cap::before,html body #phone .idcard .cap::after{display:none!important}
+html body #phone .midbtns{position:absolute!important;left:12px!important;bottom:calc(env(safe-area-inset-bottom) + 124px)!important;width:auto!important;max-width:calc(100vw - 24px)!important;display:flex!important;flex-direction:row!important;gap:5px!important;flex-wrap:nowrap!important;z-index:30!important}
+html body #phone .midbtns button{flex:none!important;width:auto!important;min-width:0!important;height:28px!important;min-height:28px!important;padding:0 10px!important;border-radius:999px!important;cursor:pointer!important;background:rgba(18,22,42,.82)!important;background-image:none!important;border:1px solid rgba(200,169,110,.75)!important;color:#F5E6C8!important;font-size:12.5px!important;font-weight:900!important;white-space:nowrap!important;backdrop-filter:blur(10px)}
+html body #phone .midbtns.big button{height:34px!important;min-height:34px!important;font-size:14px!important;padding:0 16px!important}
+/* 右下投票plaque：高度收返參考（40px），唔好過高pill */
+html body #phone .voteplaques{position:absolute!important;right:12px!important;left:auto!important;bottom:calc(env(safe-area-inset-bottom) + 16px)!important;z-index:34!important;display:flex!important;flex-direction:column!important;gap:7px!important;width:156px!important}
+html body #phone .voteplaques[hidden]{display:none!important}
+html body #phone .voteplaques button{width:156px!important;height:36px!important;min-height:36px!important;padding:0 10px!important;border-radius:12px!important;font-size:15px!important;font-weight:900!important;white-space:nowrap!important;line-height:1.2!important;cursor:pointer!important;background-image:none!important}
+html body #phone .voteplaques .vp-gold{background:linear-gradient(180deg,#F6D88C,#C8933A)!important;color:#3A2204!important;border:1px solid rgba(246,216,140,.9)!important;box-shadow:0 6px 24px rgba(200,147,58,.45)!important}
+html body #phone .voteplaques .vp-dark{background:rgba(18,22,42,.58)!important;color:#F5E6C8!important;border:1px solid rgba(200,169,110,.75)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+/* 右下standee+寵物+法官pill：唔疊座位唔疊掣；投票時plaque取代（setVotePlaques隱藏standee） */
+html body #phone .standee{position:absolute!important;display:block!important;width:96px!important;height:200px!important;right:8px!important;left:auto!important;bottom:calc(env(safe-area-inset-bottom) + 12px)!important;z-index:20!important;pointer-events:none!important;margin:0!important}
+html body #phone .standee[hidden]{display:none!important}
+html body #phone .standee .fig{position:absolute!important;display:block!important;right:2px!important;bottom:32px!important;height:166px!important;width:auto!important;object-fit:contain!important}
+html body #phone .standee .petimg,html body #phone .standee .pet{position:absolute!important;display:block!important;left:-64px!important;bottom:32px!important;width:56px!important;height:auto!important;max-width:56px!important}
+html body #phone .standee .petimg[hidden]{display:none!important}
+html body #phone .standee .hk-petplate{position:absolute!important;display:block!important;left:-66px!important;bottom:96px!important;white-space:nowrap!important;padding:3px 12px!important;border-radius:999px!important;background:rgba(24,20,58,.92)!important;border:1px solid rgba(200,169,110,.8)!important;color:#F6D88C!important;font-size:12.5px!important;font-weight:900!important;z-index:3!important}
+html body #phone .standee .who{position:absolute!important;display:flex!important;align-items:center!important;justify-content:center!important;left:auto!important;right:0!important;bottom:0!important;transform:none!important;width:118px!important;max-width:118px!important;height:28px!important;padding:0 8px!important;border-radius:9px!important;background:rgba(18,22,42,.88)!important;border:1px solid rgba(200,169,110,.8)!important;color:#F5E6C8!important;font-size:13px!important;font-weight:900!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #phone .standee .who::before,html body #phone .standee .who::after{display:none!important}
+html body #phone .standee .gd-daychar{transform:scale(1.6)!important;transform-origin:bottom right!important;right:2px!important;bottom:34px!important}
+html body #phone .standee .gd-daypet{transform:scale(1.35)!important;transform-origin:bottom left!important;left:-56px!important;bottom:34px!important}
+html body #phone .standee .petname,html body #phone .standee .gd-petname,html body #phone .standee .pet-plate{display:none!important}
+/* devfix2-B 警長競選頂欄：房號一行、階段pill疊頂欄底邊置中（參考圖量度 x32-68% y6-10.5%） */
+html body #phone[data-phase="警長競選"] .gamebar .room{font-size:13.5px!important;white-space:nowrap!important}
+html body #phone[data-phase="警長競選"] .gamebar .room br{display:none!important}
+html body #phone[data-phase="警長競選"] .gamebar .room #modeLabel::before{content:" · "!important}
+html body #phone[data-phase="警長競選"] .gamebar .phase{top:100%!important;transform:translate(-50%,-50%)!important}
+html body #phone[data-phase="警長競選"] #dayBadge{top:calc(env(safe-area-inset-top) + 92px)!important}
+@media (min-width:768px){html body #phone .stage{--seatAv:80px}html body #phone .stage .panel{width:240px!important;max-width:240px!important;height:308px!important;max-height:308px!important}}
+</style>
+
+<style>/* devfix3-C 2027-01-02 對齊四張參考圖（警長競選/警長投票/放逐投票/玩家sheet）：
+   量度 1206x2144：面板闊33.4%、頭像16.4%同devfix2吻合唔郁橢圓；修phase pill/牌形掣/警徽/手牌/斷行/sheet折行。
+   只改day.html；player-profile.js唔郁，sheet用下面override（夜晚頁sheet唔受影響）。身份卡撳開唔長按，真數據唔寫死。 */
+/* 頂欄：房號字加大、phase pill加大+兩端✦（參考圖尖橢圓牌） */
+html body #phone .gamebar .room{font-size:13px!important}
+html body #phone .gamebar .phase{width:142px!important;max-width:142px!important;padding:7px 8px!important;gap:5px!important;
+  border-radius:999px!important;box-shadow:0 0 14px rgba(246,216,140,.35),inset 0 0 0 1px rgba(246,216,140,.35)!important}
+html body #phone .gamebar .phase::before,html body #phone .gamebar .phase::after{content:"✦";font-size:10px;color:#F6D88C;flex:none}
+html body #phone .gamebar .phase b,html body #phone .gamebar .phase span{font-size:14px!important}
+html body #phone .gamebar .phase.two-line{width:142px!important;padding:5px 10px 6px!important;border-radius:22px!important}
+html body #phone .gamebar .phase.two-line::before,html body #phone .gamebar .phase.two-line::after{display:none!important}
+html body #phone[data-phase="警長競選"] .gamebar .phase{height:38px!important;box-sizing:border-box!important}
+html body #phone[data-phase="警長競選"] #dayBadge{top:calc(env(safe-area-inset-top) + 96px)!important}
+/* 放逐參考圖無存活pill（第1日已喺phase牌） */
+html body #phone[data-phase="放逐投票"] #dayBadge{display:none!important}
+/* 座位標籤加大到參考（闊~13%字12），midbtns落4px避7號標籤零重疊 */
+html body #phone .stage .seat .rib,html body #phone .stage .seat .ribwrap,html body #phone .stage .seat .tlabel{
+  min-width:52px!important;font-size:12px!important;padding:2px 10px!important;border-radius:8px!important}
+html body #phone .midbtns{bottom:calc(env(safe-area-inset-bottom) + 120px)!important}
+/* 手牌：成個圓徽圖，唔再縮到12px睇唔到 */
+html body #phone .stage .seat .sic.hand{width:22px!important;height:22px!important;background:transparent!important;border:0!important}
+html body #phone .stage .seat .sic.hand img{width:22px!important;height:22px!important}
+/* 警長金翼牌（參考圖：金圈+翼形警長牌壓頭像底） */
+html body #phone .stage .seat:has(.sheriff-badge) .av{border:3px solid #F6D88C!important;box-shadow:0 0 18px rgba(246,216,140,.85)!important}
+html body #phone .stage .seat .sheriff-badge{position:absolute!important;left:50%!important;transform:translateX(-50%)!important;
+  top:calc(var(--seatAv) - 11px)!important;z-index:7!important;width:58px!important;height:25px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  font-size:12.5px!important;font-weight:900!important;color:#3A2204!important;letter-spacing:2px!important;
+  background:linear-gradient(180deg,#F9E29A,#C8933A 70%,#9A6B24)!important;
+  clip-path:polygon(0 38%,14% 12%,30% 26%,50% 6%,70% 26%,86% 12%,100% 38%,88% 78%,68% 92%,50% 100%,32% 92%,12% 78%)!important;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.6))!important}
+/* 已選紅準星加粗+刻度加長（參考圖紅圈包住頭像） */
+html body #phone .stage .seat.sel::before{border-width:3.5px!important;
+  background:linear-gradient(#ff5a5a,#ff5a5a) center top/4px 15px,linear-gradient(#ff5a5a,#ff5a5a) center bottom/4px 15px,linear-gradient(#ff5a5a,#ff5a5a) left center/15px 4px,linear-gradient(#ff5a5a,#ff5a5a) right center/15px 4px!important;
+  background-repeat:no-repeat!important;box-shadow:0 0 16px rgba(255,60,60,.65)!important}
+/* 中央面板：四角金飾+標題飾（競選菱形分隔/警長投票★▲/放逐✦✦）+字11px照參考斷行 */
+html body #phone .stage .panel{
+  background-image:linear-gradient(#C8A96E,#C8A96E),linear-gradient(#C8A96E,#C8A96E),linear-gradient(#C8A96E,#C8A96E),linear-gradient(#C8A96E,#C8A96E),
+  linear-gradient(#C8A96E,#C8A96E),linear-gradient(#C8A96E,#C8A96E),linear-gradient(#C8A96E,#C8A96E),linear-gradient(#C8A96E,#C8A96E)!important;
+  background-size:14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px!important;
+  background-position:5px 5px,5px 5px,calc(100% - 5px) 5px,calc(100% - 5px) 5px,5px calc(100% - 5px),5px calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) calc(100% - 5px)!important;
+  background-repeat:no-repeat!important}
+html body #phone .stage .panel h2{position:relative!important;font-size:16px!important;padding:12px 6px 9px!important}
+html body #phone[data-phase="警長競選"] .stage .panel h2::after{content:"✦";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);
+  font-size:11px;color:#F6D88C;background:rgba(18,22,42,.95);padding:0 6px;line-height:1}
+html body #phone[data-phase="警長投票"] .stage .panel h2::before{content:"★";font-size:14px;color:#F6D88C}
+html body #phone[data-phase="警長投票"] .stage .panel h2::after{content:"▲";font-size:9px;color:#C8A96E}
+html body #phone[data-phase="放逐投票"] .stage .panel h2::before,html body #phone[data-phase="放逐投票"] .stage .panel h2::after{content:"✦";font-size:11px;color:#F6D88C}
+html body #phone .stage .panel #panelBody{padding:9px 9px 2px!important}
+html body #phone .stage .panel p{font-size:11px!important;line-height:1.6!important;letter-spacing:-.3px!important;margin:0 0 7px!important}
+html body #phone .stage .panel #voteProg{white-space:nowrap!important}
+html body #phone .stage .panel .btnrow{padding:5px 9px 3px!important;gap:9px!important}
+html body #phone .stage .panel .btnrow button{min-height:38px!important;border-radius:12px!important;font-size:15px!important;
+  box-shadow:inset 0 0 0 1px rgba(255,240,179,.55),0 4px 14px rgba(0,0,0,.35)!important}
+html body #phone[data-phase="警長競選"] .stage .panel .btnrow button:first-child::before{content:"";display:inline-block;width:19px;height:19px;
+  margin-right:7px;vertical-align:-4px;background:url(assets/crops/lobby139-host-hand.png) center/contain no-repeat}
+html body #phone .stage .panel .more{font-size:11px!important;padding:7px 2px 10px!important}
+/* 右下投票掣：尖角牌圖（lobby139金/紫），闊收返參考~33% */
+html body #phone .voteplaques{width:130px!important;gap:8px!important}
+html body #phone .voteplaques button{width:130px!important;height:40px!important;min-height:40px!important;font-size:14.5px!important;
+  border:0!important;border-radius:0!important;padding:0 16px!important;background-color:transparent!important}
+html body #phone .voteplaques .vp-gold{background:url(assets/crops/lobby139-btn-gold.png) center/100% 100% no-repeat transparent!important;color:#3A2204!important;box-shadow:none!important}
+html body #phone .voteplaques .vp-dark{background:url(assets/crops/lobby139-btn-purple.png) center/100% 100% no-repeat transparent!important;color:#F5E6C8!important;backdrop-filter:none!important}
+/* 放逐左下掣加icon（參考圖過咪🎙技能✦），其他階段唔加 */
+html body #phone[data-phase="放逐投票"] #passBtn::before{content:"";display:inline-block;width:13px;height:13px;margin-right:4px;vertical-align:-2px;
+  background:url(assets/crops/lobby139-ic-mic.png) center/contain no-repeat}
+html body #phone[data-phase="放逐投票"] #skillBtn::before{content:"✦";margin-right:4px;color:#F6D88C;font-size:11px}
+/* 玩家sheet（day override，唔改player-profile.js）：頭像金環/掣/section跟參考，查看連結右中唔折行 */
+html body #phone #hkPlayerProfileSheet .pp-av{width:68px!important;height:68px!important;border:2px solid #C8A96E!important;box-shadow:0 0 14px rgba(246,216,140,.45)!important}
+html body #phone #hkPlayerProfileSheet h2{font-size:18px!important;color:#F6D88C!important}
+html body #phone #hkPlayerProfileSheet .pp-sub{font-size:13px!important}
+html body #phone #hkPlayerProfileSheet .pp-close{width:40px!important;height:40px!important;border-color:rgba(200,169,110,.75)!important}
+html body #phone #hkPlayerProfileSheet .pp-actions{gap:7px!important;margin-top:15px!important}
+html body #phone #hkPlayerProfileSheet .pp-actions button{height:42px!important;min-height:42px!important;border-radius:12px!important}
+html body #phone #hkPlayerProfileSheet .pp-actions .gold{background:rgba(200,147,58,.45)!important;border-color:#C8A96E!important}
+html body #phone #hkPlayerProfileSheet section{position:relative!important;margin-top:13px!important;padding:15px 14px!important;background:rgba(18,22,42,.62)!important;backdrop-filter:blur(12px)}
+html body #phone #hkPlayerProfileSheet .pp-stat{background:rgba(18,22,42,.62)!important;padding:15px 2px!important}
+html body #phone #hkPlayerProfileSheet .pp-row{display:block!important}
+html body #phone #hkPlayerProfileSheet .pp-line{padding-right:82px!important}
+html body #phone #hkPlayerProfileSheet .pp-more{position:absolute!important;right:14px!important;top:50%!important;transform:translateY(-50%)!important;white-space:nowrap!important}
+html body #phone #hkPlayerProfileSheet #ppRecord .pp-line{padding-right:0!important}
+</style>
+
+<style>/* devfix3-C2 親睇修正：投票掣focus唔出方框/字唔貼花邊、已選標籤落6px唔俾紅圈壓、sheet公會簡介一行 */
+html body #phone .voteplaques button{font-size:13.5px!important;padding:0 20px!important}
+html body #phone .voteplaques button:focus-visible{outline:2px solid #ffe9a8!important;outline-offset:1px!important;border-radius:14px!important}
+html body #phone .stage .seat.sel .ribwrap{top:calc(var(--seatAv) + 9px)!important}
+html body #phone #hkPlayerProfileSheet #ppGuild>.pp-line{font-size:12.5px!important;padding-right:70px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+</style>
+<style>/* batch2 100%參照附圖：投票掣金漸層/深玻璃膠囊去牌圖白邊方框、座號壓紅圈、sheet公會簡介完整換行 */
+html body #phone .voteplaques button{border-radius:999px!important;border:1px solid rgba(200,169,110,.75)!important}
+html body #phone .voteplaques .vp-gold{background:linear-gradient(135deg,#F6D88C,#C8933A)!important;color:#3A2204!important;box-shadow:0 0 18px rgba(246,216,140,.45)!important}
+html body #phone .voteplaques .vp-dark{background:rgba(18,22,42,.62)!important;border-color:#C8A96E!important;color:#F5E6C8!important;backdrop-filter:blur(12px)}
+html body #phone .stage .seat .no{z-index:9!important}
+html body #phone #hkPlayerProfileSheet #ppGuild>.pp-line{font-size:13px!important;padding-right:0!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.55!important}
+</style>
+<style>/* kit-election 2027-01-02 Leung素材圖鑑直接裁切接入警長競選（真文字/真數據，文案撳卡睇身份） */
+html body #phone[data-phase="警長競選"] .gamebar{background:url(assets/crops/kit-topbar.png) center/100% 100% no-repeat!important;border:0!important}
+html body #phone[data-phase="警長競選"] .gamebar .phase{overflow:visible!important;background:rgba(16,18,40,.92)!important}
+html body #phone[data-phase="警長競選"] .gamebar .phase::before{content:""!important;position:absolute;left:-34px;top:50%;transform:translateY(-50%);width:38px;height:40px;background:url(assets/crops/kit-wing-left.png) center/contain no-repeat}
+html body #phone[data-phase="警長競選"] .gamebar .phase::after{content:""!important;position:absolute;right:-34px;top:50%;transform:translateY(-50%);width:38px;height:40px;background:url(assets/crops/kit-wing-right.png) center/contain no-repeat}
+html body #phone[data-phase="警長競選"] #dayBadge::after{content:"";width:22px;height:22px;margin-left:2px;background:url(assets/crops/kit-wing-right.png) center/contain no-repeat}
+html body #phone[data-phase="警長競選"] .stage .seat .av{border-color:#E8C87E!important;box-shadow:0 0 14px rgba(246,216,140,.55),0 4px 14px rgba(0,0,0,.5)!important}
+html body #phone[data-phase="警長競選"] .stage .seat .no{border-color:#E8C87E!important;box-shadow:0 0 8px rgba(246,216,140,.6)!important}
+html body #phone[data-phase="警長競選"] .stage .panel{background-image:url(assets/crops/kit-corner-tl.png),url(assets/crops/kit-corner-tr.png),url(assets/crops/kit-corner-bl.png),url(assets/crops/kit-corner-br.png)!important;background-size:46px 40px,46px 40px,46px 46px,46px 46px!important;background-position:left top,right top,left bottom,right bottom!important;background-repeat:no-repeat!important}
+html body #phone[data-phase="警長競選"] .stage .panel .btnrow button:first-child{background:url(assets/crops/kit-btn-gold.png) center/100% 100% no-repeat!important;color:#3A2204!important;border:0!important;border-radius:12px!important;box-shadow:0 0 18px rgba(246,216,140,.45)!important}
+html body #phone[data-phase="警長競選"] .stage .panel .btnrow button:last-child{background:url(assets/crops/kit-btn-purple.png) center/100% 100% no-repeat!important;color:#F5E6C8!important;border:0!important;border-radius:12px!important}
+html body #phone[data-phase="警長競選"] .midbtns button{background:url(assets/crops/kit-cap.png) center/100% 100% no-repeat!important;border:0!important;color:#F5E6C8!important}
+html body #phone[data-phase="警長競選"] .idcard::before{background-image:url(assets/crops/kit-card.png)!important}
+html body #phone[data-phase="警長競選"] .standee .who{background:url(assets/crops/kit-judge.png) center/100% 100% no-repeat!important;border:0!important;width:132px!important;max-width:132px!important;color:#F5E6C8!important}
+html body #phone[data-phase="警長競選"] .standee .hk-petplate{background:url(assets/crops/kit-petplate.png) center/100% 100% no-repeat!important;border:0!important;color:#F6D88C!important;padding:5px 16px!important}
+</style>
+<style>/* kit-svote 2027-01-02 Leung警長投票素材圖鑑直接裁切接入（只限警長投票/PK，真文字真數據，撳卡文案，加速只tester掣本身） */
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .gamebar{background:url(assets/crops/sv-topbar.png) center/100% 100% no-repeat!important;border:0!important}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .gamebar .phase{overflow:visible!important;background:url(assets/crops/sv-phase.png) center/100% 100% no-repeat!important;border:0!important}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .gamebar .phase::before{content:""!important;position:absolute;left:-19px;top:50%;transform:translateY(-50%);width:22px;height:21px;z-index:-1;background:url(assets/crops/sv-wing-left.png) center/contain no-repeat}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .gamebar .phase::after{content:""!important;position:absolute;right:-19px;top:50%;transform:translateY(-50%);width:22px;height:21px;z-index:-1;background:url(assets/crops/sv-wing-right.png) center/contain no-repeat}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) #dayBadge,html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) #hkSpeedBtn{background:url(assets/crops/sv-tag.png) center/100% 100% no-repeat!important;border:0!important;padding:0 22px!important}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .stage .seat .av{border-color:#E8C87E!important;box-shadow:0 0 14px rgba(246,216,140,.55),0 4px 14px rgba(0,0,0,.5)!important}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .stage .seat .no{border-color:#E8C87E!important;box-shadow:0 0 8px rgba(246,216,140,.6)!important}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .stage .seat .sic.hand{overflow:visible!important;background:rgba(16,18,40,.92);border:1.5px solid #E8C87E;border-radius:50%}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .stage .seat .ribwrap.sheriff-up-label{background:url(assets/crops/sv-lab-up.png) center/100% 100% no-repeat!important;border:0!important;color:#3A2204!important}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .stage .seat .ribwrap.sheriff-down-label{background:url(assets/crops/sv-lab-down.png) center/100% 100% no-repeat!important;border:0!important;color:#F5E6C8!important}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .stage .seat .ribwrap.sheriff-withdrawn-label{background:url(assets/crops/sv-lab-wd.png) center/100% 100% no-repeat!important;border:0!important;color:#F5E6C8!important}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .stage .panel{background-image:url(assets/crops/sv-corner-tl.png),url(assets/crops/sv-corner-tr.png),url(assets/crops/sv-corner-bl.png),url(assets/crops/sv-corner-br.png)!important;background-size:44px 37px,44px 37px,44px 34px,36px 34px!important;background-position:left top,right top,left bottom,right bottom!important;background-repeat:no-repeat!important}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .voteplaques .vp-gold{background:url(assets/crops/sv-confirm.png) center/100% 100% no-repeat!important;color:#3A2204!important;border:0!important;border-radius:12px!important;box-shadow:0 0 18px rgba(246,216,140,.45)!important}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .voteplaques .vp-dark{background:url(assets/crops/sv-abstain.png) center/100% 100% no-repeat!important;color:#F5E6C8!important;border:0!important;border-radius:12px!important}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .midbtns button{background:url(assets/crops/sv-cap.png) center/100% 100% no-repeat!important;border:0!important;color:#F5E6C8!important}
+html body #phone:is([data-phase="警長投票"],[data-phase="警長PK投票"]) .idcard::before{background-image:url(assets/crops/sv-eyecard.png)!important}
+</style>
+<style>/* kit-exile 2027-01-02 Leung放逐投票素材圖鑑直接裁切接入（只限放逐投票，真文字真數據，撳卡文案，效果唔遮面） */
+html body #phone[data-phase="放逐投票"] .gamebar{background:url(assets/crops/ex-topbar.png) center/100% 100% no-repeat!important;border:0!important}
+html body #phone[data-phase="放逐投票"] .gamebar .phase{overflow:visible!important;background:url(assets/crops/ex-phase.png) center/100% 100% no-repeat!important;border:0!important}
+html body #phone[data-phase="放逐投票"] .gamebar .phase::before{content:""!important;position:absolute;left:-24px;top:50%;transform:translateY(-50%);width:28px;height:36px;z-index:-1;background:url(assets/crops/ex-wing-left.png) center/contain no-repeat}
+html body #phone[data-phase="放逐投票"] .gamebar .phase::after{content:""!important;position:absolute;right:-24px;top:50%;transform:translateY(-50%);width:28px;height:36px;z-index:-1;background:url(assets/crops/ex-wing-right.png) center/contain no-repeat}
+html body #phone[data-phase="放逐投票"] .stage .seat .av{border-color:#E8C87E!important;box-shadow:0 0 14px rgba(246,216,140,.55),0 4px 14px rgba(0,0,0,.5)!important}
+html body #phone[data-phase="放逐投票"] .stage .seat .no{border-color:#E8C87E!important;box-shadow:0 0 8px rgba(246,216,140,.6)!important;z-index:9!important}
+html body #phone[data-phase="放逐投票"] .stage .panel{background-image:url(assets/crops/ex-corner-tl.png),url(assets/crops/ex-corner-tr.png),url(assets/crops/ex-corner-bl.png),url(assets/crops/ex-corner-br.png)!important;background-size:48px 48px,48px 48px,48px 44px,48px 44px!important;background-position:left top,right top,left bottom,right bottom!important;background-repeat:no-repeat!important}
+html body #phone[data-phase="放逐投票"] .voteplaques{width:150px!important}
+html body #phone[data-phase="放逐投票"] .voteplaques button{width:150px!important;height:42px!important;min-height:42px!important}
+html body #phone[data-phase="放逐投票"] .voteplaques .vp-gold{background:url(assets/crops/ex-confirm.png) center/100% 100% no-repeat!important;color:#3A2204!important;border:0!important;border-radius:12px!important;box-shadow:0 0 18px rgba(246,216,140,.45)!important}
+html body #phone[data-phase="放逐投票"] .voteplaques .vp-dark{background:url(assets/crops/ex-abstain.png) center/100% 100% no-repeat!important;color:#F5E6C8!important;border:0!important;border-radius:12px!important}
+html body #phone[data-phase="放逐投票"] .midbtns button{background:url(assets/crops/ex-cap.png) center/100% 100% no-repeat!important;border:0!important;color:#F5E6C8!important}
+html body #phone[data-phase="放逐投票"] .idcard::before{background-image:url(assets/crops/ex-eyecard.png)!important}
+html body #phone[data-phase="放逐投票"] .stage .seat .sheriff-badge{width:74px!important;height:38px!important;top:calc(var(--seatAv) - 20px)!important;background:url(assets/crops/ex-sheriff.png) center/100% 100% no-repeat!important;clip-path:none!important;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))!important;align-items:flex-end!important;padding-bottom:3px!important;font-size:11px!important}
+html body #phone[data-phase="放逐投票"] .stage .seat.sel::before{width:calc(var(--seatAv) + 30px)!important;height:calc(var(--seatAv) + 30px)!important;border:0!important;border-radius:0!important;background:url(assets/crops/ex-selring.png) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 0 6px rgba(255,60,60,.9))!important}
+html body #phone[data-phase="放逐投票"] .stage .seat.sel .ribwrap{background:url(assets/crops/ex-lab-sel.png) center/100% 100% no-repeat!important;border:0!important;color:#fff!important;padding:4px 14px!important}
+html body #phone[data-phase="放逐投票"] .stage .seat.dead .ribwrap{background:url(assets/crops/ex-lab-dead.png) center/100% 100% no-repeat!important;border:0!important;color:#D7DEE8!important;padding:4px 14px!important}
+</style>
+</body>
 </html>

@@ -958,6 +958,8 @@ class RoomManager {
          rnd: this.config.rnd, sheriff: room.sheriffOpt });
     this.broadcastState(room);
     room.game.start();
+    /* 迴避只生效一局：派完牌即清，唔可以下一局免費再迴避（client 已扣卡）。 */
+    for (const p of room.players) p.dodgeRole = null;
     /* ninefix66-C: seats already disconnected at start never got a
        takeover timer (that is armed by the close handler, which
        fired while still in lobby) — their pending actions would
@@ -2486,6 +2488,14 @@ class RoomManager {
         if (room.started) return err("game_started");
         const role = msg.role == null ? null : String(msg.role);
         if (role !== null && !DECKS[room.board].includes(role)) return err("bad_role");
+        /* 2027-01-01 迴避改制：保證派牌唔派中，迴避同一身份人數唔可以
+           多過牌堆非該身份張數，否則數學上無解；滿咗拒絕，client 清預留唔扣卡。 */
+        if (role !== null) {
+          const deck = DECKS[room.board];
+          const capacity = deck.length - deck.filter((r) => r === role).length;
+          const others = room.players.filter((p) => p !== me && !p.isBot && p.dodgeRole === role).length;
+          if (others >= capacity) return err("dodge_full");
+        }
         me.dodgeRole = role;
         conn.send({ type: "dodge_role_set", role });
         return;
