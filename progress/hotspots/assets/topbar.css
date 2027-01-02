@@ -65,3 +65,9 @@ html body #phone#phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pills{
 html body #phone#phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pill{font-size:10.5px!important;padding:0 6px!important;gap:2px!important;flex:none!important}
 html body #phone#phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pill b{font-size:10.5px!important}
 @media (max-width:380px){html body #phone#phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pill{font-size:9.5px!important;padding:0 5px!important}html body #phone#phone#phone#phone .topbar.hk-topbar.hk-topbar.hk-topbar .pill b{font-size:9.5px!important}}
+
+/* bugfix 2027-01-02 Leung真機同類全掃: 名牌固定闊截斷長名、Lv俾名牌遮 (profile-change實證, 共用頂欄全頁同修) */
+html body #phone#phone#phone#phone#phone#phone#phone#phone .topbar.hk-topbar .who{width:fit-content!important;min-width:104px!important;max-width:calc(100vw - 96px)!important;padding-left:14px!important;padding-right:14px!important;overflow:visible!important}
+html body #phone#phone#phone#phone#phone#phone#phone#phone .topbar.hk-topbar .who .nm,html body #phone#phone#phone#phone#phone#phone#phone#phone .topbar.hk-topbar .who .nm-row{overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;letter-spacing:1px!important}
+html body #phone#phone#phone#phone#phone#phone#phone#phone .topbar.hk-topbar .avatar{z-index:6!important}
+html body #phone#phone#phone#phone#phone#phone#phone#phone .topbar.hk-topbar .avatar .lv{left:50%!important;right:auto!important;bottom:-7px!important;transform:translateX(-50%)!important;height:auto!important;z-index:30!important;white-space:nowrap!important}

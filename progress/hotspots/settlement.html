@@ -2214,5 +2214,40 @@ if(name){[name,title].forEach(function(el){if(el)el.readOnly=true;});
 #hkRecapOverlay .hkr-confirm{background:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important;color:#3A2204!important;font-weight:700!important;border-radius:999px!important;border:1px solid rgba(255,232,168,.65)!important;box-shadow:0 0 18px rgba(246,216,140,.45),inset 0 1px 1px rgba(255,255,255,.45)!important;text-shadow:none!important;background-image:linear-gradient(135deg,#F6D88C 0%,#C8933A 100%)!important}
 #hkRecapOverlay .hkr-score-row.mvp,#hkRecapOverlay .hkr-score-row:has(.hkr-mvp){background:linear-gradient(90deg,rgba(246,216,140,.16),rgba(246,216,140,.04))!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px rgba(246,216,140,.35)}
 </style>
+<style id="kit5-settle">
+/* kit5 2027-01-02 覆盤結算素材圖鑑直接裁切接入（st-*.png），真DOM文字/真評分，敗方先不變 */
+#phone .settop{height:76px!important;background:url(assets/crops/st-title.png) 8px 6px/calc(100% - 16px) 54px no-repeat!important}
+#phone .settitle{left:56px!important;right:110px!important;top:6px!important;height:54px!important;font-size:17.5px!important;letter-spacing:1px}
+#phone .settop a.bk{left:8px!important;top:6px!important;width:46px!important;height:54px!important}
+#phone .settop #reportBtn{left:auto!important;right:48px!important;top:6px!important;width:44px!important;height:54px!important}
+#phone .settop #scoreBtn{left:auto!important;right:6px!important;top:6px!important;width:40px!important;height:54px!important}
+#phone #hkGameRecapBtn{top:56px!important}
+#phone .secbanner .wicon{display:none!important}
+#phone .secbanner.hk-lose .wtext,#phone .secbanner.hk-lose>span{width:270px;max-width:92%;height:42px;padding:0 52px!important;justify-content:center;background:url(assets/crops/st-banner-lose.png) center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;font-size:17px!important;color:#ffd9d2!important}
+#phone .secbanner.hk-win>span,#phone .secbanner.hk-win .wtext{width:278px;max-width:94%;height:52px;padding:2px 46px!important;background:url(assets/crops/st-banner-win.png) center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;font-size:16.5px!important;color:#eafff1!important}
+#phone .secbanner.hk-win-wolf>span,#phone .secbanner.hk-win-wolf .wtext{background-image:url(assets/crops/st-btn-gold.png)!important;color:#3A2204!important}
+#phone .scard::after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;background:center/100% 100% no-repeat}
+#phone .scard.wolf::after{background-image:url(assets/crops/st-frame-wolf.png)}
+#phone .scard.god::after{background-image:url(assets/crops/st-frame-god.png)}
+#phone .scard.mvp::after{background-image:url(assets/crops/st-frame-mvp.png)}
+#phone .scard.wolf .role{background:url(assets/crops/st-ribbon-wolf.png) center/100% 100% no-repeat!important}
+#phone .scard.god .role{background:url(assets/crops/st-ribbon-god.png) center/100% 100% no-repeat!important}
+#phone .scard.mvp .role{background:url(assets/crops/st-ribbon-mvp.png) center/100% 100% no-repeat!important;color:#3A2204!important}
+#phone .scard .tag{background:url(assets/crops/st-tag.png) center/100% 100% no-repeat!important;border:0!important;padding:3px 8px!important;color:#ffe2b0!important}
+#phone .mvpbadge{content:url(assets/crops/st-mvp.png);width:37px!important;height:37px!important}
+#phone .scard .like svg{display:none!important}
+#phone .scard .like{background:url(assets/crops/st-thumb.png) right 16px center/13px 14px no-repeat!important;padding-right:7px!important}
+#phone .countdown #cdText{background:url(assets/crops/st-count.png) center/100% 100% no-repeat;padding:5px 20px}
+#phone .btnrow .setbtn{border:0!important;background:center/100% 100% no-repeat!important;box-shadow:none!important}
+#phone .btnrow #shareBtn{background-image:url(assets/crops/st-btn-share.png)!important}
+#phone .btnrow #talkBtn{background-image:url(assets/crops/st-btn-talk.png)!important}
+#phone .btnrow .setbtn.dark{background-image:url(assets/crops/st-btn-gold.png)!important}
+#phone .btnrow .setbtn .bic{display:none!important}
+#phone .btnrow #shareBtn span,#phone .btnrow #talkBtn span{margin-left:32px}
+#phone .scard .score,#phone .scard .tag{z-index:8!important}
+#phone .scard .role{z-index:7!important}
+#phone .btnrow .setbtn{height:46px!important}
+#phone .btnrow #shareBtn,#phone .btnrow #talkBtn,#phone .btnrow .setbtn.dark{background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+</style>
 </body>
 </html>
